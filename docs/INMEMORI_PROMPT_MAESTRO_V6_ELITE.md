@@ -1,0 +1,124 @@
+# INMEMORI — BLUEPRINT ÉLITE AUDITADO V6
+## Arquitectura maestra de producción
+
+**Plataforma SaaS:** InMemori — Cola Asíncrona IA, Generador STL 3D Matemático, Modo Offline PWA y Portal B2B.
+
+> Transcripción estructurada del PDF fuente `Prompt_Maestro_InMemori_v6_Elite.pdf` (7 páginas). SHA-256 del original: `0087ab09c20ac2089d8313e231e37870bbc4273058cf6daada239c8968db05b1` (103.914 bytes). El PDF original fue aportado en la conversación; este Markdown conserva su contenido textual para consulta y búsqueda en GitHub.
+
+## Mejoras de ingeniería v6
+1. Procesamiento de video por cola asíncrona `render_jobs`, worker en segundo plano y progreso en tiempo real vía Supabase Realtime para evitar timeouts y caídas de RAM en Render.
+2. Vista previa gratuita antes de pagar.
+3. Mallas 3D `.stl` sólidas (watertight) en Python para cambio de filamento bicolor.
+4. Modo Cementerio Sin Conexión (PWA) y geolocalización GPS exacta de la lápida.
+5. Restauración facial IA de fotos antiguas y Portal de Aliados B2B (marmolerías/funerarias).
+
+## 1. Identidad oficial y diferenciales
+- Marca: **InMemori**.
+- Subtítulo: **HOMENAJES DIGITALES • MEMORIAS QUE TRASCIENDEN**.
+- Eslogan para familias: **Sus historias viven para siempre.**
+- Eslogan para redes: **Escanea, recuerda y vuelve a sentir.**
+- URL corta QR: `/m/[slug]`, con baja densidad de módulos QR para impresión 3D nítida en ASA/PETG.
+- Infraestructura prevista: GitHub (InMemori), Supabase (InMemori), Render (InMemori).
+- Paleta: Alabastro `#FAF9F6`, Pizarra `#0F172A`, Dorado `#D97706`.
+- Tipografías: Playfair Display (títulos) e Inter (UI).
+- Logo: isotipo vectorial cuadrado de QR estilizado en azul pizarra, tres esquinas de posicionamiento y módulos que enmarcan una llama eterna dorada; texto InMemori en Playfair Display. Variantes `default`, `inverted`, `icon-only`. El documento indica el componente `/src/components/brand/InMemoriLogo.tsx`; el nombre del componente aparece omitido en el PDF.
+- Diseño 100% mobile-first, alto contraste y legibilidad bajo luz solar directa en cementerios.
+
+### Paquetes comerciales indicados en el documento (ARS)
+- **Esencial — $35.000:** 1 placa 3D + 15 fotos + biografía IA.
+- **Homenaje — $50.000:** 1 placa 3D + video IA + GPS de lápida.
+- **Legado — $70.000:** 2 placas 3D + llavero + voz IA + árbol familiar + cápsula del tiempo.
+
+## 2. PROMPT 0 — Arquitectura Staff-Level, identidad y reglas cero fallos
+
+Actuar como Staff Full-Stack Software Architect y DevOps Principal. El documento declara que ya existen el repositorio GitHub InMemori, el proyecto Supabase InMemori y el servicio Render InMemori. Construir la plataforma SaaS Memorial Tech **InMemori**.
+
+### Identidad y diseño obligatorio
+- Marca, subtítulo y eslogan según la sección anterior.
+- `/src/components/brand/InMemoriLogo.tsx`: QR estilizado en `#0F172A`, llama eterna `#D97706`, Playfair Display; variantes `default`, `inverted`, `icon-only`.
+- Fondo `#FAF9F6`, primario `#0F172A`, acento `#D97706`.
+- Mobile-first y legibilidad en exterior.
+
+### Decisiones de arquitectura críticas
+1. Stack: Next.js 14+ (App Router, TypeScript estricto), Tailwind CSS, Shadcn/UI, Lucide Icons, Zod (validación de esquemas en todas las APIs), Supabase (`@supabase/ssr`, PostgreSQL, Auth, Storage, Realtime).
+2. Video sin timeouts: nunca ejecutar FFmpeg dentro de una respuesta HTTP síncrona. Tabla cola `render_jobs` en Supabase procesada por worker en segundo plano, concurrencia controlada (`CONCURRENCY=1`), liberación explícita de memoria y progreso 0–100% vía Supabase Realtime.
+3. Prueba gratis antes de pagar (Draft Memorial): borrador interactivo gratuito con 3 fotos y biografía IA antes de pedir tarjeta/pago.
+4. Manufactura 3D: archivos `.stl` sólidos (watertight), script Python (`qrcode` + `numpy-stl`), base Z 0.0–2.0 mm y relieve QR + texto `inmemori.ar` Z 2.0–3.2 mm para cambio bicolor `M600`.
+5. Diferenciadores: GPS de parcela (“Cómo llegar a la lápida”), modo offline PWA/Cache API, restauración de fotos antiguas con IA, cápsulas del tiempo programadas, árbol genealógico enlazado y portal de comisiones B2B para marmolerías/funerarias.
+
+### Regla de ejecución
+Código completo, tipado estricto, manejo de errores estructurado (`try/catch` y respuestas JSON estándar), sin `// TODO` ni fragmentos truncados.
+
+## 3. Prompts ejecutables por etapa
+
+### ETAPA 1 — Base de datos blindada, cola Realtime, Auth y roles B2B
+**PROMPT 1 — Migración SQL Supabase, cola asíncrona y configuración base**
+
+Ejecutar en el repositorio InMemori:
+1. Crear `.env.example` con:
+   - `NEXT_PUBLIC_APP_URL=https://inmemori.onrender.com`
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `GEMINI_API_KEY`
+   - `HUGGINGFACE_API_TOKEN` (opcional para restauración facial)
+   - `MERCADOPAGO_ACCESS_TOKEN`
+   - `MERCADOPAGO_WEBHOOK_SECRET`
+   - `ADMIN_EMAIL`
+2. Crear `supabase/migrations/001_inmemori_elite_schema.sql` listo para revisión y ejecución en SQL Editor:
+   - `profiles`: id (uuid PK ref auth.users), full_name, email, phone, role (`user | admin | partner`), partner_code unique, commission_rate numeric default 0.20, created_at. Trigger `handle_new_user` asigna `admin` si email coincide con `ADMIN_EMAIL`.
+   - `plans`: id, slug (`esencial | homenaje | legado`), name, price_ars (35000, 50000, 70000), max_photos, includes_ai_video, includes_voice_narration, plaques_count, features jsonb e INSERT inicial de los tres planes.
+   - `orders`: id, user_id, plan_id, partner_id ref profiles, status (`draft | pending_payment | paid | queued_render | ready_to_print | printed | shipped`), amount_ars, commission_ars integer default 0, mp_preference_id, mp_payment_id, shipping_data jsonb, tracking_code, created_at.
+   - `memorials`: id, user_id, order_id, slug unique not null, category (`person | pet | historical`), full_name, birth_date, death_date, epitaph, biography_raw, biography_ai_enhanced, cover_photo_url, cemetery_name, grave_lat, grave_lng, grave_sector_notes, is_public default true, is_preview_draft default true, access_pin, youtube_unlisted_url, generated_video_url, linked_family_slugs text[] default '{}', created_at.
+   - `render_jobs`: id uuid PK, memorial_id ref memorials on delete cascade, status (`pending | processing | completed | failed`), progress integer default 0, current_step default 'En cola', error_log, options jsonb (voice_id, music_track, include_restoration), created_at, updated_at. Habilitar publicación `supabase_realtime` para `render_jobs`.
+   - `media_items`, `condolences` (is_approved default false) y `time_capsules` (unlock_date).
+   - RLS estrictas para todas las tablas y buckets `memorial-uploads` (privado) y `memorial-public` (público).
+3. Implementar clientes Supabase, configuración Playfair Display + Inter, paleta oficial y `middleware.ts` de protección de rutas `/dashboard`, `/admin`, `/partner`.
+
+### ETAPA 2 — Landing page, prueba gratis y Mercado Pago
+**PROMPT 2 — Landing Page, demo interactiva sin registro y checkout B2B/B2C**
+1. `/src/app/page.tsx`:
+   - Navbar con logo y CTA **Crear Vista Previa Gratis**.
+   - Hero con simulador interactivo del escaneo de placa QR 3D sobre lápida.
+   - Formulario sin registro para hasta 3 fotos, nombre y fechas; genera vista previa real en `/preview/[tempId]`. CTA **Activar Homenaje de por Vida y Pedir Placa 3D** enlaza registro/pago y vincula el borrador.
+   - Comparativa de planes Esencial, Homenaje y Legado Familiar; referido `?ref=MARMOLERIA_X` guardado en cookie para comisión automática.
+   - Tecnología ASA/PETG resistente UV, adhesivo 3M VHB, GPS, lectura offline y sección B2B.
+2. Checkout y webhook: `/src/app/api/checkout/route.ts`, `/src/app/api/webhooks/mercadopago/route.ts`. Validación Zod, comisión por `partner_code` válido, preferencia Mercado Pago y verificación criptográfica/API en webhook antes de marcar `orders.status='paid'`.
+3. Portal `/src/app/partner/page.tsx`: enlace/código de referido, ventas, comisiones acumuladas y carga de pedidos para clientes en mostrador.
+
+### ETAPA 3 — Wizard IA y worker asíncrono
+**PROMPT 3 — Wizard con progreso Realtime y worker Python**
+1. Wizard `/src/app/dashboard/create/[orderId]/page.tsx`:
+   - Paso 1: identidad, categoría Persona/Mascota, fechas, epitafio, slug corto `/m/...`, PIN opcional, mapa o captura GPS actual y notas de sector/manzana.
+   - Paso 2: botón **Redactar Historia Emotiva con IA**, endpoint `/src/app/api/ai/enhance-bio/route.ts`, modelo `gemini-2.5-flash`, tono cálido, respetuoso y sin clichés.
+   - Paso 3: galería drag-and-drop, compresión en navegador con `browser-image-compression`; toggle restauración IA, endpoint `/src/app/api/ai/restore-photo/route.ts`, GFPGAN/CodeFormer vía Hugging Face Inference API y fallback si falta token; música instrumental y voces `es-AR-ElenaNeural` o `es-AR-TomasNeural`.
+   - Paso 4: crear `render_jobs(status='pending')`; barra suscrita a Supabase Realtime con progreso por etapa.
+2. Worker `/workers/queue_worker.py`: daemon Python consulta cada 5 segundos trabajos `pending`, uno a la vez. Progreso: descarga imágenes (15%), Edge-TTS (35%), FFmpeg 720p HD con Ken Burns, crossfade, audio ducking y marca de agua InMemori (85%), subida a `memorial-public`, limpieza de `/tmp`, pedido `ready_to_print` y job `completed` (100%).
+
+### ETAPA 4 — Perfil público PWA offline-first y generador STL
+**PROMPT 4 — Experiencia en cementerio y manufactura STL 3D**
+1. Perfil `/src/app/m/[slug]/page.tsx`:
+   - SSR rápido, MP4 o YouTube no listado (`rel=0&modestbranding=1`), botón **Guardar para ver sin señal (Offline)** con Service Worker/Cache API para página, textos y fotos.
+   - GPS **Cómo llegar a la lápida** si hay coordenadas: ruta peatonal Google Maps y notas sector/manzana.
+   - Historia, galería Lightbox, audios, árbol genealógico conectado, cápsula del tiempo con contador hasta `unlock_date`, libro de condolencias con vela virtual y moderación previa.
+2. Panel `/src/app/admin/page.tsx` y worker `/workers/generate_stl.py`: pedidos, liquidación comisiones B2B y URL YouTube no listado opcional.
+   - Endpoint `/api/admin/generate-3d/[memorialId]/route.ts`, Python `qrcode` (error correction H, 30%) + `numpy-stl`, malla watertight.
+   - Placa 80 × 80 × 2.0 mm, esquinas redondeadas, margen silencioso 5 mm.
+   - Relieve QR Z=2.0–3.2 mm; pausa impresión capa 2.2 mm para cambio blanco/negro mate; dominio `inmemori.ar` en borde inferior.
+   - Descarga STL y SVG.
+
+### ETAPA 5 — Docker, arranque dual y Render
+**PROMPT 5 — Dockerfile con supervisor (web + worker), render.yaml y tests**
+1. `/start.sh` y Dockerfile multi-stage basado en `node:20-slim`; instalar ffmpeg, Python 3, pip y `edge-tts`, `qrcode[pil]`, `numpy`, `numpy-stl`, `supabase`, `requests`.
+2. Arranque paralelo del worker `python3 /app/workers/queue_worker.py` con reinicio automático si falla y servidor `npm run start`; propagar SIGTERM correctamente.
+3. `render.yaml`: servicio InMemori, `env: docker`, `healthCheckPath: /api/health`, auto-deploy desde `main`; endpoint `/src/app/api/health/route.ts` valida Supabase, ffmpeg y worker.
+4. `GUIA_LANZAMIENTO_INMEMORI.md`: pasos exactos para activar Supabase, subir GitHub, desplegar Render y probar E2E.
+
+## 4. Flujo operativo diario esperado
+1. **Captación:** cliente o aliado B2B crea borrador gratis; pago y comisión calculados automáticamente.
+2. **Cola IA:** worker restaura fotos, genera voz argentina, renderiza MP4 con FFmpeg y publica progreso Realtime; sin bloquear servidor web.
+3. **Placa STL:** administración descarga STL extruido con QR + `inmemori.ar`; intervención humana mínima para laminar con pausa bicolor e imprimir.
+4. **Cementerio:** visitante escanea QR, navega por GPS y guarda perfil offline; QR dinámico vitalicio.
+
+---
+**InMemori — Homenajes Digitales • Memorias que Trascienden.** Blueprint Ejecutivo de Ingeniería v6 (Edición Élite).
