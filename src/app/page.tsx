@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ArrowRight, Heart, MapPin, QrCode, ShieldCheck, Sparkles } from "lucide-react";
 import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 
@@ -42,7 +41,7 @@ export default function HomePage() {
               Conocer InMemori
             </a>
           </div>
-          <p className="mt-4 text-xs text-slate/55">Podés comenzar una vista previa sin realizar un pago.</p>
+          <p className="mt-4 text-xs text-slate/55">La creación de vistas previas gratuitas se habilitará en la siguiente etapa de construcción.</p>
         </div>
 
         <div className="relative mx-auto w-full max-w-md">
@@ -99,7 +98,7 @@ export default function HomePage() {
               <h3 className="font-display text-2xl font-semibold">{plan.name}</h3>
               <p className="mt-4 text-4xl font-semibold tracking-tight">{plan.price}</p>
               <p className="mt-4 min-h-14 text-sm leading-6 text-slate/65">{plan.detail}</p>
-              <Link href="/preview" className="mt-7 inline-flex items-center gap-2 font-semibold text-amber-800">Crear vista previa <ArrowRight size={16} /></Link>
+              <a href="#como-funciona" className="mt-7 inline-flex items-center gap-2 font-semibold text-amber-800">Conocer la experiencia <ArrowRight size={16} /></a>
             </article>
           ))}
         </div>
@@ -112,7 +111,7 @@ export default function HomePage() {
             <h2 className="mt-3 font-display text-3xl font-semibold">Un nuevo servicio para marmolerías y funerarias.</h2>
             <p className="mt-3 text-sm leading-6 text-white/65">Un portal B2B permitirá acompañar a las familias y gestionar referidos y pedidos desde el mismo lugar.</p>
           </div>
-          <Link href="/partner" className="inline-flex shrink-0 items-center justify-center rounded-full border border-white/30 px-6 py-3 font-semibold hover:border-gold hover:text-gold">Portal de aliados</Link>
+          <a href="#como-funciona" className="inline-flex shrink-0 items-center justify-center rounded-full border border-white/30 px-6 py-3 font-semibold hover:border-gold hover:text-gold">Conocer InMemori</a>
         </div>
       </section>
 
