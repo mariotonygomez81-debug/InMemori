@@ -112,3 +112,20 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 5. Ejecutar lint, typecheck, build y tests antes de marcar Etapa 1 como completada.
 
 **Importante:** el PDF binario original permanece identificado por su SHA-256 y fue transcripto al Markdown versionado `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`; el archivo guardado en GitHub es la transcripción estructurada, no una copia binaria del PDF.
+
+
+### 2026-12-16 — Directriz de ejecución: priorizar construcción funcional y velocidad
+**Decisión del usuario:** InMemori debe enfocarse en construir funcionalidades reales y completar la plataforma lo más rápido posible.
+
+**Reglas operativas desde este punto:**
+- Priorizar código ejecutable y flujos completos de extremo a extremo por encima de auditorías extensas, informes, documentación adicional o refinamientos visuales no bloqueantes.
+- Trabajar por bloques verticales pequeños: interfaz + validación + lógica de servidor + persistencia + permisos + manejo de errores; entregar cada flujo utilizable antes de abrir trabajo periférico.
+- Resolver primero dependencias que desbloquean varios módulos y reutilizar componentes/servicios ya existentes.
+- Evitar rehacer arquitectura o ampliar el alcance sin necesidad; respetar el Prompt Maestro y las decisiones ya registradas.
+- Mantener controles esenciales de seguridad y privacidad; la rapidez no autoriza a simular funcionalidad, omitir autorización del servidor ni declarar como operativo algo no probado.
+- Reducir verificaciones a las necesarias para validar cada bloque y ejecutar pruebas focalizadas; registrar exactamente qué se ejecutó y qué no.
+- Al cerrar cada bloque, guardar código y esta actualización del historial en GitHub, indicando commit, verificaciones y siguiente bloque concreto.
+
+**Cambio de prioridad del roadmap:** el orden de trabajo dentro de las etapas se decidirá por valor funcional y desbloqueo de dependencias, no por producir más documentos o auditorías como entregables principales. La meta es llegar cuanto antes a una versión integral realmente utilizable, manteniendo el estado de cada función claramente identificado.
+
+**Estado de implementación de esta directriz:** decisión registrada; todavía no representa una nueva funcionalidad de producto ni una verificación técnica.
