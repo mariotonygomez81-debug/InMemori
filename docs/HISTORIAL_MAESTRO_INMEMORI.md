@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Inicio registrado — construcción funcional pendiente.  
+**Estado general:** 🟡 Etapa 1 iniciada — base de aplicación y esquema inicial versionados; verificación pendiente.  
 **Última actualización:** 2026-12-16.
 
 ## Propósito y reglas de continuidad
@@ -38,8 +38,8 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 ## Roadmap maestro
 | Etapa | Alcance | Estado |
 |---|---|---|
-| 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | En curso |
-| 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Pendiente |
+| 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
+| 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | En curso (implementación inicial) |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Pendiente |
 | 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | Pendiente |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
