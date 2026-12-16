@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 1 iniciada — base de aplicación y esquema inicial versionados; verificación pendiente.  
+**Estado general:** 🟡 Etapa 1 en construcción — documentación maestra, scaffold Next.js y migración inicial versionados; sin validación local ni despliegue.  
 **Última actualización:** 2026-12-16.
 
 ## Propósito y reglas de continuidad
@@ -86,3 +86,29 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 7. Cerrar cada etapa con un resumen claro de lo terminado, lo verificado y lo que falta.
 
 **Criterio de finalización:** todas las etapas implementadas, verificadas, integradas y desplegadas de forma controlada; flujos críticos probados E2E; controles de seguridad y operación documentados; ninguna funcionalidad esencial simulada.
+
+
+### 2026-12-16 — Hito 002: primera interfaz de marca y ajuste de enlaces
+**Cambios adicionales:**
+- `README.md`: instrucciones de desarrollo, documentos rectores y estado honesto de implementación.
+- `.eslintrc.json`, `next-env.d.ts`: configuración base de calidad/Next.
+- Ajuste de `package.json`: comando lint con ESLint.
+- Ajuste de la landing para que no prometa una vista previa o portal B2B navegable antes de que existan esos flujos; los enlaces iniciales llevan a secciones informativas.
+
+**Últimos commits relevantes:**
+- Configuración lint: `31569e0a47431898e548dc53caff2bfdb4165127`.
+- ESLint: `d74039f3be0465e1b39dcfbbf71c657396e0359e`.
+- Next env types: `30ed8bc8b65da2df88d3174cad271314b36223cc`.
+- README: `91aa8dba9464ff993666410e9f3dc1ed9186d2ff`.
+- Corrección de enlaces de la landing: `c7e2736be791fd33f1036e136a3c977861d96fb2`.
+
+**Estado técnico:** archivos consultados nuevamente desde GitHub y sus contenidos confirmados. No se ejecutó instalación de dependencias ni compilación; no se dispone de un entorno de checkout/ejecución de este repositorio en esta tarea. No se puede afirmar que TypeScript, ESLint, build o SQL estén aprobados.
+
+**Siguiente bloque de trabajo obligatorio (Etapa 1):**
+1. Completar y revisar Auth (registro, login, callback, logout) y la resolución de roles.
+2. Revisar RLS/grants de la migración con escenarios anon/user/admin/partner; en especial permisos de moderación, acceso a cápsulas y actualización de perfil.
+3. Implementar y probar el flujo de administración de roles en servidor, sin confiar en metadata del cliente.
+4. Añadir pruebas automatizadas de validación y documentar cómo ejecutar migración en entorno de desarrollo.
+5. Ejecutar lint, typecheck, build y tests antes de marcar Etapa 1 como completada.
+
+**Importante:** el PDF binario original permanece identificado por su SHA-256 y fue transcripto al Markdown versionado `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`; el archivo guardado en GitHub es la transcripción estructurada, no una copia binaria del PDF.
