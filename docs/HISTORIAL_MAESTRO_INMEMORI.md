@@ -48,6 +48,26 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 
 ## Registro cronológico
 
+### 2026-12-17 — Hito 036 (subtramo): leases transaccionales y reconciliación del barrido de Storage público
+
+**Objetivo:** corregir la carrera entre el borrado de Storage y la publicación concurrente; cubrir fallos parciales, solapamiento multiworker, lotes, retención/alertas y exposición de errores API sin ejecutar contenedores ni migraciones.
+
+**Corrección implementada en GitHub:**
+- Nuevo `supabase/migrations/024_leased_public_storage_cleanup.sql`: lease por medio, antigüedad de limpieza, backoff, índice parcial, trigger que impide publicar una fila con lease, RPC de reclamación con `FOR UPDATE SKIP LOCKED`, confirmación condicionada por ID/ruta/token y liberación con backoff exponencial. Migración versionada, no aplicada.
+- `workers/public_storage_cleanup.py`: eliminado el patrón inseguro SELECT→DELETE→UPDATE directo. Usa exclusivamente RPCs de claim/complete/release; falla cerrado si falta la migración, nunca borra mediante fallback. Solo informa éxito si la confirmación DB devuelve true.
+- `workers/tests/test_public_storage_cleanup.py`: casos para flujo correcto, fallo Storage y liberación, eliminación Storage seguida de fallo DB, token no confirmado, privacidad de métricas y límite de lote.
+- `workers/tests/test_api_authorization_contract.py`: contrato estático para lease/guard/RPC y escaneo de las 35 rutas para evitar respuestas JSON que reflejen errores internos o stacks.
+- `.github/workflows/docker-runtime-contract.yml`: incluye la migración 024 en filtros de CI estático; el job ejecuta unittest Python sin Docker ni servicios.
+- `docs/API_SECURITY_MATRIX_HITO_036.md`: documenta la carrera corregida, recuperación, límites, retención, alertas y límites de verificación.
+- `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`: incorpora reglas obligatorias para limpieza concurrente, privacidad, migraciones, restricciones de ejecución y señal visual de cierre.
+
+**Verificación y límites:**
+- CI estático aún pendiente de finalizar al momento de esta anotación; no se declara PASS hasta consultar GitHub Actions.
+- No se ejecutaron Docker build, contenedores, npm build, E2E real, pgbench, migración 023/024, PostgreSQL real, Supabase remoto, credenciales ni Render.
+- Migraciones 023 y 024 quedan fuera del glob 001–022; `render.yaml` conserva AutoDeploy OFF.
+- Alertas disponibles solo en logs agregados; falta integración externa. La prueba de errores API es estática por patrones y no sustituye revisión semántica o staging.
+
+
 ### 2026-12-17 — Hito 036 (subtramo): respuestas 413, matriz API completa y limpieza Storage reintentable
 
 **Objetivo:** releer Prompt Maestro v6 e Historial Maestro; diferenciar HTTP 413 de JSON inválido sin duplicar lógica; documentar las 35 rutas API; revisar CSRF, autorización, enumeración, Content-Type, límites y caché; reforzar la limpieza de Storage y evitar ejecuciones automáticas de PostgreSQL en contradicción con las restricciones de esta etapa.
