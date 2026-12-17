@@ -10,10 +10,10 @@ import {
 
 const secret = "mercadopago-test-secret";
 const now = 1_800_000_000;
-const payment: MercadoPagoPayment = {
+const payment = {
   id: "123456789", status: "approved", transaction_amount: 50000,
   currency_id: "ARS", external_reference: "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88"
-};
+} satisfies MercadoPagoPayment;
 const order = {
   id: payment.external_reference!, amount_ars: 50000,
   status: "pending_payment", mp_payment_id: null
