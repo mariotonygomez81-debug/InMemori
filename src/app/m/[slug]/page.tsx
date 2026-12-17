@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createPublicClient } from "@/lib/supabase/public";
 import PublicMemorialOffline from "@/components/memorials/PublicMemorialOffline";
+import PublicCondolenceBook, { type PublicCondolence } from "@/components/memorials/PublicCondolenceBook";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ type PublicMemorial = {
   slug: string; category: "person" | "pet"; full_name: string;
   birth_date: string | null; death_date: string | null; epitaph: string | null; biography: string | null;
   cemetery_name: string | null; grave_lat: number | null; grave_lng: number | null;
-  grave_sector_notes: string | null; photos: PublicPhoto[]; family_links: PublicFamilyLink[]; published_at: string; has_private_video: boolean; time_capsules: PublicTimeCapsule[];
+  grave_sector_notes: string | null; photos: PublicPhoto[]; family_links: PublicFamilyLink[]; published_at: string; has_private_video: boolean; time_capsules: PublicTimeCapsule[]; condolences: PublicCondolence[]; accepting_condolences: boolean;
 };
 
 async function loadMemorial(slug: string): Promise<PublicMemorial | null> {
@@ -35,7 +36,18 @@ async function loadMemorial(slug: string): Promise<PublicMemorial | null> {
   if (error || !data) return null;
   const { data: capsules } = await supabase.from("public_memorial_time_capsules")
     .select("title,message,unlock_date,released_at").eq("slug", slug).order("unlock_date", { ascending: true });
-  return { ...(data as unknown as Omit<PublicMemorial, "time_capsules">), time_capsules: (capsules ?? []) as PublicTimeCapsule[] };
+  const { data: condolenceSettings } = await supabase.from("public_memorial_condolence_settings")
+    .select("accepting_messages").eq("slug",slug).maybeSingle();
+  const acceptingCondolences=condolenceSettings?.accepting_messages===true;
+  const { data: condolences } = acceptingCondolences
+    ? await supabase.from("public_memorial_condolences").select("author_name,message,created_at,candle_lit").eq("slug",slug).order("created_at",{ascending:false}).limit(100)
+    : { data: [] as PublicCondolence[] };
+  return {
+    ...(data as unknown as Omit<PublicMemorial, "time_capsules"|"condolences"|"accepting_condolences">),
+    time_capsules: (capsules ?? []) as PublicTimeCapsule[],
+    condolences: (condolences ?? []) as PublicCondolence[],
+    accepting_condolences: acceptingCondolences
+  };
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
@@ -125,7 +137,7 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
         </div>
       </section>}
 
-      {memorial.time_capsules.length > 0 && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="time-capsules-title">
+      <PublicCondolenceBook slug={memorial.slug} messages={memorial.condolences} acceptingMessages={memorial.accepting_condolences} />\n\n      {memorial.time_capsules.length > 0 && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="time-capsules-title">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">Mensajes que esperaron su momento</p>
         <h2 id="time-capsules-title" className="mt-1 font-display text-2xl font-semibold">Cápsulas del tiempo</h2>
         <ul className="mt-5 space-y-4">{memorial.time_capsules.map((capsule,index) => <li key={index} className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-4 sm:p-5">
