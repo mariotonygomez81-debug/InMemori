@@ -24,6 +24,10 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: PREVIEW_CLEANUP_SECRET
+        sync: false
+      - key: INMEMORI_CRON_SECRET
+        sync: false
       - key: YOUTUBE_CLIENT_ID
         sync: false
       - key: YOUTUBE_CLIENT_SECRET
