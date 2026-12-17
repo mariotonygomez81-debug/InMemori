@@ -120,5 +120,21 @@ Ejecutar en el repositorio InMemori:
 3. **Placa STL:** administración descarga STL extruido con QR + `inmemori.ar`; intervención humana mínima para laminar con pausa bicolor e imprimir.
 4. **Cementerio:** visitante escanea QR, navega por GPS y guarda perfil offline; QR dinámico vitalicio.
 
+
+## HITO 036 — Reconciliación segura de Storage público (regla obligatoria añadida 2026-12-17)
+
+La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, caídas parciales y reintentos:
+
+1. **Prohibido borrar con un SELECT seguido de Storage DELETE sin exclusión transaccional.** El worker debe reclamar lotes mediante RPC PostgreSQL con `FOR UPDATE SKIP LOCKED`, token de lease por fila y límite validado (1–500). No debe existir fallback directo a `media_items`: si la migración/RPC no está disponible, fallar cerrado sin borrar objetos.
+2. **Serialización con publicación:** una fila con lease de limpieza no puede volver a `public_visible=true`. El trigger de base de datos rechaza esa transición mientras el lease exista. La publicación/revocación y la limpieza se coordinan por locks de fila y el lease persistido.
+3. **Orden irreversible controlado:** reclamar lease → eliminar objeto del bucket público → confirmar por RPC usando ID, ruta y token de lease → limpiar referencia DB. Nunca limpiar la referencia antes de que Storage confirme la eliminación.
+4. **Fallo parcial:** si Storage falla, liberar lease con backoff exponencial acotado. Si Storage elimina y la confirmación DB falla, conservar referencia y lease; al expirar el lease, reclamar y repetir la eliminación idempotente antes de completar. Un token vencido/reemplazado no puede confirmar el trabajo de otro worker.
+5. **Concurrencia multiworker:** `SKIP LOCKED` y tokens DB son obligatorios; un mutex de proceso no es suficiente. Los leases duran 15 minutos y las operaciones deben tener timeout inferior al lease en el despliegue. La publicación sigue bloqueada mientras exista token, incluso vencido, hasta completar/liberar/reclamar.
+6. **Lotes y retención:** máximo 500 por RPC; worker por defecto 100. `public_storage_cleanup_requested_at` registra antigüedad real de pendiente; las filas antiguas se priorizan. Backoff de 30 segundos a 1 hora evita que fallos persistentes monopolicen cada lote. Alerta agregada si hay fallos o pendientes de 24 horas; nunca registrar rutas, IDs, datos personales ni tokens.
+7. **Privacidad API:** las 35 rutas deben devolver errores genéricos y seguros; no reflejar `error.message`, stacks, hints, rutas de Storage ni detalles internos. Los controles estáticos no sustituyen pruebas de autorización/RLS/Storage reales.
+8. **Migraciones:** la migración 024 queda versionada y requiere revisión/autorización antes de aplicarse. Migración 023 y 024 deben permanecer fuera de cualquier cadena automática de migración hasta autorización expresa. Render AutoDeploy permanece OFF.
+9. **Restricciones de validación:** no ejecutar Docker build, iniciar contenedores, `npm run build`, E2E real, pgbench, migraciones remotas ni configurar credenciales salvo autorización expresa. Los tests unitarios/mocks y CI estático no prueban el comportamiento real de PostgreSQL o Storage.
+10. **Cierre de etapa:** actualizar este Prompt Maestro e Historial Maestro. Señalizar visualmente el cierre con 🔔; el chat no debe afirmar que emitió audio físico si la interfaz no ofrece reproducción de sonido.
+
 ---
 **InMemori — Homenajes Digitales • Memorias que Trascienden.** Blueprint Ejecutivo de Ingeniería v6 (Edición Élite).
