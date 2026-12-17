@@ -187,15 +187,24 @@ class Supervisor:
 
     def run(self) -> None:
         HEARTBEAT_DIR.mkdir(parents=True, exist_ok=True)
-        for state in self.states.values():
-            try:
-                state.start()
-            except Exception as error:
-                state.last_error = str(error)
-                state.next_start_at = time.time() + RESTART_BASE
-                LOG.exception("Initial start failed for %s worker", state.name)
+        # Serialize initial process creation with shutdown so a SIGTERM during
+        # startup cannot leave newly spawned workers running after the supervisor exits.
+        with self.lock:
+            if self.stopping.is_set():
+                return
+            for state in self.states.values():
+                if self.stopping.is_set():
+                    break
+                try:
+                    state.start()
+                except Exception as error:
+                    state.last_error = str(error)
+                    state.next_start_at = time.time() + RESTART_BASE
+                    LOG.exception("Initial start failed for %s worker", state.name)
         while not self.stopping.wait(CHECK_INTERVAL):
             with self.lock:
+                if self.stopping.is_set():
+                    break
                 for state in self.states.values():
                     state.poll_and_restart(time.time())
 
