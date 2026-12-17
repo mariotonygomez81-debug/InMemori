@@ -1705,3 +1705,36 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Commit de código final:** a1c0f08d2729a4e0f9b74783fa459e300d4b2baf. **Commit de actualización de este historial:** se registra en el commit que contiene esta actualización.
 
 **Siguiente hito funcional:** Hito 027 — redactar y editar biografía emotiva asistida por IA, solo cuando el plan y el consentimiento habiliten esa función, sin encolar render todavía.
+
+### 2026-12-17 — Hito 036 (subtramo): Edge Runtime, límites server-only, bootstrap, CSP y caché
+
+**Objetivo:** continuar Hito 036 tras releer íntegramente el Prompt Maestro v6 y el Historial Maestro en `main`; auditar middleware Edge, módulos `server-only`, clientes Supabase, bootstrap público del layout, CSP y caché sin ejecutar build ni runtime.
+
+**Hallazgos y correcciones implementadas:**
+- **Middleware Edge:** se eliminó `getRuntimeEnv(name)` del middleware. El Edge Runtime requiere accesos de entorno estáticamente analizables; ahora utiliza `process.env.INMEMORI_SUPABASE_URL` y `process.env.INMEMORI_SUPABASE_ANON_KEY` con acceso directo por nombre. Se agregaron ambos aliases como variables runtime `sync: false` en `render.yaml` y `.env.example`. Son los valores públicos de URL/anon key de Supabase, no credenciales privilegiadas; no se cargaron valores ni secretos.
+- **Aislamiento servidor/navegador:** se agregó `import "server-only"` a `src/lib/supabase/admin.ts`, `server.ts` y `public.ts` (el esquema `src/lib/env.ts` ya lo tenía). Esto bloquea importación accidental desde componentes cliente, especialmente del cliente que usa `SUPABASE_SERVICE_ROLE_KEY`. El cliente navegador sigue leyendo exclusivamente el objeto público allowlisted `window.__INMEMORI_PUBLIC_CONFIG__`.
+- **Bootstrap y build/runtime:** `src/app/layout.tsx` conserva `force-dynamic` y ahora declara `revalidate = 0` y `fetchCache = "force-no-store"`; el objeto serializado solo incluye URL y anon key públicas, y escapa `<` para evitar cierre prematuro del elemento script.
+- **Caché HTML/CDN:** middleware aplica `Cache-Control: private, no-store, max-age=0, must-revalidate`, `CDN-Cache-Control: no-store` y `Vercel-CDN-Cache-Control: no-store` a solicitudes de documentos HTML. Se amplió el matcher para cubrir rutas de documento y se excluyeron recursos estáticos/imágenes y rutas con extensión. Esto evita reutilizar HTML con configuración pública entre entornos/deploys.
+- **CSP:** la auditoría del repositorio no encontró una política CSP configurada en `next.config.mjs` ni directivas `script-src`/`Content-Security-Policy` en la configuración inspeccionada. Por eso el bootstrap inline actual no está bloqueado por una CSP del repositorio. Riesgo/pendiente explícito: si se incorpora CSP, debe implementarse nonce por solicitud y pasarse al script del layout; no se añadió una CSP improvisada que pudiera romper la aplicación.
+
+**Pruebas estáticas ampliadas:**
+- Middleware Edge usa acceso directo `process.env.NAME`, sin `getRuntimeEnv` ni acceso indexado; Render y `.env.example` declaran los aliases runtime.
+- Límites `server-only` en clientes Supabase y esquema privado; revisión estática de módulos cliente para imports prohibidos.
+- Layout dinámico/no-store, encabezados anti-cache para HTML/CDN, escape del bootstrap y ausencia de CSP configurada.
+- Allowlist pública y ausencia de nombres de secretos de servidor en el runtime bootstrap/cliente navegador.
+- Se amplió el contrato de variables de entorno para exigir ambos aliases Edge.
+
+**Verificaciones y límites:**
+- GitHub Actions ejecuta exclusivamente `python -m unittest -v workers.tests.test_container_runtime.DockerRuntimeStaticContractTests`; el workflow no invoca Docker, Postgres ni npm build.
+- Durante la corrección de pruebas, los primeros runs detectaron una aserción obsoleta que todavía esperaba `getRuntimeEnv` en middleware; se actualizó para exigir el nuevo contrato Edge. El run final del commit de corrección debe consultarse antes de considerar el subtramo verificado.
+- No se ejecutó Docker build, no se iniciaron contenedores, no se ejecutó `npm run build` ni E2E real, no se aplicaron migraciones remotas, no se configuraron credenciales y no se desplegó Render.
+- `render.yaml` conserva `autoDeployTrigger: "off"`. La validación es estática: no demuestra comportamiento de Edge/Render en producción ni inspección real de bundles generados.
+
+**Pendientes:**
+- Confirmar CI estático final en verde y revisar sus logs.
+- La verificación real de variables runtime Edge, encabezados de respuesta, caché de CDN y ausencia de secretos en bundles requiere un entorno de staging/producción y autorización explícita; permanece pendiente.
+- Si se agrega CSP, incorporar nonce por solicitud antes de habilitar `script-src` restrictivo.
+
+**Archivos modificados:** `middleware.ts`; `src/app/layout.tsx`; `src/lib/supabase/admin.ts`; `src/lib/supabase/server.ts`; `src/lib/supabase/public.ts`; `render.yaml`; `.env.example`; `workers/tests/test_container_runtime.py`.
+
+**Commit de código más reciente al registrar esta entrada:** `404cff459a5ecb216714939e65cc67228e3ec46f`.
