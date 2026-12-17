@@ -81,7 +81,7 @@ declare generated_slug text;
 begin
   if auth.uid() is null then raise exception 'AUTHENTICATION_REQUIRED'; end if;
   select * into draft_row from public.preview_drafts where id=p_draft_id for update;
-  if not found or draft_row.token_hash <> p_token_hash then raise exception 'PREVIEW_DRAFT_NOT_FOUND'; end if;
+  if not found or p_token_hash is null or draft_row.token_hash <> p_token_hash then raise exception 'PREVIEW_DRAFT_NOT_FOUND'; end if;
   if draft_row.claimed_at is not null then
     if draft_row.claimed_user_id=auth.uid() then return draft_row.claimed_memorial_id; end if;
     raise exception 'PREVIEW_DRAFT_ALREADY_CLAIMED';
