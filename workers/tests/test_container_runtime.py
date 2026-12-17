@@ -517,6 +517,40 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("maxAge: REFERRAL_TTL_SECONDS", referral)
         self.assertIn("createPartnerClaimToken()", partner)
 
+
+    def test_public_anonymous_writes_use_durable_atomic_rate_limits(self) -> None:
+        migration = (ROOT / "supabase/migrations/023_durable_public_api_rate_limits.sql").read_text(encoding="utf-8")
+        helper = (ROOT / "src/lib/security/public-rate-limit.ts").read_text(encoding="utf-8")
+        preview = (ROOT / "src/app/api/preview-drafts/route.ts").read_text(encoding="utf-8")
+        referral = (ROOT / "src/app/api/referrals/capture/route.ts").read_text(encoding="utf-8")
+        self.assertIn("primary key (scope, key_hash, window_started_at)", migration)
+        self.assertIn("on conflict (scope, key_hash, window_started_at)", migration)
+        self.assertIn("where limits.hits < p_limit", migration)
+        self.assertIn("security definer", migration)
+        self.assertIn("revoke all on function public.consume_public_api_rate_limit", migration)
+        self.assertIn("to service_role", migration)
+        self.assertIn('createHmac("sha256", secret)', helper)
+        self.assertIn('admin.rpc("consume_public_api_rate_limit"', helper)
+        self.assertIn("unavailable: true", helper)
+        self.assertIn('"anonymous-preview-create", 5, 600', preview)
+        self.assertIn('"referral-capture", 20, 600', referral)
+        self.assertIn('status: 429', preview)
+        self.assertIn('status: 429', referral)
+        self.assertIn('"Retry-After"', preview)
+        self.assertIn('"Retry-After"', referral)
+
+    def test_public_write_routes_enforce_actual_body_byte_limits_and_no_store(self) -> None:
+        preview = (ROOT / "src/app/api/preview-drafts/route.ts").read_text(encoding="utf-8")
+        referral = (ROOT / "src/app/api/referrals/capture/route.ts").read_text(encoding="utf-8")
+        for source, limit in ((preview, "16 * 1024"), (referral, "2 * 1024")):
+            with self.subTest(limit=limit):
+                self.assertIn(limit, source)
+                self.assertIn("request.headers.get(\"content-length\")", source)
+                self.assertIn("await request.text()", source)
+                self.assertIn('Buffer.byteLength(rawBody, "utf8")', source)
+                self.assertIn('"Cache-Control": "no-store"', source)
+                self.assertNotIn("request.json()", source)
+
 @unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
 class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
     @classmethod
