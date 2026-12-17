@@ -119,7 +119,7 @@ self.addEventListener("fetch", event => {
     event.respondWith((async () => (await caches.open(MEDIA_CACHE)).match(url.pathname) || fetch(event.request))());
     return;
   }
-  if (url.origin === self.location.origin && /^\\/m\\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(url.pathname) && !url.search) {
+  if (url.origin === self.location.origin && /^\/m\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(url.pathname) && !url.search) {
     event.respondWith((async () => {
       const slug = url.pathname.slice(3);
       const cache = await caches.open(PAGE_CACHE);
