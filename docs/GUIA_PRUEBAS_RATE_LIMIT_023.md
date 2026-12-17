@@ -2,6 +2,14 @@
 
 Este procedimiento prepara una prueba de concurrencia; no forma parte del CI normal y no se ejecuta automáticamente. Nunca usar producción ni Supabase remoto.
 
+## Identificación confiable de IP en Render
+
+El código de rate limiting usa exclusivamente `CF-Connecting-IP` y valida que contenga una IPv4/IPv6 válida. No usa `X-Forwarded-For` ni `X-Real-IP`, porque pueden contener valores aportados por el cliente o cadenas de proxies. Si falta el encabezado Cloudflare confiable, el endpoint falla cerrado con 503 en lugar de agrupar usuarios bajo una IP inventada.
+
+Render explica que el tráfico de sus servicios web pasa por Cloudflare y que este establece `CF-Connecting-IP` con la IP del visitante, reemplazando el valor que pudiera enviar el cliente: https://render.com/articles/host-pocketbase-on-render. La guía de Render sobre proxying también distingue el valor validado de `CF-Connecting-IP` de una cadena `X-Forwarded-For` sin validar: https://render.com/articles/how-to-proxy-analytics-through-your-own-domain. MDN advierte que `X-Forwarded-For` solo es confiable cuando se selecciona la dirección añadida por proxies de confianza conocidos: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For.
+
+Antes de habilitar el rate limit en producción, verificar en staging el encabezado en el dominio `onrender.com` y en cada dominio personalizado, incluyendo una solicitud con `CF-Connecting-IP` y `X-Forwarded-For` falsificados. La comprobación debe confirmar que el edge reemplaza `CF-Connecting-IP`; esta prueba no se ejecutó desde este hito.
+
 ## Requisitos
 
 - PostgreSQL desechable local/efímero, sin datos de usuario.
