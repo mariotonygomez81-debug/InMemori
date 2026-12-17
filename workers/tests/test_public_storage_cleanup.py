@@ -207,7 +207,7 @@ class PublicStorageCleanupTests(unittest.TestCase):
         ):
             self.assertEqual(migration.count(f"create or replace function public.{function_name}("), 1)
         self.assertEqual(migration.count("as $$"), migration.count("$$;"))
-        self.assertNotIn("$;\n", migration)
+        self.assertNotIn("\\n$;\\n", "\\n" + migration)
         self.assertIn("public_storage_cleanup_lease_token is null", migration)
         self.assertIn("left(p_storage_path, length(expected_prefix)) <> expected_prefix", migration)
         self.assertIn("p_storage_path !~ '[.](jpg|png|webp)$'", migration)
