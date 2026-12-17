@@ -878,6 +878,112 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("ROLLBACK")
         self.reset_role(cur)
 
+    def _create_render_fixture(self, plan_slug="homenaje", paid=True, photos=1, complete=True, photo_status="ready"):
+        order_id, memorial_id = uuid.uuid4(), uuid.uuid4()
+        with self.db.cursor() as cur:
+            cur.execute("SELECT id,price_ars FROM public.plans WHERE slug=%s", (plan_slug,))
+            plan_id, price = cur.fetchone()
+            cur.execute(
+                """INSERT INTO public.orders(id,user_id,plan_id,status,amount_ars,mp_payment_id,mp_provider_status,paid_at)
+                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
+                (str(order_id),str(self.owner_a),str(plan_id),"paid" if paid else "pending_payment",
+                 price,("render-payment-" + str(order_id)) if paid else None,
+                 "approved" if paid else "pending","2026-12-17T12:00:00Z" if paid else None)
+            )
+            cemetery = "Cementerio de Prueba" if complete else None
+            lat, lng = (-26.82, -65.22) if complete else (None, None)
+            cur.execute(
+                """INSERT INTO public.memorials(id,user_id,order_id,slug,category,full_name,cemetery_name,grave_lat,grave_lng,is_public,is_preview_draft)
+                   VALUES (%s,%s,%s,%s,'person','Memorial de Render',%s,%s,%s,false,true)""",
+                (str(memorial_id),str(self.owner_a),str(order_id),"render-memorial-"+str(memorial_id),cemetery,lat,lng)
+            )
+            for index in range(photos):
+                cur.execute(
+                    """INSERT INTO public.media_items(memorial_id,owner_id,media_type,storage_path,sort_order,upload_status)
+                       VALUES (%s,%s,'photo',%s,%s,%s)""",
+                    (str(memorial_id),str(self.owner_a),f"{self.owner_a}/{memorial_id}/{index}.jpg",index,photo_status)
+                )
+        return order_id, memorial_id
+
+    def _enqueue_render(self, memorial_id, user_id):
+        cur = self.as_role("service_role")
+        try:
+            cur.execute("SELECT (public.enqueue_memorial_render(%s,%s)).id",
+                        (str(memorial_id),str(user_id)))
+            return cur.fetchone()["id"]
+        finally:
+            self.reset_role(cur)
+
+    def test_render_enqueue_is_service_only_and_migration_installs_unique_job(self):
+        with self.db.cursor() as cur:
+            cur.execute("SELECT to_regprocedure('public.enqueue_memorial_render(uuid,uuid)')")
+            self.assertIsNotNone(cur.fetchone()[0])
+            cur.execute("SELECT has_function_privilege('authenticated','public.enqueue_memorial_render(uuid,uuid)','EXECUTE')")
+            self.assertFalse(cur.fetchone()[0])
+            cur.execute("SELECT has_function_privilege('service_role','public.enqueue_memorial_render(uuid,uuid)','EXECUTE')")
+            self.assertTrue(cur.fetchone()[0])
+            cur.execute("SELECT indexdef FROM pg_indexes WHERE schemaname='public' AND indexname='render_jobs_memorial_id_uidx'")
+            self.assertIn("UNIQUE INDEX",cur.fetchone()[0])
+
+    def test_render_enqueue_rejects_ineligible_unpaid_incomplete_and_unready_content(self):
+        _, esencial = self._create_render_fixture("esencial")
+        _, unpaid = self._create_render_fixture("homenaje",paid=False)
+        _, incomplete = self._create_render_fixture("homenaje",complete=False)
+        _, no_ready_photo = self._create_render_fixture("homenaje",photos=1,photo_status="pending")
+        _, no_photo = self._create_render_fixture("homenaje",photos=0)
+        for memorial_id, user_id, expected in [
+            (esencial,self.owner_a,"PAID_VIDEO_PLAN_REQUIRED"),
+            (unpaid,self.owner_a,"ORDER_PAYMENT_NOT_VERIFIED"),
+            (incomplete,self.owner_a,"RENDER_MEMORIAL_CONTENT_INCOMPLETE"),
+            (no_ready_photo,self.owner_a,"MEMORIAL_PHOTO_REQUIRED"),
+            (no_photo,self.owner_a,"MEMORIAL_PHOTO_REQUIRED"),
+            (esencial,self.owner_b,"PRIVATE_MEMORIAL_NOT_FOUND"),
+        ]:
+            cur = self.as_role("service_role")
+            try:
+                with self.assertRaises(psycopg2.Error) as raised:
+                    cur.execute("SELECT public.enqueue_memorial_render(%s,%s)",(str(memorial_id),str(user_id)))
+                self.assertIn(expected,str(raised.exception))
+                cur.execute("ROLLBACK")
+            finally:
+                self.reset_role(cur)
+
+    def test_render_enqueue_is_idempotent_reuses_one_job_and_retries_failed_row(self):
+        order_id, memorial_id = self._create_render_fixture("homenaje")
+        first = self._enqueue_render(memorial_id,self.owner_a)
+        second = self._enqueue_render(memorial_id,self.owner_a)
+        self.assertEqual(first,second)
+        with self.db.cursor() as cur:
+            cur.execute("SELECT status FROM public.render_jobs WHERE id=%s",(str(first),))
+            self.assertEqual(cur.fetchone()[0],"pending")
+            cur.execute("SELECT status FROM public.orders WHERE id=%s",(str(order_id),))
+            self.assertEqual(cur.fetchone()[0],"queued_render")
+            cur.execute("UPDATE public.render_jobs SET status='failed',error_log='simulated failure' WHERE id=%s",(str(first),))
+        retried = self._enqueue_render(memorial_id,self.owner_a)
+        self.assertEqual(first,retried)
+        with self.db.cursor() as cur:
+            cur.execute("SELECT count(*),min(status) FROM public.render_jobs WHERE memorial_id=%s",(str(memorial_id),))
+            self.assertEqual(cur.fetchone(),(1,"pending"))
+
+    def test_render_enqueue_concurrent_requests_return_same_job(self):
+        _, memorial_id = self._create_render_fixture("legado")
+        def enqueue_once():
+            connection = psycopg2.connect(DATABASE_URL)
+            try:
+                with connection.cursor() as cur:
+                    cur.execute("SET ROLE service_role")
+                    cur.execute("SELECT (public.enqueue_memorial_render(%s,%s)).id",
+                                (str(memorial_id),str(self.owner_a)))
+                    return cur.fetchone()[0]
+            finally:
+                connection.close()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda _: enqueue_once(), range(2)))
+        self.assertEqual(results[0],results[1])
+        with self.db.cursor() as cur:
+            cur.execute("SELECT count(*) FROM public.render_jobs WHERE memorial_id=%s",(str(memorial_id),))
+            self.assertEqual(cur.fetchone()[0],1)
+
     def test_queue_claims_and_youtube_completion_preserve_private_state(self):
         memorial_id, job_id = uuid.uuid4(), uuid.uuid4()
         with self.db.cursor() as cur:
