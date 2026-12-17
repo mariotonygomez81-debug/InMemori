@@ -1174,6 +1174,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             public_message=cur.fetchone()
             self.assertEqual((public_message["author_name"],public_message["message"],public_message["candle_lit"]),("Ana","Siempre estará en nuestros recuerdos.",True))
             cur.execute("SELECT public.set_memorial_condolences_consent(%s,%s,false)",(str(memorial_id),str(self.owner_a)))
+            cur.execute("SELECT public.delete_public_condolence(%s,%s)",(submission["id"],str(self.owner_a)))
+            self.assertTrue(cur.fetchone()["delete_public_condolence"]["deleted"])
             cur.execute("SELECT count(*) FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
             self.assertEqual(cur.fetchone()["count"],0)
             with self.assertRaises(psycopg2.Error):
