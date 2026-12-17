@@ -180,6 +180,19 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertIn("Any staged paths remain hidden", route)
         self.assertNotIn("storage.from(PUBLIC_BUCKET).remove", route)
 
+    def test_reserved_publication_wrapper_rolls_back_reservation_on_publish_failure(self):
+        migration = (ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text()
+        wrapper = migration.split("create or replace function public.publish_memorial_secure_reserved(", 1)[1]
+        wrapper = wrapper.split("revoke all on function public.reserve_memorial_publication", 1)[0]
+        publish_at = wrapper.index("result := public.publish_memorial_secure(")
+        consume_at = wrapper.index("delete from public.memorial_publication_reservations")
+        self.assertLess(publish_at, consume_at)
+        self.assertIn("if coalesce((result->>'published')::boolean,false) is not true then", wrapper)
+        self.assertIn("raise exception 'PUBLICATION_NOT_CONFIRMED'", wrapper)
+        self.assertNotIn("exception when", wrapper.lower())
+        # PL/pgSQL statement failure aborts the wrapper transaction, so the
+        # reservation deletion and all publication writes roll back together.
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
