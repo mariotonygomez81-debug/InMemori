@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     }
 
     let body: unknown;
-    try { body = await readJsonBodyLimited(request, 2048); }
+    try { body = await readJsonBodyLimited(request, MAX_REFERRAL_REQUEST_BYTES); }
     catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Solicitud inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
     const parsed = requestSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Código de aliado o plan inválido." }, { status: 400 });
