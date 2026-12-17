@@ -34,10 +34,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     }
 
     const { data: order, error: orderError } = await admin.from("orders")
-      .select("id,status,amount_ars,plan_id,paid_at,mp_payment_id")
+      .select("id,status,amount_ars,plan_id,paid_at,mp_payment_id,mp_provider_status")
       .eq("id", memorial.order_id).eq("user_id", user.id).maybeSingle();
     if (orderError) return NextResponse.json({ error: "No se pudo verificar el pago." }, { status: 503 });
-    if (!order || !isPaidOrder(order.status, order.paid_at, order.mp_payment_id)) {
+    if (!order || !isPaidOrder(order.status, order.paid_at, order.mp_payment_id, order.mp_provider_status)) {
       return NextResponse.json({ error: "El pago verificado es requisito para editar este homenaje." }, { status: 403 });
     }
     const { data: planRow, error: planError } = await admin.from("plans")
