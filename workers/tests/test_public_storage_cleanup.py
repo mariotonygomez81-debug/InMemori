@@ -193,6 +193,34 @@ class PublicStorageCleanupTests(unittest.TestCase):
         # PL/pgSQL statement failure aborts the wrapper transaction, so the
         # reservation deletion and all publication writes roll back together.
 
+    def test_reservation_migration_is_complete_and_has_no_duplicate_fragments(self):
+        migration = (ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text()
+        self.assertEqual(migration.count("create table if not exists public.memorial_publication_reservations"), 1)
+        for function_name in (
+            "reserve_memorial_publication",
+            "stage_memorial_publication_media_path",
+            "release_memorial_publication_reservation",
+            "publish_memorial_secure_reserved",
+        ):
+            self.assertEqual(migration.count(f"create or replace function public.{function_name}("), 1)
+        self.assertEqual(migration.count("as $"), migration.count("$;"))
+        self.assertNotIn("$;\\n", migration)
+        self.assertNotIn(") then\\n    raise exception 'INVALID_PUBLICATION_MEDIA_PATH'", migration)
+        self.assertIn("public_storage_cleanup_lease_token is null", migration)
+        self.assertIn("left(p_storage_path, length(expected_prefix)) <> expected_prefix", migration)
+        self.assertIn("p_storage_path !~ '[.](jpg|png|webp)
+    unittest.main(verbosity=2)
+", migration)
+
+    def test_reservation_rpc_keeps_migration_024_publish_signature_compatible(self):
+        migration = (ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text()
+        legacy = (ROOT / "supabase/migrations/024_leased_public_storage_cleanup.sql").read_text()
+        signature = "public.publish_memorial_secure(uuid, uuid, text, boolean, boolean, boolean, boolean, boolean, boolean, boolean, jsonb)"
+        self.assertIn("create or replace function " + signature, legacy)
+        self.assertIn("revoke all on function " + signature, migration)
+        self.assertIn("result := public.publish_memorial_secure(", migration)
+        self.assertIn("grant execute on function public.publish_memorial_secure_reserved", migration)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
