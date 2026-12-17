@@ -160,3 +160,9 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 - **RPC legacy:** migración 025 revoca `EXECUTE` de `publish_memorial_secure` para `service_role`; la función conserva su firma y queda invocable desde el wrapper `SECURITY DEFINER`. La tabla de reservas no concede DML directo a roles de aplicación/servicio; todas las mutaciones se realizan por RPCs validadas.
 
 - El contrato de rollback comprueba que la RPC wrapper ejecuta `publish_memorial_secure` antes de consumir la reserva y no captura excepciones internas; un error aborta la transacción PL/pgSQL completa, revirtiendo publicación y eliminación de la reserva.
+
+### Revisión de continuidad — migración 025 y CI estático
+- Se detectó que la primera versión versionada de 025 tenía fragmentos SQL truncados/duplicados. Se reconstruyó el archivo completo con cuatro RPCs declaradas una sola vez, bloques `$$` balanceados, validación estricta del prefijo memorial/media/attempt y extensión permitida, lock de memorial + reserva y revocación de DML directo sobre la tabla.
+- El primer CI de esa corrección (#50176282272) ejecutó 82 pruebas y falló en cuatro contratos estáticos desactualizados: expectativa de UPDATE directo sustituido por RPC staging, formato SQL con espacios y una condición de rollback. Se actualizaron los contratos para validar la implementación real y normalizar whitespace; no se ocultaron fallos de producción.
+- Se añadió prueba estática para detectar truncamientos/duplicación en 025 y comprobar que la RPC legacy 024 conserva su firma de parámetros y solo se invoca desde el wrapper.
+- Estado: reparación y contratos actualizados; CI posterior pendiente de resultado. Ninguna migración fue aplicada.
