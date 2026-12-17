@@ -43,7 +43,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Pendiente |
 | 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (renderizador + cola YouTube implementados en GitHub; wizard/trigger UI y ejecución pendientes) |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
-| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: entrypoint smoke parcial verificado; Docker build, health HTTP, workers y despliegue pendientes |
+| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor unit tests 5/5 PASS; Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
@@ -505,3 +505,47 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - README: `b0480edf36a518feb79bbe5d8aba61142aae6581`.
 
 **Conclusión:** se verificó parcialmente el comportamiento shell del entrypoint y el parseo YAML. El Dockerfile y los workers reales permanecen sin validación de ejecución. No declarar Hito 011 como verificado integralmente ni como desplegado. El próximo paso técnico requiere un entorno con Docker Engine/BuildKit; ejecutar build, arranque, health checks y pruebas reales de caída/reinicio de ambos workers antes de considerar la etapa lista.
+
+
+### 2026-12-16 — Hito 012: pruebas unitarias aisladas del supervisor dual
+**Objetivo:** demostrar recuperación individual de render y YouTube, backoff exponencial, watchdog de heartbeat, detección de tormenta de reinicios y seguridad de SIGTERM durante el arranque, sin Supabase remoto ni secretos.
+
+**Revisión previa:** se releen Prompt Maestro v6 e Historial Maestro. Se inspecciona la implementación actual de `workers/worker_supervisor.py`, en particular `WorkerState.start/stop/poll_and_restart/health`, `Supervisor.run/shutdown/snapshot`, el directorio de heartbeats y los límites de reinicio.
+
+**Implementación guardada:**
+- `workers/tests/test_worker_supervisor.py`: cinco pruebas unitarias con `unittest`, `unittest.mock`, procesos falsos y directorios temporales.
+  1. Reinicio individual de `render` y `youtube`, comprobando que un worker puede recuperarse sin afectar al otro.
+  2. Backoff exponencial 2, 4, 5, 5 segundos con tope configurado.
+  3. Heartbeat vencido: watchdog envía SIGTERM, registra causa y programa reinicio.
+  4. Tormenta: el contador de reinicios dentro de ventana supera el umbral y `health()` reporta `restartStorm=true`.
+  5. SIGTERM durante el arranque: la parada se coordina con el bloqueo de inicio, evita arrancar el segundo worker y detiene el primero.
+- `.github/workflows/worker-supervisor-tests.yml`: pipeline dedicado, Python 3.11, solo permisos de lectura del repositorio, sin servicios externos ni variables secretas.
+- `workers/README_RENDER.md`: instrucciones, alcance y resultado de la suite.
+
+**Ajuste durante la prueba:** la primera ejecución local de la prueba de tormenta reveló que la aserción consultaba el umbral restaurado luego del bloque mock. Se movió la aserción dentro del bloque que fija el umbral de prueba. No fue un defecto de producción. La suite corregida quedó en GitHub y CI la ejecutó con el código real del repositorio.
+
+**Verificación CI real:**
+- GitHub Actions run: [#49955211524](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49955211524).
+- Commit probado: `b2fcb7752a98327889c86272382bebfcd108c155`.
+- Runner: Ubuntu 26.04.
+- Python: CPython 3.11.18.
+- Job `supervisor-unit-tests`: SUCCESS.
+- Paso `Run isolated supervisor tests`: SUCCESS.
+- Resultado: `Ran 5 tests in 0.009s — OK`.
+- Logs inspeccionados: cinco tests PASS; no se usaron credenciales, Supabase, Storage, Realtime, YouTube ni FFmpeg.
+
+**Commits del hito:**
+- Suite inicial: `a9cb0724deda8bfaa5e7a31b1c2b45d600bf8db1`.
+- Workflow CI: `8507074d89a05c0567000af3bf998466e6f40868`.
+- Corrección de fixture heartbeat vencido: `441335ab778510cd8eaf6a8112038db469ab46bd`.
+- Corrección de aserción de tormenta: `b2fcb7752a98327889c86272382bebfcd108c155`.
+- Documentación tests y resultado: `af571a46e2c671c14bda7b7f2857813be7e410d6`.
+
+**Límites que siguen vigentes:**
+- No se ejecutó Docker build ni pruebas de contenedor: Docker Engine no está disponible en el entorno local.
+- No se ejecutaron workers reales, no se probó reinicio de procesos Python reales, ni health checks HTTP del contenedor.
+- No se ejecutó render MP4, FFmpeg dentro de la imagen, Supabase, Realtime ni YouTube.
+- No se aplicaron migraciones, no se configuraron credenciales reales, no se creó/sincronizó Blueprint y no se desplegó Render.
+- El test de SIGTERM cubre la carrera del supervisor durante startup mediante evento/parada simulada; no sustituye una prueba de señales sobre procesos reales dentro de Docker.
+
+**Conclusión:** las cinco pruebas unitarias del supervisor pasaron en GitHub Actions con Python 3.11.18. La recuperación queda verificada a nivel unitario simulado; no declarar verificada la recuperación de workers reales ni la operación del contenedor. Mantener Hito 011 parcial hasta disponer de Docker Engine para build y pruebas integrales.
