@@ -3,18 +3,13 @@ import { anonymousPreviewSchema } from "@/lib/preview-validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hashPreviewToken, newPreviewToken, PREVIEW_TTL_SECONDS, previewCookieName } from "@/lib/preview-drafts";
 import { consumePublicRateLimit } from "@/lib/security/public-rate-limit";
-import { readRequestBodyLimited } from "@/lib/security/request-body-limit";
+import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 
 const schema = anonymousPreviewSchema;
 const MAX_PREVIEW_REQUEST_BYTES = 16 * 1024;
 
 export async function POST(request: Request) {
   try {
-    const declaredLength = Number(request.headers.get("content-length") || 0);
-    if (Number.isFinite(declaredLength) && declaredLength > MAX_PREVIEW_REQUEST_BYTES) {
-      return NextResponse.json({ error: "La solicitud supera el tamaño permitido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
-    }
-
     const rate = await consumePublicRateLimit(request, "anonymous-preview-create", 5, 600);
     if (!rate.allowed) {
       if ("unavailable" in rate) return NextResponse.json({ error: "La vista previa no está disponible temporalmente." }, { status: 503, headers: { "Cache-Control": "no-store" } });
@@ -24,14 +19,9 @@ export async function POST(request: Request) {
       });
     }
 
-    const boundedBody = await readRequestBodyLimited(request, MAX_PREVIEW_REQUEST_BYTES);
-    if (!boundedBody.ok) {
-      return NextResponse.json({ error: "La solicitud supera el tamaño permitido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
-    }
-    const rawBody = boundedBody.text;
-
     let body: unknown;
-    try { body = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "JSON inválido." }, { status: 400 }); }
+    try { body = await readJsonBodyLimited(request, 16384); }
+    catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "JSON inválido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
     const parsed = schema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Revisá los datos ingresados.", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
 
