@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     if (status) requestQuery = requestQuery.eq("status", status);
     const { data: orders, error } = await requestQuery;
     if (error) return NextResponse.json({ error: "No se pudieron cargar las órdenes." }, { status: 503 });
-    const ids = [...new Set((orders ?? []).map(order => order.user_id))];
+    const ids = Array.from(new Set((orders ?? []).map(order => order.user_id)));
     const { data: profiles, error: profileError } = ids.length
       ? await context.admin.from("profiles").select("id,full_name,email").in("id", ids)
       : { data: [], error: null };
