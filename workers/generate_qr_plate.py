@@ -186,7 +186,9 @@ def validate_stl(path: Path, expected_volume: float) -> dict:
         raise ValueError(f"STL is not a closed 2-manifold: {bad_edges} boundary/nonmanifold edges")
     xs = [v[0] for v in vertices]; ys = [v[1] for v in vertices]; zs = [v[2] for v in vertices]
     bounds = (min(xs), max(xs), min(ys), max(ys), min(zs), max(zs))
-    if bounds != (0.0, 80.0, 0.0, 80.0, 0.0, 3.2):
+    expected_bounds = (0.0, 80.0, 0.0, 80.0, 0.0, 3.2)
+    if any(not math.isclose(actual, expected, rel_tol=0.0, abs_tol=1e-5)
+           for actual, expected in zip(bounds, expected_bounds)):
         raise ValueError(f"Unexpected STL dimensions: {bounds}")
     if volume <= 0:
         raise ValueError("STL has inward or inconsistent global winding")
