@@ -68,6 +68,10 @@ export function EditMemorialForm({ memorial, initialPhotos }: { memorial: Memori
 
   return (
     <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 p-4">
+        <p className="text-sm text-amber-950">Revisá cómo se verá tu homenaje sin publicarlo.</p>
+        <Link href={`/dashboard/memorials/${memorial.id}/preview`} className="rounded-full bg-slate px-5 py-2.5 text-sm font-semibold text-white">Ver vista previa</Link>
+      </div>
       <form onSubmit={save} className="space-y-5">
         <label className="block text-sm font-medium">Nombre
           <input required minLength={2} maxLength={120} value={fullName} onChange={e => setFullName(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
