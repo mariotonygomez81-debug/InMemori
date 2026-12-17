@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isPaidOrder, memorialWizardSchema } from "@/lib/memorial-wizard";
 import { getCommercialPlan } from "@/lib/commercial";
+import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 
 const idSchema = z.string().uuid();
 type RouteContext = { params: { id: string } };
@@ -16,7 +17,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para guardar el homenaje." }, { status: 401 });
 
     let body: unknown;
-    try { body = await request.json(); }
+    try { body = await readJsonBodyLimited(request, 16384); }
     catch { return NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400 }); }
     const parsed = memorialWizardSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({
