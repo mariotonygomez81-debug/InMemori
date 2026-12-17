@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 export type PublicCondolence = {
   author_name: string; message: string; created_at: string; candle_lit: boolean;
@@ -17,7 +17,7 @@ export default function PublicCondolenceBook({
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
 
-  async function submit(event:React.FormEvent<HTMLFormElement>) {
+  async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();setBusy(true);setError("");setNotice("");
     try {
       const response=await fetch(`/api/public/memorials/${encodeURIComponent(slug)}/condolences`,{
