@@ -549,3 +549,42 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - El test de SIGTERM cubre la carrera del supervisor durante startup mediante evento/parada simulada; no sustituye una prueba de señales sobre procesos reales dentro de Docker.
 
 **Conclusión:** las cinco pruebas unitarias del supervisor pasaron en GitHub Actions con Python 3.11.18. La recuperación queda verificada a nivel unitario simulado; no declarar verificada la recuperación de workers reales ni la operación del contenedor. Mantener Hito 011 parcial hasta disponer de Docker Engine para build y pruebas integrales.
+
+
+### 2026-12-16 — Hito 013: health endpoints, estado degradado y apagado forzado del supervisor
+**Objetivo:** ampliar las pruebas unitarias de `workers/worker_supervisor.py` para cubrir los endpoints `/healthz` y `/readyz`, respuestas degradadas, expiración de tormentas, timeout de apagado y terminación de grupos de procesos, sin workers productivos ni servicios externos.
+
+**Revisión previa:** se releen Prompt Maestro v6 e Historial Maestro. Se inspeccionan la implementación del servidor `HealthHandler`, `Supervisor.snapshot()`, `WorkerState.health()`, `WorkerState.stop()` y `Supervisor.shutdown()`, junto con la suite existente y su workflow.
+
+**Cambios implementados en `workers/tests/test_worker_supervisor.py`:**
+- HTTP local con puerto efímero:
+  - `/healthz` y `/readyz` devuelven 200 cuando el snapshot está saludable.
+  - ambos devuelven 503 y JSON degradado cuando el snapshot está degradado.
+  - ruta desconocida devuelve 404.
+- Ventana de tormenta: reinicios fuera de `RESTART_STORM_WINDOW` se eliminan del contador y dejan de activar `restartStorm`.
+- Timeout individual: `WorkerState.stop()` intenta SIGTERM, detecta `subprocess.TimeoutExpired` y escala a SIGKILL sobre el PID de grupo.
+- Timeout global: `Supervisor.shutdown()` fuerza SIGKILL a los grupos que permanecen activos al vencer el plazo global.
+- Se reubicó el bloque `if __name__ == "__main__"` al final del archivo para que la ejecución directa no omita las clases de pruebas agregadas.
+
+**Aislamiento:** `subprocess.Popen`, procesos, `os.killpg`, señales, estados y snapshots se simulan. Los endpoints HTTP usan solo un servidor local efímero del runner. No se importan ni ejecutan los módulos `workers.queue_worker` ni `workers.youtube_upload_worker`; no se accede a Supabase, Storage, Realtime, YouTube ni credenciales.
+
+**Verificación GitHub Actions:**
+- Run: [#49955589171](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49955589171).
+- Commit probado: `f04ac9bb5850c0eda33c050ec453f73be00b997a`.
+- Runner Ubuntu 26.04, CPython 3.11.18.
+- Job `supervisor-unit-tests`: SUCCESS; paso `Run isolated supervisor tests`: SUCCESS.
+- Resultado de logs: `Ran 10 tests in 1.019s — OK`.
+- Se verificaron diez casos: los cinco previos y cinco adicionales (health 200, health degradado 503, expiración de tormenta, timeout individual SIGTERM→SIGKILL y timeout global de grupos).
+
+**Commits:**
+- Nuevas pruebas HTTP, ventana de tormenta y apagado: `2077e6ae9938a19d0219cc892a6486c40921d66f`.
+- Orden correcto del punto de entrada unittest: `f04ac9bb5850c0eda33c050ec453f73be00b997a`.
+- Documentación de alcance y resultado: `101c8181d48e523c768160509597956b2e2aa52f`.
+
+**Límites y pendientes:**
+- Estas pruebas verifican la lógica del handler HTTP y del supervisor con mocks; no son una prueba de los endpoints expuestos por el contenedor en producción.
+- Docker Engine sigue ausente del entorno local: Docker build, arranque real del contenedor, health checks dentro de Docker y FFmpeg en la imagen siguen pendientes.
+- No se ejecutaron workers reales ni render MP4, ni integración YouTube/Supabase/Realtime.
+- No se aplicaron migraciones, no se configuraron credenciales, no se creó/sincronizó Blueprint y no se desplegó Render.
+
+**Conclusión:** las diez pruebas unitarias pasan en GitHub Actions. Se verifican los códigos HTTP, el estado degradado, la limpieza de la ventana de tormenta y la escalada de apagado a nivel de código simulado. No declarar validada la operación del contenedor ni los workers reales; Hito 011 continúa parcialmente verificado hasta realizar Docker build y pruebas integrales cuando Docker Engine esté disponible.
