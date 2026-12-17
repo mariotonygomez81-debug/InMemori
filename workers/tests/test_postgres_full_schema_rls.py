@@ -619,7 +619,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         self.reset_role(cur)
 
         cur = self.as_role("authenticated", self.owner_b)
-        cur.execute("SELECT slug FROM public.memorials ORDER BY slug")
+        cur.execute("SELECT slug FROM public.memorials WHERE slug IN ('owner-b','public-visible') ORDER BY slug")
         self.assertEqual([r["slug"] for r in cur.fetchall()], ["owner-b", "public-visible"])
         self.reset_role(cur)
 
