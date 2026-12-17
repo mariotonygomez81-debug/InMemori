@@ -169,3 +169,8 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - La tabla de reservas no debe conceder DML directo a `service_role`; la ejecución directa de la RPC legacy `publish_memorial_secure` debe revocarse a `service_role`, manteniendo su firma y permitiendo su invocación únicamente desde el wrapper `SECURITY DEFINER` validado.
 
 - Antes de validar o aplicar 025, comprobar que el archivo no contiene funciones duplicadas/truncadas, que cada bloque `as $$` tiene su cierre `$$;`, que los cuatro RPC están completos y que el path se valida contra memorial/media/attempt + extensión. Las pruebas estáticas deben describir RPC staging y no exigir UPDATE directo desde el handler. Resolver fallos reales del CI sin debilitar aserciones.
+
+### Estado de continuidad 2026-12-17 — migración 025 reconstruida
+- La versión truncada/duplicada de 025 fue reemplazada por una definición completa. No aceptar commits intermedios ni archivos concatenados como versión válida.
+- CI estático final #50176665604 (run 215) SUCCESS, 84 pruebas ejecutadas, sobre el commit de matriz `3bc8f7fcf0580a8d100822a0fbe7c2cdad0707d0`. No se ejecutó PostgreSQL ni Storage real; no confundir contratos estáticos con integración.
+- Mantener 023/024/025 sin aplicar hasta autorización expresa. El siguiente tramo continúa la auditoría estática de privacidad, errores, CSRF y autorización de las 35 rutas API; al terminar cada tramo, actualizar este Prompt, matriz e Historial y ofrecer botón Continuar.
