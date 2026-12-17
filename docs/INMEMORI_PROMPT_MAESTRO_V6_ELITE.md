@@ -174,3 +174,13 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - La versión truncada/duplicada de 025 fue reemplazada por una definición completa. No aceptar commits intermedios ni archivos concatenados como versión válida.
 - CI estático final #50176665604 (run 215) SUCCESS, 84 pruebas ejecutadas, sobre el commit de matriz `3bc8f7fcf0580a8d100822a0fbe7c2cdad0707d0`. No se ejecutó PostgreSQL ni Storage real; no confundir contratos estáticos con integración.
 - Mantener 023/024/025 sin aplicar hasta autorización expresa. El siguiente tramo continúa la auditoría estática de privacidad, errores, CSRF y autorización de las 35 rutas API; al terminar cada tramo, actualizar este Prompt, matriz e Historial y ofrecer botón Continuar.
+
+
+### Auditoría de privacidad/API — continuación 2026-12-17
+- Mantener inventario de exactamente 35 rutas y matriz sincronizada.
+- Toda excepción de proveedor, Storage o base de datos debe convertirse en respuesta genérica; nunca serializar error.message, stack, detalles de proveedor ni rutas internas. Las compensaciones de Storage deben ser best-effort y no reemplazar la respuesta segura.
+- getAdminContext() debe fallar cerrado ante cualquier excepción de sesión, RPC de autorización o inicialización del cliente privilegiado.
+- Las consultas cuyo resultado determina estado de elegibilidad (por ejemplo, placas QR) deben devolver error genérico 503 ante fallo; nunca convertir un error de consulta en estado falso/ausente.
+- No ampliar excepciones CSRF: mutaciones con cookies requieren metadatos same-origin; integraciones server-to-server conservan autenticación de bearer o firma criptográfica verificada en el handler.
+- Los tests estáticos nuevos deben ejecutarse dentro de DockerRuntimeStaticContractTests, no dentro de la suite de integración live. CI exclusivamente estático y sin contenedores.
+
