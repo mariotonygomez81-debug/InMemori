@@ -163,3 +163,5 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - Añadir contratos estáticos para concurrencia/exclusión, orden reserva antes de Storage, expiración, rollback, recuperación y compatibilidad 024. Diferenciar siempre pruebas estáticas de validación PostgreSQL/Storage real.
 - Migración 025 queda versionada y no aplicada. Mantener 023/024/025 fuera de cualquier ejecución de migraciones; no iniciar contenedores, Docker build, `npm run build`, E2E real, pgbench, Supabase remoto ni Render sin autorización expresa.
 - Al cerrar cada subtramo, actualizar Historial Maestro, matriz de seguridad y este Prompt Maestro; reportar el estado real del CI y señalizar con 🔔.
+
+- Cada registro de ruta en `media_items` debe pasar por `stage_memorial_publication_media_path`, que revalida y bloquea memorial + reserva + intento + expiración en la misma transacción. Prohibido el UPDATE directo desde el handler: evita que un POST antiguo despierte después del vencimiento y registre paths fuera de su reserva.
