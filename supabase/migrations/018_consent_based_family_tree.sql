@@ -49,6 +49,38 @@ alter table public.memorial_family_link_events enable row level security;
 revoke all on public.memorial_family_link_events from public,anon,authenticated;
 grant select,insert on public.memorial_family_link_events to service_role;
 
+-- Al retirar la publicación completa, revoca los vínculos y obliga a consentirlos de nuevo tras una eventual republicación.
+create or replace function public.revoke_family_links_on_profile_unpublish()
+returns trigger language plpgsql security definer set search_path=public as $
+declare v_link record;
+begin
+  if old.revoked_at is null and new.revoked_at is not null then
+    update public.memorial_publications
+      set show_family_tree=false,family_tree_consent_at=null
+      where memorial_id=new.memorial_id and owner_id=new.owner_id;
+    for v_link in
+      update public.memorial_family_links
+        set status='revoked',revoked_at=now(),responded_by=new.owner_id,responded_at=now()
+      where status in ('pending','approved')
+        and (requester_memorial_id=new.memorial_id or target_memorial_id=new.memorial_id)
+      returning id,requester_memorial_id,target_memorial_id
+    loop
+      insert into public.memorial_family_link_events(
+        link_id,requester_memorial_id,target_memorial_id,actor_id,event_type
+      ) values(
+        v_link.id,v_link.requester_memorial_id,v_link.target_memorial_id,new.owner_id,'family_consent_withdrawn'
+      );
+    end loop;
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists memorial_family_unpublish_revocation on public.memorial_publications;
+create trigger memorial_family_unpublish_revocation
+after update of revoked_at on public.memorial_publications
+for each row execute function public.revoke_family_links_on_profile_unpublish();
+revoke all on function public.revoke_family_links_on_profile_unpublish() from public,anon,authenticated;
+
 create or replace function public.guard_memorial_family_link()
 returns trigger language plpgsql security definer set search_path=public as $$
 declare
