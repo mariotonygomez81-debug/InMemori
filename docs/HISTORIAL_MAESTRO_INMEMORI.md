@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 2 en construcción — landing, preview gratis y flujo de checkout/webhook de Mercado Pago implementados en código y sujetos a CI; portal B2B implementado en código; registros de mostrador separados de órdenes financieras. Migraciones 001–012 versionadas y verificadas solo en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 3 en construcción — landing, preview gratis, checkout/webhook y Portal B2B de Etapa 2 implementados; Hito 025 incorpora el primer paso del Wizard ligado exclusivamente a órdenes con pago de proveedor aprobado. Migraciones 001–013 versionadas y verificadas solo en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -40,8 +40,8 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 |---|---|---|
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
-| 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados en código; reclamación segura de pedidos de mostrador y conversión atómica; migraciones 010–012 verificadas en PostgreSQL efímero, sin aplicación remota |
-| 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (render, YouTube y resiliencia OAuth con suites aisladas; migraciones 007/008 versionadas y no aplicadas; ejecución real y wizard/trigger UI pendientes) |
+| 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
+| 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | Hito 025: órdenes propias, habilitación solo con pago approved y primer paso del Wizard implementados y verificados; pasos IA, galería y encolado de render pendientes |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
@@ -1035,3 +1035,48 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Límites:** migración 012 versionada y probada solo en PostgreSQL efímero; no aplicada a Supabase remoto. Sin credenciales externas, llamadas reales a Mercado Pago, pagos ni despliegues Render.
 
 **Commits relevantes:** migración inicial `7d34c0f3792f90393483726bf897592b7659818b`; corrección de trigger/RPC `96f71c495498f121595114c85ab4658c09d98667`; código final de privacidad/UI `48049ff492ab36d5269ab8c0bc4cfbc61e93124a`; pruebas PostgreSQL finales `3f0eb7dafbe9548ed47a6d5f7d4241edc450857a`.
+
+
+### 2026-12-17 — Hito 025: Primer paso del Wizard de creación de memorial vinculado a pago
+
+**Objetivo:** iniciar la Etapa 3 con un flujo real de creación de memorial para una orden pagada, evitando que órdenes impagas, pagos no aprobados o identidades ajenas puedan habilitar la producción.
+
+**Inspección rectora:** se releen Prompt Maestro v6 e Historial Maestro y se inspeccionan el esquema de `orders`, `memorials`, `render_jobs`, las migraciones 001–012, RLS, checkout 022, reclamación de mostrador 024, editor/preview existentes y el flujo de render. Se conserva el flujo de vista previa gratuita como experiencia separada; no se convierte en una orden financiera.
+
+**Implementación en `main`:**
+- `supabase/migrations/013_paid_order_memorial_wizard.sql`:
+  - Índice único parcial sobre `memorials.order_id`: una orden no puede financiar dos memoriales.
+  - RPC `create_paid_order_memorial` transaccional, con bloqueo `FOR UPDATE` de la orden, ejecutable solo por `service_role`.
+  - Comprueba propiedad `orders.user_id`, estado pagado o posterior, `paid_at`, `mp_payment_id` y `mp_provider_status='approved'`; también comprueba que el importe de la orden coincide con el precio del plan en DB.
+  - Crea el memorial en estado privado (`is_public=false`, `is_preview_draft=true`) y vincula `order_id`. Reintentos sobre la misma orden recuperan el mismo memorial; el índice único protege frente a carreras.
+  - Agrega trigger de inmutabilidad de `order_id` y restricción que limita memoriales contratados a categoría `person | pet`. El usuario no puede asignar ni modificar `order_id` desde el cliente.
+  - Autoriza edición de campos GPS/cementerio para borradores privados sin otorgar escritura sobre el vínculo financiero.
+- `src/lib/memorial-wizard.ts`: validación Zod estricta, validación cronológica de fechas, coordenadas GPS por pares y dentro de rango, normalización de slug y regla compartida de habilitación por pago confirmado por proveedor.
+- `src/app/dashboard/page.tsx`: lista órdenes propias desde RLS, muestra plan/importe/estado y habilita “Crear / continuar homenaje” únicamente si el estado es pagado o posterior y el proveedor figura como `approved`. La vista previa gratuita se mantiene separada y rotulada.
+- `src/app/dashboard/create/[orderId]/page.tsx`: ruta del Wizard que valida sesión, propiedad de orden y pago aprobado en servidor; recupera el memorial ya asociado para continuar sin duplicarlo.
+- `src/components/memorials/MemorialWizardForm.tsx`: primer paso funcional, mobile-first: Persona/Mascota, nombre, nacimiento/fallecimiento, epitafio, slug corto, cementerio, latitud/longitud y notas de sector/parcela. Permite guardar y volver a editar.
+- `src/app/api/orders/[orderId]/memorial/route.ts`: crea mediante RPC; toma el usuario de Supabase Auth, verifica propiedad, estado de pago, catálogo comercial y precio DB. El navegador no puede enviar `user_id`, `order_id`, importe, estado ni atributos financieros.
+- `src/app/api/memorials/[id]/wizard/route.ts`: edición del borrador contratado; vuelve a verificar propietario, orden, pago approved, plan y precio antes de guardar campos permitidos.
+- `src/app/api/memorials/[id]/route.ts` y `src/app/dashboard/memorials/[id]/page.tsx`: los memoriales ligados a órdenes ya no pueden editarse por el editor legado; se redirigen al Wizard. Las vistas previas gratuitas conservan su editor.
+- `tests/memorial-wizard.test.ts`: categorías admitidas, fechas, coordenadas, campos financieros/propiedad prohibidos, normalización de slug y bloqueo de pagos no aprobados.
+- `workers/tests/test_postgres_full_schema_rls.py`: creación pagada, idempotencia, propiedad, acceso cruzado, orden impaga, proveedor no aprobado, precio de plan alterado, slug duplicado, fechas/GPS inválidos, inmutabilidad de vínculo y restricción de categoría.
+- Workflows actualizados para que la cadena de migraciones 001–013 y los cambios del Wizard entren en CI.
+
+**Decisiones y límites del flujo:**
+- La vista previa gratuita sigue existiendo, pero no contiene `order_id` ni habilita producción.
+- El Wizard requiere conjuntamente estado pagado o posterior, fecha de pago, ID de pago y `mp_provider_status='approved'`. Esto impide que un estado aislado o un pago pendiente habilite el flujo.
+- El importe se vuelve a cotejar contra el catálogo comercial y la tabla `plans`; no se acepta precio del navegador.
+- Una orden solo puede tener un memorial; la RPC bloquea la fila de orden para serializar solicitudes concurrentes.
+- El memorial se mantiene privado y en borrador. Este hito no llama IA, no carga fotos, no crea `render_jobs`, no inicia FFmpeg ni modifica el worker.
+- El siguiente paso de la Etapa 3 será completar el resto del Wizard (biografía asistida, galería/restauración y, cuando corresponda, cola Realtime), respetando la separación de pasos.
+
+**Verificación CI:**
+- Aplicación: run [#49969229449](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49969229449), SUCCESS. TypeScript estricto aprobado, pruebas de aplicación **27/27**, ESLint sin errores; 3 advertencias preexistentes por uso de `<img>` en preview/editor.
+- PostgreSQL/workers: run final [#49969277655](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49969277655), SUCCESS. PostgreSQL 16 aplicó migraciones 001–013; esquema/RLS **29/29**, cola SQL **7/7**, workers **47/47**: **83/83**.
+- Total combinado de las dos suites: **110 pruebas aprobadas**.
+- Hubo una ejecución PostgreSQL intermedia (#49969252608) que detectó un cursor de test cerrado en la limpieza de roles; se corrigió y el run final #49969277655 aprobó las 29 pruebas de esquema/RLS más las suites restantes.
+- No se ejecutó `npm run build`. Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine.
+
+**Límites de entorno:** migración 013 versionada y probada únicamente en PostgreSQL 16 efímero; no aplicada en Supabase remoto. No se configuraron secretos, no se ejecutaron pagos ni llamadas reales a Mercado Pago, no se desplegó Render.
+
+**Commit final de código/pruebas:** `a7d23aedab3c5e51bbddbee6b47fe0fccf94565d`. La aplicación fue validada en `f0342ddc24cfe9d3f8602c0291e44cc7804b9015`; los cambios posteriores a la API de edición legado fueron incluidos en el mismo conjunto de verificación de aplicación.
