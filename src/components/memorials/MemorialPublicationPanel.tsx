@@ -1,0 +1,114 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+
+type FieldKey = "showBirthDate" | "showDeathDate" | "showEpitaph" | "showBiography" | "showCemetery" | "showGps" | "showSectorNotes";
+type Preview = {
+  slug: string; category: string; full_name: string; birth_date: string | null; death_date: string | null;
+  epitaph: string | null; biography: string | null; cemetery_name: string | null; grave_lat: number | null;
+  grave_lng: number | null; grave_sector_notes: string | null;
+};
+type Photo = { id: string; sort_order: number; mime_type: string | null; byte_size: number | null; caption: string | null; url: string | null };
+type PublicationState = { published: true; slug: string; url: string } | { published: false; consentVersion: string; memorial: Preview; photos: Photo[] };
+
+const fields: Array<{ key: FieldKey; label: string; value: (m: Preview) => string | null }> = [
+  { key: "showBirthDate", label: "Fecha de nacimiento", value: m => m.birth_date },
+  { key: "showDeathDate", label: "Fecha de fallecimiento", value: m => m.death_date },
+  { key: "showEpitaph", label: "Epígrafe", value: m => m.epitaph },
+  { key: "showBiography", label: "Biografía", value: m => m.biography },
+  { key: "showCemetery", label: "Cementerio", value: m => m.cemetery_name },
+  { key: "showGps", label: "Ubicación GPS exacta", value: m => m.grave_lat !== null && m.grave_lng !== null ? `${m.grave_lat}, ${m.grave_lng}` : null },
+  { key: "showSectorNotes", label: "Sector / manzana / parcela", value: m => m.grave_sector_notes }
+];
+
+export function MemorialPublicationPanel({ memorialId }: { memorialId: string }) {
+  const [state, setState] = useState<PublicationState | null>(null);
+  const [flags, setFlags] = useState<Record<FieldKey, boolean>>({
+    showBirthDate: false, showDeathDate: false, showEpitaph: false, showBiography: false,
+    showCemetery: false, showGps: false, showSectorNotes: false
+  });
+  const [selectedPhotos, setSelectedPhotos] = useState<string[]>([]);
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const refresh = useCallback(async () => {
+    const response = await fetch(`/api/memorials/${memorialId}/publication`, { cache: "no-store" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "No se pudo preparar la publicación.");
+    setState(data as PublicationState);
+  }, [memorialId]);
+
+  useEffect(() => { refresh().catch(e => setError(e instanceof Error ? e.message : "No se pudo cargar la publicación.")); }, [refresh]);
+
+  async function publish() {
+    if (!state || state.published || !consent) return;
+    const photoCount = selectedPhotos.length;
+    const visibleFields = fields.filter(f => flags[f.key] && f.value(state.memorial) !== null).map(f => f.label);
+    const summary = [
+      `Nombre: ${state.memorial.full_name}`,
+      ...visibleFields.map(label => `Dato: ${label}`),
+      `Fotografías seleccionadas: ${photoCount}`,
+      "La página será accesible para cualquier persona que tenga el enlace o escanee el QR.",
+      "El video generado, si existe, seguirá siendo privado y no se reproducirá públicamente."
+    ].join("\n");
+    if (!window.confirm(`Vas a publicar este homenaje con estos datos:\n\n${summary}\n\n¿Confirmás la publicación?`)) return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch(`/api/memorials/${memorialId}/publication`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ consent: true, consentVersion: "inmemori-publication-v1", ...flags, photoIds: selectedPhotos })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se pudo publicar el homenaje.");
+      await refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : "No se pudo publicar el homenaje."); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="mt-9 border-t border-slate/10 pt-7" aria-labelledby="publication-title">
+    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">Paso final · Publicación</p>
+    <h2 id="publication-title" className="mt-1 font-display text-2xl font-semibold">Perfil público del homenaje</h2>
+    {state?.published ? <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+      <p className="font-semibold text-emerald-900">Este homenaje ya está publicado.</p>
+      <Link className="mt-2 inline-flex font-semibold text-emerald-900 underline" href={state.url}>Abrir perfil público /m/{state.slug}</Link>
+    </div> : state && !state.published ? <>
+      <p className="mt-2 text-sm leading-6 text-slate-600">El homenaje sigue privado. Elegí qué información y fotografías autorizás a mostrar. El nombre siempre será visible; los demás datos y las fotos son opcionales.</p>
+      <div className="mt-4 rounded-xl border border-slate/10 bg-white p-4">
+        <p className="font-semibold">{state.memorial.full_name}</p>
+        <p className="mt-1 text-xs text-slate-500">/{state.memorial.slug} · {state.memorial.category === "pet" ? "Mascota" : "Persona"}</p>
+        <div className="mt-4 space-y-3">
+          {fields.map(field => {
+            const value = field.value(state.memorial);
+            return <label key={field.key} className={`flex gap-3 text-sm ${value === null ? "opacity-40" : ""}`}>
+              <input type="checkbox" checked={flags[field.key]} disabled={busy || value === null}
+                onChange={e => setFlags(current => ({ ...current, [field.key]: e.target.checked }))} />
+              <span><strong>{field.label}</strong>{value !== null && <span className="mt-0.5 block whitespace-pre-wrap text-slate-600">{value}</span>}{value === null && <span className="block text-xs text-slate-400">No disponible</span>}</span>
+            </label>;
+          })}
+        </div>
+      </div>
+      <div className="mt-5">
+        <h3 className="font-semibold">Fotografías que pasarán a ser públicas</h3>
+        <p className="mt-1 text-xs text-slate-500">Solo se copiarán las fotos que selecciones. Las demás permanecerán en el bucket privado.</p>
+        {state.photos.length ? <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {state.photos.map(photo => <label key={photo.id} className="overflow-hidden rounded-xl border border-slate/15 bg-white">
+            {photo.url ? <Image src={photo.url} alt="Vista previa de fotografía para publicar" width={480} height={480} unoptimized className="aspect-square w-full object-cover" /> : <div className="flex aspect-square items-center justify-center text-xs text-slate-500">Vista no disponible</div>}
+            <span className="flex items-center gap-2 p-3 text-sm"><input type="checkbox" checked={selectedPhotos.includes(photo.id)} disabled={busy || !photo.url}
+              onChange={e => setSelectedPhotos(current => e.target.checked ? [...current, photo.id] : current.filter(id => id !== photo.id))} /> Publicar esta foto</span>
+          </label>)}
+        </div> : <p className="mt-2 text-sm text-slate-500">No hay fotografías listas. Podés publicar el perfil sin galería.</p>}
+      </div>
+      <label className="mt-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+        <input type="checkbox" className="mt-1" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)} />
+        <span>Confirmo que soy titular de este homenaje y autorizo que el nombre, los campos seleccionados y las fotografías marcadas sean visibles públicamente en la página QR de InMemori. Comprendo que cualquier persona con el enlace podrá acceder a ellos y que el video, si existe, seguirá privado.</span>
+      </label>
+      <button type="button" onClick={publish} disabled={busy || !consent} className="mt-4 rounded-full bg-[#0F172A] px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">
+        {busy ? "Publicando de forma segura…" : "Confirmar y publicar homenaje"}
+      </button>
+    </> : <p className="mt-3 text-sm text-slate-500">Preparando la revisión de privacidad…</p>}
+    {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+  </section>;
+}
