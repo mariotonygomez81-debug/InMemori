@@ -1,14 +1,16 @@
-name: Anonymous preview application checks
+name: Anonymous preview and commercial landing checks
 
 on:
   push:
     branches: [main]
     paths:
       - "src/app/api/preview-drafts/**"
+      - "src/app/api/referrals/**"
       - "src/app/preview/**"
       - "src/app/preview-claim/**"
       - "src/components/memorials/FreePreviewForm.tsx"
       - "src/components/memorials/AnonymousPreview.tsx"
+      - "src/components/marketing/**"
       - "src/components/auth/AuthForm.tsx"
       - "src/app/page.tsx"
       - "src/app/register/page.tsx"
@@ -18,9 +20,11 @@ on:
       - "src/app/preview-claim/page.tsx"
       - "src/lib/preview-drafts.ts"
       - "src/lib/supabase/admin.ts"
+      - "src/lib/commercial.ts"
+      - "src/lib/referrals.ts"
       - "supabase/migrations/009_anonymous_preview_drafts.sql"
       - "src/lib/preview-validation.ts"
-      - "tests/preview-validation.test.ts"
+      - "tests/**"
       - "package.json"
       - "tsconfig.json"
       - ".github/workflows/preview-tests.yml"
@@ -42,7 +46,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: TypeScript strict check
         run: npm run typecheck
-      - name: Anonymous preview validation tests
+      - name: Anonymous preview and commercial tests
         run: npm run test:preview
       - name: ESLint
         run: npm run lint

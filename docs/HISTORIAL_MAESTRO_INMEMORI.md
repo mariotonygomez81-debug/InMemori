@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 2 en construcción — landing y vista previa gratuita anónima implementadas en el repositorio; checkout, Mercado Pago y portal B2B pendientes. Migraciones 001–009 validadas solo en PostgreSQL efímero; sin aplicación en Supabase remoto ni despliegue.  
+**Estado general:** 🟡 Etapa 2 en construcción — landing comercial ampliada, vista previa gratuita y sección informativa B2B implementadas en el repositorio; checkout, Mercado Pago, webhook y portal transaccional de aliados pendientes. Migraciones 001–009 validadas solo en PostgreSQL efímero; sin aplicación en Supabase remoto ni despliegue.  
 **Última actualización:** 2026-12-16.
 
 ## Propósito y reglas de continuidad
@@ -40,7 +40,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 |---|---|---|
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
-| 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | En construcción: landing + vista previa anónima implementadas y validadas en CI; checkout, webhook y B2B pendientes |
+| 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | En construcción: landing comercial, simulador QR visual, planes, atribución segura y sección B2B informativa implementados; checkout, webhook y portal transaccional pendientes |
 | 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (render, YouTube y resiliencia OAuth con suites aisladas; migraciones 007/008 versionadas y no aplicadas; ejecución real y wizard/trigger UI pendientes) |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
@@ -889,3 +889,33 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - Checkout Mercado Pago, webhook y portal B2B siguen pendientes; Hito 020 no marca completa toda la Etapa 2.
 
 **Conclusión:** el flujo de preview sin registro está implementado en el repositorio con separación de datos invitados, token de capacidad, fotos privadas, vencimiento, claim autenticado y limpieza por worker. Las verificaciones aisladas y SQL efímeras están aprobadas; aún no está operativo en producción porque la migración y las variables de Supabase no se han configurado ni desplegado.
+
+
+### 2026-12-16 — Hito 021: landing comercial, simulador QR, planes y atribución de aliados
+**Objetivo:** completar la experiencia comercial de la Etapa 2 sin checkout ni pagos, reutilizando el borrador anónimo y la vinculación del Hito 020.
+
+**Revisión rectora y baseline:** se releen el Prompt Maestro v6 y este Historial Maestro. HEAD inicial: `172a97ecf8138a32869aa10946f217e9bd55286e`. Se inspeccionan `src/app/page.tsx`, el formulario y vista previa gratuitos, marca, estilos, paquete de planes de la migración 001, cliente Supabase de servidor, pruebas y workflow de aplicación. Se conservan las rutas y el contrato de preview del Hito 020.
+
+**Implementación guardada en este commit:**
+- `src/components/marketing/QrScanDemo.tsx`: placa con tratamiento visual 3D, simulación accesible de escaneo, estado de homenaje abierto y aviso explícito de que el QR mostrado es una demostración visual y no un código operativo. Respeta `prefers-reduced-motion`.
+- `src/lib/commercial.ts`: catálogo tipado de los tres paquetes y precios del blueprint v6: Esencial ARS 35.000, Homenaje ARS 50.000 y Legado ARS 70.000. Límites de fotografías (15/30/60), placas (1/1/2) y características alineados con las filas iniciales de `plans` en migración 001. Funciones puras de normalización de código, cálculo de comisión y continuidad de URL de registro.
+- `src/components/marketing/ReferralCapture.tsx`: captura `?ref=` y envía el código al endpoint servidor. No expone ni confía en una tasa de comisión del navegador.
+- `src/app/api/referrals/capture/route.ts`: valida el cuerpo con Zod, busca el perfil exacto con `role='partner'` y `partner_code` mediante cliente service-role exclusivamente servidor, calcula comisión según `commission_rate` de la cuenta y firma la atribución. Código desconocido/inactivo no crea atribución.
+- `src/lib/referrals.ts`: cookie de atribución HttpOnly, SameSite=Lax, Secure en producción, 30 días y HMAC-SHA256 con clave server-side; verificador con comparación de firma en tiempo constante, validación de estructura y vencimiento. El valor firmado conserva código e ID del aliado para que el futuro checkout lo pueda verificar.
+- `src/app/page.tsx`: hero comercial con simulador, formulario gratuito reutilizado, comparativa de planes y sección B2B orientada a marmolerías/funerarias. No promete pagos ni portal de aliados ya operativo. Se aclara que la experiencia offline aún está planificada.
+- `src/components/memorials/AnonymousPreview.tsx`: CTA de continuidad y comparación de planes que conservan el mismo ID de borrador; el alta sigue utilizando el flujo de claim ya construido.
+- `src/app/globals.css`: animación de línea de escaneo y reducción de movimiento.
+- `tests/commercial.test.ts`: casos de precios/características, normalización y rechazo de códigos, cálculo de comisión, integridad y expiración de cookie firmada, y preservación del ID de preview en el registro.
+- `package.json` y `.github/workflows/preview-tests.yml`: incorporan los tests comerciales y vigilan rutas de referidos, landing, componentes, helpers y pruebas.
+
+**Decisiones y límites:**
+- La comisión se calcula como estimación a partir del `commission_rate` del perfil aliado (el esquema define 20% inicial por defecto); no se crea orden, venta, deuda ni liquidación.
+- El navegador nunca puede declarar válido un `partner_code` ni modificar la comisión. La cookie está firmada con `SUPABASE_SERVICE_ROLE_KEY`, que permanece exclusivamente en servidor. La verificación del valor firmado queda lista para el checkout posterior.
+- No se agregaron tablas ni migraciones; no se relajó RLS ni se habilitó lectura pública de perfiles.
+- El QR de la landing es una simulación de interacción, no genera un QR de un memorial ni prueba una URL real.
+- La sección B2B presenta el programa y su propuesta comercial; no equivale todavía a un portal de aliados con altas, pedidos, ventas o liquidaciones.
+- No se implementaron checkout, Mercado Pago, webhooks ni pagos. No se configuraron credenciales externas, no se aplicaron migraciones remotas y no se desplegó Render.
+
+**Verificación:** pendiente de la ejecución automática de GitHub Actions disparada por el commit. No se declara todavía aprobado TypeScript, ESLint ni las pruebas Node hasta observar los resultados del run. La suite PostgreSQL/workers no cambia en este hito; Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine.
+
+**Siguiente hito:** conectar el referido firmado y el plan elegido con un flujo de orden/checkout seguro, idempotencia y webhook verificado, sin exponer secretos ni liquidar comisiones antes de confirmar el pago.
