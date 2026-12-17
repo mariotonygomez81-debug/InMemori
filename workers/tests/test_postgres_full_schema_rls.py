@@ -267,6 +267,9 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
 
         cur = self.as_role("authenticated", self.owner_b)
         with self.assertRaises(psycopg2.Error):
+            cur.execute("SELECT public.claim_preview_draft(%s,%s,%s)", (str(draft_id), str(uuid.uuid4()), "wrong-token-hash"))
+        cur.execute("ROLLBACK")
+        with self.assertRaises(psycopg2.Error):
             cur.execute("SELECT public.claim_preview_draft(%s,%s,%s)", (str(draft_id), str(uuid.uuid4()), "claim-" + str(draft_id)))
         cur.execute("ROLLBACK")
         self.reset_role(cur)
