@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Deterministic InMemori 80 mm QR plate generator.
+
+The STL is a closed boundary mesh of a 3-layer voxel solid. XY pitch is 0.25 mm;
+Z planes are exactly 0, 2.0, 2.2 and 3.2 mm, preserving the filament-pause plane.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import math
+import os
+import struct
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import qrcode
+from PIL import Image, ImageDraw, ImageFont
+from qrcode.constants import ERROR_CORRECT_H
+
+SIZE_MM = 80.0
+PITCH = 0.25
+GRID = 320
+Z_PLANES = (0.0, 2.0, 2.2, 3.2)
+QUIET_MM = 5.0
+QR_BOX_MM = 60.0
+QR_DATA_MM = 50.0
+DOMAIN = "inmemori.ar"
+PAUSE_Z_MM = 2.2
+
+
+def qr_matrix(payload: str) -> list[list[bool]]:
+    qr = qrcode.QRCode(version=None, error_correction=ERROR_CORRECT_H, box_size=1, border=0)
+    qr.add_data(payload)
+    qr.make(fit=True)
+    return [[bool(value) for value in row] for row in qr.get_matrix()]
+
+
+def _text_mask() -> np.ndarray:
+    image = Image.new("L", (GRID, GRID), 0)
+    draw = ImageDraw.Draw(image)
+    font = None
+    for candidate in (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
+    ):
+        if os.path.exists(candidate):
+            font = ImageFont.truetype(candidate, 30)
+            break
+    if font is None:
+        font = ImageFont.load_default()
+    bounds = draw.textbbox((0, 0), DOMAIN, font=font)
+    width, height = bounds[2] - bounds[0], bounds[3] - bounds[1]
+    x = (GRID - width) // 2 - bounds[0]
+    y = 280 + (34 - height) // 2 - bounds[1]
+    draw.text((x, y), DOMAIN, fill=255, font=font)
+    return np.asarray(image) > 0
+
+
+def build_occupancy(payload: str) -> tuple[np.ndarray, list[list[bool]]]:
+    matrix = qr_matrix(payload)
+    # Occupancy has three non-uniform Z intervals: base, pause layer, top relief.
+    solid = np.zeros((3, GRID, GRID), dtype=np.bool_)
+    solid[0, :, :] = True
+    qr_mask = np.zeros((GRID, GRID), dtype=np.bool_)
+    # QR matrix occupies 50 x 50 mm; a 5 mm quiet zone surrounds it inside 60 mm.
+    data_px = round(QR_DATA_MM / PITCH)
+    start_x = round(15.0 / PITCH)
+    start_y = round(10.0 / PITCH)
+    n = len(matrix)
+    for py in range(data_px):
+        my = min(n - 1, (py * n) // data_px)
+        for px in range(data_px):
+            mx = min(n - 1, (px * n) // data_px)
+            if matrix[my][mx]:
+                qr_mask[start_y + py, start_x + px] = True
+    domain_mask = _text_mask()
+    relief = qr_mask | domain_mask
+    solid[1, :, :] = relief
+    solid[2, :, :] = relief
+    return solid, matrix
+
+
+def _quad_triangles(vertices: tuple[tuple[float, float, float], ...], normal: tuple[float, float, float]):
+    a, b, c, d = vertices
+    return ((a, b, c, normal), (a, c, d, normal))
+
+
+def surface_triangles(solid: np.ndarray):
+    # Each exposed voxel face is emitted once; no internal faces are retained.
+    for z in range(3):
+        z0, z1 = Z_PLANES[z], Z_PLANES[z + 1]
+        for y in range(GRID):
+            y0, y1 = y * PITCH, (y + 1) * PITCH
+            for x in range(GRID):
+                if not solid[z, y, x]:
+                    continue
+                x0, x1 = x * PITCH, (x + 1) * PITCH
+                # -Z and +Z
+                if z == 0 or not solid[z - 1, y, x]:
+                    yield from _quad_triangles(((x0,y0,z0),(x0,y1,z0),(x1,y1,z0),(x1,y0,z0)), (0,0,-1))
+                if z == 2 or not solid[z + 1, y, x]:
+                    yield from _quad_triangles(((x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1)), (0,0,1))
+                # -X and +X
+                if x == 0 or not solid[z, y, x - 1]:
+                    yield from _quad_triangles(((x0,y0,z0),(x0,y0,z1),(x0,y1,z1),(x0,y1,z0)), (-1,0,0))
+                if x == GRID-1 or not solid[z, y, x + 1]:
+                    yield from _quad_triangles(((x1,y0,z0),(x1,y1,z0),(x1,y1,z1),(x1,y0,z1)), (1,0,0))
+                # -Y and +Y
+                if y == 0 or not solid[z, y - 1, x]:
+                    yield from _quad_triangles(((x0,y0,z0),(x1,y0,z0),(x1,y0,z1),(x0,y0,z1)), (0,-1,0))
+                if y == GRID-1 or not solid[z, y + 1, x]:
+                    yield from _quad_triangles(((x0,y1,z0),(x0,y1,z1),(x1,y1,z1),(x1,y1,z0)), (0,1,0))
+
+
+def write_binary_stl(path: Path, triangles) -> tuple[int, float, float]:
+    count = 0
+    volume = 0.0
+    with path.open("wb") as output:
+        output.write(b"InMemori QR plate | mm | 80x80 | Z0-3.2".ljust(80, b"\0"))
+        output.write(struct.pack("<I", 0))
+        for tri in triangles:
+            points = np.asarray([item[:3] for item in tri], dtype=np.float64)
+            normal = np.asarray(tri[0][3], dtype=np.float64)
+            cross = np.cross(points[1] - points[0], points[2] - points[0])
+            area2 = float(np.linalg.norm(cross))
+            if not math.isfinite(area2) or area2 <= 1e-10:
+                raise ValueError("Degenerate triangle detected")
+            normal = cross / area2
+            volume += float(np.dot(points[0], np.cross(points[1], points[2]))) / 6.0
+            output.write(struct.pack("<12fH", *(normal.tolist() + points.flatten().tolist()), 0))
+            count += 1
+        output.seek(80)
+        output.write(struct.pack("<I", count))
+    return count, abs(volume), path.stat().st_size
+
+
+def validate_stl(path: Path, expected_volume: float) -> dict:
+    data = path.read_bytes()
+    if len(data) < 84:
+        raise ValueError("STL header is incomplete")
+    count = struct.unpack_from("<I", data, 80)[0]
+    if len(data) != 84 + count * 50:
+        raise ValueError("STL triangle count does not match file size")
+    edge_counts: Counter = Counter()
+    vertices = []
+    volume = 0.0
+    for index in range(count):
+        offset = 84 + index * 50
+        values = struct.unpack_from("<12fH", data, offset)
+        normal = values[:3]
+        points = np.asarray(values[3:12], dtype=np.float64).reshape(3, 3)
+        cross = np.cross(points[1] - points[0], points[2] - points[0])
+        norm = float(np.linalg.norm(cross))
+        if norm <= 1e-10 or not np.isfinite(norm):
+            raise ValueError("STL contains a degenerate triangle")
+        if not np.all(np.isfinite(normal)) or abs(float(np.linalg.norm(normal)) - 1.0) > 1e-4:
+            raise ValueError("STL contains invalid facet normals")
+        if float(np.dot(cross, normal)) <= 0:
+            raise ValueError("STL facet normal orientation is inconsistent")
+        volume += float(np.dot(points[0], np.cross(points[1], points[2]))) / 6.0
+        keys = [tuple(round(float(v), 5) for v in point) for point in points]
+        vertices.extend(keys)
+        for a, b in ((keys[0], keys[1]), (keys[1], keys[2]), (keys[2], keys[0])):
+            edge_counts[tuple(sorted((a, b)))] += 1
+    bad_edges = sum(1 for uses in edge_counts.values() if uses != 2)
+    if bad_edges:
+        raise ValueError(f"STL is not a closed 2-manifold: {bad_edges} boundary/nonmanifold edges")
+    xs = [v[0] for v in vertices]; ys = [v[1] for v in vertices]; zs = [v[2] for v in vertices]
+    bounds = (min(xs), max(xs), min(ys), max(ys), min(zs), max(zs))
+    if bounds != (0.0, 80.0, 0.0, 80.0, 0.0, 3.2):
+        raise ValueError(f"Unexpected STL dimensions: {bounds}")
+    signed_volume = abs(volume)
+    if abs(signed_volume - expected_volume) > max(0.05, expected_volume * 0.002):
+        raise ValueError("STL volume does not match the voxel solid")
+    return {"triangles": count, "watertight": True, "manifold": True,
+            "bounds_mm": [0,80,0,80,0,3.2], "volume_mm3": round(signed_volume, 3),
+            "units": "mm", "pause_z_mm": PAUSE_Z_MM}
+
+
+def write_svg(path: Path, payload: str, matrix: list[list[bool]]) -> None:
+    n = len(matrix)
+    module = QR_DATA_MM / n
+    parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80">',
+        '<title>InMemori QR plate 80 x 80 mm</title>',
+        '<desc>Vector review file. Solid base 2 mm, raised QR and inmemori.ar 1.2 mm; pause at Z 2.2 mm.</desc>',
+        '<rect x="0" y="0" width="80" height="80" fill="#fff" stroke="#111" stroke-width=".2"/>',
+        '<g fill="#000">',
+    ]
+    for row, values in enumerate(matrix):
+        runs = []
+        col = 0
+        while col < n:
+            if not values[col]:
+                col += 1
+                continue
+            start = col
+            while col < n and values[col]:
+                col += 1
+            runs.append((start, col - start))
+        for start, length in runs:
+            x = 15 + start * module
+            y = 10 + row * module
+            parts.append(f'<rect x="{x:.5f}" y="{y:.5f}" width="{length*module:.5f}" height="{module:.5f}"/>')
+    parts.extend([
+        '</g>',
+        '<text x="40" y="75.5" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="3.6" font-weight="700">inmemori.ar</text>',
+        '<text x="40" y="79" text-anchor="middle" font-family="Arial, sans-serif" font-size="1.2" fill="#555">80 × 80 mm · QR error correction H</text>',
+        '</svg>',
+    ])
+    path.write_text("\n".join(parts), encoding="utf-8")
+
+
+def generate(slug: str, output_dir: Path) -> dict:
+    if not slug or len(slug) > 80 or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in slug):
+        raise ValueError("Invalid memorial slug")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    payload = f"https://inmemori.ar/m/{slug}"
+    solid, matrix = build_occupancy(payload)
+    stl_path = output_dir / "inmemori-qr-plate.stl"
+    triangles, volume, _ = write_binary_stl(stl_path, surface_triangles(solid))
+    validation = validate_stl(stl_path, volume)
+    svg_path = output_dir / "inmemori-qr-plate.svg"
+    write_svg(svg_path, payload, matrix)
+    return {
+        "payload_sha256": hashlib.sha256(payload.encode()).hexdigest(),
+        "stl_sha256": hashlib.sha256(stl_path.read_bytes()).hexdigest(),
+        "svg_sha256": hashlib.sha256(svg_path.read_bytes()).hexdigest(),
+        "qr_error_correction": "H",
+        "qr_matrix_modules": len(matrix),
+        "quiet_zone_mm": QUIET_MM,
+        "plate_mm": [80, 80],
+        "base_z_mm": [0, 2],
+        "relief_z_mm": [2, 3.2],
+        "pause_z_mm": PAUSE_Z_MM,
+        "domain": DOMAIN,
+        "validation": validation,
+        "stl_path": str(stl_path),
+        "svg_path": str(svg_path),
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--slug", required=True)
+    parser.add_argument("--output-dir", required=True)
+    args = parser.parse_args()
+    result = generate(args.slug, Path(args.output_dir))
+    import json
+    print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()
