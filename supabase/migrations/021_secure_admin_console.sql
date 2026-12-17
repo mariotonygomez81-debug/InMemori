@@ -75,6 +75,7 @@ end $$;
 drop trigger if exists on_auth_user_platform_admin_access on auth.users;
 create trigger on_auth_user_platform_admin_access
 after insert or update of email_confirmed_at on auth.users for each row execute function public.bootstrap_platform_admin_access();
+revoke all on function public.bootstrap_platform_admin_access() from public,anon,authenticated;
 
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path=public as $$
