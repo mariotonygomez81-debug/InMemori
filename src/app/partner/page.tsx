@@ -7,6 +7,7 @@ import { PartnerOrderHistory } from "@/components/partners/PartnerOrderHistory";
 import { PartnerClaimLink } from "@/components/partners/PartnerClaimLink";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 
 const money = (value: number) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(value);
 
@@ -29,7 +30,7 @@ export default async function PartnerPage() {
   const paid = allOrders.filter((order) => ["paid","queued_render","ready_to_print","printed","shipped"].includes(order.status));
   const paidSales = paid.reduce((sum, order) => sum + Number(order.amount_ars), 0);
   const commission = paid.reduce((sum, order) => sum + Number(order.commission_ars), 0);
-  const referralUrl = `${process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || ""}/?ref=${encodeURIComponent(profile.partner_code)}`;
+  const referralUrl = `${getRuntimeEnv("NEXT_PUBLIC_APP_URL")?.replace(/\/$/, "") || ""}/?ref=${encodeURIComponent(profile.partner_code)}`;
 
   return (
     <main className="min-h-screen">
