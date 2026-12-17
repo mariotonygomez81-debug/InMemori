@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 3 en construcción — Hitos 025 y 026 implementados y verificados; Hito 027 implementa biografía asistida por Gemini con consentimiento, plan, cuota y revisión humana. Migraciones 001–015 versionadas; Hito 027 pendiente de CI al momento de esta actualización. Ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 3 en construcción — Hitos 025–027 implementados y verificados en CI. Hito 027 incorpora biografía asistida por Gemini con consentimiento, plan, cuota y revisión humana. Migraciones 001–015 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -41,7 +41,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
-| 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–026 verificados; Hito 027 biografía IA implementado y pendiente de CI; restauración IA y encolado desde Wizard pendientes |
+| 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–027 implementados y verificados en CI; restauración IA y encolado desde Wizard pendientes |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
@@ -80,13 +80,15 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 - Corrección para preservar `biography_raw`: `491299802944e0aedeedbc94f9f9629db22a81f7`, `129313572b53e164c4e9d4ec81b9268f41aa0082`, `5db7d206c2a7b017c6832fb68e9158fa8c06e355`.
 - Workflows y pruebas PostgreSQL: `685167127e04dbb4a9908ce770441dfe8cd73a39`, `40809c7769c98536207efaeae2619a5ada51093a`, `c9f871006b792538b99d2250971011e6d10b3b6f`.
 
-**Verificaciones y estado al registrar:**
-- Se incorporaron pruebas de aplicación y SQL y se configuraron workflows para ejecutarlas automáticamente en GitHub Actions.
-- Los resultados de CI todavía no se consultaron al momento de este registro; no declarar TypeScript, ESLint, pruebas app ni PostgreSQL aprobados hasta revisar las ejecuciones.
+**Verificaciones finales de CI:**
+- Aplicación, run [#49972023210](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49972023210): TypeScript estricto PASS; pruebas de aplicación **33/33 PASS**; ESLint PASS con 3 advertencias preexistentes de `<img>` en otros componentes.
+- PostgreSQL/workers, run [#49972076727](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49972076727): migraciones 001–015 aplicadas en PostgreSQL 16 efímero; esquema/RLS **37/37 PASS**; cola SQL **7/7 PASS**; workers **47/47 PASS**. Total suite backend: **91/91**.
+- Total comprobado en CI de este hito: **124 pruebas PASS** (33 app + 91 backend).
+- Se corrigieron dos fallos de pruebas detectados en ejecuciones intermedias: estrechamiento TypeScript de las prestaciones del catálogo y fixture/lectura de resultado de la RPC de cuota. Las ejecuciones finales arriba indicadas son exitosas.
 - No se ejecutó `npm run build`; Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine.
 - Migración 015 no aplicada en Supabase remoto. No se configuró GEMINI_API_KEY, no se transmitieron historias reales, no se hicieron pagos y no se desplegó Render.
 
-**Pendientes inmediatos:** revisar los dos workflows disparados por los commits del hito, corregir cualquier fallo, actualizar este registro con resultados finales y continuar con el siguiente bloque de Etapa 3 solo después de CI.
+**Pendientes inmediatos:** configurar GEMINI_API_KEY como secreto del servidor cuando se autorice el entorno de desarrollo/producción y probar una generación real con consentimiento; no se hizo en este hito. Continuar con el siguiente bloque de Etapa 3, sin adelantar restauración fotográfica ni render.
 
 
 ### 2026-12-16 — Hito 000: Inicio, recepción del blueprint y baseline GitHub
