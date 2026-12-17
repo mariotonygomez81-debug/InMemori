@@ -146,3 +146,9 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - No declarar resuelta la concurrencia de dos POST hasta que una reserva transaccional previa a las cargas serialice el intento y evite objetos huérfanos.
 
 - El trigger de lease debe rechazar cualquier cambio de ruta (incluido NULL) mientras exista token, excepto dentro de la RPC de completion que verifica media_id, path y token y habilita una marca local de transacción no reutilizable fuera de esa RPC.
+
+
+### Hito 036 — inmutabilidad de objetos publicados
+- Las cargas a `memorial-public` deben usar claves UUID únicas por intento y `upsert: false`. No sobrescribir nunca un objeto existente; una colisión o reutilización debe fallar de forma cerrada.
+- La prueba estática de publicación comprueba que el endpoint no habilite sobrescrituras.
+- Límite P0 conservado: dos POST simultáneos pueden superar la consulta inicial de pendientes antes de reservar rutas. La clave única evita que un DELETE obsoleto alcance una ruta posterior, pero no sustituye una reserva transaccional previa por memorial. No declarar resuelta la concurrencia hasta implementar y verificar esa reserva en PostgreSQL.

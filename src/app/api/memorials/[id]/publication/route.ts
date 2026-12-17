@@ -154,7 +154,7 @@ export async function POST(request: Request, { params }: Context) {
       }).eq("id", photo.id).eq("memorial_id", params.id).eq("owner_id", ctx.user.id);
       if (reservePathError) throw new Error("No se pudo reservar la ruta de publicación.");
       const { error: uploadError } = await admin.storage.from(PUBLIC_BUCKET).upload(publicPath, bytes, {
-        contentType: photo.mime_type ?? "application/octet-stream", cacheControl: "300", upsert: true
+        contentType: photo.mime_type ?? "application/octet-stream", cacheControl: "300", upsert: false
       });
       if (uploadError) throw new Error("No se pudo copiar una fotografía al espacio público.");
       publicMedia.push({ media_id: photo.id, path: publicPath });

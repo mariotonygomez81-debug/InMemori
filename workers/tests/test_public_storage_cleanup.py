@@ -133,6 +133,8 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertIn("publicationAttemptId: string", helper)
         self.assertIn("randomUUID()", route)
         self.assertIn("/[0-9a-f]{8}-[0-9a-f]{4}", migration)
+        self.assertIn("upsert: false", route)
+        self.assertNotIn("upsert: true", route)
 
 
 if __name__ == "__main__":

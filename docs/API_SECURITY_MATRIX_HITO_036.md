@@ -136,3 +136,9 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 - Se añadió contrato estático que verifica que middleware aplique `isCrossSiteMutation` a todas las mutaciones API, que rechace `Sec-Fetch-Site: cross-site`, `Origin: null` y solicitudes browser sin metadatos, manteniendo excepciones solo para bearer o webhook firmado que la ruta valida.
 - El contrato recorre las 35 rutas y bloquea el uso directo de `request.json()` y `request.formData()`; deben usar lectores con límite de bytes y decodificación UTF-8 estricta.
 - Verificación estática únicamente; no sustituye pruebas de navegador, cookies, CSRF en staging o validación de autorización/RLS en Supabase.
+
+
+### Inmutabilidad de las cargas públicas
+- El endpoint usa `upsert: false` al copiar a `memorial-public`; las claves se componen por memorial, medio y UUID criptográfico de intento. Si una clave ya existe, la carga falla en lugar de sobrescribir contenido.
+- La suite estática exige explícitamente `upsert: false` y prohíbe `upsert: true` en el flujo de publicación.
+- **Pendiente P0:** reserva transaccional previa a las cargas para serializar POST simultáneos. La consulta de objetos pendientes no es un lock y puede ser superada por dos solicitudes concurrentes. La cobertura estática no demuestra exclusión real en PostgreSQL.

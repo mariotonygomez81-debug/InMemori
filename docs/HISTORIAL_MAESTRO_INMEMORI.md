@@ -2070,3 +2070,14 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 - **Auditoría estática complementaria:** se agregó una prueba sobre las 35 rutas que verifica el guard global CSRF, rechazo de cross-site/Origin null/ausencia de metadatos browser, excepciones de server-to-server con bearer/webhook firmado y prohibición de lectores JSON/multipart sin límite.
 - **Estado de CI de esta revisión:** no se pudo iniciar una ejecución nueva desde las acciones disponibles en esta sesión (no hay acción de dispatch habilitada y los commits del conector no generaron un run consultable). Por eso no se informa PASS ni se reutiliza el CI anterior como evidencia del commit actual. Los cambios quedan versionados y pendientes de CI estático.
+
+
+
+### 2026-12-17 — Hito 036: impedir sobrescritura de objetos públicos
+
+- **Hallazgo:** aunque las claves de publicación incluyen UUID criptográfico por intento, el upload de Storage todavía tenía `upsert: true`. Esto permitía sobrescribir si una clave llegaba a reutilizarse o colisionar, contradiciendo el contrato de rutas inmutables.
+- **Corrección:** `src/app/api/memorials/[id]/publication/route.ts` ahora carga con `upsert: false`; ante una clave existente, Storage debe rechazar la operación en lugar de reemplazar el objeto.
+- **Prueba estática:** `workers/tests/test_public_storage_cleanup.py` verifica el uso de `upsert: false` y prohíbe `upsert: true`.
+- **Límite P0 mantenido:** dos POST simultáneos aún pueden pasar la comprobación de pendientes antes de reservar rutas y generar objetos huérfanos. La corrección de sobrescritura no resuelve esa carrera. Requiere reserva transaccional previa por memorial y recuperación del intento expirado; no afirmar cierre completo.
+- **Validación prevista:** workflow `docker-runtime-contract.yml`, únicamente `DockerRuntimeStaticContractTests`, contratos de limpieza y autorización/CSRF. Ese workflow no crea servicios, no inicia contenedores ni ejecuta Docker build. No ejecutar `render-queue-tests.yml`, que sí crea PostgreSQL en contenedor y aplica migraciones 001–022.
+- **Restricciones preservadas:** migraciones 023/024 sin aplicar; sin pgbench, Docker build, npm build, E2E real, Supabase remoto ni Render.
