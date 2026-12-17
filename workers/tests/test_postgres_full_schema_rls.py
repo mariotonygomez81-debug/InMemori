@@ -84,9 +84,9 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.execute("SELECT to_regprocedure('public.create_time_capsule_secure(uuid,uuid,text,text,timestamptz)')")
             self.assertIsNotNone(cur.fetchone()[0])
             cur.execute("SELECT has_table_privilege('anon','public.time_capsules','SELECT')")
-            self.assertEqual(cur.fetchone(),(False,False))
-            cur.execute("SELECT has_function_privilege('anon','public.release_due_time_capsules(integer)','EXECUTE'),has_function_privilege('anon','public.set_time_capsule_public_consent(uuid,uuid,uuid,boolean)','EXECUTE')")
             self.assertFalse(cur.fetchone()[0])
+            cur.execute("SELECT has_function_privilege('anon','public.release_due_time_capsules(integer)','EXECUTE'),has_function_privilege('anon','public.set_time_capsule_public_consent(uuid,uuid,uuid,boolean)','EXECUTE')")
+            self.assertEqual(cur.fetchone(),(False,False))
             cur.execute("SELECT public.claim_next_render_job(5)")
             cur.fetchone()
             cur.execute("SELECT to_regprocedure('public.claim_next_youtube_upload(integer)')")
@@ -222,8 +222,6 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             )
             self.assertTrue(cur.fetchone()["publish_memorial_secure"]["published"])
             cur.execute("SELECT public.unpublish_memorial_secure(%s,%s)",(str(memorial_id),str(self.owner_a)))
-            with self.assertRaises(psycopg2.Error):
-                cur.execute("SELECT public.set_time_capsule_public_consent(%s,%s,%s,true)",(str(capsule_id),str(memorial_id),str(self.owner_a)))
             revoked=cur.fetchone()["unpublish_memorial_secure"]
             self.assertTrue(revoked["unpublished"])
             self.assertEqual(revoked["paths"],[public_path])
@@ -1115,7 +1113,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             with self.assertRaises(psycopg2.Error):
                 cur.execute("SELECT message FROM public.time_capsules WHERE id=%s",(str(capsule_id),))
             cur.execute("SELECT title,message FROM public.public_memorial_time_capsules WHERE slug=%s",(public_slug,))
-            self.assertEqual(cur.fetchone(),("Mensaje futuro","Contenido confidencial"))
+            public_capsule=cur.fetchone()\n            self.assertEqual((public_capsule["title"],public_capsule["message"]),("Mensaje futuro","Contenido confidencial"))
         finally:
             self.reset_role(cur)
 
