@@ -129,6 +129,7 @@ declare
 begin
   if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$'
      or p_user_id is null or p_checkout_idempotency_key is null
+     or p_expected_plan_slug is null
      or p_expected_plan_slug not in ('esencial','homenaje','legado')
      or p_expected_amount_ars is null or p_expected_amount_ars <= 0 then
     raise exception 'INVALID_COUNTER_INTAKE_CLAIM_INPUT';
