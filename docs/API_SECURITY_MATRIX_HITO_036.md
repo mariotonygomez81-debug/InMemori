@@ -276,3 +276,5 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 
 - El trigger 028 también protege identidad de filas de foto (memorial, propietario y tipo inmutables) y caption durante una reserva vigente; el worker de cleanup conserva su camino para filas ya en estado deleting.
 - CI estático #50184863662: SUCCESS, 113 pruebas (commit 20f71fddd574657485dcc9ea489e9bd7e49ec5b7); la verificación final debe cubrir la última aserción agregada.
+
+- **CI estático de cierre #50185390176: SUCCESS; 118 pruebas ejecutadas; commit validado c9c7c00795aaf482ef54804263fd2489d0a73f49.** La ejecución incluyó los contratos nuevos de reserva/publicación, lock order memorial→media, inmutabilidad y reintento por SHA-256. Sin Docker ni contenedores.
