@@ -129,7 +129,7 @@ export async function POST(_request: Request, { params }: { params: { memorialId
       svg_sha256: generated.svg_sha256, triangle_count: generated.validation.triangles,
       volume_mm3: generated.validation.volume_mm3, qr_matrix_modules: generated.qr_matrix_modules,
       geometry: {
-        dimensions_mm: [80,80,3.2], base_z_mm: [0,2], relief_z_mm: [2,3.2],
+        dimensions_mm: [80,80,3.2], corner_radius_mm: 3, base_z_mm: [0,2], relief_z_mm: [2,3.2],
         pause_z_mm: 2.2, quiet_zone_mm: 5, qr_error_correction: "H",
         domain: "inmemori.ar", plan_slug: plan.slug, entitled_plaques: plan.plaques_count,
         units: "mm", watertight: true, manifold: true
