@@ -35,9 +35,11 @@ class Query:
             return Response([{"storage_path": draft_id + "/a.jpg"}, {"storage_path": draft_id + "/b.png"}])
         if self.table == "preview_draft_photos" and self.operation == "delete":
             self.db.photo_rows_deleted.append(self.filters)
+            self.db.events.append("photo_rows.delete")
             return Response()
         if self.table == "preview_drafts" and self.operation == "delete":
             self.db.deleted.append(self.filters)
+            self.db.events.append("draft.delete")
             return Response([{"id": "draft-expired"}])
         return Response()
 
@@ -46,6 +48,7 @@ class Bucket:
     def __init__(self, db): self.db = db
     def remove(self, paths):
         self.db.removed.extend(paths)
+        self.db.events.append("storage.remove")
         if self.db.storage_error: raise RuntimeError("storage unavailable")
         return Response(paths)
 
@@ -62,6 +65,7 @@ class Database:
         self.storage_error = storage_error
         self.claimed_drafts = claimed_drafts
         self.removed, self.deleted, self.expiry_filters, self.photo_rows_deleted = [], [], [], []
+        self.events = []
         self.bucket_name, self.limit = None, None
         self.storage = Storage(self)
     def table(self, name): return Query(self, name)
@@ -74,6 +78,7 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertEqual(db.bucket_name, "memorial-preview-temp")
         self.assertEqual(db.removed, ["draft-expired/a.jpg", "draft-expired/b.png"])
         self.assertEqual(len(db.deleted), 1)
+        self.assertLess(db.events.index("storage.remove"), db.events.index("draft.delete"))
         self.assertEqual(db.limit, 25)
         self.assertTrue(any(item[0] == "is" and item[1] == ("claimed_at", "null") for item in db.expiry_filters))
 
