@@ -259,3 +259,17 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 
 - Se acotó también el backoff para que el primer reintento espere 30 segundos y el máximo crezca hasta 6 horas; la fórmula queda alineada con los parámetros documentados. Se calificaron las columnas del CTE de reconciliación para evitar ambigüedades con variables OUT de PL/pgSQL.
 - **CI estático de código y contratos #50181849124: SUCCESS, 113 pruebas**, commit validado `42a267d0574c2b7427a35106d9f51f2bd31f7ba2`. No se ejecutó build, Docker, contenedores, E2E ni pruebas de base de datos real.
+
+
+### Galería paga ↔ publicación — auditoría de concurrencia (2026-12-17)
+
+| Superficie | Control estático / estado |
+|---|---|
+| Reserva de foto y límite de plan | reserve_paid_memorial_photo bloquea memorial antes de contar ready/pending, valida plan y pago; el índice único SHA-256 impide duplicados por memorial. |
+| DELETE y reemplazo | Las RPC de 027 bloquean memorial antes de media; estado deleting y cola transaccional mantienen referencia hasta Storage remove + completion. |
+| Reordenamiento | RPC 014 bloquea memorial y valida que la lista contenga exactamente todas las fotos ready, sin IDs repetidos ni ajenos. |
+| Inicio de publicación | Migración 028 reemplaza reserve_memorial_publication y rechaza fotos pagas pending antes de insertar reserva. |
+| Mutación durante publicación | Trigger 028 bloquea memorial y rechaza INSERT/UPDATE/DELETE de fotos pagas mientras la reserva está vigente. La actualización exclusiva de campos de publicación (public_storage_path/public_visible) no cambia el estado/orden de galería y permanece permitida para el staging autorizado. |
+| Reintento tras respuesta perdida | POST calcula SHA-256; si la reserva informa duplicado y ya existe la misma foto ready del mismo memorial/owner, devuelve 200 alreadyPresent=true. pending/deleting no se reportan como completados. |
+
+**Límites:** el trigger y las RPC están versionados, no ejecutados contra PostgreSQL. Los locks, expiración, triggers concurrentes y comportamiento de Storage deben probarse en staging autorizado. Una llamada Storage externa que ya está en vuelo no puede ser cancelada ni cercada por PostgreSQL; los paths de publicación siguen aislados por UUID de intento. La migración 028 depende de la cadena 025/027, pero ninguna migración 023–028 se aplicó en esta tarea.
