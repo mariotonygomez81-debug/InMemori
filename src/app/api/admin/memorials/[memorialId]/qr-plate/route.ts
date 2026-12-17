@@ -5,7 +5,8 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import { getAdminContext } from "@/lib/admin/server";\nimport { qrPlateEligibility, qrPlateStoragePaths } from "@/lib/qr-plate";
+import { getAdminContext } from "@/lib/admin/server";
+import { qrPlateEligibility, qrPlateStoragePaths } from "@/lib/qr-plate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ async function resolvePaidMemorial(context: NonNullable<Context>, memorialId: st
   const { data: order, error: orderError } = await context.admin.from("orders")
     .select("id,user_id,plan_id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status")
     .eq("id", memorial.order_id).maybeSingle();
-  if (orderError) throw new Error("ORDER_LOOKUP_FAILED");
+  if (orderError || !order) throw new Error("ORDER_OWNER_MISMATCH");
   const { data: plan, error: planError } = await context.admin.from("plans")
     .select("slug,price_ars,plaques_count").eq("id", order.plan_id).maybeSingle();
   if (planError) throw new Error("ORDER_PLAN_MISMATCH");
@@ -116,7 +117,7 @@ export async function POST(_request: Request, { params }: { params: { memorialId
     const storage = context.admin.storage.from("memorial-plates");
     const [stlUpload, svgUpload] = await Promise.all([
       storage.upload(stlPath, stl, { contentType: "model/stl", upsert: true, cacheControl: "0" }),
-      storage.upload(svgPath, svg, { contentType: "image/svg+xml", upsert: true, cacheControl: "private, max-age=0" })
+      storage.upload(svgPath, svg, { contentType: "image/svg+xml", upsert: true, cacheControl: "0" })
     ]);
     if (stlUpload.error || svgUpload.error) throw new Error("PRIVATE_STORAGE_UPLOAD_FAILED");
 
