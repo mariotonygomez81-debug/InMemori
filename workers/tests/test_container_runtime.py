@@ -33,7 +33,7 @@ def docker_exec(python_code: str) -> str:
 
 
 def container_snapshot(path: str = "/healthz") -> tuple[int, dict]:
-    code = "\\n".join([
+    code = "\n".join([
         "import json, urllib.error, urllib.request",
         f"request = urllib.request.Request('http://127.0.0.1:8765{path}')",
         "try:",
@@ -45,7 +45,7 @@ def container_snapshot(path: str = "/healthz") -> tuple[int, dict]:
         " print(error.read().decode())",
     ])
     output = docker_exec(code).splitlines()
-    return int(output[0]), json.loads("\\n".join(output[1:]))
+    return int(output[0]), json.loads("\n".join(output[1:]))
 
 
 class DockerRuntimeStaticContractTests(unittest.TestCase):
@@ -141,7 +141,7 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
             "print(json.dumps(items))"
         )
         commands = json.loads(docker_exec(code))
-        combined = "\\n".join(commands)
+        combined = "\n".join(commands)
         for marker in ("/app/start.sh", "workers.worker_supervisor", "workers.queue_worker",
                        "workers.youtube_upload_worker"):
             with self.subTest(process=marker):
@@ -161,7 +161,7 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
         render_restarts = before["workers"]["render"]["restartCount"]
         youtube_restarts = before["workers"]["youtube"]["restartCount"]
 
-        kill_code = "\\n".join([
+        kill_code = "\n".join([
             "import os, pathlib, signal",
             "matches = [int(p.name) for p in pathlib.Path('/proc').iterdir()",
             "           if p.name.isdigit() and (p/'cmdline').exists()",
