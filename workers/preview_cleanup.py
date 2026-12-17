@@ -5,6 +5,12 @@ import logging
 from typing import Any
 
 LOG = logging.getLogger("inmemori.preview_cleanup")
+
+
+class StorageRemovalFailure(RuntimeError):
+    pass
+
+
 BUCKET = "memorial-preview-temp"
 
 
@@ -40,7 +46,7 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
             if paths:
                 storage_result = db.storage.from_(BUCKET).remove(paths)
                 if getattr(storage_result, "error", None):
-                    raise RuntimeError("PREVIEW_STORAGE_REMOVE_FAILED")
+                    raise StorageRemovalFailure("PREVIEW_STORAGE_REMOVE_FAILED")
             completed = _rpc(db, "complete_expired_preview_draft_cleanup", {
                 "p_draft_id": draft_id, "p_lease_token": lease_token,
             })
@@ -49,7 +55,7 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
             removed += 1
         except Exception as exc:
             # If Storage failed, release with the same token; otherwise expiry safely reclaims.
-            if type(exc).__name__ == "StorageRemovalFailure":
+            if isinstance(exc, StorageRemovalFailure):
                 try:
                     _rpc(db, "release_expired_preview_draft_cleanup", {
                         "p_draft_id": draft_id, "p_lease_token": lease_token,
