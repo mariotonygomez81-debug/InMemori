@@ -71,8 +71,7 @@ $$;
 create or replace function public.finalize_paid_memorial_photo(
   p_media_id uuid,p_owner_id uuid
 ) returns boolean language plpgsql security definer set search_path=public as $$
-declare item public.media_items; m public.memorials; o public.orders; replaced public.media_items;
-declare target_memorial_id uuid;
+declare item public.media_items; m public.memorials; o public.orders; replaced public.media_items; target_memorial_id uuid;
 begin
   select memorial_id into target_memorial_id from public.media_items
   where id=p_media_id and owner_id=p_owner_id and upload_status='pending';
@@ -113,8 +112,7 @@ $$;
 create or replace function public.request_delete_paid_memorial_photo(
   p_media_id uuid,p_owner_id uuid
 ) returns uuid language plpgsql security definer set search_path=public as $$
-declare item public.media_items; m public.memorials; o public.orders; queue_id uuid;
-declare target_memorial_id uuid;
+declare item public.media_items; m public.memorials; o public.orders; queue_id uuid; target_memorial_id uuid;
 begin
   select memorial_id into target_memorial_id from public.media_items
   where id=p_media_id and owner_id=p_owner_id and media_type='photo'
