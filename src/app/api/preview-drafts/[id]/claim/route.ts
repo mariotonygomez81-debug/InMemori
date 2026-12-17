@@ -1,0 +1,63 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getOwnedPreviewDraft, PREVIEW_BUCKET, previewCookieName } from "@/lib/preview-drafts";
+
+type Context = { params: { id: string } };
+
+export async function POST(_request: Request, { params }: Context) {
+  if (!z.string().uuid().safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+  try {
+    const userClient = await createClient();
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
+    if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para guardar el homenaje en tu cuenta." }, { status: 401 });
+
+    const draft = await getOwnedPreviewDraft(params.id);
+    const admin = createAdminClient();
+    if (!draft) {
+      const { data: already } = await admin.from("preview_drafts").select("claimed_user_id,claimed_memorial_id")
+        .eq("id", params.id).maybeSingle();
+      if (already?.claimed_user_id === user.id && already.claimed_memorial_id) {
+        return NextResponse.json({ memorial_id: already.claimed_memorial_id, already_claimed: true });
+      }
+      return NextResponse.json({ error: "La vista previa venció o no te pertenece." }, { status: 404 });
+    }
+
+    const { data: photos, error: photoError } = await admin.from("preview_draft_photos")
+      .select("id,storage_path,mime_type").eq("draft_id", params.id).order("sort_order");
+    if (photoError) return NextResponse.json({ error: "No se pudieron preparar las fotografías." }, { status: 503 });
+
+    const memorialId = crypto.randomUUID();
+    const destinations: string[] = [];
+    for (const photo of photos ?? []) {
+      const extension = photo.mime_type === "image/jpeg" ? "jpg" : photo.mime_type === "image/png" ? "png" : "webp";
+      const destination = `${user.id}/${memorialId}/${photo.id}.${extension}`;
+      const { data: blob, error: downloadError } = await admin.storage.from(PREVIEW_BUCKET).download(photo.storage_path);
+      if (downloadError || !blob) throw new Error("No se pudo recuperar una fotografía temporal.");
+      const { error: uploadError } = await admin.storage.from("memorial-uploads").upload(destination, blob, {
+        contentType: photo.mime_type, cacheControl: "3600", upsert: false
+      });
+      if (uploadError) throw new Error("No se pudo transferir una fotografía al espacio privado de tu cuenta.");
+      destinations.push(destination);
+    }
+
+    const { data: claimedId, error: claimError } = await userClient.rpc("claim_preview_draft", {
+      p_draft_id: params.id, p_memorial_id: memorialId
+    });
+    if (claimError || !claimedId) {
+      if (destinations.length) await admin.storage.from("memorial-uploads").remove(destinations);
+      if (claimError?.message.includes("PREVIEW_DRAFT_EXPIRED")) return NextResponse.json({ error: "La vista previa venció. Creá una nueva para continuar." }, { status: 410 });
+      return NextResponse.json({ error: "No se pudo vincular el homenaje a tu cuenta." }, { status: 409 });
+    }
+
+    const { data: oldPhotos } = await admin.from("preview_draft_photos").select("storage_path").eq("draft_id", params.id);
+    const oldPaths = (oldPhotos ?? []).map(photo => photo.storage_path);
+    if (oldPaths.length) await admin.storage.from(PREVIEW_BUCKET).remove(oldPaths);
+    const response = NextResponse.json({ memorial_id: claimedId, already_claimed: false });
+    response.cookies.set(previewCookieName(params.id), "", { path: `/api/preview-drafts/${params.id}`, maxAge: 0 });
+    return response;
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "No se pudo vincular el borrador." }, { status: 503 });
+  }
+}
