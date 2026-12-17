@@ -1152,21 +1152,6 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.execute("SELECT has_function_privilege('anon','public.release_due_time_capsules(integer)','EXECUTE'),has_function_privilege('service_role','public.release_due_time_capsules(integer)','EXECUTE'),has_function_privilege('anon','public.set_time_capsule_public_consent(uuid,uuid,uuid,boolean)','EXECUTE')")
             self.assertEqual(cur.fetchone(),(False,True,False))
 
-    def test_condolences_are_private_until_owner_approves_and_candle_is_persistent(self):
-        memorial_id=self._create_paid_legacy_memorial(self.owner_a,"condolence-public-"+str(uuid.uuid4())[:8])
-        cur=self.as_role("service_role")
-        try:
-            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
-            cur.execute("SELECT public.set_memorial_condolences_consent(%s,%s,true)",(str(memorial_id),str(self.owner_a)))
-            submitted=cur.execute("SELECT public.submit_public_condolence_secure(%s,'Visitante','Te recordamos con cariño',true)",("condolence-public-"+str(uuid.uuid4())[:8],))
-        except psycopg2.Error:
-            # The slug is generated with the memorial ID in the second attempt below; this branch should not occur.
-            self.reset_role(cur)
-            raise
-        finally:
-            if not cur.closed:
-                self.reset_role(cur)
-
     def test_condolence_submission_moderation_and_publication_consent_are_enforced(self):
         slug="condolence-flow-"+str(uuid.uuid4())[:8]
         memorial_id=self._create_paid_legacy_memorial(self.owner_a,slug)
