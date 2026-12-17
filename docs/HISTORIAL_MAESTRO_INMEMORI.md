@@ -1731,10 +1731,10 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - `render.yaml` conserva `autoDeployTrigger: "off"`. La validación es estática: no demuestra comportamiento de Edge/Render en producción ni inspección real de bundles generados.
 
 **Pendientes:**
-- Confirmar CI estático final en verde y revisar sus logs.
+- CI estático final confirmado en verde y logs revisados: 22/22 PASS.
 - La verificación real de variables runtime Edge, encabezados de respuesta, caché de CDN y ausencia de secretos en bundles requiere un entorno de staging/producción y autorización explícita; permanece pendiente.
 - Si se agrega CSP, incorporar nonce por solicitud antes de habilitar `script-src` restrictivo.
 
 **Archivos modificados:** `middleware.ts`; `src/app/layout.tsx`; `src/lib/supabase/admin.ts`; `src/lib/supabase/server.ts`; `src/lib/supabase/public.ts`; `render.yaml`; `.env.example`; `workers/tests/test_container_runtime.py`.
 
-**Commit de código más reciente al registrar esta entrada:** `404cff459a5ecb216714939e65cc67228e3ec46f`.
+**Commit de código validado por CI:** `404cff459a5ecb216714939e65cc67228e3ec46f` (CI #50122924502 SUCCESS).
