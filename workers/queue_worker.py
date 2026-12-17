@@ -4,8 +4,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import signal
 import subprocess
 import tempfile
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -23,6 +25,7 @@ POLL_SECONDS = int(os.getenv("RENDER_POLL_SECONDS", "5"))
 MAX_ATTEMPTS = int(os.getenv("RENDER_MAX_ATTEMPTS", "5"))
 CONCURRENCY = int(os.getenv("RENDER_CONCURRENCY", "1"))
 VOICE = os.getenv("RENDER_VOICE", "es-AR-ElenaNeural")
+STOP_REQUESTED = threading.Event()
 
 
 def required_env(name: str) -> str:
@@ -228,9 +231,11 @@ def main() -> None:
         raise RuntimeError("RENDER_MAX_ATTEMPTS debe ser al menos 1.")
 
     db = db_client()
+    signal.signal(signal.SIGTERM, lambda *_: STOP_REQUESTED.set())
+    signal.signal(signal.SIGINT, lambda *_: STOP_REQUESTED.set())
     write_heartbeat("render", state="starting")
     LOG.info("InMemori render worker started")
-    while True:
+    while not STOP_REQUESTED.is_set():
         try:
             write_heartbeat("render", state="polling")
             job = claim_job(db)
@@ -238,10 +243,12 @@ def main() -> None:
                 process_job(db, job)
             else:
                 write_heartbeat("render", state="idle")
-                time.sleep(POLL_SECONDS)
+                STOP_REQUESTED.wait(POLL_SECONDS)
         except Exception:
             LOG.exception("Render worker loop failed")
-            time.sleep(POLL_SECONDS)
+            STOP_REQUESTED.wait(POLL_SECONDS)
+    write_heartbeat("render", state="stopped")
+    LOG.info("Render worker stopped after current job")
 
 
 if __name__ == "__main__":
