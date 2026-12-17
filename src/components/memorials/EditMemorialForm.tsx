@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 type Memorial = {
   id: string; slug: string; category: "person" | "pet" | "historical";
