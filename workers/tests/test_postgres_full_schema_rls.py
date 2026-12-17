@@ -113,9 +113,9 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         forged_id=uuid.uuid4()
         with self.db.cursor() as cur:
             cur.execute("SELECT set_config('app.settings.superadmin_email','bootstrap-root@example.test',false)")
-            cur.execute("""INSERT INTO auth.users(id,email,raw_user_meta_data)
-                           VALUES (%s,'bootstrap-root@example.test','{"role":"user"}'),
-                                  (%s,'forged-root@example.test','{"role":"superadmin"}')""",
+            cur.execute("""INSERT INTO auth.users(id,email,raw_user_meta_data,email_confirmed_at)
+                           VALUES (%s,'bootstrap-root@example.test','{"role":"user"}',now()),
+                                  (%s,'forged-root@example.test','{"role":"superadmin"}',null)""",
                         (str(bootstrap_id),str(forged_id)))
             cur.execute("SELECT set_config('app.settings.superadmin_email','',false)")
             cur.execute("SELECT access_level,scope FROM public.admin_access_grants WHERE user_id=%s",(str(bootstrap_id),))
