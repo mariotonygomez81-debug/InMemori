@@ -106,16 +106,42 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn('"apply_verified_mercadopago_payment"', route)
         self.assertIn("Never trust the webhook body", route)
 
-    def test_public_storage_cleanup_only_selects_hidden_rows_and_never_logs_paths(self):
+    def test_public_storage_cleanup_uses_atomic_leases_and_never_logs_paths(self):
         worker = source("workers/public_storage_cleanup.py")
         queue = source("workers/queue_worker.py")
-        self.assertIn('.eq("public_visible", False)', worker)
-        self.assertIn('.not_.is_("public_storage_path", "null")', worker)
+        migration = source("supabase/migrations/024_leased_public_storage_cleanup.sql")
         self.assertIn('BUCKET = "memorial-public"', worker)
-        self.assertIn('.eq("public_storage_path", path)', worker)
-        self.assertIn("cleanup_pending_public_storage", queue)
+        self.assertIn('claim_pending_public_storage_cleanup', worker)
+        self.assertIn('complete_public_storage_cleanup', worker)
+        self.assertIn('release_public_storage_cleanup', worker)
+        self.assertNotIn('db.table("media_items")', worker)
         self.assertIn("PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS", queue)
-        self.assertNotIn("LOG.", worker)
+        for marker in ("for update skip locked", "PUBLIC_STORAGE_CLEANUP_IN_PROGRESS",
+                       "public_storage_cleanup_lease_token", "interval '15 minutes'",
+                       "grant execute on function public.claim_pending_public_storage_cleanup"):
+            self.assertIn(marker, migration)
+
+    def test_api_error_payloads_do_not_echo_internal_exceptions_or_stacks(self):
+        import re
+        routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
+        self.assertEqual(len(routes), 35)
+        unsafe = [
+            re.compile(r"NextResponse\\.json\\s*\\(\\s*\\{[^}]{0,500}(?:error\\.message|error\\.stack|stack\\s*:|details\\s*:\\s*error)", re.S),
+            re.compile(r"JSON\\.stringify\\s*\\(\\s*error"),
+        ]
+        for route in routes:
+            text_value = route.read_text(encoding="utf-8")
+            for pattern in unsafe:
+                with self.subTest(route=str(route.relative_to(ROOT)), pattern=pattern.pattern):
+                    self.assertIsNone(pattern.search(text_value))
+
+    def test_migration_023_and_024_stay_out_of_automatic_migration_chain_and_autodeploy_is_off(self):
+        workflow = source(".github/workflows/render-queue-tests.yml")
+        render = source("render.yaml")
+        self.assertIn("supabase/migrations/02[0-2]_*.sql", workflow)
+        self.assertNotIn("02[0-3]", workflow)
+        self.assertNotIn("02[4]", workflow)
+        self.assertIn('autoDeployTrigger: "off"', render)
 
     def test_migration_023_stays_out_of_automatic_migration_chain_and_autodeploy_is_off(self):
         workflow = source(".github/workflows/render-queue-tests.yml")
