@@ -123,6 +123,8 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertIn("old.public_storage_cleanup_lease_token is not null", migration)
         self.assertIn("new.public_storage_path is distinct from old.public_storage_path", migration)
         self.assertIn("raise exception 'PUBLIC_STORAGE_CLEANUP_IN_PROGRESS'", migration)
+        self.assertIn("current_setting('inmemori.public_storage_cleanup_completion', true)", migration)
+        self.assertIn("set_config('inmemori.public_storage_cleanup_completion', 'on', true)", migration)
 
     def test_publication_paths_are_unique_per_attempt_and_sql_accepts_the_nonce(self):
         helper = (ROOT / "src/lib/memorial-publication.ts").read_text()
