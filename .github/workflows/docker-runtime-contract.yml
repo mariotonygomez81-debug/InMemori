@@ -49,6 +49,7 @@ on:
       - "workers/queue_worker.py"
       - "workers/youtube_upload_worker.py"
       - "workers/worker_supervisor.py"
+      - "workers/preview_cleanup.py"
       - "workers/requirements-render.txt"
       - "workers/requirements-youtube.txt"
       - "workers/tests/test_container_runtime.py"
