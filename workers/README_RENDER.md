@@ -55,7 +55,7 @@ La suite `test_youtube_upload_worker.py` usa dobles de YouTube API, MediaFileUpl
 
 La suite YouTube comprueba `private` en la petición y respuesta, carga resumible/chunking, marcador idempotente íntegro, reutilización sin duplicados, rechazo de coincidencias no privadas sin mutarlas, backoff, error terminal, reconciliación tras pérdida de respuesta, finalización de estado y contrato de migraciones 004/008.
 
-CI Python previa YouTube + cola + supervisor: run [#49957779004](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49957779004), SUCCESS, 43 pruebas (19 YouTube + 9 cola + 15 supervisor), CPython 3.11.18. La nueva etapa añade PostgreSQL real efímero al workflow; el resultado de esa ejecución se registra en Historial Maestro.
+CI consolidada PostgreSQL + YouTube + cola + supervisor: run [#49958600339](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49958600339), SUCCESS. PostgreSQL 16: 7 pruebas de integración reales; Python: 43 pruebas (19 YouTube + 9 cola + 15 supervisor). CPython 3.11.18. Total: 50 pruebas aprobadas.
 
 Las pruebas de supervisor se documentan en [Hito 014 del Historial Maestro](../docs/HISTORIAL_MAESTRO_INMEMORI.md).
 
