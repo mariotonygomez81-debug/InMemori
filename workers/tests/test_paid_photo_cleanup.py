@@ -145,6 +145,7 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         self.assertIn("enqueue_paid_photo_storage_cleanup", delete)
         self.assertIn("upload_status='deleting'", complete)
         self.assertIn("delete from public.media_items", complete.lower())
+        self.assertLess(complete.index("for update"), complete.index("delete from public.paid_photo_storage_cleanup"))
 
     def test_route_never_deletes_paid_storage_before_database_queue_commit(self):
         route = (ROOT / "src/app/api/memorials/[id]/photos/route.ts").read_text()
@@ -162,6 +163,8 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         worker = (ROOT / "workers/queue_worker.py").read_text()
         self.assertIn("cleanup_paid_photo_storage", worker)
         self.assertIn("PAID_PHOTO_CLEANUP_INTERVAL_SECONDS", worker)
+        self.assertIn("paid_photo_cleanup_scheduler", worker)
+        self.assertIn("name=\"paid-photo-storage-cleanup\"", worker)
 
 
 if __name__ == "__main__":
