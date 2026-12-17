@@ -33,8 +33,9 @@ class RpcCall:
 
 
 class Database:
-    def __init__(self, storage_error=False, complete_error=False, complete_false=False):
+    def __init__(self, storage_error=False, complete_error=False, complete_false=False, claim_error=False, complete_response_error=False):
         self.storage_error, self.complete_error, self.complete_false = storage_error, complete_error, complete_false
+        self.claim_error, self.complete_response_error = claim_error, complete_response_error
         self.rows = [{
             "media_id": "row-1", "storage_path": "private/path-not-for-logs.jpg",
             "lease_token": "lease-1",
@@ -47,12 +48,12 @@ class Database:
         self.calls.append((name, args))
         def execute():
             if name == "claim_pending_public_storage_cleanup":
-                return Result(data=self.rows)
+                return Result(data=self.rows, error=RuntimeError("claim failed") if self.claim_error else None)
             if name == "release_public_storage_cleanup":
                 return Result(data=True)
             if name == "complete_public_storage_cleanup":
                 if self.complete_error: raise RuntimeError("database update failed")
-                return Result(data=False if self.complete_false else True)
+                return Result(data=False if self.complete_false else True, error=RuntimeError("completion failed") if self.complete_response_error else None)
             raise AssertionError("Unexpected RPC")
         return RpcCall(execute)
 
@@ -220,6 +221,34 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertIn("revoke all on function public.publish_memorial_secure(", migration)
         self.assertIn("result := public.publish_memorial_secure(", migration)
         self.assertIn("grant execute on function public.publish_memorial_secure_reserved", migration)
+
+    def test_claim_rpc_error_response_fails_closed_without_storage_delete(self):
+        db = Database(claim_error=True)
+        with self.assertRaisesRegex(RuntimeError, "PUBLIC_STORAGE_CLEANUP_CLAIM_FAILED"):
+            cleanup_pending_public_storage(db)
+        self.assertEqual(db.removed, [])
+
+    def test_completion_rpc_error_response_is_not_counted_as_removed(self):
+        db = Database(complete_response_error=True)
+        metrics = cleanup_pending_public_storage(db)
+        self.assertEqual(metrics["removed"], 0)
+        self.assertEqual(metrics["failed"], 1)
+
+    def test_unpublish_cancels_active_reservation_under_memorial_lock(self):
+        migration = (ROOT / "supabase/migrations/029_revoke_inflight_memorial_publication.sql").read_text()
+        normalized = " ".join(migration.lower().split())
+        unpublish = normalized.split("create or replace function public.unpublish_memorial_secure", 1)[1]
+        memorial_lock = unpublish.index("for update")
+        reservation_cancel = unpublish.index("delete from public.memorial_publication_reservations")
+        media_mutation = unpublish.index("update public.media_items")
+        self.assertLess(memorial_lock, reservation_cancel)
+        self.assertLess(reservation_cancel, media_mutation)
+        self.assertIn("grant execute on function public.unpublish_memorial_secure(uuid, uuid) to service_role", normalized)
+        wrapper = " ".join((ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text().lower().split())
+        self.assertIn("where memorial_id = p_memorial_id and owner_id = p_owner_id and attempt_id = p_attempt_id", wrapper)
+        route = (ROOT / "src/app/api/memorials/[id]/publication/route.ts").read_text()
+        self.assertIn('rpc("unpublish_memorial_secure"', route)
+        self.assertNotIn("storage.from(PUBLIC_BUCKET).remove", route)
 
 
 if __name__ == "__main__":
