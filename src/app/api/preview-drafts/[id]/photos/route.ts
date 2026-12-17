@@ -61,9 +61,14 @@ export async function POST(request: Request, { params }: Context) {
       .upload(storagePath, file, { contentType: file.type, cacheControl: "600", upsert: false });
     if (uploadError) throw new Error("No se pudo guardar la fotografía en el almacenamiento privado.");
     return NextResponse.json({ photo_id: reservedId, sort_order: reservation.sort_order }, { status: 201 });
-  } catch (error) {
-    if (admin && reservedId) await admin.rpc("release_preview_photo", { p_photo_id: reservedId });
-    if (admin && storagePath) await admin.storage.from(PREVIEW_BUCKET).remove([storagePath]);
+  } catch {
+    // Cleanup must never mask the generic response or expose provider errors.
+    if (admin && reservedId) {
+      try { await admin.rpc("release_preview_photo", { p_photo_id: reservedId }); } catch { /* reservation expiry is the fallback */ }
+    }
+    if (admin && storagePath) {
+      try { await admin.storage.from(PREVIEW_BUCKET).remove([storagePath]); } catch { /* orphan remains private */ }
+    }
     return NextResponse.json({ error: "No se pudo cargar la fotografía." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
