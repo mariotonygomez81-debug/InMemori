@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 4 en construcción — Hitos 025–030 implementados y verificados en CI; Hito 030 incorpora PWA instalable y guardado voluntario de perfiles públicos para consulta sin conexión. Migraciones 001–017 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 4 en construcción — Hitos 029–032 implementados y verificados en CI: publicación consentida, PWA offline, árbol familiar bilateral y cápsulas del tiempo privadas con liberación programada. Migraciones 001–019 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -42,11 +42,48 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
-| 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Hitos 029–030: publicación consentida y PWA/offline implementadas y verificadas; Hito 031 incorpora árbol familiar con consentimiento bilateral; cápsulas/condolencias, panel admin y STL/SVG pendientes |
+| 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Hitos 029–032: publicación consentida, PWA/offline, árbol familiar y cápsulas del tiempo implementados y verificados; condolencias, panel admin y STL/SVG pendientes |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
+
+### 2026-12-17 — Hito 032: Cápsulas del Tiempo seguras
+
+**Objetivo:** permitir que el titular cree mensajes destinados a una fecha futura, mantenerlos privados antes de su apertura y, solo con autorización independiente, publicarlos después de que el servidor confirme la fecha.
+
+**Inspección previa:** se releyeron Prompt Maestro v6 e Historial Maestro. Se inspeccionaron la tabla y las políticas originales de `time_capsules` en la migración 001, planes y pagos, migración 017 y su RPC de despublicación, la vista pública, dashboard, perfil SSR `/m/[slug]`, estado de vigencia y Service Worker PWA del Hito 030. Se detectó que la política original `capsules_read_owner_or_released` permitía lectura anónima al vencer `unlock_date` con memorial público, sin exigir consentimiento específico de publicación. La migración 019 elimina esa exposición.
+
+**Implementado y guardado en GitHub:**
+- Migración `supabase/migrations/019_secure_time_capsules.sql`.
+- Se revocan todos los privilegios directos de `anon` y `authenticated` sobre `time_capsules`; el contenido solo se consulta/modifica desde APIs autenticadas del servidor con service role. Se eliminan las políticas originales de lectura anónima y escritura directa.
+- Campos `release_status` (`locked/released/withdrawn`), `public_release_enabled`, `public_consent_at`, `released_at` y `updated_at`. Las nuevas cápsulas comienzan bloqueadas y privadas, sin consentimiento público.
+- Nueva tabla privada y auditada `time_capsule_events`, con eventos de creación, edición, consentimiento concedido/retirado, liberación, revocación por despublicación y eliminación. No se guardan títulos ni mensajes en el registro de eventos.
+- Alta transaccional `create_time_capsule_secure`, solo service_role: bloquea la fila del memorial y un advisory lock por memorial, vuelve a comprobar titularidad, orden, pago aprobado, fecha de pago, ID de pago, precio vigente y plan Legado con `features.time_capsule=true`; limita a **10 cápsulas por memorial**, título de 1–100 caracteres y mensaje de 1–5000 caracteres; apertura entre una hora y 100 años a futuro. El cupo se valida atómicamente, sin carrera entre altas concurrentes.
+- La API `src/app/api/memorials/[id]/time-capsules/route.ts` exige sesión y titularidad; vuelve a validar el plan Legado y pago aprobado/precio. GET devuelve mensajes privados solo al titular; POST crea mediante RPC; PATCH edita únicamente cápsulas no liberadas y gestiona consentimiento; DELETE elimina la cápsula. Todas las respuestas son `no-store`. El navegador no envía estado de pago, plan ni propietario.
+- Consentimiento público independiente por cápsula mediante RPC `set_time_capsule_public_consent`, service_role only. La RPC bloquea primero la fila del memorial, verifica que siga publicado y que la orden Legado continúe pagada/aprobada/precio vigente, y registra el consentimiento. Comparte el mismo orden de bloqueo que la revocación de publicación, evitando que una solicitud concurrente reactive el consentimiento después de retirar el perfil.
+- Vista allowlist `public_memorial_time_capsules`: expone únicamente slug, título, mensaje, fecha de apertura y fecha de liberación de cápsulas en estado released, con consentimiento activo, fecha alcanzada por el reloj de PostgreSQL, memorial publicado y orden Legado aún aprobada. No expone IDs internos, propietario, orden ni cápsulas bloqueadas.
+- RPC `release_due_time_capsules`, solo service_role: usa `now()` de PostgreSQL, procesa lotes con `FOR UPDATE SKIP LOCKED`, vuelve a comprobar consentimiento, publicación y elegibilidad comercial y registra la liberación. El cliente nunca puede adelantar la fecha.
+- Liberación automática integrada al worker supervisado existente `workers/queue_worker.py` en un hilo independiente, con cliente Supabase propio y frecuencia configurable por `CAPSULE_RELEASE_INTERVAL_SECONDS` (60 segundos por defecto). No espera a que termine FFmpeg: los renders largos no retrasan el reloj de las cápsulas. La página SSR también solicita una liberación oportunista; existe además el endpoint opcional protegido por bearer `/api/internal/time-capsules/release` para un scheduler externo.
+- Despublicar el memorial activa un trigger que revoca consentimiento y pone sus cápsulas en `withdrawn`; la republicación no las reactiva. El titular debe otorgar un consentimiento nuevo. Retirar el consentimiento de una cápsula la oculta inmediatamente en la vista pública; eliminarla borra el contenido y conserva el evento de auditoría con `capsule_id=null`.
+- Dashboard: `MemorialTimeCapsulesManager.tsx`, disponible únicamente para órdenes Legado con pago aprobado. Permite crear, editar, programar, autorizar publicación individual, retirar consentimiento y eliminar. Muestra estado y fecha en hora local, aclarando que el servidor determina la liberación. No permite editar contenido ya liberado.
+- Perfil público SSR `/m/[slug]`: muestra solo cápsulas ya liberadas y autorizadas. El contenido no se incluye en metadatos sociales ni en `public_memorial_profiles`; se consulta desde la vista pública separada.
+- PWA: el Service Worker solo recibe HTML SSR público que ya contiene cápsulas liberadas y consentidas; nunca consulta APIs privadas de cápsulas ni almacena contenido bloqueado. El endpoint público de vigencia incluye una huella opaca `capsuleRevision` (cantidad y fechas de liberación, sin contenido); al reconectarse, el worker elimina la copia local si se retiró una cápsula o cambió su consentimiento. Las cápsulas liberadas después de guardar el perfil aparecen offline al actualizar la copia. Se explica que un dispositivo sin conexión puede conservar temporalmente una copia previa hasta reconectarse o vencer a los siete días; no se promete borrado remoto instantáneo.
+
+**Pruebas y verificaciones CI finales:**
+- Aplicación run [#49979802088](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49979802088), commit `00feeb825a0b70dca9447923b5fcb9aed59cdbc4`: TypeScript estricto PASS; pruebas de aplicación **62/62 PASS**; ESLint PASS, cero errores y 3 advertencias preexistentes por uso de `<img>`.
+- PostgreSQL/workers run [#49979917356](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49979917356), commit `a5736fd0ff81f229b2cf7ea68bd79ad44842e083`: cadena completa de migraciones **001–019** aplicada en PostgreSQL 16 efímero; esquema/RLS/publicación/cápsulas **52/52 PASS**; cola SQL **7/7 PASS**; workers **50/50 PASS**. Total backend **109/109 PASS**.
+- Total combinado verificado del Hito 032: **171/171 pruebas PASS**.
+- La suite incluye límite de 10, validación de plan/precio/pago, lectura anónima denegada a la tabla base, vista pública vacía antes de la fecha, liberación por reloj DB después de vencer, consentimiento ausente, autorización independiente, rechazo de consentimiento después de despublicar, retiro automático, vista pública vacía tras revocación, privilegios service_role y worker programado.
+
+**Pendientes y límites:**
+- Migración 019 probada únicamente en PostgreSQL 16 efímero; no aplicada a Supabase remoto.
+- No se desplegó Render ni se configuraron secretos externos. El worker y endpoint están versionados, pero no están operativos en producción hasta un despliegue autorizado. El secreto opcional `INMEMORI_CRON_SECRET` no se configuró.
+- No se ejecutó `npm run build`, E2E real en navegador ni Docker build/containers. Docker Engine continúa ausente. No se generaron cápsulas ni mensajes reales en datos de producción.
+- YouTube continúa privado. No se modificó su configuración.
+
+**Commits principales:** migración 019 `475b3e44570d8ce727d37830c1b8f59078089292`; alta atómica y cupo `a9488d09de7a4e87535e3825c06a6a386e679e9c`; API autenticada `74bdc5a01b0a649e31cd837baa0111cbc5e82f82`; panel dashboard `5659a4c499184fee3938c72e2ecb6804b7b49416`; perfil SSR `192c2121b988381deff1b251a0d119676a73166d`; worker y scheduler independiente `658590d7ddf50b2dd0f763fb057dee4b5d961baf`, `78819d3af31f01f3bfc520691c633102742cf9dc`; consentimiento atómico `4035c4ab3aa626dc34c4d6a0380bb3e6795491ce`; API de consentimiento `8575eb66371d1201d785a1468e16fa0c0af5416f`; HEAD final de código `a5736fd0ff81f229b2cf7ea68bd79ad44842e083`.
+
 
 ### 2026-12-17 — Hito 031: árbol genealógico y vínculos familiares con consentimiento bilateral
 
