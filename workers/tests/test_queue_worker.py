@@ -98,7 +98,10 @@ class FakeRpc:
         self.args = args
 
     def execute(self):
-        if self.name == "release_due_time_capsules":\n            self.db.capsule_release_calls.append(dict(self.args))\n            return FakeResponse({"released_count": self.db.capsules_released})\n        if self.name == "claim_next_render_job":
+        if self.name == "release_due_time_capsules":
+            self.db.capsule_release_calls.append(dict(self.args))
+            return FakeResponse({"released_count": self.db.capsules_released})
+        if self.name == "claim_next_render_job":
             with self.db.claim_lock:
                 if self.db.claimed:
                     return FakeResponse([])
