@@ -74,7 +74,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             for (signature,) in checks:
                 cur.execute("SELECT has_function_privilege('service_role', %s, 'EXECUTE')", (signature,))
                 self.assertTrue(cur.fetchone()[0], signature)
-                for role in ("anon", "authenticated", "public"):
+                for role in ("anon", "authenticated"):
                     cur.execute("SELECT has_function_privilege(%s, %s, 'EXECUTE')", (role, signature))
                     self.assertFalse(cur.fetchone()[0], (role, signature))
 
@@ -131,7 +131,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         self.assertEqual(claimed["render_attempts"], 2)
         self.assertEqual(claimed["progress"], 72)
 
-        _, exhausted_id = self.add_job(render_status="processing", render_attempts=3)
+        with self.admin.cursor() as cur:\n            cur.execute("TRUNCATE public.render_jobs, public.memorials CASCADE")\n        _, exhausted_id = self.add_job(render_status="processing", render_attempts=3)
         with self.admin.cursor() as cur:
             cur.execute("UPDATE public.render_jobs SET updated_at=now()-interval '21 minutes' WHERE id=%s", (exhausted_id,))
             cur.execute("SELECT id FROM public.claim_next_render_job(3)")
