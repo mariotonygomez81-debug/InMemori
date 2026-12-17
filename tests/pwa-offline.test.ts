@@ -85,6 +85,6 @@ test("la copia expirada se considera miss y no se sirve", () => {
 });
 test("la revocación elimina metadatos y entradas asociadas al perfil", () => {
   const cache = new Map<string, string>([["page:ana","html"],["photo:ana:1","image"],["meta:ana","{}"],["page:luis","html"]]);
-  for (const key of [...cache.keys()]) if (key.includes(":ana")) cache.delete(key);
+  for (const key of Array.from(cache.keys())) if (key.includes(":ana")) cache.delete(key);
   assert.deepEqual([...cache.keys()], ["page:luis"]);
 });
