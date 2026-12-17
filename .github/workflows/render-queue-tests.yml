@@ -6,16 +6,10 @@ on:
     paths:
       - "workers/worker_supervisor.py"
       - "workers/worker_runtime.py"
-      - "start.sh"
-      - "Dockerfile"
-      - "render.yaml"
-      - "src/app/api/health/route.ts"
-      - "src/lib/runtime-health-route.ts"
       - "workers/queue_worker.py"
       - "workers/tests/test_queue_worker.py"
       - "workers/preview_cleanup.py"
       - "workers/youtube_upload_worker.py"
-      - "workers/tests/**"
       - "supabase/migrations/001_inmemori_elite_schema.sql"
       - "supabase/migrations/002_memorial_draft_insert_permissions.sql"
       - "supabase/migrations/003_memorial_edit_and_photo_storage.sql"
@@ -41,8 +35,13 @@ on:
       - "workers/generate_qr_plate.py"
       - "workers/tests/test_qr_plate_generator.py"
       - "workers/tests/test_supervisor_http_recovery.py"
+      - "workers/tests/test_worker_supervisor.py"
+      - "workers/tests/test_start_script.py"
+      - "workers/tests/test_queue_worker.py"
+      - "workers/tests/test_youtube_upload_worker.py"
+      - "workers/tests/test_preview_cleanup.py"
+      - "workers/tests/test_qr_plate_generator.py"
       - "workers/tests/test_postgres_full_schema_rls.py"
-      - ".github/workflows/render-queue-tests.yml"
   workflow_dispatch:
 
 permissions:
