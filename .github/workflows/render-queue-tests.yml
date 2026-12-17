@@ -5,10 +5,13 @@ on:
     branches: [main]
     paths:
       - "workers/queue_worker.py"
+      - "workers/youtube_upload_worker.py"
       - "workers/tests/test_queue_worker.py"
+      - "workers/tests/test_youtube_upload_worker.py"
       - "supabase/migrations/005_render_worker_queue.sql"
       - "supabase/migrations/006_render_enqueue_and_retry.sql"
       - "supabase/migrations/007_render_progress_monotonic.sql"
+      - "supabase/migrations/008_youtube_upload_retry_ceiling.sql"
       - ".github/workflows/render-queue-tests.yml"
   workflow_dispatch:
 
@@ -27,4 +30,4 @@ jobs:
         with:
           python-version: "3.11"
       - name: Run isolated worker lifecycle suites
-        run: python -m unittest -v workers.tests.test_queue_worker workers.tests.test_worker_supervisor
+        run: python -m unittest -v workers.tests.test_youtube_upload_worker workers.tests.test_queue_worker workers.tests.test_worker_supervisor
