@@ -897,12 +897,17 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                    VALUES (%s,%s,%s,%s,'person','Memorial de Render',%s,%s,%s,false,true)""",
                 (str(memorial_id),str(self.owner_a),str(order_id),"render-memorial-"+str(memorial_id),cemetery,lat,lng)
             )
+        if paid:
             for index in range(photos):
-                cur.execute(
-                    """INSERT INTO public.media_items(memorial_id,owner_id,media_type,storage_path,sort_order,upload_status)
-                       VALUES (%s,%s,'photo',%s,%s,%s)""",
-                    (str(memorial_id),str(self.owner_a),f"{self.owner_a}/{memorial_id}/{index}.jpg",index,photo_status)
+                reservation, _, _ = self._reserve_gallery_photo(
+                    memorial_id,self.owner_a,suffix=f"render-fixture-{memorial_id}-{index}"
                 )
+                if photo_status == "ready":
+                    with self.db.cursor() as finalize_cur:
+                        finalize_cur.execute(
+                            "SELECT public.finalize_paid_memorial_photo(%s,%s)",
+                            (str(reservation[0]),str(self.owner_a))
+                        )
         return order_id, memorial_id
 
     def _enqueue_render(self, memorial_id, user_id):
