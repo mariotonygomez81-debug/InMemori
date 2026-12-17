@@ -131,7 +131,9 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         self.assertEqual(claimed["render_attempts"], 2)
         self.assertEqual(claimed["progress"], 72)
 
-        with self.admin.cursor() as cur:\n            cur.execute("TRUNCATE public.render_jobs, public.memorials CASCADE")\n        _, exhausted_id = self.add_job(render_status="processing", render_attempts=3)
+        with self.admin.cursor() as cur:
+            cur.execute("TRUNCATE public.render_jobs, public.memorials CASCADE")
+        _, exhausted_id = self.add_job(render_status="processing", render_attempts=3)
         with self.admin.cursor() as cur:
             cur.execute("UPDATE public.render_jobs SET updated_at=now()-interval '21 minutes' WHERE id=%s", (exhausted_id,))
             cur.execute("SELECT id FROM public.claim_next_render_job(3)")
