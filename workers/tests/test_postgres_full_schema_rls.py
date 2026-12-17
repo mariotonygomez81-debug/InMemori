@@ -89,8 +89,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             intake_a, intake_b = uuid.uuid4(), uuid.uuid4()
             cur.execute(
                 """INSERT INTO public.partner_counter_intakes(
-                     id,partner_id,plan_id,amount_ars,customer_name,idempotency_key
-                   ) VALUES (%s,%s,%s,50000,'Cliente A',%s),(%s,%s,%s,50000,'Cliente B',%s)""",
+                     id,partner_id,plan_id,amount_ars,commission_rate_snapshot,customer_name,idempotency_key
+                   ) VALUES (%s,%s,%s,50000,0.20,'Cliente A',%s),(%s,%s,%s,50000,0.20,'Cliente B',%s)""",
                 (str(intake_a),str(self.owner_a),str(plan_id),str(uuid.uuid4()),
                  str(intake_b),str(self.owner_b),str(plan_id),str(uuid.uuid4()))
             )
@@ -184,7 +184,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             (str(intake_id),str(self.owner_a),token_hash)
         )
         cur.execute("SELECT claim_token_hash FROM public.partner_counter_intakes WHERE id=%s", (str(intake_id),))
-        self.assertEqual(cur.fetchone()[0], token_hash)
+        self.assertEqual(cur.fetchone()["claim_token_hash"], token_hash)
         self.assertNotEqual(token_hash, token)
         self.reset_role(cur)
 
