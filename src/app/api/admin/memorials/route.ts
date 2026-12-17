@@ -28,9 +28,10 @@ export async function GET(request: Request) {
       ? await context.admin.from("plans").select("id,price_ars,plaques_count").in("id", planIds)
       : { data: [], error: null };
     if (plansError) return NextResponse.json({ error: "No se pudo verificar el catálogo de placas." }, { status: 503 });
-    const { data: plates } = orderIds.length
+    const platesResult = orderIds.length
       ? await context.admin.from("memorial_qr_plates").select("memorial_id").in("memorial_id", (data ?? []).map(item => item.id))
-      : { data: [], error: null };
+      : null;
+    const plates = platesResult?.data ?? [];
     const byOwner = new Map((owners ?? []).map(owner => [owner.id, owner.full_name]));
     const byOrder = new Map((orders ?? []).map(order => [order.id, order]));
     const byPlan = new Map((plans ?? []).map(plan => [plan.id, plan]));
