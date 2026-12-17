@@ -282,13 +282,14 @@ def generate(slug: str, output_dir: Path) -> dict:
     payload = f"https://inmemori.ar/m/{slug}"
     solid, matrix = build_occupancy(payload)
     stl_path = output_dir / "inmemori-qr-plate.stl"
-    triangles, volume, _ = write_binary_stl(stl_path, surface_triangles(solid))
+    triangles, volume, stl_size_bytes = write_binary_stl(stl_path, surface_triangles(solid))
     validation = validate_stl(stl_path, volume)
     svg_path = output_dir / "inmemori-qr-plate.svg"
     write_svg(svg_path, payload, matrix)
     return {
         "payload_sha256": hashlib.sha256(payload.encode()).hexdigest(),
         "stl_sha256": hashlib.sha256(stl_path.read_bytes()).hexdigest(),
+        "stl_size_bytes": stl_size_bytes,
         "svg_sha256": hashlib.sha256(svg_path.read_bytes()).hexdigest(),
         "qr_error_correction": "H",
         "qr_matrix_modules": len(matrix),
