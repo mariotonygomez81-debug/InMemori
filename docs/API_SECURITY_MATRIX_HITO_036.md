@@ -219,3 +219,26 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 - CI estático #50179397098: SUCCESS, 101 pruebas; commit validado `2ef124c3498497a146689e37a2446c474b653bc3`. Suite Python unittest de contratos/mocks; no es prueba de concurrencia PostgreSQL/Storage real.
 - Riesgo residual: PostgreSQL no puede cercar una llamada Storage ya en vuelo. Se configuró `maxDuration=300` frente a leases de 15 min, pero el timeout efectivo del runtime debe verificarse en staging autorizado.
 - Migración 026 versionada y fuera de cadena automática; 023/024/025/026 no aplicadas. Sin Docker, contenedores, build, E2E, pgbench, Supabase remoto ni Render.
+
+
+
+## Auditoría adicional Hito 036 — consistencia de galería paga (2026-12-17)
+
+| Superficie | Hallazgo / control | Estado |
+|---|---|---|
+| `DELETE /api/memorials/[id]/photos` | Antes eliminaba Storage y luego metadata; fallo RPC dejaba fila `ready` con ruta ausente. | Corregido en código versionado: RPC transaccional cambia a `deleting` y encola; API responde 202. |
+| Reemplazo de foto paga | Antes se eliminaba fila vieja antes del Storage remove best-effort; fallo dejaba objeto huérfano sin referencia. | Corregido: finalización cambia nueva a `ready`, vieja a `deleting` y encola en la misma transacción. |
+| Compensación de carga paga | Antes release borraba fila pending aunque Storage remove pudiera fallar. | Corregido: pending pasa a deleting y queda referenciada en la cola hasta confirmación. |
+| Cargas abandonadas | Reserva confirmada y request interrumpido podía dejar pending sin compensación. | Reconciliación en claim RPC: pending con más de 15 min pasa a deleting y se encola. |
+| Tabla de limpieza | Requería privacidad, unicidad, leases y trazabilidad del path. | Nueva tabla `paid_photo_storage_cleanup`, RLS enabled, sin permisos anon/authenticated; grants/RPC solo service_role. |
+| Worker | Necesitaba retry seguro e independiente de render largo. | `workers/paid_photo_cleanup.py`; scheduler separado en hilo de queue_worker; lote 1–500, lease 15 min, token por fila y backoff 30 s–6 h. |
+| Confirmación | Storage puede borrarse y fallar la transacción posterior. | Queue + media se eliminan atómicamente solo con token vigente; si falla, referencia permanece y retry repite remove. |
+| RPC legacy DELETE | Podía seguir borrando metadata sin cola. | `delete_paid_memorial_photo` se reemplaza por wrapper hacia la nueva cola. |
+
+### Contratos y verificación
+
+- La migración 027 extiende `upload_status` con `deleting`; GET de galería y consumidores existentes filtran `ready`, por lo que una eliminación pendiente no vuelve a exponerse ni se firma.
+- Locks: solicitudes de usuario bloquean memorial antes de media; el completion bloquea media antes de la fila de cola. La tabla de cola tiene FK restrictiva a media para impedir que desaparezca la referencia mientras hay cleanup.
+- CI estático #50181056646: SUCCESS, 113 pruebas; commit `bef1cfe3aea6f21f29b79ccb38dba54dd8ee3363`. Incluye contratos de API, worker, SQL y workflow. No es prueba de PostgreSQL ni Storage reales.
+- Riesgos residuales explícitos: validar comportamiento idempotente de Storage remove para paths ausentes; concurrencia real de claim/complete/reclaim y tiempo efectivo del runtime; PostgreSQL no cancela ni cerca llamadas Storage externas ya iniciadas.
+- Migraciones 023/024/025/026/027 no aplicadas; no Docker/containers/build/E2E/pgbench/Supabase remoto/Render.
