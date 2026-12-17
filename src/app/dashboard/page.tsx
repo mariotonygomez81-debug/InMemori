@@ -67,7 +67,7 @@ export default async function DashboardPage() {
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-slate/55">{categoryLabels[memorial.category] ?? memorial.category} · /m/{memorial.slug}</p>
-                      {memorial.is_preview_draft && <Link href={`/dashboard/memorials/${memorial.id}`} className="mt-3 inline-flex text-sm font-semibold text-amber-800 hover:underline">Editar borrador</Link>}
+                      {memorial.is_preview_draft && <div className="mt-3 flex flex-wrap gap-4"><Link href={`/dashboard/memorials/${memorial.id}`} className="inline-flex text-sm font-semibold text-amber-800 hover:underline">Editar borrador</Link><Link href={`/dashboard/memorials/${memorial.id}/preview`} className="inline-flex text-sm font-semibold text-slate-700 hover:underline">Ver vista previa</Link></div>}
                       {memorial.epitaph && <p className="mt-2 text-sm italic text-slate/65">{memorial.epitaph}</p>}
                     </li>
                   ))}
