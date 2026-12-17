@@ -105,6 +105,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.execute("UPDATE public.memorials SET is_public=true WHERE id=%s", (str(new_id),))
         cur.execute("ROLLBACK")
         self.reset_role(cur)
+        with self.db.cursor() as cleanup:
+            cleanup.execute("DELETE FROM public.memorials WHERE slug='new-draft'")
 
     def test_cross_owner_memorial_and_media_writes_are_denied(self):
         cur = self.as_role("authenticated", self.owner_a)
@@ -164,7 +166,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual(cur.fetchone()[0], False)
         cur = self.as_role("authenticated", self.owner_a)
         cur.execute("SELECT count(*) FROM storage.objects WHERE bucket_id='memorial-videos'")
-        self.assertEqual(cur.fetchone()[0], 0)
+        self.assertEqual(cur.fetchone()["count"], 0)
         self.reset_role(cur)
 
         cur = self.as_role("service_role")
