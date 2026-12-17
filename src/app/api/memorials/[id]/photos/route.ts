@@ -57,6 +57,40 @@ export async function GET(_request: Request, { params }: Context) {
   } catch { return NextResponse.json({ error: "La galería no está disponible." }, { status: 503 }); }
 }
 
+async function postFreePreviewPhoto(request: Request, memorialId: string, userId: string, userClient: Awaited<ReturnType<typeof createClient>>) {
+  let storagePath: string | null = null;
+  try {
+    const form = await request.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) return NextResponse.json({ error: "Seleccioná una fotografía." }, { status: 400 });
+    const extension = paidPhotoExtension(file.type);
+    if (!extension) return NextResponse.json({ error: "Solo se permiten JPG, PNG o WebP." }, { status: 415 });
+    if (file.size < 1 || file.size > PAID_PHOTO_MAX_BYTES) return NextResponse.json({ error: "Cada fotografía debe pesar como máximo 5 MB." }, { status: 413 });
+    const header = new Uint8Array(await file.slice(0,12).arrayBuffer());
+    if (!validPaidPhotoHeader(file.type,header)) return NextResponse.json({ error: "La firma binaria no coincide con la imagen." }, { status: 415 });
+    const { count, error: countError } = await userClient.from("media_items").select("id",{count:"exact",head:true})
+      .eq("memorial_id",memorialId).eq("owner_id",userId).eq("media_type","photo");
+    if (countError) return NextResponse.json({ error: "No se pudo comprobar el límite gratuito." },{status:500});
+    if ((count ?? 0)>=3) return NextResponse.json({ error: "La vista previa gratuita admite hasta 3 fotografías." },{status:409});
+    storagePath = `${userId}/${memorialId}/${crypto.randomUUID()}.${extension}`;
+    const { error: uploadError } = await userClient.storage.from(BUCKET).upload(storagePath,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+    if (uploadError) return NextResponse.json({ error: "No se pudo cargar la fotografía privada." },{status:500});
+    const { data: media,error: mediaError } = await userClient.from("media_items").insert({
+      memorial_id:memorialId,owner_id:userId,media_type:"photo",storage_path:storagePath,sort_order:count ?? 0
+    }).select("id,storage_path,media_type,created_at").single();
+    if (mediaError) {
+      await userClient.storage.from(BUCKET).remove([storagePath]); storagePath=null;
+      return NextResponse.json({ error: mediaError.message.includes("MEMORIAL_PHOTO_LIMIT") ? "La vista previa gratuita admite hasta 3 fotografías." : "No se pudo asociar la fotografía." },
+        {status:mediaError.message.includes("MEMORIAL_PHOTO_LIMIT") ? 409 : 500});
+    }
+    storagePath=null;
+    return NextResponse.json({media},{status:201});
+  } catch {
+    if (storagePath) await userClient.storage.from(BUCKET).remove([storagePath]);
+    return NextResponse.json({error:"No se pudo cargar la fotografía."},{status:503});
+  }
+}
+
 export async function POST(request: Request, { params }: Context) {
   if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let admin: ReturnType<typeof createAdminClient> | null = null;
@@ -64,6 +98,15 @@ export async function POST(request: Request, { params }: Context) {
   let storagePath: string | null = null;
   let ownerId: string | null = null;
   try {
+    const userClient = await createClient();
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
+    if (authError || !user) return NextResponse.json({ error: "Iniciá sesión." }, { status: 401 });
+    const { data: ownedMemorial, error: ownedError } = await userClient.from("memorials")
+      .select("id,order_id,is_preview_draft,is_public").eq("id",params.id).eq("user_id",user.id).maybeSingle();
+    if (ownedError || !ownedMemorial || !ownedMemorial.is_preview_draft || ownedMemorial.is_public) {
+      return NextResponse.json({ error: "No se encontró un borrador propio editable." }, { status: 404 });
+    }
+    if (!ownedMemorial.order_id) return await postFreePreviewPhoto(request,params.id,user.id,userClient);
     const ctx = await getOwnerContext(params.id);
     if ("response" in ctx) return ctx.response;
     ownerId = ctx.user.id;
