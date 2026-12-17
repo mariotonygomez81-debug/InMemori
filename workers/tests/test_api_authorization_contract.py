@@ -116,8 +116,14 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn('release_public_storage_cleanup', worker)
         self.assertNotIn('db.table("media_items")', worker)
         self.assertIn("PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS", queue)
+        publication = source("src/app/api/memorials/[id]/publication/route.ts")
+        self.assertIn("hasPendingPublicObjects", publication)
+        self.assertNotIn("storage.from(PUBLIC_BUCKET).remove", publication)
+        self.assertNotIn("update({ public_storage_path: null })", publication)
         for marker in ("for update skip locked", "PUBLIC_STORAGE_CLEANUP_IN_PROGRESS",
                        "public_storage_cleanup_lease_token", "interval '15 minutes'",
+                       "public_storage_cleanup_lease_expires_at <= now()",
+                       "public_storage_cleanup_lease_token = p_lease_token",
                        "grant execute on function public.claim_pending_public_storage_cleanup"):
             self.assertIn(marker, migration)
 
