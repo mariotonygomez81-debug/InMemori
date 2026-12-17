@@ -56,7 +56,7 @@
 - memorial-public permite lectura pública de objetos expresamente publicados, pero no escritura directa desde sesiones cliente. Las copias se realizan con service role.
 - Antes de subir una copia pública, el endpoint persiste public_storage_path en la fila del medio con public_visible=false. Si el proceso se interrumpe, la siguiente publicación/revocación consulta estas rutas pendientes, intenta eliminarlas y solo borra la referencia DB después de que Storage confirma la eliminación.
 - La revocación RPC oculta el memorial y las fotos, registra revoked_at y devuelve rutas pendientes. El endpoint reutiliza el limpiador; si Storage o el cierre DB fallan, devuelve 503 genérico y conserva la referencia para reintentar. No devuelve rutas de Storage al cliente.
-- Esta recuperación es reintentable al reintentar la publicación/revocación; todavía no hay un worker/cron dedicado para barrer automáticamente rutas pendientes de borradores abandonados. Se requiere monitoreo/operación futura.
+- El worker ahora reclama pendientes por RPC transaccional con `FOR UPDATE SKIP LOCKED`, lease por fila de 15 minutos y token único; no existe fallback de borrado directo si la RPC no está disponible. La migración 024 agrega el guard de publicación que impide volver visible una fila mientras conserve lease, RPC de claim/completion/release, backoff y antigüedad real `public_storage_cleanup_requested_at`. La referencia DB solo se elimina tras Storage y confirmación del mismo token. Si Storage tuvo éxito y la actualización DB falla, el lease conserva la exclusión; al expirar se vuelve a reclamar y se repite la eliminación antes de completar. La migración 024 está versionada pero no aplicada.
 
 ## Límites de verificación
 
@@ -95,3 +95,17 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 - Las rutas administrativas con service_role no heredan RLS; la protección efectiva está en `getAdminContext` y las comprobaciones por recurso de cada handler/RPC. La cobertura estática ahora fija estos contratos, pero no demuestra el comportamiento remoto de PostgreSQL.
 - El campo `created_at` se usa como indicador aproximado de antigüedad del registro, no como timestamp exacto de entrada en cola de limpieza; por ello la alerta de 24 h es conservadora y no constituye un SLA medido de Storage.
 - Migración 023 sigue excluida de la cadena automática 001–022. No se ejecutó pgbench ni se aplicó ninguna migración.
+
+
+## Revisión de concurrencia, fallos parciales y exposición de errores (2026-12-17)
+
+- **Concurrencia:** el patrón anterior (SELECT de filas ocultas → borrar Storage → UPDATE condicional) tenía una carrera: una publicación podía hacer visible la fila entre SELECT y DELETE. Se reemplazó por leases DB y guard trigger en la migración 024. La reclamación usa `FOR UPDATE SKIP LOCKED`; el token de lease evita que un worker obsoleto confirme el trabajo de otro.
+- **Ejecuciones solapadas:** la exclusión vive en PostgreSQL, no en memoria del proceso. El trigger bloquea `public_visible=true` mientras haya token, incluso si el lease expiró pero aún no fue reclamado/liberado. La expiración permite recuperación tras caída; las llamadas de Storage deben respetar un timeout operativo inferior a 15 minutos.
+- **Fallo Storage:** libera lease con backoff exponencial de 30 segundos hasta 1 hora; el objeto y referencia siguen siendo candidatos.
+- **Storage exitoso + fallo DB:** no se limpia la referencia ni se declara éxito; se conserva lease hasta expiración y reconciliación. Repetir la eliminación del mismo path es requisito de idempotencia.
+- **Límites/prioridad:** RPC limita lotes a 500, worker usa 100; ordena por antigüedad de solicitud y fecha de creación. La métrica de 24 h usa `public_storage_cleanup_requested_at`, no `media_items.created_at`.
+- **Alertas:** logs agregados por cantidad de fallos y pendientes ≥24 h; no hay integración externa de alertas ni garantía de notificación fuera de logs. No se emiten paths, IDs ni tokens.
+- **Datos personales/respuestas:** se agregó prueba estática sobre las 35 rutas para impedir reflejo directo de `error.message`, stack, objeto error o detalles internos en payloads JSON. Es un detector de patrones, no un análisis semántico exhaustivo; autorización real, RLS y no-exposición efectiva requieren staging autorizado.
+- **Pruebas:** suite unitaria aislada cubre claim→delete→complete, fallo Storage con liberación/backoff, Storage exitoso con fallo DB y lease sin confirmar, privacidad de métricas y límite de lote. No se ejecuta pgbench ni PostgreSQL real.
+- **Cadena de migraciones:** workflow de PostgreSQL conserva glob explícito 001–022; migraciones 023 y 024 excluidas. `render.yaml` sigue con `autoDeployTrigger: "off"`.
+- **Estado:** implementación versionada; pendiente CI estático del commit y validación real en staging (no autorizada). No afirmar que el sweeper esté operativo en producción hasta aplicar 024 y desplegar con autorización.
