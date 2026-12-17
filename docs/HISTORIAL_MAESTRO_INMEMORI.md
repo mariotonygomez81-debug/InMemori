@@ -129,3 +129,35 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 **Cambio de prioridad del roadmap:** el orden de trabajo dentro de las etapas se decidirá por valor funcional y desbloqueo de dependencias, no por producir más documentos o auditorías como entregables principales. La meta es llegar cuanto antes a una versión integral realmente utilizable, manteniendo el estado de cada función claramente identificado.
 
 **Estado de implementación de esta directriz:** decisión registrada; todavía no representa una nueva funcionalidad de producto ni una verificación técnica.
+
+
+### 2026-12-16 — Hito 003: primer flujo real de autenticación y espacio privado
+**Objetivo:** habilitar el acceso de usuarios y una primera pantalla privada para continuar la construcción funcional.
+
+**Implementado y guardado en GitHub:**
+- `src/components/auth/AuthForm.tsx`: formulario compartido de registro e inicio de sesión, validación básica de correo/contraseña/nombre, estados de carga y errores, integración con Supabase Auth.
+- `src/app/register/page.tsx`: ruta de creación de cuenta.
+- `src/app/login/page.tsx`: ruta de inicio de sesión.
+- `src/app/auth/callback/route.ts`: intercambio del código de confirmación por sesión y validación de la ruta de retorno para evitar redirecciones externas.
+- `src/components/auth/LogoutButton.tsx`: cierre de sesión.
+- `src/app/dashboard/page.tsx`: espacio privado que verifica la sesión en servidor y recupera el perfil del usuario desde `profiles`.
+- `middleware.ts`: los visitantes sin sesión o sin configuración Supabase que intentan acceder a rutas protegidas son enviados a `/login`.
+- `src/app/page.tsx`: se agregó el import faltante de `next/link`; los CTA dejaron de dirigir a la ruta inexistente `/preview` y ahora conducen al registro. Se aclara que la vista previa gratuita aún no está implementada.
+
+**Commits guardados (secuencia de GitHub):**
+- AuthForm: `ff3ed1825cc6fce1ac0fca0e651fe122724ebf45`
+- Login: `c5a040849186f28f12737c637268b2ac80321165`
+- Registro: `86a61943d6f0aabf45a19ae7cd75f073823a6d85`
+- Callback: `c4b88443ae8624262b3b4f3304e9717a9829bf1c`
+- Cierre de sesión: `fe283fca60637280060c4d243eceff482d479b0e`
+- Dashboard: `089e4a9f664cfa63399b74536dfb165010c6acd0`
+- Landing: `531e9f922f9ad20137936fdbbcda089b72d0ef03`
+- Middleware: `dc733a6c822a5857221e5b8a81d33dfc8c7a3c17`
+
+**Verificaciones realizadas:** GitHub confirmó la creación/actualización de cada archivo y devolvió los SHA indicados. No se ejecutaron `npm install`, lint, typecheck, build ni pruebas E2E; tampoco se conectó ni modificó Supabase. Por lo tanto, este hito está **implementado en el repositorio, todavía no verificado en ejecución ni operativo contra un proyecto Supabase**.
+
+**Limitaciones y siguiente bloque funcional:**
+1. Para probar registro/login se debe configurar un proyecto Supabase de desarrollo y sus variables públicas; el flujo respeta confirmación de correo si está habilitada en Auth.
+2. El rol se muestra desde el perfil pero todavía no existe autorización por rol para separar panel de administración y portal de aliados.
+3. El dashboard ya valida sesión y consulta perfil; el módulo de creación/gestión de memoriales todavía no existe.
+4. Próximo bloque prioritario: construir creación de borrador de memorial con persistencia real, empezando por formulario de identidad, categoría, fechas, slug y propietario autenticado; aplicar validación Zod y RLS. La vista previa gratuita sin registro se abordará después de tener ese núcleo de memoriales.
