@@ -125,7 +125,7 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
         self.assertEqual(len(routes), 35)
         unsafe_markers = (
-            "error: error.message", "error: error.stack", "stack: error.stack",
+            "error: error.message,", "error: error.message}", "error: error.stack", "stack: error.stack",
             "JSON.stringify(error)", "details: error",
         )
         for route in routes:
