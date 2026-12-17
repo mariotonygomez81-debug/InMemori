@@ -307,7 +307,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
         render = (ROOT / "render.yaml").read_text(encoding="utf-8")
         for name in ("NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "NEXT_PUBLIC_APP_URL"):
-            self.assertIn(f"- key: {name}", render)
+            self.assertIn("- key: " + name + "\n        sync: false", render)
             self.assertIn("sync: false", render.split(f"- key: {name}", 1)[1].split("- key:", 1)[0])
             self.assertNotRegex(dockerfile, rf"(?m)^ARG {name}=")
         self.assertIn('autoDeployTrigger: "off"', render)
@@ -327,7 +327,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("process.env.INMEMORI_SUPABASE_URL", middleware)
         self.assertIn("process.env.INMEMORI_SUPABASE_ANON_KEY", middleware)
         for name in ("INMEMORI_SUPABASE_URL", "INMEMORI_SUPABASE_ANON_KEY"):
-            self.assertIn(f"- key: {name}\\n        sync: false", render)
+            self.assertIn("- key: " + name + "\n        sync: false", render)
             self.assertIn(name + "=", example)
         self.assertNotIn("NEXT_PUBLIC_", middleware)
 
