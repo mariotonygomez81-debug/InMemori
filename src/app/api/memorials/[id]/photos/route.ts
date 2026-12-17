@@ -97,6 +97,7 @@ export async function POST(request: Request, { params }: Context) {
   let mediaId: string | null = null;
   let storagePath: string | null = null;
   let ownerId: string | null = null;
+  let replacedStoragePath: string | null = null;
   try {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
@@ -122,6 +123,12 @@ export async function POST(request: Request, { params }: Context) {
     const replacementId = replacementValue ? String(replacementValue) : null;
     if (replacementId && !uuidSchema.safeParse(replacementId).success) return NextResponse.json({ error: "Identificador de reemplazo inválido." }, { status: 400 });
     admin = createAdminClient();
+    if (replacementId) {
+      const { data: previous, error: previousError } = await admin.from("media_items").select("storage_path")
+        .eq("id",replacementId).eq("memorial_id",params.id).eq("owner_id",ctx.user.id).eq("upload_status","ready").maybeSingle();
+      if (previousError || !previous) return NextResponse.json({ error: "La fotografía que querés reemplazar no existe." },{status:404});
+      replacedStoragePath = previous.storage_path;
+    }
     storagePath = `${ctx.user.id}/${params.id}/${crypto.randomUUID()}.${extension}`;
     const contentHash = createHash("sha256").update(Buffer.from(await file.arrayBuffer())).digest("hex");
     const { data: reservation, error: reserveError } = await admin.rpc("reserve_paid_memorial_photo", {
@@ -138,6 +145,7 @@ export async function POST(request: Request, { params }: Context) {
     const { data: finalized, error: finalizeError } = await admin.rpc("finalize_paid_memorial_photo", { p_media_id: mediaId, p_owner_id: ctx.user.id });
     if (finalizeError || finalized !== true) throw new Error("No se pudo confirmar la fotografía en la galería.");
     mediaId = null; storagePath = null;
+    if (replacedStoragePath) await admin.storage.from(BUCKET).remove([replacedStoragePath]);
     return NextResponse.json({ message: replacementId ? "Fotografía reemplazada." : "Fotografía agregada." }, { status: 201 });
   } catch (error) {
     if (admin && mediaId && ownerId) await admin.rpc("release_paid_memorial_photo", { p_media_id: mediaId, p_owner_id: ownerId });
