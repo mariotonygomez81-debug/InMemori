@@ -48,3 +48,12 @@ El renderizador independiente está en workers/queue_worker.py. Genera MP4 720p 
 
 
 La guía operativa completa del renderizador está en [workers/README_RENDER.md](workers/README_RENDER.md). La migración 006 agrega el encolado autenticado y reintentos de render/YouTube; no fue aplicada a ningún proyecto Supabase.
+
+
+## Contenedor y arranque coordinado
+- [Dockerfile](Dockerfile): build multi-stage Node 20 + runtime Python 3/FFmpeg/Tini.
+- [start.sh](start.sh): inicia Next.js y el supervisor dual; detiene ambos correctamente ante SIGTERM y sale con error si un proceso crítico termina.
+- [render.yaml](render.yaml): Blueprint Docker con health check, una instancia y auto-deploy desactivado.
+- [Guía de lanzamiento](GUIA_LANZAMIENTO_INMEMORI.md): construcción, variables necesarias, apagado, recuperación y pasos manuales pendientes.
+
+El health check `/api/health` comprueba conectividad REST de Supabase, supervisor/heartbeats de ambos workers y la disponibilidad real de FFmpeg. No se han aplicado migraciones, cargado secretos, sincronizado el Blueprint ni desplegado el servicio. Antes de activar, revisar el plan CPU/RAM de Render: el Blueprint no fija un plan para evitar elegir costos sin autorización.
