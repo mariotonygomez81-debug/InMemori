@@ -25,6 +25,18 @@
 - `RENDER_CONCURRENCY` (debe ser 1)
 - `RENDER_VOICE` (por defecto `es-AR-ElenaNeural`)
 
+## Integración SQL real en PostgreSQL efímero
+
+El workflow de GitHub Actions levanta un servicio PostgreSQL 16 desechable, crea un baseline mínimo compatible con las tablas/roles requeridos y ejecuta las migraciones reales 004, 007 y 008 con `psql -v ON_ERROR_STOP=1`. Luego `workers/tests/test_postgres_queue_integration.py` comprueba:
+- Privilegios efectivos: ejecución para `service_role` y denegación para `anon`/`authenticated`.
+- Exclusión mutua real entre dos transacciones concurrentes que mantienen locks abiertos; la segunda reclamación omite la fila bloqueada mediante `FOR UPDATE SKIP LOCKED`.
+- Filtros de fecha de reintento, recuperación de jobs abandonados, tope de intentos y conservación del progreso de render.
+- Progreso monotónico y rechazo de llamadas inválidas/no activas.
+- Finalización de YouTube que persiste ID/URL/privacidad privada tanto en `render_jobs` como en `memorials`.
+- Límite de intentos YouTube también para procesos interrumpidos, con transición terminal a `error`.
+
+El baseline `workers/tests/sql/postgres_queue_baseline.sql` crea únicamente las tablas/roles mínimos que las tres migraciones necesitan. No es un dump de producción ni se conecta a Supabase. Toda la base se destruye al terminar el job de CI.
+
 ## Pruebas aisladas
 Ejecutar:
 ```bash
@@ -43,11 +55,11 @@ La suite `test_youtube_upload_worker.py` usa dobles de YouTube API, MediaFileUpl
 
 La suite YouTube comprueba `private` en la petición y respuesta, carga resumible/chunking, marcador idempotente íntegro, reutilización sin duplicados, rechazo de coincidencias no privadas sin mutarlas, backoff, error terminal, reconciliación tras pérdida de respuesta, finalización de estado y contrato de migraciones 004/008.
 
-CI YouTube + cola + supervisor: run [#49957779004](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49957779004), SUCCESS, `Ran 43 tests in 1.085s — OK` (19 YouTube + 9 cola + 15 supervisor), CPython 3.11.18. Los mocks no hacen llamadas externas ni requieren secretos.
+CI Python previa YouTube + cola + supervisor: run [#49957779004](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49957779004), SUCCESS, 43 pruebas (19 YouTube + 9 cola + 15 supervisor), CPython 3.11.18. La nueva etapa añade PostgreSQL real efímero al workflow; el resultado de esa ejecución se registra en Historial Maestro.
 
 Las pruebas de supervisor se documentan en [Hito 014 del Historial Maestro](../docs/HISTORIAL_MAESTRO_INMEMORI.md).
 
 ## Límites de verificación
-Las pruebas son simulaciones de la capa Python y verificaciones estáticas del contrato SQL. No ejecutan PostgreSQL ni demuestran concurrencia transaccional real. Las migraciones 007 y 008 están versionadas, pero no aplicadas. No se han ejecutado renderizados reales, FFmpeg, Storage remoto, Realtime ni YouTube.
+Las pruebas Python de workers siguen siendo simulaciones. La nueva suite de integración sí ejecuta las migraciones 004, 007 y 008 y verifica locks/transacciones en PostgreSQL 16 efímero de GitHub Actions; el baseline es mínimo y no reemplaza el esquema completo de Supabase. Las migraciones siguen sin aplicarse en ningún proyecto Supabase. No se han ejecutado renderizados reales, FFmpeg, Storage remoto, Realtime ni YouTube.
 
 Docker Engine no está disponible en el entorno de trabajo: Docker build, arranque y pruebas reales de contenedor permanecen pendientes. No desplegar Render ni aplicar migraciones sin autorización expresa.
