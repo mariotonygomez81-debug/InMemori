@@ -1,0 +1,53 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getCommercialPlan } from "@/lib/commercial";
+import { partnerCounterIntakeSchema } from "@/lib/partners";
+
+export async function POST(request: Request) {
+  try {
+    const userClient = await createClient();
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
+    if (authError || !user) return NextResponse.json({ error: "Autenticación requerida." }, { status: 401 });
+    const { data: profile, error: profileError } = await userClient.from("profiles")
+      .select("id,role").eq("id", user.id).maybeSingle();
+    if (profileError) return NextResponse.json({ error: "No se pudo validar el perfil." }, { status: 503 });
+    if (!profile || profile.role !== "partner") return NextResponse.json({ error: "Solo los aliados pueden cargar pedidos de mostrador." }, { status: 403 });
+
+    let body: unknown;
+    try { body = await request.json(); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
+    const parsed = partnerCounterIntakeSchema.safeParse(body);
+    if (!parsed.success) return NextResponse.json({ error: "Datos del pedido inválidos o falta consentimiento de contacto." }, { status: 400 });
+    const plan = getCommercialPlan(parsed.data.plan);
+    if (!plan) return NextResponse.json({ error: "Plan no disponible." }, { status: 400 });
+
+    const admin = createAdminClient();
+    const { data: dbPlan, error: planError } = await admin.from("plans")
+      .select("id,price_ars").eq("slug", plan.slug).maybeSingle();
+    if (planError || !dbPlan) return NextResponse.json({ error: "No se pudo validar el catálogo." }, { status: 503 });
+    if (Number(dbPlan.price_ars) !== plan.priceArs) {
+      return NextResponse.json({ error: "El catálogo y la base de datos no coinciden; pedido bloqueado." }, { status: 409 });
+    }
+
+    const payload = {
+      partner_id: user.id, plan_id: dbPlan.id, amount_ars: plan.priceArs,
+      customer_name: parsed.data.customerName?.trim() || null,
+      customer_contact: parsed.data.customerContact?.trim() || null,
+      contact_consent: parsed.data.contactConsent,
+      customer_note: parsed.data.customerNote?.trim() || null,
+      idempotency_key: parsed.data.idempotencyKey
+    };
+    const { data: inserted, error: insertError } = await admin.from("partner_counter_intakes")
+      .insert(payload).select("id,status,amount_ars,created_at").single();
+    if (insertError) {
+      const { data: existing } = await admin.from("partner_counter_intakes")
+        .select("id,status,amount_ars,created_at")
+        .eq("partner_id", user.id).eq("idempotency_key", parsed.data.idempotencyKey).maybeSingle();
+      if (!existing) return NextResponse.json({ error: "No se pudo guardar el pedido de mostrador." }, { status: 503 });
+      return NextResponse.json({ intake: existing, reused: true });
+    }
+    return NextResponse.json({ intake: inserted, reused: false }, { status: 201 });
+  } catch {
+    return NextResponse.json({ error: "No se pudo registrar el pedido de mostrador." }, { status: 503 });
+  }
+}
