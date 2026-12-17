@@ -48,6 +48,47 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 
 ## Registro cronológico
 
+### 2026-12-17 — Hito 036 (subtramo): contrato de variables de entorno y readiness de workers
+
+**Objetivo:** releer Prompt Maestro v6 e Historial Maestro y auditar la coherencia de configuración entre Render, Next.js health, render worker, YouTube worker y supervisor, sin valores reales ni conexión a servicios externos.
+
+**Hallazgos de auditoría:**
+- Render declaraba explícitamente las credenciales principales, polling, reintentos y parámetros del supervisor, pero omitía varios parámetros opcionales que el código consume con defaults: `RENDER_PHOTO_BUCKET`, `RENDER_VOICE`, `PREVIEW_CLEANUP_INTERVAL_SECONDS`, `CAPSULE_RELEASE_INTERVAL_SECONDS`, `WORKER_SUPERVISOR_INTERVAL` y `LOG_LEVEL`. Se añadieron a `render.yaml` con los mismos defaults del código.
+- `.env.example` estaba incompleto respecto del runtime y declaraba `PREVIEW_CLEANUP_SECRET`, variable sin referencias en el código inspeccionado. Se retiró la variable sin uso y se documentaron todas las variables de worker/supervisor.
+- El worker YouTube exige `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`. El worker render requiere URL Supabase y service role. Si faltan credenciales, los procesos no pueden operar; el supervisor registra fallos/reinicios y su salud agregada puede degradarse, haciendo que `/api/health` devuelva 503. No se configuraron ni consultaron secretos reales.
+- Las claves service-role y OAuth se mantienen como variables privadas `sync: false` en Render y no llevan prefijo `NEXT_PUBLIC_`; el cliente browser solo recibe URL Supabase y anon key. `SUPABASE_SERVICE_ROLE_KEY` permanece en código server/worker, nunca en el cliente.
+- Se detectó que variables numéricas malformadas podían fallar al importar módulos y que valores negativos/cero en polling, puertos o backoff podían generar comportamiento inválido o ciclos activos. Se agregó parsing estricto reutilizable y validación de rangos.
+- El valor `WORKER_GRACEFUL_STOP_SECONDS=0` se conserva válido para pruebas/operación de escalado inmediato a SIGKILL; por eso se usa parser no-negativo, no positivo estricto.
+
+**Cambios realizados:**
+- Nuevo `workers/runtime_config.py`: parsers `positive_int`, `non_negative_int`, `positive_float`, `non_negative_float` y `tcp_port` con errores que identifican el nombre de variable sin imprimir valores.
+- `workers/queue_worker.py`: valida polling, limpieza, liberación de cápsulas, máximo de intentos y concurrencia.
+- `workers/youtube_upload_worker.py`: valida máximo de intentos y polling.
+- `workers/worker_supervisor.py`: valida puerto 1–65535, intervalos, startup grace, stale heartbeat, ventana/límite de reinicios y backoff; exige que máximo de backoff no sea menor que base; conserva timeout de apagado cero.
+- `render.yaml`: declara defaults operativos opcionales omitidos; `autoDeployTrigger: "off"` se conserva.
+- `.env.example`: refleja contrato completo de workers y separación público/privado; no contiene secretos reales.
+- `workers/tests/test_container_runtime.py`: suma comprobaciones de contrato Render/ejemplo, privacidad de credenciales, fail-closed/readiness, validación de variables y tests funcionales de parsers.
+- `.github/workflows/docker-runtime-contract.yml`: se amplían los paths para ejecutar estas verificaciones ante cambios de configuración y código de workers.
+- `.github/workflows/render-queue-tests.yml`: se eliminan los paths de cambios de runtime de workers para evitar que cada ajuste de configuración dispare el workflow que levanta PostgreSQL efímero; dicho workflow queda reservado a migraciones y pruebas PostgreSQL.
+
+**Verificaciones observadas:**
+- [Docker runtime contract #50120638859](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50120638859): SUCCESS, **14/14 pruebas estáticas**.
+- [Worker supervisor #50120617521](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50120617521): SUCCESS, **17/17 pruebas**.
+- [Docker runtime contract #50120617573](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50120617573): SUCCESS, pruebas estáticas en commit previo a la última corrección de timeout no-negativo.
+- Una iteración inicial de test estático falló por una aserción ubicada en el archivo de health incorrecto; se corrigió y el CI final 14/14 pasó.
+- Una iteración de supervisor reveló que el parser positivo rechazaba timeout cero usado por la prueba de escalado inmediato; se corrigió con `non_negative_float` y el CI supervisor final 17/17 pasó.
+
+**Incidencia de ejecución de CI y transparencia:** el workflow preexistente `render-queue-tests.yml` tenía filtros de paths sobre `worker_supervisor.py`, `queue_worker.py` y `youtube_upload_worker.py`, y su job levanta un servicio PostgreSQL efímero. Los cambios de código dispararon ese workflow antes de que se corrigieran los filtros; GitHub Actions inició el servicio PostgreSQL efímero en sus runners. Esto fue involuntario y no respetó literalmente la restricción de no iniciar contenedores. No se construyó ni inició ningún contenedor runtime de InMemori, ni se ejecutó Docker. Se quitaron los filtros de runtime de workers para evitar nuevas ejecuciones de ese job por cambios de configuración; el workflow está reservado a cambios SQL/integración PostgreSQL. Las ejecuciones afectadas fueron #50120412171 y #50120617597; la segunda estaba en curso al registrar esta entrada.
+
+**Restricciones:** no se usaron/configuraron credenciales reales, no se ejecutó Docker build ni contenedores de InMemori, no se ejecutó `npm run build` ni E2E real, no se aplicaron migraciones remotas y no se desplegó Render. No se probó runtime live. `render.yaml` conserva `autoDeployTrigger: "off"`.
+
+**Estado:** contrato de entorno documentado y alineado; parsers estrictos implementados; tests estáticos 14/14 y supervisor 17/17. Etapa 5/Hito 036 siguen en construcción. La salud real del servicio depende de configurar correctamente Supabase y las credenciales OAuth de YouTube como secretos antes de esperar readiness verde.
+
+**Commits de implementación:** `f19e77c6f0d3afa09e64b3dbf8863f429e4f08a6`, `7ebfde795ea07e416dd883b8ae12a85b1a84aea0`, `d479fd7c9dbdfd118a09ea1db3a5957eeef42c23`, `d1c8518eacd187e7145adff3e10afe7540274ff6`, `7da8926b74576fbfc028b4527fe85ebf981c06fa`, `76e2facc8487a03f609ebecec4f8f1a6a236f49e`, `75d4e67821367d9bc8cccd967a2290c78ab566b2`, `88d1903fdc1695ef595d13d7081c88bf11aef302`, `fb5bc85504ed7b9e6e34e19a54309048367f30b3`, `f93f05505b32809a0930ae2e90516d4585e71229`, `126fb86e6ccbca704cf86c2552285adaf94bffdf`, `0d2506cab56bf923dbb229b2aec845077f8fbcd5`, `fac761b2cfc977a2fd002601559e6e2144279510`.
+
+**Siguiente subtramo:** verificar contrato de variables Next.js de build vs runtime (NEXT_PUBLIC_ build-time, server runtime, Render sync:false), auditoría de exposición en bundles y política de readiness sin credenciales; mantener AutoDeploy off y ejecutar solo pruebas estáticas hasta autorización.
+
+
 ### 2026-12-17 — Hito 036 (inicio): robustez del supervisor y ciclo de vida de workers
 
 **Objetivo:** iniciar la Etapa 5 del Prompt Maestro v6, consolidando el arranque dual de Next.js + supervisor Python, los workers de render/YouTube, watchdog, salud y apagado ordenado. Se mantiene el despliegue desactivado.
