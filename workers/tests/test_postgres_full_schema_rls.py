@@ -108,6 +108,21 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertIsNotNone(cur.fetchone()[0])
 
 
+    def test_platform_admin_bootstrap_uses_database_configuration_not_user_metadata(self):
+        bootstrap_id=uuid.uuid4()
+        forged_id=uuid.uuid4()
+        with self.db.cursor() as cur:
+            cur.execute("SELECT set_config('app.settings.superadmin_email','bootstrap-root@example.test',false)")
+            cur.execute("""INSERT INTO auth.users(id,email,raw_user_meta_data)
+                           VALUES (%s,'bootstrap-root@example.test','{"role":"user"}'),
+                                  (%s,'forged-root@example.test','{"role":"superadmin"}')""",
+                        (str(bootstrap_id),str(forged_id)))
+            cur.execute("SELECT set_config('app.settings.superadmin_email','',false)")
+            cur.execute("SELECT access_level,scope FROM public.admin_access_grants WHERE user_id=%s",(str(bootstrap_id),))
+            self.assertEqual(cur.fetchone(),("superadmin","global"))
+            cur.execute("SELECT count(*) FROM public.admin_access_grants WHERE user_id=%s",(str(forged_id),))
+            self.assertEqual(cur.fetchone()[0],0)
+
     def test_admin_access_is_explicit_and_profile_role_alone_is_not_authority(self):
         for user_id,expected_admin,expected_super in [
             (self.owner_a,False,False),(self.admin_id,True,False),
