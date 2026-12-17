@@ -1,0 +1,227 @@
+"""Uploads rendered memorial MP4 files to the connected YouTube channel as PRIVATE videos.
+
+The renderer must first upload the MP4 to the private Supabase Storage bucket
+`memorial-videos`, then set render_jobs.generated_video_storage_path and
+youtube_upload_status='pending'. This worker never changes a video's privacy
+to public or unlisted.
+"""
+from __future__ import annotations
+
+import logging
+import os
+import tempfile
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
+from googleapiclient.http import MediaFileUpload
+from supabase import Client, create_client
+
+LOG = logging.getLogger("inmemori.youtube")
+SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+BUCKET = os.getenv("YOUTUBE_VIDEO_BUCKET", "memorial-videos")
+MAX_ATTEMPTS = int(os.getenv("YOUTUBE_MAX_ATTEMPTS", "10"))
+POLL_SECONDS = int(os.getenv("YOUTUBE_POLL_SECONDS", "10"))
+
+
+def required_env(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    if not value:
+        raise RuntimeError(f"Missing required environment variable: {name}")
+    return value
+
+
+def supabase_client() -> Client:
+    return create_client(
+        required_env("NEXT_PUBLIC_SUPABASE_URL"),
+        required_env("SUPABASE_SERVICE_ROLE_KEY"),
+    )
+
+
+def youtube_client():
+    credentials = Credentials(
+        token=None,
+        refresh_token=required_env("YOUTUBE_REFRESH_TOKEN"),
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=required_env("YOUTUBE_CLIENT_ID"),
+        client_secret=required_env("YOUTUBE_CLIENT_SECRET"),
+        scopes=SCOPES,
+    )
+    credentials.refresh(Request())
+    return build("youtube", "v3", credentials=credentials, cache_discovery=False)
+
+
+def claim_job(db: Client) -> dict[str, Any] | None:
+    response = db.rpc("claim_next_youtube_upload").execute()
+    rows = response.data or []
+    return rows[0] if rows else None
+
+
+def find_existing_video(youtube, job_id: str) -> str | None:
+    # A stable marker in the title allows reconciliation after a worker crash
+    # between YouTube accepting the upload and Supabase recording the video ID.
+    marker = f"InMemori-{job_id}"
+    response = youtube.search().list(
+        part="id",
+        forMine=True,
+        type="video",
+        maxResults=10,
+        q=marker,
+    ).execute()
+    for item in response.get("items", []):
+        video_id = item.get("id", {}).get("videoId")
+        if not video_id:
+            continue
+        details = youtube.videos().list(part="snippet,status", id=video_id).execute()
+        for video in details.get("items", []):
+            title = video.get("snippet", {}).get("title", "")
+            if marker in title:
+                privacy = video.get("status", {}).get("privacyStatus")
+                if privacy != "private":
+                    youtube.videos().update(
+                        part="status",
+                        body={"id": video_id, "status": {"privacyStatus": "private"}},
+                    ).execute()
+                return video_id
+    return None
+
+
+def upload_private_video(youtube, file_path: str, memorial_name: str, job_id: str) -> str:
+    marker = f"InMemori-{job_id}"
+    existing = find_existing_video(youtube, job_id)
+    if existing:
+        return existing
+
+    title = f"Homenaje a {memorial_name}".strip()[:85] + f" [{marker}]"
+    description = (
+        "Video homenaje creado con InMemori. "
+        "Este video está configurado como privado. "
+        f"Referencia interna: {marker}"
+    )
+    request = youtube.videos().insert(
+        part="snippet,status",
+        body={
+            "snippet": {
+                "title": title[:100],
+                "description": description,
+                "categoryId": "22",
+            },
+            "status": {
+                "privacyStatus": "private",
+                "selfDeclaredMadeForKids": False,
+            },
+        },
+        media_body=MediaFileUpload(
+            file_path,
+            mimetype="video/mp4",
+            chunksize=8 * 1024 * 1024,
+            resumable=True,
+        ),
+    )
+    result = None
+    while result is None:
+        _, result = request.next_chunk()
+    video_id = result.get("id")
+    if not video_id:
+        raise RuntimeError("YouTube accepted the upload without returning a video ID")
+    return video_id
+
+
+def mark_retry_or_error(db: Client, job: dict[str, Any], error: Exception) -> None:
+    attempts = int(job.get("youtube_upload_attempts") or 1)
+    terminal = attempts >= MAX_ATTEMPTS
+    delay_seconds = min(6 * (2 ** min(attempts, 8)), 6 * 60 * 60)
+    update = {
+        "youtube_upload_status": "error" if terminal else "retry",
+        "youtube_upload_error": str(error)[:4000],
+        "youtube_next_attempt_at": None if terminal else (
+            datetime.now(timezone.utc) + timedelta(seconds=delay_seconds)
+        ).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    db.table("render_jobs").update(update).eq("id", job["id"]).execute()
+    LOG.exception("YouTube upload failed for render job %s", job["id"])
+
+
+def process_job(db: Client, job: dict[str, Any]) -> None:
+    job_id = str(job["id"])
+    try:
+        if job.get("youtube_video_id"):
+            video_id = str(job["youtube_video_id"])
+        else:
+            youtube = youtube_client()
+            storage_path = str(job["generated_video_storage_path"])
+            payload = db.storage.from_(BUCKET).download(storage_path)
+            with tempfile.TemporaryDirectory(prefix="inmemori-youtube-") as temp_dir:
+                local_file = Path(temp_dir) / "memorial.mp4"
+                local_file.write_bytes(payload)
+                memorial_response = (
+                    db.table("memorials")
+                    .select("id,full_name")
+                    .eq("id", job["memorial_id"])
+                    .single()
+                    .execute()
+                )
+                memorial = memorial_response.data or {}
+                video_id = upload_private_video(
+                    youtube,
+                    str(local_file),
+                    str(memorial.get("full_name") or "Homenaje"),
+                    job_id,
+                )
+
+        video_url = f"https://www.youtube.com/watch?v={video_id}"
+        now = datetime.now(timezone.utc).isoformat()
+        db.table("render_jobs").update({
+            "youtube_upload_status": "uploaded",
+            "youtube_video_id": video_id,
+            "youtube_video_url": video_url,
+            "youtube_uploaded_at": now,
+            "youtube_upload_error": None,
+            "youtube_next_attempt_at": None,
+            "updated_at": now,
+        }).eq("id", job_id).execute()
+        db.table("memorials").update({
+            "youtube_video_id": video_id,
+            "youtube_video_url": video_url,
+            "youtube_video_privacy": "private",
+            "youtube_uploaded_at": now,
+        }).eq("id", job["memorial_id"]).execute()
+        LOG.info("Uploaded memorial job %s as private YouTube video %s", job_id, video_id)
+    except Exception as error:  # noqa: BLE001 - persist all recoverable API/storage failures
+        mark_retry_or_error(db, job, error)
+
+
+def main() -> None:
+    logging.basicConfig(
+        level=os.getenv("LOG_LEVEL", "INFO"),
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
+    # Fail fast on missing credentials rather than silently pretending to run.
+    required_env("YOUTUBE_CLIENT_ID")
+    required_env("YOUTUBE_CLIENT_SECRET")
+    required_env("YOUTUBE_REFRESH_TOKEN")
+    db = supabase_client()
+    LOG.info("InMemori YouTube private-upload worker started")
+    while True:
+        try:
+            job = claim_job(db)
+            if job:
+                process_job(db, job)
+            else:
+                time.sleep(POLL_SECONDS)
+        except HttpError as error:
+            LOG.exception("YouTube API error in worker loop: %s", error)
+            time.sleep(POLL_SECONDS)
+        except Exception:
+            LOG.exception("Worker loop failure")
+            time.sleep(POLL_SECONDS)
+
+
+if __name__ == "__main__":
+    main()
