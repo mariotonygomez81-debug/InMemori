@@ -866,10 +866,6 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual(cur.fetchone(), ("private", "private-video-id"))
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
-
-
     def _create_paid_gallery_fixture(self, plan_slug="esencial", paid=True):
         order_id, memorial_id = uuid.uuid4(), uuid.uuid4()
         with self.db.cursor() as cur:
@@ -1004,3 +1000,7 @@ if __name__ == "__main__":
             with self.assertRaises(psycopg2.Error):
                 self._reserve_gallery_photo(memorial_id,self.owner_a,suffix="identical-bytes")
             cur.execute("SELECT set_config('request.jwt.claim.role','',false)")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
