@@ -74,12 +74,17 @@ def release_due_time_capsules(db: Client) -> int:
     return int(data.get("released_count", 0))
 
 
-def capsule_release_scheduler(db: Client) -> None:
+def capsule_release_scheduler() -> None:
     """Independent timer: long FFmpeg jobs must not delay scheduled capsule releases."""
+    try:
+        capsule_db = db_client()
+    except Exception:
+        LOG.exception("Time capsule release scheduler could not connect to the database")
+        return
     interval = max(10, CAPSULE_RELEASE_INTERVAL_SECONDS)
     while not STOP_REQUESTED.is_set():
         try:
-            released = release_due_time_capsules(db)
+            released = release_due_time_capsules(capsule_db)
             if released:
                 LOG.info("Released %s due time capsules", released)
         except Exception:
@@ -268,7 +273,7 @@ def main() -> None:
     write_heartbeat("render", state="starting")
     LOG.info("InMemori render worker started")
     next_preview_cleanup = 0.0
-    capsule_scheduler = threading.Thread(target=capsule_release_scheduler, args=(db,), name="time-capsule-release", daemon=True)
+    capsule_scheduler = threading.Thread(target=capsule_release_scheduler, name="time-capsule-release", daemon=True)
     capsule_scheduler.start()
     while not STOP_REQUESTED.is_set():
         try:
