@@ -1105,11 +1105,14 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.execute("UPDATE public.time_capsules SET unlock_date=now()-interval '1 second',created_at=now()-interval '1 day' WHERE id=%s",(str(capsule_id),))
             cur.execute("SELECT public.release_due_time_capsules(100)")
             self.assertEqual(cur.fetchone()[0]["released_count"],1)
+        with self.db.cursor() as cur:
+            cur.execute("SELECT slug FROM public.memorials WHERE id=%s",(str(memorial_id),))
+            public_slug=cur.fetchone()[0]
         cur=self.as_role("anon")
         try:
             with self.assertRaises(psycopg2.Error):
                 cur.execute("SELECT message FROM public.time_capsules WHERE id=%s",(str(capsule_id),))
-            cur.execute("SELECT title,message FROM public.public_memorial_time_capsules WHERE slug=(SELECT slug FROM public.memorials WHERE id=%s)",(str(memorial_id),))
+            cur.execute("SELECT title,message FROM public.public_memorial_time_capsules WHERE slug=%s",(public_slug,))
             self.assertEqual(cur.fetchone(),("Mensaje futuro","Contenido confidencial"))
         finally:
             self.reset_role(cur)
