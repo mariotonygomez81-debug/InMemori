@@ -1,47 +1,52 @@
 import unittest
+from pathlib import Path
 
 from workers.preview_cleanup import cleanup_expired_preview_drafts
 
+ROOT = Path(__file__).resolve().parents[2]
+
 
 class Response:
-    def __init__(self, data=None):
-        self.data = data or []
+    def __init__(self, data=None, error=None):
+        self.data, self.error = data or [], error
 
 
 class Query:
     def __init__(self, db, table):
         self.db, self.table = db, table
-        self.filters = []
-        self.operation = "select"
+        self.filters, self.operation = [], "select"
         self.negated = False
-        self.columns = ""
 
-    def select(self, *args): self.columns = args[0] if args else ""; return self
+    def select(self, *args): return self
     @property
     def not_(self): self.negated = True; return self
     def is_(self, *args): self.filters.append(("is", args)); return self
-    def lt(self, *args): self.filters.append(("lt", args)); return self
-    def limit(self, value): self.db.limit = value; return self
     def eq(self, *args): self.filters.append(("eq", args)); return self
+    def limit(self, value): return self
     def delete(self): self.operation = "delete"; return self
     def execute(self):
-        if self.table == "preview_drafts" and self.operation == "select":
-            if self.negated:
-                return Response([{"id": "draft-claimed", "preview_draft_photos": [{"storage_path": "draft-claimed/a.jpg"}, {"storage_path": "draft-claimed/b.png"}]}] if self.db.claimed_drafts else [])
-            self.db.expiry_filters = self.filters
-            return Response([{"id": "draft-expired"}])
         if self.table == "preview_draft_photos" and self.operation == "select":
-            draft_id = next((args[1] for kind, args in self.filters if kind == "eq"), "draft-expired")
-            return Response([{"storage_path": draft_id + "/a.jpg"}, {"storage_path": draft_id + "/b.png"}])
+            return Response([{"storage_path": "draft-1/a.jpg"}, {"storage_path": "draft-1/b.png"}])
+        if self.table == "preview_drafts" and self.negated:
+            return Response([])
         if self.table == "preview_draft_photos" and self.operation == "delete":
-            self.db.photo_rows_deleted.append(self.filters)
-            self.db.events.append("photo_rows.delete")
-            return Response()
-        if self.table == "preview_drafts" and self.operation == "delete":
-            self.db.deleted.append(self.filters)
-            self.db.events.append("draft.delete")
-            return Response([{"id": "draft-expired"}])
+            self.db.events.append("claimed_photo_rows.delete")
         return Response()
+
+
+class RpcCall:
+    def __init__(self, db, name, args): self.db, self.name, self.args = db, name, args
+    def execute(self):
+        self.db.calls.append((self.name, self.args))
+        if self.name == "claim_expired_preview_drafts":
+            return Response(self.db.claimed_rows, self.db.claim_error)
+        if self.name == "complete_expired_preview_draft_cleanup":
+            self.db.events.append("lease.complete")
+            return Response(self.db.complete_result, self.db.complete_error)
+        if self.name == "release_expired_preview_draft_cleanup":
+            self.db.events.append("lease.release")
+            return Response(True)
+        raise AssertionError("Unexpected RPC: " + self.name)
 
 
 class Bucket:
@@ -49,8 +54,7 @@ class Bucket:
     def remove(self, paths):
         self.db.removed.extend(paths)
         self.db.events.append("storage.remove")
-        if self.db.storage_error: raise RuntimeError("storage unavailable")
-        return Response(paths)
+        return Response(paths, RuntimeError("storage unavailable") if self.db.storage_error else None)
 
 
 class Storage:
@@ -61,43 +65,78 @@ class Storage:
 
 
 class Database:
-    def __init__(self, storage_error=False, claimed_drafts=False):
-        self.storage_error = storage_error
-        self.claimed_drafts = claimed_drafts
-        self.removed, self.deleted, self.expiry_filters, self.photo_rows_deleted = [], [], [], []
-        self.events = []
-        self.bucket_name, self.limit = None, None
-        self.storage = Storage(self)
+    def __init__(self, storage_error=False, complete_error=False, complete_result=True, claim_error=None):
+        self.storage_error, self.complete_error = storage_error, complete_error
+        self.complete_result, self.claim_error = complete_result, claim_error
+        self.claimed_rows = [{"draft_id": "draft-1", "lease_token": "lease-1"}]
+        self.removed, self.calls, self.events = [], [], []
+        self.storage, self.bucket_name = Storage(self), None
     def table(self, name): return Query(self, name)
+    def rpc(self, name, args): return RpcCall(self, name, args)
 
 
 class PreviewCleanupTests(unittest.TestCase):
-    def test_expired_unclaimed_draft_removes_private_objects_before_row(self):
+    def test_claims_before_storage_and_completes_with_fencing_token(self):
         db = Database()
         self.assertEqual(cleanup_expired_preview_drafts(db, limit=25), 1)
         self.assertEqual(db.bucket_name, "memorial-preview-temp")
-        self.assertEqual(db.removed, ["draft-expired/a.jpg", "draft-expired/b.png"])
-        self.assertEqual(len(db.deleted), 1)
-        self.assertLess(db.events.index("storage.remove"), db.events.index("draft.delete"))
-        self.assertEqual(db.limit, 25)
-        self.assertTrue(any(item[0] == "is" and item[1] == ("claimed_at", "null") for item in db.expiry_filters))
+        self.assertEqual(db.removed, ["draft-1/a.jpg", "draft-1/b.png"])
+        self.assertEqual([name for name, _ in db.calls], [
+            "claim_expired_preview_drafts", "complete_expired_preview_draft_cleanup"
+        ])
+        self.assertEqual(db.calls[0][1], {"p_limit": 25})
+        self.assertEqual(db.calls[1][1], {"p_draft_id": "draft-1", "p_lease_token": "lease-1"})
+        self.assertLess(db.events.index("storage.remove"), db.events.index("lease.complete"))
 
-    def test_storage_failure_keeps_database_draft_for_safe_retry(self):
+    def test_storage_failure_releases_only_current_lease(self):
         db = Database(storage_error=True)
         self.assertEqual(cleanup_expired_preview_drafts(db), 0)
-        self.assertEqual(db.deleted, [])
+        self.assertEqual(db.calls[-1][0], "release_expired_preview_draft_cleanup")
+        self.assertEqual(db.calls[-1][1]["p_lease_token"], "lease-1")
+        self.assertNotIn("lease.complete", db.events)
 
-    def test_cleanup_uses_private_temp_bucket_only(self):
-        db = Database()
-        cleanup_expired_preview_drafts(db)
-        self.assertEqual(db.bucket_name, "memorial-preview-temp")
+    def test_completion_failure_keeps_reference_for_expiry_reconciliation(self):
+        db = Database(complete_error=True)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        self.assertEqual(db.removed, ["draft-1/a.jpg", "draft-1/b.png"])
+        self.assertNotIn("lease.release", db.events)
 
-    def test_claimed_draft_photo_remnants_are_cleaned_without_deleting_claim(self):
-        db = Database(claimed_drafts=True)
-        self.assertEqual(cleanup_expired_preview_drafts(db), 2)
-        self.assertIn("draft-claimed/a.jpg", db.removed)
-        self.assertTrue(db.photo_rows_deleted)
-        self.assertEqual(len(db.deleted), 1)
+    def test_stale_or_unconfirmed_lease_is_not_reported_as_removed(self):
+        db = Database(complete_result=False)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+
+    def test_claim_rpc_failure_fails_closed_without_storage_delete(self):
+        db = Database(claim_error=RuntimeError("RPC unavailable"))
+        with self.assertRaises(RuntimeError):
+            cleanup_expired_preview_drafts(db)
+        self.assertEqual(db.removed, [])
+
+    def test_batch_limit_is_bounded(self):
+        for invalid in (0, -1, 501):
+            with self.subTest(limit=invalid), self.assertRaises(ValueError):
+                cleanup_expired_preview_drafts(Database(), limit=invalid)
+
+    def test_cleanup_migration_serializes_claim_upload_and_stale_completion(self):
+        migration = (ROOT / "supabase/migrations/026_leased_preview_draft_cleanup.sql").read_text()
+        normalized = " ".join(migration.lower().split())
+        for marker in (
+            "for update skip locked",
+            "cleanup_lease_token = gen_random_uuid()",
+            "cleanup_lease_token = p_lease_token",
+            "cleanup_lease_token is null",
+            "preview_draft_cleanup_in_progress",
+            "interval '15 minutes'",
+            "revoke all on function public.claim_expired_preview_drafts",
+            "grant execute on function public.claim_expired_preview_drafts",
+        ):
+            self.assertIn(marker, normalized)
+
+    def test_claim_and_upload_helpers_fail_closed_when_cleanup_lease_exists(self):
+        helper = (ROOT / "src/lib/preview-drafts.ts").read_text()
+        migration = (ROOT / "supabase/migrations/026_leased_preview_draft_cleanup.sql").read_text()
+        self.assertIn("data.cleanup_lease_token", helper)
+        self.assertIn("cleanup_lease_token is null", migration)
+        self.assertIn("PREVIEW_DRAFT_CLEANUP_IN_PROGRESS", migration)
 
 
 if __name__ == "__main__":
