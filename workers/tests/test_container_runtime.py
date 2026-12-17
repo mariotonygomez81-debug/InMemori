@@ -642,21 +642,21 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
 
     def test_mutating_json_api_routes_use_streaming_endpoint_limits(self) -> None:
         routes = {
-            "src/app/api/admin/access/route.ts": "8 * 1024",
-            "src/app/api/admin/orders/[id]/route.ts": "8 * 1024",
-            "src/app/api/checkout/route.ts": "32 * 1024",
-            "src/app/api/memorials/[id]/biography-ai/route.ts": "32 * 1024",
-            "src/app/api/memorials/[id]/condolences/route.ts": "16 * 1024",
-            "src/app/api/memorials/[id]/family/route.ts": "16 * 1024",
-            "src/app/api/memorials/[id]/publication/route.ts": "32 * 1024",
-            "src/app/api/memorials/[id]/route.ts": "16 * 1024",
-            "src/app/api/memorials/[id]/time-capsules/route.ts": "16 * 1024",
-            "src/app/api/orders/[orderId]/memorial/route.ts": "16 * 1024",
-            "src/app/api/partner/claim-intake/route.ts": "16 * 1024",
-            "src/app/api/partner/counter-orders/route.ts": "32 * 1024",
-            "src/app/api/public/memorials/[slug]/condolences/route.ts": "16 * 1024",
-            "src/app/api/webhooks/mercadopago/route.ts": "64 * 1024",
-            "src/app/api/memorials/route.ts": "16 * 1024",
+            "src/app/api/admin/access/route.ts": "8192",
+            "src/app/api/admin/orders/[id]/route.ts": "8192",
+            "src/app/api/checkout/route.ts": "32768",
+            "src/app/api/memorials/[id]/biography-ai/route.ts": "32768",
+            "src/app/api/memorials/[id]/condolences/route.ts": "16384",
+            "src/app/api/memorials/[id]/family/route.ts": "16384",
+            "src/app/api/memorials/[id]/publication/route.ts": "32768",
+            "src/app/api/memorials/[id]/route.ts": "16384",
+            "src/app/api/memorials/[id]/time-capsules/route.ts": "16384",
+            "src/app/api/orders/[orderId]/memorial/route.ts": "16384",
+            "src/app/api/partner/claim-intake/route.ts": "16384",
+            "src/app/api/partner/counter-orders/route.ts": "32768",
+            "src/app/api/public/memorials/[slug]/condolences/route.ts": "16384",
+            "src/app/api/webhooks/mercadopago/route.ts": "65536",
+            "src/app/api/memorials/route.ts": "16384",
         }
         for path, limit in routes.items():
             source = (ROOT / path).read_text(encoding="utf-8")
