@@ -2145,3 +2145,16 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - Restricciones respetadas: 023/024/025 no aplicadas; sin Docker build, contenedores, npm build, E2E real, pgbench, Supabase remoto ni Render.
 
 **Verificación posterior de documentación:** al actualizar la matriz se disparó CI #50176665604 (run 215) sobre el commit `3bc8f7fcf0580a8d100822a0fbe7c2cdad0707d0`; resultado **SUCCESS**. El job estático terminó correctamente. La actualización posterior de este Historial no cambia código ni pruebas.
+
+
+### Continuación Hito 036 — auditoría de privacidad, errores y autorización (2026-12-17)
+- Relectura de Prompt Maestro v6, Historial Maestro y matriz. Se confirmó el inventario de 35 rutas API y correspondencia de 35 filas en la matriz.
+- Se auditó middleware CSRF, límites de cuerpos, Content-Type/UTF-8, no-store, handlers administrativos, propietario de memorial/orden, portal partner, previews privados y webhook Mercado Pago.
+- Hallazgo P1 corregido: el POST de fotos de memorial pago devolvía directamente error.message en el JSON. Se cambió a mensaje genérico 503/no-store. Además, release de reserva y borrado compensatorio de Storage quedan protegidos individualmente; un error secundario no filtra detalles ni enmascara la respuesta.
+- Hallazgo corregido: POST de fotos de preview hacía release/remove sin aislar excepciones durante compensación. Se envolvieron ambos pasos en try/catch y se conserva respuesta genérica; los posibles objetos huérfanos permanecen privados para recuperación.
+- Hallazgo corregido: getAdminContext() podía propagar excepciones inesperadas de sesión, RPC o cliente privilegiado. Ahora captura el fallo completo y retorna null, impidiendo continuar con autoridad indeterminada.
+- Hallazgo corregido: GET administrativo de memoriales ignoraba error de consulta a memorial_qr_plates y reportaba falsamente plateReady=false; ahora falla cerrado con 503 genérico.
+- Se añadieron cuatro contratos estáticos a DockerRuntimeStaticContractTests: fail-closed de contexto admin, prohibición de eco de excepciones en las 35 rutas, compensaciones best-effort de carga de fotos y fallo cerrado de consulta de placas.
+- Importante: las pruebas nuevas se ubicaron en DockerRuntimeStaticContractTests (no en la suite de contenedores live). CI estático nuevo disparado por push; estado final pendiente hasta consultar su ejecución. No declarar PASS antes de que termine.
+- Restricciones: sin aplicar migraciones 023/024/025, sin Docker/contendedores, sin build, sin E2E real, sin pgbench, sin Supabase remoto ni Render.
+
