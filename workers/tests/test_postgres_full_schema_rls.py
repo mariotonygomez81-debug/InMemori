@@ -96,9 +96,9 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur = self.as_role("authenticated", self.owner_a)
         new_id = uuid.uuid4()
         cur.execute(
-            """INSERT INTO public.memorials(id,user_id,slug,category,full_name,is_public,is_preview_draft)
-               VALUES (%s,%s,'new-draft','person','Draft',false,true)""",
-            (str(new_id), str(self.owner_a)),
+            """INSERT INTO public.memorials(user_id,slug,category,full_name,is_public,is_preview_draft)
+               VALUES (%s,'new-draft','person','Draft',false,true)""",
+            (str(self.owner_a),)
         )
         with self.assertRaises(psycopg2.Error):
             cur.execute("UPDATE public.memorials SET is_public=true WHERE id=%s", (str(new_id),))
@@ -109,9 +109,9 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur = self.as_role("authenticated", self.owner_a)
         with self.assertRaises(psycopg2.Error):
             cur.execute(
-                """INSERT INTO public.memorials(id,user_id,slug,category,full_name,is_public,is_preview_draft)
-                   VALUES (%s,%s,'forbidden-b','person','Nope',false,true)""",
-                (str(uuid.uuid4()), str(self.owner_b)),
+                """INSERT INTO public.memorials(user_id,slug,category,full_name,is_public,is_preview_draft)
+                   VALUES (%s,'forbidden-b','person','Nope',false,true)""",
+                (str(self.owner_b),)
             )
         cur.execute("ROLLBACK")
         with self.assertRaises(psycopg2.Error):
