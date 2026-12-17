@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 
 const dateSchema = z.string().date().nullable();
 
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
 
     let payload: unknown;
     try {
-      payload = await request.json();
+      payload = await readJsonBodyLimited(request, 16384);
     } catch {
       return NextResponse.json({ error: "El cuerpo de la solicitud no es JSON válido." }, { status: 400 });
     }
