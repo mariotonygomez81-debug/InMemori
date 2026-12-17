@@ -47,6 +47,7 @@ Ejecutar:
 python -m unittest -v workers.tests.test_youtube_upload_worker
 python -m unittest -v workers.tests.test_queue_worker
 python -m unittest -v workers.tests.test_worker_supervisor
+python -m unittest -v workers.tests.test_preview_cleanup
 ```
 
 La suite `test_youtube_upload_worker.py` usa dobles de YouTube API, MediaFileUpload, Google OAuth, Supabase RPC y Storage; no accede a servicios externos ni requiere secretos. OAuth se renueva al iniciar cada trabajo. `invalid_grant`, `invalid_client`, autorización revocada y scopes insuficientes son terminales y requieren reconectar el canal; fallos temporales del endpoint OAuth son reintentables. No se registran tokens. La clasificación API reintenta 401 (para renovar el access token en el siguiente intento), 408/425/429, 5xx y cuota/rate limit (403 con reason de cuota); permisos insuficientes, requests inválidos y recursos inexistentes son terminales. Todos los reintentos respetan el límite de intentos y el backoff durable. La carga resumible solicita hasta 3 reintentos internos por chunk a Google API para cortes de red/429/5xx dentro de la misma sesión; tras una caída del proceso, el job se reclama nuevamente y se reconcilia por marcador antes de iniciar otra carga. La suite `test_queue_worker.py` usa dobles de Supabase, RPC, Storage y TTS; no accede a servicios externos ni requiere secretos. Comprueba:
@@ -57,7 +58,7 @@ La suite `test_youtube_upload_worker.py` usa dobles de YouTube API, MediaFileUpl
 - Ruta de almacenamiento determinista y opción `upsert=true` ante una repetición del trabajo.
 - Contratos SQL estáticos de recuperación, límite de intentos, `SKIP LOCKED` y función de progreso.
 
-La suite YouTube comprueba `private` en la petición y respuesta, carga resumible/chunking, marcador idempotente íntegro, reutilización sin duplicados, rechazo de coincidencias no privadas sin mutarlas, backoff, error terminal, reconciliación tras pérdida de respuesta, finalización de estado y contrato de migraciones 004/008.
+La suite test_preview_cleanup comprueba que los objetos temporales se eliminen antes de borrar filas y que un fallo de Storage conserve el borrador para reintentar. La suite YouTube comprueba `private` en la petición y respuesta, carga resumible/chunking, marcador idempotente íntegro, reutilización sin duplicados, rechazo de coincidencias no privadas sin mutarlas, backoff, error terminal, reconciliación tras pérdida de respuesta, finalización de estado y contrato de migraciones 004/008.
 
 CI de esquema completo y workers: PostgreSQL 16, migraciones 001–009; suite final en run [#49961040798](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49961040798), SUCCESS. 12 pruebas RLS/Storage/preview + 7 de cola/transacciones + 46 Python (19 YouTube + 9 cola + 15 supervisor + 3 limpieza). Total: **65 pruebas** en esta suite.
 
