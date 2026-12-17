@@ -22,7 +22,7 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 HEARTBEAT_DIR = Path(os.getenv("WORKER_HEARTBEAT_DIR", "/tmp/inmemori-worker-heartbeats"))
-HEALTH_HOST = os.getenv("WORKER_HEALTH_HOST", "0.0.0.0")
+HEALTH_HOST = os.getenv("WORKER_HEALTH_HOST", "127.0.0.1")
 HEALTH_PORT = int(os.getenv("WORKER_HEALTH_PORT", "8765"))
 CHECK_INTERVAL = float(os.getenv("WORKER_SUPERVISOR_INTERVAL", "5"))
 STARTUP_GRACE = int(os.getenv("WORKER_STARTUP_GRACE_SECONDS", "180"))
