@@ -65,7 +65,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.role', '', false)")
         cur.close()
 
-    def test_seventeen_migrations_installed_and_core_constraints_exist(self):
+    def test_eighteen_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
@@ -1025,6 +1025,108 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.execute("SELECT public.claim_preview_draft(%s,%s,%s)", (str(draft_id), str(uuid.uuid4()), "claim-" + str(draft_id)))
         cur.execute("ROLLBACK")
         self.reset_role(cur)
+
+
+    def _create_family_public_memorial(self, owner_id, slug):
+        memorial_id = uuid.uuid4()
+        with self.db.cursor() as cur:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            cur.execute(
+                """INSERT INTO public.memorials(id,user_id,slug,category,full_name,is_public,is_preview_draft,published_at)
+                   VALUES (%s,%s,%s,'person',%s,true,false,now())""",
+                (str(memorial_id),str(owner_id),slug,"Family "+slug)
+            )
+            cur.execute(
+                """INSERT INTO public.memorial_publications(
+                     memorial_id,owner_id,consent_version,show_family_tree,family_tree_consent_at
+                   ) VALUES (%s,%s,'inmemori-publication-v1',true,now())""",
+                (str(memorial_id),str(owner_id))
+            )
+            cur.execute("SELECT set_config('request.jwt.claim.role','',false)")
+        return memorial_id
+
+    def test_family_links_are_private_and_public_view_requires_bilateral_consent_and_approval(self):
+        memorial_a = self._create_family_public_memorial(self.owner_a,"family-a-"+str(uuid.uuid4())[:8])
+        memorial_b = self._create_family_public_memorial(self.owner_b,"family-b-"+str(uuid.uuid4())[:8])
+        cur = self.as_role("service_role")
+        try:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            cur.execute("SELECT public.request_memorial_family_link(%s,%s,%s,'parent')",
+                        (str(memorial_a),str(memorial_b),str(self.owner_a)))
+            link_id = cur.fetchone()["request_memorial_family_link"]["id"]
+        finally:
+            self.reset_role(cur)
+
+        with self.db.cursor() as cur:
+            cur.execute("SELECT count(*) FROM public.public_memorial_profiles WHERE slug IN (SELECT slug FROM public.memorials WHERE id IN (%s,%s)) AND family_links <> '[]'::jsonb",
+                        (str(memorial_a),str(memorial_b)))
+            self.assertEqual(cur.fetchone()[0],0)
+
+        cur = self.as_role("service_role")
+        try:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.approve_memorial_family_link(%s,%s)",(link_id,str(self.owner_a)))
+            cur.execute("ROLLBACK")
+            cur.execute("SELECT public.approve_memorial_family_link(%s,%s)",(link_id,str(self.owner_b)))
+            self.assertTrue(cur.fetchone()["approve_memorial_family_link"]["approved"])
+        finally:
+            self.reset_role(cur)
+
+        with self.db.cursor() as cur:
+            cur.execute("""SELECT family_links FROM public.public_memorial_profiles
+                           WHERE slug=(SELECT slug FROM public.memorials WHERE id=%s)""",(str(memorial_a),))
+            self.assertEqual(cur.fetchone()[0][0]["relationship"],"parent")
+            cur.execute("""SELECT family_links FROM public.public_memorial_profiles
+                           WHERE slug=(SELECT slug FROM public.memorials WHERE id=%s)""",(str(memorial_b),))
+            self.assertEqual(cur.fetchone()[0][0]["relationship"],"child")
+            cur.execute("SELECT has_table_privilege('anon','public.memorial_family_links','SELECT'),has_table_privilege('authenticated','public.memorial_family_links','SELECT')")
+            self.assertEqual(cur.fetchone(),(False,False))
+            cur.execute("SELECT has_function_privilege('authenticated','public.request_memorial_family_link(uuid,uuid,uuid,text)','EXECUTE'),has_function_privilege('service_role','public.request_memorial_family_link(uuid,uuid,uuid,text)','EXECUTE')")
+            self.assertEqual(cur.fetchone(),(False,True))
+
+        cur = self.as_role("service_role")
+        try:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            cur.execute("SELECT public.set_memorial_family_consent(%s,%s,false)",(str(memorial_a),str(self.owner_a)))
+            self.assertFalse(cur.fetchone()["set_memorial_family_consent"]["enabled"])
+        finally:
+            self.reset_role(cur)
+        with self.db.cursor() as cur:
+            cur.execute("SELECT status FROM public.memorial_family_links WHERE id=%s",(link_id,))
+            self.assertEqual(cur.fetchone()[0],"revoked")
+            cur.execute("""SELECT family_links FROM public.public_memorial_profiles
+                           WHERE slug=(SELECT slug FROM public.memorials WHERE id=%s)""",(str(memorial_b),))
+            self.assertEqual(cur.fetchone()[0],[])
+
+    def test_family_tree_rejects_ancestry_cycles_and_self_links(self):
+        memorial_a = self._create_family_public_memorial(self.owner_a,"ancestor-a-"+str(uuid.uuid4())[:8])
+        memorial_b = self._create_family_public_memorial(self.owner_b,"ancestor-b-"+str(uuid.uuid4())[:8])
+        memorial_c = self._create_family_public_memorial(self.owner_a,"ancestor-c-"+str(uuid.uuid4())[:8])
+        cur = self.as_role("service_role")
+        try:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.request_memorial_family_link(%s,%s,%s,'parent')",
+                            (str(memorial_a),str(memorial_a),str(self.owner_a)))
+            cur.execute("ROLLBACK")
+            cur.execute("SELECT public.request_memorial_family_link(%s,%s,%s,'parent')",
+                        (str(memorial_a),str(memorial_b),str(self.owner_a)))
+            link_ab = cur.fetchone()["request_memorial_family_link"]["id"]
+            cur.execute("SELECT public.approve_memorial_family_link(%s,%s)",(link_ab,str(self.owner_b)))
+            cur.execute("SELECT public.request_memorial_family_link(%s,%s,%s,'parent')",
+                        (str(memorial_b),str(memorial_c),str(self.owner_b)))
+            link_bc = cur.fetchone()["request_memorial_family_link"]["id"]
+            cur.execute("SELECT public.approve_memorial_family_link(%s,%s)",(link_bc,str(self.owner_a)))
+            cur.execute("SELECT public.request_memorial_family_link(%s,%s,%s,'parent')",
+                        (str(memorial_c),str(memorial_a),str(self.owner_a)))
+            link_ca = cur.fetchone()["request_memorial_family_link"]["id"]
+            with self.assertRaises(psycopg2.Error) as raised:
+                cur.execute("SELECT public.approve_memorial_family_link(%s,%s)",(link_ca,str(self.owner_a)))
+            self.assertIn("FAMILY_LINK_ANCESTRY_CYCLE",str(raised.exception))
+            cur.execute("ROLLBACK")
+        finally:
+            self.reset_role(cur)
 
     def _create_render_fixture(self, plan_slug="homenaje", paid=True, photos=1, complete=True, photo_status="ready"):
         order_id, memorial_id = uuid.uuid4(), uuid.uuid4()
