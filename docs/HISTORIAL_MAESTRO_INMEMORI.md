@@ -2294,3 +2294,26 @@ El worker de limpieza de fotografías pagas podía completar la cola privada y b
 - CI estático #50187023847: SUCCESS; 125 pruebas; commit validado a5bf13769f7239a6c9b973f9e1fcc8c0c9ef1e56. El workflow ejecutó unittest de contratos/mocks, no Docker/containers.
 - No se aplicaron migraciones 023/024/025/026/027/028/029/030. Sin npm build, E2E real, pgbench, Supabase remoto ni Render.
 - La serialización y rollback se verifican por contrato estático, no con PostgreSQL real. Hace falta staging autorizado para probar dos workers concurrentes y respuestas Storage perdidas.
+
+
+## Hito 036 — cargas Storage tardías y reservas de fotos temporales (2026-12-17)
+
+### Hallazgo corregido
+
+El endpoint POST de fotografías de vistas previas insertaba metadata antes del upload, pero en el catch eliminaba esa metadata mediante release_preview_photo y después intentaba Storage remove. Si el proveedor respondía timeout mientras la carga seguía en curso, el remove podía ejecutarse primero y la carga tardía terminar después. Al haberse borrado la fila, el worker de expiración ya no conocía el path: objeto privado huérfano.
+
+### Cambio versionado
+
+- Nueva migración supabase/migrations/031_preview_photo_upload_fencing.sql (NO aplicada). Las filas antiguas se inicializan ready; la columna upload_status usa pending por defecto para reservas nuevas.
+- finalize_preview_photo_upload convierte pending a ready después del upload, bloqueando primero el borrador y rechazando borradores vencidos, reclamados o bajo leases de cleanup/claim.
+- release_preview_photo deja la fila en deleting; no borra metadata ni elimina Storage inline.
+- claim_preview_draft bloquea el borrador y rechaza pending/deleting con PREVIEW_PHOTO_UPLOAD_PENDING; solo copia las fotos ready a media_items.
+- El endpoint finaliza la reserva tras Storage upload. Si hay error o respuesta ambigua, conserva el path en la fila y marca deleting como tombstone. La limpieza del borrador vencido mantiene la gracia de 15 minutos posterior a expires_at y elimina los paths registrados.
+
+### Contratos, CI y límites
+
+- Contratos nuevos verifican que el catch no haga remove inline, que la reserva permanezca referenciada, que claim exija ready y que finalización/claim compartan el lock del borrador.
+- CI estático #50187780755 — SUCCESS; 127 pruebas; commit de código validado e3e59986740b4b9341de67790af6185af968a954.
+- No se aplicaron migraciones 023/024/025/026/027/028/029/030/031. Sin Docker, contenedores, npm build, E2E real, pgbench, Supabase remoto ni Render.
+- Tradeoff: una reserva ambigua ocupa uno de los tres cupos de la vista previa hasta que venza y se ejecute la limpieza; no se puede reusar prematuramente su ruta ni descartar la referencia.
+- La garantía es estática/mocked. Timeout real, upload tardío y limpieza Storage deben validarse en staging autorizado.
