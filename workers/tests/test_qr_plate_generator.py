@@ -17,6 +17,7 @@ class QrPlateGeneratorTests(unittest.TestCase):
             self.assertTrue(Path(result["stl_path"]).is_file())
             self.assertTrue(Path(result["svg_path"]).is_file())
             self.assertLess(result["stl_size_bytes"], 5 * 1024 * 1024)
+            self.assertLess(result["svg_size_bytes"], 5 * 1024 * 1024)
             self.assertEqual(result["plate_mm"], [80, 80])
             self.assertEqual(result["corner_radius_mm"], 3.0)
             self.assertEqual(result["base_z_mm"], [0, 2])
