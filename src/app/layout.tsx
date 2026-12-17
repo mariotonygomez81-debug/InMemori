@@ -8,7 +8,10 @@ const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfa
 export const metadata: Metadata = {
   title: "InMemori | Homenajes Digitales",
   description: "Homenajes digitales. Memorias que trascienden. Sus historias viven para siempre.",
-  applicationName: "InMemori"
+  applicationName: "InMemori",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "InMemori", statusBarStyle: "default" },
+  icons: { icon: [{ url: "/icons/inmemori-192.svg", type: "image/svg+xml" }], apple: [{ url: "/icons/inmemori-192.svg", type: "image/svg+xml" }] }
 };
 
 export const viewport: Viewport = {
