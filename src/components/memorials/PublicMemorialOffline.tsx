@@ -24,7 +24,9 @@ export default function PublicMemorialOffline({ slug }: { slug: string }) {
     setSupported(true);
     let deferred: Event | null = null;
     const onInstall = (event: Event) => { event.preventDefault(); deferred = event; setInstallPrompt(event); };
+    const onOnline = () => { void navigator.serviceWorker.ready.then(registration => registration.active?.postMessage({ type: "CLEANUP" })); };
     window.addEventListener("beforeinstallprompt", onInstall);
+    window.addEventListener("online", onOnline);
     const onMessage = (event: MessageEvent<WorkerMessage>) => {
       const data = event.data;
       if (data.type === "SAVE_PROGRESS") { setBusy(true); setProgress(data.progress || 0); setMessage(data.message || "Guardando…"); }
@@ -35,7 +37,7 @@ export default function PublicMemorialOffline({ slug }: { slug: string }) {
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
     navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(() => refresh()).catch(() => setMessage("No se pudo activar el modo sin conexión."));
-    return () => { window.removeEventListener("beforeinstallprompt", onInstall); navigator.serviceWorker.removeEventListener("message", onMessage); void deferred; };
+    return () => { window.removeEventListener("beforeinstallprompt", onInstall); window.removeEventListener("online", onOnline); navigator.serviceWorker.removeEventListener("message", onMessage); void deferred; };
   }, [refresh]);
 
   const save = async () => {
