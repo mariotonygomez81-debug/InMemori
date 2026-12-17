@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import { getCommercialPlan } from "@/lib/commercial";
 import { hashPartnerClaimToken, isPartnerClaimToken } from "@/lib/partner-claims";
 import { createClient } from "@/lib/supabase/server";
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
     let body: unknown;
     try { body = await request.json(); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
     const parsed = requestSchema.safeParse(body);
-    if (!parsed.success || !isPartnerClaimToken(parsed.data?.token)) {
+    if (!parsed.success || !isPartnerClaimToken(parsed.success ? parsed.data.token : null)) {
       return NextResponse.json({ error: "Enlace de reclamación inválido." }, { status: 400 });
     }
 
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
     const { data: claimResult, error: claimError } = await admin.rpc("claim_partner_counter_intake", {
       p_token_hash: tokenHash,
       p_user_id: user.id,
-      p_checkout_idempotency_key: crypto.randomUUID(),
+      p_checkout_idempotency_key: randomUUID(),
       p_expected_plan_slug: plan.slug,
       p_expected_amount_ars: plan.priceArs
     });
