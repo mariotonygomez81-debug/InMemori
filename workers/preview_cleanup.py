@@ -69,24 +69,28 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
 
     # Claimed drafts are immutable/idempotent. Their source photos are remnants only;
     # deleting them cannot race the claim transaction, which marks claimed_at last.
-    claimed_remnants = (
+    claimed_remnants_result = (
         db.table("preview_drafts")
         .select("id,preview_draft_photos!inner(storage_path)")
         .not_.is_("claimed_at", "null")
         .limit(limit)
         .execute()
-        .data
-        or []
     )
-    for draft in claimed_remnants:
+    if getattr(claimed_remnants_result, "error", None):
+        raise RuntimeError("PREVIEW_CLAIMED_PHOTO_METADATA_READ_FAILED")
+    for draft in (claimed_remnants_result.data or []):
         try:
             paths = [photo["storage_path"] for photo in draft.get("preview_draft_photos", [])]
             if paths:
                 result = db.storage.from_(BUCKET).remove(paths)
                 if getattr(result, "error", None):
                     raise RuntimeError("PREVIEW_STORAGE_REMOVE_FAILED")
-                db.table("preview_draft_photos").delete().eq("draft_id", draft["id"]).execute()
+                deleted = db.table("preview_draft_photos").delete().eq("draft_id", draft["id"]).execute()
+                if getattr(deleted, "error", None):
+                    raise RuntimeError("PREVIEW_CLAIMED_PHOTO_METADATA_DELETE_FAILED")
                 removed += 1
         except Exception as exc:
+            # If Storage succeeded but metadata deletion failed, retain the rows;
+            # the next pass repeats the idempotent remove before confirming cleanup.
             LOG.warning("Preview cleanup deferred stage=claimed_photos error_type=%s", type(exc).__name__)
     return removed
