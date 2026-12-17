@@ -187,3 +187,29 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 1. Aplicar las migraciones en Supabase de desarrollo y probar creación, lectura entre usuarios, slug duplicado y fechas inválidas.
 2. Ejecutar lint, typecheck y build; corregir cualquier incompatibilidad detectada.
 3. Construir edición del borrador y carga de hasta 3 fotos para completar el primer recorrido de vista previa gratuita. La publicación pública seguirá bloqueada hasta implementar el flujo de activación correspondiente.
+
+
+### 2026-12-16 — Hito 005: edición de borradores y carga privada de hasta 3 fotografías
+**Objetivo:** permitir que el propietario retome un borrador, modifique sus datos y adjunte hasta tres fotografías privadas con controles en servidor, PostgreSQL y Supabase Storage.
+
+**Implementado y guardado en GitHub:**
+- `src/app/api/memorials/[id]/route.ts`: PATCH autenticado para editar exclusivamente borradores privados del usuario. Valida UUID, campos con Zod, categoría, slug, longitudes y orden cronológico; limita la actualización a los campos de contenido.
+- `src/app/api/memorials/[id]/photos/route.ts`: carga autenticada multipart. Comprueba propietario y estado de borrador, permite JPG/PNG/WebP, máximo 5 MB por archivo, comprueba firmas binarias del formato, crea rutas no predecibles bajo `user_id/memorial_id/uuid.ext`, carga al bucket privado y registra `media_items`. Si falla el registro de metadata intenta retirar el objeto cargado.
+- `src/components/memorials/EditMemorialForm.tsx`: editor de datos y selector/cargador de fotografías, muestra el conteo de 3 y las imágenes privadas mediante URL firmada.
+- `src/app/dashboard/memorials/[id]/page.tsx`: página privada de edición; verifica sesión y propiedad antes de consultar el borrador y genera URLs firmadas de corta duración.
+- `src/app/dashboard/page.tsx`: acceso “Editar borrador” desde cada homenaje del usuario.
+- `supabase/migrations/003_memorial_edit_and_photo_storage.sql`: restringe actualización a borradores privados propios, limita columnas editables, endurece políticas del bucket privado para rutas asociadas a memoriales propios, define tipos/tamaño permitidos del bucket y agrega trigger transaccional con bloqueo de fila para impedir superar tres fotos incluso con cargas concurrentes.
+
+**Commits guardados:**
+- Migración RLS/Storage: `aa5ca4fcd9af826987db1681d4dd0a6470b330fb`, ajuste de límites de bucket: `f91ceac538b49965d973a14f09f70499a6682673`.
+- API de edición: `c20ba003a3d159376c6712136101f6050db009e8`.
+- API de fotografías: `461809c577622d2683bdec6707b84b17ae7af42f`, validación de firmas binarias: `9e1aee77150a9e10dbe926b94c7c7034ce12d427`.
+- Formulario de edición/carga: `fb3bb4c85c5a707781ad838488188eeddd303df8`.
+- Página privada de edición: `061acb10b2fe920c5a941a8ab4d45f11239e256c`.
+- Enlace desde dashboard: `bd607ed22960deaeda46bf5faeb2cc815b5548fa`.
+
+**Verificación realizada:** se leyó nuevamente el Historial Maestro y el Prompt v6 antes de implementar; se inspeccionaron esquema 001, permisos 002, helpers Supabase y formularios/endpoints previos. GitHub confirmó los commits de cada archivo. Revisión estática de diseño: el bucket de cargas continúa privado; las imágenes se muestran con URL firmada; la API deriva el propietario de Auth; el trigger SQL bloquea la fila del memorial y cuenta fotos antes de insertar metadata.
+
+**No ejecutado / estado real:** no se ejecutaron instalación de dependencias, lint, typecheck, build, tests HTTP, pruebas de concurrencia ni pruebas con archivos reales. No se aplicó ninguna migración a Supabase y no se desplegó Render. Por tanto, la edición y carga están implementadas en el repositorio, pero no se declara que funcionen contra un proyecto Supabase hasta aplicar migraciones 001–003 y probar con usuarios/archivos de desarrollo.
+
+**Pendiente inmediato:** aplicar migraciones en Supabase de desarrollo y probar edición propia/ajena, borrador publicado/no editable, formatos falsos, archivos mayores de 5 MB, duplicados y límite de tres fotos bajo concurrencia. Después, construir vista previa gratuita real y el borrado seguro de fotografías si el flujo lo requiere.
