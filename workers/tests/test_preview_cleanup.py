@@ -124,6 +124,8 @@ class PreviewCleanupTests(unittest.TestCase):
             "cleanup_lease_token = gen_random_uuid()",
             "cleanup_lease_token = p_lease_token",
             "cleanup_lease_token is null",
+            "claim_lease_token is null",
+            "p_claim_token is null",
             "preview_draft_cleanup_in_progress",
             "interval '15 minutes'",
             "revoke all on function public.claim_expired_preview_drafts",
@@ -135,6 +137,12 @@ class PreviewCleanupTests(unittest.TestCase):
         helper = (ROOT / "src/lib/preview-drafts.ts").read_text()
         migration = (ROOT / "supabase/migrations/026_leased_preview_draft_cleanup.sql").read_text()
         self.assertIn("data.cleanup_lease_token", helper)
+        self.assertIn("data.claim_lease_token", helper)
+        claim_route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
+        self.assertIn("reserve_preview_draft_claim", claim_route)
+        self.assertIn("p_claim_token: claimToken", claim_route)
+        self.assertLess(claim_route.index("reserve_preview_draft_claim"), claim_route.index(".download(photo.storage_path)"))
+        self.assertIn("export const maxDuration = 300", claim_route)
         self.assertIn("cleanup_lease_token is null", migration)
         self.assertIn("PREVIEW_DRAFT_CLEANUP_IN_PROGRESS", migration)
 
