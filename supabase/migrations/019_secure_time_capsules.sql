@@ -102,6 +102,41 @@ $capsule$;
 revoke all on function public.create_time_capsule_secure(uuid,uuid,text,text,timestamptz) from public,anon,authenticated;
 grant execute on function public.create_time_capsule_secure(uuid,uuid,text,text,timestamptz) to service_role;
 
+-- Consentimiento atómico con la revocación del perfil: ambos flujos bloquean primero la fila del memorial.
+create or replace function public.set_time_capsule_public_consent(
+  p_capsule_id uuid,p_memorial_id uuid,p_owner_id uuid,p_enabled boolean
+) returns jsonb language plpgsql security definer set search_path=public as $consent$
+declare v_memorial public.memorials%rowtype; v_capsule public.time_capsules%rowtype;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into v_memorial from public.memorials where id=p_memorial_id and user_id=p_owner_id for update;
+  if not found then raise exception 'TIME_CAPSULE_NOT_OWNED'; end if;
+  select * into v_capsule from public.time_capsules
+    where id=p_capsule_id and memorial_id=p_memorial_id and owner_id=p_owner_id for update;
+  if not found then raise exception 'TIME_CAPSULE_NOT_FOUND'; end if;
+  if p_enabled then
+    if not v_memorial.is_public or v_memorial.is_preview_draft or v_memorial.published_at is null
+      or not exists(select 1 from public.memorial_publications p
+        where p.memorial_id=p_memorial_id and p.owner_id=p_owner_id and p.revoked_at is null) then
+      raise exception 'TIME_CAPSULE_PUBLICATION_REQUIRED';
+    end if;
+    update public.time_capsules set public_release_enabled=true,public_consent_at=now(),
+      release_status=case when release_status='withdrawn' then 'locked' else release_status end
+      where id=p_capsule_id;
+    insert into public.time_capsule_events(capsule_id,memorial_id,owner_id,event_type)
+      values(p_capsule_id,p_memorial_id,p_owner_id,'public_consent_granted');
+  else
+    update public.time_capsules set public_release_enabled=false,public_consent_at=null,release_status='withdrawn'
+      where id=p_capsule_id;
+    insert into public.time_capsule_events(capsule_id,memorial_id,owner_id,event_type)
+      values(p_capsule_id,p_memorial_id,p_owner_id,'public_consent_withdrawn');
+  end if;
+  return jsonb_build_object('updated',true,'public_release_enabled',p_enabled);
+end;
+$consent$;
+revoke all on function public.set_time_capsule_public_consent(uuid,uuid,uuid,boolean) from public,anon,authenticated;
+grant execute on function public.set_time_capsule_public_consent(uuid,uuid,uuid,boolean) to service_role;
+
 -- Vista pública de lista blanca: no incluye IDs, owner_id, memorial_id ni cápsulas bloqueadas.
 create or replace view public.public_memorial_time_capsules
 with (security_barrier=true) as
