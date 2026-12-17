@@ -1,0 +1,52 @@
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  TIME_CAPSULE_LIMIT,TIME_CAPSULE_MESSAGE_MAX,timeCapsuleConsentSchema,
+  timeCapsuleCreateSchema,timeCapsuleUpdateSchema,validateUnlockDate,isTimeCapsuleEligible
+} from "../src/lib/time-capsules";
+
+const future=new Date(Date.now()+2*60*60*1000).toISOString();
+test("capsule create schema bounds title/message and requires timezone-aware opening date",()=>{
+  assert.equal(timeCapsuleCreateSchema.safeParse({title:"Para el futuro",message:"Un recuerdo",unlockDate:future}).success,true);
+  assert.equal(timeCapsuleCreateSchema.safeParse({title:"",message:"Un recuerdo",unlockDate:future}).success,false);
+  assert.equal(timeCapsuleCreateSchema.safeParse({title:"A".repeat(101),message:"x",unlockDate:future}).success,false);
+  assert.equal(timeCapsuleCreateSchema.safeParse({title:"x",message:"x".repeat(TIME_CAPSULE_MESSAGE_MAX+1),unlockDate:future}).success,false);
+  assert.equal(timeCapsuleCreateSchema.safeParse({title:"x",message:"x",unlockDate:"2030-01-01"}).success,false);
+});
+test("opening time is validated on the server horizon, never accepted at or behind now",()=>{
+  const now=Date.now();
+  assert.equal(validateUnlockDate(new Date(now+2*60*60*1000).toISOString(),now),null);
+  assert.match(validateUnlockDate(new Date(now+30*60*1000).toISOString(),now) || "",/una hora/);
+  assert.match(validateUnlockDate(new Date(now-1000).toISOString(),now) || "",/una hora/);
+  assert.match(validateUnlockDate(new Date(now+101*365*24*60*60*1000).toISOString(),now) || "",/100 años/);
+});
+test("only paid approved Legado orders with catalog price and feature enable capsules",()=>{
+  const base={orderStatus:"paid",paidAt:future,paymentId:"payment-1",providerStatus:"approved",orderAmount:70000,planSlug:"legado",planPrice:70000,featureEnabled:true};
+  assert.equal(isTimeCapsuleEligible(base),true);
+  assert.equal(isTimeCapsuleEligible({...base,planSlug:"homenaje"}),false);
+  assert.equal(isTimeCapsuleEligible({...base,providerStatus:"pending"}),false);
+  assert.equal(isTimeCapsuleEligible({...base,orderAmount:1}),false);
+  assert.equal(isTimeCapsuleEligible({...base,featureEnabled:false}),false);
+});
+test("consent action is capsule-specific and update payload cannot be empty",()=>{
+  const capsuleId="123e4567-e89b-42d3-a456-426614174000";
+  assert.equal(timeCapsuleConsentSchema.safeParse({action:"publicConsent",capsuleId,enabled:true}).success,true);
+  assert.equal(timeCapsuleConsentSchema.safeParse({action:"publicConsent",enabled:true}).success,false);
+  assert.equal(timeCapsuleUpdateSchema.safeParse({}).success,false);
+  assert.equal(timeCapsuleUpdateSchema.safeParse({message:"Updated"}).success,true);
+  assert.equal(TIME_CAPSULE_LIMIT,10);
+});
+test("public SSR reads only allowlisted released capsules and the offline worker never calls private capsule APIs",()=>{
+  const page=readFileSync("src/app/m/[slug]/page.tsx","utf8");
+  const migration=readFileSync("supabase/migrations/019_secure_time_capsules.sql","utf8");
+  const worker=readFileSync("public/sw.js","utf8");
+  const api=readFileSync("src/app/api/memorials/[id]/time-capsules/route.ts","utf8");
+  assert.match(page,/public_memorial_time_capsules/);
+  assert.match(migration,/release_status='released'/);
+  assert.match(migration,/tc\.unlock_date <= now\(\)/);
+  assert.match(migration,/revoke all on public\.time_capsules from public,anon,authenticated/i);
+  assert.match(api,/auth\.getUser\(\)/);
+  assert.doesNotMatch(worker,/time-capsules/);
+  assert.match(worker,/\/m\//);
+});
