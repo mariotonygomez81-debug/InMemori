@@ -223,17 +223,11 @@ export async function DELETE(_request: Request, { params }: Context) {
     if (error || !data) return NextResponse.json({ error: "No se pudo retirar el perfil público." }, { status: 503 });
     const result = data as { unpublished?: boolean; paths?: string[] };
     if (result.unpublished !== true) return NextResponse.json({ error: "No se confirmó la revocación." }, { status: 503 });
-    const paths = Array.isArray(result.paths) ? result.paths.filter((path): path is string => typeof path === "string") : [];
-    if (paths.length) {
-      const { error: removeError } = await admin.storage.from(PUBLIC_BUCKET).remove(paths);
-      if (removeError) {
-        return NextResponse.json({
-          error: "El perfil ya quedó privado, pero no se pudieron borrar todos los archivos públicos. Volvé a pulsar Retirar para reintentar la limpieza."
-        }, { status: 503, headers: { "Cache-Control": "no-store" } });
-      }
-      const { error: clearError } = await admin.from("media_items").update({ public_storage_path: null })
-        .eq("memorial_id", params.id).eq("owner_id", user.id).in("public_storage_path", paths);
-      if (clearError) return NextResponse.json({ error: "El perfil quedó privado y las fotos se borraron del bucket, pero no se pudo cerrar el registro de limpieza." }, { status: 503 });
+    const paths = Array.isArray(result.paths) ? result.paths : [];
+    if (paths.length && !(await cleanupPendingPublicObjects(admin, params.id, user.id))) {
+      return NextResponse.json({
+        error: "El perfil ya quedó privado, pero la limpieza de archivos está pendiente. Volvé a pulsar Retirar para reintentar."
+      }, { status: 503, headers: { "Cache-Control": "no-store" } });
     }
     revalidatePath(`/m/${memorial.slug}`);
     return NextResponse.json({ unpublished: true, url: null }, { headers: { "Cache-Control": "no-store" } });
