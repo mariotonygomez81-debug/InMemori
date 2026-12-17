@@ -1113,7 +1113,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             with self.assertRaises(psycopg2.Error):
                 cur.execute("SELECT message FROM public.time_capsules WHERE id=%s",(str(capsule_id),))
             cur.execute("SELECT title,message FROM public.public_memorial_time_capsules WHERE slug=%s",(public_slug,))
-            public_capsule=cur.fetchone()\n            self.assertEqual((public_capsule["title"],public_capsule["message"]),("Mensaje futuro","Contenido confidencial"))
+            public_capsule=cur.fetchone()
+            self.assertEqual((public_capsule["title"],public_capsule["message"]),("Mensaje futuro","Contenido confidencial"))
         finally:
             self.reset_role(cur)
 
