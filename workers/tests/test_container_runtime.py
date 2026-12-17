@@ -717,7 +717,7 @@ if __name__ == "__main__":
 
     def test_public_photo_error_responses_do_not_echo_storage_or_database_errors(self) -> None:
         preview = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text(encoding="utf-8")
-        self.assertIn('error: error instanceof Error ? error.message', preview)
+        self.assertNotIn("error instanceof Error ? error.message", preview)
 
 @unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
 class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
