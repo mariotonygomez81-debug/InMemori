@@ -1,3 +1,4 @@
+import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { publicCondolenceSchema } from "@/lib/condolences";
@@ -14,7 +15,7 @@ export async function POST(request: Request, { params }: { params: { slug: strin
   const slug = params.slug;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) return json({ error: "Homenaje no disponible." }, 404);
   let body: unknown;
-  try { body = await readJsonBodyLimited(request, 16384); } catch { return json({ error: "Solicitud inválida." }, 400); }
+  try { body = await readJsonBodyLimited(request, 16384); } catch (error) { return requestBodyErrorResponse(error) ?? json({ error: "Solicitud inválida." }, 400); }
   const parsed = publicCondolenceSchema.safeParse(body);
   if (!parsed.success) return json({ error: "Revisá tu nombre y el mensaje. El mensaje admite hasta 1.000 caracteres." }, 400);
   if (parsed.data.website) return json({ received: true, status: "pending" }, 202);
