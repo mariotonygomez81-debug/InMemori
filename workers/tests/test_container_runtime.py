@@ -906,5 +906,49 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
         self.assertTrue(snapshot["workers"]["youtube"]["processAlive"])
 
 
+    def test_admin_context_fails_closed_on_unexpected_auth_rpc_or_client_exceptions(self) -> None:
+        source = (ROOT / "src/lib/admin/server.ts").read_text(encoding="utf-8")
+        function_body = source.split("export async function getAdminContext", 1)[1]
+        self.assertIn("try {", function_body)
+        self.assertIn("session.auth.getUser()", function_body)
+        self.assertIn('session.rpc("get_current_admin_access")', function_body)
+        self.assertIn("catch {", function_body)
+        self.assertIn("return null;", function_body)
+        self.assertNotIn("error.message", function_body)
+
+    def test_api_route_responses_never_echo_raw_provider_error_messages(self) -> None:
+        routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
+        self.assertEqual(len(routes), 35)
+        forbidden = (
+            "error: error.message",
+            "error: error instanceof Error ? error.message",
+            "error: String(error)",
+            "details: error.message",
+            "debug: error",
+        )
+        for route in routes:
+            source = route.read_text(encoding="utf-8")
+            with self.subTest(route=str(route.relative_to(ROOT))):
+                for fragment in forbidden:
+                    self.assertNotIn(fragment, source)
+
+    def test_photo_upload_failure_cleanup_is_best_effort_and_response_is_generic(self) -> None:
+        paid = (ROOT / "src/app/api/memorials/[id]/photos/route.ts").read_text(encoding="utf-8")
+        preview = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text(encoding="utf-8")
+        for source in (paid, preview):
+            self.assertIn("catch {", source)
+            self.assertIn("Intentá nuevamente.", source) if source is paid else self.assertIn("No se pudo cargar la fotografía.", source)
+            self.assertNotIn("error: error instanceof Error ? error.message", source)
+        self.assertIn("try { await admin.rpc(\"release_paid_memorial_photo\"", paid)
+        self.assertIn("try { await admin.storage.from(BUCKET).remove([storagePath]); }", paid)
+        self.assertIn("try { await admin.rpc(\"release_preview_photo\"", preview)
+        self.assertIn("try { await admin.storage.from(PREVIEW_BUCKET).remove([storagePath]); }", preview)
+
+    def test_admin_memorial_qr_plate_status_fails_closed_on_query_error(self) -> None:
+        source = (ROOT / "src/app/api/admin/memorials/route.ts").read_text(encoding="utf-8")
+        self.assertIn("if (platesResult.error)", source)
+        self.assertIn("No se pudo verificar el estado de las placas.", source)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
