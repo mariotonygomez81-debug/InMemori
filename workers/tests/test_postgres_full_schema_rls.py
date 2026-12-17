@@ -1075,7 +1075,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                     "SELECT public.create_time_capsule_secure(%s,%s,%s,%s,now()+interval '2 hours')",
                     (str(memorial_id),str(self.owner_a),f"Capsule {index}","Private message")
                 )
-                self.assertEqual(cur.fetchone()[0]["release_status"],"locked")
+                self.assertEqual(cur.fetchone()["create_time_capsule_secure"]["release_status"],"locked")
             with self.assertRaises(psycopg2.Error):
                 cur.execute(
                     "SELECT public.create_time_capsule_secure(%s,%s,'Eleventh','Private',now()+interval '2 hours')",
@@ -1102,7 +1102,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual(cur.fetchone()[0]["released_count"],0)
             cur.execute("SELECT count(*) FROM public.public_memorial_time_capsules WHERE slug=(SELECT slug FROM public.memorials WHERE id=%s)",(str(memorial_id),))
             self.assertEqual(cur.fetchone()[0],0)
-            cur.execute("UPDATE public.time_capsules SET unlock_date=now()-interval '1 second' WHERE id=%s",(str(capsule_id),))
+            cur.execute("UPDATE public.time_capsules SET unlock_date=now()-interval '1 second',created_at=now()-interval '1 day' WHERE id=%s",(str(capsule_id),))
             cur.execute("SELECT public.release_due_time_capsules(100)")
             self.assertEqual(cur.fetchone()[0]["released_count"],1)
         cur=self.as_role("anon")
@@ -1120,8 +1120,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         with self.db.cursor() as cur:
             cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
             cur.execute(
-                """INSERT INTO public.time_capsules(id,memorial_id,owner_id,title,message,unlock_date,release_status)
-                   VALUES (%s,%s,%s,'Privado','No publicar',now()-interval '1 day','locked')""",
+                """INSERT INTO public.time_capsules(id,memorial_id,owner_id,title,message,unlock_date,created_at,release_status)
+                   VALUES (%s,%s,%s,'Privado','No publicar',now()-interval '1 day',now()-interval '2 days','locked')""",
                 (str(capsule_id),str(memorial_id),str(self.owner_a))
             )
             cur.execute("SELECT public.release_due_time_capsules(100)")
