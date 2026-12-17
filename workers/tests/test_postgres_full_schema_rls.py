@@ -99,7 +99,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual(cur.fetchone(),(False,False,True))
             cur.execute("SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='public_memorial_profiles'")
             columns={row[0] for row in cur.fetchall()}
-            self.assertTrue({"slug","full_name","photos","has_private_video","published_at"}.issubset(columns))
+            self.assertTrue({"slug","full_name","photos","has_private_video","published_at","family_links"}.issubset(columns))
             self.assertTrue({"access_pin","youtube_video_url","generated_video_url","user_id","order_id","storage_path"}.isdisjoint(columns))
             cur.execute("SELECT public FROM storage.buckets WHERE id='memorial-public'")
             self.assertTrue(cur.fetchone()[0])
