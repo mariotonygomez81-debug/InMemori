@@ -14,6 +14,7 @@ from typing import Any
 import edge_tts
 from PIL import Image, ImageOps
 from supabase import Client, create_client
+from workers.worker_runtime import write_heartbeat
 
 LOG = logging.getLogger("inmemori.renderer")
 PHOTO_BUCKET = os.getenv("RENDER_PHOTO_BUCKET", "memorial-uploads")
@@ -48,6 +49,7 @@ def update_job(db: Client, job_id: str, **fields: Any) -> None:
 
 def progress(db: Client, job_id: str, value: int, step: str) -> None:
     update_job(db, job_id, progress=value, current_step=step)
+    write_heartbeat("render", job_id=job_id, progress=value, step=step)
 
 
 def claim_job(db: Client) -> dict[str, Any] | None:
@@ -137,6 +139,7 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
     job_id = str(job["id"])
     memorial_id = str(job["memorial_id"])
     try:
+        write_heartbeat("render", job_id=job_id, state="processing")
         with tempfile.TemporaryDirectory(prefix="inmemori-render-") as temp:
             folder = Path(temp)
             progress(db, job_id, 10, "Preparando fotografías")
@@ -187,6 +190,7 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
                 error_log=None,
                 render_next_attempt_at=None,
             )
+            write_heartbeat("render", job_id=job_id, state="idle", progress=85, step="MP4 privado guardado")
             LOG.info("Render %s stored and queued for private YouTube upload", job_id)
 
     except Exception as error:  # noqa: BLE001 - persist failures for recovery
@@ -209,6 +213,7 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
             progress=0,
             render_next_attempt_at=retry_at,
         )
+        write_heartbeat("render", job_id=job_id, state="error", error=str(error)[:500])
         LOG.exception("Render job %s failed (attempt %s/%s)", job_id, attempts, MAX_ATTEMPTS)
 
 
@@ -223,13 +228,16 @@ def main() -> None:
         raise RuntimeError("RENDER_MAX_ATTEMPTS debe ser al menos 1.")
 
     db = db_client()
+    write_heartbeat("render", state="starting")
     LOG.info("InMemori render worker started")
     while True:
         try:
+            write_heartbeat("render", state="polling")
             job = claim_job(db)
             if job:
                 process_job(db, job)
             else:
+                write_heartbeat("render", state="idle")
                 time.sleep(POLL_SECONDS)
         except Exception:
             LOG.exception("Render worker loop failed")
