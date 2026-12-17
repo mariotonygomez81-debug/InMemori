@@ -15,13 +15,13 @@
 | Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
 |---|---|---|---|---|---|
 | /api/admin/access | POST, DELETE | Sesión administrativa; exclusivamente superadmin; RPC valida actor, usuario objetivo y motivo, impide auto-modificación | Middleware same-origin; sesión cookie | JSON 8 KiB | No-store global |
-| /api/admin/audit | GET | Sesión admin/superadmin; eventos limitados al alcance administrativo permitido | No aplica (GET) | Sin cuerpo | No-store global |
+| /api/admin/audit | GET | Sesión superadmin global; consulta de auditoría limitada a 100 eventos | No aplica (GET) | Sin cuerpo | No-store global |
 | /api/admin/memorials/[memorialId]/qr-plate | GET, POST | Contexto administrativo y autorización del memorial/orden | POST same-origin | Sin cuerpo | No-store global |
 | /api/admin/memorials | GET | Contexto administrativo; filas limitadas y alcance del contexto | No aplica | Sin cuerpo | No-store global |
 | /api/admin/orders/[id] | PATCH | Contexto admin; pedido validado por ID y transición permitida | Same-origin | JSON 8 KiB | No-store global |
 | /api/admin/orders | GET | Contexto admin; listado limitado al alcance permitido | No aplica | Sin cuerpo | No-store global |
 | /api/admin/overview | GET | Contexto admin; métricas de alcance permitido | No aplica | Sin cuerpo | No-store global |
-| /api/admin/users | GET | Contexto admin; listado limitado de perfiles operativos | No aplica | Sin cuerpo | No-store global |
+| /api/admin/users | GET | Sesión superadmin global; directorio limitado a 200 perfiles y grants | No aplica | Sin cuerpo | No-store global |
 | /api/checkout | POST | Sesión requerida; orden creada/reutilizada con user_id de la sesión; idempotencia y plan/precio validados | Same-origin | JSON 32 KiB | No-store global |
 | /api/health | GET | Público; solo estado de salud no secreto | No aplica | Sin cuerpo | No-store global |
 | /api/internal/time-capsules/release | POST | Bearer secreto interno; RPC libera solo cápsulas vencidas; secreto comparado en tiempo constante | Bearer server-to-server admitido; secreto obligatorio en ruta | Sin cuerpo | No-store global |
@@ -61,3 +61,37 @@
 ## Límites de verificación
 
 Esta matriz deriva de lectura estática del código y contratos CI. No afirma que se haya probado autorización real contra Supabase, RLS remoto, cookies de navegador, Cloudflare/Render o eliminación efectiva de objetos en Storage. Esas verificaciones quedan para staging, con autorización explícita. Migración 023 no se aplica ni se prueba con pgbench en esta etapa.
+
+
+## Cotejo individual contra autorización y RLS (17-12-2026)
+
+Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funciones SQL versionadas 009–022, y consultas de propietario/partner/token en el servidor. La app usa service_role en varias rutas, por lo que RLS no sustituye la autorización HTTP: el handler debe validar sesión y recurso antes de cada lectura/escritura privilegiada.
+
+| Familia / rutas | Control efectivo cotejado | RLS / SQL relacionado | Resultado y límite |
+|---|---|---|---|
+| Admin access, audit, users | `getAdminContext` valida `auth.getUser`, RPC `get_current_admin_access`, nivel y scope; access/audit/users exigen superadmin | 021: grants sin acceso browser; RPC grant/revoke valida actor superadmin y audita | Conforme; auditoría/directorio son globales solo para superadmin |
+| Admin overview, memorials, orders, fulfillment, QR plate | Contexto admin; fulfillment usa RPC con actor, pago aprobado y transición; QR valida memorial→orden→titular→plan→pago | 021: RLS de tablas privadas restringida a propietario; 022: trigger valida admin activo, vínculo, pago y plan | Conforme en lectura estática; endpoints administrativos operan con service_role y dependen de sus comprobaciones |
+| Checkout y webhook | Checkout exige sesión y crea orden con user_id de sesión; webhook verifica firma + request ID, consulta pago en proveedor y reconcilia orden/importe/moneda por RPC | 010: órdenes/checkout e idempotencia; funciones de aplicación de pago con privilegios de servicio | Conforme; no se probó firma real ni proveedor |
+| Memoriales, wizard, render, fotos, biografía, publicación | Sesión y filtro por propietario; wizard/render/publicación comprueban orden, pago y plan; fotos cotejan media_id, owner y Storage path | 013–017: funciones seguras, trigger de publicación solo servidor y Storage privado | Conforme por código; los clientes no reciben permiso de escritura de publicación |
+| Familia, condolencias, cápsulas | Propietario del memorial; relaciones bilaterales; moderación/consentimiento y liberación por RPC | 018–020: vínculos y contenido sensible no quedan expuestos directamente; tablas de condolencias/cápsulas solo service_role | Conforme por lectura; los datos públicos salen por vistas consentidas |
+| Aliados: counter-orders, overview, claim-link | Sesión; perfil partner; consultas de overview filtradas por partner_id; claim-link usa RPC y comprueba pertenencia | 011–012: columnas sensibles de intake revocadas; token hash, vencimiento, bloqueo FOR UPDATE y claim idempotente | Conforme; el token en claro solo se entrega en enlace de reclamación |
+| Claim intake | Sesión autenticada; hash SHA-256 del token; RPC convierte atómicamente y limita recuperación a la misma cuenta | 012: claim_token_hash único, expiración, claimed_by y RPC service_role-only | Conforme; el token no se persiste en claro |
+| Preview drafts y fotos | Cookie/token firmado y comparación hash; borrador debe existir y estar vigente; claim exige sesión; fotos permanecen en bucket privado | 009: token hash, expiración y RPC de claim; 003/014: Storage privado | Conforme por código; rutas de objeto no se incluyen en respuestas |
+| Público: estado y condolencias | Estado usa vistas públicas consentidas, GET sin side effects; POST condolencia solo vía RPC que exige memorial publicado, consentimiento, validación y rate limits | 017/019/020: vistas públicas limitadas y RPCs de consentimiento/moderación | Conforme; los mensajes nuevos quedan pendientes |
+| Limpieza interna | Endpoint preview cleanup exige bearer; el nuevo barrido público corre solo dentro del worker con service_role | Buckets privados/públicos separados; media_items conserva referencia pendiente hasta confirmar borrado | Implementación del worker versionada; operación en producción pendiente de despliegue autorizado |
+
+### Barrido periódico de Storage público pendiente
+
+- El worker revisa cada 15 minutos (configurable por `PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS`) hasta 100 filas por ciclo en `media_items` con `public_visible=false` y `public_storage_path IS NOT NULL`.
+- Solo elimina del bucket `memorial-public`; nunca consulta ni elimina `memorial-uploads`, `memorial-preview-temp` ni `memorial-plates`.
+- La referencia de base se limpia únicamente después de que Storage confirma la eliminación y mediante actualización condicionada por id, estado oculto y path original. Si falla Storage o DB, la referencia queda intacta para el siguiente ciclo. La operación de Storage es idempotente para reconciliar el caso “objeto borrado, actualización DB fallida”.
+- Métricas agregadas: filas revisadas, eliminaciones confirmadas, fallos y antigüedad aproximada del registro más antiguo. No se registran IDs, propietarios ni paths. Fallos o registros con más de 24 h generan alertas de log ERROR; no existe integración externa de alertas configurada.
+- Retención/recovery: los objetos ocultos pendientes se conservan referenciados hasta borrar Storage y confirmar DB; no hay borrado por TTL ni descarte automático de referencias. Reintento cada ciclo; después de 24 h requiere atención operativa. Una vez borrado Storage y limpiada la referencia DB, el objeto deja de ser recuperable desde ese bucket; los originales privados no se tocan.
+- El intervalo se declara en `.env.example` y `render.yaml` como variable sin secreto, con valor 900 segundos. No se añadieron credenciales, tablas ni migraciones.
+
+### Hallazgos / límites
+
+- No se encontró una ruta que permita a un partner leer pedidos de otro partner ni reclamar un intake con un token ya reclamado por otra cuenta.
+- Las rutas administrativas con service_role no heredan RLS; la protección efectiva está en `getAdminContext` y las comprobaciones por recurso de cada handler/RPC. La cobertura estática ahora fija estos contratos, pero no demuestra el comportamiento remoto de PostgreSQL.
+- El campo `created_at` se usa como indicador aproximado de antigüedad del registro, no como timestamp exacto de entrada en cola de limpieza; por ello la alerta de 24 h es conservadora y no constituye un SLA medido de Storage.
+- Migración 023 sigue excluida de la cadena automática 001–022. No se ejecutó pgbench ni se aplicó ninguna migración.
