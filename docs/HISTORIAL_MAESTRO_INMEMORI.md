@@ -81,14 +81,14 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 - Workflows y pruebas PostgreSQL: `685167127e04dbb4a9908ce770441dfe8cd73a39`, `40809c7769c98536207efaeae2619a5ada51093a`, `c9f871006b792538b99d2250971011e6d10b3b6f`.
 
 **Verificaciones finales de CI:**
-- Aplicación, run [#49972023210](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49972023210): TypeScript estricto PASS; pruebas de aplicación **33/33 PASS**; ESLint PASS con 3 advertencias preexistentes de `<img>` en otros componentes.
-- PostgreSQL/workers, run [#49972076727](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49972076727): migraciones 001–015 aplicadas en PostgreSQL 16 efímero; esquema/RLS **37/37 PASS**; cola SQL **7/7 PASS**; workers **47/47 PASS**. Total suite backend: **91/91**.
-- Total comprobado en CI de este hito: **124 pruebas PASS** (33 app + 91 backend).
-- Se corrigieron dos fallos de pruebas detectados en ejecuciones intermedias: estrechamiento TypeScript de las prestaciones del catálogo y fixture/lectura de resultado de la RPC de cuota. Las ejecuciones finales arriba indicadas son exitosas.
+- Aplicación, run [#49972413951](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49972413951): TypeScript estricto PASS; pruebas de aplicación **34/34 PASS**; ESLint PASS con 3 advertencias de `<img>` en componentes preexistentes.
+- PostgreSQL/workers, run [#49972363495](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49972363495): migraciones 001–015 aplicadas en PostgreSQL 16 efímero; esquema/RLS **37/37 PASS**; cola SQL **7/7 PASS**; workers **47/47 PASS**. Total suite backend: **91/91**.
+- Total comprobado en CI de este hito: **125 pruebas PASS** (34 app + 91 backend).
+- Se corrigieron fallos detectados en ejecuciones intermedias: estrechamiento TypeScript de prestaciones del catálogo, fixtures/lectura de la RPC de cuota, permisos de lectura de la tabla de auditoría y saltos de línea del parser de respuesta Gemini. Las ejecuciones finales arriba indicadas son exitosas.
 - No se ejecutó `npm run build`; Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine.
 - Migración 015 no aplicada en Supabase remoto. No se configuró GEMINI_API_KEY, no se transmitieron historias reales, no se hicieron pagos y no se desplegó Render.
 
-**Pendientes inmediatos:** configurar GEMINI_API_KEY como secreto del servidor cuando se autorice el entorno de desarrollo/producción y probar una generación real con consentimiento; no se hizo en este hito. Continuar con el siguiente bloque de Etapa 3, sin adelantar restauración fotográfica ni render.
+**Pendientes inmediatos:** configurar GEMINI_API_KEY como secreto del servidor cuando se autorice el entorno de desarrollo/producción y probar una generación real con consentimiento; no se hizo en este hito. La prueba automatizada valida parser/clasificación de respuestas y errores, pero no invoca Gemini real. Continuar con el siguiente bloque de Etapa 3, sin adelantar restauración fotográfica ni render.
 
 
 ### 2026-12-16 — Hito 000: Inicio, recepción del blueprint y baseline GitHub
