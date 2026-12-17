@@ -22,7 +22,7 @@ export function isCrossSiteMutation(request: Pick<Request, "method" | "headers" 
 
   const referer = request.headers.get("referer");
   const authorization = request.headers.get("authorization") ?? "";
-  const hasBearerCredential = /^Bearer\\s+\\S+$/i.test(authorization);
+  const hasBearerCredential = /^Bearer\s+\S+$/i.test(authorization);
   const hasSignedWebhookMetadata = Boolean(request.headers.get("x-signature") && request.headers.get("x-request-id"));
   if (!origin && referer) {
     try {
