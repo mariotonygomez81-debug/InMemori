@@ -11,6 +11,8 @@ const BUCKET = "memorial-uploads";
 const uuidSchema = z.string().uuid();
 type Context = { params: { id: string } };
 
+export const maxDuration = 300;
+
 const MAX_MULTIPART_BODY_BYTES = 6 * 1024 * 1024;
 async function readBoundedPhotoForm(request: Request): Promise<FormData | null> {
   const declared = request.headers.get("content-length");
@@ -118,7 +120,6 @@ export async function POST(request: Request, { params }: Context) {
   let mediaId: string | null = null;
   let storagePath: string | null = null;
   let ownerId: string | null = null;
-  let replacedStoragePath: string | null = null;
   try {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
@@ -145,12 +146,6 @@ export async function POST(request: Request, { params }: Context) {
     const replacementId = replacementValue ? String(replacementValue) : null;
     if (replacementId && !uuidSchema.safeParse(replacementId).success) return NextResponse.json({ error: "Identificador de reemplazo inválido." }, { status: 400 });
     admin = createAdminClient();
-    if (replacementId) {
-      const { data: previous, error: previousError } = await admin.from("media_items").select("storage_path")
-        .eq("id",replacementId).eq("memorial_id",params.id).eq("owner_id",ctx.user.id).eq("upload_status","ready").maybeSingle();
-      if (previousError || !previous) return NextResponse.json({ error: "La fotografía que querés reemplazar no existe." },{status:404});
-      replacedStoragePath = previous.storage_path;
-    }
     storagePath = `${ctx.user.id}/${params.id}/${crypto.randomUUID()}.${extension}`;
     const contentHash = createHash("sha256").update(Buffer.from(await file.arrayBuffer())).digest("hex");
     const { data: reservation, error: reserveError } = await admin.rpc("reserve_paid_memorial_photo", {
@@ -167,15 +162,11 @@ export async function POST(request: Request, { params }: Context) {
     const { data: finalized, error: finalizeError } = await admin.rpc("finalize_paid_memorial_photo", { p_media_id: mediaId, p_owner_id: ctx.user.id });
     if (finalizeError || finalized !== true) throw new Error("No se pudo confirmar la fotografía en la galería.");
     mediaId = null; storagePath = null;
-    if (replacedStoragePath) await admin.storage.from(BUCKET).remove([replacedStoragePath]);
     return NextResponse.json({ message: replacementId ? "Fotografía reemplazada." : "Fotografía agregada." }, { status: 201 });
   } catch {
     // Cleanup is best-effort; never replace the safe response with provider details.
     if (admin && mediaId && ownerId) {
       try { await admin.rpc("release_paid_memorial_photo", { p_media_id: mediaId, p_owner_id: ownerId }); } catch { /* reservation expiry remains the recovery path */ }
-    }
-    if (admin && storagePath) {
-      try { await admin.storage.from(BUCKET).remove([storagePath]); } catch { /* private orphan remains eligible for cleanup */ }
     }
     return NextResponse.json({ error: "No se pudo cargar la fotografía. Intentá nuevamente." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
@@ -205,13 +196,10 @@ export async function DELETE(request: Request, { params }: Context) {
     const body = z.object({ mediaId: z.string().uuid() }).strict().safeParse(raw);
     if (!body.success) return NextResponse.json({ error: "Fotografía inválida." }, { status: 400 });
     const admin = createAdminClient();
-    const { data: media } = await admin.from("media_items").select("storage_path")
-      .eq("id", body.data.mediaId).eq("memorial_id", params.id).eq("owner_id", ctx.user.id).eq("upload_status", "ready").maybeSingle();
-    if (!media) return NextResponse.json({ error: "Fotografía no encontrada." }, { status: 404 });
-    const { error: storageError } = await admin.storage.from(BUCKET).remove([media.storage_path]);
-    if (storageError) return NextResponse.json({ error: "No se pudo eliminar el archivo privado." }, { status: 502 });
-    const { error } = await admin.rpc("delete_paid_memorial_photo", { p_media_id: body.data.mediaId, p_owner_id: ctx.user.id });
-    if (error) return NextResponse.json({ error: "No se pudo eliminar el registro de la fotografía." }, { status: rpcStatus(error.message) });
-    return NextResponse.json({ success: true });
+    const { data: queued, error } = await admin.rpc("request_delete_paid_memorial_photo", {
+      p_media_id: body.data.mediaId, p_owner_id: ctx.user.id
+    });
+    if (error || !queued) return NextResponse.json({ error: "No se pudo programar la eliminación segura de la fotografía." }, { status: error ? rpcStatus(error.message) : 503 });
+    return NextResponse.json({ success: true, cleanupPending: true }, { status: 202 });
   } catch { return NextResponse.json({ error: "No se pudo eliminar la fotografía." }, { status: 503 }); }
 }
