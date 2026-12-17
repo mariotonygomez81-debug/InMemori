@@ -233,7 +233,6 @@ drop policy if exists plans_admin_all on public.plans;
 create policy plans_service_managed on public.plans for select to anon,authenticated using(true);
 
 drop policy if exists orders_admin_all on public.orders;
-create policy orders_admin_read on public.orders for select to authenticated using(public.is_admin());
 revoke update,delete on public.orders from authenticated;
 grant select,insert on public.orders to authenticated;
 
