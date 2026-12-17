@@ -241,7 +241,7 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn("p_partner_id: user.id", route)
         self.assertIn("issue_partner_counter_intake_claim", migration)
         self.assertIn("p_partner_id", migration)
-        self.assertIn("partner_id = p_partner_id", migration)
+        self.assertIn("intake_row.partner_id <> p_partner_id", migration)
 
 
 if __name__ == "__main__":
