@@ -20,6 +20,15 @@ def _module(name: str) -> types.ModuleType:
 # Keep CI independent from Google SDK, Supabase SDK and OAuth credentials.
 google = _module("google")
 google_auth = _module("google.auth")
+google_auth_exceptions = types.ModuleType("google.auth.exceptions")
+
+
+class FakeRefreshError(Exception):
+    pass
+
+
+google_auth_exceptions.RefreshError = FakeRefreshError
+sys.modules["google.auth.exceptions"] = google_auth_exceptions
 google_transport = _module("google.auth.transport")
 google_requests = types.ModuleType("google.auth.transport.requests")
 google_requests.Request = type("Request", (), {})
@@ -37,7 +46,13 @@ google_errors = types.ModuleType("googleapiclient.errors")
 
 
 class FakeHttpError(Exception):
-    pass
+    def __init__(self, message="HTTP error", status=500, reason=None):
+        super().__init__(message)
+        self.resp = types.SimpleNamespace(status=status)
+        self.content = (
+            ('{"error":{"errors":[{"reason":"' + reason + '"}]}}').encode("utf-8")
+            if reason else b'{"error":{}}'
+        )
 
 
 google_errors.HttpError = FakeHttpError
@@ -162,12 +177,19 @@ class FakeRequest:
         self.results = iter(results)
         self.calls = 0
 
-    def next_chunk(self):
+    def next_chunk(self, num_retries=0):
         self.calls += 1
-        result = next(self.results)
-        if isinstance(result, Exception):
-            raise result
-        return result
+        self.retry_budgets = getattr(self, "retry_budgets", []) + [num_retries]
+        retries_left = num_retries
+        while True:
+            result = next(self.results)
+            if isinstance(result, Exception):
+                status = getattr(getattr(result, "resp", None), "status", 0)
+                if retries_left and (status == 429 or status >= 500 or isinstance(result, (TimeoutError, ConnectionError))):
+                    retries_left -= 1
+                    continue
+                raise result
+            return result
 
     def execute(self):
         result = next(self.results)
@@ -353,6 +375,72 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
         self.assertEqual(self.db.downloads, [])
         self.assertEqual(self.youtube.insert_args, [])
         self.assertEqual(self.db.completed[-1]["p_video_id"], "video-already-known")
+
+
+    def test_expired_or_revoked_oauth_refresh_is_terminal_and_persists_error(self):
+        with mock.patch.object(worker, "youtube_client", side_effect=FakeRefreshError("invalid_grant: Token has been expired or revoked")):
+            worker.process_job(self.db, dict(self.db.job))
+        update = self.db.updates[-1]
+        self.assertEqual(update["youtube_upload_status"], "error")
+        self.assertIsNone(update["youtube_next_attempt_at"])
+        self.assertIn("invalid_grant", update["youtube_upload_error"])
+        self.assertEqual(self.db.downloads, [])
+
+    def test_temporary_oauth_refresh_outage_is_retryable(self):
+        with mock.patch.object(worker, "youtube_client", side_effect=FakeRefreshError("temporarily_unavailable: OAuth endpoint timeout")):
+            worker.process_job(self.db, dict(self.db.job))
+        self.assertEqual(self.db.updates[-1]["youtube_upload_status"], "retry")
+
+    def test_http_429_and_5xx_are_retryable_but_permission_403_is_terminal(self):
+        for error in (
+            FakeHttpError("rate limited", status=429),
+            FakeHttpError("server unavailable", status=503),
+            FakeHttpError("quota exceeded", status=403, reason="quotaExceeded"),
+        ):
+            self.assertEqual(worker.classify_youtube_error(error), "retryable")
+        self.assertEqual(
+            worker.classify_youtube_error(FakeHttpError("forbidden", status=403, reason="insufficientPermissions")),
+            "terminal",
+        )
+        self.assertEqual(worker.classify_youtube_error(FakeHttpError("bad request", status=400)), "terminal")
+
+    def test_http_429_and_5xx_failures_persist_retry_state(self):
+        for error in (
+            FakeHttpError("rate limited", status=429),
+            FakeHttpError("server unavailable", status=503),
+        ):
+            self.db.updates.clear()
+            self.youtube = FakeYoutube(insert_results=[error])
+            with mock.patch.object(worker, "MAX_ATTEMPTS", 5):
+                self.process()
+            self.assertEqual(self.db.updates[-1]["youtube_upload_status"], "retry")
+
+    def test_resumable_chunk_retries_connection_interruption_on_same_request(self):
+        self.youtube.insert_request = FakeRequest([
+            ConnectionError("connection reset during resumable chunk"),
+            (None, {"id": "video-after-retry", "status": {"privacyStatus": "private"}}),
+        ])
+        with tempfile.NamedTemporaryFile(suffix=".mp4") as video:
+            video_id = worker.upload_private_video(
+                self.youtube, video.name, "Memorial", worker_job_id()
+            )
+        self.assertEqual(video_id, "video-after-retry")
+        self.assertEqual(self.youtube.insert_request.retry_budgets, [3])
+        self.assertEqual(self.youtube.insert_request.calls, 1)
+
+    def test_oauth_invalid_client_and_insufficient_scope_are_terminal(self):
+        for error in (
+            FakeRefreshError("invalid_client: OAuth client rejected"),
+            FakeRefreshError("insufficient_scope: authorization scope missing"),
+            FakeRefreshError("access_denied: user revoked access"),
+        ):
+            self.assertEqual(worker.classify_youtube_error(error), "terminal")
+
+    def test_retryable_oauth_server_error_is_not_misclassified_as_revocation(self):
+        self.assertEqual(
+            worker.classify_youtube_error(FakeRefreshError("server_error: temporary OAuth outage")),
+            "retryable",
+        )
 
     def test_upload_migration_keeps_private_bucket_and_atomic_service_role_rpcs(self):
         migration = (
