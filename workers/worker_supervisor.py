@@ -239,12 +239,19 @@ class Supervisor:
             stopper.join(timeout=max(0, deadline - time.monotonic()))
         for state in states:
             process = state.process
-            if process and process.poll() is None:
+            if process is None:
+                continue
+            if process.poll() is None:
                 LOG.error("Force stopping %s worker after graceful timeout", state.name)
                 try:
                     os.killpg(process.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    LOG.critical("Could not reap %s worker after supervisor SIGKILL", state.name)
+            if process.poll() is not None:
                 state.process = None
 
 
