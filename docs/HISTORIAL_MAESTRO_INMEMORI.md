@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 3 en construcción — landing, preview gratis, checkout/webhook y Portal B2B de Etapa 2 implementados; Hito 025 incorpora el primer paso del Wizard ligado exclusivamente a órdenes con pago de proveedor aprobado. Migraciones 001–013 versionadas y verificadas solo en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 3 en construcción — Hito 025 implementa el primer paso del Wizard con órdenes pagadas verificadas y Hito 026 incorpora la galería privada por plan, con carga, listado, ordenamiento, eliminación y reemplazo. Migraciones 001–014 versionadas y verificadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -41,7 +41,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
-| 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | Hito 025: órdenes propias, habilitación solo con pago approved y primer paso del Wizard implementados y verificados; pasos IA, galería y encolado de render pendientes |
+| 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–026: Wizard inicial y galería privada por plan implementados y verificados; biografía/restauración IA y encolado desde el Wizard pendientes |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
@@ -1080,3 +1080,42 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Límites de entorno:** migración 013 versionada y probada únicamente en PostgreSQL 16 efímero; no aplicada en Supabase remoto. No se configuraron secretos, no se ejecutaron pagos ni llamadas reales a Mercado Pago, no se desplegó Render.
 
 **Commit final de código/pruebas:** `a7d23aedab3c5e51bbddbee6b47fe0fccf94565d`. La aplicación fue validada en `f0342ddc24cfe9d3f8602c0291e44cc7804b9015`; los cambios posteriores a la API de edición legado fueron incluidos en el mismo conjunto de verificación de aplicación.
+
+
+### 2026-12-17 — Hito 026: galería fotográfica privada por plan para memoriales pagos
+
+**Objetivo:** incorporar al Wizard de Etapa 3 una galería privada que solo se habilita para memoriales asociados a órdenes propias con pago de proveedor aprobado. Mantener el flujo de vista previa gratuita con máximo de tres fotos.
+
+**Implementado y guardado en GitHub:**
+- supabase/migrations/014_paid_memorial_photo_gallery.sql:
+  - Agrega estado de carga (pending/ready), MIME, tamaño, SHA-256 y referencia de reemplazo a media_items.
+  - Crea RPCs reserve_paid_memorial_photo, finalize_paid_memorial_photo, release_paid_memorial_photo, delete_paid_memorial_photo y reorder_paid_memorial_photos, restringidas a service_role.
+  - La reserva bloquea la fila del memorial, vuelve a comprobar propietario, orden, pago approved, importe y plan, y deriva el cupo del catálogo: Esencial 15, Homenaje 30 y Legado 60.
+  - Evita sobrepasar el cupo con solicitudes concurrentes y rechaza contenido duplicado por hash.
+  - El reemplazo reserva el cupo excluyendo la foto anterior y solo retira el registro anterior después de confirmar la nueva.
+  - Mantiene el límite de 3 para memoriales gratuitos. Conserva el INSERT de columnas limitadas que utiliza el flujo gratuito.
+  - Restringe las escrituras y eliminaciones directas en Storage para que el cliente solo pueda operar sobre borradores gratuitos; las galerías pagas se gestionan mediante el backend. El bucket memorial-uploads continúa privado.
+- src/lib/paid-photo-validation.ts: validación de MIME permitido, extensión segura, firma binaria JPG/PNG/WebP, máximo 5 MB y correspondencia estricta entre slug del plan y cupo.
+- src/app/api/memorials/[id]/photos/route.ts: GET con enlaces firmados temporales; POST con autenticación, hash SHA-256, reserva transaccional, carga privada y confirmación; PATCH de orden; DELETE con verificación de propiedad. El POST conserva una rama separada para las fotos de la vista previa gratuita, con su máximo de 3.
+- src/components/memorials/PaidMemorialPhotoGallery.tsx: interfaz de galería con contador, carga, miniaturas, ordenamiento, reemplazo y eliminación.
+- src/app/dashboard/create/[orderId]/page.tsx: muestra la galería únicamente cuando ya existe el memorial pago vinculado a la orden.
+- tests/paid-photo-validation.test.ts: pruebas de cupos por plan, extensiones y firmas binarias.
+- workers/tests/test_postgres_full_schema_rls.py: pruebas PostgreSQL de límites por plan, pago no aprobado, acceso cruzado, reserva/finalización, reemplazo, eliminación, orden, duplicados, concurrencia y bloqueo de escritura directa en Storage para órdenes pagas.
+- workers/tests/sql/postgres_queue_baseline.sql: emula auth.role() para las pruebas aisladas.
+- package.json y workflows de GitHub Actions: incorporan las pruebas y la migración 014 en las verificaciones.
+
+**Verificaciones observadas en CI:**
+- Aplicación (run 49970847253): TypeScript estricto PASS; pruebas de aplicación 30/30 PASS; ESLint PASS (sin errores).
+- PostgreSQL/workers (run 49970919135): cadena completa de migraciones 001–014 aplicada en PostgreSQL efímero; esquema/RLS 35/35 PASS; cola SQL 7/7 PASS; workers 47/47 PASS. Total de esta suite: 89/89.
+- El endpoint de vista previa gratuita y sus pruebas de máximo tres fotos se mantuvieron dentro de la suite existente.
+
+**Alcance y pendientes:**
+- La migración 014 está versionada y probada solo en PostgreSQL efímero; no se aplicó en Supabase remoto.
+- No se realizaron cargas contra un bucket Supabase real ni se configuraron credenciales externas. La integración Storage queda implementada en código; la verificación real contra el servicio externo queda pendiente de configuración/entorno.
+- No se implementaron restauración IA, biografía IA, render ni publicación en este hito.
+- No se ejecutó npm run build; Docker build y pruebas reales de contenedor continúan pendientes por ausencia de Docker Engine.
+- No se desplegó Render.
+
+**Commit de implementación:** 819422d0d85bda81d64e2b0f4f43c6b755144984 (incluye migración y prueba de bloqueo Storage; la rama main continuó con correcciones de UI, pruebas y manejo de duplicados después de ese commit).
+
+**Siguiente hito funcional:** Hito 027 — redactar y editar biografía emotiva asistida por IA, solo cuando el plan y el consentimiento habiliten esa función, sin encolar render todavía.
