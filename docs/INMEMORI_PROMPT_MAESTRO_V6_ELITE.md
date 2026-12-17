@@ -251,3 +251,6 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - El POST de galería reconoce como repetición idempotente una carga cuyo SHA-256 ya existe en estado ready: devuelve 200 con alreadyPresent=true y la metadata existente, cubriendo el caso de respuesta HTTP perdida después de la confirmación DB. Una fila pending o deleting no se presenta como éxito y continúa el flujo de recuperación.
 - Los límites del plan y la unicidad de hash siguen centralizados en la reserva transaccional SQL de 014; reorder, DELETE y reemplazo mantienen el lock de memorial. La migración 028 queda versionada, no aplicada.
 - Verificación estática únicamente. No se afirma exclusión real PostgreSQL/Storage ni fencing de llamadas Storage en vuelo; debe validarse en staging autorizado antes de aplicar migraciones.
+
+- Endurecimiento complementario de 028: la identidad de una foto (memorial, owner y media_type) es inmutable y caption también se considera mutación de galería; la protección no puede eludirse moviendo una fila a otro memorial/tipo durante una reserva.
+- CI estático #50184863662: SUCCESS, 113 pruebas, commit validado 20f71fddd574657485dcc9ea489e9bd7e49ec5b7. La última ampliación de aserciones de identidad/caption queda incluida en el siguiente CI de cierre.
