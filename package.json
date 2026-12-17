@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:preview": "tsx --test tests/preview-validation.test.ts tests/commercial.test.ts tests/payment-checkout.test.ts tests/partner-portal.test.ts tests/partner-claim.test.ts tests/memorial-wizard.test.ts tests/paid-photo-validation.test.ts tests/biography-ai.test.ts tests/render-eligibility.test.ts"
+    "test:preview": "tsx --test tests/preview-validation.test.ts tests/commercial.test.ts tests/payment-checkout.test.ts tests/partner-portal.test.ts tests/partner-claim.test.ts tests/memorial-wizard.test.ts tests/paid-photo-validation.test.ts tests/biography-ai.test.ts tests/render-eligibility.test.ts tests/memorial-publication.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
