@@ -1,4 +1,4 @@
-import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
+import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -7,7 +7,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isPaidOrder } from "@/lib/memorial-wizard";
 import { getCommercialPlan } from "@/lib/commercial";
 import { PAID_PHOTO_MAX_BYTES, validPaidPhotoHeader } from "@/lib/paid-photo-validation";
-import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 import {
   PUBLICATION_CONSENT_VERSION,
   memorialPublicationRequestSchema,
