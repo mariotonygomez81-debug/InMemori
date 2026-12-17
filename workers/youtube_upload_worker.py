@@ -26,6 +26,7 @@ from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 from supabase import Client, create_client
 from workers.worker_runtime import write_heartbeat
+from workers.runtime_config import positive_int
 
 LOG = logging.getLogger("inmemori.youtube")
 SCOPES = [
@@ -33,8 +34,8 @@ SCOPES = [
     "https://www.googleapis.com/auth/youtube.readonly",
 ]
 BUCKET = os.getenv("YOUTUBE_VIDEO_BUCKET", "memorial-videos")
-MAX_ATTEMPTS = int(os.getenv("YOUTUBE_MAX_ATTEMPTS", "10"))
-POLL_SECONDS = int(os.getenv("YOUTUBE_POLL_SECONDS", "10"))
+MAX_ATTEMPTS = positive_int("YOUTUBE_MAX_ATTEMPTS", 10)
+POLL_SECONDS = positive_int("YOUTUBE_POLL_SECONDS", 10)
 STOP_REQUESTED = threading.Event()
 
 
