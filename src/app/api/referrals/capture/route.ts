@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { calculateCommission, getCommercialPlan, normalizePartnerCode } from "@/lib/commercial";
 import { createReferralCookieValue, REFERRAL_COOKIE_NAME, REFERRAL_TTL_SECONDS } from "@/lib/referrals";
 import { consumePublicRateLimit } from "@/lib/security/public-rate-limit";
+import { readRequestBodyLimited } from "@/lib/security/request-body-limit";
 
 const requestSchema = z.object({
   code: z.string().trim().min(3).max(40),
@@ -27,10 +28,11 @@ export async function POST(request: Request) {
       });
     }
 
-    const rawBody = await request.text();
-    if (Buffer.byteLength(rawBody, "utf8") > MAX_REFERRAL_REQUEST_BYTES) {
+    const boundedBody = await readRequestBodyLimited(request, MAX_REFERRAL_REQUEST_BYTES);
+    if (!boundedBody.ok) {
       return NextResponse.json({ error: "La solicitud supera el tamaño permitido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
     }
+    const rawBody = boundedBody.text;
     let body: unknown;
     try { body = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
     const parsed = requestSchema.safeParse(body);
