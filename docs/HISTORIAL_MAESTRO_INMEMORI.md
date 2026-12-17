@@ -48,6 +48,40 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 
 ## Registro cronológico
 
+### 2026-12-17 — Hito 036 (subtramo): respuestas 413, matriz API completa y limpieza Storage reintentable
+
+**Objetivo:** releer Prompt Maestro v6 e Historial Maestro; diferenciar HTTP 413 de JSON inválido sin duplicar lógica; documentar las 35 rutas API; revisar CSRF, autorización, enumeración, Content-Type, límites y caché; reforzar la limpieza de Storage y evitar ejecuciones automáticas de PostgreSQL en contradicción con las restricciones de esta etapa.
+
+**Implementación:**
+- `src/lib/security/request-body-limit.ts`: se añadió `requestBodyErrorResponse(error)`. Un `RequestBodyTooLargeError` devuelve 413; JSON mal formado, UTF-8 inválido o Content-Type incorrecto devuelve 400; las rutas no repiten esa clasificación.
+- Se conectó el mapeo común en todas las rutas JSON mutadoras con lector acotado, incluidas administración, checkout, biografía IA, condolencias, familia, fotos PATCH/DELETE, publicación, memoriales, cápsulas, wizard, pedidos, aliados, webhook, preview anónimo y captura de referidos.
+- `preview-drafts` y `referrals/capture` dejaron de duplicar lectura/parsing JSON. Ahora usan el lector común (16 KiB y 2 KiB respectivamente), validan application/json o +json y entregan 413/400 con no-store.
+- `middleware.ts`: se corrigió el patrón decimal de Content-Length y se mantiene el rechazo temprano de >10 MiB declarado. Los cuerpos chunked quedan limitados por el lector streaming de cada ruta.
+- `src/lib/security/csrf.ts`: además de rechazar cross-site, Origin/Referer ajenos y origen null, las mutaciones sin Origin ni Referer ahora fallan de forma cerrada para sesión por cookie. Solo se permiten metadatos ausentes con Bearer o headers de webhook (`x-signature` y `x-request-id`); el webhook sigue exigiendo verificación HMAC.
+- `next.config.mjs` aplica globalmente a todas las respuestas `/api/:path*` Cache-Control private/no-store, Pragma no-cache y encabezados de seguridad. Las rutas privadas de preview, portal aliado y galería también establecen no-store/Vary en el handler.
+- Nuevo `docs/API_SECURITY_MATRIX_HITO036.md`: matriz de las 35 rutas, método, autenticación, autorización por recurso, CSRF, Content-Type/límite y caché. La matriz distingue body nulo, JSON y multipart; anota excepciones server-to-server y límites residuales.
+- `src/app/api/preview-drafts/cleanup/route.ts`: devuelve contadores de fallos separados (consulta de metadatos, Storage, borrado) sin IDs ni rutas de objetos. Los rows no se eliminan si falla Storage o la consulta; la próxima ejecución puede reintentar.
+- `workers/preview_cleanup.py`: logs sanitizados registran solo fase y clase de excepción, sin identificadores de borradores ni paths. La metadata se conserva si falla cualquier etapa para permitir reintento.
+- Revocación/publicación conserva rutas públicas pendientes en `media_items` con `public_visible=false`; la limpieza se vuelve a intentar antes de publicar o al repetir Retirar. La función de limpieza borra primero objetos no visibles y solo después limpia paths persistidos. Contrato estático cubre el orden de operaciones.
+- `.github/workflows/render-queue-tests.yml`: se retiró el trigger automático `push`; el workflow PostgreSQL queda únicamente en `workflow_dispatch`. Se mantiene su glob de migraciones explícito 001–022 y la 023 no se aplica. Los cambios a `workers/preview_cleanup.py` se trasladaron al workflow estático `docker-runtime-contract.yml`, que no crea contenedores.
+
+**Verificaciones:**
+- [Contrato estático #50133110523](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50133110523): SUCCESS, **55/55 pruebas**, ejecutadas por el job estático sin contenedores.
+- [Contrato estático #50133279546](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50133279546): SUCCESS, workflow de contrato estático tras retirar el trigger PostgreSQL automático.
+- [Application checks #50133004484](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50133004484): SUCCESS; typecheck, pruebas de preview y lint. No build ni E2E real.
+- Las iteraciones intermedias de contratos estáticos fallaron por expectativas antiguas (constantes de límite, mensajes de limpieza y tests previos de preview); se corrigieron. La ejecución final 55/55 pasó.
+- `render.yaml` verificado con `autoDeployTrigger: "off"`.
+- El workflow PostgreSQL ahora es manual; no fue disparado manualmente durante esta subtranche. La migración 023 permanece fuera del glob 001–022 y no se ejecutó pgbench.
+
+**Incidente automático que debe quedar explícito:** el commit que modificó `workers/preview_cleanup.py` coincidió con el antiguo filtro `push.paths` del workflow PostgreSQL y disparó [CI #50132470719](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50132470719). GitHub Actions inició un contenedor PostgreSQL efímero y aplicó las migraciones **001–022** en esa base desechable. El log confirma que 023 no fue aplicada. El job terminó correctamente y el servicio efímero fue detenido al terminar la ejecución. No se inició contenedor de la aplicación InMemori, no hubo acceso ni escrituras a Supabase remoto, no se ejecutó pgbench y no hubo despliegue. Esto fue una activación automática no intencional y contraria a la restricción de no iniciar contenedores; se deshabilitó inmediatamente el trigger push del workflow para que no vuelva a ocurrir automáticamente.
+
+**Estado y límites:** lector JSON streaming con 413/400 centralizados; matriz de 35 rutas documentada; CSRF más estricto; no-store global; limpieza temporal con contadores y logs seguros; publicación/revocación reintentable. Verificado estáticamente y por typecheck/lint/preview tests, no validado contra Storage remoto ni staging. No se aplicó migración 023 ni migración remota. AutoDeploy OFF.
+
+**Commits relevantes:** lector/respuesta 413 `165c6a83dfd6527c4f10a571e7dd30e3b1903f77`; CSRF `89475ab97cdd508bddd87e1ce488de8d6162ca14` y regex Bearer `b85f7e5f73c75403aac24d185cace17a375eb3e7`; Content-Length `6707ae8e01dc3fa6d1025d397be71d7d50697323`; matriz `48e5ef1efa0b6add9ad7e64ab2f66bffce9403b3`; cleanup API `6774e46babe52652e8a984328414c5cb9d28968a`; worker logs `4341da6ebc017b926719c2e8c044e52b188fe7d2`; workflow PostgreSQL manual `81d2e7598de21b0e69ceeccdf9d6c4a671470786`; test contracts `b235608b01faa341b93338af3596754da28f5114`.
+
+**Siguiente subtramo:** revisar matriz contra contratos de cada RPC y políticas RLS por tabla/bucket; verificar pruebas unitarias de los límites (Content-Length y chunked) y del CSRF fail-closed; preparar validación de Storage con entorno aislado solo cuando el usuario autorice infraestructura. Mantener PostgreSQL workflow manual, no ejecutar 023, contenedores, build, E2E ni despliegue.
+
+
 ### 2026-12-17 — Hito 036 (subtramo): 413 centralizado, matriz de 35 rutas API y limpieza reintentable de Storage
 
 **Objetivo:** releer Prompt Maestro v6 e Historial Maestro; distinguir exceso de cuerpo HTTP (413) de JSON/Content-Type inválido (400), inventariar todas las rutas API, reforzar la recuperación de objetos públicos huérfanos, revisar CSRF/cache, y confirmar exclusión de migración 023 y AutoDeploy OFF. Restricciones respetadas: sin pgbench, migraciones, contenedores, Docker build, npm run build, E2E real, credenciales, Supabase remoto o despliegue Render.
