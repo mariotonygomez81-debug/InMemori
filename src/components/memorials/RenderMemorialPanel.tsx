@@ -128,7 +128,7 @@ export function RenderMemorialPanel({ memorialId }: { memorialId: string }) {
 
   const active = Boolean(job && (
     job.status === "pending" || job.status === "processing" ||
-    (job.status === "completed" && ["pending", "processing", "retry"].includes(job.youtube_upload_status))
+    (job.status === "completed" && ["pending", "processing", "retry", "error"].includes(job.youtube_upload_status))
   ));
 
   return (
