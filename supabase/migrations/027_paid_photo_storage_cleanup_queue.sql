@@ -143,7 +143,7 @@ $$;
 -- Preserve the legacy RPC contract without permitting metadata-only deletion.
 create or replace function public.delete_paid_memorial_photo(
   p_media_id uuid,p_owner_id uuid
-) returns text language plpgsql security definer set search_path=public as $
+) returns text language plpgsql security definer set search_path=public as $$
 declare object_path text;
 begin
   select storage_path into object_path from public.media_items
@@ -153,7 +153,7 @@ begin
   perform public.request_delete_paid_memorial_photo(p_media_id,p_owner_id);
   return object_path;
 end;
-$;
+$$;
 
 create or replace function public.claim_paid_photo_storage_cleanup(p_limit integer default 100)
 returns table(media_id uuid,owner_id uuid,memorial_id uuid,storage_path text,lease_token uuid,requested_at timestamptz)
