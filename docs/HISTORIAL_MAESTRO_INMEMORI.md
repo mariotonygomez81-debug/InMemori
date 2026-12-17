@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 5 en construcción — Hitos 029–035 implementados y verificados; Hito 036 iniciado con hardening del supervisor, ciclo de vida de workers, contrato de health tipado y auditorías estáticas de Next.js, secretos, API, controles CSRF y rate limiting durable con límites multipart y JSON streaming por endpoint, RLS/Storage y auditoría API (47/47 contratos estáticos PASS): publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–022 probadas en PostgreSQL efímero; migración 023 de rate limiting durable versionada y excluida de la aplicación automática; no aplicada en Supabase remoto. Una ejecución CI efímera anterior la aplicó involuntariamente y quedó documentada; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 5 en construcción — Hitos 029–035 implementados y verificados; Hito 036 iniciado con hardening del supervisor, ciclo de vida de workers, contrato de health tipado y auditorías estáticas de Next.js, secretos, API, controles CSRF y rate limiting durable con límites multipart y JSON streaming por endpoint, RLS/Storage y auditoría API y matriz integral de 35 rutas (55/55 contratos estáticos PASS): publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–022 probadas en PostgreSQL efímero; migración 023 de rate limiting durable versionada y excluida de la aplicación automática; no aplicada en Supabase remoto. Una ejecución CI efímera anterior la aplicó involuntariamente y quedó documentada; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -47,6 +47,40 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
+
+### 2026-12-17 — Hito 036 (subtramo): 413 centralizado, matriz de 35 rutas API y limpieza reintentable de Storage
+
+**Objetivo:** releer Prompt Maestro v6 e Historial Maestro; distinguir exceso de cuerpo HTTP (413) de JSON/Content-Type inválido (400), inventariar todas las rutas API, reforzar la recuperación de objetos públicos huérfanos, revisar CSRF/cache, y confirmar exclusión de migración 023 y AutoDeploy OFF. Restricciones respetadas: sin pgbench, migraciones, contenedores, Docker build, npm run build, E2E real, credenciales, Supabase remoto o despliegue Render.
+
+**Cambios implementados:**
+- `src/lib/security/request-body-limit.ts`: `requestBodyErrorResponse` centraliza 413 para `RequestBodyTooLargeError` y 400 para JSON, UTF-8 o Content-Type inválidos. Respuestas genéricas y `Cache-Control: no-store`; no se filtran mensajes internos.
+- Se encontraron dos rutas JSON mutadoras que aún no estaban en el inventario anterior: `memorials/[id]/photos` (PATCH orden y DELETE foto, ambos 8 KiB) y `memorials/[id]/wizard` (PATCH 16 KiB). Se migraron al lector streaming acotado. Las rutas públicas anónimas mantienen límites propios: preview 16 KiB y referral 2 KiB. Total: 19 rutas JSON mutadoras con límites específicos, más dos rutas multipart de 6 MiB total y 5 MiB por archivo.
+- Todas las 35 rutas bajo `src/app/api/**/route.ts` quedaron incluidas en el contrato estático: no pueden usar `request.json()` ni `request.formData()` directamente. JSON pasa por lector acotado; multipart consume el stream limitado antes de parsear FormData.
+- `middleware.ts`: política de caché transversal para cada respuesta API: `Cache-Control: private, no-store, max-age=0, must-revalidate`, `CDN-Cache-Control: no-store` y `Vercel-CDN-Cache-Control: no-store`. Se conserva el límite global de 10 MiB para Content-Length declarado, y CSRF same-origin para mutaciones. Solicitudes server-to-server sin Origin/Referer solo se admiten con bearer o metadatos de webhook firmado; las rutas validan el secreto/firma.
+- Nuevo documento `docs/API_SECURITY_MATRIX_HITO_036.md`: matriz de **35/35 rutas**, con métodos, autenticación, autorización por recurso, CSRF, Content-Type, límites y caché. Incluye controles transversales y límites de verificación; no declara pruebas reales contra Supabase.
+- `src/app/api/memorials/[id]/publication/route.ts`: antes de copiar una imagen al bucket público, persiste la ruta en `media_items.public_storage_path` con `public_visible=false`. El limpiador `cleanupPendingPublicObjects` busca únicamente medios no visibles, intenta borrar objetos en Storage y solo limpia la referencia DB tras confirmación. La siguiente publicación/revocación reintenta las rutas pendientes. La revocación oculta primero el memorial/fotos vía RPC y luego reutiliza el limpiador. Respuestas genéricas, sin revelar rutas privadas.
+- El limpiador no es aún un worker/cron dedicado: se recupera al reintentar publicación o revocación; objetos pendientes de borradores abandonados requieren un barrido operativo futuro. No se configuró ni ejecutó ese proceso automático.
+- No se modificaron migraciones. `.github/workflows/render-queue-tests.yml` sigue enumerando únicamente migraciones 001–022 y no incluye 023. `render.yaml` mantiene `autoDeployTrigger: "off"`.
+
+**Pruebas y CI observados:**
+- [Docker runtime contract #50133110523](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50133110523): SUCCESS, **55/55 contratos estáticos**. Workflow denominado “no container execution”; ejecutó solo unittest estático, no creó/inició contenedores.
+- [Application checks #50133004484](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50133004484): SUCCESS; `npm run typecheck`, `npm run test:preview` y `npm run lint`. No ejecutó `npm run build`, Docker build ni E2E real.
+- Hubo ejecuciones estáticas intermedias fallidas por expectativas de pruebas desactualizadas (constantes de límites, respuesta de limpieza) y una incompatibilidad de iteración TypeScript sobre Set; se corrigieron. La ejecución final estática 55/55 y application checks indicados pasaron.
+- No se ejecutó el workflow PostgreSQL en esta subtranche; no se inició contenedor y no se aplicó migración 023. No se ejecutó pgbench.
+
+**Verificación final de configuración:**
+- Workflow PostgreSQL: `for migration in ... 001–019 ... 020–022`; la migración 023 permanece fuera.
+- Render: `autoDeployTrigger: "off"`.
+- Matriz: 35 filas de endpoints; contrato estático comprueba que existen 35 archivos de rutas y ninguno usa directamente `request.json()`/`request.formData()`.
+
+**Pendientes y límites:** la matriz es una auditoría estática del código; autorización, RLS, cookies, CSRF con navegadores reales y borrado de Storage requieren pruebas autorizadas en staging. Los objetos no visibles con limpieza fallida quedan referenciados para reintento desde publicación/revocación, pero aún no existe barrido programado independiente para abandonos. La migración 023 sigue sin aplicarse a Supabase remoto; se mantiene la incidencia histórica documentada del workflow efímero que la aplicó accidentalmente en una ejecución anterior, y la exclusión automática actual ya está corregida.
+
+**Estado:** respuestas 413/400 centralizadas; matriz 35/35 rutas; 19 rutas JSON mutadoras y dos multipart con límites; caché no-store global API; limpieza Storage reintentable por operación; migración 023 excluida; AutoDeploy OFF; **55/55 pruebas estáticas PASS**. Hito 036 continúa en construcción.
+
+**Commits relevantes:** lector/413 y rutas JSON entre `3ee211ecf3e0d90c13e52da545280a6e3909f4fd` y `69229f92f93dce2e9722b10d7d9cd30a4d8e8577`; caché global `0a28e32ecface55bd9ec7e91e1cfd52320e9f008`; recuperación Storage `171b5a76220bd8bb2c22c0c1b9f4cfeb0e35ec35`; matriz `668bfd7080456903432b477a1ef3c926420a376c`; contratos estáticos `5023328b69b385503b81f732771df2d7e97a530a`.
+
+**Siguiente subtramo:** auditar exhaustivamente la matriz contra la implementación de cada autorización y policy RLS (incluyendo rutas admin/partner, claim tokens, ownership de preview y firma webhook), añadir pruebas de contrato por endpoint y diseñar un barrido programado para objetos públicos pendientes con retención/alertas sin exponer paths. Mantener 023 sin aplicar, AutoDeploy OFF y todas las restricciones de ejecución.
+
 
 ### 2026-12-17 — Hito 036 (subtramo): límites streaming JSON, enumeración, errores y revocación Storage
 
