@@ -33,6 +33,13 @@ No se aplican migraciones automáticamente desde la aplicación ni desde GitHub.
 - Edge-TTS requiere salida de red. No se agrega música con derechos.
 - Para YouTube, configurar además los secretos OAuth detallados en [README_YOUTUBE.md](README_YOUTUBE.md).
 
+## Contenedor web + workers
+El repositorio incluye un Dockerfile multi-stage basado en Node 20 slim. La etapa final instala FFmpeg, Python 3, venv y Tini; instala las dependencias de ambos workers y conserva Next.js para el servidor web. `.dockerignore` excluye secretos, dependencias locales y artefactos de build.
+
+El entrypoint `/app/start.sh` inicia en paralelo `npm run start` y `python -m workers.worker_supervisor`. Si cualquiera de los dos procesos críticos termina, detiene al otro y sale con código distinto de cero para que el host pueda reiniciar la instancia. Tini actúa como PID 1 y recibe las señales del contenedor.
+
+El supervisor envía SIGTERM a ambos workers en paralelo y espera hasta `WORKER_GRACEFUL_STOP_SECONDS` (100 s por defecto). Cada worker deja de reclamar trabajos nuevos y termina el render/subida actual antes de salir; si vence el límite, el supervisor fuerza el cierre. Render está configurado con `maxShutdownDelaySeconds: 120` para dejar margen al drenaje.
+
 ## Arranque coordinado y health checks
 Ejecutar desde la raíz del repositorio un único supervisor, que inicia ambos workers como procesos hijos independientes:
 ```bash
@@ -47,7 +54,7 @@ El supervisor:
 
 Los límites de heartbeat por defecto son 45 minutos para render (FFmpeg puede consumir tiempo) y 15 minutos para YouTube. El directorio de heartbeat es temporal; si el contenedor se reinicia, ambos procesos y el supervisor vuelven a crearse desde cero.
 
-En despliegue, el supervisor debe ser el proceso principal del servicio worker/contenedor y la política del host debe reiniciar el contenedor cuando el supervisor termine. El endpoint de salud se puede consultar desde la red interna del servicio o mediante una comprobación local. No se configuró ningún servicio ni se abrió el puerto en Render en este hito.
+En el contenedor combinado, `start.sh` es el proceso de coordinación y `worker_supervisor.py` es el supervisor de los dos procesos Python. Si el supervisor cae, el entrypoint termina el servidor web y finaliza con error; Render administra la instancia y puede reiniciarla tras la salida o fallos consecutivos de health check. Render no expone un campo `restartPolicy` en el Blueprint web; no se agregó una clave no soportada. El Blueprint deja auto-deploy apagado. No se creó ni desplegó servicio.
 
 Para diagnóstico manual, cada worker también puede ejecutarse por separado desde la raíz con `python -m workers.queue_worker` o `python -m workers.youtube_upload_worker`; en operación normal se recomienda el supervisor único.
 
@@ -59,4 +66,4 @@ Para diagnóstico manual, cada worker también puede ejecutarse por separado des
 - Service role solo en los procesos privados.
 
 ## Estado honesto
-Código y migraciones están versionados. No se aplicó SQL remoto, no se instalaron dependencias/FFmpeg, no se ejecutó render real ni se verificó Realtime o YouTube. La automatización requiere migraciones 001–006, secretos y ambos workers en ejecución. El botón de generación solo funciona cuando existe un pedido pago con un plan que incluye video.
+Código y migraciones están versionados. No se aplicó SQL remoto, no se instalaron dependencias/FFmpeg localmente, no se construyó la imagen Docker, no se ejecutó render real ni se verificó Realtime o YouTube. La automatización requiere migraciones 001–006, secretos y ambos workers en ejecución. El botón de generación solo funciona cuando existe un pedido pago con un plan que incluye video.
