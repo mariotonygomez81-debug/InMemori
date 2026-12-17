@@ -66,6 +66,25 @@ export async function GET(_request: Request, { params }: RouteContext) {
       return profile ? [{ id: row.id, slug: profile.slug, full_name: profile.full_name, category: profile.category, relationship: row.relationship_type, created_at: row.created_at }] : [];
     });
 
+    const { data: outgoingPending } = await ctx.admin.from("memorial_family_links")
+      .select("id,target_memorial_id,relationship_type,created_at")
+      .eq("requester_memorial_id", params.id).eq("status", "pending").order("created_at", { ascending: true });
+    const outgoingIds = (outgoingPending ?? []).map(row => row.target_memorial_id);
+    const { data: outgoingRows } = outgoingIds.length
+      ? await ctx.admin.from("memorials").select("id,slug").in("id", outgoingIds)
+      : { data: [] };
+    const outgoingSlugs = (outgoingRows ?? []).map(row => row.slug);
+    const { data: outgoingProfiles } = outgoingSlugs.length
+      ? await ctx.admin.from("public_memorial_profiles").select("slug,full_name,category").in("slug", outgoingSlugs)
+      : { data: [] };
+    const outgoingBySlug = new Map((outgoingProfiles ?? []).map(row => [row.slug, row]));
+    const outgoingSlugById = new Map((outgoingRows ?? []).map(row => [row.id, row.slug]));
+    const outgoingRequests = (outgoingPending ?? []).flatMap(row => {
+      const slug = outgoingSlugById.get(row.target_memorial_id);
+      const profile = slug ? outgoingBySlug.get(slug) : null;
+      return profile ? [{ id: row.id, slug: profile.slug, full_name: profile.full_name, category: profile.category, relationship: row.relationship_type, created_at: row.created_at }] : [];
+    });
+
     const { data: approvedLinks } = await ctx.admin.from("memorial_family_links")
       .select("id,requester_memorial_id,target_memorial_id,relationship_type")
       .eq("status", "approved").or(`requester_memorial_id.eq.${params.id},target_memorial_id.eq.${params.id}`);
