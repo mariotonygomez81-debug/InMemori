@@ -58,7 +58,8 @@ begin
   end if;
 
   if order_row.status not in ('paid','queued_render','ready_to_print','printed','shipped')
-     or order_row.paid_at is null or order_row.mp_payment_id is null then
+     or order_row.paid_at is null or order_row.mp_payment_id is null
+     or order_row.mp_provider_status is distinct from 'approved' then
     raise exception 'ORDER_PAYMENT_NOT_VERIFIED';
   end if;
 
