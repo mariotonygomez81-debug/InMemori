@@ -10,7 +10,7 @@ export type PublicRateLimitResult =
 
 function requestAddress(request: Request): string {
   const realIp = request.headers.get("x-real-ip")?.trim();
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   const candidate = realIp || forwarded || "unknown";
   // Bound attacker-controlled header material before hashing.
   return candidate.length > 128 ? "invalid-address" : candidate;
