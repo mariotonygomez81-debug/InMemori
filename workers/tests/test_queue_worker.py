@@ -100,6 +100,8 @@ class FakeRpc:
                 return FakeResponse([dict(self.db.claim_row)])
         if self.name == "advance_render_progress":
             with self.db.progress_lock:
+                if self.db.job["status"] != "processing":
+                    raise RuntimeError("job is not processing")
                 requested = self.args["p_progress"]
                 if not 0 <= requested <= 100:
                     raise ValueError("invalid progress")
@@ -218,6 +220,8 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
             first_update = dict(db.updates[-1])
+            # A retry/duplicate execution must first be reclaimed into processing.
+            db.job["status"] = "processing"
             worker.process_job(db, dict(db.job))
 
         self.assertEqual(first_update["status"], "completed")
@@ -227,6 +231,19 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertEqual(len(db.uploads), 2)
         self.assertEqual(db.uploads[0][0], db.uploads[1][0])
         self.assertEqual(db.uploads[0][2], {"content-type": "video/mp4", "upsert": "true"})
+
+    def test_monotonic_progress_migration_uses_atomic_greatest_and_locked_claim(self):
+        migration = (
+            Path(__file__).resolve().parents[2]
+            / "supabase"
+            / "migrations"
+            / "007_render_progress_monotonic.sql"
+        ).read_text(encoding="utf-8")
+        self.assertIn("greatest(coalesce(progress, 0), p_progress)", migration.lower())
+        self.assertIn("for update", migration.lower())
+        self.assertIn("skip locked", migration.lower())
+        self.assertIn("grant execute on function public.advance_render_progress", migration.lower())
+        self.assertIn("to service_role", migration.lower())
 
     def test_queue_migration_preserves_atomic_recovery_and_attempt_ceiling(self):
         migration = (
