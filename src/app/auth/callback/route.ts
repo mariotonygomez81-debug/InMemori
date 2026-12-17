@@ -5,7 +5,7 @@ function safeNextPath(value: string | null): string {
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\\\")) return "/dashboard";
   if (/^\/partner\/claim\?token=[a-f0-9]{64}$/.test(value)) return value;
   if (/^\/checkout\/(esencial|homenaje|legado)$/.test(value)) return value;
-  if (value === "/dashboard" || value === "/preview-claim") return value;
+  if (value === "/dashboard" || value === "/preview-claim" || value === "/admin") return value;
   return "/dashboard";
 }
 
