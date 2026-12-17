@@ -272,6 +272,145 @@ class RestartWindowAndShutdownTests(unittest.TestCase):
         self.assertTrue(all(state.process is None for state in instance.states.values()))
 
 
+
+class SupervisorIntegrationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        patcher = mock.patch.object(supervisor, "HEARTBEAT_DIR", Path(self.temp.name))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(self.temp.cleanup)
+        self.processes: list[FakeProcess] = []
+
+        def spawn(*_args, **_kwargs):
+            process = FakeProcess()
+            self.processes.append(process)
+            return process
+
+        popen_patcher = mock.patch.object(supervisor.subprocess, "Popen", side_effect=spawn)
+        popen_patcher.start()
+        self.addCleanup(popen_patcher.stop)
+
+    def test_supervisor_starts_both_workers(self) -> None:
+        instance = supervisor.Supervisor()
+        with mock.patch.object(supervisor, "CHECK_INTERVAL", 0.01):
+            runner = threading.Thread(target=instance.run)
+            runner.start()
+            deadline = time.monotonic() + 2
+            while len(self.processes) < 2 and time.monotonic() < deadline:
+                time.sleep(0.005)
+            self.assertEqual(len(self.processes), 2)
+            self.assertIs(instance.states["render"].process, self.processes[0])
+            self.assertIs(instance.states["youtube"].process, self.processes[1])
+            instance.shutdown()
+            runner.join(timeout=2)
+        self.assertFalse(runner.is_alive())
+        self.assertTrue(all(p.returncode is not None for p in self.processes))
+
+    def test_one_worker_crash_recovers_without_restarting_the_other(self) -> None:
+        instance = supervisor.Supervisor()
+        with mock.patch.object(supervisor, "CHECK_INTERVAL", 0.005), mock.patch.object(
+            supervisor, "RESTART_BASE", 0
+        ):
+            runner = threading.Thread(target=instance.run)
+            runner.start()
+            deadline = time.monotonic() + 2
+            while len(self.processes) < 2 and time.monotonic() < deadline:
+                time.sleep(0.005)
+            self.assertEqual(len(self.processes), 2)
+            render_first = instance.states["render"].process
+            youtube_original = instance.states["youtube"].process
+            render_first.returncode = 23
+
+            deadline = time.monotonic() + 2
+            while (instance.states["render"].process is render_first or len(self.processes) < 3) and time.monotonic() < deadline:
+                time.sleep(0.005)
+
+            self.assertEqual(len(self.processes), 3)
+            self.assertIsNot(instance.states["render"].process, render_first)
+            self.assertIs(instance.states["youtube"].process, youtube_original)
+            self.assertEqual(instance.states["render"].restart_count, 1)
+            self.assertEqual(instance.states["youtube"].restart_count, 0)
+            instance.shutdown()
+            runner.join(timeout=2)
+        self.assertFalse(runner.is_alive())
+        self.assertTrue(all(p.returncode is not None for p in self.processes))
+
+    def test_snapshot_aggregates_healthy_and_degraded_workers(self) -> None:
+        instance = supervisor.Supervisor()
+        now = time.time()
+        for state in instance.states.values():
+            state.process = FakeProcess()
+            state.started_at = now
+        with mock.patch.object(supervisor, "STARTUP_GRACE", 60):
+            healthy = instance.snapshot()
+            self.assertEqual(healthy["status"], "ok")
+            self.assertEqual({item["status"] for item in healthy["workers"].values()}, {"ok"})
+            instance.states["youtube"].process.returncode = 31
+            degraded = instance.snapshot()
+        self.assertEqual(degraded["status"], "degraded")
+        self.assertEqual(degraded["workers"]["render"]["status"], "ok")
+        self.assertEqual(degraded["workers"]["youtube"]["status"], "degraded")
+
+    def test_watchdog_and_sigterm_are_serialized_without_respawn(self) -> None:
+        instance = supervisor.Supervisor()
+        with mock.patch.object(supervisor, "CHECK_INTERVAL", 0.005):
+            runner = threading.Thread(target=instance.run)
+            runner.start()
+            deadline = time.monotonic() + 2
+            while len(self.processes) < 2 and time.monotonic() < deadline:
+                time.sleep(0.005)
+            self.assertEqual(len(self.processes), 2)
+
+            entered = threading.Event()
+            release = threading.Event()
+            def blocked_watchdog(_now: float) -> None:
+                entered.set()
+                if not release.wait(timeout=2):
+                    raise AssertionError("watchdog test was not released")
+            instance.states["render"].poll_and_restart = blocked_watchdog
+
+            self.assertTrue(entered.wait(timeout=2))
+            shutdown_thread = threading.Thread(target=instance.shutdown)
+            shutdown_thread.start()
+            deadline = time.monotonic() + 2
+            while not instance.stopping.is_set() and time.monotonic() < deadline:
+                time.sleep(0.005)
+            self.assertTrue(instance.stopping.is_set())
+            release.set()
+            shutdown_thread.join(timeout=2)
+            runner.join(timeout=2)
+
+        self.assertFalse(shutdown_thread.is_alive())
+        self.assertFalse(runner.is_alive())
+        self.assertEqual(len(self.processes), 2)
+        self.assertTrue(all(p.returncode is not None for p in self.processes))
+        self.assertTrue(all(state.process is None for state in instance.states.values()))
+
+    def test_shutdown_leaves_no_live_process_groups(self) -> None:
+        instance = supervisor.Supervisor()
+        processes = {}
+        signals_seen: list[tuple[int, int]] = []
+        for name, state in instance.states.items():
+            process = FakeProcess()
+            processes[name] = process
+            state.process = process
+
+        with mock.patch.object(
+            supervisor.os, "killpg",
+            side_effect=lambda pid, sig: signals_seen.append((pid, sig)),
+        ), mock.patch.dict(os.environ, {"WORKER_GRACEFUL_STOP_SECONDS": "1"}):
+            instance.shutdown()
+
+        self.assertEqual(
+            {pid for pid, sig in signals_seen if sig == signal.SIGTERM},
+            {process.pid for process in processes.values()},
+        )
+        self.assertTrue(instance.stopping.is_set())
+        self.assertTrue(all(state.process is None for state in instance.states.values()))
+        self.assertTrue(all(process.returncode == 0 for process in processes.values()))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 
