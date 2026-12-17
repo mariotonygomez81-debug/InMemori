@@ -1,0 +1,64 @@
+"use client";
+
+import { useState } from "react";
+
+const plans = [
+  { slug: "esencial", name: "Esencial", price: "$35.000" },
+  { slug: "homenaje", name: "Homenaje", price: "$50.000" },
+  { slug: "legado", name: "Legado", price: "$70.000" }
+] as const;
+
+export function CounterOrderForm() {
+  const [plan, setPlan] = useState<(typeof plans)[number]["slug"]>("esencial");
+  const [customerName, setCustomerName] = useState("");
+  const [customerContact, setCustomerContact] = useState("");
+  const [contactConsent, setContactConsent] = useState(false);
+  const [customerNote, setCustomerNote] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setMessage("");
+    try {
+      const response = await fetch("/api/partner/counter-orders", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          plan, idempotencyKey: crypto.randomUUID(), customerName, customerContact,
+          contactConsent, customerNote
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se pudo guardar el pedido.");
+      setMessage(`Pedido de mostrador registrado: ${result.intake.id}. No es una venta ni un pago confirmado; el cliente debe completar su cuenta y checkout.`);
+      setCustomerName(""); setCustomerContact(""); setCustomerNote(""); setContactConsent(false);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Error inesperado.");
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-5 space-y-4">
+      <label className="block text-sm font-medium">Plan solicitado
+        <select value={plan} onChange={(event) => setPlan(event.target.value as typeof plan)} className="mt-1 w-full rounded-xl border border-slate/15 bg-white px-3 py-3">
+          {plans.map((item) => <option key={item.slug} value={item.slug}>{item.name} · {item.price}</option>)}
+        </select>
+      </label>
+      <label className="block text-sm font-medium">Nombre del cliente (opcional)
+        <input value={customerName} onChange={(event) => setCustomerName(event.target.value)} maxLength={100} className="mt-1 w-full rounded-xl border border-slate/15 px-3 py-3" />
+      </label>
+      <label className="block text-sm font-medium">Contacto (opcional)
+        <input value={customerContact} onChange={(event) => setCustomerContact(event.target.value)} maxLength={160} className="mt-1 w-full rounded-xl border border-slate/15 px-3 py-3" />
+      </label>
+      <label className="flex items-start gap-2 text-sm text-slate/70">
+        <input type="checkbox" checked={contactConsent} onChange={(event) => setContactConsent(event.target.checked)} className="mt-1" />
+        Tengo autorización del cliente para guardar este contacto y utilizarlo para continuar el pedido.
+      </label>
+      <label className="block text-sm font-medium">Nota operativa (sin datos sensibles)
+        <textarea value={customerNote} onChange={(event) => setCustomerNote(event.target.value)} maxLength={500} rows={2} className="mt-1 w-full rounded-xl border border-slate/15 px-3 py-3" />
+      </label>
+      <button disabled={busy} className="rounded-xl bg-slate px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Guardando…" : "Registrar pedido de mostrador"}</button>
+      {message && <p role="status" className="text-sm text-slate/70">{message}</p>}
+    </form>
+  );
+}
