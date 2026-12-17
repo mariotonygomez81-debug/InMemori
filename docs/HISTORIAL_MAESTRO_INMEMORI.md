@@ -2200,7 +2200,7 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - Compensación: `release_paid_memorial_photo` transforma pending en deleting y encola, no elimina metadata. El claim RPC detecta filas pending abandonadas de más de 15 minutos, las pasa a deleting y las incorpora a la cola; cubre crash del request o respuesta perdida después de reservar.
 - Worker `workers/paid_photo_cleanup.py`: lote máximo 500, `FOR UPDATE SKIP LOCKED`, lease de 15 min, token aleatorio, confirmación token-fenced, reintentos exponenciales de 30 s a 6 h y códigos de error allowlisted. Fallo Storage libera lease; fallo de complete mantiene lease y referencia hasta reintento por expiración. El worker corre en scheduler independiente del render FFmpeg, intervalo configurable desde 60 s.
 - Se ajustó orden de locks (memorial → media para operaciones de usuario; media → cola para completion) para evitar inversión entre DELETE/reemplazo y confirmación del worker. La cola referencia media con FK restrictiva: no se puede borrar metadata por fuera del proceso mientras haya trabajo pendiente.
-- Contratos estáticos ampliados y workflow CI actualizado para migración 027, worker, scheduler y tests. **CI #50181572912 SUCCESS — 113 pruebas**, commit `5e8e0c6d4548fe7869040a52c9ea52d63b24e37e`. No ejecutó contenedores ni PostgreSQL.
+- Contratos estáticos ampliados y workflow CI actualizado para migración 027, worker, scheduler y tests. **CI #50181849124 SUCCESS — 113 pruebas**, commit `42a267d0574c2b7427a35106d9f51f2bd31f7ba2`. No ejecutó contenedores ni PostgreSQL.
 - **Pendiente de integración real:** confirmar en Storage el resultado al remover rutas inexistentes y validar bajo concurrencia el ciclo de expiración/reclaim de leases. El límite `maxDuration=300` estático no demuestra el timeout efectivo del runtime. PostgreSQL no puede cercar una llamada Storage externa que siga activa tras expirar un lease.
 - Migraciones 023/024/025/026/027 siguen sin aplicar; sin Docker, contenedores, `npm run build`, E2E real, pgbench, Supabase remoto ni Render. No se modificó AutoDeploy.
 
@@ -2211,5 +2211,12 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - Se añadió `guard_paid_photo_cleanup_reference`: mientras existe una fila de cola, bloquea cambios en ruta, owner, memorial o estado de la media. La FK de la cola es restrictiva; el completion elimina primero la cola con token válido y después la fila metadata en la misma transacción.
 - El barrido de uploads `pending` abandonados quedó acotado por `p_limit` y usa `FOR UPDATE SKIP LOCKED`, evitando una actualización masiva no acotada en cada ciclo.
 - Se corrigieron y verificaron los delimitadores PL/pgSQL de las nueve funciones de la migración 027; el contrato estático valida 18 delimitadores dobles, 9 funciones y ausencia de delimitadores simples.
-- **CI estático final #50181572912: SUCCESS, 113 pruebas**, commit validado `5e8e0c6d4548fe7869040a52c9ea52d63b24e37e`. El job ejecutó exclusivamente unittest de contratos estáticos.
+- **CI estático final #50181849124: SUCCESS, 113 pruebas**, commit validado `42a267d0574c2b7427a35106d9f51f2bd31f7ba2`. El job ejecutó exclusivamente unittest de contratos estáticos.
 - Persisten las limitaciones ya declaradas: no se probó Storage/PostgreSQL real; verificar el remove de objetos ausentes, concurrencia de leases y timeout efectivo en staging antes de aplicar/desplegar.
+
+
+
+### Cierre de verificación del subtramo
+
+- Se acotó también el backoff para que el primer reintento espere 30 segundos y el máximo crezca hasta 6 horas; la fórmula queda alineada con los parámetros documentados. Se calificaron las columnas del CTE de reconciliación para evitar ambigüedades con variables OUT de PL/pgSQL.
+- **CI estático de código y contratos #50181849124: SUCCESS, 113 pruebas**, commit validado `42a267d0574c2b7427a35106d9f51f2bd31f7ba2`. No se ejecutó build, Docker, contenedores, E2E ni pruebas de base de datos real.
