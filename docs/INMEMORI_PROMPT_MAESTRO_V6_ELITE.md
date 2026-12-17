@@ -194,3 +194,18 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - Endpoints públicos deben proyectar solo campos estrictamente necesarios; escritura de condolencias únicamente por RPC segura con rate limit.
 - CI estático de esta ampliación #50177923315 SUCCESS, 92 pruebas, commit validado 300120cad926c57d43c6001c7b27b67f538089df. No se ejecutaron contenedores ni pruebas runtime.
 - Pendiente integración autorizada para confirmar comportamiento real de cookie/session refresh, expiración del proveedor, políticas RLS y bucket privado; no inferirlo de contratos estáticos.
+
+
+
+### Hito 036 — leases de recuperación y limpieza de vistas previas (2026-12-17)
+
+- Hallazgo real: la limpieza de previews vencidos seleccionaba borradores, eliminaba fotos en Storage y recién después intentaba borrar la fila con condición `claimed_at IS NULL`. La condición final no impedía que una reclamación copiara fotos al mismo tiempo que el limpiador las eliminaba.
+- Se versionó `supabase/migrations/026_leased_preview_draft_cleanup.sql` (no aplicada). Agrega leases separados para limpieza y transferencia de claim, con tokens por operación, expiración y recuperación.
+- `claim_expired_preview_drafts` reclama lotes con `FOR UPDATE SKIP LOCKED`, máximo 500, tras una gracia de 15 minutos desde el vencimiento. La confirmación y liberación validan el token exacto; un worker obsoleto no puede completar el lease nuevo.
+- `reserve_preview_photo` rechaza borradores bajo lease. Antes de copiar fotos temporales a `memorial-uploads`, el endpoint de claim obtiene `reserve_preview_draft_claim`; la RPC final exige el token y consume el lease en la misma transacción que vincula el memorial.
+- Worker `workers/preview_cleanup.py` y endpoint protegido `/api/preview-drafts/cleanup` usan exclusivamente claim → Storage remove → complete. Fallos Storage liberan el lease; fallos de confirmación conservan referencia/lease para reintento. Se mantienen fotos y borrador si Storage no confirma.
+- Los handlers de claim, carga y limpieza declaran `maxDuration = 300`; la duración efectiva del runtime debe verificarse antes de producción. El lease dura 15 minutos y no constituye fencing nativo de Storage ante una llamada externa que continúe después de vencer.
+- Se añadieron contratos estáticos para el orden claim/Storage/complete, exclusión de claim y upload, expiración, token no nulo, límites de lote y fail-closed de RPC. El workflow CI ahora ejecuta también `test_preview_cleanup`.
+- **CI estático #50179297731: SUCCESS, 101 pruebas**, commit de código validado `81a1b8114724e4c9e68ca3ad5480ad9452363de2`. El job ejecutó unittest estático; no inició Docker, PostgreSQL ni contenedores.
+- **Pendiente de consistencia en galería paga:** el DELETE de foto elimina Storage antes de confirmar la baja del registro; un fallo posterior de RPC puede dejar metadata apuntando a un objeto ausente. En reemplazos, la fila anterior se elimina en la RPC de finalización y el borrado del objeto viejo es best-effort, por lo que puede quedar un objeto huérfano. Requiere cola privada de limpieza/reconciliación separada; no se declara corregido en este subtramo.
+- Las migraciones 023/024/025/026 permanecen sin aplicar. No se ejecutaron Docker, contenedores, build, E2E real, pgbench, Supabase remoto ni Render.
