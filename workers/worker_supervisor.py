@@ -41,6 +41,25 @@ STALE_LIMITS = {"render": RENDER_STALE, "youtube": YOUTUBE_STALE}
 LOG = logging.getLogger("inmemori.supervisor")
 
 
+def terminate_process_group(
+    process: subprocess.Popen[bytes], graceful_timeout: float
+) -> int | None:
+    """Terminate a worker process group and always reap the direct child."""
+    if process.poll() is not None:
+        return process.wait(timeout=0)
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        return process.wait(timeout=graceful_timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        return process.wait(timeout=5)
+
 class WorkerState:
     def __init__(self, name: str, command: list[str]) -> None:
         self.name = name
@@ -69,17 +88,17 @@ class WorkerState:
 
     def stop(self) -> None:
         process = self.process
-        if not process or process.poll() is not None:
+        if process is None:
             return
         try:
-            os.killpg(process.pid, signal.SIGTERM)
-            process.wait(timeout=float(os.getenv("WORKER_GRACEFUL_STOP_SECONDS", "100")))
-        except (ProcessLookupError, subprocess.TimeoutExpired):
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-        self.process = None
+            terminate_process_group(
+                process, float(os.getenv("WORKER_GRACEFUL_STOP_SECONDS", "100"))
+            )
+        except subprocess.TimeoutExpired:
+            LOG.critical("Could not reap %s worker after SIGKILL", self.name)
+        finally:
+            if process.poll() is not None:
+                self.process = None
 
     def poll_and_restart(self, now: float) -> None:
         stale_reason: str | None = None
@@ -96,13 +115,9 @@ class WorkerState:
                     stale_reason = f"Heartbeat stale for {self.name}; watchdog terminated worker"
                     LOG.error(stale_reason)
                     try:
-                        os.killpg(self.process.pid, signal.SIGTERM)
-                        self.process.wait(timeout=15)
-                    except (ProcessLookupError, subprocess.TimeoutExpired):
-                        try:
-                            os.killpg(self.process.pid, signal.SIGKILL)
-                        except ProcessLookupError:
-                            pass
+                        terminate_process_group(self.process, graceful_timeout=15)
+                    except subprocess.TimeoutExpired:
+                        LOG.critical("Could not reap stale %s worker", self.name)
 
         if self.process and self.process.poll() is not None:
             self.last_exit_code = self.process.returncode
