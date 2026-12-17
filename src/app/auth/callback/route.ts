@@ -2,8 +2,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 function safeNextPath(value: string | null): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/dashboard";
-  return value;
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\\\")) return "/dashboard";
+  if (/^\/partner\/claim\?token=[a-f0-9]{64}$/.test(value)) return value;
+  if (/^\/checkout\/(esencial|homenaje|legado)$/.test(value)) return value;
+  if (value === "/dashboard" || value === "/preview-claim") return value;
+  return "/dashboard";
 }
 
 export async function GET(request: NextRequest) {
