@@ -56,27 +56,17 @@ async function ownerContext(memorialId: string) {
   return { session, admin, user, memorial, order, plan, alreadyPublished: false as const };
 }
 
-async function cleanupPendingPublicObjects(
+async function hasPendingPublicObjects(
   admin: ReturnType<typeof createAdminClient>,
   memorialId: string,
   ownerId: string
-): Promise<boolean> {
-  const { data: pending, error: queryError } = await admin.from("media_items")
-    .select("id,public_storage_path")
+): Promise<boolean | null> {
+  // Only the lease worker may delete objects or clear cleanup references.
+  const { data, error } = await admin.from("media_items").select("id")
     .eq("memorial_id", memorialId).eq("owner_id", ownerId)
-    .eq("public_visible", false).not("public_storage_path", "is", null);
-  if (queryError) return false;
-  const rows = (pending ?? []).filter((row): row is { id: string; public_storage_path: string } =>
-    typeof row.public_storage_path === "string" && row.public_storage_path.length > 0
-  );
-  if (!rows.length) return true;
-  const paths = Array.from(new Set(rows.map(row => row.public_storage_path)));
-  const { error: removeError } = await admin.storage.from(PUBLIC_BUCKET).remove(paths);
-  if (removeError) return false;
-  const ids = rows.map(row => row.id);
-  const { error: clearError } = await admin.from("media_items").update({ public_storage_path: null })
-    .in("id", ids).eq("memorial_id", memorialId).eq("owner_id", ownerId).eq("public_visible", false);
-  return !clearError;
+    .eq("public_visible", false).not("public_storage_path", "is", null).limit(1);
+  if (error) return null;
+  return (data ?? []).length > 0;
 }
 
 export async function GET(_request: Request, { params }: Context) {
@@ -115,7 +105,6 @@ export async function GET(_request: Request, { params }: Context) {
 export async function POST(request: Request, { params }: Context) {
   if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let admin: ReturnType<typeof createAdminClient> | null = null;
-  let cleanupOwnerId: string | null = null;
   try {
     let body: unknown;
     try { body = await readJsonBodyLimited(request, 32768); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "La confirmación no contiene JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
@@ -126,11 +115,11 @@ export async function POST(request: Request, { params }: Context) {
     if ("response" in ctx) return ctx.response;
     if (ctx.alreadyPublished) return NextResponse.json({ published: true, alreadyPublished: true, url: `/m/${ctx.memorial.slug}` }, { headers: { "Cache-Control": "no-store" } });
     admin = ctx.admin;
-    cleanupOwnerId = ctx.user.id;
 
     // Recover abandoned, not-yet-published copies from an earlier interrupted attempt.
-    if (!(await cleanupPendingPublicObjects(admin, params.id, ctx.user.id))) {
-      return NextResponse.json({ error: "Hay archivos pendientes de limpieza. El memorial sigue privado; reintentá en unos minutos." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    const pendingCleanup = await hasPendingPublicObjects(admin, params.id, ctx.user.id);
+    if (pendingCleanup === null || pendingCleanup) {
+      return NextResponse.json({ error: "Hay archivos pendientes de limpieza. El memorial sigue privado; reintentá cuando finalice el barrido seguro." }, { status: 503, headers: { "Cache-Control": "no-store" } });
     }
 
     if (!publicationFieldsAreAvailable(parsed.data, ctx.memorial)) {
@@ -186,14 +175,12 @@ export async function POST(request: Request, { params }: Context) {
     if (publishError || !publication) throw new Error(publishError?.message ?? "PUBLICATION_FAILED");
     const result = publication as { published?: boolean; already_published?: boolean };
     if (result.published !== true) throw new Error("PUBLICATION_NOT_CONFIRMED");
-    await cleanupPendingPublicObjects(admin, params.id, ctx.user.id);
     revalidatePath(`/m/${ctx.memorial.slug}`);
     return NextResponse.json({
       published: true, alreadyPublished: result.already_published === true,
       url: `/m/${ctx.memorial.slug}`
     }, { status: result.already_published ? 200 : 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (admin && cleanupOwnerId) await cleanupPendingPublicObjects(admin, params.id, cleanupOwnerId);
     const message = error instanceof Error ? error.message : "";
     if (message.includes("ORDER_PAYMENT_NOT_VERIFIED")) return NextResponse.json({ error: "La orden ya no tiene un pago aprobado verificable." }, { status: 403 });
     if (message.includes("MEMORIAL_NOT_OWNED")) return NextResponse.json({ error: "No tenés permiso para publicar este homenaje." }, { status: 404 });
@@ -224,13 +211,11 @@ export async function DELETE(_request: Request, { params }: Context) {
     const result = data as { unpublished?: boolean; paths?: string[] };
     if (result.unpublished !== true) return NextResponse.json({ error: "No se confirmó la revocación." }, { status: 503 });
     const paths = Array.isArray(result.paths) ? result.paths : [];
-    if (paths.length && !(await cleanupPendingPublicObjects(admin, params.id, user.id))) {
-      return NextResponse.json({
-        error: "El perfil ya quedó privado, pero la limpieza de archivos está pendiente. Volvé a pulsar Retirar para reintentar."
-      }, { status: 503, headers: { "Cache-Control": "no-store" } });
-    }
+    // Revocation is immediate; the leased worker owns asynchronous object deletion.
     revalidatePath(`/m/${memorial.slug}`);
-    return NextResponse.json({ unpublished: true, url: null }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({
+      unpublished: true, url: null, cleanupPending: paths.length > 0
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "No se pudo retirar el perfil público. Podés reintentar." }, { status: 503 });
   }
