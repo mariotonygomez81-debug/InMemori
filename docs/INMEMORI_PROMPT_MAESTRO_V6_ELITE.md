@@ -254,3 +254,5 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 
 - Endurecimiento complementario de 028: la identidad de una foto (memorial, owner y media_type) es inmutable y caption también se considera mutación de galería; la protección no puede eludirse moviendo una fila a otro memorial/tipo durante una reserva.
 - CI estático #50184863662: SUCCESS, 113 pruebas, commit validado 20f71fddd574657485dcc9ea489e9bd7e49ec5b7. La última ampliación de aserciones de identidad/caption queda incluida en el siguiente CI de cierre.
+
+- **CI estático de cierre #50185390176: SUCCESS; 118 pruebas ejecutadas; commit validado c9c7c00795aaf482ef54804263fd2489d0a73f49.** La ejecución incluyó los contratos nuevos de reserva/publicación, lock order memorial→media, inmutabilidad y reintento por SHA-256. Sin Docker ni contenedores.
