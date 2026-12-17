@@ -43,6 +43,7 @@ on:
       - "supabase/migrations/026_leased_preview_draft_cleanup.sql"
       - "supabase/migrations/027_paid_photo_storage_cleanup_queue.sql"
       - "supabase/migrations/028_paid_photo_publication_serialization.sql"
+      - "supabase/migrations/029_revoke_inflight_memorial_publication.sql"
       - "supabase/migrations/003_memorial_edit_and_photo_storage.sql"
       - "supabase/migrations/014_paid_memorial_photo_gallery.sql"
       - "supabase/migrations/017_explicit_memorial_publication.sql"
