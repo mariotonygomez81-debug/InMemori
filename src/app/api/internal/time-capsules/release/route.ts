@@ -1,15 +1,14 @@
 import { NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
+import { getRuntimeEnv } from "@/lib/runtime-env";
+import { isValidBearerSecret } from "@/lib/security/bearer-secret";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export async function POST(request:Request) {
-  const secret=process.env.INMEMORI_CRON_SECRET;
-  const authorization=request.headers.get("authorization") || "";
-  const supplied=authorization.startsWith("Bearer ")?authorization.slice(7):"";
-  if(!secret || supplied.length!==secret.length ||
-    !timingSafeEqual(Buffer.from(supplied),Buffer.from(secret))) {
+  const secret=getRuntimeEnv("INMEMORI_CRON_SECRET");
+  if(!isValidBearerSecret(request.headers.get("authorization"),secret)) {
     return NextResponse.json({error:"No autorizado."},{status:401,headers:{"Cache-Control":"no-store"}});
   }
   try {
