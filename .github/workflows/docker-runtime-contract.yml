@@ -10,6 +10,7 @@ on:
       - "render.yaml"
       - ".env.example"
       - "middleware.ts"
+      - "src/app/api/**"
       - "src/app/api/memorials/[id]/photos/route.ts"
       - "src/app/api/preview-drafts/[id]/photos/route.ts"
       - "src/app/api/preview-drafts/[id]/route.ts"
