@@ -11,7 +11,9 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, {
   status, headers: { "Cache-Control": "no-store, max-age=0", "Pragma": "no-cache", "Vary": "Cookie" }
 });
 
-async function ownerContext(id: string) {
+type OwnerContext = { user?: { id: string }; memorial?: { id: string; user_id: string; is_public: boolean; is_preview_draft: boolean; published_at: string | null }; admin?: ReturnType<typeof createAdminClient>; response?: NextResponse };
+
+async function ownerContext(id: string): Promise<OwnerContext> {
   const session = await createClient();
   const { data: { user }, error: authError } = await session.auth.getUser();
   if (authError || !user) return { response: json({ error: "Iniciá sesión para moderar los mensajes." }, 401) };
