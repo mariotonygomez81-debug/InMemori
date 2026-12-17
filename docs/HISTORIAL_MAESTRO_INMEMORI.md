@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 5 en construcción — Hitos 029–035 implementados y verificados; Hito 036 iniciado con hardening del supervisor, ciclo de vida de workers, contrato de health tipado y auditorías estáticas de Next.js, secretos, API, controles CSRF y rate limiting durable con límites multipart y JSON streaming por endpoint, RLS/Storage y auditoría API y matriz integral de 35 rutas (55/55 contratos estáticos PASS): publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–022 probadas en PostgreSQL efímero; migración 023 de rate limiting durable versionada y excluida de la aplicación automática; no aplicada en Supabase remoto. Una ejecución CI efímera anterior la aplicó involuntariamente y quedó documentada; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 5 en construcción — Hitos 029–035 implementados y verificados; Hito 036 iniciado con hardening del supervisor, ciclo de vida de workers, contrato de health tipado y auditorías estáticas de Next.js, secretos, API, controles CSRF y rate limiting durable con límites multipart y JSON streaming por endpoint, RLS/Storage y auditoría API y matriz integral de 35 rutas (73/73 contratos estáticos PASS): publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–022 probadas en PostgreSQL efímero; migración 023 de rate limiting durable versionada y excluida de la aplicación automática; no aplicada en Supabase remoto. Una ejecución CI efímera anterior la aplicó involuntariamente y quedó documentada; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -43,7 +43,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Completada: Hitos 029–035 implementados y verificados en CI |
-| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 126/126, aplicación 88/88 y contrato estático de runtime/seguridad 34/34 PASS; runtime HTTP dentro de contenedor, workers reales, Docker build y despliegue pendientes |
+| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 126/126, aplicación 88/88 y contrato estático de runtime/seguridad 73/73 PASS; runtime HTTP dentro de contenedor, workers reales, Docker build y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
@@ -64,9 +64,9 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 **Ajuste tras CI:** se corrigió el mock para representar el builder `.rpc().execute()` de supabase-py y se simplificó el detector estático de respuestas de error para evitar una expresión regular mal escapada. Se incorporó una gracia de 15 minutos a nuevas reservas de ruta (las revocaciones siguen siendo inmediatas), evitando que el sweeper tome una carga de publicación todavía en curso.
 
 **Verificación y límites:**
-- CI estático aún pendiente de finalizar al momento de esta anotación; no se declara PASS hasta consultar GitHub Actions.
+- [CI estático #50141487442](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50141487442): SUCCESS, **73/73 pruebas**, incluyendo seis pruebas aisladas de limpieza Storage y el cotejo estático de las 35 rutas API. Ejecutó únicamente Python unittest; no construyó Docker ni inició contenedores.
 - No se ejecutaron Docker build, contenedores, npm build, E2E real, pgbench, migración 023/024, PostgreSQL real, Supabase remoto, credenciales ni Render.
-- Migraciones 023 y 024 quedan fuera del glob 001–022; `render.yaml` conserva AutoDeploy OFF.
+- Migraciones 023 y 024 quedan fuera del glob 001–022; `render.yaml` conserva AutoDeploy OFF. La migración 024 está versionada pero no aplicada.
 - Alertas disponibles solo en logs agregados; falta integración externa. La prueba de errores API es estática por patrones y no sustituye revisión semántica o staging.
 
 
