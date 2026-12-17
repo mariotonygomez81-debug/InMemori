@@ -805,8 +805,16 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 **Aislamiento y seguridad:** solo se crea una base PostgreSQL efímera dentro del runner GitHub Actions. No se conecta a Supabase, no se aplica ninguna migración remota, no se requieren credenciales OAuth/YouTube, no se despliega Render y no se modifican secretos. El baseline no valida las migraciones 001–003 ni reemplaza una prueba completa del esquema Supabase; el objetivo es probar los contratos SQL concretos de 004/007/008.
 
-**Verificación:** ejecución pendiente al momento de registrar esta entrada; se actualizará el resultado y el commit exacto después de inspeccionar el workflow final.
+**Verificación final GitHub Actions:**
+- Run [#49958600339](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49958600339), SUCCESS, commit probado `05121935e68086d28ea5976008fb18d9e78c76c9`.
+- Job `render-queue-tests`: SUCCESS.
+- PostgreSQL 16.16 real en servicio efímero; las migraciones 004/007/008 se aplicaron con `psql -v ON_ERROR_STOP=1`.
+- Suite SQL: `Ran 7 tests in 0.140s — OK`.
+- Suites Python: `Ran 43 tests in 1.055s — OK` (19 YouTube + 9 cola + 15 supervisor).
+- Total: **50/50 pruebas aprobadas**.
+- Los mensajes `INVALID_RENDER_PROGRESS` y `RENDER_JOB_NOT_PROCESSING` en el log son excepciones esperadas y verificadas por los tests negativos; no son fallos del job.
+- Durante la construcción se corrigieron: un salto de línea escapado en el test y la doble aplicación del baseline/migraciones (el workflow prepara la base antes de la suite). La ejecución final confirma la corrección.
 
-**Pendientes:** validar el resultado del job CI, corregir cualquier incompatibilidad real de PostgreSQL y volver a ejecutar; ampliar en otra etapa el test con el esquema base completo y RLS si el alcance lo requiere. Siguen pendientes Supabase remoto, Storage/Realtime reales, OAuth/YouTube real, FFmpeg, Docker build y pruebas de contenedor por ausencia de Docker Engine. No desplegar Render ni aplicar migraciones remotas.
+**Commits relevantes del hito:**\n- Baseline PostgreSQL y suite inicial: `74878c0c1e213ad73b86f79cc7f1facd10a3d640`, `702a4c8732c319bcafc019a5b0f4bedceb186055`.\n- Correcciones de fixtures/ejecución: `17060a95770a535f4359e5c0680fa6d774ce85ec`, `eac3b5bd470b9ebc01c40bb4175301d0021cd5ec`, `b2558485b6eaecb735865168aaf74265ef7da073`.\n- Workflow PostgreSQL efímero: `985720b07e290153e29acad677b74b26b54b1050`, `f203eb321bd8e2c5bb79f7b1d5ef47988cb28ad6`, `05121935e68086d28ea5976008fb18d9e78c76c9`.\n- Documentación: README `385a6ef03875e9721e0195695b714fb3cbc5c000`; Historial Maestro `6463b622b2fe72cc244b1d52e7af82ecd973bc34`.\n\n**Pendientes:** ampliar en otra etapa el test con el esquema base completo y RLS si el alcance lo requiere. Siguen pendientes Supabase remoto, Storage/Realtime reales, OAuth/YouTube real, FFmpeg, Docker build y pruebas de contenedor por ausencia de Docker Engine. No desplegar Render ni aplicar migraciones remotas.
 
-**Conclusión provisional:** la infraestructura para probar las migraciones reales en PostgreSQL efímero quedó incorporada. El hito no se considera verificado hasta que GitHub Actions confirme tanto la suite SQL como las 43 pruebas Python.
+**Conclusión:** 50/50 pruebas pasan en GitHub Actions. Las migraciones seleccionadas se ejecutan realmente y los locks/funciones se verifican en PostgreSQL, mientras que los workers se mantienen cubiertos por mocks. Esto no equivale a validar el esquema completo Supabase ni a aplicar las migraciones en un proyecto real.
