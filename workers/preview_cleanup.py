@@ -44,7 +44,10 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
                 raise RuntimeError("PREVIEW_PHOTO_METADATA_READ_FAILED")
             paths = [photo["storage_path"] for photo in (photo_result.data or [])]
             if paths:
-                storage_result = db.storage.from_(BUCKET).remove(paths)
+                try:
+                    storage_result = db.storage.from_(BUCKET).remove(paths)
+                except Exception as storage_exc:
+                    raise StorageRemovalFailure("PREVIEW_STORAGE_REMOVE_FAILED") from storage_exc
                 if getattr(storage_result, "error", None):
                     raise StorageRemovalFailure("PREVIEW_STORAGE_REMOVE_FAILED")
             completed = _rpc(db, "complete_expired_preview_draft_cleanup", {
