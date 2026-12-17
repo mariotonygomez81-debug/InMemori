@@ -230,3 +230,31 @@ create policy media_delete_owner_only on public.media_items for delete to authen
 
 -- Los administradores consultan resúmenes operativos a través de endpoints server-side.
 -- No reciben acceso directo a contenido privado, consentimiento ni mensajes.
+
+-- El panel consulta estos recursos a través de APIs autenticadas con service_role.
+-- El rol admin no obtiene acceso directo a filas privadas ni a datos de envío/pago completos.
+drop policy if exists orders_read_related on public.orders;
+drop policy if exists orders_admin_read on public.orders;
+create policy orders_read_owner_only on public.orders
+  for select to authenticated using(user_id=auth.uid());
+
+drop policy if exists memorials_read_public_owner on public.memorials;
+create policy memorials_read_public_owner_only on public.memorials
+  for select to authenticated using(
+    (is_public and not is_preview_draft) or user_id=auth.uid()
+  );
+
+drop policy if exists render_jobs_read_owner on public.render_jobs;
+create policy render_jobs_read_owner_only on public.render_jobs
+  for select to authenticated using(
+    exists(select 1 from public.memorials m where m.id=memorial_id and m.user_id=auth.uid())
+  );
+
+drop policy if exists media_read_public_owner on public.media_items;
+create policy media_read_public_owner_only on public.media_items
+  for select to authenticated using(
+    exists(select 1 from public.memorials m where m.id=memorial_id and
+      ((m.is_public and not m.is_preview_draft) or m.user_id=auth.uid()))
+  );
+
+drop policy if exists memorial_public_admin_insert on storage.objects;
