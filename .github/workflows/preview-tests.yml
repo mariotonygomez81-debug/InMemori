@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "src/app/api/health/route.ts"
+      - "src/lib/runtime-health*.ts"
       - "src/app/api/preview-drafts/**"
       - "src/app/api/orders/**"
       - "src/app/api/memorials/**"
