@@ -2047,3 +2047,6 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Límite:** Storage no tiene fencing nativo por token; la operación de borrado debe tener timeout inferior a 15 minutos y un path pendiente no se reutiliza antes de que el worker limpie su referencia. No se afirma garantía frente a procesos suspendidos que reanuden una llamada externa después de expirar su lease.
 
 **Validación:** pendiente ejecutar solo CI estático `docker-runtime-contract.yml`. No ejecutar `render-queue-tests.yml`, ya que crea PostgreSQL en contenedor y aplica migraciones 001–022 en base efímera. No se aplicó migración 024 ni 023, no se ejecutó pgbench, Docker build, npm build, E2E, Supabase remoto ni Render.
+
+
+**Resultado CI posterior a la corrección:** la primera ejecución estática detectó tres pruebas heredadas que todavía exigían el limpiador inline eliminado y un test nuevo que no había definido `ROOT`. Se actualizaron los contratos heredados al nuevo diseño (worker único con lease) y se añadió la raíz del repositorio al test de expiración. La nueva ejecución estática debe confirmarse antes de cerrar este subtramo.
