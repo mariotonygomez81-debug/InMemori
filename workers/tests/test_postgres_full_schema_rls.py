@@ -931,12 +931,16 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         _, incomplete = self._create_render_fixture("homenaje",complete=False)
         _, no_ready_photo = self._create_render_fixture("homenaje",photos=1,photo_status="pending")
         _, no_photo = self._create_render_fixture("homenaje",photos=0)
+        _, wrong_amount = self._create_render_fixture("homenaje")
+        with self.db.cursor() as amount_cur:
+            amount_cur.execute("UPDATE public.orders SET amount_ars=amount_ars+1 WHERE id=(SELECT order_id FROM public.memorials WHERE id=%s)",(str(wrong_amount),))
         for memorial_id, user_id, expected in [
             (esencial,self.owner_a,"PAID_VIDEO_PLAN_REQUIRED"),
             (unpaid,self.owner_a,"ORDER_PAYMENT_NOT_VERIFIED"),
             (incomplete,self.owner_a,"RENDER_MEMORIAL_CONTENT_INCOMPLETE"),
             (no_ready_photo,self.owner_a,"MEMORIAL_PHOTO_REQUIRED"),
             (no_photo,self.owner_a,"MEMORIAL_PHOTO_REQUIRED"),
+            (wrong_amount,self.owner_a,"PAID_VIDEO_PLAN_REQUIRED"),
             (esencial,self.owner_b,"PRIVATE_MEMORIAL_NOT_FOUND"),
         ]:
             cur = self.as_role("service_role")
