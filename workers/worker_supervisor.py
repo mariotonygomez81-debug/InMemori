@@ -1,0 +1,235 @@
+"""Supervises both InMemori workers and exposes process health over HTTP.
+
+Run from the repository root:
+    python -m workers.worker_supervisor
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+from collections import deque
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+ROOT = Path(__file__).resolve().parent.parent
+HEARTBEAT_DIR = Path(os.getenv("WORKER_HEARTBEAT_DIR", "/tmp/inmemori-worker-heartbeats"))
+HEALTH_HOST = os.getenv("WORKER_HEALTH_HOST", "0.0.0.0")
+HEALTH_PORT = int(os.getenv("WORKER_HEALTH_PORT", "8765"))
+CHECK_INTERVAL = float(os.getenv("WORKER_SUPERVISOR_INTERVAL", "5"))
+STARTUP_GRACE = int(os.getenv("WORKER_STARTUP_GRACE_SECONDS", "180"))
+RENDER_STALE = int(os.getenv("RENDER_HEARTBEAT_STALE_SECONDS", "2700"))
+YOUTUBE_STALE = int(os.getenv("YOUTUBE_HEARTBEAT_STALE_SECONDS", "900"))
+RESTART_BASE = float(os.getenv("WORKER_RESTART_BASE_SECONDS", "2"))
+RESTART_MAX = float(os.getenv("WORKER_RESTART_MAX_SECONDS", "60"))
+RESTART_STORM_LIMIT = int(os.getenv("WORKER_RESTART_STORM_LIMIT", "10"))
+RESTART_STORM_WINDOW = int(os.getenv("WORKER_RESTART_STORM_WINDOW_SECONDS", "600"))
+
+WORKERS = {
+    "render": ["-u", "workers/queue_worker.py"],
+    "youtube": ["-u", "workers/youtube_upload_worker.py"],
+}
+STALE_LIMITS = {"render": RENDER_STALE, "youtube": YOUTUBE_STALE}
+LOG = logging.getLogger("inmemori.supervisor")
+
+
+class WorkerState:
+    def __init__(self, name: str, command: list[str]) -> None:
+        self.name = name
+        self.command = command
+        self.process: subprocess.Popen[bytes] | None = None
+        self.started_at: float | None = None
+        self.next_start_at = 0.0
+        self.restart_count = 0
+        self.restarts: deque[float] = deque()
+        self.last_exit_code: int | None = None
+        self.last_error: str | None = None
+        self.last_restart_at: float | None = None
+
+    def start(self) -> None:
+        env = os.environ.copy()
+        env["WORKER_HEARTBEAT_DIR"] = str(HEARTBEAT_DIR)
+        self.process = subprocess.Popen(
+            [sys.executable, *self.command],
+            cwd=ROOT,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        self.started_at = time.time()
+        LOG.info("Started %s worker pid=%s", self.name, self.process.pid)
+
+    def stop(self) -> None:
+        process = self.process
+        if not process or process.poll() is not None:
+            return
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+            process.wait(timeout=20)
+        except (ProcessLookupError, subprocess.TimeoutExpired):
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        self.process = None
+
+    def poll_and_restart(self, now: float) -> None:
+        if self.process and self.process.poll() is not None:
+            self.last_exit_code = self.process.returncode
+            self.last_error = f"Worker exited with code {self.last_exit_code}"
+            LOG.error("%s worker exited code=%s", self.name, self.last_exit_code)
+            try:
+                os.killpg(self.process.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            self.process = None
+            self.restart_count += 1
+            self.restarts.append(now)
+            self.last_restart_at = now
+            delay = min(RESTART_BASE * (2 ** min(self.restart_count - 1, 8)), RESTART_MAX)
+            self.next_start_at = now + delay
+            LOG.warning("Scheduling %s restart in %.1fs", self.name, delay)
+
+        while self.restarts and now - self.restarts[0] > RESTART_STORM_WINDOW:
+            self.restarts.popleft()
+
+        if self.process is None and now >= self.next_start_at:
+            try:
+                self.start()
+            except Exception as error:
+                self.last_error = str(error)
+                self.next_start_at = now + RESTART_MAX
+                LOG.exception("Could not start %s worker", self.name)
+
+    def health(self, now: float) -> dict[str, Any]:
+        process_alive = self.process is not None and self.process.poll() is None
+        heartbeat_file = HEARTBEAT_DIR / f"{self.name}.json"
+        heartbeat: dict[str, Any] | None = None
+        heartbeat_age: float | None = None
+        heartbeat_fresh = False
+        try:
+            heartbeat = json.loads(heartbeat_file.read_text(encoding="utf-8"))
+            stamp = datetime.fromisoformat(heartbeat["timestamp"])
+            heartbeat_age = max(0.0, now - stamp.timestamp())
+            heartbeat_fresh = heartbeat_age <= STALE_LIMITS[self.name]
+        except (OSError, ValueError, KeyError, TypeError):
+            heartbeat = None
+
+        within_startup_grace = (
+            self.started_at is not None and now - self.started_at <= STARTUP_GRACE
+        )
+        healthy = process_alive and (heartbeat_fresh or within_startup_grace)
+        recent_restart_count = len(self.restarts)
+        return {
+            "status": "ok" if healthy else "degraded",
+            "pid": self.process.pid if process_alive and self.process else None,
+            "processAlive": process_alive,
+            "heartbeatAgeSeconds": round(heartbeat_age, 1) if heartbeat_age is not None else None,
+            "heartbeat": heartbeat,
+            "restartCount": self.restart_count,
+            "restartsInWindow": recent_restart_count,
+            "restartStorm": recent_restart_count >= RESTART_STORM_LIMIT,
+            "lastExitCode": self.last_exit_code,
+            "lastError": self.last_error,
+        }
+
+
+class Supervisor:
+    def __init__(self) -> None:
+        self.states = {name: WorkerState(name, cmd) for name, cmd in WORKERS.items()}
+        self.started_at = time.time()
+        self.stopping = threading.Event()
+        self.lock = threading.RLock()
+
+    def snapshot(self) -> dict[str, Any]:
+        now = time.time()
+        with self.lock:
+            workers = {name: state.health(now) for name, state in self.states.items()}
+        all_healthy = all(item["status"] == "ok" for item in workers.values())
+        restart_storm = any(item["restartStorm"] for item in workers.values())
+        return {
+            "status": "ok" if all_healthy and not restart_storm else "degraded",
+            "service": "inmemori-worker-supervisor",
+            "uptimeSeconds": round(now - self.started_at),
+            "workers": workers,
+            "checkedAt": datetime.now(timezone.utc).isoformat(),
+        }
+
+    def run(self) -> None:
+        HEARTBEAT_DIR.mkdir(parents=True, exist_ok=True)
+        for state in self.states.values():
+            state.start()
+        while not self.stopping.wait(CHECK_INTERVAL):
+            with self.lock:
+                for state in self.states.values():
+                    state.poll_and_restart(time.time())
+
+    def shutdown(self) -> None:
+        self.stopping.set()
+        with self.lock:
+            for state in self.states.values():
+                state.stop()
+
+
+class HealthHandler(BaseHTTPRequestHandler):
+    supervisor: Supervisor
+
+    def do_GET(self) -> None:  # noqa: N802
+        path = urlparse(self.path).path
+        if path not in ("/healthz", "/readyz"):
+            self.send_error(404)
+            return
+        payload = self.supervisor.snapshot()
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        status = 200 if payload["status"] == "ok" else 503
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format: str, *args: Any) -> None:
+        LOG.info("health %s - %s", self.address_string(), format % args)
+
+
+def main() -> None:
+    logging.basicConfig(
+        level=os.getenv("LOG_LEVEL", "INFO"),
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
+    supervisor = Supervisor()
+    HealthHandler.supervisor = supervisor
+    server = ThreadingHTTPServer((HEALTH_HOST, HEALTH_PORT), HealthHandler)
+    server.daemon_threads = True
+
+    def request_shutdown(signum: int, _frame: Any) -> None:
+        LOG.info("Received signal %s; shutting down workers", signum)
+        supervisor.shutdown()
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    signal.signal(signal.SIGTERM, request_shutdown)
+    signal.signal(signal.SIGINT, request_shutdown)
+
+    thread = threading.Thread(target=supervisor.run, name="worker-supervisor", daemon=True)
+    thread.start()
+    LOG.info("Worker supervisor listening on %s:%s", HEALTH_HOST, HEALTH_PORT)
+    try:
+        server.serve_forever(poll_interval=1)
+    finally:
+        supervisor.shutdown()
+        thread.join(timeout=25)
+        server.server_close()
+        LOG.info("Worker supervisor stopped")
+
+
+if __name__ == "__main__":
+    main()
