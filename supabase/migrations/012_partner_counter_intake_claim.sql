@@ -30,6 +30,14 @@ create unique index partner_counter_intakes_claim_token_uidx
   on public.partner_counter_intakes(claim_token_hash)
   where claim_token_hash is not null;
 
+-- Un partner no puede consultar órdenes ajenas directamente: la policy inicial también
+-- habilitaba lectura de columnas sensibles del comprador. El portal usa consultas server-side
+-- con proyección mínima y filtro partner_id después de validar el perfil.
+drop policy if exists orders_read_related on public.orders;
+create policy orders_read_related on public.orders
+  for select to authenticated
+  using (user_id=auth.uid() or public.is_admin());
+
 -- Los clientes aliados no reciben privilegio SELECT sobre hash/fechas/identidad de reclamación.
 revoke select on public.partner_counter_intakes from authenticated;
 grant select (
