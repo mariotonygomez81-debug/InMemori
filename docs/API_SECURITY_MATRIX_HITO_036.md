@@ -273,3 +273,6 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 | Reintento tras respuesta perdida | POST calcula SHA-256; si la reserva informa duplicado y ya existe la misma foto ready del mismo memorial/owner, devuelve 200 alreadyPresent=true. pending/deleting no se reportan como completados. |
 
 **Límites:** el trigger y las RPC están versionados, no ejecutados contra PostgreSQL. Los locks, expiración, triggers concurrentes y comportamiento de Storage deben probarse en staging autorizado. Una llamada Storage externa que ya está en vuelo no puede ser cancelada ni cercada por PostgreSQL; los paths de publicación siguen aislados por UUID de intento. La migración 028 depende de la cadena 025/027, pero ninguna migración 023–028 se aplicó en esta tarea.
+
+- El trigger 028 también protege identidad de filas de foto (memorial, propietario y tipo inmutables) y caption durante una reserva vigente; el worker de cleanup conserva su camino para filas ya en estado deleting.
+- CI estático #50184863662: SUCCESS, 113 pruebas (commit 20f71fddd574657485dcc9ea489e9bd7e49ec5b7); la verificación final debe cubrir la última aserción agregada.
