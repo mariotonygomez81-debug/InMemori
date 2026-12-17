@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { ClaimCounterIntake } from "@/components/partners/ClaimCounterIntake";
 import { createClient } from "@/lib/supabase/server";
 
+export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
