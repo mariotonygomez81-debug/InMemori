@@ -1,7 +1,7 @@
 # Worker de renderizado de homenajes
 
 ## Flujo de extremo a extremo
-1. El propietario solicita el video desde el editor. La RPC autenticada `enqueue_memorial_render` comprueba propiedad, borrador privado y pedido pago cuyo plan incluye video (Homenaje o Legado). No permite crear jobs directamente desde el navegador.
+1. El propietario solicita el video desde el editor. La RPC autenticada `enqueue_memorial_render` comprueba propiedad, borrador privado, al menos una fotografía y pedido pago cuyo plan incluye video (Homenaje o Legado). No permite crear jobs directamente desde el navegador.
 2. El worker reclama un trabajo con `claim_next_render_job(p_max_attempts)`, usando `FOR UPDATE SKIP LOCKED`.
 3. Descarga fotos privadas desde `memorial-uploads`, normaliza orientación/formato, sintetiza narración es-AR con Edge-TTS si hay texto y crea MP4 720p con FFmpeg y movimiento Ken Burns.
 4. Sube el MP4 al bucket privado `memorial-videos`.
