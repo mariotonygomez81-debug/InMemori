@@ -1,0 +1,35 @@
+import { z } from "zod";
+
+const dateField = z.string().date().nullable();
+const nullableText = (max: number) => z.string().trim().max(max).nullable();
+
+export const memorialWizardSchema = z.object({
+  slug: z.string().trim().min(3).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  category: z.enum(["person", "pet"]),
+  full_name: z.string().trim().min(2).max(120),
+  birth_date: dateField,
+  death_date: dateField,
+  epitaph: nullableText(180),
+  cemetery_name: nullableText(180),
+  grave_lat: z.number().min(-90).max(90).nullable(),
+  grave_lng: z.number().min(-180).max(180).nullable(),
+  grave_sector_notes: nullableText(1000)
+}).strict().superRefine((value, context) => {
+  if (value.birth_date && value.death_date && value.birth_date > value.death_date) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["death_date"], message: "La fecha de fallecimiento no puede ser anterior al nacimiento." });
+  }
+  if ((value.grave_lat === null) !== (value.grave_lng === null)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["grave_lng"], message: "Ingresá ambas coordenadas GPS o dejá ambas vacías." });
+  }
+});
+
+export function slugifyMemorialName(value: string): string {
+  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70);
+}
+
+export const PAID_ORDER_STATUSES = ["paid", "queued_render", "ready_to_print", "printed", "shipped"] as const;
+
+export function isPaidOrder(status: string, paidAt: string | null, paymentId: string | null): boolean {
+  return (PAID_ORDER_STATUSES as readonly string[]).includes(status) && Boolean(paidAt && paymentId);
+}
