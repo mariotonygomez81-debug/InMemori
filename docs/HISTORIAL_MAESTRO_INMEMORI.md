@@ -2053,3 +2053,13 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 
 **Cotejo final de restricciones:** workflow de integración PostgreSQL mantiene glob explícito `0[0-1][0-9]_*.sql` + `02[0-2]_*.sql`; no incluye 023 ni 024. `render.yaml` mantiene `autoDeployTrigger: "off"`. Confirmado tras el CI estático #50146915274.
+
+
+## Hito 036 — claves de Storage inmutables frente a workers obsoletos (2026-12-17)
+
+- **Hallazgo:** el fencing PostgreSQL no puede impedir que un worker pausado ejecute un DELETE externo después de expirar su lease. Con la clave determinista `memorialId/mediaId.ext`, una nueva publicación podía reutilizar el objeto y quedar expuesta al DELETE tardío.
+- **Corrección versionada:** cada intento genera UUID criptográfico en el servidor y publica en `memorialId/mediaId/publicationAttemptUUID.ext`; la función SQL `publish_memorial_secure` redefinida en la migración 024 valida el nuevo formato. Las rutas antiguas y nuevas no colisionan.
+- **Corrección del trigger:** si existe un token de lease, cualquier cambio de `public_storage_path` falla con `PUBLIC_STORAGE_CLEANUP_IN_PROGRESS`; no se limpia el token para permitir el UPDATE.
+- **Pruebas estáticas añadidas:** contrato del trigger ante reemplazo de ruta, UUID por intento y validación del formato SQL.
+- **Límite no resuelto:** dos POST simultáneos todavía pueden iniciar cargas antes de que la RPC final serialice el memorial; se requiere reserva transaccional previa para evitar objetos huérfanos. Se registra como pendiente P0, no se afirma que el flujo concurrente esté completamente cerrado.
+- **Validación:** pendiente CI estático sin contenedores. No aplicar 023/024, PostgreSQL real, Storage, builds, E2E, pgbench, Supabase remoto ni Render.
