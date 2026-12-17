@@ -236,17 +236,25 @@ print(json.dumps(commands))
         render_restarts = before["workers"]["render"]["restartCount"]
         youtube_restarts = before["workers"]["youtube"]["restartCount"]
 
-        kill_code = (
-            "import os,pathlib,signal; "
-            "matches=[]; "
-            "exec(\"for p in pathlib.Path('/proc').iterdir():\\n"
-            " if not p.name.isdigit(): continue\\n"
-            " try: a=p.joinpath('cmdline').read_bytes().split(b'\\\\0')\\n"
-            " except OSError: continue\\n"
-            " if len(a)>=4 and a[-1].rstrip(b'\\\\0')==b'workers.queue_worker': matches.append(int(p.name) )\"); "
-            "assert len(matches)==1, f'expected one render worker, found {matches}'; "
-            "os.kill(matches[0], signal.SIGKILL); print(matches[0])"
-        )
+        kill_code = """
+import os
+import pathlib
+import signal
+
+matches = []
+for process in pathlib.Path("/proc").iterdir():
+    if not process.name.isdigit():
+        continue
+    try:
+        argv = (process / "cmdline").read_bytes().rstrip(b"\\0").split(b"\\0")
+    except OSError:
+        continue
+    if len(argv) >= 4 and argv[-1] == b"workers.queue_worker":
+        matches.append(int(process.name))
+assert len(matches) == 1, f"expected one render worker, found {matches}"
+os.kill(matches[0], signal.SIGKILL)
+print(matches[0])
+"""
         killed_pid = docker_exec(kill_code)
         self.assertTrue(killed_pid.isdigit())
 
