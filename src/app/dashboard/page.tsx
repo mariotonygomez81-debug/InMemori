@@ -23,7 +23,7 @@ export default async function DashboardPage() {
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
     supabase.from("orders")
-      .select("id,status,amount_ars,paid_at,mp_payment_id,created_at,plans(name,slug)")
+      .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,created_at,plans(name,slug)")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
   ]);
@@ -52,7 +52,7 @@ export default async function DashboardPage() {
           {ordersError ? <p className="mt-4 text-sm text-red-700">No se pudieron cargar tus órdenes.</p> : orders?.length ? (
             <ul className="mt-5 divide-y divide-slate/10">
               {orders.map((order) => {
-                const paid = ["paid","queued_render","ready_to_print","printed","shipped"].includes(order.status) && Boolean(order.paid_at && order.mp_payment_id);
+                const paid = ["paid","queued_render","ready_to_print","printed","shipped"].includes(order.status) && Boolean(order.paid_at && order.mp_payment_id && order.mp_provider_status === "approved");
                 const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
                 return <li key={order.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
                   <div>
