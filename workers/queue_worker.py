@@ -17,11 +17,13 @@ import edge_tts
 from PIL import Image, ImageOps
 from supabase import Client, create_client
 from workers.worker_runtime import write_heartbeat
+from workers.preview_cleanup import cleanup_expired_preview_drafts
 
 LOG = logging.getLogger("inmemori.renderer")
 PHOTO_BUCKET = os.getenv("RENDER_PHOTO_BUCKET", "memorial-uploads")
 VIDEO_BUCKET = os.getenv("YOUTUBE_VIDEO_BUCKET", "memorial-videos")
 POLL_SECONDS = int(os.getenv("RENDER_POLL_SECONDS", "5"))
+PREVIEW_CLEANUP_INTERVAL_SECONDS = int(os.getenv("PREVIEW_CLEANUP_INTERVAL_SECONDS", "3600"))
 MAX_ATTEMPTS = int(os.getenv("RENDER_MAX_ATTEMPTS", "5"))
 CONCURRENCY = int(os.getenv("RENDER_CONCURRENCY", "1"))
 VOICE = os.getenv("RENDER_VOICE", "es-AR-ElenaNeural")
@@ -243,8 +245,14 @@ def main() -> None:
     signal.signal(signal.SIGINT, lambda *_: STOP_REQUESTED.set())
     write_heartbeat("render", state="starting")
     LOG.info("InMemori render worker started")
+    next_preview_cleanup = 0.0
     while not STOP_REQUESTED.is_set():
         try:
+            if time.monotonic() >= next_preview_cleanup:
+                cleaned = cleanup_expired_preview_drafts(db)
+                if cleaned:
+                    LOG.info("Removed %s expired anonymous preview drafts", cleaned)
+                next_preview_cleanup = time.monotonic() + max(60, PREVIEW_CLEANUP_INTERVAL_SECONDS)
             write_heartbeat("render", state="polling")
             job = claim_job(db)
             if job:
