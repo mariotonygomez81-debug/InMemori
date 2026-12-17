@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
+import { readRequestBytesLimited } from "@/lib/security/request-body-limit";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -9,6 +10,25 @@ import { PAID_PHOTO_MAX_BYTES, paidPhotoExtension, paidPhotoPlanLimit, validPaid
 const BUCKET = "memorial-uploads";
 const uuidSchema = z.string().uuid();
 type Context = { params: { id: string } };
+
+const MAX_MULTIPART_BODY_BYTES = 6 * 1024 * 1024;
+async function readBoundedPhotoForm(request: Request): Promise<FormData | null> {
+  const declared = request.headers.get("content-length");
+  if (declared && (!/^\\d+$/.test(declared) || Number(declared) > MAX_MULTIPART_BODY_BYTES)) return null;
+  const bounded = await readRequestBytesLimited(request, MAX_MULTIPART_BODY_BYTES);
+  if (!bounded.ok) return null;
+  try {
+    const copy = new Request(request.url, {
+      method: "POST",
+      headers: request.headers,
+      body: bounded.bytes
+    });
+    return await copy.formData();
+  } catch {
+    return null;
+  }
+}
+
 
 async function getOwnerContext(memorialId: string) {
   const userClient = await createClient();
@@ -60,7 +80,8 @@ export async function GET(_request: Request, { params }: Context) {
 async function postFreePreviewPhoto(request: Request, memorialId: string, userId: string, userClient: Awaited<ReturnType<typeof createClient>>) {
   let storagePath: string | null = null;
   try {
-    const form = await request.formData();
+    const form = await readBoundedPhotoForm(request);
+    if (!form) return NextResponse.json({ error: "La solicitud supera el tamaño permitido o el formulario es inválido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
     const file = form.get("file");
     if (!(file instanceof File)) return NextResponse.json({ error: "Seleccioná una fotografía." }, { status: 400 });
     const extension = paidPhotoExtension(file.type);
