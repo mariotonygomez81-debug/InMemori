@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getOwnedPreviewDraft, MAX_PREVIEW_PHOTO_BYTES, PREVIEW_BUCKET, validImageHeader } from "@/lib/preview-drafts";
+import { getOwnedPreviewDraft, MAX_PREVIEW_PHOTO_BYTES, PREVIEW_BUCKET } from "@/lib/preview-drafts";
+import { validImageHeader } from "@/lib/preview-validation";
 
 const paramsSchema = z.string().uuid();
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
