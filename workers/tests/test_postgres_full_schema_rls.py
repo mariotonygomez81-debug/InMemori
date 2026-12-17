@@ -458,6 +458,34 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("ROLLBACK")
         self.reset_role(cur)
 
+    def test_paid_memorial_rpc_rejects_catalog_price_mismatch_and_is_service_only(self):
+        order_id, _ = self._create_paid_wizard_order()
+        with self.db.cursor() as cur:
+            cur.execute("UPDATE public.orders SET amount_ars=1 WHERE id=%s", (str(order_id),))
+            cur.execute("""SELECT has_function_privilege(
+              'authenticated',
+              'public.create_paid_order_memorial(uuid,uuid,text,text,text,date,date,text,text,double precision,double precision,text)',
+              'EXECUTE'
+            )""")
+            self.assertFalse(cur.fetchone()[0])
+            cur.execute("""SELECT has_function_privilege(
+              'service_role',
+              'public.create_paid_order_memorial(uuid,uuid,text,text,text,date,date,text,text,double precision,double precision,text)',
+              'EXECUTE'
+            )""")
+            self.assertTrue(cur.fetchone()[0])
+        cur = self.as_role("service_role")
+        try:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    """SELECT public.create_paid_order_memorial(
+                         %s,%s,'wrong-plan-price','person','Persona',null,null,null,null,null,null,null
+                       )""",
+                    (str(order_id),str(self.owner_a))
+                )
+        finally:
+            self.reset_role(cur)
+
     def test_memorial_order_link_is_immutable_and_client_cannot_update_order_id(self):
         order_id, _ = self._create_paid_wizard_order()
         memorial_id = self._call_create_paid_memorial(order_id,self.owner_a,slug="immutable-order-link")
