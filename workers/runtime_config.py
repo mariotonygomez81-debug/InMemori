@@ -37,6 +37,17 @@ def positive_float(name: str, default: float) -> float:
     return value
 
 
+
+def non_negative_float(name: str, default: float) -> float:
+    raw = os.getenv(name)
+    try:
+        value = default if raw is None or not raw.strip() else float(raw)
+    except ValueError as error:
+        raise ValueError(f"{name} must be a non-negative number") from error
+    if value < 0:
+        raise ValueError(f"{name} must be a non-negative number")
+    return value
+
 def tcp_port(name: str, default: int) -> int:
     value = positive_int(name, default)
     if value > 65535:
