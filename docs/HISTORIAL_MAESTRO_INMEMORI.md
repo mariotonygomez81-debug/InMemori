@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 4 en construcción — Hitos 025–030 implementados en GitHub; Hito 030 incorpora PWA instalable y guardado voluntario de perfiles públicos para consulta sin conexión. Verificaciones CI del Hito 030 pendientes. Migraciones 001–017 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 4 en construcción — Hitos 025–030 implementados y verificados en CI; Hito 030 incorpora PWA instalable y guardado voluntario de perfiles públicos para consulta sin conexión. Migraciones 001–017 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -67,9 +67,11 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 
 **Privacidad y límites:** no se guarda GPS en una base de datos offline separada; el HTML solo contiene campos que la vista pública ya autorizó. El GPS visible se cachea únicamente cuando la publicación permitió mostrarlo, como parte de la página pública. YouTube sigue privado; no se cachean ni descargan videos. Una revocación se detecta al reconectar y consultar el endpoint; un equipo offline puede conservar la copia hasta reconectarse o vencer el TTL de siete días. No existe borrado remoto instantáneo de dispositivos desconectados.
 
-**Verificaciones:** los archivos se guardaron en GitHub. Las pruebas nuevas están escritas pero aún no se ejecutaron en CI; no se afirma TypeScript, ESLint ni suite de aplicación aprobados. No hubo cambios de esquema, por lo que no se requiere nueva migración ni suite PostgreSQL para este hito. Docker build y pruebas de contenedor siguen pendientes por ausencia de Docker Engine.
+**Verificaciones finales CI:** aplicación, run [#49976109723](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49976109723), commit `038fa8904f7a1095364dd2bb56f182edc4319f29`: TypeScript estricto PASS; pruebas de aplicación **50/50 PASS**; ESLint PASS, 0 errores y 3 advertencias preexistentes por `<img>`. Los intentos intermedios #49975904340 y #49976012996 detectaron primero un caso de longitud de slug y luego iteración de `MapIterator` incompatible con el target TypeScript; ambos se corrigieron y la ejecución final citada pasó completa. No hubo cambios de esquema, por lo que no se requiere nueva migración ni suite PostgreSQL para este hito. No se ejecutó `npm run build`; Docker build y pruebas de contenedor siguen pendientes por ausencia de Docker Engine.
 
 **Operación externa:** no se aplicó ninguna migración remota, no se desplegó Render y no se configuraron credenciales externas.
+
+**Commits del Hito 030:** `2c6d03b3d81d4899d2c2fe29f67e2d403e4b2d3c` (manifest), `7e42bacf7f37414e8879a29e5adc0baee431571d` (worker inicial), `a06c38f3ce196eee6ff9c3958849b6a2e723587f` y `bddc088a08c6034dee361842ab312cfd42a62ad9` (reglas de caché/limpieza), `c6b9cab1f7bf18db42eda80bdae7dff95d0c58fb` (página y layout), `038fa8904f7a1095364dd2bb56f182edc4319f29` (tests finales y verificación CI).
 
 ### 2026-12-17 — Hito 029: perfil público SSR y publicación consentida de memoriales
 
