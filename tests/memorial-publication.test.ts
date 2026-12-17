@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  PUBLICATION_CONSENT_VERSION,
+  memorialPublicationRequestSchema,
+  publicPhotoExtension,
+  publicPhotoPath,
+  publicationFieldsAreAvailable
+} from "../src/lib/memorial-publication";
+
+const base = {
+  consent: true as const,
+  consentVersion: PUBLICATION_CONSENT_VERSION,
+  showBirthDate: false, showDeathDate: false, showEpitaph: false, showBiography: false,
+  showCemetery: false, showGps: false, showSectorNotes: false, photoIds: [] as string[]
+};
+
+test("public profile requires explicit, versioned consent and strict payload", () => {
+  assert.equal(memorialPublicationRequestSchema.safeParse(base).success, true);
+  assert.equal(memorialPublicationRequestSchema.safeParse({ ...base, consent: false }).success, false);
+  assert.equal(memorialPublicationRequestSchema.safeParse({ ...base, consentVersion: "other" }).success, false);
+  assert.equal(memorialPublicationRequestSchema.safeParse({ ...base, user_id: "forged" }).success, false);
+});
+
+test("public photo selection rejects duplicate IDs and is bounded by the plan ceiling", () => {
+  const id = "2d5f3a2a-7d9b-4a4f-9c7b-2c7a7e7f0f10";
+  assert.equal(memorialPublicationRequestSchema.safeParse({ ...base, photoIds: [id, id] }).success, false);
+  assert.equal(memorialPublicationRequestSchema.safeParse({ ...base, photoIds: Array.from({ length: 61 }, (_, i) => `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`) }).success, false);
+});
+
+test("public storage paths contain only memorial and media UUIDs with validated image extension", () => {
+  const memorial = "2d5f3a2a-7d9b-4a4f-9c7b-2c7a7e7f0f10";
+  const media = "3e6a4b3b-8e0c-4b50-8d8c-3d8b8f8f1a21";
+  assert.equal(publicPhotoExtension("image/jpeg"), "jpg");
+  assert.equal(publicPhotoExtension("image/png"), "png");
+  assert.equal(publicPhotoExtension("image/webp"), "webp");
+  assert.equal(publicPhotoExtension("image/svg+xml"), null);
+  assert.equal(publicPhotoPath(memorial, media, "image/jpeg"), `${memorial}/${media}.jpg`);
+  assert.equal(publicPhotoPath("invalid", media, "image/jpeg"), null);
+});
+
+test("server refuses to expose fields that do not exist on the memorial", () => {
+  const memorial = {
+    birth_date: null, death_date: "2020-01-01", epitaph: null, biography_raw: "Historia",
+    biography_ai_enhanced: null, cemetery_name: "Cementerio", grave_lat: -26.8, grave_lng: -65.2,
+    grave_sector_notes: null
+  };
+  assert.equal(publicationFieldsAreAvailable({ ...base, showBirthDate: true }, memorial), false);
+  assert.equal(publicationFieldsAreAvailable({ ...base, showGps: true }, memorial), true);
+  assert.equal(publicationFieldsAreAvailable({ ...base, showBiography: true }, memorial), true);
+  assert.equal(publicationFieldsAreAvailable({ ...base, showSectorNotes: true }, memorial), false);
+});
