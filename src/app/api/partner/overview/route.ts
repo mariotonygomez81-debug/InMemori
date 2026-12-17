@@ -1,0 +1,40 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { summarizePartnerOrders } from "@/lib/partners";
+
+export async function GET() {
+  try {
+    const userClient = await createClient();
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
+    if (authError || !user) return NextResponse.json({ error: "Autenticación requerida." }, { status: 401 });
+    const { data: profile, error: profileError } = await userClient.from("profiles")
+      .select("id,role,partner_code").eq("id", user.id).maybeSingle();
+    if (profileError) return NextResponse.json({ error: "No se pudo validar el perfil." }, { status: 503 });
+    if (!profile || profile.role !== "partner" || !profile.partner_code) {
+      return NextResponse.json({ error: "Acceso exclusivo para aliados habilitados." }, { status: 403 });
+    }
+
+    const admin = createAdminClient();
+    const [{ data: orders, error: ordersError }, { data: intakes, error: intakesError }] = await Promise.all([
+      admin.from("orders").select("id,status,amount_ars,commission_ars,created_at,plans(name,slug)")
+        .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100),
+      admin.from("partner_counter_intakes")
+        .select("id,status,amount_ars,created_at,customer_name,customer_contact,plans(name,slug)")
+        .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100)
+    ]);
+    if (ordersError || intakesError) return NextResponse.json({ error: "No se pudo cargar la actividad del aliado." }, { status: 503 });
+    const safeOrders = orders ?? [];
+    const metrics = summarizePartnerOrders(safeOrders);
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
+    return NextResponse.json({
+      partnerCode: profile.partner_code,
+      referralUrl: baseUrl ? `${baseUrl}/?ref=${encodeURIComponent(profile.partner_code)}` : null,
+      metrics,
+      orders: safeOrders,
+      counterIntakes: intakes ?? []
+    });
+  } catch {
+    return NextResponse.json({ error: "No se pudo cargar el portal de aliados." }, { status: 503 });
+  }
+}
