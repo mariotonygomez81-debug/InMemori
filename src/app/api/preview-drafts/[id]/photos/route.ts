@@ -62,15 +62,16 @@ export async function POST(request: Request, { params }: Context) {
     const { error: uploadError } = await admin.storage.from(PREVIEW_BUCKET)
       .upload(storagePath, file, { contentType: file.type, cacheControl: "600", upsert: false });
     if (uploadError) throw new Error("No se pudo guardar la fotografía en el almacenamiento privado.");
+    const { data: finalized, error: finalizeError } = await admin.rpc("finalize_preview_photo_upload", { p_photo_id: reservedId });
+    if (finalizeError || finalized !== true) throw new Error("No se pudo confirmar la fotografía temporal.");
     return NextResponse.json({ photo_id: reservedId, sort_order: reservation.sort_order }, { status: 201 });
   } catch {
     // Cleanup must never mask the generic response or expose provider errors.
     if (admin && reservedId) {
       try { await admin.rpc("release_preview_photo", { p_photo_id: reservedId }); } catch { /* reservation expiry is the fallback */ }
     }
-    if (admin && storagePath) {
-      try { await admin.storage.from(PREVIEW_BUCKET).remove([storagePath]); } catch { /* orphan remains private */ }
-    }
+    // Keep the reservation row as a durable reference: a timed-out Storage upload
+    // may still finish after this handler returns. The expiry worker removes it later.
     return NextResponse.json({ error: "No se pudo cargar la fotografía." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
