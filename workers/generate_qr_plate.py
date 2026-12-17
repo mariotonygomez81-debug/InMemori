@@ -55,7 +55,7 @@ def _text_mask() -> np.ndarray:
     x = (GRID - width) // 2 - bounds[0]
     y = 280 + (34 - height) // 2 - bounds[1]
     draw.text((x, y), DOMAIN, fill=255, font=font)
-    return np.asarray(image) > 0
+    return np.asarray(image) >= 128
 
 
 def build_occupancy(payload: str) -> tuple[np.ndarray, list[list[bool]]]:
@@ -122,18 +122,22 @@ def write_binary_stl(path: Path, triangles) -> tuple[int, float, float]:
         output.write(struct.pack("<I", 0))
         for tri in triangles:
             points = np.asarray([item[:3] for item in tri], dtype=np.float64)
-            normal = np.asarray(tri[0][3], dtype=np.float64)
+            expected_normal = np.asarray(tri[0][3], dtype=np.float64)
             cross = np.cross(points[1] - points[0], points[2] - points[0])
             area2 = float(np.linalg.norm(cross))
             if not math.isfinite(area2) or area2 <= 1e-10:
                 raise ValueError("Degenerate triangle detected")
+            if float(np.dot(cross, expected_normal)) <= 0:
+                raise ValueError("Triangle winding does not match its outward face normal")
             normal = cross / area2
             volume += float(np.dot(points[0], np.cross(points[1], points[2]))) / 6.0
             output.write(struct.pack("<12fH", *(normal.tolist() + points.flatten().tolist()), 0))
             count += 1
         output.seek(80)
         output.write(struct.pack("<I", count))
-    return count, abs(volume), path.stat().st_size
+    if volume <= 0:
+        raise ValueError("STL winding is not globally outward")
+    return count, volume, path.stat().st_size
 
 
 def validate_stl(path: Path, expected_volume: float) -> dict:
@@ -171,7 +175,9 @@ def validate_stl(path: Path, expected_volume: float) -> dict:
     bounds = (min(xs), max(xs), min(ys), max(ys), min(zs), max(zs))
     if bounds != (0.0, 80.0, 0.0, 80.0, 0.0, 3.2):
         raise ValueError(f"Unexpected STL dimensions: {bounds}")
-    signed_volume = abs(volume)
+    if volume <= 0:
+        raise ValueError("STL has inward or inconsistent global winding")
+    signed_volume = volume
     if abs(signed_volume - expected_volume) > max(0.05, expected_volume * 0.002):
         raise ValueError("STL volume does not match the voxel solid")
     return {"triangles": count, "watertight": True, "manifold": True,
