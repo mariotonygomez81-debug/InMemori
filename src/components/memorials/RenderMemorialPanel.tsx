@@ -31,7 +31,7 @@ const youtubeLabels: Record<RenderJob["youtube_upload_status"], string> = {
 };
 
 export function RenderMemorialPanel({ memorialId }: { memorialId: string }) {
-  const supabase = createClient();
+  const [supabase] = useState(() => createClient());
   const [job, setJob] = useState<RenderJob | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
