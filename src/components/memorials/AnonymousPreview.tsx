@@ -1,0 +1,40 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+type Draft = {
+  id: string; category: "person" | "pet"; full_name: string; birth_date: string | null;
+  death_date: string | null; epitaph: string | null; biography_raw: string | null;
+  expires_at: string; photos: { id: string; url: string | null; sort_order: number }[];
+};
+
+export function AnonymousPreview({ id }: { id: string }) {
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/preview-drafts/${id}`).then(async response => {
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se pudo abrir la vista previa.");
+      if (active) setDraft(result.draft as Draft);
+    }).catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "Vista previa no disponible."); });
+    return () => { active = false; };
+  }, [id]);
+
+  if (error) return <main className="mx-auto max-w-xl px-5 py-20 text-center"><h1 className="font-display text-3xl">Vista previa no disponible</h1><p className="mt-3 text-sm text-slate/60">{error}</p><Link href="/" className="mt-6 inline-block font-semibold text-amber-800">Volver a InMemori</Link></main>;
+  if (!draft) return <main className="grid min-h-screen place-items-center text-sm text-slate/60">Preparando tu vista previa privada...</main>;
+
+  const fmt = (value: string | null) => value ? new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z")) : null;
+  const birth = fmt(draft.birth_date), death = fmt(draft.death_date);
+  return <main className="min-h-screen bg-[#FAF9F6] text-[#0F172A]"><div className="mx-auto max-w-5xl px-4 py-6 sm:px-8">
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><Link href="/" className="text-sm font-semibold text-amber-800">← InMemori</Link><span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">VISTA PREVIA PRIVADA · TEMPORAL</span></div>
+    <article className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
+      <header className="px-6 py-14 text-center sm:px-16 sm:py-20"><p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#D97706]">{draft.category === "pet" ? "En recuerdo de" : "En memoria de"}</p><h1 className="mt-5 font-display text-4xl font-semibold sm:text-6xl">{draft.full_name}</h1>{(birth || death) && <p className="mt-5 text-sm text-slate-500">{birth ?? ""}{birth && death ? " — " : ""}{death ?? ""}</p>}{draft.epitaph && <p className="mx-auto mt-8 max-w-2xl font-display text-xl italic text-slate-600">“{draft.epitaph}”</p>}<div className="mx-auto mt-10 h-px w-20 bg-[#D97706]/50"/></header>
+      {draft.photos.length > 0 && <section className="border-t border-slate-100 px-5 py-8 sm:px-10"><h2 className="mb-5 text-center font-display text-2xl">Recuerdos</h2><div className={draft.photos.length === 1 ? "mx-auto max-w-xl" : "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5"}>{draft.photos.map((photo,i) => <figure key={photo.id} className="overflow-hidden rounded-2xl bg-slate-100">{photo.url ? <img src={photo.url} alt={`Fotografía ${i+1} de ${draft.full_name}`} className="aspect-[4/3] w-full object-cover"/> : <div className="aspect-[4/3]"/>}</figure>)}</div></section>}
+      {draft.biography_raw && <section className="border-t border-slate-100 px-6 py-10 sm:px-16 sm:py-14"><h2 className="text-center font-display text-3xl">Su historia</h2><div className="mx-auto mt-7 max-w-2xl whitespace-pre-wrap text-base leading-8 text-slate-700">{draft.biography_raw}</div></section>}
+      <footer className="border-t border-slate-100 px-6 py-7 text-center"><p className="font-display text-lg italic text-slate-500">Sus historias viven para siempre.</p><p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">INMEMORI · HOMENAJES DIGITALES</p></footer>
+    </article>
+    <section className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5"><h2 className="font-semibold">¿Querés conservar este homenaje?</h2><p className="mt-1 text-sm leading-6 text-amber-950">Creá tu cuenta para vincular el borrador y sus fotografías. No vas a tener que volver a cargarlos.</p><Link href={`/register?preview=${id}`} className="mt-4 inline-flex rounded-full bg-slate px-5 py-3 text-sm font-semibold text-white">Guardar en mi cuenta</Link><p className="mt-3 text-xs text-amber-900">Esta vista previa vence el {new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(draft.expires_at))}.</p></section>
+  </div></main>;
+}
