@@ -138,7 +138,7 @@ export async function POST(request: Request, { params }: Context) {
         throw new Error("Una fotografía no superó la validación binaria antes de publicarse.");
       }
       const { error: uploadError } = await admin.storage.from(PUBLIC_BUCKET).upload(publicPath, bytes, {
-        contentType: photo.mime_type ?? "application/octet-stream", cacheControl: "31536000", upsert: true
+        contentType: photo.mime_type ?? "application/octet-stream", cacheControl: "300", upsert: true
       });
       if (uploadError) throw new Error("No se pudo copiar una fotografía al espacio público.");
       uploadedPaths.push(publicPath);
