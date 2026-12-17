@@ -21,6 +21,7 @@ from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 from supabase import Client, create_client
+from workers.worker_runtime import write_heartbeat
 
 LOG = logging.getLogger("inmemori.youtube")
 SCOPES = [
@@ -129,6 +130,7 @@ def upload_private_video(youtube, file_path: str, memorial_name: str, job_id: st
     result = None
     while result is None:
         _, result = request.next_chunk()
+        write_heartbeat("youtube", job_id=job_id, state="uploading")
     video_id = result.get("id")
     if not video_id:
         raise RuntimeError("YouTube accepted the upload without returning a video ID")
@@ -153,6 +155,7 @@ def mark_retry_or_error(db: Client, job: dict[str, Any], error: Exception) -> No
 
 def process_job(db: Client, job: dict[str, Any]) -> None:
     job_id = str(job["id"])
+    write_heartbeat("youtube", job_id=job_id, state="processing")
     try:
         if job.get("youtube_video_id"):
             video_id = str(job["youtube_video_id"])
@@ -183,8 +186,10 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
             "complete_youtube_upload",
             {"p_job_id": job_id, "p_video_id": video_id},
         ).execute()
+        write_heartbeat("youtube", job_id=job_id, state="idle", video_id=video_id)
         LOG.info("Uploaded memorial job %s as private YouTube video %s", job_id, video_id)
     except Exception as error:  # noqa: BLE001 - persist all recoverable API/storage failures
+        write_heartbeat("youtube", job_id=job_id, state="error", error=str(error)[:500])
         mark_retry_or_error(db, job, error)
 
 
@@ -198,13 +203,16 @@ def main() -> None:
     required_env("YOUTUBE_CLIENT_SECRET")
     required_env("YOUTUBE_REFRESH_TOKEN")
     db = supabase_client()
+    write_heartbeat("youtube", state="starting")
     LOG.info("InMemori YouTube private-upload worker started")
     while True:
         try:
+            write_heartbeat("youtube", state="polling")
             job = claim_job(db)
             if job:
                 process_job(db, job)
             else:
+                write_heartbeat("youtube", state="idle")
                 time.sleep(POLL_SECONDS)
         except HttpError as error:
             LOG.exception("YouTube API error in worker loop: %s", error)
