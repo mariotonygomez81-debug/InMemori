@@ -69,8 +69,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
-                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','memorial_publications','memorial_publication_events')""")
-            self.assertEqual(cur.fetchone()[0], 11)
+                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','memorial_publications','memorial_publication_events','memorial_family_links','memorial_family_link_events')""")
+            self.assertEqual(cur.fetchone()[0], 13)
             cur.execute("SELECT count(*) FROM public.plans")
             self.assertEqual(cur.fetchone()[0], 3)
             cur.execute("SELECT public.claim_next_render_job(5)")
