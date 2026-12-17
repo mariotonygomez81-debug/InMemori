@@ -93,3 +93,13 @@ Cobertura:
 Los tests sustituyen `subprocess.Popen`, `os.killpg`, los procesos y los archivos de heartbeat; no importan los módulos de ejecución de los workers, no acceden a Supabase, Storage, Realtime ni YouTube y no requieren secretos.
 
 **Ejecución registrada:** GitHub Actions run [#49955211524](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49955211524), Python 3.11.18, 5 tests, todos PASS. No incluye build Docker, pruebas HTTP ni ejecución real de FFmpeg/workers.
+
+
+### Cobertura ampliada de health y apagado
+La suite también verifica:
+- `/healthz` y `/readyz`: HTTP 200 para snapshot saludable y HTTP 503 para estado degradado; rutas desconocidas responden 404.
+- Expiración de reinicios fuera de `RESTART_STORM_WINDOW`.
+- Escalada de `SIGTERM` a `SIGKILL` cuando el proceso excede el timeout de parada.
+- Fallback de `Supervisor.shutdown()`: fuerza el cierre de ambos grupos de procesos si exceden el plazo global.
+
+**Ejecución CI ampliada:** [GitHub Actions #49955589171](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49955589171), commit `f04ac9bb5850c0eda33c050ec453f73be00b997a`, Python 3.11.18, 10 tests, todos PASS (`Ran 10 tests in 1.019s — OK`). Los endpoints se prueban en un servidor HTTP local efímero; no se inicia ningún worker de producción.
