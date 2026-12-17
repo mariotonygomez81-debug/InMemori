@@ -1136,6 +1136,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual(cur.fetchone()[0]["released_count"],1)
             cur.execute("SELECT public.unpublish_memorial_secure(%s,%s)",(str(memorial_id),str(self.owner_a)))
             self.assertTrue(cur.fetchone()[0]["unpublished"])
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.set_time_capsule_public_consent(%s,%s,%s,true)",(str(capsule_id),str(memorial_id),str(self.owner_a)))
             cur.execute("SELECT release_status,public_release_enabled,public_consent_at FROM public.time_capsules WHERE id=%s",(str(capsule_id),))
             status=cur.fetchone()
             self.assertEqual(status[0],"withdrawn")
@@ -1148,8 +1150,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         with self.db.cursor() as cur:
             cur.execute("SELECT has_table_privilege('anon','public.time_capsules','SELECT'),has_table_privilege('authenticated','public.time_capsules','SELECT'),has_table_privilege('anon','public.public_memorial_time_capsules','SELECT')")
             self.assertEqual(cur.fetchone(),(False,False,True))
-            cur.execute("SELECT has_function_privilege('anon','public.release_due_time_capsules(integer)','EXECUTE'),has_function_privilege('service_role','public.release_due_time_capsules(integer)','EXECUTE')")
-            self.assertEqual(cur.fetchone(),(False,True))
+            cur.execute("SELECT has_function_privilege('anon','public.release_due_time_capsules(integer)','EXECUTE'),has_function_privilege('service_role','public.release_due_time_capsules(integer)','EXECUTE'),has_function_privilege('anon','public.set_time_capsule_public_consent(uuid,uuid,uuid,boolean)','EXECUTE')")
+            self.assertEqual(cur.fetchone(),(False,True,False))
 
     def _cleanup_family_memorial(self, memorial_id):
         with self.db.cursor() as cur:
