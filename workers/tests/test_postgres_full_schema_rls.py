@@ -106,7 +106,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             outcomes = []
             for _ in range(6):
                 cur.execute("SELECT public.consume_biography_ai_quota(%s,%s)", (str(quota_user), str(self.mem_a)))
-                outcomes.append(cur.fetchone()[0])
+                outcomes.append(cur.fetchone()["consume_biography_ai_quota"])
             self.assertEqual(outcomes, [True, True, True, True, True, False])
         finally:
             self.reset_role(cur)
