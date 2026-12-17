@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     }
 
     let body: unknown;
-    try { body = await readJsonBodyLimited(request, 16384); }
+    try { body = await readJsonBodyLimited(request, MAX_PREVIEW_REQUEST_BYTES); }
     catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "JSON inválido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
     const parsed = schema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Revisá los datos ingresados.", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
