@@ -52,6 +52,12 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.db.close()
 
+    def setUp(self):
+        with self.db.cursor() as cur:
+            cur.execute("RESET ROLE")
+            cur.execute("SELECT set_config('request.jwt.claim.sub','',false)")
+            cur.execute("SELECT set_config('request.jwt.claim.role','',false)")
+
     def as_role(self, role, user_id=None):
         cur = self.db.cursor(cursor_factory=RealDictCursor)
         cur.execute("SET ROLE " + role)
@@ -1027,8 +1033,13 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         self.reset_role(cur)
 
 
+    def _cleanup_family_memorial(self, memorial_id):
+        with self.db.cursor() as cur:
+            cur.execute("DELETE FROM public.memorials WHERE id=%s",(str(memorial_id),))
+
     def _create_family_public_memorial(self, owner_id, slug):
         memorial_id = uuid.uuid4()
+        self.addCleanup(self._cleanup_family_memorial, memorial_id)
         with self.db.cursor() as cur:
             cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
             cur.execute(
