@@ -97,7 +97,9 @@ export function RenderMemorialPanel({ memorialId }: { memorialId: string }) {
           ? "Para generar el video necesitás un pedido pago con el plan Homenaje o Legado."
           : rpcError.message.includes("PRIVATE_MEMORIAL_NOT_FOUND")
             ? "No se encontró un borrador privado de tu cuenta."
-            : rpcError.message;
+            : rpcError.message.includes("MEMORIAL_PHOTO_REQUIRED")
+              ? "Agregá al menos una fotografía antes de generar el video."
+              : rpcError.message;
         setError(message);
       } else if (data) {
         setJob(data as RenderJob);
