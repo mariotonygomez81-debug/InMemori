@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - "workers/tests/test_queue_worker.py"
-      - "workers/preview_cleanup.py"
       - "supabase/migrations/001_inmemori_elite_schema.sql"
       - "supabase/migrations/002_memorial_draft_insert_permissions.sql"
       - "supabase/migrations/003_memorial_edit_and_photo_storage.sql"
