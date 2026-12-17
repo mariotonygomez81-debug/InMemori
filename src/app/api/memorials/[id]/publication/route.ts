@@ -1,3 +1,4 @@
+import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -103,7 +104,7 @@ export async function POST(request: Request, { params }: Context) {
   const uploadedPaths: string[] = [];
   try {
     let body: unknown;
-    try { body = await readJsonBodyLimited(request, 32768); } catch { return NextResponse.json({ error: "La confirmación no contiene JSON válido." }, { status: 400 }); }
+    try { body = await readJsonBodyLimited(request, 32768); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "La confirmación no contiene JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
     const parsed = memorialPublicationRequestSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Confirmá expresamente la publicación y revisá los campos seleccionados.", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
 
