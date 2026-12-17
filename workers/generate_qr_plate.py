@@ -16,8 +16,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-import qrcode
-from qrcode.constants import ERROR_CORRECT_H
+import segno
 
 SIZE_MM = 80.0
 PITCH = 0.25
@@ -31,31 +30,38 @@ PAUSE_Z_MM = 2.2
 
 
 def qr_matrix(payload: str) -> list[list[bool]]:
-    qr = qrcode.QRCode(version=None, error_correction=ERROR_CORRECT_H, box_size=1, border=0)
-    qr.add_data(payload)
-    qr.make(fit=True)
-    return [[bool(value) for value in row] for row in qr.get_matrix()]
+    qr = segno.make(payload, error="H", micro=False)
+    return [[bool(value) for value in row] for row in qr.matrix]
 
 
 def _text_mask() -> np.ndarray:
-    image = Image.new("L", (GRID, GRID), 0)
-    draw = ImageDraw.Draw(image)
-    font = None
-    for candidate in (
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
-    ):
-        if os.path.exists(candidate):
-            font = ImageFont.truetype(candidate, 30)
-            break
-    if font is None:
-        font = ImageFont.load_default()
-    bounds = draw.textbbox((0, 0), DOMAIN, font=font)
-    width, height = bounds[2] - bounds[0], bounds[3] - bounds[1]
-    x = (GRID - width) // 2 - bounds[0]
-    y = 280 + (34 - height) // 2 - bounds[1]
-    draw.text((x, y), DOMAIN, fill=255, font=font)
-    return np.asarray(image) >= 128
+    # Small deterministic 5x7 vector-like bitmap font; each pixel is 1 mm wide
+    # after 4x scaling on the 0.25 mm manufacturing grid.
+    glyphs = {
+        "i": ("00100","00000","01100","00100","00100","00100","01110"),
+        "n": ("00000","11010","10110","10110","10110","10110","10110"),
+        "m": ("00000","11011","10101","10101","10101","10101","10101"),
+        "e": ("00000","01110","10001","11111","10000","10001","01110"),
+        "o": ("00000","01110","10001","10001","10001","10001","01110"),
+        "r": ("00000","10110","11001","10000","10000","10000","10000"),
+        "a": ("00000","01110","00001","01111","10001","10011","01101"),
+        ".": ("00000","00000","00000","00000","00000","00100","00100"),
+    }
+    mask = np.zeros((GRID, GRID), dtype=np.bool_)
+    scale = 4
+    text_width = len(DOMAIN) * 5 * scale + (len(DOMAIN) - 1) * scale
+    start_x = (GRID - text_width) // 2
+    start_y = 280
+    for index, char in enumerate(DOMAIN):
+        pattern = glyphs[char]
+        left = start_x + index * 6 * scale
+        for row, bits in enumerate(pattern):
+            for col, bit in enumerate(bits):
+                if bit == "1":
+                    y0 = start_y + row * scale
+                    x0 = left + col * scale
+                    mask[y0:y0 + scale, x0:x0 + scale] = True
+    return mask
 
 
 def build_occupancy(payload: str) -> tuple[np.ndarray, list[list[bool]]]:
