@@ -595,7 +595,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         guide = (ROOT / "docs/GUIA_PRUEBAS_RATE_LIMIT_023.md").read_text(encoding="utf-8")
         self.assertIn("consume_public_api_rate_limit", harness)
         self.assertIn("pgbench", guide)
-        self.assertIn("DISPOSABLE", guide)
+        self.assertIn("desechable", guide)
         self.assertIn("No ejecutar contra Supabase remoto", guide)
 
     def test_middleware_applies_global_declared_api_body_ceiling_and_csrf(self) -> None:
