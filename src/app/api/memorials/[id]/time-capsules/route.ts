@@ -89,31 +89,20 @@ export async function PATCH(request:Request,{params}:{params:{id:string}}) {
     const ctx=result.context!;
     const consent=timeCapsuleConsentSchema.safeParse(body);
     if(consent.success) {
-      const capsuleId=(body as {capsuleId?:unknown}).capsuleId;
-      if(typeof capsuleId!=="string" || !idSchema.safeParse(capsuleId).success) return json({error:"Cápsula inválida."},400);
-      const {data:capsule,error}=await ctx.admin.from("time_capsules").select("id,release_status").eq("id",capsuleId).eq("memorial_id",ctx.memorial.id).eq("owner_id",ctx.user.id).maybeSingle();
-      if(error || !capsule) return json({error:"No se encontró la cápsula."},404);
-      if(consent.data.enabled) {
-        const isPublished=ctx.memorial.is_public && !ctx.memorial.is_preview_draft && Boolean(ctx.memorial.published_at);
-        const {data:publication,error:publicationError}=await ctx.admin.from("memorial_publications").select("revoked_at").eq("memorial_id",ctx.memorial.id).eq("owner_id",ctx.user.id).maybeSingle();
-        if(publicationError) return json({error:"No se pudo verificar la publicación."},503);
-        if(!isPublished || !publication || publication.revoked_at) return json({error:"Publicá primero el homenaje para autorizar la publicación de la cápsula."},409);
-        const {error:updateError}=await ctx.admin.from("time_capsules").update({
-          public_release_enabled:true,public_consent_at:new Date().toISOString(),
-          release_status:capsule.release_status==="released"?"released":"locked"
-        }).eq("id",capsuleId).eq("owner_id",ctx.user.id);
-        if(updateError) throw updateError;
-        await recordEvent(ctx,capsuleId,"public_consent_granted");
-        const {error:releaseError}=await ctx.admin.rpc("release_due_time_capsules",{p_limit:100});
-        if(releaseError) throw releaseError;
-      } else {
-        const {error:updateError}=await ctx.admin.from("time_capsules").update({
-          public_release_enabled:false,public_consent_at:null,release_status:"withdrawn"
-        }).eq("id",capsuleId).eq("owner_id",ctx.user.id);
-        if(updateError) throw updateError;
-        await recordEvent(ctx,capsuleId,"public_consent_withdrawn");
+      const {data,error}=await ctx.admin.rpc("set_time_capsule_public_consent",{
+        p_capsule_id:consent.data.capsuleId,p_memorial_id:ctx.memorial.id,
+        p_owner_id:ctx.user.id,p_enabled:consent.data.enabled
+      });
+      if(error || !data) {
+        if(error?.message?.includes("TIME_CAPSULE_PUBLICATION_REQUIRED")) return json({error:"Publicá primero el homenaje para autorizar la publicación de la cápsula."},409);
+        if(error?.message?.includes("TIME_CAPSULE_NOT_FOUND")) return json({error:"No se encontró la cápsula."},404);
+        throw error ?? new Error("CAPSULE_CONSENT_FAILED");
       }
-      return json({updated:true});
+      if(consent.data.enabled) {
+        const {error:releaseError}=await ctx.admin.rpc("release_due_time_capsules",{p_limit:100});
+        if(releaseError)throw releaseError;
+      }
+      return json(data);
     }
     const parsed=timeCapsuleUpdateSchema.safeParse(body);
     if(!parsed.success) return json({error:"Datos de edición inválidos."},400);
