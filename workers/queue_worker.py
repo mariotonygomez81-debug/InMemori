@@ -77,6 +77,7 @@ def download_photos(db: Client, memorial_id: str, folder: Path) -> list[Path]:
         .select("storage_path,sort_order")
         .eq("memorial_id", memorial_id)
         .eq("media_type", "photo")
+        .eq("upload_status", "ready")
         .order("sort_order")
         .execute()
     )
