@@ -51,7 +51,7 @@ grant select,insert on public.memorial_family_link_events to service_role;
 
 -- Al retirar la publicación completa, revoca los vínculos y obliga a consentirlos de nuevo tras una eventual republicación.
 create or replace function public.revoke_family_links_on_profile_unpublish()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path=public as $family$
 declare v_link record;
 begin
   if old.revoked_at is null and new.revoked_at is not null then
@@ -74,7 +74,7 @@ begin
   end if;
   return new;
 end;
-$;
+$family$;
 drop trigger if exists memorial_family_unpublish_revocation on public.memorial_publications;
 create trigger memorial_family_unpublish_revocation
 after update of revoked_at on public.memorial_publications
