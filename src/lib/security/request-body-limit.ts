@@ -94,3 +94,8 @@ export function requestBodyErrorResponse(error: unknown): Response | null {
   }
   return null;
 }
+
+
+export function requestBodyFailureStatus(error: unknown): 400 | 413 {
+  return error instanceof RequestBodyTooLargeError ? 413 : 400;
+}
