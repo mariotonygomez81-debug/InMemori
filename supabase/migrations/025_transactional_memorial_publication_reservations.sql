@@ -14,7 +14,6 @@ create index if not exists memorial_publication_reservations_expiry_idx
 
 alter table public.memorial_publication_reservations enable row level security;
 revoke all on public.memorial_publication_reservations from public, anon, authenticated;
-grant select, insert, update, delete on public.memorial_publication_reservations to service_role;
 
 create or replace function public.reserve_memorial_publication(
   p_memorial_id uuid,
