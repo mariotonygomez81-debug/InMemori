@@ -814,7 +814,6 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn('response.headers.set("Cache-Control", "private, no-store, max-age=0, must-revalidate")', middleware)
         self.assertIn("Cache-Control", photos)
 
-@unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
     def test_admin_context_fails_closed_on_unexpected_auth_rpc_or_client_exceptions(self) -> None:
         source = (ROOT / "src/lib/admin/server.ts").read_text(encoding="utf-8")
         function_body = source.split("export async function getAdminContext", 1)[1]
@@ -859,6 +858,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("No se pudo verificar el estado de las placas.", source)
 
 
+@unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
 class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
