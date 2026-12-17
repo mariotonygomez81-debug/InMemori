@@ -166,10 +166,6 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         token_hash = hashlib.sha256(token.encode()).hexdigest()
         intake_id, _ = self._create_partner_claim_intake(token_hash)
         cur = self.as_role("service_role")
-        cur.execute(
-            "SELECT public.issue_partner_counter_intake_claim(%s,%s,%s,now()+interval '2 hours')",
-            (str(intake_id),str(self.owner_b),"f"*64)
-        ) if False else None
         with self.assertRaises(psycopg2.Error):
             cur.execute(
                 "SELECT public.issue_partner_counter_intake_claim(%s,%s,%s,now()+interval '2 hours')",
@@ -181,7 +177,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         )
         cur.execute("SELECT claim_token_hash FROM public.partner_counter_intakes WHERE id=%s", (str(intake_id),))
         self.assertEqual(cur.fetchone()[0], token_hash)
-        self.assertNotEqual(cur.fetchone() if False else token_hash, token)
+        self.assertNotEqual(token_hash, token)
         self.reset_role(cur)
 
         with self.db.cursor() as check:
@@ -204,6 +200,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             "SELECT public.issue_partner_counter_intake_claim(%s,%s,%s,now()+interval '2 hours')",
             (str(intake_id),str(self.owner_a),token_hash)
         )
+        with self.db.cursor() as update_partner:
+            update_partner.execute("UPDATE public.profiles SET commission_rate=0.3000 WHERE id=%s", (str(self.owner_a),))
         checkout_key = uuid.uuid4()
         cur.execute(
             "SELECT public.claim_partner_counter_intake(%s,%s,%s,'homenaje',50000)",
