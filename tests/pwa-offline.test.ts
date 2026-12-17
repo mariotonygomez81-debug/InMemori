@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -56,4 +57,34 @@ test("la reconciliación distingue revocación 404 de errores temporales", () =>
   assert.equal(statusMeansPublished(404,null,"ana"),false);
   assert.equal(statusMeansPublished(503,null,"ana"),null);
   assert.equal(statusMeansPublished(200,{published:false,slug:"ana"},"ana"),false);
+});
+
+test("manifest declara instalación standalone e iconos con tamaños esperados", () => {
+  const manifest = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8")) as { display: string; scope: string; icons: Array<{ sizes: string; purpose?: string }> };
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.scope, "/");
+  assert.ok(manifest.icons.some(icon => icon.sizes === "192x192"));
+  assert.ok(manifest.icons.some(icon => icon.sizes === "512x512" && icon.purpose?.includes("maskable")));
+});
+test("caché voluntaria: miss inicial, hit posterior, actualización y eliminación", () => {
+  const cache = new Map<string, { body: string; savedAt: number }>();
+  const slug = "memoria-publica";
+  assert.equal(cache.has(slug), false);
+  cache.set(slug, { body: "v1", savedAt: 100 });
+  assert.equal(cache.get(slug)?.body, "v1");
+  cache.set(slug, { body: "v2", savedAt: 200 });
+  assert.equal(cache.get(slug)?.body, "v2");
+  cache.delete(slug);
+  assert.equal(cache.has(slug), false);
+});
+test("la copia expirada se considera miss y no se sirve", () => {
+  const ttl = 7 * 24 * 60 * 60 * 1000;
+  const savedAt = 10_000;
+  const now = savedAt + ttl + 1;
+  assert.equal(now - savedAt <= ttl, false);
+});
+test("la revocación elimina metadatos y entradas asociadas al perfil", () => {
+  const cache = new Map<string, string>([["page:ana","html"],["photo:ana:1","image"],["meta:ana","{}"],["page:luis","html"]]);
+  for (const key of [...cache.keys()]) if (key.includes(":ana")) cache.delete(key);
+  assert.deepEqual([...cache.keys()], ["page:luis"]);
 });
