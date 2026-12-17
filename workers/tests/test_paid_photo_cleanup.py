@@ -130,6 +130,8 @@ class PaidPhotoCleanupTests(unittest.TestCase):
             "lease_token=gen_random_uuid()",
             "lease_token=p_lease_token",
             "interval '15 minutes'",
+            "limit p_limit",
+            "stale_candidates",
             "on conflict(media_id) do nothing",
             "least(21600,30*(2^least(attempts,9))::integer)",
             "grant execute on function public.claim_paid_photo_storage_cleanup(integer) to service_role",
