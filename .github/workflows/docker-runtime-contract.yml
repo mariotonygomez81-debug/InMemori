@@ -40,6 +40,7 @@ on:
       - "supabase/migrations/023_durable_public_api_rate_limits.sql"
       - "supabase/migrations/024_leased_public_storage_cleanup.sql"
       - "supabase/migrations/025_transactional_memorial_publication_reservations.sql"
+      - "supabase/migrations/026_leased_preview_draft_cleanup.sql"
       - "supabase/migrations/003_memorial_edit_and_photo_storage.sql"
       - "supabase/migrations/014_paid_memorial_photo_gallery.sql"
       - "supabase/migrations/017_explicit_memorial_publication.sql"
@@ -59,6 +60,7 @@ on:
       - "workers/requirements-youtube.txt"
       - "workers/tests/test_container_runtime.py"
       - "workers/tests/test_public_storage_cleanup.py"
+      - "workers/tests/test_preview_cleanup.py"
       - "workers/tests/test_api_authorization_contract.py"
       - "docs/API_SECURITY_MATRIX_HITO_036.md"
       - "docs/GUIA_PRUEBAS_RUNTIME_DOCKER.md"
@@ -81,4 +83,4 @@ jobs:
         with:
           python-version: "3.11"
       - name: Run static Docker runtime contract tests (live tests remain opt-in)
-        run: python -m unittest -v workers.tests.test_container_runtime.DockerRuntimeStaticContractTests workers.tests.test_public_storage_cleanup workers.tests.test_api_authorization_contract
+        run: python -m unittest -v workers.tests.test_container_runtime.DockerRuntimeStaticContractTests workers.tests.test_public_storage_cleanup workers.tests.test_preview_cleanup workers.tests.test_api_authorization_contract
