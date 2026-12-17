@@ -62,6 +62,17 @@ def _text_mask() -> np.ndarray:
     return mask
 
 
+def _bridge_diagonal_contacts(mask: np.ndarray) -> np.ndarray:
+    # Resolve checkerboard 2x2 contacts by adding a single 0.25 mm bridge pixel.
+    # This preserves QR readability (H correction) and prevents vertex-only mesh joins.
+    a, b = mask[:-1, :-1], mask[:-1, 1:]
+    c, d = mask[1:, :-1], mask[1:, 1:]
+    bridges = np.zeros_like(mask)
+    bridges[:-1, 1:] |= a & d & ~b & ~c
+    bridges[:-1, :-1] |= b & c & ~a & ~d
+    return mask | bridges
+
+
 def build_occupancy(payload: str) -> tuple[np.ndarray, list[list[bool]]]:
     matrix = qr_matrix(payload)
     # Occupancy has three non-uniform Z intervals: base, pause layer, top relief.
@@ -89,7 +100,7 @@ def build_occupancy(payload: str) -> tuple[np.ndarray, list[list[bool]]]:
             if matrix[my][mx]:
                 qr_mask[start_y + py, start_x + px] = True
     domain_mask = _text_mask()
-    relief = qr_mask | domain_mask
+    relief = _bridge_diagonal_contacts(qr_mask | domain_mask)
     solid[1, :, :] = relief
     solid[2, :, :] = relief
     return solid, matrix
