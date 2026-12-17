@@ -256,3 +256,13 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - CI estático #50184863662: SUCCESS, 113 pruebas, commit validado 20f71fddd574657485dcc9ea489e9bd7e49ec5b7. La última ampliación de aserciones de identidad/caption queda incluida en el siguiente CI de cierre.
 
 - **CI estático de cierre #50185390176: SUCCESS; 118 pruebas ejecutadas; commit validado c9c7c00795aaf482ef54804263fd2489d0a73f49.** La ejecución incluyó los contratos nuevos de reserva/publicación, lock order memorial→media, inmutabilidad y reintento por SHA-256. Sin Docker ni contenedores.
+
+
+### Hito 036 — recuperación de publicación y limpieza (continuación 2026-12-17)
+
+- La revocación explícita debe serializarse con la reserva y finalización de publicación. La migración versionada 029 reemplaza unpublish_memorial_secure: bloquea primero el memorial, elimina cualquier reserva de publicación asociada y recién después revoca el consentimiento/visibilidad. Si la revocación obtiene el lock primero, el wrapper de una solicitud antigua ya no encuentra su attempt_id y no puede republicar; si la publicación obtiene el lock primero, la revocación se ejecuta después y prevalece.
+- La revocación repetida es idempotente: conserva revoked_at, no duplica eventos revoked y devuelve las rutas todavía registradas para que el worker las elimine. Las rutas staged pero aún ocultas conservan su gracia de 15 minutos; no se adelanta la limpieza sobre una posible carga Storage todavía en vuelo.
+- workers/public_storage_cleanup.py ahora falla cerrado si el RPC de claim devuelve un error en la respuesta, aunque no lance excepción; también exige ausencia de error y confirmación booleana estricta antes de contabilizar completion.
+- workers/paid_photo_cleanup.py aplica la misma validación estricta a la respuesta de completion.
+- workers/preview_cleanup.py verifica los errores de lectura y borrado de metadata de fotos remanentes de borradores ya reclamados. Si Storage elimina pero el DELETE de metadata falla, no contabiliza éxito y deja la metadata para repetir la limpieza; si falla la lectura, no toca Storage.
+- La migración 029 y los cambios de workers/tests están versionados. No se aplicaron migraciones 023–029. Solo CI estático; las garantías PostgreSQL/Storage reales requieren staging autorizado.
