@@ -175,23 +175,11 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
                     job_id,
                 )
 
-        video_url = f"https://www.youtube.com/watch?v={video_id}"
-        now = datetime.now(timezone.utc).isoformat()
-        db.table("render_jobs").update({
-            "youtube_upload_status": "uploaded",
-            "youtube_video_id": video_id,
-            "youtube_video_url": video_url,
-            "youtube_uploaded_at": now,
-            "youtube_upload_error": None,
-            "youtube_next_attempt_at": None,
-            "updated_at": now,
-        }).eq("id", job_id).execute()
-        db.table("memorials").update({
-            "youtube_video_id": video_id,
-            "youtube_video_url": video_url,
-            "youtube_video_privacy": "private",
-            "youtube_uploaded_at": now,
-        }).eq("id", job["memorial_id"]).execute()
+        # Both records are finalized atomically by a service-role-only SQL function.
+        db.rpc(
+            "complete_youtube_upload",
+            {"p_job_id": job_id, "p_video_id": video_id},
+        ).execute()
         LOG.info("Uploaded memorial job %s as private YouTube video %s", job_id, video_id)
     except Exception as error:  # noqa: BLE001 - persist all recoverable API/storage failures
         mark_retry_or_error(db, job, error)
