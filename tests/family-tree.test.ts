@@ -50,7 +50,7 @@ test("el árbol SSR forma parte del HTML público que guarda voluntariamente la 
   assert.match(page,/memorial\.family_links/);
   assert.match(page,/PublicMemorialOffline/);
   assert.match(worker,/SAVE_PROFILE/);
-  assert.match(worker,/\/m\/\[a-z0-9\]/);
+  assert.match(worker,/new URL\("\/m\/" \+ slug/);
 });
 test("la API familiar exige sesión y delega escrituras en RPC restringidos", () => {
   const route = readFileSync("src/app/api/memorials/[id]/family/route.ts","utf8");
