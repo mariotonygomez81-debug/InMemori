@@ -2273,3 +2273,24 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - Riesgo residual: una llamada Storage que ya está en vuelo no puede cancelarse desde PostgreSQL. La gracia de 15 minutos reduce el riesgo de borrar un objeto antes de que termine la carga, pero el timeout efectivo y el comportamiento idempotente de remove requieren verificación runtime autorizada.
 
 - CI estático de cierre de esta continuación: #50186279476 — SUCCESS, 124 pruebas, commit validado ebb14a1fe5ec4e4e6ded7980098301f30dba76a1. Ejecución limitada a unittest de contratos/mocks; sin Docker ni contenedores. El registro final se vuelve a verificar en el commit documental posterior.
+
+
+## Hito 036 — coordinación de limpieza pública y privada (2026-12-17)
+
+### Hallazgo P0 corregido
+
+El worker de limpieza de fotografías pagas podía completar la cola privada y borrar media_items después de eliminar el objeto de memorial-uploads, aun cuando la misma fila conservara public_storage_path apuntando a memorial-public. Esto dejaba al worker público sin metadata para reclamar y borrar el objeto tras revocación o reemplazo.
+
+### Cambio versionado
+
+- Nueva migración supabase/migrations/030_coordinate_paid_photo_public_cleanup.sql (NO aplicada).
+- Trigger AFTER UPDATE OF upload_status: cuando una foto pasa a deleting y todavía tiene una copia pública visible, actualiza public_visible=false. El trigger 024 registra la limpieza pública como elegible de inmediato; no realiza I/O de Storage.
+- Trigger BEFORE DELETE: bloquea el borrado de metadata de una foto deleting mientras public_storage_path no sea NULL. Al fallar la sentencia DELETE dentro de complete_paid_photo_storage_cleanup, PostgreSQL revierte la transacción completa y conserva tanto media_items como paid_photo_storage_cleanup para retry.
+- Cuando el worker público elimina el objeto y completa con el token de lease, 024 limpia public_storage_path; el worker privado puede completar su eliminación en el siguiente intento.
+- Contrato estático agregado en test_paid_photo_cleanup.py para verificar activación por transición deleting, ocultamiento y protección de metadata; workflow incluye migración 030.
+
+### Validación y límites
+
+- CI estático #50187023847: SUCCESS; 125 pruebas; commit validado a5bf13769f7239a6c9b973f9e1fcc8c0c9ef1e56. El workflow ejecutó unittest de contratos/mocks, no Docker/containers.
+- No se aplicaron migraciones 023/024/025/026/027/028/029/030. Sin npm build, E2E real, pgbench, Supabase remoto ni Render.
+- La serialización y rollback se verifican por contrato estático, no con PostgreSQL real. Hace falta staging autorizado para probar dos workers concurrentes y respuestas Storage perdidas.
