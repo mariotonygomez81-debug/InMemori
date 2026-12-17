@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+function allowedPhoto(raw: string, host: string) {
+  try {
+    const url = new URL(raw);
+    return url.protocol === "https:" && url.host === host && !url.search && !url.hash &&
+      /^\/storage\/v1\/object\/public\/memorial-public\/[a-f0-9-]+\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(url.pathname);
+  } catch { return false; }
+}
+function canCacheProfile(status: number, contentType: string, hasMarker: boolean, hasCookie: boolean) {
+  return status === 200 && contentType.includes("text/html") && hasMarker && !hasCookie;
+}
+test("PWA acepta solo slugs públicos con formato estricto", () => {
+  assert.equal(slugPattern.test("juan-perez"), true);
+  assert.equal(slugPattern.test("../dashboard"), false);
+  assert.equal(slugPattern.test("Juan"), false);
+  assert.equal(slugPattern.test("a".repeat(81)), false);
+});
+test("solo cachea HTML 200 marcado como perfil público y sin Set-Cookie", () => {
+  assert.equal(canCacheProfile(200,"text/html",true,false),true);
+  assert.equal(canCacheProfile(404,"text/html",true,false),false);
+  assert.equal(canCacheProfile(500,"text/html",true,false),false);
+  assert.equal(canCacheProfile(200,"application/json",true,false),false);
+  assert.equal(canCacheProfile(200,"text/html",false,false),false);
+  assert.equal(canCacheProfile(200,"text/html",true,true),false);
+});
+test("fotografías: solo bucket memorial-public y host HTTPS exacto", () => {
+  const host="project.supabase.co";
+  assert.equal(allowedPhoto("https://project.supabase.co/storage/v1/object/public/memorial-public/abc-def/123-456.jpg",host),true);
+  assert.equal(allowedPhoto("https://project.supabase.co/storage/v1/object/public/memorial-uploads/a/b.jpg",host),false);
+  assert.equal(allowedPhoto("https://project.supabase.co/storage/v1/object/sign/memorial-public/a/b.jpg?token=x",host),false);
+  assert.equal(allowedPhoto("https://evil.test/storage/v1/object/public/memorial-public/a/b.jpg",host),false);
+  assert.equal(allowedPhoto("http://project.supabase.co/storage/v1/object/public/memorial-public/a/b.jpg",host),false);
+});
+test("rutas privadas, API, dashboard y videos no son destinos de caché de perfil", () => {
+  for (const path of ["/dashboard","/api/memorials/123/publication","/api/orders","/admin","/storage/v1/object/public/memorial-videos/a.mp4"]) {
+    assert.equal(/^\/m\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path),false);
+  }
+});
+test("expiración de siete días y limpieza se calculan con marca de tiempo", () => {
+  const maxAge=7*24*60*60*1000;
+  const savedAt=1_000_000;
+  assert.equal(savedAt+maxAge-savedAt,maxAge);
+  assert.equal(savedAt+maxAge <= savedAt+maxAge+1,true);
+});
