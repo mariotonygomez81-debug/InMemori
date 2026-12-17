@@ -15,7 +15,7 @@ async function getAuthorizedMemorial(memorialId: string) {
   if (authError || !user) return { response: NextResponse.json({ error: "Iniciá sesión." }, { status: 401 }) };
   const admin = createAdminClient();
   const { data: memorial, error } = await admin.from("memorials")
-    .select("id,user_id,order_id,is_preview_draft,is_public,full_name,category,biography_raw,biography_ai_enhanced,biography_ai_consent_at")
+    .select("id,user_id,order_id,is_preview_draft,is_public,full_name,category,biography_raw,biography_ai_source,biography_ai_enhanced,biography_ai_consent_at")
     .eq("id", memorialId).eq("user_id", user.id).maybeSingle();
   if (error) return { response: NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 }) };
   if (!memorial || !memorial.order_id || !memorial.is_preview_draft || memorial.is_public) {
@@ -56,7 +56,7 @@ export async function POST(request: Request, { params }: Context) {
     if (allowed !== true) return NextResponse.json({ error: "Alcanzaste el límite de 5 generaciones por hora. Podés seguir editando tu texto." }, { status: 429 });
 
     const { error: consentError } = await ctx.admin.from("memorials").update({
-      biography_raw: parsed.data.sourceBiography,
+      biography_ai_source: parsed.data.sourceBiography,
       biography_ai_consent_at: new Date().toISOString()
     }).eq("id", params.id).eq("user_id", ctx.user.id).eq("order_id", ctx.order.id)
       .eq("is_preview_draft", true).eq("is_public", false);
@@ -69,7 +69,7 @@ export async function POST(request: Request, { params }: Context) {
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: buildBiographyPrompt(parsed.data.sourceBiography, ctx.memorial.full_name, ctx.memorial.category as "person" | "pet") }] }],
-          generationConfig: { temperature: 0.55, maxOutputTokens: 1200, responseMimeType: "text/plain" }
+          generationConfig: { temperature: 0.55, maxOutputTokens: 1200 }
         }),
         signal: AbortSignal.timeout(30000),
         cache: "no-store"
