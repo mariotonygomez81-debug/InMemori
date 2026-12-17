@@ -249,9 +249,12 @@ def main() -> None:
     while not STOP_REQUESTED.is_set():
         try:
             if time.monotonic() >= next_preview_cleanup:
-                cleaned = cleanup_expired_preview_drafts(db)
-                if cleaned:
-                    LOG.info("Removed %s expired anonymous preview drafts", cleaned)
+                try:
+                    cleaned = cleanup_expired_preview_drafts(db)
+                    if cleaned:
+                        LOG.info("Removed %s expired anonymous preview drafts", cleaned)
+                except Exception:
+                    LOG.exception("Anonymous preview cleanup failed; render processing will continue")
                 next_preview_cleanup = time.monotonic() + max(60, PREVIEW_CLEANUP_INTERVAL_SECONDS)
             write_heartbeat("render", state="polling")
             job = claim_job(db)
