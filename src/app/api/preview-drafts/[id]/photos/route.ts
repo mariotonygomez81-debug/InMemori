@@ -64,6 +64,6 @@ export async function POST(request: Request, { params }: Context) {
   } catch (error) {
     if (admin && reservedId) await admin.rpc("release_preview_photo", { p_photo_id: reservedId });
     if (admin && storagePath) await admin.storage.from(PREVIEW_BUCKET).remove([storagePath]);
-    return NextResponse.json({ error: error instanceof Error ? error.message : "No se pudo cargar la fotografía." }, { status: 503 });
+    return NextResponse.json({ error: "No se pudo cargar la fotografía." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
