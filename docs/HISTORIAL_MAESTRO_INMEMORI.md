@@ -293,3 +293,6 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 3. Conectar el renderizador cuando se construya para guardar el MP4 privado y marcar la cola pendiente.
 4. Ejecutar pruebas con un canal de prueba: subida privada, expiración/revocación OAuth, error/cuota, reintento y recuperación después de caída.
 5. Desplegar el worker como servicio de fondo solo después de configurar secretos y validar el entorno; no se hizo despliegue en este hito.
+
+
+**Ajuste posterior de OAuth:** la reconciliación idempotente usa `search.list` del canal propio, por lo que el consentimiento solicita tanto `youtube.upload` como `youtube.readonly`. Se actualizaron `workers/youtube_upload_worker.py`, `workers/youtube_oauth_setup.py` y la guía. Commits: worker `815ba0dd7d414cc88a2fe9dac04d99bf0c8c5c5e`, OAuth `d907606dde3056491a581aa338d991843cad2457`, guía `4fad423a138dad8b4f7c6f381d6d1cfb6ef096b9`. GitHub volvió a confirmar los archivos principales y el Hito 007. Este ajuste es estático; no se ejecutó un consentimiento real.
