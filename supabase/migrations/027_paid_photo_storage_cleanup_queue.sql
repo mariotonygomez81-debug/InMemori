@@ -198,7 +198,7 @@ begin
     returning mi.id,mi.owner_id,mi.memorial_id,mi.storage_path
   )
   insert into public.paid_photo_storage_cleanup(media_id,owner_id,memorial_id,storage_path)
-  select id,owner_id,memorial_id,storage_path from abandoned
+  select abandoned.id,abandoned.owner_id,abandoned.memorial_id,abandoned.storage_path from abandoned
   on conflict(media_id) do nothing;
 
   return query
