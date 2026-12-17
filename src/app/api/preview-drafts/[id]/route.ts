@@ -22,6 +22,6 @@ export async function GET(_request: Request, { params }: Context) {
       id: draft.id, category: draft.category, full_name: draft.full_name,
       birth_date: draft.birth_date, death_date: draft.death_date, epitaph: draft.epitaph,
       biography_raw: draft.biography_raw, expires_at: draft.expires_at, photos: signedPhotos
-    } });
+    } }, { headers: { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" } });
   } catch { return NextResponse.json({ error: "No se pudo abrir la vista previa." }, { status: 503 }); }
 }
