@@ -42,11 +42,45 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
-| 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Hitos 029–030: publicación consentida y base PWA/offline implementadas; validación CI Hito 030 pendiente; familia/cápsulas/condolencias, panel admin y STL/SVG pendientes |
+| 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Hitos 029–030: publicación consentida y PWA/offline implementadas y verificadas; Hito 031 incorpora árbol familiar con consentimiento bilateral; cápsulas/condolencias, panel admin y STL/SVG pendientes |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
+
+### 2026-12-17 — Hito 031: árbol genealógico y vínculos familiares con consentimiento bilateral
+
+**Objetivo:** implementar relaciones familiares tipadas, bidireccionales y revocables entre memoriales, sin revelar perfiles privados ni vínculos no autorizados.
+
+**Inspección previa:** se releyeron Prompt Maestro v6 e Historial Maestro. Se inspeccionaron el esquema inicial (incluido el campo legado `linked_family_slugs`), la vista allowlist `public_memorial_profiles`, la migración 017, la publicación/revocación, el perfil SSR `/m/[slug]`, el dashboard y el Service Worker del Hito 030. Se decidió no reutilizar `linked_family_slugs`: no aporta identidad relacional tipada, aprobación del segundo titular ni prueba de consentimiento.
+
+**Implementación:**
+- Migración `supabase/migrations/018_consent_based_family_tree.sql`.
+- Nueva tabla privada `memorial_family_links`: memorial solicitante/destino, tipo de parentesco, estado pending/approved/revoked, actor solicitante y respuesta, marcas temporales e índice único por pareja no revocada. Rechaza autorreferencias y duplicados activos.
+- Tipos: progenitor, hijo, cónyuge, hermano, abuelo, nieto y otro. La relación se almacena desde el memorial solicitante; el perfil del otro extremo recibe automáticamente el tipo inverso (parent/child y grandparent/grandchild; spouse/sibling/other son simétricos).
+- Tabla append-only `memorial_family_link_events` para solicitudes, aprobaciones, retiros y cambios de consentimiento. Ambas tablas tienen RLS activada y privilegios directos revocados para anon/authenticated; operaciones solo mediante RPC de service_role.
+- Consentimiento explícito e independiente por memorial: `show_family_tree` y `family_tree_consent_at` en `memorial_publications`. El vínculo público solo aparece si está aprobado, ambos memoriales están publicados, ambas publicaciones siguen activas y ambos titulares habilitaron el árbol.
+- RPC seguros: `set_memorial_family_consent`, `request_memorial_family_link`, `approve_memorial_family_link` y `revoke_memorial_family_link`. La solicitud exige que ambos perfiles sean públicos y tengan consentimiento familiar activo; solo el titular del memorial destino puede aprobar. Cualquier titular puede retirar el vínculo.
+- Prevención transaccional de ciclos en relaciones de ascendencia parent/child/grandparent/grandchild. Se usa advisory lock compartido para serializar solicitudes, aprobaciones, retiros de consentimiento y revocación de publicación.
+- La revocación del consentimiento familiar revoca solicitudes y vínculos. La revocación completa de un perfil (Hito 029) también apaga el consentimiento familiar, revoca sus vínculos y exige nuevo consentimiento tras una eventual republicación; las relaciones anteriores no reaparecen automáticamente.
+- La vista `public_memorial_profiles` se recrea con el campo allowlist `family_links`; incluye solo slug, nombre, categoría y parentesco de memoriales publicados con consentimiento activo en ambos extremos. No expone IDs internos, slugs privados, nombres privados, propietarios, órdenes ni información privada.
+- API autenticada `/api/memorials/[id]/family`: consulta de solicitudes entrantes/salientes, relaciones públicas, consentimiento, solicitud, aprobación, cancelación y revocación. Verifica sesión y titularidad en servidor; no acepta IDs de propietario ni estados de pago/consentimiento desde el cliente.
+- `MemorialFamilyManager.tsx` integrado en cada memorial publicado del dashboard: consentimiento explícito, solicitud por slug público, aprobación del segundo titular, cancelación de solicitudes y retiro de vínculos.
+- Perfil SSR `/m/[slug]`: árbol visual mobile-first con memorial raíz y nodos de familiares, etiquetas de parentesco y enlaces únicamente a otros perfiles públicos autorizados.
+- Compatibilidad PWA: el árbol se renderiza en el HTML SSR del perfil; el guardado voluntario del Hito 030 conserva exactamente ese HTML público y sus fotografías autorizadas. No se agrega caché ni API offline separada para datos familiares. Al revocar se invalida el perfil público; el dispositivo offline conserva las limitaciones de expiración/reconciliación documentadas en Hito 030.
+- YouTube permanece private; no se publican IDs, URLs ni videos.
+
+**Pruebas:** `tests/family-tree.test.ts` cubre inversas de parentesco, validación de slugs/tipos, consentimiento bilateral, publicación, revocación, detección de ciclos y presencia del árbol SSR dentro del perfil que guarda la PWA. La suite PostgreSQL extiende `workers/tests/test_postgres_full_schema_rls.py` para probar privacidad de tablas, privilegios, aprobación por el titular destino, orientación bidireccional, rechazo de autorreferencias/ciclos y revocación de vínculos al retirar el perfil.
+
+**Verificaciones CI finales:**
+- Aplicación run [#49977651089](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49977651089), commit `9234e0208f639c02847f809dbb40a7a99f87914c`: pendiente de completar al registrar esta entrada. La última ejecución exitosa previa #49977443655 aprobó TypeScript, 57/57 pruebas y ESLint; el commit de árbol visual SSR actual requiere confirmación final de esta ejecución.
+- PostgreSQL/workers run [#49977560168](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49977560168), commit `97856411fba4862da73647c8eb3c4ddcacbec16c`: migraciones 001–018 aplicadas a PostgreSQL 16 efímero; esquema/RLS/perfiles públicos **48/48**, cola SQL **7/7**, workers **48/48**; total **103/103 PASS**.
+- Durante el desarrollo se detectaron y corrigieron: formato JSX del árbol público, matcher de una prueba PWA, delimitador dollar-quote de trigger de revocación y aislamiento/limpieza de fixtures de PostgreSQL. Las ejecuciones finales citadas son las de verificación; no se ocultan los fallos intermedios.
+
+**Pendientes y límites:** no se ejecutó `npm run build`, E2E real en navegador ni Docker build/containers. Docker Engine sigue ausente. No se aplicó la migración 018 a Supabase remoto, no se desplegó Render ni se configuraron credenciales externas. El campo legado `linked_family_slugs` permanece sin uso y no alimenta la vista pública.
+
+**Commits principales del Hito 031:** migración `d5569d2339ea0880fa62e5e0a7e1c97a3ea7ea17`, helper `0ec69bac5dbd07b7ebdb673cc29a26f61d053af2`, API `616806b5492e3e949ff80d79869d984cf887f649`, UI `310246d67b72d6c80f3fe8af03521d7cc6fd5a6e`, dashboard `4d1c930aa8bd4dc0c42612e7bd4383ff7e041504`, SSR `9234e0208f639c02847f809dbb40a7a99f87914c`, tests/CI y endurecimiento de revocación incluidos en los commits posteriores del mismo hito.
+
 
 ### 2026-12-17 — Hito 030: PWA instalable y Cementerio Sin Conexión
 
