@@ -1,0 +1,79 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const read=(path:string)=>readFileSync(join(process.cwd(),path),"utf8");
+
+test("migration 021 replaces legacy role checks with explicit grants and server-only audit",()=>{
+  const sql=read("supabase/migrations/021_secure_admin_console.sql");
+  assert.match(sql,/create table public\.admin_access_grants/);
+  assert.match(sql,/access_level text not null check \(access_level in \('admin','superadmin'\)\)/);
+  assert.match(sql,/scope text not null check \(scope in \('operations','global'\)\)/);
+  assert.match(sql,/current_setting\('app\.settings\.superadmin_email'/);
+  assert.match(sql,/create or replace function public\.get_current_admin_access/);
+  assert.match(sql,/create or replace function public\.grant_platform_admin_access/);
+  assert.match(sql,/create or replace function public\.revoke_platform_admin_access/);
+  assert.match(sql,/create or replace function public\.admin_advance_order_fulfillment/);
+  assert.match(sql,/revoke all on public\.admin_audit_events from public,anon,authenticated/i);
+  assert.match(sql,/drop policy if exists orders_admin_all/);
+  assert.match(sql,/drop policy if exists memorials_update_owner_admin/);
+  assert.match(sql,/create policy memorials_update_owner_only/);
+  assert.match(sql,/drop policy if exists media_delete_owner/);
+});
+
+test("server admin context authenticates user and reads effective database grant",()=>{
+  const helper=read("src/lib/admin/server.ts");
+  assert.match(helper,/session\.auth\.getUser\(\)/);
+  assert.match(helper,/session\.rpc\("get_current_admin_access"\)/);
+  assert.match(helper,/access_level/);
+  assert.match(helper,/scope/);
+  assert.match(helper,/createAdminClient\(\)/);
+  assert.doesNotMatch(helper,/user_metadata|app_metadata|role\s*:/);
+});
+
+test("admin middleware and dashboard link rely on database-granted access",()=>{
+  const middleware=read("middleware.ts");
+  const dashboard=read("src/app/dashboard/page.tsx");
+  assert.match(middleware,/rpc\("get_current_admin_access"\)/);
+  assert.match(middleware,/adminAccess\.scope/);
+  assert.match(dashboard,/rpc\("get_current_admin_access"\)/);
+  assert.match(dashboard,/href="\/admin"/);
+});
+
+test("admin order APIs expose provider-verified status and only allow fulfillment RPC",()=>{
+  const list=read("src/app/api/admin/orders/route.ts");
+  const update=read("src/app/api/admin/orders/[id]/route.ts");
+  assert.match(list,/getAdminContext\(\)/);
+  assert.match(list,/mp_provider_status/);
+  assert.match(list,/paymentVerified/);
+  assert.doesNotMatch(list,/mp_payment_id/);
+  assert.match(update,/admin_advance_order_fulfillment/);
+  assert.match(update,/mark_printed/);
+  assert.match(update,/trackingCode/);
+  assert.doesNotMatch(update,/apply_verified_mercadopago_payment|status:\s*z\.enum/);
+});
+
+test("admin directory is read-only for memorial personal data; role grants are superadmin-only",()=>{
+  const memorials=read("src/app/api/admin/memorials/route.ts");
+  const access=read("src/app/api/admin/access/route.ts");
+  const users=read("src/app/api/admin/users/route.ts");
+  assert.match(memorials,/getAdminContext\(\)/);
+  assert.doesNotMatch(memorials,/biography|grave_lat|grave_lng|access_pin|condolences|time_capsules/);
+  assert.match(access,/access_level !== "superadmin"/);
+  assert.match(access,/grant_platform_admin_access/);
+  assert.match(access,/revoke_platform_admin_access/);
+  assert.match(users,/access_level !== "superadmin"/);
+});
+
+test("admin console keeps personal moderation and consent outside administrative capabilities",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/Centro de Administración/);
+  assert.match(ui,/Pagos verificados/);
+  assert.match(ui,/Órdenes y logística/);
+  assert.match(ui,/Directorio de homenajes/);
+  assert.match(ui,/Conceder acceso/);
+  assert.match(ui,/Auditoría administrativa/);
+  assert.match(ui,/consentimientos de cada homenaje permanecen bajo control de sus titulares/);
+  assert.doesNotMatch(ui,/Aprobar condolencia|Retirar consentimiento|Editar biografía/);
+});
