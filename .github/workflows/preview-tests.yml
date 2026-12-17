@@ -1,4 +1,4 @@
-name: Anonymous preview and commercial landing checks
+name: Anonymous preview, commercial landing and partner portal checks
 
 on:
   push:
