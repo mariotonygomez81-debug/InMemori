@@ -7,6 +7,8 @@ import { validImageHeader } from "@/lib/preview-validation";
 
 const paramsSchema = z.string().uuid();
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+export const maxDuration = 300;
+
 type Context = { params: { id: string } };
 
 const MAX_MULTIPART_BODY_BYTES = 6 * 1024 * 1024;
