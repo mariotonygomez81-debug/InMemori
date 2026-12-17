@@ -54,5 +54,8 @@ Los secretos se cargan únicamente en el gestor de secretos del servicio, nunca 
 4. Elegir plan de cómputo suficiente para renderizar videos.
 5. Construir la imagen y ejecutar pruebas controladas de salud, SIGTERM, recuperación de worker, render privado y subida privada a YouTube.
 
+### Verificación parcial del entrypoint
+Se agregó `workers/tests/test_entrypoint.sh`, que prueba con procesos simulados el apagado SIGTERM y las salidas inesperadas de web/supervisor. Se ejecutó la lógica equivalente en el entorno local: los tres escenarios pasaron. Esto no valida el Dockerfile ni los workers Python reales. En el entorno de trabajo no está instalado Docker, por lo que `docker build`, el arranque de la imagen, health checks HTTP y recuperación de workers dentro del contenedor no pudieron ejecutarse. FFmpeg sí está instalado en el host de trabajo (`ffmpeg 7.1.5`), pero no se verificó dentro de la imagen.
+
 ## Estado de este documento
-El Dockerfile, entrypoint, Blueprint y health checks están versionados. No se ejecutó `docker build`, no se instalaron dependencias localmente, no se ejecutaron pruebas, no se aplicaron migraciones remotas, no se configuraron secretos, no se creó/sincronizó Blueprint y no se desplegó Render.
+El Dockerfile, entrypoint, Blueprint y health checks están versionados. No se ejecutó `docker build` porque Docker no está instalado en el entorno. Sí se ejecutaron comprobaciones shell con procesos simulados y parseo YAML local; no se instalaron dependencias Python/Node ni se ejecutaron los workers reales o health checks HTTP. No se aplicaron migraciones remotas, no se configuraron secretos, no se creó/sincronizó Blueprint y no se desplegó Render.
