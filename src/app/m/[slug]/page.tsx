@@ -100,11 +100,18 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
       {memorial.family_links?.length > 0 && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="family-tree-title">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">Nuestra historia compartida</p>
         <h2 id="family-tree-title" className="mt-1 font-display text-2xl font-semibold">Árbol familiar</h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">{memorial.family_links.map(link => <li key={link.slug} className="rounded-xl border border-slate-200 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">{familyLabels[link.relationship] || "Familiar"}</p>
-          <Link href={`/m/${link.slug}`} className="mt-1 inline-flex font-semibold text-slate-900 underline decoration-amber-500 underline-offset-4">{link.full_name}</Link>
-          <p className="mt-1 text-xs text-slate-500">{link.category === "pet" ? "Mascota" : link.category === "historical" ? "Figura histórica" : "Persona"}</p>
-        </li>)}</ul>
+        <div className="mt-5 flex flex-col items-center">
+          <div className="min-w-48 rounded-xl border-2 border-[#0F172A] bg-[#FAF9F6] px-5 py-3 text-center">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Este homenaje</p>
+            <p className="mt-1 font-display font-semibold text-slate-900">{memorial.full_name}</p>
+          </div>
+          <div aria-hidden="true" className="h-6 w-px bg-amber-400" />
+          <ul className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">{memorial.family_links.map(link => <li key={link.slug} className="relative rounded-xl border border-slate-200 border-l-4 border-l-amber-400 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">{familyLabels[link.relationship] || "Familiar"}</p>
+            <Link href={`/m/${link.slug}`} className="mt-1 inline-flex font-semibold text-slate-900 underline decoration-amber-500 underline-offset-4">{link.full_name}</Link>
+            <p className="mt-1 text-xs text-slate-500">{link.category === "pet" ? "Mascota" : link.category === "historical" ? "Figura histórica" : "Persona"}</p>
+          </li>)}</ul>
+        </div>
       </section>}
 
       <PublicMemorialOffline slug={memorial.slug} />
