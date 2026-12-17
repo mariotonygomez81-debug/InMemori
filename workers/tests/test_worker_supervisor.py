@@ -291,6 +291,18 @@ class SupervisorIntegrationTests(unittest.TestCase):
         popen_patcher.start()
         self.addCleanup(popen_patcher.stop)
 
+        def signal_fake_group(pid: int, sig: int) -> None:
+            for process in self.processes:
+                if process.pid == pid and process.returncode is None:
+                    process.returncode = -sig
+                    return
+
+        kill_patcher = mock.patch.object(
+            supervisor.os, "killpg", side_effect=signal_fake_group
+        )
+        kill_patcher.start()
+        self.addCleanup(kill_patcher.stop)
+
     def test_supervisor_starts_both_workers(self) -> None:
         instance = supervisor.Supervisor()
         with mock.patch.object(supervisor, "CHECK_INTERVAL", 0.01):
