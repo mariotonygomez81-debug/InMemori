@@ -25,10 +25,16 @@ export function publicPhotoExtension(mimeType: string | null): "jpg" | "png" | "
   return null;
 }
 
-export function publicPhotoPath(memorialId: string, mediaId: string, mimeType: string | null): string | null {
+export function publicPhotoPath(
+  memorialId: string,
+  mediaId: string,
+  mimeType: string | null,
+  publicationAttemptId: string
+): string | null {
   const extension = publicPhotoExtension(mimeType);
-  if (!extension || !uuid.safeParse(memorialId).success || !uuid.safeParse(mediaId).success) return null;
-  return `${memorialId}/${mediaId}.${extension}`;
+  if (!extension || !uuid.safeParse(memorialId).success || !uuid.safeParse(mediaId).success ||
+      !uuid.safeParse(publicationAttemptId).success) return null;
+  return `${memorialId}/${mediaId}/${publicationAttemptId}.${extension}`;
 }
 
 export function publicationFieldsAreAvailable(
