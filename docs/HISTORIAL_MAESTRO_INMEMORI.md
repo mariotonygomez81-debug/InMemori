@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 2 en construcción — landing, preview gratis y flujo de checkout/webhook de Mercado Pago implementados en código y sujetos a CI; portal transaccional B2B pendiente. Migraciones 001–010 versionadas y verificadas solo en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 2 en construcción — landing, preview gratis y flujo de checkout/webhook de Mercado Pago implementados en código y sujetos a CI; portal B2B implementado en código; registros de mostrador separados de órdenes financieras. Migraciones 001–010 versionadas y verificadas solo en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-16.
 
 ## Propósito y reglas de continuidad
@@ -40,7 +40,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 |---|---|---|
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
-| 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | En construcción: landing, preview, checkout Mercado Pago y webhook verificado implementados en código; portal transaccional B2B pendiente; migración 010 no aplicada remotamente |
+| 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Portal B2B implementado en código; migraciones 010–011 versionadas y verificadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (render, YouTube y resiliencia OAuth con suites aisladas; migraciones 007/008 versionadas y no aplicadas; ejecución real y wizard/trigger UI pendientes) |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
@@ -955,3 +955,38 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - No se ejecutó `npm run build`. Docker build y pruebas reales de contenedor continúan pendientes por ausencia de Docker Engine.
 
 **Pendientes posteriores:** portal de aliados B2B, panel de órdenes/administración, política operativa de reembolsos/contracargos y liquidación de comisiones (separada del registro de comisión y siempre posterior a conciliación). Checkout real solo tras configurar secretos y aplicar la migración 010 de forma controlada.
+
+
+### 2026-12-17 — Hito 023: Portal de Aliados B2B y pedidos de mostrador
+
+**Objetivo:** habilitar un espacio exclusivo para marmolerías y funerarias, con atribución, métricas de órdenes y comisiones, historial filtrable y registro seguro de pedidos tomados en mostrador.
+
+**Revisión rectora y baseline:** se releen Prompt Maestro v6 e Historial Maestro. Se inspeccionan el rol `profiles.role`, `partner_code`, `commission_rate`, políticas RLS de `orders`, esquema de planes, middleware, cookie HMAC de referido y flujo de checkout/webhook del Hito 022. Se confirma que `orders.user_id` es obligatorio y referencia un perfil Auth: crear una orden para una persona sin cuenta habría requerido inventar una identidad. Se descarta esa práctica.
+
+**Implementación incorporada a `main`:**
+- `middleware.ts`: además de exigir sesión, consulta el perfil autenticado y restringe `/partner` a `role='partner'`. La página y ambas APIs vuelven a verificar el rol en servidor; middleware no es la única barrera.
+- `src/app/partner/page.tsx`: portal B2B mobile-first, código y enlace de referido propio, órdenes atribuidas, ventas solo con estados desde `paid` en adelante y comisiones acumuladas que permanecen pendientes de conciliación. No expone información personal del comprador en el historial.
+- `src/components/partners/PartnerOrderHistory.tsx`: historial con filtro por estado y búsqueda por ID/plan.
+- `src/app/api/partner/overview/route.ts`: endpoint autenticado, verifica rol y filtra todas las consultas por el ID del aliado.
+- `supabase/migrations/011_partner_b2b_portal.sql`: crea `partner_counter_intakes`, registro separado de los pedidos financieros; índice e idempotencia por aliado, referencia a plan, importe calculado desde el catálogo/DB, consentimiento explícito para conservar un contacto y RLS de lectura exclusiva por `partner_id`. No otorga escrituras a `anon` ni `authenticated`; inserciones desde API server-side con service role. Trigger impide modificar aliado, plan, importe, estado, clave idempotente o vínculo de conversión.
+- `src/app/api/partner/counter-orders/route.ts`: valida sesión, rol, Zod estricto, consentimiento de contacto, catálogo y coincidencia de precio DB/código; persiste con clave idempotente y rechaza reutilización de esa clave para otro plan. El cliente no puede indicar importe, comisión, estado ni partner ID.
+- `src/components/partners/CounterOrderForm.tsx`: permite cargar plan y datos mínimos del cliente en mostrador; no crea Auth, no inicia cobro ni marca la fila como venta. El pedido queda `awaiting_customer_checkout`; el cliente debe registrarse y completar el checkout existente usando el enlace/código del aliado. La fila de mostrador no se cuenta como orden pagada ni genera comisión. La asociación automática de ese intake con la orden posterior queda como mejora explícita: no se inventa identidad ni se altera la atribución del checkout ya verificado.
+- `src/lib/partners.ts` y `tests/partner-portal.test.ts`: validación de datos, consentimiento, rechazo de campos financieros del cliente y cálculo de métricas únicamente para estados pagados.
+- `workers/tests/test_postgres_full_schema_rls.py`: pruebas PostgreSQL de tabla nueva, aislamiento de intakes y órdenes por aliado, permisos de escritura, campos financieros inmutables. El workflow de aplicación ejecuta TypeScript, tests de aplicación y ESLint; el workflow PostgreSQL aplica 001–011 en DB efímera.
+- `.github/workflows/preview-tests.yml` y `.github/workflows/render-queue-tests.yml`: incorporan rutas, migración y tests del portal.
+
+**Controles de seguridad y decisiones:**
+- Aislamiento: el servidor consulta órdenes/intakes por `partner_id=user.id`; RLS refuerza lectura del intake por usuario/rol. El aliado no puede enumerar datos de otro aliado.
+- El dashboard no incluye correo ni teléfono de compradores provenientes de órdenes. Para pedidos de mostrador, el contacto es opcional y requiere consentimiento explícito; el endpoint de resumen no devuelve el contacto.
+- El precio se obtiene del catálogo de planes del servidor y se coteja contra `plans.price_ars`; no se acepta precio ni comisión del navegador.
+- La comisión solo se presenta desde `orders.commission_ars` después de que el Hito 022 confirmó el pago. No existe función de liquidación ni edición desde el portal.
+- La migración 011 es solo código versionado. No fue aplicada a Supabase remoto. No se llamaron APIs reales de Mercado Pago, no se ejecutaron pagos, no se configuraron secretos y no se desplegó Render.
+
+**Verificación CI observada hasta el cierre de esta entrada:**
+- Aplicación: run [#49966082300](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49966082300), SUCCESS. TypeScript estricto, `npm run test:preview` (incluye las pruebas del portal) y ESLint aprobaron; warnings de ESLint, si los hubiera, se detallarán al cerrar el último run.
+- PostgreSQL: primer run [#49966141372](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49966141372) aplicó migraciones 001–011 correctamente pero detectó un defecto en el test de aislamiento (mezclaba visibilidad como comprador con visibilidad como aliado). Se corrigió el test y se agregó limpieza de rol en `finally`. Run de corrección [#49966249472](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49966249472) en ejecución al registrar esta entrada.
+- No se ejecutó `npm run build`. Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine.
+
+**Pendiente funcional:** el pedido de mostrador es una preorden/lead sin identidad Auth; el cliente debe usar el enlace de referido y realizar el checkout normal. El vínculo técnico automático intake→orden posterior no está implementado aún. La conciliación y liquidación de comisiones siguen fuera del alcance.
+
+**Commits del hito:** migración `17b39d3690e4df0bf3c3cfcc319d902c7d9c5787`; portal/API/UI `38937e7d08476cf9cc5dc0c310ad4349d5648f6f`; pruebas y workflows continuaron en commits posteriores. El SHA final se actualizará cuando termine CI.
