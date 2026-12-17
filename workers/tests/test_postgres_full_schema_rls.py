@@ -136,7 +136,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
             cur.execute(
                 """SELECT public.publish_memorial_secure(%s,%s,'inmemori-publication-v1',
-                   false,false,true,true,false,true,false,%s::jsonb)""",
+                   false,false,true,true,false,false,false,%s::jsonb)""",
                 (str(memorial_id),str(self.owner_a),json.dumps([{"media_id":photo_ids[0],"path":public_path}]))
             )
             self.assertTrue(cur.fetchone()["publish_memorial_secure"]["published"])
@@ -791,7 +791,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
     def test_owner_isolation_and_public_memorial_visibility(self):
         cur = self.as_role("authenticated", self.owner_a)
         cur.execute("SELECT slug FROM public.memorials WHERE slug IN ('owner-a','public-visible') ORDER BY slug")
-        self.assertEqual([r["slug"] for r in cur.fetchall()], ["owner-a"])
+        self.assertEqual([r["slug"] for r in cur.fetchall()], ["owner-a", "public-visible"])
         self.reset_role(cur)
 
         cur = self.as_role("authenticated", self.owner_b)
