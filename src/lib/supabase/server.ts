@@ -1,10 +1,11 @@
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 
 export async function createClient() {
   const cookieStore = cookies();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const key = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
   if (!url || !key) {
     throw new Error("Falta configurar NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY.");
   }
