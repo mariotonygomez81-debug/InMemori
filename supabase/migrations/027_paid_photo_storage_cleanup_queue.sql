@@ -10,7 +10,7 @@ alter table public.media_items
 
 create table if not exists public.paid_photo_storage_cleanup (
   id uuid primary key default gen_random_uuid(),
-  media_id uuid not null unique references public.media_items(id) on delete cascade,
+  media_id uuid not null unique references public.media_items(id),
   owner_id uuid not null,
   memorial_id uuid not null,
   storage_path text not null unique,
@@ -139,6 +139,22 @@ $$;
 
 -- Reconcile abandoned pending uploads after a 15-minute grace, then claim due rows
 -- with SKIP LOCKED and a new fencing token. The API route is capped at 300 seconds.
+
+-- Preserve the legacy RPC contract without permitting metadata-only deletion.
+create or replace function public.delete_paid_memorial_photo(
+  p_media_id uuid,p_owner_id uuid
+) returns text language plpgsql security definer set search_path=public as $
+declare object_path text;
+begin
+  select storage_path into object_path from public.media_items
+  where id=p_media_id and owner_id=p_owner_id and media_type='photo'
+    and upload_status in ('ready','deleting');
+  if object_path is null then raise exception 'PHOTO_NOT_FOUND'; end if;
+  perform public.request_delete_paid_memorial_photo(p_media_id,p_owner_id);
+  return object_path;
+end;
+$;
+
 create or replace function public.claim_paid_photo_storage_cleanup(p_limit integer default 100)
 returns table(media_id uuid,owner_id uuid,memorial_id uuid,storage_path text,lease_token uuid,requested_at timestamptz)
 language plpgsql security definer set search_path=public as $$
@@ -225,12 +241,14 @@ revoke all on function public.enqueue_paid_photo_storage_cleanup(uuid,uuid) from
 revoke all on function public.release_paid_memorial_photo(uuid,uuid) from public,anon,authenticated;
 revoke all on function public.finalize_paid_memorial_photo(uuid,uuid) from public,anon,authenticated;
 revoke all on function public.request_delete_paid_memorial_photo(uuid,uuid) from public,anon,authenticated;
+revoke all on function public.delete_paid_memorial_photo(uuid,uuid) from public,anon,authenticated;
 revoke all on function public.claim_paid_photo_storage_cleanup(integer) from public,anon,authenticated;
 revoke all on function public.complete_paid_photo_storage_cleanup(uuid,text,uuid) from public,anon,authenticated;
 revoke all on function public.release_paid_photo_storage_cleanup(uuid,uuid,text) from public,anon,authenticated;
 grant execute on function public.release_paid_memorial_photo(uuid,uuid) to service_role;
 grant execute on function public.finalize_paid_memorial_photo(uuid,uuid) to service_role;
 grant execute on function public.request_delete_paid_memorial_photo(uuid,uuid) to service_role;
+grant execute on function public.delete_paid_memorial_photo(uuid,uuid) to service_role;
 grant execute on function public.claim_paid_photo_storage_cleanup(integer) to service_role;
 grant execute on function public.complete_paid_photo_storage_cleanup(uuid,text,uuid) to service_role;
 grant execute on function public.release_paid_photo_storage_cleanup(uuid,uuid,text) to service_role;
