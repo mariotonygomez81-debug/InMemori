@@ -27,7 +27,7 @@ shutdown() {
 trap shutdown TERM INT
 
 echo "[inmemori-entrypoint] starting Next.js on port ${PORT:-3000}"
-npm run start -- --hostname "${HOSTNAME:-0.0.0.0}" --port "${PORT:-3000}" &
+npm run start -- --hostname "${NEXT_HOST:-0.0.0.0}" --port "${PORT:-3000}" &
 WEB_PID=$!
 
 echo "[inmemori-entrypoint] starting supervised render and YouTube workers"
@@ -41,4 +41,7 @@ set -e
 
 echo "[inmemori-entrypoint] a critical child exited (code=$EXIT_CODE); stopping sibling process"
 shutdown
+if [[ "$EXIT_CODE" -eq 0 ]]; then
+  EXIT_CODE=1
+fi
 exit "$EXIT_CODE"
