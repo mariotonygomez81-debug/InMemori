@@ -140,6 +140,8 @@ class FakeDatabase:
         self.progress_values = []
         self.updates = []
         self.uploads = []
+        self.capsule_release_calls = []
+        self.capsules_released = 2
         self.storage = FakeStorage(self)
 
     def rpc(self, name, args):
