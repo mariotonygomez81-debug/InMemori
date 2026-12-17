@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
     if (!parsed.success) return NextResponse.json({ error: "Plan o clave de idempotencia inválidos." }, { status: 400 });
 
     const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+    const appUrl = getRuntimeEnv("NEXT_PUBLIC_APP_URL");
     if (!accessToken || !appUrl) return NextResponse.json({ error: "Checkout no configurado en este entorno." }, { status: 503 });
 
     const userClient = await createClient();
