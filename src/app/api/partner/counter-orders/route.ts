@@ -1,3 +1,4 @@
+import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     }
 
     let body: unknown;
-    try { body = await readJsonBodyLimited(request, 32768); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
+    try { body = await readJsonBodyLimited(request, 32768); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Solicitud inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
     const parsed = partnerCounterIntakeSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Datos del pedido inválidos o falta consentimiento de contacto." }, { status: 400 });
     const plan = getCommercialPlan(parsed.data.plan);
