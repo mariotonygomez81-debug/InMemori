@@ -17,10 +17,10 @@ export default async function CreateMemorialWizardPage({ params }: { params: { o
   if (authError || !user) redirect("/login");
 
   const { data: order, error } = await supabase.from("orders")
-    .select("id,status,amount_ars,paid_at,mp_payment_id,plans(name,slug)")
+    .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,plans(name,slug)")
     .eq("id", params.orderId).eq("user_id", user.id).maybeSingle();
   if (error || !order) notFound();
-  if (!isPaidOrder(order.status, order.paid_at, order.mp_payment_id)) redirect("/dashboard");
+  if (!isPaidOrder(order.status, order.paid_at, order.mp_payment_id, order.mp_provider_status)) redirect("/dashboard");
 
   const { data: memorial, error: memorialError } = await supabase.from("memorials")
     .select("id,slug,category,full_name,birth_date,death_date,epitaph,cemetery_name,grave_lat,grave_lng,grave_sector_notes")
