@@ -43,7 +43,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Completada: Hitos 029–035 implementados y verificados en CI |
-| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 125/125 y aplicación 81/81 PASS; Docker build, health HTTP real, workers reales y despliegue pendientes |
+| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 126/126 y aplicación 88/88 PASS; Docker build, health HTTP real, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
@@ -85,6 +85,34 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 
 **Siguiente subtramo:** el contrato de readiness y el arranque dual ya tienen pruebas unitarias/harness con procesos sustitutos; queda pendiente verificar la ruta HTTP y los workers reales dentro de un contenedor. Luego, cuando exista autorización y entorno, ejecutar Docker build y pruebas reales del contenedor. No desplegar Render.
 
+
+### 2026-12-17 — Hito 036 (subtramo): integración HTTP de readiness y recuperación del supervisor
+
+**Objetivo:** probar el contrato HTTP real de `GET /api/health` en un servidor HTTP de pruebas, y verificar que el endpoint HTTP del supervisor refleje caída y recuperación de workers. Sin Docker build, build de Next.js, E2E real ni despliegue.
+
+**Inspección y diseño:** se releen Prompt Maestro v6 e Historial Maestro desde `main`; se comprueba HEAD previo `64d951596d6d2c3ca3127a93e9e19fe6f052358d`, el handler `src/app/api/health/route.ts`, el contrato Zod `src/lib/runtime-health.ts`, el supervisor y los workflows. La ruta mezclaba comprobaciones de infraestructura y composición HTTP, por lo que se extrae un handler inyectable sin cambiar el contrato JSON, estados HTTP, timeout de cada probe ni la cabecera `Cache-Control: no-store`.
+
+**Implementación:**
+- `src/lib/runtime-health-route.ts`: factoría `createRuntimeHealthHandler` con dependencias inyectables; consulta Supabase y supervisor en paralelo, convierte fallos/excepciones de probes en estado degradado, evalúa FFmpeg y responde JSON 200/503 mediante el contrato Zod compartido.
+- `src/app/api/health/route.ts`: conserva las comprobaciones reales de Supabase REST, supervisor local `/healthz` y FFmpeg; delega el armado de respuesta a la factoría. Se corrige un escape de regex detectado por el primer typecheck CI antes de validar la versión final.
+- `tests/runtime-health-http.test.ts`: servidor HTTP efímero Node.js que ejerce la misma factoría usada por la ruta Next.js. Comprueba 200 y JSON completo en estado saludable, 503 por indisponibilidad individual de Supabase/supervisor/FFmpeg, excepciones de probe sin filtrar errores y 404 fuera de la ruta.
+- `workers/tests/test_supervisor_http_recovery.py`: servidor loopback real con `HealthHandler` y snapshot del supervisor. Comprueba 200 saludable, 503 al caer el worker YouTube y 200 tras recuperación/reinicio del worker; el worker render permanece sin reiniciarse.
+- `package.json`: agrega la suite HTTP a `npm run test:preview`.
+- `.github/workflows/preview-tests.yml`: dispara validación de aplicación al cambiar la ruta y el contrato health.
+- `.github/workflows/render-queue-tests.yml`: agrega la prueba HTTP de recuperación del supervisor y los archivos de readiness a los paths de ejecución.
+
+**Verificación CI final:**
+- Aplicación: run [#50108716329](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50108716329), SUCCESS, commit `6f0211f97f744d2446ece5e0e13223079dcb1af0`; TypeScript estricto PASS; aplicación **88/88**; ESLint PASS con cuatro warnings preexistentes fuera del código health (imagen `<img>` y dependencia de hook).
+- Backend/HTTP supervisor: run [#50108644498](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50108644498), SUCCESS, commit `ce49af20dee11d93f7058b0bf62feddcf8c5a26d`; PostgreSQL esquema/RLS **61/61**, cola SQL **7/7**, workers + supervisor + arranque + QR + HTTP recovery **58/58**; total backend **126/126**.
+- La suite de supervisor/arranque/HTTP fue ejecutada además en run [#50108516573](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50108516573), SUCCESS; la suite de workers incluyó la nueva prueba de recuperación HTTP.
+- Durante el primer ciclo, CI detectó una expresión regular mal escapada en la ruta; se corrigió y la validación final de TypeScript, pruebas y ESLint quedó verde. No se oculta el intento fallido ni se considera validación final.
+- Commits relevantes: factoría `36ee95f1dfa81d2cb250b4fc52bb9df43edea1f0`; ruta inicial `ee0b21998ac29a3c3f9800582e97eef5c9d85d81`; prueba HTTP web `31bffd9297c9807115d2ed3f057b9eff7da5f1e7`; inclusión suite `f3c2f873264bbc0e91178e40bc2919dc520903e7`; prueba HTTP supervisor `46f6bc2ae9cea9d2738c1b5e9828c8dc3586070e`; workflow backend `13d917829936d351c353fc60e019e51ec278f4b8`; corrección regex `ce49af20dee11d93f7058b0bf62feddcf8c5a26d`; workflow aplicación `6f0211f97f744d2446ece5e0e13223079dcb1af0`.
+
+**Alcance de lo probado y límites:** la respuesta HTTP de la factoría usada por `GET /api/health` se verificó sobre HTTP local, y el supervisor se verificó con HTTP loopback y procesos sustitutos. No se ejecutó el runtime Next.js dentro de contenedor, no se probó Supabase remoto ni FFmpeg/worker real. Por tanto, no se declara health HTTP productivo ni recuperación con procesos de producción. No se ejecutaron `npm run build`, Docker build, contenedores, E2E real ni Render. No se aplicaron migraciones remotas, no se configuraron credenciales y `render.yaml` conserva `autoDeployTrigger: off`.
+
+**Estado:** subtramo de pruebas HTTP de readiness y recuperación **implementado y verificado en CI**. Hito 036 y Etapa 5 siguen **en construcción**.
+
+**Siguiente subtramo:** inspeccionar el arranque/health dentro del runtime de contenedor y preparar pruebas de integración de Docker solo cuando el usuario autorice expresamente Docker build y ejecución de contenedores; no desplegar Render.
 
 ### 2026-12-17 — Hito 035: generador real de placas QR STL y SVG
 
