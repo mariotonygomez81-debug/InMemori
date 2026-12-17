@@ -1,4 +1,4 @@
-import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
+import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
@@ -6,7 +6,6 @@ import { getCommercialPlan } from "@/lib/commercial";
 import { hashPartnerClaimToken, isPartnerClaimToken } from "@/lib/partner-claims";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 
 const requestSchema = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
 
