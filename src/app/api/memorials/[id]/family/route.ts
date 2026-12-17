@@ -1,3 +1,4 @@
+import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -123,7 +124,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 export async function POST(request: Request, { params }: RouteContext) {
   if (!uuid.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let body: unknown;
-  try { body = await readJsonBodyLimited(request, 16384); } catch { return NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400 }); }
+  try { body = await readJsonBodyLimited(request, 16384); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
   const parsed = familyRequestSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Indicá un slug público válido y el tipo de parentesco." }, { status: 400 });
   try {
@@ -151,7 +152,7 @@ export async function POST(request: Request, { params }: RouteContext) {
 export async function PATCH(request: Request, { params }: RouteContext) {
   if (!uuid.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let body: unknown;
-  try { body = await readJsonBodyLimited(request, 16384); } catch { return NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400 }); }
+  try { body = await readJsonBodyLimited(request, 16384); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
   try {
     const ctx = await ownerContext(params.id);
     if ("response" in ctx) return ctx.response;
@@ -178,7 +179,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 export async function DELETE(request: Request, { params }: RouteContext) {
   if (!uuid.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let body: unknown;
-  try { body = await readJsonBodyLimited(request, 16384); } catch { return NextResponse.json({ error: "Indicá el vínculo que querés retirar." }, { status: 400 }); }
+  try { body = await readJsonBodyLimited(request, 16384); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Indicá el vínculo que querés retirar." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
   const parsed = familyRevokeSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Identificador de vínculo inválido." }, { status: 400 });
   try {
