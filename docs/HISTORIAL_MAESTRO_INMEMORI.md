@@ -1738,3 +1738,31 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Archivos modificados:** `middleware.ts`; `src/app/layout.tsx`; `src/lib/supabase/admin.ts`; `src/lib/supabase/server.ts`; `src/lib/supabase/public.ts`; `render.yaml`; `.env.example`; `workers/tests/test_container_runtime.py`.
 
 **Commit de código validado por CI:** `404cff459a5ecb216714939e65cc67228e3ec46f` (CI #50122924502 SUCCESS).
+
+### 2026-12-17 — Hito 036 (subtramo): auditoría estática de Next.js, rutas API y secretos de producción
+
+**Objetivo:** releer Prompt Maestro v6 e Historial Maestro en `main`; auditar resolución runtime de variables públicas, aislamiento de secretos, rutas API y configuración de producción sin build, contenedores, E2E ni despliegues.
+
+**Hallazgos reales y correcciones:**
+- **Variables públicas congeladas en build:** se encontraron usos directos de `process.env.NEXT_PUBLIC_APP_URL` en `src/app/partner/page.tsx` y `src/app/api/partner/counter-orders/[id]/claim-link/route.ts`, además de `process.env.NEXT_PUBLIC_SUPABASE_URL` en `src/app/m/[slug]/page.tsx` y el acceso correspondiente en el portal API de aliados. Se migraron a `getRuntimeEnv(...)`, evitando la sustitución estática durante `next build`. El test ahora recorre todos los `.ts`/`.tsx` de `src` y `middleware.ts` y falla ante cualquier acceso directo `process.env.NEXT_PUBLIC_*`.
+- **Secretos de mantenimiento ausentes en configuración:** las rutas `preview-drafts/cleanup` e `internal/time-capsules/release` requerían `PREVIEW_CLEANUP_SECRET` e `INMEMORI_CRON_SECRET`, pero no estaban declarados en Render ni `.env.example`. Se añadieron como variables privadas `sync: false`, sin valores reales, y al esquema Zod server-only con mínimo de 32 caracteres.
+- **Validación de bearer tokens:** se creó `src/lib/security/bearer-secret.ts`, marcado `server-only`, con comparación UTF-8 mediante `timingSafeEqual` y comprobación previa de longitud en bytes. Ambas rutas de mantenimiento usan el helper, declaran runtime Node.js, son dinámicas/no-store y no exponen detalles de los secretos.
+- **Caché de API:** `next.config.mjs` ahora aplica globalmente `Cache-Control: private, no-store, max-age=0, must-revalidate` y `Pragma: no-cache` a `/api/:path*`, además de `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` y `X-Frame-Options: DENY`. Los encabezados de seguridad base también se aplican al resto de rutas. No se agregó CSP restrictiva para no bloquear el bootstrap inline; si se incorpora CSP en el futuro, requiere nonce por solicitud.
+- **Aislamiento de secretos:** se conserva `server-only` en clientes Supabase privilegiados y esquema privado; los secretos nuevos permanecen en variables privadas de Render y nunca se copian al bootstrap público ni al cliente navegador.
+
+**Pruebas estáticas y CI:**
+- Se ampliaron los contratos para escanear todos los módulos TS/TSX contra `NEXT_PUBLIC_*` de acceso directo, exigir las variables de mantenimiento en Render y `.env.example`, comprobar `sync: false`, validar el helper bearer y verificar encabezados globales de API/seguridad.
+- Se agregaron rutas/páginas y `next.config.mjs` a los filtros del workflow `.github/workflows/docker-runtime-contract.yml`.
+- CI **#50124453584** terminó **SUCCESS**, con **26/26 pruebas estáticas PASS**: https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50124453584.
+- Runs intermedios detectaron dos condiciones útiles: los usos de `NEXT_PUBLIC_*` en dos páginas server-side que no estaban incluidos en la auditoría anterior y una aserción de prueba de variables privadas que se había quedado obsoleta tras incorporar los secretos de mantenimiento. Ambos puntos quedaron corregidos antes del CI final verde.
+
+**Restricciones respetadas:**
+- No se ejecutó Docker build ni se inició ningún contenedor.
+- No se ejecutó `npm run build`, typecheck ni E2E real.
+- No se aplicaron migraciones remotas, no se configuraron valores/credenciales reales y no se desplegó Render.
+- `render.yaml` conserva `autoDeployTrigger: "off"`.
+- La validación es estática; no certifica todavía el comportamiento real de Next.js/Render ni inspecciona bundles generados en runtime.
+
+**Archivos modificados:** `src/app/partner/page.tsx`; `src/app/m/[slug]/page.tsx`; `src/app/api/partner/counter-orders/[id]/claim-link/route.ts`; `src/app/api/partner/overview/route.ts`; `src/app/api/preview-drafts/cleanup/route.ts`; `src/app/api/internal/time-capsules/release/route.ts`; `src/lib/security/bearer-secret.ts`; `src/lib/env.ts`; `next.config.mjs`; `render.yaml`; `.env.example`; `workers/tests/test_container_runtime.py`; `.github/workflows/docker-runtime-contract.yml`.
+
+**Commit de código validado por CI:** `b95ab4fc38070ce5b544e15acfa3989f35e613a7` (CI #50124453584 SUCCESS).
