@@ -15,9 +15,10 @@ export function planIncludesAiBiography(slug: string): boolean {
   const plan = getCommercialPlan(slug);
   if (!plan) return false;
   // Homenaje y Legado heredan explícitamente todas las prestaciones de Esencial.
-  return plan.features.includes("Biografía asistida por IA") ||
-    (slug === "homenaje" && plan.features.includes("Todo lo de Esencial")) ||
-    (slug === "legado" && plan.features.includes("Todo lo de Homenaje"));
+  const features: readonly string[] = plan.features;
+  return features.some((feature) => feature === "Biografía asistida por IA") ||
+    (slug === "homenaje" && features.some((feature) => feature === "Todo lo de Esencial")) ||
+    (slug === "legado" && features.some((feature) => feature === "Todo lo de Homenaje"));
 }
 
 export function buildBiographyPrompt(source: string, memorialName: string, category: "person" | "pet"): string {
