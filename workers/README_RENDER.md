@@ -4,7 +4,9 @@
 - `workers/queue_worker.py` reclama trabajos mediante el RPC atómico `claim_next_render_job`.
 - La reclamación SQL utiliza `FOR UPDATE SKIP LOCKED`, respeta `render_next_attempt_at`, recupera trabajos `processing` abandonados tras 20 minutos y limita los intentos.
 - El worker genera el MP4, lo guarda primero en el bucket privado `memorial-videos` usando una ruta determinista `{memorial_id}/{job_id}.mp4` y `upsert=true`, y después deja `youtube_upload_status=pending`.
-- El worker YouTube es responsable de la subida privada posterior. Los tokens OAuth se configuran solo como secretos de entorno, nunca en tablas ni en Git.
+- El worker YouTube reclama mediante `claim_next_youtube_upload(p_max_attempts)` y carga MP4 de forma resumible con `privacyStatus=private`. Los tokens OAuth se configuran solo como secretos de entorno, nunca en tablas ni en Git.
+- El título conserva íntegro el marcador `InMemori-{job_id}` dentro del límite de 100 caracteres; se utiliza para reconciliar una subida aceptada cuyo ID no llegó a persistirse.
+- Una coincidencia existente solo se reutiliza si YouTube confirma `privacyStatus=private`. Si aparece pública/no listada o sin confirmación privada, el worker falla para revisión; nunca cambia la privacidad automáticamente.
 - La concurrencia del worker de render debe permanecer en 1.
 
 ## Progreso y reintentos
@@ -26,11 +28,12 @@
 ## Pruebas aisladas
 Ejecutar:
 ```bash
+python -m unittest -v workers.tests.test_youtube_upload_worker
 python -m unittest -v workers.tests.test_queue_worker
 python -m unittest -v workers.tests.test_worker_supervisor
 ```
 
-La suite `test_queue_worker.py` usa dobles de Supabase, RPC, Storage y TTS; no accede a servicios externos ni requiere secretos. Comprueba:
+La suite `test_youtube_upload_worker.py` usa dobles de YouTube API, MediaFileUpload, Supabase RPC y Storage; no accede a servicios externos ni requiere secretos. La suite `test_queue_worker.py` usa dobles de Supabase, RPC, Storage y TTS; no accede a servicios externos ni requiere secretos. Comprueba:
 - Delegación de reclamación al RPC y exclusión mutua simulada entre reclamantes concurrentes.
 - Progreso monotónico ante eventos fuera de orden y rechazo de valores fuera de rango.
 - Reencolado con backoff, conservación del progreso y transición terminal al agotar intentos.
@@ -38,11 +41,13 @@ La suite `test_queue_worker.py` usa dobles de Supabase, RPC, Storage y TTS; no a
 - Ruta de almacenamiento determinista y opción `upsert=true` ante una repetición del trabajo.
 - Contratos SQL estáticos de recuperación, límite de intentos, `SKIP LOCKED` y función de progreso.
 
-CI específica de cola: [#49956626613](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49956626613), 9 tests PASS. Ejecución consolidada de cola + supervisor: [#49956776789](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49956776789), 24 tests PASS (`Ran 24 tests in 1.258s — OK`) con Python 3.11.18.
+La suite YouTube comprueba `private` en la petición y respuesta, carga resumible/chunking, marcador idempotente íntegro, reutilización sin duplicados, rechazo de coincidencias no privadas sin mutarlas, backoff, error terminal, reconciliación tras pérdida de respuesta, finalización de estado y contrato de migraciones 004/008.
+
+CI YouTube + cola + supervisor: [#49957182965](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49957182965), 35 tests PASS (`Ran 35 tests in 1.056s — OK`) con Python 3.11.18. La suite YouTube usa dobles de Google API, MediaFileUpload, Storage y RPC; no usa OAuth ni red.
 
 Las pruebas de supervisor se documentan en [Hito 014 del Historial Maestro](../docs/HISTORIAL_MAESTRO_INMEMORI.md).
 
 ## Límites de verificación
-Las pruebas son simulaciones de la capa Python y verificaciones estáticas del contrato SQL. No ejecutan PostgreSQL ni demuestran concurrencia transaccional real. La migración 007 está versionada, pero no aplicada. No se han ejecutado renderizados reales, FFmpeg, Storage remoto, Realtime ni YouTube.
+Las pruebas son simulaciones de la capa Python y verificaciones estáticas del contrato SQL. No ejecutan PostgreSQL ni demuestran concurrencia transaccional real. Las migraciones 007 y 008 están versionadas, pero no aplicadas. No se han ejecutado renderizados reales, FFmpeg, Storage remoto, Realtime ni YouTube.
 
 Docker Engine no está disponible en el entorno de trabajo: Docker build, arranque y pruebas reales de contenedor permanecen pendientes. No desplegar Render ni aplicar migraciones sin autorización expresa.
