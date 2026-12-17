@@ -2271,3 +2271,5 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - Workflow estático incluye migración 029. Ejecuta exclusivamente unittest estático/mocks, no Docker ni contenedores.
 - No aplicar migraciones 023/024/025/026/027/028/029 en este tramo. Sin build, E2E real, pgbench, Supabase remoto ni Render.
 - Riesgo residual: una llamada Storage que ya está en vuelo no puede cancelarse desde PostgreSQL. La gracia de 15 minutos reduce el riesgo de borrar un objeto antes de que termine la carga, pero el timeout efectivo y el comportamiento idempotente de remove requieren verificación runtime autorizada.
+
+- CI estático de cierre de esta continuación: #50186279476 — SUCCESS, 124 pruebas, commit validado ebb14a1fe5ec4e4e6ded7980098301f30dba76a1. Ejecución limitada a unittest de contratos/mocks; sin Docker ni contenedores. El registro final se vuelve a verificar en el commit documental posterior.
