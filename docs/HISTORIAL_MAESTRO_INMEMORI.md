@@ -62,19 +62,21 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 
 **Implementación guardada en GitHub:**
 - `supabase/migrations/017_explicit_memorial_publication.sql`:
-  - Crea `memorial_publications` como registro interno de versión/fecha de consentimiento, flags de datos y lista de fotos autorizadas.
+  - Crea `memorial_publications` como estado vigente de consentimiento y `memorial_publication_events` como bitácora de publicación/revocación. Registra versión/fecha, flags y fotos autorizadas; conserva eventos previos al volver a publicar.
   - Añade `published_at`, `public_storage_path` y `public_visible`.
   - Crea el bucket `memorial-public` con límites de tamaño y tipos permitidos.
   - Retira la lectura anónima de `memorials` y `media_items`; conserva lectura autenticada del propietario/admin.
   - Crea vista pública allowlist con nombre, categoría y solo los campos opcionales autorizados. Las fotos salen como rutas del bucket público, nunca rutas privadas.
   - Trigger bloquea cambios cliente de `is_public`, `is_preview_draft` y `published_at`.
+  - RPC `unpublish_memorial_secure` exclusiva de `service_role`: revoca el perfil de inmediato, oculta las fotos en la vista pública, conserva rutas públicas para reintentar su borrado y registra el evento de revocación.
   - RPC `publish_memorial_secure` exclusiva de `service_role`: vuelve a validar propietario, estado privado, orden propia con pago de proveedor aprobado, importe y plan; valida flags disponibles, límite de fotos, IDs únicos y rutas públicas deterministas; publica fotos elegidas y cambia el memorial a público en una transacción.
 - `src/app/api/memorials/[id]/publication/route.ts`:
   - GET autenticado para revisar datos y fotos con URLs firmadas de corta duración, solo para el propietario.
   - POST Zod estricto con consentimiento literal/versionado, flags y IDs de fotos. No acepta propietario, orden, plan ni estados del cliente.
   - Verifica nuevamente pago, catálogo comercial, cupo del plan, propiedad y disponibilidad de campos/fotos.
-  - Descarga cada imagen desde `memorial-uploads`, valida MIME, firma binaria y tamaño, y la copia a `memorial-public` usando rutas deterministas por UUID.
+  - Descarga cada imagen desde `memorial-uploads`, valida MIME, firma binaria y tamaño, y la copia a `memorial-public` usando rutas deterministas por UUID y cache TTL de 300 segundos.
   - Invoca la RPC para confirmar la publicación; ante fallo, elimina objetos públicos no referenciados. La RPC es transaccional e idempotente; solicitudes repetidas recuperan el estado publicado.
+  - DELETE autentica al propietario, revoca primero el perfil y luego elimina los objetos públicos; conserva las rutas hasta confirmar la limpieza para permitir reintentos. Si falla Storage, el perfil ya queda privado y el panel informa que debe reintentarse la eliminación.
 - `src/components/memorials/MemorialPublicationPanel.tsx`: último paso del Wizard. El nombre se identifica como visible; fechas, epígrafe, biografía, cementerio, GPS y notas de parcela son opt-in; cada foto tiene selección individual. Consentimiento checkbox y resumen de confirmación antes de publicar. Muestra enlace `/m/[slug]` al completar.
 - `src/app/m/[slug]/page.tsx`: página pública SSR mobile-first, metadatos, galería pública, biografía/epígrafe/fechas y ubicación solo si fueron consentidos. Slug inválido, inexistente o no publicado devuelve 404. GPS ofrece enlace peatonal a Maps.
 - `src/lib/supabase/public.ts`: cliente anónimo de lectura para la vista pública.
@@ -85,8 +87,8 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 
 **Verificaciones finales CI:**
 - Aplicación, run [#49974293523](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49974293523): TypeScript estricto PASS; pruebas de aplicación **40/40 PASS**; ESLint PASS, 0 errores y 3 advertencias preexistentes de `<img>`.
-- PostgreSQL/workers, run [#49974665950](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49974665950): migraciones 001–017 aplicadas a PostgreSQL 16 efímero; esquema/RLS/publicación **44/44 PASS**; cola SQL **7/7 PASS**; workers **48/48 PASS**. Total backend **99/99 PASS**.
-- Total de CI comprobado para Hito 029: **139/139 pruebas PASS**.
+- PostgreSQL/workers, run [#49974665950](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49974665950): migraciones 001–017 aplicadas a PostgreSQL 16 efímero; esquema/RLS/publicación/revocación **45/45 PASS**; cola SQL **7/7 PASS**; workers **48/48 PASS**. Total backend **100/100 PASS**.
+- Total de CI comprobado para Hito 029: **140/140 pruebas PASS**.
 - Hubo ejecuciones intermedias fallidas durante el ajuste de fixtures/expectativas de RLS y claims de rol; se corrigieron y las ejecuciones finales citadas pasaron completas.
 - No se ejecutó `npm run build`; Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine.
 
@@ -95,14 +97,15 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 - No se desplegó Render ni se configuraron credenciales externas.
 - No se publicaron memoriales reales ni se copiaron fotos reales a un bucket público.
 - No se cambió la privacidad de YouTube ni se realizaron renders/cargas.
-- La PWA offline, Service Worker y cache controlada de contenido público quedan para una etapa posterior. La página actual no cachea el contenido.
+- La PWA offline y Service Worker quedan para una etapa posterior. La página actual no cachea contenido HTML; las fotos públicas tienen TTL de 300 segundos y las URLs firmadas privadas nunca se incluyen en la vista pública.
 
 **Commits representativos:**
 - Migración 017: `7a90eb7186b4bc4b920b2f96d5ad5b785f2838e0`, vista privada de video refinada en `5a58f515cc80a622077e687218e18e3657381ba5`.
 - API de publicación: `fb1927a88c4914c1ca0e4586d0f13166635ca26c`, MIME estricto `eccc10198ebd87b6f0fda7627893b6fbf971f705`.
 - Página SSR y panel: `2b43274a319c88314847f0dacde76e85bf827832`, `8feb28b96569496a011fa19042bd277b34306a19`, Wizard `58ce82e0e97e98215fe3c72ba2447b4c5a115427`.
 - Helpers/tests/workflows: `9892cc43ba2c2568dad19cb35ae7a217eb043220`, `f35bde602fdb704cbf985eb110a9db6508bfd561`, `4773da72d8111ed046c0412d020f79af1e9f5a8c`, `4158f1a3296c4f3a4451441923395cd71e3abbac`, `8334f0d2c4ed093abd412ecac0dc14833f7561d9`.
-- Suite PostgreSQL final y correcciones de fixtures: `99b9bd12ea1875dee6b8d4b48eac804287236007`.
+- Revocación/auditoría y limpieza de Storage: `e787fc9e353d2d06f95a016efa1e88dcaa69a658`, `28f2bb0c5c290bf3ef3efe99bb040ac5b69aed4b`, `f61bccf1434c1022cf9a61fd8bad496faa19a6dc`, `9373f5b1c7135147867165aade0bc9f8e5f18416`, `4648294d53df6b545e81b71ef35300dd5e981290`, `c516a84c1c832bc549de1403aaa4209155280c43`.
+- Suite PostgreSQL final y correcciones de fixtures: `7807b5112d0101590a70b6bb54ee0ab7d4e0c76f`.
 
 
 ### 2026-12-17 — Hito 028: encolado seguro del video homenaje y seguimiento Realtime
