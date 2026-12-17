@@ -23,6 +23,13 @@ begin
     target_media_type := new.media_type;
     gallery_mutation := true;
   else
+    if old.media_type = 'photo' and (
+      new.memorial_id is distinct from old.memorial_id
+      or new.owner_id is distinct from old.owner_id
+      or new.media_type is distinct from old.media_type
+    ) then
+      raise exception 'PAID_PHOTO_IDENTITY_IMMUTABLE';
+    end if;
     target_memorial_id := new.memorial_id;
     target_media_type := new.media_type;
     gallery_mutation :=
@@ -35,7 +42,8 @@ begin
       or new.mime_type is distinct from old.mime_type
       or new.byte_size is distinct from old.byte_size
       or new.content_sha256 is distinct from old.content_sha256
-      or new.replacement_for is distinct from old.replacement_for\n      or new.caption is distinct from old.caption;
+      or new.replacement_for is distinct from old.replacement_for
+      or new.caption is distinct from old.caption;
   end if;
 
   if not gallery_mutation or target_media_type is distinct from 'photo' then
