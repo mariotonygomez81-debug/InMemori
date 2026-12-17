@@ -7,6 +7,9 @@ on:
       - "workers/queue_worker.py"
       - "workers/youtube_upload_worker.py"
       - "workers/tests/**"
+      - "supabase/migrations/001_inmemori_elite_schema.sql"
+      - "supabase/migrations/002_memorial_draft_insert_permissions.sql"
+      - "supabase/migrations/003_memorial_edit_and_photo_storage.sql"
       - "supabase/migrations/004_youtube_private_uploads.sql"
       - "supabase/migrations/005_render_worker_queue.sql"
       - "supabase/migrations/006_render_enqueue_and_retry.sql"
@@ -47,13 +50,19 @@ jobs:
           python-version: "3.11"
       - name: Install isolated PostgreSQL test driver
         run: python -m pip install "psycopg2-binary==2.9.10"
-      - name: Apply real migrations to disposable PostgreSQL
+      - name: Apply complete migration chain 001-008 to disposable PostgreSQL
         run: |
+          set -euo pipefail
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f workers/tests/sql/postgres_queue_baseline.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/004_youtube_private_uploads.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/007_render_progress_monotonic.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/008_youtube_upload_retry_ceiling.sql
-      - name: Run real PostgreSQL migration and concurrency tests
+          for migration in supabase/migrations/00[1-8]_*.sql; do
+            echo "Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Run full-schema RLS and storage integration tests
+        env:
+          INMEMORI_PG_MIGRATIONS_APPLIED: "1"
+        run: python -m unittest -v workers.tests.test_postgres_full_schema_rls
+      - name: Run queue SQL concurrency integration tests
         env:
           INMEMORI_PG_MIGRATIONS_APPLIED: "1"
         run: python -m unittest -v workers.tests.test_postgres_queue_integration
