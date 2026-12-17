@@ -36,6 +36,7 @@ on:
       - "src/app/api/preview-drafts/route.ts"
       - "src/app/api/referrals/capture/route.ts"
       - "supabase/migrations/023_durable_public_api_rate_limits.sql"
+      - "supabase/migrations/024_leased_public_storage_cleanup.sql"
       - "supabase/migrations/003_memorial_edit_and_photo_storage.sql"
       - "supabase/migrations/014_paid_memorial_photo_gallery.sql"
       - "supabase/migrations/017_explicit_memorial_publication.sql"
