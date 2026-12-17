@@ -181,7 +181,7 @@ export async function PATCH(request: Request, { params }: Context) {
   try {
     const ctx = await getOwnerContext(params.id);
     if ("response" in ctx) return ctx.response;
-    const body = z.object({ photoIds: z.array(z.string().uuid()).max(60) }).strict().safeParse(await request.json());
+    const body = z.object({ photoIds: z.array(z.string().uuid()).max(60) }).strict().safeParse(await readJsonBodyLimited(request, 8192));
     if (!body.success) return NextResponse.json({ error: "Orden de fotografías inválido." }, { status: 400 });
     const admin = createAdminClient();
     const { error } = await admin.rpc("reorder_paid_memorial_photos", { p_memorial_id: params.id, p_owner_id: ctx.user.id, p_photo_ids: body.data.photoIds });
@@ -195,7 +195,7 @@ export async function DELETE(request: Request, { params }: Context) {
   try {
     const ctx = await getOwnerContext(params.id);
     if ("response" in ctx) return ctx.response;
-    const body = z.object({ mediaId: z.string().uuid() }).strict().safeParse(await request.json());
+    const body = z.object({ mediaId: z.string().uuid() }).strict().safeParse(await readJsonBodyLimited(request, 8192));
     if (!body.success) return NextResponse.json({ error: "Fotografía inválida." }, { status: 400 });
     const admin = createAdminClient();
     const { data: media } = await admin.from("media_items").select("storage_path")
