@@ -34,13 +34,14 @@ test("wizard rejects client attempts to send order ownership or payment fields",
 });
 
 test("paid order gate requires a verified payment and accepts later fulfillment states", () => {
-  assert.equal(isPaidOrder("draft", null, null), false);
-  assert.equal(isPaidOrder("pending_payment", null, null), false);
-  assert.equal(isPaidOrder("paid", "2026-12-17T10:00:00Z", "payment-1"), true);
-  assert.equal(isPaidOrder("queued_render", "2026-12-17T10:00:00Z", "payment-1"), true);
-  assert.equal(isPaidOrder("shipped", "2026-12-17T10:00:00Z", "payment-1"), true);
-  assert.equal(isPaidOrder("paid", null, "payment-1"), false);
-  assert.equal(isPaidOrder("paid", "2026-12-17T10:00:00Z", null), false);
+  assert.equal(isPaidOrder("draft", null, null, null), false);
+  assert.equal(isPaidOrder("pending_payment", null, null, "approved"), false);
+  assert.equal(isPaidOrder("paid", "2026-12-17T10:00:00Z", "payment-1", "approved"), true);
+  assert.equal(isPaidOrder("paid", "2026-12-17T10:00:00Z", "payment-1", "pending"), false);
+  assert.equal(isPaidOrder("queued_render", "2026-12-17T10:00:00Z", "payment-1", "approved"), true);
+  assert.equal(isPaidOrder("shipped", "2026-12-17T10:00:00Z", "payment-1", "approved"), true);
+  assert.equal(isPaidOrder("paid", null, "payment-1", "approved"), false);
+  assert.equal(isPaidOrder("paid", "2026-12-17T10:00:00Z", null, "approved"), false);
 });
 
 test("slug normalization removes accents and produces stable URL slugs", () => {
