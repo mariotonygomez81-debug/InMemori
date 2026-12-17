@@ -24,7 +24,7 @@ class Rpc:
         if self.name == "complete_paid_photo_storage_cleanup":
             if self.db.complete_error:
                 raise RuntimeError("database completion unavailable")
-            return Result(self.db.complete_result)
+            return Result(self.db.complete_result, RuntimeError("completion response error") if self.db.complete_response_error else None)
         raise AssertionError("Unexpected RPC " + self.name)
 
 
@@ -46,12 +46,13 @@ class Storage:
 
 
 class Database:
-    def __init__(self, storage_error=False, storage_exception=False, complete_error=False, complete_result=True, claim_error=None):
+    def __init__(self, storage_error=False, storage_exception=False, complete_error=False, complete_result=True, claim_error=None, complete_response_error=False):
         self.storage_error = storage_error
         self.storage_exception = storage_exception
         self.complete_error = complete_error
         self.complete_result = complete_result
         self.claim_error = claim_error
+        self.complete_response_error = complete_response_error
         self.rows = [{
             "media_id": "media-1", "owner_id": "owner-1", "memorial_id": "memorial-1",
             "storage_path": "owner-1/memorial-1/photo.jpg", "lease_token": "lease-1",
@@ -233,6 +234,12 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         self.assertIn("publication_photo_upload_pending", migration)
         self.assertIn("before insert or update or delete on public.media_items", migration)
         self.assertIn('eq("upload_status", "ready")', route)
+
+    def test_completion_rpc_error_response_is_not_counted_as_removed(self):
+        db = Database(complete_response_error=True)
+        metrics = cleanup_paid_photo_storage(db)
+        self.assertEqual(metrics["removed"], 0)
+        self.assertEqual(metrics["failed"], 1)
 
 
 if __name__ == "__main__":
