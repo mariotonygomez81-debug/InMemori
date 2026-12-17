@@ -118,6 +118,20 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertIn("for update skip locked", migration)
         self.assertIn("public_storage_cleanup_lease_token = gen_random_uuid()", migration)
 
+    def test_cleanup_lease_cannot_be_bypassed_by_replacing_the_object_path(self):
+        migration = (ROOT / "supabase/migrations/024_leased_public_storage_cleanup.sql").read_text()
+        self.assertIn("old.public_storage_cleanup_lease_token is not null", migration)
+        self.assertIn("new.public_storage_path is distinct from old.public_storage_path", migration)
+        self.assertIn("raise exception 'PUBLIC_STORAGE_CLEANUP_IN_PROGRESS'", migration)
+
+    def test_publication_paths_are_unique_per_attempt_and_sql_accepts_the_nonce(self):
+        helper = (ROOT / "src/lib/memorial-publication.ts").read_text()
+        route = (ROOT / "src/app/api/memorials/[id]/publication/route.ts").read_text()
+        migration = (ROOT / "supabase/migrations/024_leased_public_storage_cleanup.sql").read_text()
+        self.assertIn("publicationAttemptId: string", helper)
+        self.assertIn("randomUUID()", route)
+        self.assertIn("/[0-9a-f]{8}-[0-9a-f]{4}", migration)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
