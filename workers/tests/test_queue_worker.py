@@ -41,6 +41,8 @@ class FakeQuery:
         self.db = db
         self.table_name = table_name
         self.fields = {}
+        self.filters = []
+        db.queries.append(self)
 
     def select(self, *_args, **_kwargs):
         return self
@@ -49,7 +51,8 @@ class FakeQuery:
         self.fields = dict(fields)
         return self
 
-    def eq(self, *_args, **_kwargs):
+    def eq(self, *args, **_kwargs):
+        self.filters.append(args)
         return self
 
     def single(self):
@@ -115,6 +118,7 @@ class FakeRpc:
 
 class FakeDatabase:
     def __init__(self):
+        self.queries = []
         self.job = {
             "id": "job-123",
             "memorial_id": "memorial-456",
@@ -140,6 +144,15 @@ class FakeDatabase:
 
 
 class RenderQueueLifecycleTests(unittest.TestCase):
+    def test_worker_download_query_uses_only_finalized_gallery_photos(self):
+        db = FakeDatabase()
+        with tempfile.TemporaryDirectory() as temp:
+            result = worker.download_photos(db, "memorial-456", Path(temp))
+        self.assertEqual(result, [])
+        media_query = next(query for query in db.queries if query.table_name == "media_items")
+        self.assertIn(("upload_status", "ready"), media_query.filters)
+        self.assertIn(("media_type", "photo"), media_query.filters)
+
     def test_claim_uses_atomic_database_rpc_and_attempt_limit(self):
         db = FakeDatabase()
         with mock.patch.object(worker, "MAX_ATTEMPTS", 4):
