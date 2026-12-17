@@ -2248,3 +2248,26 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - CI estático #50184863662 — SUCCESS; 113 pruebas; commit validado 20f71fddd574657485dcc9ea489e9bd7e49ec5b7. Las aserciones estáticas finales añadidas después de ese commit se incluyen en la siguiente ejecución de cierre.
 
 - **CI estático de cierre #50185390176: SUCCESS; 118 pruebas ejecutadas; commit validado c9c7c00795aaf482ef54804263fd2489d0a73f49.** La ejecución incluyó los contratos nuevos de reserva/publicación, lock order memorial→media, inmutabilidad y reintento por SHA-256. Sin Docker ni contenedores.
+
+
+## Hito 036 — revocación concurrente, recuperación y confirmaciones de limpieza (2026-12-17)
+
+### Hallazgos corregidos
+
+1. **Revocación vs. publicación activa (P0):** unpublish_memorial_secure de 017 bloqueaba el memorial, pero no cancelaba la fila de memorial_publication_reservations creada por 025. Una solicitud POST que ya hubiera reservado el memorial podía continuar y volver a publicarlo después de una revocación que se ejecutara antes de su wrapper final. Se añadió supabase/migrations/029_revoke_inflight_memorial_publication.sql:
+   - La revocación adquiere el mismo FOR UPDATE de memorial que reserve_memorial_publication y publish_memorial_secure_reserved.
+   - Elimina la reserva del memorial/owner antes de cambiar consentimiento y visibilidad. El wrapper de una solicitud antigua falla por reserva ausente; si el wrapper ganó el lock primero, la revocación espera y luego vuelve a dejar el memorial privado.
+   - La revocación repetida mantiene revoked_at con coalesce, no agrega un evento duplicado y retorna las rutas públicas aún referenciadas.
+   - Los paths staged ya ocultos conservan su gracia de 15 minutos; no se adelanta la limpieza porque una llamada Storage anterior podría continuar en vuelo.
+2. **Respuesta RPC de claim/completion de Storage público:** el worker podía interpretar data sin revisar error, lo que podía ocultar una falla de RPC o contar una completion no confirmada. Ahora claim error aborta antes de Storage y completion solo se contabiliza con error=null y data is True.
+3. **Respuesta RPC de completion de galería paga:** misma condición de confirmación estricta en paid_photo_cleanup.py; una respuesta con error no se cuenta como eliminación completada.
+4. **Fotos remanentes de previews ya reclamados:** el worker ignoraba errores del SELECT y DELETE de metadata; podía contar una limpieza como exitosa aunque la metadata siguiera registrada. Ahora falla cerrado antes de Storage si falla la lectura y solo suma éxito si el DELETE de metadata no devuelve error. Si Storage ya removió y el DELETE falla, conserva metadata para reintento idempotente.
+
+### Contratos agregados y estado
+
+- workers/tests/test_public_storage_cleanup.py: claim error de respuesta no toca Storage; completion con error no se cuenta; lock order y cancelación de reserva en 029.
+- workers/tests/test_preview_cleanup.py: errores de lectura de remanentes no disparan Storage; error al borrar metadata no se informa como éxito.
+- workers/tests/test_paid_photo_cleanup.py: completion RPC con error no se informa como éxito.
+- Workflow estático incluye migración 029. Ejecuta exclusivamente unittest estático/mocks, no Docker ni contenedores.
+- No aplicar migraciones 023/024/025/026/027/028/029 en este tramo. Sin build, E2E real, pgbench, Supabase remoto ni Render.
+- Riesgo residual: una llamada Storage que ya está en vuelo no puede cancelarse desde PostgreSQL. La gracia de 15 minutos reduce el riesgo de borrar un objeto antes de que termine la carga, pero el timeout efectivo y el comportamiento idempotente de remove requieren verificación runtime autorizada.
