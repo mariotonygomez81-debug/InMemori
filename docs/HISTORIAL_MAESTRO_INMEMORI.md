@@ -2124,3 +2124,5 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - **Último código antes de esta anotación:** `edb3269d1f551a09ba4db6679997b992d1f466b6`. Esta actualización documental genera un commit posterior.
 
 **Cierre documental de esta sesión:** la matriz y Prompt Maestro también incorporan la revocación del acceso directo a la RPC legacy y la ausencia de DML directo sobre la tabla de reservas. Último commit de código: `edb3269d1f551a09ba4db6679997b992d1f466b6`; commits documentales posteriores actualizan matriz y Prompt. El CI estático de la versión final continúa pendiente.
+
+**Último ajuste de pruebas:** se agregó `test_reserved_publication_wrapper_rolls_back_reservation_on_publish_failure`, que fija el orden publish→consume y el comportamiento fail-closed de PL/pgSQL: una excepción aborta la sentencia/transacción y revierte tanto la publicación como el consumo de la reserva. CI de esta última modificación sigue sin ejecución asociada; queda expresamente pendiente.
