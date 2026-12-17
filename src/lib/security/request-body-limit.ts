@@ -47,3 +47,32 @@ export async function readRequestBodyLimited(
     return { ok: false };
   }
 }
+
+
+export class RequestBodyTooLargeError extends Error {
+  constructor() {
+    super("REQUEST_BODY_TOO_LARGE");
+    this.name = "RequestBodyTooLargeError";
+  }
+}
+
+export async function readJsonBodyLimited(
+  request: Request,
+  maxBytes: number
+): Promise<unknown> {
+  const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/json" && !contentType?.endsWith("+json")) {
+    throw new SyntaxError("INVALID_JSON_CONTENT_TYPE");
+  }
+  const declaredLength = request.headers.get("content-length");
+  if (declaredLength && (!/^\\d+$/.test(declaredLength) || Number(declaredLength) > maxBytes)) {
+    throw new RequestBodyTooLargeError();
+  }
+  const result = await readRequestBodyLimited(request, maxBytes);
+  if (!result.ok) throw new RequestBodyTooLargeError();
+  try {
+    return JSON.parse(result.text) as unknown;
+  } catch {
+    throw new SyntaxError("INVALID_JSON_BODY");
+  }
+}
