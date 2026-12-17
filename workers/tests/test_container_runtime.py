@@ -48,7 +48,7 @@ except urllib.error.HTTPError as error:
     print(error.code)
     print(error.read().decode())
 """.replace("__PATH__", repr(path))
-    output = docker_exec(code).split("\\n", 1)
+    output = docker_exec(code).split("\n", 1)
     return int(output[0]), json.loads(output[1])
 
 
@@ -172,7 +172,7 @@ for process in pathlib.Path("/proc").iterdir():
     if not process.name.isdigit():
         continue
     try:
-        argv = (process / "cmdline").read_bytes().rstrip(b"\\\\0").split(b"\\\\0")
+        argv = (process / "cmdline").read_bytes().rstrip(b"\\0").split(b"\\0")
     except OSError:
         continue
     if len(argv) >= 4 and argv[-1] == b"workers.queue_worker":
@@ -214,7 +214,7 @@ for process in pathlib.Path("/proc").iterdir():
         raw = (process / "cmdline").read_bytes()
     except OSError:
         continue
-    commands.append(raw.replace(b"\\\\0", b" ").decode(errors="replace"))
+    commands.append(raw.replace(b"\\0", b" ").decode(errors="replace"))
 print(json.dumps(commands))
 """
         commands = json.loads(docker_exec(code))
