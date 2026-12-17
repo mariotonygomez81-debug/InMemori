@@ -21,7 +21,7 @@ export async function middleware(request: NextRequest) {
   // enforce their own byte ceilings because chunked requests may omit this header.
   if (pathname.startsWith("/api/")) {
     const declaredLength = request.headers.get("content-length");
-    if (declaredLength && (!/^\\d+$/.test(declaredLength) || !Number.isSafeInteger(Number(declaredLength)))) {
+    if (declaredLength && (!/^\d+$/.test(declaredLength) || !Number.isSafeInteger(Number(declaredLength)))) {
       return NextResponse.json({ error: "Longitud de solicitud inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } });
     }
     if (declaredLength && Number(declaredLength) > 10 * 1024 * 1024) {
