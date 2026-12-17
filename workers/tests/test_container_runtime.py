@@ -501,7 +501,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("CONDOLENCE_RATE_LIMITED", public_condolence)
         preview = (ROOT / "src/app/api/preview-drafts/route.ts").read_text(encoding="utf-8")
         self.assertIn("schema.safeParse(body)", preview)
-        self.assertIn("request.json()", preview)
+        self.assertIn("readRequestBodyLimited(request, MAX_PREVIEW_REQUEST_BYTES)", preview)
         self.assertIn("PREVIEW_TTL_SECONDS", preview)
 
     def test_browser_session_and_referral_cookies_keep_http_only_lax_and_scoped_attributes(self) -> None:
@@ -546,8 +546,8 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
             with self.subTest(limit=limit):
                 self.assertIn(limit, source)
                 self.assertIn("request.headers.get(\"content-length\")", source)
-                self.assertIn("await request.text()", source)
-                self.assertIn('Buffer.byteLength(rawBody, "utf8")', source)
+                self.assertIn("readRequestBodyLimited(request,", source)
+                self.assertIn("readRequestBodyLimited", source)
                 self.assertIn('"Cache-Control": "no-store"', source)
                 self.assertNotIn("request.json()", source)
 
