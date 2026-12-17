@@ -54,6 +54,8 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/007_render_progress_monotonic.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/008_youtube_upload_retry_ceiling.sql
       - name: Run real PostgreSQL migration and concurrency tests
+        env:
+          INMEMORI_PG_MIGRATIONS_APPLIED: "1"
         run: python -m unittest -v workers.tests.test_postgres_queue_integration
       - name: Run isolated worker lifecycle suites
         run: python -m unittest -v workers.tests.test_youtube_upload_worker workers.tests.test_queue_worker workers.tests.test_worker_supervisor
