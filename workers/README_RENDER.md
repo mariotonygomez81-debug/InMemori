@@ -27,7 +27,7 @@
 
 ## Integración SQL real en PostgreSQL efímero
 
-El workflow de GitHub Actions levanta un servicio PostgreSQL 16 desechable, crea un baseline mínimo de compatibilidad para `auth.users`, `auth.uid()`, Storage y la publicación Realtime, y ejecuta en orden las ocho migraciones reales `001` a `008` con `psql -v ON_ERROR_STOP=1`. Luego `workers/tests/test_postgres_full_schema_rls.py` y `workers/tests/test_postgres_queue_integration.py` comprueban:
+El workflow de GitHub Actions levanta un servicio PostgreSQL 16 desechable, crea un baseline mínimo de compatibilidad para `auth.users`, `auth.uid()`, Storage y la publicación Realtime, y ejecuta en orden las nueve migraciones reales `001` a `009` con `psql -v ON_ERROR_STOP=1`. Luego `workers/tests/test_postgres_full_schema_rls.py` y `workers/tests/test_postgres_queue_integration.py` comprueban:
 - RLS entre dos propietarios: cada uno ve sus memoriales privados y los memoriales públicos publicados, pero no los borradores privados del otro; `anon` solo ve memoriales públicos publicados.
 - Permisos de borradores: inserción solo como borrador privado, columnas de actualización restringidas y rechazo de escrituras cruzadas.
 - Storage: `memorial-uploads` privado y limitado a rutas `{user_id}/{memorial_id}/...`; `memorial-videos` privado sin políticas de lectura cliente; `service_role` puede operar por bypass RLS.
@@ -59,11 +59,15 @@ La suite `test_youtube_upload_worker.py` usa dobles de YouTube API, MediaFileUpl
 
 La suite YouTube comprueba `private` en la petición y respuesta, carga resumible/chunking, marcador idempotente íntegro, reutilización sin duplicados, rechazo de coincidencias no privadas sin mutarlas, backoff, error terminal, reconciliación tras pérdida de respuesta, finalización de estado y contrato de migraciones 004/008.
 
-CI consolidada esquema completo + RLS + colas + workers: run [#49959429054](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49959429054), SUCCESS, commit `db85f52c65d7a38c65c77f538cc7f3dcd1ccbd81`. PostgreSQL 16: 9 pruebas RLS/Storage + 7 pruebas de cola/transacciones; Python: 43 pruebas (19 YouTube + 9 cola + 15 supervisor). CPython 3.11.18. Total: **59 pruebas aprobadas**.
+CI de esquema completo y workers: PostgreSQL 16, migraciones 001–009; suite final en run [#49961040798](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49961040798), SUCCESS. 12 pruebas RLS/Storage/preview + 7 de cola/transacciones + 46 Python (19 YouTube + 9 cola + 15 supervisor + 3 limpieza). Total: **65 pruebas** en esta suite.
 
 Las pruebas de supervisor se documentan en [Hito 014 del Historial Maestro](../docs/HISTORIAL_MAESTRO_INMEMORI.md).
 
 ## Límites de verificación
-Las pruebas Python de workers siguen siendo simulaciones. Las suites PostgreSQL ejecutan las migraciones 001–008 y verifican RLS, grants, límites, locks y transacciones sobre un baseline mínimo de compatibilidad. No equivalen a una instancia Supabase completa: no incluyen Auth GoTrue, Storage API, Realtime server ni todas las extensiones/políticas administradas. Las migraciones siguen sin aplicarse en ningún proyecto Supabase. No se han ejecutado renderizados reales, FFmpeg, Storage remoto, Realtime ni YouTube.
+Las pruebas Python de workers siguen siendo simulaciones salvo la limpieza que usa fakes. Las suites PostgreSQL ejecutan las migraciones 001–009 y verifican RLS, grants, límites, locks, claim anónimo, token hash y transacciones sobre un baseline mínimo de compatibilidad. No equivalen a una instancia Supabase completa: no incluyen Auth GoTrue, Storage API, Realtime server ni todas las extensiones/políticas administradas. Las migraciones siguen sin aplicarse en ningún proyecto Supabase. No se han ejecutado renderizados reales, FFmpeg, Storage remoto, Realtime ni YouTube.
 
 Docker Engine no está disponible en el entorno de trabajo: Docker build, arranque y pruebas reales de contenedor permanecen pendientes. No desplegar Render ni aplicar migraciones sin autorización expresa.
+
+
+## Vista previa gratuita anónima
+El flujo de borradores temporales, bucket privado, token HttpOnly, claim autenticado y limpieza por worker está documentado en [`docs/GUIA_VISTA_PREVIA_GRATUITA.md`](../docs/GUIA_VISTA_PREVIA_GRATUITA.md). La limpieza corre cada `PREVIEW_CLEANUP_INTERVAL_SECONDS` (predeterminado 3600) desde el worker de render. La migración 009 no se ha aplicado en Supabase remoto.
