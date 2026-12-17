@@ -235,3 +235,5 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 **No ejecutado / estado real:** no se ejecutaron npm install, lint, typecheck, build, pruebas de navegador, pruebas de acceso entre dos usuarios ni pruebas con registros/archivos reales. No se aplicaron migraciones en Supabase ni se desplegó Render. El flujo está **implementado en GitHub**, no se declara verificado en ejecución ni operativo contra Supabase. La vista previa requiere que estén aplicadas las migraciones anteriores y que existan los registros/fotografías del usuario.
 
 **Siguiente bloque funcional:** agregar acciones seguras para eliminar/reemplazar fotografías y permitir previsualizar cambios recientes sin recargar la página; luego avanzar al flujo de activación/checkout solo después de que el usuario confirme que desea publicar y contratar un plan.
+
+**Corrección de integración del hito 006:** la primera inserción del acceso desde el editor no quedó aplicada en el JSX; se corrigió y se guardó en el commit `9538f7c301daba88aa2c7ed160e7430019270e12`. El enlace desde el dashboard sí quedó aplicado en `ec9e74b59d25bdb92de259b9545237bd317a6a7f`.
