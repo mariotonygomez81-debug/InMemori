@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { NextResponse } from "next/server";
-import { createRuntimeHealthResponse, runtimeHealthHttpStatus } from "@/lib/runtime-health";
+import { createRuntimeHealthHandler } from "@/lib/runtime-health-route";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -24,7 +23,7 @@ async function checkSupabase(): Promise<boolean> {
   if (!url || !anonKey) return false;
 
   try {
-    const response = await fetch(`${url.replace(/\/$/, "")}/rest/v1/`, {
+    const response = await fetch(`${url.replace(/\\/$/, "")}/rest/v1/`, {
       headers: { apikey: anonKey },
       cache: "no-store",
       signal: AbortSignal.timeout(2500)
@@ -44,20 +43,8 @@ function checkFfmpeg(): boolean {
   }
 }
 
-export async function GET() {
-  const [supabaseReachable, workerHealthy] = await Promise.all([
-    checkSupabase(),
-    checkWorkerSupervisor()
-  ]);
-  const ffmpegAvailable = checkFfmpeg();
-  const response = createRuntimeHealthResponse({
-    supabaseReachable,
-    workerHealthy,
-    ffmpegAvailable
-  });
-
-  return NextResponse.json(response, {
-    status: runtimeHealthHttpStatus(response),
-    headers: { "Cache-Control": "no-store" }
-  });
-}
+export const GET = createRuntimeHealthHandler({
+  checkSupabase,
+  checkWorkerSupervisor,
+  checkFfmpeg
+});
