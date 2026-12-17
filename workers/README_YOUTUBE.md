@@ -43,3 +43,7 @@ La subida de YouTube no equivale a que cualquier visitante de la página del hom
 - La migración 004 debe aplicarse manualmente en Supabase antes de arrancar el worker.
 - El renderizador actual todavía no existe en el repositorio: debe cumplir el contrato de Storage + actualización de `render_jobs` descrito arriba para activar la subida automática al finalizar un render.
 - YouTube Data API aplica cuotas. Los errores transitorios se reintentan; errores persistentes requieren corregir OAuth/cuota y reencolar el trabajo.
+
+
+## Integración con el renderizador
+El worker productor ya está implementado en workers/queue_worker.py. Consume render_jobs pendientes, genera el MP4, lo guarda primero en memorial-videos privado y marca youtube_upload_status=pending únicamente tras confirmación de Storage. Ver workers/README_RENDER.md y migración 005 para el claim atómico y el cierre de progreso al completar YouTube.
