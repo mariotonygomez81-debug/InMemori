@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
+import { serializePublicRuntimeConfig } from "@/lib/runtime-env";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair", display: "swap" });
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "InMemori | Homenajes Digitales",
@@ -23,7 +26,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es-AR">
-      <body className={`${inter.variable} ${playfair.variable}`}>{children}</body>
+      <body className={`${inter.variable} ${playfair.variable}`}>
+        <script dangerouslySetInnerHTML={{ __html: `window.__INMEMORI_PUBLIC_CONFIG__=${serializePublicRuntimeConfig()};` }} />
+        {children}
+      </body>
     </html>
   );
 }
