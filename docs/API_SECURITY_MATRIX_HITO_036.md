@@ -305,3 +305,16 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 | Revocación / reemplazo | Las rutas existentes que cambian upload_status a deleting activan el mismo mecanismo; no se hace I/O de Storage dentro de PostgreSQL. |
 
 **Migración 030:** solo versionada, requiere 024 y 027; NO aplicada. Contrato estático agregado. CI #50187023847 SUCCESS, 125 pruebas, commit de código a5bf13769f7239a6c9b973f9e1fcc8c0c9ef1e56. Sin ejecución real PostgreSQL/Storage; requiere staging autorizado. No aplicar 023–030 en este tramo.
+
+
+### Reservas de fotos de vista previa — carga ambigua / Storage tardío
+
+| Superficie | Control / resultado |
+|---|---|
+| Reserva nueva | Migración 031 agrega upload_status; filas existentes se inicializan ready y las nuevas reservas comienzan pending. |
+| Confirmación upload | finalize_preview_photo_upload bloquea primero el borrador, valida que no esté vencido/reclamado/en cleanup o claim lease y cambia pending→ready. |
+| Respuesta perdida / upload tardío | El catch no elimina metadata ni llama Storage remove; release_preview_photo marca deleting y conserva storage_path como tombstone para cleanup posterior. Si el RPC release también falla, pending sigue siendo una referencia durable. |
+| Claim de preview | claim_preview_draft rechaza pending/deleting y solo copia ready; evita vincular una imagen cuya carga no se confirmó. |
+| Recuperación | La limpieza de borradores vencidos conserva la espera de 15 minutos posterior a expires_at, elimina paths aún referenciados y después confirma por lease. La ruta de upload tiene maxDuration=300 s. |
+
+**Migración 031:** solo versionada, requiere 009/026; NO aplicada. Contratos estáticos agregados. CI #50187780755 SUCCESS, 127 pruebas, commit e3e59986740b4b9341de67790af6185af968a954. No se aplicaron 023–031. El tiempo máximo real de Storage y el comportamiento de uploads que sobreviven al cierre HTTP no se verificaron en runtime; requiere staging autorizado. Una reserva ambigua ocupa el cupo hasta expiración/cleanup para priorizar integridad sobre reutilización prematura.
