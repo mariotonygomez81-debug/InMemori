@@ -258,7 +258,7 @@ begin
   update public.paid_photo_storage_cleanup
   set lease_token=null,lease_expires_at=null,last_error_code=p_error_code,
       next_attempt_at=clock_timestamp()+make_interval(
-        secs=>least(21600,30*(2^least(attempts,9))::integer)
+        secs=>least(21600,30*(2^least(greatest(attempts-1,0),10))::integer)
       ),updated_at=clock_timestamp()
   where media_id=p_media_id and lease_token=p_lease_token;
   return found;
