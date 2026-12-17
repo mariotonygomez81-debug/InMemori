@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 4 en construcción — Hitos 029–033 implementados y verificados en CI: publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas programadas y libro de condolencias moderado con vela virtual persistente. Migraciones 001–020 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 4 en construcción — Hitos 029–034 implementados y verificados en CI: publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–021 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -42,11 +42,51 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
-| 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Hitos 029–033: publicación consentida, PWA/offline, árbol familiar, cápsulas del tiempo y libro de condolencias moderado implementados y verificados; panel admin y STL/SVG pendientes |
+| 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Hitos 029–034 implementados y verificados; generador STL/SVG pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
+
+### 2026-12-17 — Hito 034: Panel de Administración seguro y funcional
+
+**Objetivo:** implementar el centro administrativo de InMemori con roles y scopes efectivos en servidor/PostgreSQL, operaciones reales y auditoría, sin otorgar al personal administrativo facultades sobre la propiedad o los consentimientos personales de cada homenaje.
+
+**Inspección previa:** se releen Prompt Maestro v6 e Historial Maestro y se inspeccionan migración 001, tabla profiles y rol heredado user/admin/partner, helper is_admin(), políticas RLS originales de profiles, plans, orders, memorials, render_jobs, media_items y Storage; migraciones 010, 013, 017, 018, 019 y 020; órdenes y confirmación Mercado Pago; publicación y consentimientos; APIs de propietario; dashboard, middleware y portal B2B. Se confirma que no existían /admin, superadmin ni concesiones explícitas de acceso. También se detectan políticas posteriores de Hito029 que seguían permitiendo al rol heredado admin leer directamente memoriales y medios privados; la migración 021 las elimina.
+
+**Decisión de alcance:** el esquema actual no tiene entidad institutions ni membresías institucionales. No se inventa un aislamiento institucional inexistente. El scope operations representa operaciones de la plataforma InMemori completa; el scope global corresponde a superadmin. Si se incorpora multiinstitución, deberá modelarse con instituciones, membresías y scope por institución antes de ofrecer aislamiento por colegio/organización.
+
+**Implementado y guardado en GitHub:**
+- Migración supabase/migrations/021_secure_admin_console.sql.
+- Tabla privada admin_access_grants: una concesión vigente por usuario; admin/operations o superadmin/global; actor otorgante, fecha, motivo y revocación. Sin SELECT/INSERT/UPDATE para anon ni authenticated. La autoridad no se obtiene de profiles.role, user_metadata, app_metadata, valores del navegador ni controles visuales.
+- La migración importa administradores heredados únicamente cuando profiles.role='admin' y la identidad Auth tiene email confirmado. El bootstrap de superadmin usa el ajuste confiable de base de datos app.settings.superadmin_email, exige email confirmado y también funciona al confirmar posteriormente el correo. El trigger registra el bootstrap en auditoría. Los metadatos de usuario que intenten autodeclarar role=superadmin no otorgan acceso.
+- Funciones de autoridad get_current_admin_access(), is_admin() e is_superadmin(), SECURITY DEFINER con search_path controlado y privilegios explícitos. El middleware, la página SSR y cada API administrativa verifican sesión real y concesión vigente.
+- Se restringen políticas heredadas: perfiles solo pueden leerse/editarse por su titular; órdenes solo son seleccionables directamente por su comprador; memoriales solo por su titular o mediante visibilidad pública con published_at vigente; render_jobs solo por titulares; medios solo por titulares o por visibilidad pública vigente. Se eliminan políticas de administración directa sobre planes, órdenes, memoriales, medios y Storage público. Admin y superadmin no reciben acceso SQL directo a órdenes privadas, memoriales privados, render_jobs ni galerías.
+- Se revocan UPDATE/DELETE directos de órdenes a authenticated. Los administradores consultan y ejecutan operaciones únicamente mediante APIs server-side autenticadas y RPCs específicas. El acceso privilegiado de lectura se limita a campos operativos allowlist; las respuestas omiten IDs internos de comprador y el identificador de pago.
+- Tabla admin_audit_events append-only desde los roles de aplicación: actor, acción, tipo/ID de objetivo, fecha y metadatos pequeños. No guarda mensajes de condolencias, biografías, GPS, secretos, identificadores de pago ni códigos completos de seguimiento.
+- RPC grant_platform_admin_access y revoke_platform_admin_access, ejecutables solo por service_role: comprueban en PostgreSQL que el actor sea superadmin global, validan identidad destino, impiden autoasignación/autorrevocación y registran cada concesión/revocación. El panel solo permite conceder acceso a usuarios que ya existen en Auth.
+- RPC admin_advance_order_fulfillment, solo service_role: verifica actor administrativo vigente, pago aprobado con mp_payment_id/paid_at/mp_provider_status, bloquea la orden y permite únicamente ready_to_print → printed y printed → shipped. Para despachar exige código de seguimiento. Nunca marca ni modifica el pago. La auditoría registra estados y solo los últimos cuatro caracteres del seguimiento.
+- Nuevas APIs /api/admin/overview, /orders, /orders/[id], /memorials, /users, /access y /audit. Métricas reales de órdenes, pagos verificados, pagos pendientes, homenajes, publicaciones, borradores, renders fallidos y usuarios. Búsqueda y listados operativos acotados; directorio de usuarios y gestión de roles solo para superadmin.
+- Nueva página SSR /admin y componente AdminConsole responsive: resumen, órdenes/logística, directorio de homenajes de solo lectura, concesiones de acceso y auditoría. La acción administrativa se presenta solo cuando corresponde y el servidor vuelve a comprobar permisos. El dashboard muestra el enlace Administración únicamente si get_current_admin_access() devuelve una concesión válida; middleware protege /admin.
+- Se mantiene la separación personal: ningún administrador, incluido superadmin, puede leer/moderar condolencias privadas, ver mensajes de cápsulas bloqueadas, apropiarse de memoriales, modificar biografías/galerías privadas, publicar/retirar homenajes ni activar/desactivar consentimientos de publicación, familia, cápsulas o condolencias. La moderación de condolencias sigue siendo exclusiva del propietario.
+- Guía de configuración y alcance: docs/ADMINISTRACION_SEGURA_INMEMORI.md. Documenta bootstrap inicial de superadmin mediante configuración de base de datos administrada por operador, límites reales y activación posterior; no contiene direcciones de correo ni secretos.
+
+**Pruebas y verificaciones CI finales:**
+- Aplicación run [#49984221877](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49984221877), commit 4f6caf303a6f222bb991fcae7ba537165ced7add: TypeScript estricto PASS; aplicación **73/73 PASS**; ESLint PASS, cero errores.
+- PostgreSQL/workers run [#49984170842](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49984170842), commit f0861ba6d2f0baee0c675f7411288c53bea8652f: migraciones 001–021 aplicadas en PostgreSQL 16 efímero; esquema/RLS/publicación/admin **61/61 PASS**; cola SQL **7/7 PASS**; workers **50/50 PASS**. Backend total **118/118 PASS**.
+- Total combinado Hito034: **191/191 pruebas PASS**.
+- PostgreSQL cubre bootstrap con correo confirmado y metadata falsificada, separación admin/superadmin, roles legacy sin concesión, acceso SQL directo, RLS de órdenes/memoriales, protección de consentimientos privados, concesión/revocación auditada, transiciones logísticas y preservación del estado de pago.
+- Aplicación cubre helper de autoridad, middleware, APIs, restricciones de acciones, respuesta de pagos minimizada, límites de acceso de superadmin y UI.
+
+**Pendientes y límites:**
+- Migración 021 probada solo en PostgreSQL 16 efímero; no aplicada a Supabase remoto.
+- El superadmin inicial requiere configurar app.settings.superadmin_email en la base de datos y, si el usuario ya existía antes de la migración/configuración, ejecutar el bootstrap SQL privilegiado documentado en ADMINISTRACION_SEGURA_INMEMORI.md. No se configuró ese valor ni se creó una cuenta administrativa real.
+- No se desplegó Render ni se configuraron secretos externos.
+- No se ejecutó npm run build ni E2E real en navegador. Docker build y pruebas reales de contenedor siguen pendientes por falta de Docker Engine.
+- No se alteró ningún pago real, consentimiento, memorial ni usuario en Supabase remoto.
+
+**Commits principales:** migración 021 y RLS reforzada f0861ba6d2f0baee0c675f7411288c53bea8652f; helpers/APIs/UI/admin bootstrap/documentación y suite de aplicación incorporados en commits sucesivos; commit de verificación de aplicación 4f6caf303a6f222bb991fcae7ba537165ced7add. La guía operativa quedó en docs/ADMINISTRACION_SEGURA_INMEMORI.md.
+
 
 ### 2026-12-17 — Hito 033: Libro de Condolencias y vela virtual
 
