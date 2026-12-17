@@ -2,6 +2,7 @@ import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/re
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isPaidOrder } from "@/lib/memorial-wizard";
@@ -137,7 +138,7 @@ export async function POST(request: Request, { params }: Context) {
     const publicMedia: Array<{ media_id: string; path: string }> = [];
     for (const photo of photos ?? []) {
       const extension = publicPhotoExtension(photo.mime_type);
-      const publicPath = publicPhotoPath(params.id, photo.id, photo.mime_type);
+      const publicPath = publicPhotoPath(params.id, photo.id, photo.mime_type, randomUUID());
       if (!extension || !photo.mime_type || !publicPath || !photo.byte_size || photo.byte_size > PAID_PHOTO_MAX_BYTES) {
         throw new Error("La fotografía no tiene metadatos válidos para publicarse.");
       }
