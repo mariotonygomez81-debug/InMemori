@@ -61,6 +61,8 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 - `docs/API_SECURITY_MATRIX_HITO_036.md`: documenta la carrera corregida, recuperación, límites, retención, alertas y límites de verificación.
 - `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`: incorpora reglas obligatorias para limpieza concurrente, privacidad, migraciones, restricciones de ejecución y señal visual de cierre.
 
+**Ajuste tras CI:** se corrigió el mock para representar el builder `.rpc().execute()` de supabase-py y se simplificó el detector estático de respuestas de error para evitar una expresión regular mal escapada. Se incorporó una gracia de 15 minutos a nuevas reservas de ruta (las revocaciones siguen siendo inmediatas), evitando que el sweeper tome una carga de publicación todavía en curso.
+
 **Verificación y límites:**
 - CI estático aún pendiente de finalizar al momento de esta anotación; no se declara PASS hasta consultar GitHub Actions.
 - No se ejecutaron Docker build, contenedores, npm build, E2E real, pgbench, migración 023/024, PostgreSQL real, Supabase remoto, credenciales ni Render.
