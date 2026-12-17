@@ -27,6 +27,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cls.owner_a = uuid.uuid4()
         cls.owner_b = uuid.uuid4()
         cls.admin_id = uuid.uuid4()
+        cls.superadmin_id = uuid.uuid4()
+        cls.legacy_admin_id = uuid.uuid4()
         cls.mem_a = uuid.uuid4()
         cls.mem_b = uuid.uuid4()
         cls.public_mem = uuid.uuid4()
@@ -35,10 +37,15 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 """INSERT INTO auth.users(id,email,raw_user_meta_data)
                    VALUES (%s,'a@example.test','{"full_name":"Owner A"}'),
                           (%s,'b@example.test','{"full_name":"Owner B"}'),
-                          (%s,'admin@example.test','{"full_name":"Admin"}')""",
-                (str(cls.owner_a), str(cls.owner_b), str(cls.admin_id)),
+                          (%s,'admin@example.test','{"full_name":"Admin"}'),
+                          (%s,'superadmin@example.test','{"full_name":"Superadmin"}'),
+                          (%s,'legacy-admin@example.test','{"full_name":"Legacy Admin"}')""",
+                (str(cls.owner_a), str(cls.owner_b), str(cls.admin_id), str(cls.superadmin_id), str(cls.legacy_admin_id)),
             )
-            cur.execute("UPDATE public.profiles SET role='admin' WHERE id=%s", (str(cls.admin_id),))
+            cur.execute("UPDATE public.profiles SET role='admin' WHERE id IN (%s,%s)", (str(cls.admin_id),str(cls.legacy_admin_id)))
+            cur.execute("""INSERT INTO public.admin_access_grants(user_id,access_level,scope,reason_code)
+                           VALUES (%s,'admin','operations','test_admin'),(%s,'superadmin','global','test_superadmin')""",
+                        (str(cls.admin_id),str(cls.superadmin_id)))
             cur.execute(
                 """INSERT INTO public.memorials(id,user_id,slug,category,full_name,is_public,is_preview_draft)
                    VALUES (%s,%s,'owner-a','person','Memorial A',false,true),
@@ -71,12 +78,12 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.role', '', false)")
         cur.close()
 
-    def test_twenty_migrations_installed_and_core_constraints_exist(self):
+    def test_twenty_one_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
-                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','memorial_publications','memorial_publication_events','memorial_family_links','memorial_family_link_events','time_capsule_events','condolence_events')""")
-            self.assertEqual(cur.fetchone()[0], 15)
+                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','memorial_publications','memorial_publication_events','memorial_family_links','memorial_family_link_events','time_capsule_events','condolence_events','admin_access_grants','admin_audit_events')""")
+            self.assertEqual(cur.fetchone()[0], 17)
             cur.execute("SELECT count(*) FROM public.plans")
             self.assertEqual(cur.fetchone()[0], 3)
             cur.execute("SELECT to_regclass('public.public_memorial_time_capsules')")
@@ -100,6 +107,86 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             )""")
             self.assertIsNotNone(cur.fetchone()[0])
 
+
+    def test_admin_access_is_explicit_and_profile_role_alone_is_not_authority(self):
+        for user_id,expected_admin,expected_super in [
+            (self.owner_a,False,False),(self.admin_id,True,False),
+            (self.superadmin_id,True,True),(self.legacy_admin_id,False,False)
+        ]:
+            cur=self.as_role("authenticated",user_id)
+            cur.execute("SELECT public.is_admin(),public.is_superadmin()")
+            self.assertEqual(cur.fetchone(),{"is_admin":expected_admin,"is_superadmin":expected_super})
+            self.reset_role(cur)
+        with self.db.cursor() as cur:
+            cur.execute("SELECT has_table_privilege('anon','public.admin_access_grants','SELECT'),has_table_privilege('authenticated','public.admin_access_grants','SELECT'),has_table_privilege('authenticated','public.admin_audit_events','SELECT')")
+            self.assertEqual(cur.fetchone(),(False,False,False))
+            cur.execute("SELECT has_function_privilege('authenticated','public.grant_platform_admin_access(uuid,uuid,text,text)','EXECUTE'),has_function_privilege('authenticated','public.revoke_platform_admin_access(uuid,uuid,text)','EXECUTE'),has_function_privilege('service_role','public.grant_platform_admin_access(uuid,uuid,text,text)','EXECUTE')")
+            self.assertEqual(cur.fetchone(),(False,False,True))
+
+    def test_admin_cannot_edit_memorial_ownership_content_or_personal_consents(self):
+        cur=self.as_role("authenticated",self.admin_id)
+        cur.execute("UPDATE public.memorials SET full_name='Admin changed this' WHERE id=%s",(str(self.mem_a),))
+        self.assertEqual(cur.rowcount,0)
+        with self.assertRaises(psycopg2.Error):
+            cur.execute("SELECT * FROM public.memorial_publications")
+        cur.execute("ROLLBACK")
+        with self.assertRaises(psycopg2.Error):
+            cur.execute("SELECT * FROM public.condolences")
+        cur.execute("ROLLBACK")
+        with self.assertRaises(psycopg2.Error):
+            cur.execute("SELECT * FROM public.time_capsules")
+        cur.execute("ROLLBACK")
+        with self.assertRaises(psycopg2.Error):
+            cur.execute("SELECT * FROM public.memorial_family_links")
+        cur.execute("ROLLBACK")
+        self.reset_role(cur)
+        with self.db.cursor() as check:
+            check.execute("SELECT full_name FROM public.memorials WHERE id=%s",(str(self.mem_a),))
+            self.assertEqual(check.fetchone()[0],"Memorial A")
+
+    def test_superadmin_grants_and_revokes_admin_access_with_audit(self):
+        cur=self.as_role("service_role")
+        try:
+            cur.execute("SELECT public.grant_platform_admin_access(%s,%s,'admin','temporary_operations')",
+                        (str(self.superadmin_id),str(self.owner_b)))
+            self.assertTrue(cur.fetchone()["grant_platform_admin_access"]["granted"])
+            cur.execute("SELECT public.revoke_platform_admin_access(%s,%s,'access_review')",
+                        (str(self.superadmin_id),str(self.owner_b)))
+            self.assertTrue(cur.fetchone()["revoke_platform_admin_access"]["revoked"])
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.grant_platform_admin_access(%s,%s,'admin','self_grant_test')",
+                            (str(self.superadmin_id),str(self.superadmin_id)))
+            cur.execute("ROLLBACK")
+        finally:
+            self.reset_role(cur)
+        with self.db.cursor() as check:
+            check.execute("SELECT action,target_type FROM public.admin_audit_events WHERE target_id=%s ORDER BY created_at",(str(self.owner_b),))
+            self.assertEqual(check.fetchall(),[("admin_access.granted","user_access"),("admin_access.revoked","user_access")])
+
+    def test_admin_fulfillment_is_audited_and_never_changes_provider_payment(self):
+        order_id,_=self._create_render_fixture("homenaje",paid=True,photos=1)
+        with self.db.cursor() as cur:
+            cur.execute("UPDATE public.orders SET status='queued_render' WHERE id=%s",(str(order_id),))
+            cur.execute("UPDATE public.orders SET status='ready_to_print' WHERE id=%s",(str(order_id),))
+        cur=self.as_role("service_role")
+        try:
+            cur.execute("SELECT public.admin_advance_order_fulfillment(%s,%s,'printed',null)",
+                        (str(self.admin_id),str(order_id)))
+            self.assertEqual(cur.fetchone()["admin_advance_order_fulfillment"]["status"],"printed")
+            cur.execute("SELECT public.admin_advance_order_fulfillment(%s,%s,'shipped','TRACK-123456')",
+                        (str(self.admin_id),str(order_id)))
+            self.assertEqual(cur.fetchone()["admin_advance_order_fulfillment"]["status"],"shipped")
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.admin_advance_order_fulfillment(%s,%s,'printed',null)",
+                            (str(self.admin_id),str(order_id)))
+            cur.execute("ROLLBACK")
+        finally:
+            self.reset_role(cur)
+        with self.db.cursor() as check:
+            check.execute("SELECT status,mp_provider_status,mp_payment_id,tracking_code FROM public.orders WHERE id=%s",(str(order_id),))
+            self.assertEqual(check.fetchone(),("shipped","approved","render-payment-"+str(order_id),"TRACK-123456"))
+            check.execute("SELECT action,details->>'tracking_suffix' FROM public.admin_audit_events WHERE target_id=%s ORDER BY created_at",(str(order_id),))
+            self.assertEqual(check.fetchall(),[("order.fulfillment.printed",None),("order.fulfillment.shipped","3456")])
 
     def test_publication_migration_is_service_only_and_public_view_is_allowlisted(self):
         with self.db.cursor() as cur:
