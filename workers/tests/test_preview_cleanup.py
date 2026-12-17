@@ -168,7 +168,7 @@ class PreviewCleanupTests(unittest.TestCase):
 
     def test_ambiguous_preview_upload_keeps_storage_reference_until_expiry_cleanup(self):
         route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text()
-        migration = (ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower()
+        migration = " ".join((ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower().split())
         catch = route.split("} catch {", 1)[1]
         self.assertIn('rpc("finalize_preview_photo_upload"', route)
         self.assertIn('rpc("release_preview_photo"', catch)
