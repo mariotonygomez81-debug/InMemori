@@ -43,10 +43,46 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Completada: Hitos 029–035 implementados y verificados en CI |
-| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 126/126, aplicación 88/88 y contrato Docker estático 9/9 PASS; runtime HTTP dentro de contenedor, workers reales, Docker build y despliegue pendientes |
+| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 126/126, aplicación 88/88 y contrato Docker estático 18/18 PASS (incluye runtime-env público); runtime HTTP dentro de contenedor, workers reales, Docker build y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
+
+### 2026-12-17 — Hito 036 (subtramo): NEXT_PUBLIC build-time vs runtime y aislamiento de secretos
+
+**Objetivo:** releer Prompt Maestro v6 e Historial Maestro; auditar Docker builder/runtime, variables públicas y privadas, Next.js env, clientes Supabase, middleware, rutas API, layout y Render, sin build ni ejecución de contenedores.
+
+**Hallazgo crítico corregido — valores públicos congelados en build:**
+- Next.js sustituye referencias estáticas `process.env.NEXT_PUBLIC_...` durante `next build`. El Dockerfile construye sin recibir las variables de Render, que solo existen en el runtime del servicio; por lo tanto, las referencias directas podían quedar como `undefined` en bundles o rutas compiladas, aunque Render tuviera las variables al arrancar.
+- Se eliminó el acceso directo con notación de punto a variables `NEXT_PUBLIC_*` en TypeScript de `src/` y `middleware.ts`. Nuevo `src/lib/runtime-env.ts` usa lookup indexado `process.env[name]`, que mantiene la resolución en runtime y evita la sustitución estática de Next.
+- `src/app/layout.tsx` ahora es `force-dynamic` e inyecta por request un objeto global de configuración pública explícitamente allowlisted. Solo incluye URL Supabase y anon key; la serialización escapa `<` para impedir cierre prematuro de la etiqueta script.
+- `src/lib/supabase/client.ts` consume exclusivamente ese objeto en navegador; no contiene referencias a `process.env`. Si falta configuración, falla con mensaje explícito en vez de construir un cliente con valores vacíos.
+- Los clientes Supabase server/admin/public, middleware y health route usan el helper runtime. La ruta de checkout también obtiene `NEXT_PUBLIC_APP_URL` en runtime, evitando congelar URL de retorno.
+- `src/lib/env.ts` ahora es server-only y usa lookup runtime para todas las variables. Los secretos service-role, Gemini, Hugging Face y Mercado Pago no se serializan ni se agregan al objeto browser. El navegador solo recibe los dos campos públicos requeridos por Auth.
+- `render.yaml` conserva las variables públicas y privadas como `sync: false`, disponibles en runtime; no se agregaron Docker build args ni valores sensibles al Dockerfile. `autoDeployTrigger: "off"` sigue vigente.
+
+**Archivos modificados:**
+- Nuevo `src/lib/runtime-env.ts`.
+- `src/app/layout.tsx`, `middleware.ts`.
+- `src/lib/supabase/client.ts`, `server.ts`, `admin.ts`, `public.ts`, `src/lib/env.ts`.
+- `src/app/api/health/route.ts` y `src/app/api/checkout/route.ts`.
+- `workers/tests/test_container_runtime.py`: cuatro pruebas adicionales cubren búsqueda estática global de accesos directos NEXT_PUBLIC, bootstrap público allowlisted y escape HTML, aislamiento server-only de secretos y variables Render runtime sin Docker build args.
+- `.github/workflows/docker-runtime-contract.yml`: paths añadidos para que cambios en layout, middleware, runtime-env, clientes y rutas API ejecuten el contrato estático sin contenedores.
+
+**Verificación observada:**
+- [Docker runtime contract #50121748066](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50121748066): SUCCESS, **18/18 pruebas estáticas**; log confirma ejecución de todos los casos.
+- Ejecución anterior #50121727462 también SUCCESS 18/18 antes de la última ampliación de paths del workflow.
+- No se ejecutó `npm run build`, Docker build, runtime container, E2E real, migración remota ni deploy. No se usaron ni configuraron credenciales reales.
+- El test estático inspecciona todos los archivos TS/TSX bajo `src/` y `middleware.ts` para impedir reintroducir referencias directas `process.env.NEXT_PUBLIC_*`.
+
+**Riesgos/pendientes:** esta solución queda verificada por inspección y tests estáticos, pero no se validó en navegador ni en una imagen real. El bootstrap público depende de que el layout raíz se renderice dinámicamente en cada solicitud; debe verificarse con build/runtime cuando exista autorización. Los valores públicos (URL y anon key) son deliberadamente visibles al navegador y no se consideran secretos; service-role/OAuth/pagos permanecen solo servidor/worker. Confirmar también en la siguiente etapa que no exista otro canal de inyección de configuración pública o CSP que bloquee el script inline.
+
+**Estado:** contrato Next.js público build-time/runtime corregido y cubierto estáticamente; 18/18 PASS. Etapa 5/Hito 036 siguen en construcción. Docker build, ejecución live, pruebas E2E y despliegue permanecen pendientes y requieren autorización.
+
+**Commits de implementación:** `dbca16044b5c020fdcbfc740ffb8c350021f1a18`, `9b4440e2bde18c6f2657e4849442321e871e5c30`, `3b260a3d128936464f52f289b5b742da23763ecf`, `9e0fd4beb1d600f685ee7b101df7b533f2283b04`, `544ee563890257d54ed938b7aac97fbbfd62f926`, `fd93129e9675bc5b8921ba2c31b323d736f09d8a`, `51068932fb09c0bba52d57a745739f100df30012`, `5ec70e48b5f144671508466ff9dbb9413f5f74f1`, `37d56898b91cf8774ee43ce8dc36dea095ef843e`, `e32c2b35a6f32efa753e66bad62fa93015a2932e`, `edee3ec4adf7624cd8a2b45b9c5b5c0ccfac41b2`, `b97fca120d970dd9ba12c3565fbb4fd0d48948cf`.
+
+**Siguiente subtramo:** auditar middleware Edge vs Node runtime, el uso de `server-only`, el bootstrap público frente a CSP/cache y que los clientes de navegador nunca reciban credenciales de servidor; mantener pruebas estáticas y restricciones de build/deploy.
+
 
 ### 2026-12-17 — Hito 036 (subtramo): contrato de variables de entorno y readiness de workers
 
