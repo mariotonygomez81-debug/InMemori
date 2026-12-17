@@ -4,6 +4,7 @@ import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { CreateMemorialForm } from "@/components/memorials/CreateMemorialForm";
 import MemorialFamilyManager from "@/components/memorials/MemorialFamilyManager";
+import MemorialTimeCapsulesManager from "@/components/memorials/MemorialTimeCapsulesManager";
 import { createClient } from "@/lib/supabase/server";
 
 const categoryLabels: Record<string, string> = {
@@ -20,7 +21,7 @@ export default async function DashboardPage() {
   const [{ data: profile }, { data: memorials, error: memorialsError }, { data: orders, error: ordersError }] = await Promise.all([
     supabase.from("profiles").select("full_name,email,role,created_at").eq("id", user.id).maybeSingle(),
     supabase.from("memorials")
-      .select("id,order_id,slug,category,full_name,birth_date,death_date,epitaph,created_at,is_preview_draft,is_public")
+      .select("id,order_id,slug,category,full_name,birth_date,death_date,epitaph,created_at,is_preview_draft,is_public,published_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
     supabase.from("orders")
@@ -29,6 +30,11 @@ export default async function DashboardPage() {
       .order("created_at", { ascending: false })
   ]);
 
+  const capsuleEligibleOrderIds = new Set((orders ?? []).filter(order => {
+    const paid = ["paid","queued_render","ready_to_print","printed","shipped"].includes(order.status) && Boolean(order.paid_at && order.mp_payment_id && order.mp_provider_status === "approved");
+    const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
+    return paid && plan?.slug === "legado";
+  }).map(order => order.id));
   const displayName = profile?.full_name || user.user_metadata?.full_name || user.email || "Usuario";
 
   return (
@@ -100,7 +106,7 @@ export default async function DashboardPage() {
                       <p className="mt-1 text-xs text-slate/55">{categoryLabels[memorial.category] ?? memorial.category} · /m/{memorial.slug}</p>
                       {memorial.is_preview_draft && <div className="mt-3 flex flex-wrap gap-4">{memorial.order_id ? <Link href={`/dashboard/create/${memorial.order_id}`} className="inline-flex text-sm font-semibold text-amber-800 hover:underline">Continuar asistente</Link> : <Link href={`/dashboard/memorials/${memorial.id}`} className="inline-flex text-sm font-semibold text-amber-800 hover:underline">Editar vista previa</Link>}<Link href={`/dashboard/memorials/${memorial.id}/preview`} className="inline-flex text-sm font-semibold text-slate-700 hover:underline">Ver vista previa</Link></div>}
                       {memorial.epitaph && <p className="mt-2 text-sm italic text-slate/65">{memorial.epitaph}</p>}
-                      {memorial.is_public && !memorial.is_preview_draft && <MemorialFamilyManager memorialId={memorial.id} /> }
+                      {memorial.is_public && !memorial.is_preview_draft && <MemorialFamilyManager memorialId={memorial.id} /> }\n                      {memorial.order_id && capsuleEligibleOrderIds.has(memorial.order_id) && <MemorialTimeCapsulesManager memorialId={memorial.id} published={Boolean(memorial.is_public && !memorial.is_preview_draft && memorial.published_at)} /> }
                     </li>
                   ))}
                 </ul>
