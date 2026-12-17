@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 5 en construcción — Hitos 029–035 implementados y verificados; Hito 036 iniciado con hardening del supervisor, ciclo de vida de workers y contrato de health tipado: publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–022 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 5 en construcción — Hitos 029–035 implementados y verificados; Hito 036 iniciado con hardening del supervisor, ciclo de vida de workers, contrato de health tipado y auditorías estáticas de Next.js, secretos, API y controles CSRF: publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–022 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -43,7 +43,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Completada: Hitos 029–035 implementados y verificados en CI |
-| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 126/126, aplicación 88/88 y contrato Docker estático 18/18 PASS (incluye runtime-env público); runtime HTTP dentro de contenedor, workers reales, Docker build y despliegue pendientes |
+| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 126/126, aplicación 88/88 y contrato estático de runtime/seguridad 32/32 PASS; runtime HTTP dentro de contenedor, workers reales, Docker build y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
@@ -1766,3 +1766,48 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Archivos modificados:** `src/app/partner/page.tsx`; `src/app/m/[slug]/page.tsx`; `src/app/api/partner/counter-orders/[id]/claim-link/route.ts`; `src/app/api/partner/overview/route.ts`; `src/app/api/preview-drafts/cleanup/route.ts`; `src/app/api/internal/time-capsules/release/route.ts`; `src/lib/security/bearer-secret.ts`; `src/lib/env.ts`; `next.config.mjs`; `render.yaml`; `.env.example`; `workers/tests/test_container_runtime.py`; `.github/workflows/docker-runtime-contract.yml`.
 
 **Commit de código validado por CI:** `b95ab4fc38070ce5b544e15acfa3989f35e613a7` (CI #50124453584 SUCCESS).
+
+
+### 2026-12-17 — Hito 036 (subtramo): autorización API, CSRF, validación, privacidad, Storage y cookies
+
+**Objetivo:** releer Prompt Maestro v6 e Historial Maestro en `main`; auditar estáticamente autorización de rutas API, CSRF, validación de entradas, límites de solicitudes, datos personales, Storage, cookies y sesiones. No ejecutar Docker build, contenedores, npm build, E2E real, migraciones remotas, configuración de credenciales ni deploy.
+
+**Hallazgo real corregido — defensa CSRF común:**
+- No existía un control transversal para solicitudes mutadoras dirigidas a `/api/*` que provinieran de otro origen. Se agregó `src/lib/security/csrf.ts` y se conectó al middleware Edge antes de procesar rutas API.
+- El guard considera mutadores distintos de GET/HEAD/OPTIONS y rechaza `Sec-Fetch-Site: cross-site`, `Origin: null`, orígenes distintos y `Referer` de otro origen cuando no existe Origin. Devuelve 403 JSON con `Cache-Control: no-store` y `Vary: Origin, Sec-Fetch-Site`.
+- No bloquea integraciones servidor-servidor que no envían metadatos de navegador. Esto no reemplaza autenticación específica: Mercado Pago conserva validación criptográfica de firma, consulta del pago al proveedor y validación de importe/orden; mantenimiento conserva bearer secret comparado con `timingSafeEqual`.
+- El control corre en Edge y no depende de Node APIs ni de variables de entorno dinámicas. El middleware mantiene accesos Edge compatibles a sus aliases Supabase runtime.
+
+**Hallazgos verificados en autorización y datos:**
+- Rutas administrativas usan `getAdminContext()`, que obtiene el usuario con `auth.getUser()` y verifica el RPC `get_current_admin_access`; valida coherencia de alcance admin/operations y superadmin/global. Los endpoints de administración vuelven a comprobar privilegios en servidor, sin confiar en headers del cliente.
+- Rutas de memorial verifican usuario propietario y/o token de borrador antes de usar el cliente service-role. Rutas de publicación y generación de video revalidan pago aprobado, titularidad, plan y contenido habilitado.
+- Las entradas inspeccionadas emplean esquemas Zod estrictos o acotados, validación de UUID/slug/fechas y enums. Las cargas fotográficas validan MIME, firma binaria JPG/PNG/WebP y máximo 5 MiB por archivo; el límite de cantidad se reserva transaccionalmente en SQL para evitar carreras.
+- El webhook de Mercado Pago no confía en el body como fuente de verdad: verifica firma, recupera el pago desde el proveedor, valida referencia/importe/moneda y aplica el evento mediante RPC idempotente.
+- La base ya contiene límites SQL para el libro público de condolencias: 5 envíos por homenaje cada 10 minutos, 20 por hora y máximo 100 pendientes. La respuesta pública permanece genérica y los mensajes ingresan pendientes de moderación.
+
+**Storage, datos personales y sesión:**
+- Migración 009: `memorial-preview-temp` es bucket privado; tablas de borradores/fotos no conceden acceso directo a anon/authenticated; se almacena hash SHA-256 del token, no el token, y la cookie de capacidad es `HttpOnly`, `SameSite=Lax`, secure en producción, limitada al path del borrador y con TTL 48 h. Los enlaces firmados de lectura expiran a los 10 minutos.
+- Migraciones 001/003/014 conservan el bucket `memorial-uploads` privado y políticas de Storage acotadas por propietario y memorial. Las APIs de galería validan titularidad y pago antes de emitir enlaces firmados breves.
+- Migración 017 separa el bucket público de copias privadas, restringe lectura anónima de tablas base y expone una vista allowlist `public_memorial_profiles` con campos aprobados expresamente. No expone PIN, URLs privadas de YouTube, IDs de pago ni rutas de Storage privadas; solo publica `public_storage_path` de elementos marcados visibles tras consentimiento.
+- Migración 020 revoca acceso directo a condolencias y exige operaciones server-side; moderación y consentimiento se registran mediante RPC/eventos.
+- Cookies de referido también son `HttpOnly`, `SameSite=Lax`, secure en producción y con expiración explícita. Los enlaces B2B usan tokens aleatorios de 256 bits, persistidos como hash y con expiración de 48 horas.
+- Respuestas API tienen política global `private, no-store`; las rutas sensibles revisadas agregan no-store/Vary según corresponda. Directorios y listados administrativos usan límites de resultados y campos seleccionados; se omiten IDs de pago en la respuesta de órdenes.
+
+**Pruebas estáticas y CI:**
+- Se agregaron seis pruebas al contrato estático: guard CSRF y compatibilidad con integraciones servidor-servidor; autorización de endpoints admin; tokens/cookies/bucket privado de preview; vista pública allowlist y Storage; validación de writes y firma del webhook; atributos y alcance de cookies de sesión/referido.
+- Se amplió `.github/workflows/docker-runtime-contract.yml` para activar el workflow ante cambios en `src/lib/security/csrf.ts`.
+- GitHub Actions **#50126109463**: **SUCCESS**, 32 pruebas estáticas ejecutadas; los seis contratos nuevos terminaron OK. En dos ejecuciones previas fallaron aserciones demasiado literales del test (nombre de helper, ubicación de configuración de bucket y substring de ruta pública); se corrigieron contra el código real. No se detectó un fallo de ejecución del guard CSRF en esas aserciones.
+- Commit de código y pruebas cubierto por CI: `f851036bf2cab881e242484970caa6dee265a20c`.
+
+**Riesgos pendientes identificados (no ocultar):**
+- La creación anónima de borradores y la captura de referidos no tienen todavía rate limiting durable por IP/dispositivo. El límite de condolencias es por memorial, no sustituye protección global por IP. No se implementó un rate limiter en memoria porque no sería fiable entre instancias ni reinicios; requiere mecanismo durable/transaccional y prueba dedicada.
+- La validación del tamaño del archivo ocurre después de `request.formData()`; la aplicación limita cada archivo a 5 MiB, pero el límite del cuerpo HTTP completo debe asegurarse también en el proxy/runtime y validarse en staging. No se certificó el límite del proveedor.
+- El guard CSRF usa Origin/Fetch Metadata disponibles: si una solicitud llega sin esos metadatos, se conserva compatibilidad con integraciones server-to-server y la autenticación de la ruta sigue siendo obligatoria. En staging se debe probar navegador real y proxy; no se ha certificado runtime.
+- CSP sigue pendiente: el bootstrap inline requiere nonce por solicitud antes de habilitar una política restrictiva.
+
+**Restricciones respetadas y estado:** solo se ejecutó el workflow estático de Python (32/32 PASS). No se ejecutó Docker build ni se inició contenedor; no se ejecutó npm build ni E2E; no se aplicaron migraciones locales/remotas desde esta tarea; no se configuraron credenciales ni se desplegó Render. `render.yaml` conserva `autoDeployTrigger: "off"`. La auditoría no equivale a certificación de producción.
+
+**Archivos modificados:** nuevo `src/lib/security/csrf.ts`; `middleware.ts`; `workers/tests/test_container_runtime.py`; `.github/workflows/docker-runtime-contract.yml`; este historial.
+
+**CI:** https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50126109463  
+**Historial:** se registra esta entrada en el commit siguiente.
