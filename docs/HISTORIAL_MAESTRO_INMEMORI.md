@@ -257,3 +257,39 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 **Estado:** requisito incorporado al documento rector; todavía no implementa la integración YouTube en código ni demuestra subidas reales. No se configuraron credenciales OAuth, no se conectó un canal, no se ejecutaron pruebas ni se desplegó la aplicación.
 
 **Siguiente bloque cuando corresponda:** implementar la integración YouTube OAuth y el paso de subida/reintento del worker, manteniendo el MP4 privado y sin alterar automáticamente la privacidad del video.
+
+
+### 2026-12-16 — Hito 007: integración de subida privada a YouTube y worker independiente
+**Objetivo:** implementar la conexión OAuth 2.0 y el procesamiento automático de MP4 ya renderizados para subirlos al canal YouTube autorizado con privacidad `private`, persistiendo el resultado y soportando recuperación.
+
+**Relevamiento previo:** se leyeron el Prompt Maestro v6 y este Historial Maestro. Se inspeccionaron `supabase/migrations/001_inmemori_elite_schema.sql`, `003_memorial_edit_and_photo_storage.sql`, `.env.example`, `src/lib/env.ts`, `src/app/api/health/route.ts`, `package.json` y el árbol del repositorio. Se confirmó que no existía carpeta `workers/`, worker de cola ni renderizador Python; tampoco había migración para metadatos de YouTube. Por eso se creó un worker de subida dedicado, sin afirmar que el render completo ya existe.
+
+**Implementado y guardado en GitHub:**
+- `supabase/migrations/004_youtube_private_uploads.sql`: agrega metadatos de subida a `render_jobs` y `memorials`; crea bucket privado `memorial-videos`; define estados `pending/processing/retry/uploaded/error`, contador de intentos, reintento programado y ruta privada del MP4. Agrega RPC `claim_next_youtube_upload()` con `FOR UPDATE SKIP LOCKED` para reclamar un trabajo de forma atómica y recuperar filas `processing` abandonadas. Agrega `complete_youtube_upload()` para actualizar job y memorial en una sola transacción. Ambas RPC quedan ejecutables solo por `service_role`.
+- `workers/youtube_upload_worker.py`: worker Python independiente; usa Supabase service role solo desde el proceso de fondo, descarga MP4 del bucket privado, autentica con refresh token OAuth, carga mediante YouTube Data API v3 resumible y especifica siempre `privacyStatus=private`. Usa marcador único basado en UUID de `render_jobs` en el título y busca ese marcador antes de insertar para reconciliar una caída entre la aceptación de YouTube y el guardado en Supabase. Registra resultado mediante RPC transaccional; implementa reintentos exponenciales y estado terminal `error` tras el máximo configurado.
+- `workers/youtube_oauth_setup.py`: utilidad local para consentimiento OAuth de cuenta propietaria del canal y emisión del refresh token. El token se muestra localmente para guardarlo como secreto del servicio; no se escribe en archivos del repositorio ni en Supabase.
+- `workers/requirements-youtube.txt`: dependencias Google API/OAuth y Supabase para el worker.
+- `workers/README_YOUTUBE.md`: contrato de integración del renderizador, variables, OAuth, ejecución y límites.
+- `.env.example`: nombres de variables YouTube sin valores secretos.
+- `README.md`: pasos de configuración y estado real.
+
+**Commits guardados:**
+- Migración inicial: `366701fc17e6863aa0fa3c52f680830ce9c26144`; recuperación de trabajos abandonados y finalización atómica: `31d1117cddbdc10639c06e93548275c92332a526`.
+- Worker: `2530c1acc7d670d145d6f9c426215b74e0e0d35e`; finalización atómica vía RPC: `6c0bb39b888e59e2410d466858c314b94c3bae6e`.
+- OAuth bootstrap: `5769f0947ee7d92ff4b7bd14690e468f39f2ac5e`.
+- Dependencias: `d655e39c00716512f8b3be183bc9be31607540ae`.
+- Guía del worker: `4c766dd1c96ed5cd0fdcf0b3b4343b715bdd49aa`.
+- Paquete workers: `d7ef95a46c08d401d5e9c166cfcb9c35acb252ff`.
+- Variables de entorno: `57eeb17d902d001e9118ac8dcf2ddaf4b0669261`.
+- README: `58e7abebe7ab3d8a5d2a0119631567f8f8a6b32e`.
+
+**Contrato pendiente para activar la automatización:** cuando el renderizador termine un MP4, debe subirlo a `memorial-videos` privado y actualizar el registro `render_jobs` con `generated_video_storage_path` y `youtube_upload_status='pending'`. El worker dedicado lo reclamará y realizará la subida. El renderizador principal aún no existe en el repositorio y por eso no se pudo conectar un final de render ya operativo.
+
+**Verificación realizada:** GitHub confirmó la creación/actualización de los archivos y commits enumerados. Se volvió a inspeccionar estáticamente el esquema y el contrato de integración. No se ejecutaron Python, instalación de dependencias, pruebas unitarias, llamadas a YouTube, OAuth real, migraciones SQL, Supabase remoto ni despliegue Render. No se configuraron credenciales ni se subieron videos reales. Por lo tanto, el código está **guardado en GitHub**, pero la integración no está aún **verificada en ejecución ni operativa**.
+
+**Riesgos y siguientes pasos necesarios:**
+1. Revisar/ejecutar la migración 004 en Supabase de desarrollo y probar las dos RPC, bucket privado y permisos service role.
+2. Configurar proyecto Google Cloud, habilitar YouTube Data API v3, completar OAuth desde estación confiable y cargar refresh token/client credentials como secretos del worker.
+3. Conectar el renderizador cuando se construya para guardar el MP4 privado y marcar la cola pendiente.
+4. Ejecutar pruebas con un canal de prueba: subida privada, expiración/revocación OAuth, error/cuota, reintento y recuperación después de caída.
+5. Desplegar el worker como servicio de fondo solo después de configurar secretos y validar el entorno; no se hizo despliegue en este hito.
