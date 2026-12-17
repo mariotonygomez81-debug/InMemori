@@ -692,7 +692,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertNotIn('admin.storage.from(PUBLIC_BUCKET).remove(paths)', route)
         self.assertIn("cleanupPending: paths.length > 0", route)
         self.assertIn("unpublish_memorial_secure", route)
-        self.assertIn("public_storage_path IS NOT NULL", route)
+        self.assertIn('.not("public_storage_path", "is", null)', route)
 
     def test_oversized_json_has_centralized_413_and_invalid_json_400(self) -> None:
         helper = (ROOT / "src/lib/security/request-body-limit.ts").read_text(encoding="utf-8")
@@ -732,7 +732,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertNotIn("cleanupPendingPublicObjects", route)
         self.assertNotIn("storage.from(PUBLIC_BUCKET).remove", route)
         self.assertNotIn("update({ public_storage_path: null })", route)
-        self.assertIn("limpieza segura", route)
+        self.assertIn("barrido seguro", route)
 
     def test_api_error_responses_do_not_echo_preview_claim_internal_errors(self) -> None:
         source = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text(encoding="utf-8")
