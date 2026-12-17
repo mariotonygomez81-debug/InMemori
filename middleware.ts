@@ -34,6 +34,9 @@ export async function middleware(request: NextRequest) {
   if (error || !user) {
     const destination = new URL("/login", request.url);
     destination.searchParams.set("auth", "required");
+    if (pathname === "/partner/claim") {
+      destination.searchParams.set("next", pathname + request.nextUrl.search);
+    }
     return NextResponse.redirect(destination);
   }
 
