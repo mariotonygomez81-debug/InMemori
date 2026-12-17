@@ -102,6 +102,6 @@ export async function POST(_request: Request, { params }: Context) {
     return response;
   } catch (error) {
     if (admin && destinations.length && safeToCompensate && !claimCommitted) { try { await admin.storage.from("memorial-uploads").remove(destinations); } catch { /* preserve the original error; orphaned objects remain private */ } }
-    return NextResponse.json({ error: error instanceof Error ? error.message : "No se pudo vincular el borrador." }, { status: 503 });
+    return NextResponse.json({ error: "No se pudo vincular el borrador. Si el proceso quedó interrumpido, volvé a consultar el estado antes de reintentar." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
