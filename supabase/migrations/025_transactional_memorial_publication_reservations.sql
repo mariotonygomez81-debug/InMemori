@@ -161,6 +161,11 @@ grant execute on function public.stage_memorial_publication_media_path(uuid,uuid
 grant execute on function public.release_memorial_publication_reservation(uuid,uuid,uuid) to service_role;
 grant execute on function public.publish_memorial_secure_reserved(uuid,uuid,uuid,text,boolean,boolean,boolean,boolean,boolean,boolean,boolean,jsonb) to service_role;
 
+-- Prevent service_role from bypassing the reservation wrapper through the legacy RPC.
+-- The SECURITY DEFINER wrapper remains able to invoke it as its owner.
+revoke all on function public.publish_memorial_secure(uuid,uuid,text,boolean,boolean,boolean,boolean,boolean,boolean,boolean,jsonb)
+  from public,anon,authenticated,service_role;
+
 comment on table public.memorial_publication_reservations is
   'One active publication attempt per memorial. Reservation is acquired transactionally before any public Storage upload and expires after at most 15 minutes.';
 ) then
