@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { biographyGenerateSchema, biographySaveSchema, buildBiographyPrompt, planIncludesAiBiography } from "../src/lib/biography-ai";
+import { biographyGenerateSchema, biographySaveSchema, biographyProviderHttpStatus, extractGeminiBiography, buildBiographyPrompt, planIncludesAiBiography } from "../src/lib/biography-ai";
 
 test("all paid tiers inherit biography AI from the commercial catalog", () => {
   assert.equal(planIncludesAiBiography("esencial"), true);
@@ -24,4 +24,13 @@ test("reviewed biography is bounded and prompt forbids invented facts", () => {
   const prompt = buildBiographyPrompt("Texto fuente de la familia", "María", "person");
   assert.match(prompt, /no inventes detalles/i);
   assert.match(prompt, /Texto aportado por la familia/);
+});
+
+test("provider failures are mapped safely and malformed Gemini payloads are rejected", () => {
+  assert.equal(biographyProviderHttpStatus(429), 429);
+  assert.equal(biographyProviderHttpStatus(503), 503);
+  assert.equal(biographyProviderHttpStatus(400), 502);
+  assert.equal(extractGeminiBiography({ candidates: [{ content: { parts: [{ text: "Una biografía respetuosa, basada en los recuerdos compartidos por la familia." }] } }] }), "Una biografía respetuosa, basada en los recuerdos compartidos por la familia.");
+  assert.equal(extractGeminiBiography({ candidates: [] }), null);
+  assert.equal(extractGeminiBiography({ candidates: [{ content: { parts: [{ text: "corta" }] } }] }), null);
 });
