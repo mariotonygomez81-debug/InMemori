@@ -2,14 +2,11 @@ services:
   - type: web
     name: inmemori
     runtime: docker
-    plan: starter
     dockerfilePath: ./Dockerfile
     dockerContext: .
     autoDeployTrigger: off
     healthCheckPath: /api/health
     maxShutdownDelaySeconds: 120
-    restartPolicy: onFailure
-    maxRetries: 10
     envVars:
       - key: NODE_ENV
         value: production
