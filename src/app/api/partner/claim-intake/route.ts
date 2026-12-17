@@ -16,12 +16,16 @@ export async function POST(request: Request) {
     let body: unknown;
     try { body = await request.json(); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
     const parsed = requestSchema.safeParse(body);
-    if (!parsed.success || !isPartnerClaimToken(parsed.success ? parsed.data.token : null)) {
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Enlace de reclamación inválido." }, { status: 400 });
+    }
+    const token = parsed.data.token;
+    if (!isPartnerClaimToken(token)) {
       return NextResponse.json({ error: "Enlace de reclamación inválido." }, { status: 400 });
     }
 
     const admin = createAdminClient();
-    const tokenHash = hashPartnerClaimToken(parsed.data.token);
+    const tokenHash = hashPartnerClaimToken(token);
     const { data: intake, error: intakeError } = await admin.from("partner_counter_intakes")
       .select("id,plan_id,amount_ars,status")
       .eq("claim_token_hash", tokenHash).maybeSingle();
