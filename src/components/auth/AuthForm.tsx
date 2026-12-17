@@ -69,7 +69,14 @@ export function AuthForm({ mode, previewId }: { mode: AuthMode; previewId?: stri
           password
         });
         if (authError) throw authError;
-        router.replace("/dashboard");
+        if (previewId) {
+          const claim = await fetch("/api/preview-drafts/" + previewId + "/claim", { method: "POST" });
+          const result = await claim.json();
+          if (!claim.ok) throw new Error(result.error || "Ingresaste, pero no se pudo vincular la vista previa.");
+          router.replace("/dashboard/memorials/" + result.memorial_id);
+        } else {
+          router.replace("/dashboard");
+        }
         router.refresh();
       }
     } catch (cause) {
@@ -116,7 +123,7 @@ export function AuthForm({ mode, previewId }: { mode: AuthMode; previewId?: stri
 
       <p className="mt-6 text-center text-sm text-slate/60">
         {registering ? "¿Ya tenés una cuenta?" : "¿Todavía no tenés cuenta?"}{" "}
-        <Link className="font-semibold text-amber-800 hover:underline" href={registering ? "/login" : "/register"}>
+        <Link className="font-semibold text-amber-800 hover:underline" href={registering ? (previewId ? "/login?preview=" + previewId : "/login") : (previewId ? "/register?preview=" + previewId : "/register")}>
           {registering ? "Iniciar sesión" : "Crear cuenta"}
         </Link>
       </p>
