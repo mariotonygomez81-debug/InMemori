@@ -1,0 +1,64 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const root=process.cwd();
+const read=(path:string)=>readFileSync(join(root,path),"utf8");
+
+test("condolence migration makes submissions private and moderation server-only",()=>{
+  const sql=read("supabase/migrations/020_moderated_condolence_book.sql");
+  assert.match(sql,/moderation_status text not null default 'pending'/);
+  assert.match(sql,/revoke all on public\.condolences from public,anon,authenticated/i);
+  assert.match(sql,/submit_public_condolence_secure/);
+  assert.match(sql,/moderate_public_condolence/);
+  assert.match(sql,/set_memorial_condolences_consent/);
+  assert.match(sql,/CONDOLENCE_RATE_LIMITED/);
+  assert.match(sql,/v_recent>=5 or v_hour>=20/);
+  assert.match(sql,/c\.moderation_status='approved' and c\.is_approved=true/);
+  assert.match(sql,/p\.show_condolences=true and p\.condolences_consent_at is not null/);
+  assert.match(sql,/withdraw_condolences_on_unpublish/);
+  assert.match(sql,/candle_lit boolean not null default false/);
+});
+
+test("public submission validates bounded text and never returns submitted content",()=>{
+  const lib=read("src/lib/condolences.ts");
+  const api=read("src/app/api/public/memorials/[slug]/condolences/route.ts");
+  assert.match(lib,/authorName: z\.string\(\)\.trim\(\)\.min\(2\)\.max\(80\)/);
+  assert.match(lib,/message: z\.string\(\)\.trim\(\)\.min\(1\)\.max\(1000\)/);
+  assert.match(api,/submit_public_condolence_secure/);
+  assert.match(api,/status: "pending"/);
+  assert.doesNotMatch(api,/\.from\("condolences"\)/);
+  assert.match(api,/429/);
+});
+
+test("owner moderation requires authenticated ownership and uses atomic RPCs",()=>{
+  const api=read("src/app/api/memorials/[id]/condolences/route.ts");
+  assert.match(api,/auth\.getUser\(\)/);
+  assert.match(api,/\.eq\("user_id", user\.id\)/);
+  assert.match(api,/moderate_public_condolence/);
+  assert.match(api,/delete_public_condolence/);
+  assert.match(api,/set_memorial_condolences_consent/);
+  assert.match(api,/Cache-Control.*no-store/);
+});
+
+test("public SSR only queries allowlisted approved view and PWA reconciles its revision",()=>{
+  const page=read("src/app/m/[slug]/page.tsx");
+  const sw=read("public/sw.js");
+  const status=read("src/app/api/public/memorials/[slug]/status/route.ts");
+  assert.match(page,/public_memorial_condolences/);
+  assert.match(page,/accepting_condolences/);
+  assert.doesNotMatch(page,/\.from\("condolences"\)/);
+  assert.match(sw,/condolenceRevision/);
+  assert.match(sw,/valid\.condolenceRevision !== profile\.condolenceRevision/);
+  assert.match(status,/public_memorial_condolence_settings/);
+});
+
+test("virtual candle is submitted as persisted consented state and rendered only with approved message",()=>{
+  const publicUi=read("src/components/memorials/PublicCondolenceBook.tsx");
+  const ownerUi=read("src/components/memorials/MemorialCondolencesManager.tsx");
+  assert.match(publicUi,/lightCandle/);
+  assert.match(publicUi,/Vela encendida/);
+  assert.match(publicUi,/revisará antes de publicarlo/);
+  assert.match(ownerUi,/Aprobar/);
+});
