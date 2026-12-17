@@ -25,6 +25,8 @@ on:
       - "supabase/migrations/015_biography_ai_consent_and_quota.sql"
       - "supabase/migrations/016_secure_memorial_render_enqueue.sql"
       - "supabase/migrations/017_explicit_memorial_publication.sql"
+      - "supabase/migrations/018_consent_based_family_tree.sql"
+      - "workers/tests/test_postgres_full_schema_rls.py"
       - ".github/workflows/render-queue-tests.yml"
   workflow_dispatch:
 
@@ -60,7 +62,7 @@ jobs:
           python-version: "3.11"
       - name: Install isolated PostgreSQL test driver
         run: python -m pip install "psycopg2-binary==2.9.10"
-      - name: Apply complete migration chain 001-017 to disposable PostgreSQL
+      - name: Apply complete migration chain 001-018 to disposable PostgreSQL
         run: |
           set -euo pipefail
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f workers/tests/sql/postgres_queue_baseline.sql
