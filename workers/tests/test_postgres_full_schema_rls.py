@@ -18,7 +18,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         if os.environ.get("INMEMORI_PG_MIGRATIONS_APPLIED") != "1":
             with cls.db.cursor() as cur:
                 cur.execute((ROOT / "workers/tests/sql/postgres_queue_baseline.sql").read_text())
-                for path in sorted((ROOT / "supabase/migrations").glob("00[1-8]_*.sql")):
+                for path in sorted((ROOT / "supabase/migrations").glob("00[1-9]_*.sql")):
                     cur.execute(path.read_text())
         cls.owner_a = uuid.uuid4()
         cls.owner_b = uuid.uuid4()
@@ -60,7 +60,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.sub', '', false)")
         cur.close()
 
-    def test_all_eight_migrations_installed_and_core_constraints_exist(self):
+    def test_all_nine_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
@@ -191,6 +191,85 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 for role in ("anon", "authenticated"):
                     cur.execute("SELECT has_function_privilege(%s, %s, 'EXECUTE')", (role, signature))
                     self.assertFalse(cur.fetchone()[0], (role, signature))
+
+    def test_anonymous_preview_schema_is_private_and_service_only(self):
+        with self.db.cursor() as cur:
+            cur.execute("SELECT public FROM storage.buckets WHERE id='memorial-preview-temp'")
+            self.assertEqual(cur.fetchone()[0], False)
+            for role in ("anon", "authenticated"):
+                cur.execute("SELECT has_table_privilege(%s,'public.preview_drafts','SELECT')", (role,))
+                self.assertFalse(cur.fetchone()[0])
+                cur.execute("SELECT has_table_privilege(%s,'public.preview_draft_photos','INSERT')", (role,))
+                self.assertFalse(cur.fetchone()[0])
+            cur.execute("SELECT has_table_privilege('service_role','public.preview_drafts','INSERT')")
+            self.assertTrue(cur.fetchone()[0])
+            cur.execute("SELECT has_function_privilege('service_role','public.reserve_preview_photo(uuid,text,text,integer)','EXECUTE')")
+            self.assertTrue(cur.fetchone()[0])
+            cur.execute("SELECT has_function_privilege('anon','public.reserve_preview_photo(uuid,text,text,integer)','EXECUTE')")
+            self.assertFalse(cur.fetchone()[0])
+            cur.execute("SELECT has_function_privilege('authenticated','public.claim_preview_draft(uuid,uuid)','EXECUTE')")
+            self.assertTrue(cur.fetchone()[0])
+            cur.execute("SELECT has_function_privilege('anon','public.claim_preview_draft(uuid,uuid)','EXECUTE')")
+            self.assertFalse(cur.fetchone()[0])
+
+    def test_preview_photo_reservations_enforce_three_and_expiry(self):
+        draft_id = uuid.uuid4()
+        with self.db.cursor() as cur:
+            cur.execute(
+                "INSERT INTO public.preview_drafts(token_hash,category,full_name) VALUES (%s,'person','Temporary')",
+                ("hash-" + str(draft_id),)
+            )
+            cur.execute("SELECT id FROM public.preview_drafts WHERE token_hash=%s", ("hash-" + str(draft_id),))
+            draft_id = cur.fetchone()[0]
+            for index in range(3):
+                cur.execute(
+                    "SELECT * FROM public.reserve_preview_photo(%s,%s,'image/jpeg',100)",
+                    (str(draft_id), str(draft_id) + "/" + str(index) + ".jpg")
+                )
+                self.assertEqual(cur.fetchone()[1], index)
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    "SELECT * FROM public.reserve_preview_photo(%s,%s,'image/jpeg',100)",
+                    (str(draft_id), str(draft_id) + "/fourth.jpg")
+                )
+            cur.execute("ROLLBACK")
+            cur.execute(
+                "INSERT INTO public.preview_drafts(token_hash,category,full_name,expires_at) VALUES (%s,'pet','Expired',now()-interval '1 second') RETURNING id",
+                ("expired-" + str(uuid.uuid4()),)
+            )
+            expired_id = cur.fetchone()[0]
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    "SELECT * FROM public.reserve_preview_photo(%s,%s,'image/jpeg',100)",
+                    (str(expired_id), str(expired_id) + "/late.jpg")
+                )
+            cur.execute("ROLLBACK")
+
+    def test_preview_claim_is_atomic_owner_scoped_and_idempotent(self):
+        draft_id, memorial_id = uuid.uuid4(), uuid.uuid4()
+        with self.db.cursor() as cur:
+            cur.execute(
+                "INSERT INTO public.preview_drafts(id,token_hash,category,full_name) VALUES (%s,%s,'person','Guest Memorial')",
+                (str(draft_id), "claim-" + str(draft_id))
+            )
+            cur.execute(
+                "INSERT INTO public.preview_draft_photos(draft_id,storage_path,mime_type,byte_size,sort_order) VALUES (%s,%s,'image/jpeg',120,0)",
+                (str(draft_id), str(draft_id) + "/photo.jpg")
+            )
+        cur = self.as_role("authenticated", self.owner_a)
+        cur.execute("SELECT public.claim_preview_draft(%s,%s)", (str(draft_id), str(memorial_id)))
+        self.assertEqual(str(cur.fetchone()["claim_preview_draft"]), str(memorial_id))
+        cur.execute("SELECT count(*) AS n FROM public.media_items WHERE memorial_id=%s", (str(memorial_id),))
+        self.assertEqual(cur.fetchone()["n"], 1)
+        cur.execute("SELECT public.claim_preview_draft(%s,%s)", (str(draft_id), str(uuid.uuid4())))
+        self.assertEqual(str(cur.fetchone()["claim_preview_draft"]), str(memorial_id))
+        self.reset_role(cur)
+
+        cur = self.as_role("authenticated", self.owner_b)
+        with self.assertRaises(psycopg2.Error):
+            cur.execute("SELECT public.claim_preview_draft(%s,%s)", (str(draft_id), str(uuid.uuid4())))
+        cur.execute("ROLLBACK")
+        self.reset_role(cur)
 
     def test_queue_claims_and_youtube_completion_preserve_private_state(self):
         memorial_id, job_id = uuid.uuid4(), uuid.uuid4()
