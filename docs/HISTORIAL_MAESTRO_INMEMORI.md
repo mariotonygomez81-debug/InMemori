@@ -43,7 +43,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Pendiente |
 | 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (renderizador + cola YouTube implementados en GitHub; wizard/trigger UI y ejecución pendientes) |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
-| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor dual y health local implementados; contenedor/Render pendientes |
+| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: Dockerfile, entrypoint y Blueprint versionados; build, validación y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
@@ -419,3 +419,47 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 2. Los endpoints de salud escuchan en loopback por defecto. Una integración con health check externo requerirá decisión de red/seguridad explícita.
 3. Para operación real siguen pendientes migraciones 001–006 en Supabase de desarrollo, dependencias Python/FFmpeg, secretos OAuth, consentimiento de YouTube y prueba controlada de extremo a extremo.
 4. El siguiente bloque de Etapa 5 es preparar el contenedor/entrypoint y una definición de servicio revisable, sin despliegue ni configuración de secretos hasta autorización.
+
+
+### 2026-12-16 — Hito 011: contenedor Docker, entrypoint dual y Blueprint Render
+**Objetivo:** empaquetar Next.js, FFmpeg, Python y los dos workers en un contenedor coordinado; propagar SIGTERM, drenar trabajos activos, comprobar salud de dependencias y preparar la configuración de servicio sin desplegar.
+
+**Revisión previa:** se releen Prompt Maestro v6 e Historial Maestro, y se inspeccionan supervisor, workers, dependencias Python, Next.js, health route y configuración previa. Se contrasta manualmente la estructura de `render.yaml` con la especificación/JSON Schema actual de Render. Se confirma que el Blueprint permite `runtime: docker`, `dockerfilePath`, `dockerContext`, `numInstances`, `autoDeployTrigger`, `healthCheckPath` y `maxShutdownDelaySeconds`. El esquema actual no declara `restartPolicy` para servicios web, por lo que no se incluyó esa propiedad no soportada. No se creó ni sincronizó un Blueprint en la cuenta Render.
+
+**Implementado y guardado en GitHub:**
+- `Dockerfile` multi-stage Node 20 slim: etapa builder instala dependencias npm y genera Next.js; etapa runtime instala FFmpeg, Python 3, venv, certificados y Tini; copia app, workers y dependencias; instala `workers/requirements-render.txt`; ejecuta como usuario no root; ENTRYPOINT Tini + CMD `/app/start.sh`.
+- `start.sh`: inicia `npm run start` y `python -m workers.worker_supervisor` en paralelo. Si uno termina, detiene el proceso hermano y devuelve código 1 para que el host trate la salida como fallo. Recibe SIGTERM/SIGINT y espera la terminación coordinada.
+- `.dockerignore`: excluye secretos, node_modules, artefactos de build y archivos locales. `public/.gitkeep` garantiza el directorio esperado por Docker COPY.
+- `workers/requirements-render.txt`: agrega qrcode, numpy y numpy-stl requeridos por el blueprint, además de Edge-TTS, Pillow y dependencias YouTube.
+- Workers Python: ambos manejan SIGTERM/SIGINT mediante evento de parada, dejan de reclamar trabajos y terminan el trabajo actual antes de salir.
+- `workers/worker_supervisor.py`: espera el cierre de ambos workers concurrentemente hasta 100 segundos; luego fuerza procesos que no terminaron. `WORKER_GRACEFUL_STOP_SECONDS=100`.
+- `src/app/api/health/route.ts`: `/api/health` verifica conectividad REST de Supabase, el health endpoint del supervisor/ambos workers y la ejecución real de `ffmpeg -version`; devuelve 200 solo cuando los tres controles están saludables y 503 en caso contrario.
+- `render.yaml`: un único servicio web Docker, una instancia para evitar duplicar consumidores, health check `/api/health`, auto-deploy apagado y 120 segundos de apagado. Variables sensibles con `sync: false`, sin valores de credenciales. No fija plan de cómputo ni ejecuta migraciones.
+- `GUIA_LANZAMIENTO_INMEMORI.md`, `workers/README_RENDER.md` y `README.md`: documentan build, arranque, variables, señales, health, reintentos del host y pendientes.
+
+**Decisiones operativas:**
+1. Un solo servicio/instancia contiene web + supervisor + render + YouTube; `numInstances: 1` preserva el límite de una instancia consumidora. El worker render mantiene `RENDER_CONCURRENCY=1`.
+2. Tini es PID 1. `start.sh` es el coordinador de web y supervisor; el supervisor Python administra exclusivamente los dos workers.
+3. Los workers drenan el trabajo actual en SIGTERM. El supervisor espera hasta 100 s y Render recibe 120 s de shutdown, dejando margen para finalizar la señalización y salir.
+4. Render administra el reinicio de instancias cuando el proceso de servicio termina inesperadamente o cuando los health checks fallan repetidamente. El Blueprint no incluye `restartPolicy`, porque el schema oficial no declara ese campo para servicios web.
+5. `autoDeployTrigger: "off"` evita que los próximos commits activen despliegues automáticos por configuración de este Blueprint.
+6. El plan de cómputo se deja sin fijar para no elegir un costo sin autorización. Render indica que un servicio web nuevo sin `plan` usa el plan predeterminado `0.5c-512mb`; esa memoria puede resultar insuficiente para FFmpeg + Next.js y debe revisarse antes de crear/sincronizar el servicio.
+7. Render Workflows se consideró y se descartó: este caso requiere dos procesos daemon de sondeo continuo en un mismo ciclo de vida, FFmpeg local, health checks y apagado coordinado; se informó a Render el motivo de elección de un servicio Docker supervisado.
+
+**Commits relevantes (rama main):**
+- Dockerfile inicial y corrección: `ec39a0f64502ae2378039af93b0eba547ecb8053`, `336bd98257af50897914f8dbe0e354282e4166b5`, `964b9d588ed0303b4c5c0c5996b75a7152b141f8`.
+- Entrypoint y cierre con código de fallo: `f90d646ab61d64273a97d5cc9a1d9c8b519f5303`, `2b3bdcb4ea956eb225f822607040386362e10823`.
+- Blueprint Render y correcciones: `f5f52c845afd6e75cf6ac2850a234858e37fb8ae`, `108a817463c598e4eb15a225de3d3e977334a471`, `89faca4ba479cfc2dc73923204d3348fb01e8dc7`, `d6227e687f68e75204d31694dd0cdfd641ea3a6a`, `b46a1f29d19d6975d7b57bf4732827345539a4be`, `ba5485b8b9af5854140cf0b1e1ca779b25cf5de8`.
+- Health endpoint: `1fd1b3b6645c40ae0328e166c414825130c92d86`, `f6d7f930e34f8de08ee5ce4d10425e75b39ebb23`.
+- Dependencias Python: `1f2c3b81befb92da54d4f895fb7414f7b20f57d7`.
+- Drenaje SIGTERM de workers: `2673ab8ed41db4a7955750991df4adb6306a9dd9`, `b54c59c3cbc5d05eaa8007f00196fbf1964c7c48`, supervisor `3005877f6e7071b2c9915147d6602d14a16b547f`.
+- Configuración de apagado: `994c31d228d72c35568fe3c7b622810dcf3ca66c`.
+- `.dockerignore` y carpeta public: `f0bee77f50904c82f8a92b1a74f1ccd956734091`, `de46b0709673592ed7bd6d3d7958740e6a749f7c`.
+- Guías y README: `8edbb3d3569091b3e424d2f63e0f25e9342b0b1f`, `b9d0e769bf102a508f8d5d49af10a83ebfb7b92d`, `d4e876f6673dae6584c73e10b299f0ab97f43895`.
+- Configuración Next mantenida compatible con `next start`: `62ec04b540d8c92510ed33cc456d9a922a7c03eb`.
+
+**Verificación y estado real:** se volvieron a leer desde GitHub los archivos principales y se compararon los campos de Blueprint con el schema oficial actual. No se ejecutó `docker build`, npm build, pip install, Python, FFmpeg, tests, Render CLI ni validación de schema por CLI. No se aplicaron migraciones Supabase, no se configuraron secretos reales, no se creó ni sincronizó Blueprint, no se desplegó servicio y no se inició ninguna instancia. Por lo tanto, los artefactos están **implementados y versionados**, pero la imagen, el apagado, health checks y recuperación **no están probados en ejecución**.
+
+**Pendientes antes de activar:** elegir plan CPU/RAM adecuado; revisar manualmente migraciones 001–006; autorizar/configurar OAuth de YouTube y secretos Supabase; validar build Docker y señales en entorno de prueba; luego, con autorización expresa, crear/revisar/sincronizar el Blueprint y desplegar. No ejecutar migraciones desde Docker ni Blueprint.
+
+**Siguiente bloque:** revisión estática final del contenedor/Blueprint y preparación de verificación local autorizada antes de cualquier despliegue.
