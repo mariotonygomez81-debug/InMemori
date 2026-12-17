@@ -65,7 +65,7 @@ export async function readJsonBodyLimited(
     throw new SyntaxError("INVALID_JSON_CONTENT_TYPE");
   }
   const declaredLength = request.headers.get("content-length");
-  if (declaredLength && (!/^\\d+$/.test(declaredLength) || Number(declaredLength) > maxBytes)) {
+  if (declaredLength && (!/^\d+$/.test(declaredLength) || Number(declaredLength) > maxBytes)) {
     throw new RequestBodyTooLargeError();
   }
   const result = await readRequestBodyLimited(request, maxBytes);
