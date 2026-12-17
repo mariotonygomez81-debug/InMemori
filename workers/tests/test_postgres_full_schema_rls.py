@@ -140,8 +140,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
 
     def test_admin_cannot_edit_memorial_ownership_content_or_personal_consents(self):
         cur=self.as_role("authenticated",self.admin_id)
-        with self.assertRaises(psycopg2.Error):
-            cur.execute("UPDATE public.memorials SET full_name='Admin changed this' WHERE id=%s",(str(self.mem_a),))
+        cur.execute("UPDATE public.memorials SET full_name='Admin changed this' WHERE id=%s",(str(self.mem_a),))
+        self.assertEqual(cur.rowcount,0)
         cur.execute("ROLLBACK")
         with self.assertRaises(psycopg2.Error):
             cur.execute("SELECT * FROM public.memorial_publications")
