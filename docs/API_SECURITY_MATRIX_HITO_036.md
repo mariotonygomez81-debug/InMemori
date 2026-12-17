@@ -55,7 +55,7 @@
 - memorial-uploads y memorial-preview-temp permanecen privados. Las URLs firmadas son temporales y solo se entregan tras validar propietario/permiso.
 - memorial-public permite lectura pública de objetos expresamente publicados, pero no escritura directa desde sesiones cliente. Las copias se realizan con service role.
 - Antes de subir una copia pública, el endpoint persiste public_storage_path en la fila del medio con public_visible=false. Si el proceso se interrumpe, la siguiente publicación/revocación consulta estas rutas pendientes, intenta eliminarlas y solo borra la referencia DB después de que Storage confirma la eliminación.
-- La revocación RPC oculta el memorial y las fotos, registra revoked_at y devuelve rutas pendientes. El endpoint reutiliza el limpiador; si Storage o el cierre DB fallan, devuelve 503 genérico y conserva la referencia para reintentar. No devuelve rutas de Storage al cliente.
+- La revocación RPC oculta el memorial y las fotos, registra revoked_at y devuelve rutas pendientes internamente. El endpoint no elimina Storage ni limpia referencias: devuelve la revocación confirmada y un indicador booleano `cleanupPending`; el worker con lease es el único responsable del borrado y reconciliación. La publicación consulta si quedan rutas pendientes y responde 503 genérico sin mutarlas.
 - El worker ahora reclama pendientes por RPC transaccional con `FOR UPDATE SKIP LOCKED`, lease por fila de 15 minutos y token único; no existe fallback de borrado directo si la RPC no está disponible. La migración 024 agrega el guard de publicación que impide volver visible una fila mientras conserve lease, RPC de claim/completion/release, backoff y antigüedad real `public_storage_cleanup_requested_at`. La referencia DB solo se elimina tras Storage y confirmación del mismo token. Si Storage tuvo éxito y la actualización DB falla, el lease conserva la exclusión; al expirar se vuelve a reclamar y se repite la eliminación antes de completar. La migración 024 está versionada pero no aplicada.
 
 ## Límites de verificación
@@ -109,3 +109,11 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 - **Pruebas:** suite unitaria aislada cubre claim→delete→complete, fallo Storage con liberación/backoff, Storage exitoso con fallo DB y lease sin confirmar, privacidad de métricas y límite de lote. No se ejecuta pgbench ni PostgreSQL real.
 - **Cadena de migraciones:** workflow de PostgreSQL conserva glob explícito 001–022; migraciones 023 y 024 excluidas. `render.yaml` sigue con `autoDeployTrigger: "off"`.
 - **Estado:** implementación versionada; pendiente CI estático del commit y validación real en staging (no autorizada). No afirmar que el sweeper esté operativo en producción hasta aplicar 024 y desplegar con autorización.
+
+
+## Corrección adicional de exclusividad del lease y retención (2026-12-17)
+
+- Se detectó que el endpoint de publicación/revocación todavía conservaba un limpiador inline antiguo (Storage DELETE + UPDATE directo), que podía competir con el worker y cancelar el lease de otro proceso. Se eliminó ese camino: el endpoint de publicación solo consulta si hay pendientes y exige reintento; la revocación oculta inmediatamente el perfil y deja la eliminación exclusivamente al worker.
+- La migración 024 inicializa la antigüedad de filas heredadas con el instante de migración (`now()`) en lugar de reutilizar `created_at`, que no representa cuándo entraron a la cola. Las nuevas revocaciones registran el timestamp exacto; las nuevas reservas tienen 15 minutos de gracia para completar la carga.
+- Se ampliaron pruebas aisladas para fallos de RPC (fail closed), límites 0/-1/501 y expiración/reclaim con fencing de token. El contrato estático bloquea limpieza directa desde el endpoint.
+- Límite: Storage no ofrece fencing por token. La llamada externa debe tener timeout inferior a 15 minutos y un path pendiente no se reutiliza antes de que el worker limpie su referencia.
