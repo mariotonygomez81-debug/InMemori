@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowRight, Heart, MapPin, QrCode, ShieldCheck, Sparkles } from "lucide-react";
 import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 
@@ -17,8 +18,8 @@ export default function HomePage() {
           <a href="#planes" className="hover:text-gold">Planes</a>
           <a href="#aliados" className="hover:text-gold">Aliados</a>
         </nav>
-        <Link href="/preview" className="rounded-full bg-gold px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700">
-          Crear vista previa gratis
+        <Link href="/register" className="rounded-full bg-gold px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700">
+          Crear mi cuenta
         </Link>
       </header>
 
@@ -34,14 +35,14 @@ export default function HomePage() {
             Un espacio para recordar, compartir y mantener cerca las historias que forman parte de una familia.
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <Link href="/preview" className="inline-flex items-center justify-center gap-2 rounded-full bg-slate px-6 py-3.5 font-semibold text-white transition hover:bg-slate/90">
-              Crear vista previa gratis <ArrowRight size={18} />
+            <Link href="/register" className="inline-flex items-center justify-center gap-2 rounded-full bg-slate px-6 py-3.5 font-semibold text-white transition hover:bg-slate/90">
+              Crear mi cuenta <ArrowRight size={18} />
             </Link>
             <a href="#como-funciona" className="rounded-full border border-slate/20 px-6 py-3.5 text-center font-semibold hover:border-gold hover:text-amber-800">
               Conocer InMemori
             </a>
           </div>
-          <p className="mt-4 text-xs text-slate/55">La creación de vistas previas gratuitas se habilitará en la siguiente etapa de construcción.</p>
+          <p className="mt-4 text-xs text-slate/55">La vista previa gratuita estará disponible en una próxima etapa. Por ahora podés crear tu cuenta.</p>
         </div>
 
         <div className="relative mx-auto w-full max-w-md">
