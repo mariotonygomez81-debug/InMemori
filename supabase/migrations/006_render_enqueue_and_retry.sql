@@ -127,3 +127,43 @@ $$;
 
 revoke all on function public.claim_next_render_job() from public, anon, authenticated;
 grant execute on function public.claim_next_render_job() to service_role;
+
+
+-- Permite al propietario reencolar una subida agotada sin volver a renderizar el MP4.
+create or replace function public.retry_youtube_upload(p_job_id uuid)
+returns public.render_jobs
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  target public.render_jobs;
+begin
+  if auth.uid() is null then
+    raise exception 'AUTHENTICATION_REQUIRED';
+  end if;
+
+  update public.render_jobs j
+  set youtube_upload_status='retry',
+      youtube_next_attempt_at=null,
+      youtube_upload_error=null,
+      updated_at=now()
+  where j.id=p_job_id
+    and j.youtube_upload_status='error'
+    and j.generated_video_storage_path is not null
+    and exists (
+      select 1 from public.memorials m
+      where m.id=j.memorial_id and m.user_id=auth.uid()
+    )
+  returning j.* into target;
+
+  if not found then
+    raise exception 'YOUTUBE_RETRY_NOT_ALLOWED';
+  end if;
+
+  return target;
+end;
+$$;
+
+revoke all on function public.retry_youtube_upload(uuid) from public, anon;
+grant execute on function public.retry_youtube_upload(uuid) to authenticated;
