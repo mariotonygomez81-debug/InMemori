@@ -88,32 +88,42 @@ export function RenderMemorialPanel({ memorialId }: { memorialId: string }) {
   async function enqueueRender() {
     setBusy(true);
     setError("");
-    const { data, error: rpcError } = await supabase.rpc("enqueue_memorial_render", {
-      p_memorial_id: memorialId,
-    });
-    if (rpcError) {
-      const message = rpcError.message.includes("PAID_VIDEO_PLAN_REQUIRED")
-        ? "Para generar el video necesitás un pedido pago con el plan Homenaje o Legado."
-        : rpcError.message.includes("PRIVATE_MEMORIAL_NOT_FOUND")
-          ? "No se encontró un borrador privado de tu cuenta."
-          : rpcError.message;
-      setError(message);
-    } else if (data) {
-      setJob(data as RenderJob);
+    try {
+      const { data, error: rpcError } = await supabase.rpc("enqueue_memorial_render", {
+        p_memorial_id: memorialId,
+      });
+      if (rpcError) {
+        const message = rpcError.message.includes("PAID_VIDEO_PLAN_REQUIRED")
+          ? "Para generar el video necesitás un pedido pago con el plan Homenaje o Legado."
+          : rpcError.message.includes("PRIVATE_MEMORIAL_NOT_FOUND")
+            ? "No se encontró un borrador privado de tu cuenta."
+            : rpcError.message;
+        setError(message);
+      } else if (data) {
+        setJob(data as RenderJob);
+      }
+    } catch {
+      setError("No se pudo enviar la solicitud de render. Intentá nuevamente.");
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   async function retryYouTube() {
     if (!job) return;
     setBusy(true);
     setError("");
-    const { data, error: rpcError } = await supabase.rpc("retry_youtube_upload", {
-      p_job_id: job.id,
-    });
-    if (rpcError) setError(rpcError.message);
-    else if (data) setJob(data as RenderJob);
-    setBusy(false);
+    try {
+      const { data, error: rpcError } = await supabase.rpc("retry_youtube_upload", {
+        p_job_id: job.id,
+      });
+      if (rpcError) setError(rpcError.message);
+      else if (data) setJob(data as RenderJob);
+    } catch {
+      setError("No se pudo reencolar la subida a YouTube.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   const active = Boolean(job && (
