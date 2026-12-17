@@ -875,7 +875,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 """INSERT INTO public.orders(id,user_id,plan_id,status,amount_ars,mp_payment_id,mp_provider_status,paid_at)
                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
                 (str(order_id),str(self.owner_a),str(plan_id),"paid" if paid else "pending_payment",
-                 price,"gallery-payment" if paid else None,"approved" if paid else "pending",
+                 price,("gallery-payment-" + str(order_id)) if paid else None,"approved" if paid else "pending",
                  "2026-12-17T12:00:00Z" if paid else None)
             )
             cur.execute(
