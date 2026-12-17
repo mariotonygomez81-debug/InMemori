@@ -17,14 +17,15 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
     def setUpClass(cls):
         cls.admin = psycopg2.connect(DATABASE_URL)
         cls.admin.autocommit = True
-        with cls.admin.cursor() as cur:
-            cur.execute((ROOT / "workers/tests/sql/postgres_queue_baseline.sql").read_text())
-            for migration in (
-                "004_youtube_private_uploads.sql",
-                "007_render_progress_monotonic.sql",
-                "008_youtube_upload_retry_ceiling.sql",
-            ):
-                cur.execute((ROOT / "supabase/migrations" / migration).read_text())
+        if os.environ.get("INMEMORI_PG_MIGRATIONS_APPLIED") != "1":
+            with cls.admin.cursor() as cur:
+                cur.execute((ROOT / "workers/tests/sql/postgres_queue_baseline.sql").read_text())
+                for migration in (
+                    "004_youtube_private_uploads.sql",
+                    "007_render_progress_monotonic.sql",
+                    "008_youtube_upload_retry_ceiling.sql",
+                ):
+                    cur.execute((ROOT / "supabase/migrations" / migration).read_text())
 
     @classmethod
     def tearDownClass(cls):
