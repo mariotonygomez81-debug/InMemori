@@ -1,4 +1,4 @@
--- Supabase-compatible disposable baseline for applying the complete InMemori 001-010 chain.
+-- Supabase-compatible disposable baseline for applying the complete InMemori 001-021 chain.
 -- This emulates only platform-owned auth/storage primitives; it is never deployed.
 create extension if not exists pgcrypto;
 create role anon nologin;
@@ -11,6 +11,7 @@ create schema auth;
 create table auth.users (
   id uuid primary key,
   email text,
+  email_confirmed_at timestamptz,
   raw_user_meta_data jsonb not null default '{}'::jsonb
 );
 create function auth.uid() returns uuid
