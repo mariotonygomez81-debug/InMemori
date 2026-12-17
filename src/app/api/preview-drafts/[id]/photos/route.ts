@@ -12,7 +12,7 @@ type Context = { params: { id: string } };
 const MAX_MULTIPART_BODY_BYTES = 6 * 1024 * 1024;
 async function readBoundedPhotoForm(request: Request): Promise<FormData | null> {
   const declared = request.headers.get("content-length");
-  if (declared && (!/^\\d+$/.test(declared) || Number(declared) > MAX_MULTIPART_BODY_BYTES)) return null;
+  if (declared && (!/^\d+$/.test(declared) || Number(declared) > MAX_MULTIPART_BODY_BYTES)) return null;
   const bounded = await readRequestBytesLimited(request, MAX_MULTIPART_BODY_BYTES);
   if (!bounded.ok) return null;
   try {
