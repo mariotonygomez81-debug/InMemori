@@ -268,3 +268,12 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - La migración 029 y los cambios de workers/tests están versionados. No se aplicaron migraciones 023–029. Solo CI estático; las garantías PostgreSQL/Storage reales requieren staging autorizado.
 
 - CI estático de cierre de esta continuación: #50186279476 — SUCCESS, 124 pruebas, commit validado ebb14a1fe5ec4e4e6ded7980098301f30dba76a1. Ejecución limitada a unittest de contratos/mocks; sin Docker ni contenedores. El registro final se vuelve a verificar en el commit documental posterior.
+
+
+### Hito 036 — coordinación entre limpieza pública y privada (2026-12-17)
+
+- Hallazgo P0: el completion de la cola privada 027 podía borrar la fila media_items al terminar la eliminación en memorial-uploads aunque todavía existiera public_storage_path en memorial-public. La revocación pública o una foto reemplazada podía quedar con un objeto público huérfano y sin referencia DB.
+- Corrección versionada en supabase/migrations/030_coordinate_paid_photo_public_cleanup.sql (NO aplicada): al pasar una foto paga a deleting, un trigger oculta su copia pública y activa el cleanup inmediato de 024. Un trigger BEFORE DELETE impide borrar metadata mientras public_storage_path siga presente. La transacción de completion privada revierte también la eliminación de su fila de cola si encuentra esa protección, por lo que el retry privado conserva la referencia hasta que el worker público confirme y limpie la ruta.
+- El diseño admite concurrencia en ambos órdenes: si el worker privado llega primero, la eliminación de metadata se bloquea y la cola queda reintentable; si el público llega primero, limpia la ruta y el privado puede completar después. La confirmación de cada bucket sigue separada y token-fenced.
+- Contrato estático agregado en workers/tests/test_paid_photo_cleanup.py; workflow estático actualizado para incluir migración 030. CI #50187023847 SUCCESS: 125 pruebas, commit validado a5bf13769f7239a6c9b973f9e1fcc8c0c9ef1e56. Solo unittest de contratos/mocks; no Docker ni contenedores.
+- Migración 030 solo versionada. No se aplicaron 023–030. No build, E2E real, pgbench, Supabase remoto ni Render. El comportamiento concurrente real PostgreSQL/Storage sigue pendiente de staging autorizado.
