@@ -43,12 +43,6 @@ begin
   end if;
 end $;
 
-insert into public.admin_audit_events(actor_id,action,target_type,target_id,details)
-select user_id,'admin_access.bootstrapped','user_access',user_id,
-       jsonb_build_object('access_level',access_level,'scope',scope,'reason_code',reason_code)
-from public.admin_access_grants
-where reason_code in ('legacy_admin_bootstrap','configured_superadmin_bootstrap');
-
 create or replace function public.bootstrap_platform_admin_access()
 returns trigger language plpgsql security definer set search_path=public,auth as $$
 declare
@@ -130,6 +124,13 @@ create index admin_audit_target_created_idx on public.admin_audit_events(target_
 alter table public.admin_audit_events enable row level security;
 revoke all on public.admin_audit_events from public,anon,authenticated;
 grant select,insert on public.admin_audit_events to service_role;
+
+insert into public.admin_audit_events(actor_id,action,target_type,target_id,details)
+select user_id,'admin_access.bootstrapped','user_access',user_id,
+       jsonb_build_object('access_level',access_level,'scope',scope,'reason_code',reason_code)
+from public.admin_access_grants
+where reason_code in ('legacy_admin_bootstrap','configured_superadmin_bootstrap');
+
 
 -- Las funciones de consulta/gestión de acceso son server-only; actor_id se verifica contra
 -- el registro explícito, no contra JWT metadata ni parámetros de rol del navegador.
