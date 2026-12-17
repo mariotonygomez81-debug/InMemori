@@ -67,3 +67,14 @@ Para diagnóstico manual, cada worker también puede ejecutarse por separado des
 
 ## Estado honesto
 Código y migraciones están versionados. No se aplicó SQL remoto, no se instalaron dependencias/FFmpeg localmente, no se construyó la imagen Docker, no se ejecutó render real ni se verificó Realtime o YouTube. La automatización requiere migraciones 001–006, secretos y ambos workers en ejecución. El botón de generación solo funciona cuando existe un pedido pago con un plan que incluye video.
+
+
+## Verificación local sin Docker
+Existe `workers/tests/test_entrypoint.sh`, un smoke test con procesos simulados que comprueba:
+- SIGTERM al entrypoint: detiene web y supervisor, y termina con código 0.
+- salida inesperada del proceso web: detiene el supervisor y conserva el código de error.
+- salida inesperada del supervisor: detiene el proceso web y conserva el código de error.
+
+Ejecutar desde la raíz: `bash workers/tests/test_entrypoint.sh`.
+
+Este test valida únicamente la coordinación shell del entrypoint. No reemplaza el build Docker, el inicio de los workers Python reales, el health check HTTP, ni la prueba de reinicio de cada worker. La verificación local de este hito se ejecutó en un entorno sin Docker; el build y la prueba integral del contenedor siguen pendientes.
