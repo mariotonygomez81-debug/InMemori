@@ -95,6 +95,62 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
             (ROOT / "Dockerfile").read_text(encoding="utf-8"),
         )
 
+    def test_next_production_runtime_has_all_required_artifacts(self) -> None:
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+        package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+        runtime_stage = dockerfile.split("FROM node:20-slim AS runtime", 1)[1]
+        required_runtime_copies = (
+            "COPY package.json ./",
+            "COPY --from=builder /app/node_modules ./node_modules",
+            "COPY --from=builder /app/.next ./.next",
+            "COPY --from=builder /app/public ./public",
+            "COPY --from=builder /app/next.config.mjs ./next.config.mjs",
+            "COPY --from=builder /app/src ./src",
+        )
+        for instruction in required_runtime_copies:
+            with self.subTest(instruction=instruction):
+                self.assertIn(instruction, runtime_stage)
+        self.assertEqual(package["scripts"]["start"], "next start")
+        self.assertIn("next", package["dependencies"])
+        for path in ("public", "next.config.mjs", "src/app/api/health/route.ts"):
+            with self.subTest(path=path):
+                self.assertTrue((ROOT / path).exists(), f"missing runtime source: {path}")
+
+    def test_virtualenv_path_is_active_before_python_dependencies_are_installed(self) -> None:
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+        runtime_stage = dockerfile.split("FROM node:20-slim AS runtime", 1)[1]
+        path_line = 'ENV PATH="/opt/inmemori-venv/bin:${PATH}"'
+        pip_line = "pip install --no-cache-dir -r workers/requirements-render.txt"
+        self.assertLess(runtime_stage.index(path_line), runtime_stage.index(pip_line))
+        self.assertIn("python3 -m venv /opt/inmemori-venv", runtime_stage)
+        supervisor = (ROOT / "workers/worker_supervisor.py").read_text(encoding="utf-8")
+        self.assertIn("sys.executable", supervisor)
+        self.assertIn('cwd=ROOT', supervisor)
+        self.assertIn('["-u", "-m", "workers.queue_worker"]', supervisor)
+        self.assertIn('["-u", "-m", "workers.youtube_upload_worker"]', supervisor)
+
+    def test_non_root_permissions_and_tini_order_are_valid(self) -> None:
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+        runtime_stage = dockerfile.split("FROM node:20-slim AS runtime", 1)[1]
+        self.assertIn("tini bash", runtime_stage)
+        self.assertIn("chmod 0755 ./start.sh", runtime_stage)
+        self.assertIn("chown -R node:node /app /opt/inmemori-venv", runtime_stage)
+        self.assertLess(runtime_stage.index("chown -R node:node"), runtime_stage.index("USER node"))
+        self.assertLess(runtime_stage.index("USER node"), runtime_stage.index('ENTRYPOINT ["/usr/bin/tini", "--"]'))
+        self.assertLess(runtime_stage.index('ENTRYPOINT ["/usr/bin/tini", "--"]'), runtime_stage.index('CMD ["/app/start.sh"]'))
+        self.assertNotIn("USER root", runtime_stage)
+
+    def test_worker_imports_and_health_probe_executables_exist_in_runtime_image(self) -> None:
+        supervisor = (ROOT / "workers/worker_supervisor.py").read_text(encoding="utf-8")
+        render_worker = (ROOT / "workers/queue_worker.py").read_text(encoding="utf-8")
+        health_route = (ROOT / "src/app/api/health/route.ts").read_text(encoding="utf-8")
+        self.assertIn("COPY workers ./workers", (ROOT / "Dockerfile").read_text(encoding="utf-8"))
+        self.assertTrue((ROOT / "workers/preview_cleanup.py").is_file())
+        self.assertIn('execFileSync("ffmpeg"', health_route)
+        self.assertIn('fetch(`http://127.0.0.1:${port}/healthz`', health_route)
+        self.assertIn('["-u", "-m", "workers.queue_worker"]', supervisor)
+        self.assertIn('from workers.worker_runtime import write_heartbeat', render_worker)
+
     def test_secrets_and_local_build_artifacts_are_excluded_from_docker_context(self) -> None:
         ignore = (ROOT / ".dockerignore").read_text(encoding="utf-8")
         for entry in (".env", ".env.*", "node_modules", ".next", ".git", "__pycache__"):
