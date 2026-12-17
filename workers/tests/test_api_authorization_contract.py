@@ -184,5 +184,65 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn('autoDeployTrigger: "off"', render)
 
 
+    def test_owner_scoped_routes_bind_sensitive_resources_to_authenticated_user(self):
+        expectations = {
+            "src/app/api/memorials/[id]/condolences/route.ts": '.eq("id", id).eq("user_id", user.id)',
+            "src/app/api/memorials/[id]/family/route.ts": '.eq("id",memorialId).eq("user_id",user.id)',
+            "src/app/api/memorials/[id]/time-capsules/route.ts": '.eq("id",memorialId).eq("user_id",user.id)',
+            "src/app/api/memorials/[id]/photos/route.ts": '.eq("id",memorialId).eq("user_id",user.id)',
+            "src/app/api/memorials/[id]/publication/route.ts": '.eq("id", memorialId).eq("user_id", user.id)',
+            "src/app/api/memorials/[id]/render/route.ts": '.eq("id", params.id).eq("user_id", user.id)',
+            "src/app/api/memorials/[id]/wizard/route.ts": '.eq("id", params.id).eq("user_id", user.id)',
+            "src/app/api/orders/[orderId]/memorial/route.ts": '.eq("id", params.orderId).eq("user_id", user.id)',
+        }
+        for path, marker in expectations.items():
+            with self.subTest(path=path):
+                self.assertIn(marker, source(path))
+
+        photos = source("src/app/api/memorials/[id]/photos/route.ts")
+        self.assertIn('.eq("memorial_id", params.id).eq("owner_id", ctx.user.id)', photos)
+        self.assertIn('p_owner_id: ctx.user.id', photos)
+        capsules = source("src/app/api/memorials/[id]/time-capsules/route.ts")
+        self.assertIn('.eq("memorial_id",ctx.memorial.id).eq("owner_id",ctx.user.id)', capsules)
+        self.assertIn('p_owner_id:ctx.user.id', capsules)
+
+    def test_preview_draft_cookie_is_http_only_secure_same_site_and_path_scoped(self):
+        route = source("src/app/api/preview-drafts/route.ts")
+        helper = source("src/lib/preview-drafts.ts")
+        claim = source("src/app/api/preview-drafts/[id]/claim/route.ts")
+        self.assertIn("httpOnly: true", route)
+        self.assertIn('secure: process.env.NODE_ENV === "production"', route)
+        self.assertIn('sameSite: "lax"', route)
+        self.assertIn("path: `/api/preview-drafts/${data.id}`", route)
+        self.assertIn("maxAge: PREVIEW_TTL_SECONDS", route)
+        self.assertIn("token_hash: hashPreviewToken(token)", route)
+        self.assertIn('.eq("token_hash", hashPreviewToken(token))', helper)
+        self.assertIn('.gt("expires_at", new Date().toISOString())', helper)
+        self.assertIn("if (error || !data || data.claimed_at) return null", helper)
+        self.assertIn('maxAge: 0', claim)
+        self.assertIn("path: `/api/preview-drafts/${params.id}`", claim)
+
+    def test_public_endpoints_return_minimal_public_data_and_use_secure_condolence_rpc(self):
+        status = source("src/app/api/public/memorials/[slug]/status/route.ts")
+        condolences = source("src/app/api/public/memorials/[slug]/condolences/route.ts")
+        self.assertIn('.select("slug,published_at")', status)
+        self.assertIn('.select("released_at")', status)
+        self.assertIn('.select("revision")', status)
+        self.assertNotIn('select("*")', status)
+        self.assertIn('"submit_public_condolence_secure"', condolences)
+        self.assertIn("CONDOLENCE_RATE_LIMITED", condolences)
+        self.assertIn("CONDOLENCE_PENDING_LIMIT", condolences)
+        self.assertNotIn("from(\"condolences\").insert", condolences)
+
+    def test_partner_claim_link_is_bound_to_authenticated_partner_in_server_rpc(self):
+        route = source("src/app/api/partner/counter-orders/[id]/claim-link/route.ts")
+        migration = source("supabase/migrations/012_partner_counter_intake_claim.sql")
+        self.assertIn('profile.role !== "partner"', route)
+        self.assertIn("p_partner_id: user.id", route)
+        self.assertIn("issue_partner_counter_intake_claim", migration)
+        self.assertIn("p_partner_id", migration)
+        self.assertIn("partner_id = p_partner_id", migration)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
