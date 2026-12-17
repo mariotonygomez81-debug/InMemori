@@ -4,7 +4,7 @@ export const publicCondolenceSchema = z.object({
   authorName: z.string().trim().min(2).max(80).refine(value => !/[<>\u0000-\u001f\u007f]/.test(value)),
   message: z.string().trim().min(1).max(1000).refine(value => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)),
   lightCandle: z.boolean().default(false),
-  website: z.string().max(0).optional()
+  website: z.string().max(200).optional()
 }).strict();
 
 export const condolenceOwnerActionSchema = z.discriminatedUnion("action", [
