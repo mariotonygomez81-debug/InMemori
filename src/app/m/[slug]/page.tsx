@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createPublicClient } from "@/lib/supabase/public";
 import PublicMemorialOffline from "@/components/memorials/PublicMemorialOffline";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -11,12 +12,13 @@ export const fetchCache = "force-no-store";
 
 type PublicPhoto = { path: string; sort_order: number };
 type PublicFamilyLink = { slug: string; full_name: string; category: "person" | "pet" | "historical"; relationship: string };
+type PublicTimeCapsule = { title: string; message: string; unlock_date: string; released_at: string };
 const familyLabels: Record<string,string> = { parent: "Progenitor/a", child: "Hijo/a", spouse: "Cónyuge", sibling: "Hermano/a", grandparent: "Abuelo/a", grandchild: "Nieto/a", other: "Familiar" };
 type PublicMemorial = {
   slug: string; category: "person" | "pet"; full_name: string;
   birth_date: string | null; death_date: string | null; epitaph: string | null; biography: string | null;
   cemetery_name: string | null; grave_lat: number | null; grave_lng: number | null;
-  grave_sector_notes: string | null; photos: PublicPhoto[]; family_links: PublicFamilyLink[]; published_at: string; has_private_video: boolean;
+  grave_sector_notes: string | null; photos: PublicPhoto[]; family_links: PublicFamilyLink[]; published_at: string; has_private_video: boolean; time_capsules: PublicTimeCapsule[];
 };
 
 async function loadMemorial(slug: string): Promise<PublicMemorial | null> {
@@ -114,7 +116,17 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
         </div>
       </section>}
 
-      <PublicMemorialOffline slug={memorial.slug} />
+      {memorial.time_capsules.length > 0 && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="time-capsules-title">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">Mensajes que esperaron su momento</p>
+        <h2 id="time-capsules-title" className="mt-1 font-display text-2xl font-semibold">Cápsulas del tiempo</h2>
+        <ul className="mt-5 space-y-4">{memorial.time_capsules.map((capsule,index) => <li key={index} className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-4 sm:p-5">
+          <h3 className="font-display text-lg font-semibold">{capsule.title}</h3>
+          <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">{capsule.message}</p>
+          <p className="mt-3 text-xs text-slate-500">Abierta el {new Intl.DateTimeFormat("es-AR",{dateStyle:"long",timeStyle:"short"}).format(new Date(capsule.released_at))}</p>
+        </li>)}</ul>
+      </section>}
+      
+            <PublicMemorialOffline slug={memorial.slug} />
 
       {memorial.has_private_video && <aside className="mx-auto mt-10 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
         El video homenaje se conserva en modo privado. Por respeto a la privacidad configurada en YouTube, no está disponible para reproducción pública desde esta página.
