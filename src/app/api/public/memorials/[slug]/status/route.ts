@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
 
 export const dynamic = "force-dynamic";
@@ -12,8 +11,6 @@ export async function GET(_request: Request, { params }: { params: { slug: strin
     return NextResponse.json({ published: false }, { status: 404, headers });
   }
   try {
-    const admin = createAdminClient();
-    await admin.rpc("release_due_time_capsules", { p_limit: 100 });
     const supabase = createPublicClient();
     const { data, error } = await supabase.from("public_memorial_profiles").select("slug,published_at").eq("slug", slug).maybeSingle();
     if (error || !data?.published_at) return NextResponse.json({ published: false }, { status: 404, headers });
