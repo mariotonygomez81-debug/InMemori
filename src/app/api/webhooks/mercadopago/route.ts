@@ -1,3 +1,4 @@
+import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
   }
 
   let body: unknown;
-  try { body = await readJsonBodyLimited(request, 65536); } catch { return NextResponse.json({ error: "Notificación JSON inválida." }, { status: 400 }); }
+  try { body = await readJsonBodyLimited(request, 65536); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Notificación JSON inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
   const parsed = notificationSchema.safeParse(body);
   if (!parsed.success || String(parsed.data.data.id) !== paymentId ||
       (parsed.data.type && parsed.data.type !== "payment")) {
