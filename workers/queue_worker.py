@@ -262,6 +262,28 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
         LOG.exception("Render job %s failed (attempt %s/%s)", job_id, attempts, MAX_ATTEMPTS)
 
 
+def paid_photo_cleanup_scheduler() -> None:
+    """Independent cleanup timer; long FFmpeg jobs must not delay paid photo deletion."""
+    try:
+        cleanup_db = db_client()
+    except Exception:
+        LOG.exception("Paid photo cleanup scheduler could not connect to the database")
+        return
+    interval = max(60, PAID_PHOTO_CLEANUP_INTERVAL_SECONDS)
+    while not STOP_REQUESTED.is_set():
+        try:
+            metrics = cleanup_paid_photo_storage(cleanup_db, limit=100)
+            LOG.info("Paid photo cleanup checked=%s removed=%s failed=%s oldest_pending_hours=%s",
+                     metrics["checked"], metrics["removed"], metrics["failed"], metrics["oldest_pending_hours"])
+            if metrics["failed"]:
+                LOG.error("Paid photo cleanup alert: private photo objects remain queued for retry")
+            if metrics["oldest_pending_hours"] is not None and metrics["oldest_pending_hours"] >= 24:
+                LOG.error("Paid photo cleanup alert: oldest pending photo exceeds 24h target")
+        except Exception as error:
+            LOG.error("Paid photo cleanup cycle failed error_type=%s", type(error).__name__)
+        STOP_REQUESTED.wait(interval)
+
+
 def main() -> None:
     logging.basicConfig(
         level=os.getenv("LOG_LEVEL", "INFO"),
@@ -279,9 +301,10 @@ def main() -> None:
     LOG.info("InMemori render worker started")
     next_preview_cleanup = 0.0
     next_public_storage_cleanup = 0.0
-    next_paid_photo_cleanup = 0.0
     capsule_scheduler = threading.Thread(target=capsule_release_scheduler, name="time-capsule-release", daemon=True)
     capsule_scheduler.start()
+    paid_photo_scheduler = threading.Thread(target=paid_photo_cleanup_scheduler, name="paid-photo-storage-cleanup", daemon=True)
+    paid_photo_scheduler.start()
     while not STOP_REQUESTED.is_set():
         try:
             if time.monotonic() >= next_preview_cleanup:
@@ -304,18 +327,6 @@ def main() -> None:
                 except Exception as error:
                     LOG.error("Public storage cleanup cycle failed error_type=%s", type(error).__name__)
                 next_public_storage_cleanup = time.monotonic() + max(60, PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS)
-            if time.monotonic() >= next_paid_photo_cleanup:
-                try:
-                    metrics = cleanup_paid_photo_storage(db, limit=100)
-                    LOG.info("Paid photo cleanup checked=%s removed=%s failed=%s oldest_pending_hours=%s",
-                             metrics["checked"], metrics["removed"], metrics["failed"], metrics["oldest_pending_hours"])
-                    if metrics["failed"]:
-                        LOG.error("Paid photo cleanup alert: private photo objects remain queued for retry")
-                    if metrics["oldest_pending_hours"] is not None and metrics["oldest_pending_hours"] >= 24:
-                        LOG.error("Paid photo cleanup alert: oldest pending photo exceeds 24h target")
-                except Exception as error:
-                    LOG.error("Paid photo cleanup cycle failed error_type=%s", type(error).__name__)
-                next_paid_photo_cleanup = time.monotonic() + max(60, PAID_PHOTO_CLEANUP_INTERVAL_SECONDS)
             write_heartbeat("render", state="polling")
             job = claim_job(db)
             if job:
@@ -327,6 +338,7 @@ def main() -> None:
             LOG.exception("Render worker loop failed")
             STOP_REQUESTED.wait(POLL_SECONDS)
     capsule_scheduler.join(timeout=5)
+    paid_photo_scheduler.join(timeout=5)
     write_heartbeat("render", state="stopped")
     LOG.info("Render worker stopped after current job")
 
