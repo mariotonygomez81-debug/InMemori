@@ -222,7 +222,13 @@ revoke all on function public.withdraw_condolences_on_unpublish() from public,an
 create or replace view public.public_memorial_condolence_settings
 with (security_barrier=true) as
 select m.slug,
-  (p.show_condolences and p.condolences_consent_at is not null and p.revoked_at is null) as accepting_messages
+  (p.show_condolences and p.condolences_consent_at is not null and p.revoked_at is null) as accepting_messages,
+  md5(coalesce((
+    select string_agg(c.id::text || ':' || c.updated_at::text,',' order by c.created_at,c.id)
+    from public.condolences c
+    where c.memorial_id=m.id and c.moderation_status='approved' and c.is_approved=true
+      and p.show_condolences and p.condolences_consent_at is not null and p.revoked_at is null
+  ),'')) as revision
 from public.memorials m
 join public.memorial_publications p on p.memorial_id=m.id and p.owner_id=m.user_id
 where m.is_public=true and m.is_preview_draft=false and m.published_at is not null;
