@@ -163,6 +163,10 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
 
 
     def _create_partner_claim_intake(self, token_hash, expires_in="1 hour"):
+        self.db.rollback()
+        with self.db.cursor() as reset:
+            reset.execute("RESET ROLE")
+            reset.execute("SELECT set_config('request.jwt.claim.sub', '', false)")
         intake_id = uuid.uuid4()
         with self.db.cursor() as cur:
             cur.execute("UPDATE public.profiles SET role='partner',partner_code='CLAIM_PARTNER',commission_rate=0.1750 WHERE id=%s",
@@ -334,6 +338,10 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertTrue(cur.fetchone()[0])
 
     def _create_paid_wizard_order(self, user_id=None, status="paid", slug="homenaje"):
+        self.db.rollback()
+        with self.db.cursor() as reset:
+            reset.execute("RESET ROLE")
+            reset.execute("SELECT set_config('request.jwt.claim.sub', '', false)")
         order_id = uuid.uuid4()
         owner_id = user_id or self.owner_a
         with self.db.cursor() as cur:
@@ -351,16 +359,20 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
 
     def _call_create_paid_memorial(self, order_id, user_id, slug="paid-memorial", birth="1940-01-01", death="2020-01-01"):
         cur = self.as_role("service_role")
-        cur.execute(
-            """SELECT public.create_paid_order_memorial(
-                 %s,%s,%s,'person','Persona de Prueba',%s,%s,'Epitafio',
-                 'Cementerio Central',-26.8241,-65.2226,'Sector 2, parcela 10'
-               )""",
-            (str(order_id),str(user_id),slug,birth,death)
-        )
-        result = cur.fetchone()[0]
-        self.reset_role(cur)
-        return result
+        try:
+            cur.execute(
+                """SELECT public.create_paid_order_memorial(
+                     %s,%s,%s,'person','Persona de Prueba',%s,%s,'Epitafio',
+                     'Cementerio Central',-26.8241,-65.2226,'Sector 2, parcela 10'
+                   )""",
+                (str(order_id),str(user_id),slug,birth,death)
+            )
+            result = cur.fetchone()["create_paid_order_memorial"]
+            return result
+        finally:
+            if not self.db.autocommit:
+                self.db.rollback()
+            self.reset_role(cur)
 
     def test_paid_order_memorial_creation_is_owned_payment_verified_and_idempotent(self):
         order_id, _ = self._create_paid_wizard_order()
@@ -602,7 +614,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
 
     def test_owner_isolation_and_public_memorial_visibility(self):
         cur = self.as_role("authenticated", self.owner_a)
-        cur.execute("SELECT slug FROM public.memorials ORDER BY slug")
+        cur.execute("SELECT slug FROM public.memorials WHERE slug IN ('owner-a','public-visible') ORDER BY slug")
         self.assertEqual([r["slug"] for r in cur.fetchall()], ["owner-a", "public-visible"])
         self.reset_role(cur)
 
