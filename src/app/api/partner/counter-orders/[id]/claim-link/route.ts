@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 import { z } from "zod";
 import { createPartnerClaimToken, partnerClaimExpiry } from "@/lib/partner-claims";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +19,7 @@ export async function POST(_request: Request, context: { params: { id: string } 
     if (profileError) return NextResponse.json({ error: "No se pudo validar el perfil." }, { status: 503 });
     if (!profile || profile.role !== "partner") return NextResponse.json({ error: "Acceso exclusivo para aliados." }, { status: 403 });
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
+    const baseUrl = getRuntimeEnv("NEXT_PUBLIC_APP_URL");
     if (!baseUrl) return NextResponse.json({ error: "Falta configurar la URL pública del sitio." }, { status: 503 });
     const { token, tokenHash } = createPartnerClaimToken();
     const expiresAt = partnerClaimExpiry();
