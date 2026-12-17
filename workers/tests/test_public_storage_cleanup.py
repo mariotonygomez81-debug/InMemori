@@ -169,6 +169,7 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertIn("grant execute on function public.publish_memorial_secure_reserved", migration)
         self.assertIn("revoke all on function public.publish_memorial_secure(", migration)
         self.assertIn("from public,anon,authenticated,service_role", migration)
+        self.assertNotIn("grant select, insert, update, delete on public.memorial_publication_reservations", migration)
 
     def test_abandoned_attempt_keeps_hidden_paths_for_worker_recovery(self):
         migration = (ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text()
