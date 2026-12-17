@@ -2036,3 +2036,14 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Archivos principales:** `workers/public_storage_cleanup.py`, `workers/queue_worker.py`, `workers/tests/test_public_storage_cleanup.py`, `workers/tests/test_api_authorization_contract.py`, `.env.example`, `render.yaml`, `.github/workflows/docker-runtime-contract.yml`, `docs/API_SECURITY_MATRIX_HITO_036.md`.
 
 **Commit de cierre de matriz:** `3055ecbf78cb4db1a7b12b2613b7c947a41c7c09`. Historial actualizado en el commit siguiente.
+
+
+### 2026-12-17 — Hito 036 (subtramo): exclusividad del worker de Storage y precisión de retención
+
+**Hallazgo corregido:** el endpoint de publicación/revocación todavía podía borrar objetos y limpiar referencias directamente, eludiendo el lease PostgreSQL. Esto permitía una carrera con el worker y podía cancelar un lease activo.
+
+**Cambios:** `src/app/api/memorials/[id]/publication/route.ts` ahora solo consulta si existen objetos pendientes; no elimina Storage ni actualiza `public_storage_path`. La publicación espera a que el worker complete la limpieza; la revocación retira inmediatamente la visibilidad y deja la eliminación al worker. La migración 024 inicializa filas históricas con timestamp de migración, no con `created_at`. Se agregan pruebas de fallo RPC, límites inválidos, expiración/reclaim y fencing de token; la prueba estática bloquea limpieza directa desde el endpoint.
+
+**Límite:** Storage no tiene fencing nativo por token; la operación de borrado debe tener timeout inferior a 15 minutos y un path pendiente no se reutiliza antes de que el worker limpie su referencia. No se afirma garantía frente a procesos suspendidos que reanuden una llamada externa después de expirar su lease.
+
+**Validación:** pendiente ejecutar solo CI estático `docker-runtime-contract.yml`. No ejecutar `render-queue-tests.yml`, ya que crea PostgreSQL en contenedor y aplica migraciones 001–022 en base efímera. No se aplicó migración 024 ni 023, no se ejecutó pgbench, Docker build, npm build, E2E, Supabase remoto ni Render.
