@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 type PublicLink = { id: string; slug: string; full_name: string; category: string; relationship: string };
 type Incoming = { id: string; slug: string; full_name: string; category: string; relationship: string; created_at: string };
-type State = { published: boolean; consentEnabled: boolean; familyLinks: PublicLink[]; incomingRequests: Incoming[] };
+type State = { published: boolean; consentEnabled: boolean; familyLinks: PublicLink[]; incomingRequests: Incoming[]; outgoingRequests: Incoming[] };
 const relationships = [
   ["parent","Es progenitor/a de"],["child","Es hijo/a de"],["spouse","Es cónyuge de"],
   ["sibling","Es hermano/a de"],["grandparent","Es abuelo/a de"],["grandchild","Es nieto/a de"],["other","Otro vínculo"]
@@ -69,6 +69,13 @@ export default function MemorialFamilyManager({ memorialId }: { memorialId: stri
         <ul className="mt-2 space-y-2">{state.incomingRequests.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3">
           <span className="text-sm"><strong>{item.full_name}</strong><span className="block text-xs text-slate-500">{labels[item.relationship] || "Vínculo familiar"} · /m/{item.slug}</span></span>
           <button type="button" disabled={busy || !state.consentEnabled} onClick={() => void act(`/api/memorials/${memorialId}/family`,"PATCH",{action:"approve",linkId:item.id},"Vínculo familiar aprobado.")} className="rounded-full border border-emerald-300 px-3 py-2 text-xs font-semibold text-emerald-800 disabled:opacity-40">Aprobar</button>
+        </li>)}</ul>
+      </div>}
+      {state.outgoingRequests.length > 0 && <div className="mt-5 border-t border-slate-100 pt-4">
+        <h5 className="text-sm font-semibold">Solicitudes enviadas pendientes</h5>
+        <ul className="mt-2 space-y-2">{state.outgoingRequests.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3">
+          <span className="text-sm"><strong>{item.full_name}</strong><span className="block text-xs text-slate-500">{labels[item.relationship] || "Vínculo familiar"} · /m/{item.slug}</span></span>
+          <button type="button" disabled={busy} onClick={() => void act(`/api/memorials/${memorialId}/family`,"DELETE",{linkId:item.id},"Solicitud retirada.")} className="text-xs font-semibold text-red-700 underline">Cancelar solicitud</button>
         </li>)}</ul>
       </div>}
       {state.familyLinks.length > 0 && <div className="mt-5 border-t border-slate-100 pt-4">
