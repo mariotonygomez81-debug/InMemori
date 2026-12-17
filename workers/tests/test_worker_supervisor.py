@@ -121,9 +121,9 @@ class WorkerStateTests(unittest.TestCase):
                 state.start()
                 state.process.returncode = 2
                 state.poll_and_restart(now=100 + index)
-        health = state.health(now=104)
-        self.assertEqual(health["restartsInWindow"], 3)
-        self.assertTrue(health["restartStorm"])
+            health = state.health(now=104)
+            self.assertEqual(health["restartsInWindow"], 3)
+            self.assertTrue(health["restartStorm"])
 
 
 class SupervisorStartupShutdownTests(unittest.TestCase):
