@@ -20,18 +20,23 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+from workers.runtime_config import non_negative_int, positive_float, positive_int, tcp_port
+
 ROOT = Path(__file__).resolve().parent.parent
 HEARTBEAT_DIR = Path(os.getenv("WORKER_HEARTBEAT_DIR", "/tmp/inmemori-worker-heartbeats"))
 HEALTH_HOST = os.getenv("WORKER_HEALTH_HOST", "127.0.0.1")
-HEALTH_PORT = int(os.getenv("WORKER_HEALTH_PORT", "8765"))
-CHECK_INTERVAL = float(os.getenv("WORKER_SUPERVISOR_INTERVAL", "5"))
-STARTUP_GRACE = int(os.getenv("WORKER_STARTUP_GRACE_SECONDS", "180"))
-RENDER_STALE = int(os.getenv("RENDER_HEARTBEAT_STALE_SECONDS", "2700"))
-YOUTUBE_STALE = int(os.getenv("YOUTUBE_HEARTBEAT_STALE_SECONDS", "900"))
-RESTART_BASE = float(os.getenv("WORKER_RESTART_BASE_SECONDS", "2"))
-RESTART_MAX = float(os.getenv("WORKER_RESTART_MAX_SECONDS", "60"))
-RESTART_STORM_LIMIT = int(os.getenv("WORKER_RESTART_STORM_LIMIT", "10"))
-RESTART_STORM_WINDOW = int(os.getenv("WORKER_RESTART_STORM_WINDOW_SECONDS", "600"))
+HEALTH_PORT = tcp_port("WORKER_HEALTH_PORT", 8765)
+CHECK_INTERVAL = positive_float("WORKER_SUPERVISOR_INTERVAL", 5)
+STARTUP_GRACE = non_negative_int("WORKER_STARTUP_GRACE_SECONDS", 180)
+RENDER_STALE = positive_int("RENDER_HEARTBEAT_STALE_SECONDS", 2700)
+YOUTUBE_STALE = positive_int("YOUTUBE_HEARTBEAT_STALE_SECONDS", 900)
+RESTART_BASE = positive_float("WORKER_RESTART_BASE_SECONDS", 2)
+RESTART_MAX = positive_float("WORKER_RESTART_MAX_SECONDS", 60)
+RESTART_STORM_LIMIT = positive_int("WORKER_RESTART_STORM_LIMIT", 10)
+RESTART_STORM_WINDOW = positive_int("WORKER_RESTART_STORM_WINDOW_SECONDS", 600)
+
+if RESTART_MAX < RESTART_BASE:
+    raise ValueError("WORKER_RESTART_MAX_SECONDS must be greater than or equal to WORKER_RESTART_BASE_SECONDS")
 
 WORKERS = {
     "render": ["-u", "-m", "workers.queue_worker"],
@@ -92,7 +97,7 @@ class WorkerState:
             return
         try:
             terminate_process_group(
-                process, float(os.getenv("WORKER_GRACEFUL_STOP_SECONDS", "100"))
+                process, positive_float("WORKER_GRACEFUL_STOP_SECONDS", 100)
             )
         except subprocess.TimeoutExpired:
             LOG.critical("Could not reap %s worker after SIGKILL", self.name)
