@@ -18,10 +18,10 @@ export async function getOwnedPreviewDraft(id: string) {
   if (!token) return null;
   const admin = createAdminClient();
   const { data, error } = await admin.from("preview_drafts")
-    .select("id,token_hash,category,full_name,birth_date,death_date,epitaph,biography_raw,created_at,expires_at,claimed_user_id,claimed_memorial_id,claimed_at")
+    .select("id,token_hash,category,full_name,birth_date,death_date,epitaph,biography_raw,created_at,expires_at,claimed_user_id,claimed_memorial_id,claimed_at,cleanup_lease_token")
     .eq("id", id).eq("token_hash", hashPreviewToken(token))
     .gt("expires_at", new Date().toISOString()).maybeSingle();
-  if (error || !data || data.claimed_at) return null;
+  if (error || !data || data.claimed_at || data.cleanup_lease_token) return null;
   return data;
 }
 
