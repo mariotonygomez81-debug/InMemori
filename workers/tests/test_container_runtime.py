@@ -646,6 +646,8 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
             "src/app/api/admin/orders/[id]/route.ts": "8192",
             "src/app/api/checkout/route.ts": "32768",
             "src/app/api/memorials/[id]/biography-ai/route.ts": "32768",
+            "src/app/api/memorials/[id]/photos/route.ts": "8192",
+            "src/app/api/memorials/[id]/wizard/route.ts": "16384",
             "src/app/api/memorials/[id]/condolences/route.ts": "16384",
             "src/app/api/memorials/[id]/family/route.ts": "16384",
             "src/app/api/memorials/[id]/publication/route.ts": "32768",
@@ -685,6 +687,35 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn('admin.storage.from(PUBLIC_BUCKET).remove(paths)', route)
         self.assertIn("Volvé a pulsar Retirar para reintentar la limpieza", route)
         self.assertIn("unpublish_memorial_secure", route)
+
+    def test_oversized_json_has_centralized_413_and_invalid_json_400(self) -> None:
+        helper = (ROOT / "src/lib/security/request-body-limit.ts").read_text(encoding="utf-8")
+        self.assertIn("requestBodyErrorResponse", helper)
+        self.assertIn("status: 413", helper)
+        self.assertIn("status: 400", helper)
+        self.assertIn('error: "La solicitud supera el tamaño máximo permitido."', helper)
+        self.assertIn('error: "La solicitud debe contener JSON válido."', helper)
+        middleware = (ROOT / "middleware.ts").read_text(encoding="utf-8")
+        self.assertIn('request.nextUrl.pathname.startsWith("/api/")', middleware)
+        self.assertIn('response.headers.set("Cache-Control", "private, no-store, max-age=0, must-revalidate")', middleware)
+
+    def test_all_api_route_handlers_avoid_unbounded_request_json(self) -> None:
+        routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
+        self.assertEqual(len(routes), 35)
+        for route in routes:
+            source = route.read_text(encoding="utf-8")
+            with self.subTest(route=str(route.relative_to(ROOT))):
+                self.assertNotIn("request.json()", source)
+                self.assertNotIn("request.formData()", source)
+
+    def test_publication_storage_cleanup_is_persisted_and_retryable(self) -> None:
+        route = (ROOT / "src/app/api/memorials/[id]/publication/route.ts").read_text(encoding="utf-8")
+        self.assertIn("cleanupPendingPublicObjects", route)
+        self.assertIn('.eq("public_visible", false)', route)
+        self.assertIn("public_storage_path: publicPath, public_visible: false", route)
+        self.assertIn("if (removeError) return false", route)
+        self.assertIn("public_storage_path: null", route)
+        self.assertIn("limpieza de archivos está pendiente", route)
 
     def test_api_error_responses_do_not_echo_preview_claim_internal_errors(self) -> None:
         source = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text(encoding="utf-8")
