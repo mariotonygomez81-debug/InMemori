@@ -195,3 +195,27 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 - No se modificó lógica de producción en este subtramo porque no se encontró un defecto adicional demostrable en los controles revisados. Los fallos intermedios de CI fueron discrepancias de texto en aserciones nuevas, no defectos de aplicación; se corrigieron las expectativas para que reflejen las expresiones reales de ownership y el guard SQL.
 - CI estático #50177923315: SUCCESS, 92 pruebas, commit validado 300120cad926c57d43c6001c7b27b67f538089df. Job Docker runtime contract checks (no container execution); no contenedores, Docker, build, E2E ni conexiones a Supabase.
 - La revisión de flags reales de cookies, expiración de sesión del proveedor, RLS y Storage en ejecución requiere entorno de integración autorizado; no se declara validación runtime.
+
+
+
+## Auditoría adicional Hito 036 — previews, leases y consistencia Storage (2026-12-17)
+
+| Superficie | Hallazgo / control | Estado |
+|---|---|---|
+| `POST /api/preview-drafts/cleanup` | Antes limpiaba objetos después de SELECT sin lease; podía competir con claim y eliminar fuentes mientras se copiaban. | Corregido en código versionado: RPC claim/complete/release con token; migración 026 pendiente de aplicación. |
+| `workers/preview_cleanup.py` | No tenía exclusión transaccional entre workers ni claim de lote. | Corregido: `claim_expired_preview_drafts`, `FOR UPDATE SKIP LOCKED`, límite 500 y token por borrador. |
+| `POST /api/preview-drafts/[id]/claim` | Copiaba fotos antes de adquirir el lock final del claim; limpieza concurrente podía borrar la fuente. | Corregido en código versionado: lease de transferencia antes de Storage y RPC final con token. |
+| `POST /api/preview-drafts/[id]/photos` | Necesitaba rechazar cargas cuando claim/cleanup ya controla el borrador. | Corregido por helper fail-closed y reserva SQL; límite de ejecución configurado a 300 s. |
+| Expiración de previews | Limpieza antes de vencimiento efectivo podía interferir con reintentos. | Gracia de 15 min después de `expires_at`; lease de 15 min con reclaim por expiración. |
+| Storage de previews | Confirmación DB previa a Storage o limpieza directa podía perder referencias. | Orden actual: lease → remove → complete. Si Storage falla se libera; si complete falla se conserva referencia/lease. |
+| Galería paga — DELETE | Storage remove precede a RPC que borra metadata; fallo de RPC puede dejar fila apuntando a objeto eliminado. | Pendiente P1: cola de borrado privada y reconciliación transaccional. |
+| Galería paga — reemplazo | Finalización elimina metadata antigua antes del Storage remove best-effort; fallo Storage deja objeto huérfano no rastreado. | Pendiente P1: misma cola privada, con metadata de limpieza persistente. |
+| Publicación de memorial | Reserva por memorial, intento UUID, staging y expiración de 60–900 s. | Contrato estático existente; migraciones 024/025 no aplicadas ni probadas en PostgreSQL. |
+
+### Contratos y verificación
+
+- La migración 026 añade tokens distintos para limpieza y transferencia de claim; claim y upload fallan cerrados si el borrador está bajo lease. Las RPC de complete/release validan ID + token.
+- Worker y endpoint de mantenimiento no hacen SELECT de borradores vencidos seguido de Storage DELETE; reclaman primero por RPC. Los objetos de previews continúan en bucket privado.
+- CI estático #50179297731: SUCCESS, 101 pruebas; commit validado `81a1b8114724e4c9e68ca3ad5480ad9452363de2`. Suite Python unittest de contratos/mocks; no es prueba de concurrencia PostgreSQL/Storage real.
+- Riesgo residual: PostgreSQL no puede cercar una llamada Storage ya en vuelo. Se configuró `maxDuration=300` frente a leases de 15 min, pero el timeout efectivo del runtime debe verificarse en staging autorizado.
+- Migración 026 versionada y fuera de cadena automática; 023/024/025/026 no aplicadas. Sin Docker, contenedores, build, E2E, pgbench, Supabase remoto ni Render.
