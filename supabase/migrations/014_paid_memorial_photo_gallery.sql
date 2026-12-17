@@ -15,6 +15,9 @@ create index if not exists media_items_paid_gallery_idx
 -- Los metadatos de galerías pagas se escriben exclusivamente mediante RPCs service_role.
 revoke insert, update, delete on public.media_items from anon, authenticated;
 grant select on public.media_items to authenticated;
+-- La vista previa gratuita conserva su inserción acotada; el trigger diferencia el memorial sin orden.
+grant insert (memorial_id, owner_id, media_type, storage_path, caption, sort_order)
+  on public.media_items to authenticated;
 
 create or replace function public.reserve_paid_memorial_photo(
   p_memorial_id uuid, p_owner_id uuid, p_storage_path text,
