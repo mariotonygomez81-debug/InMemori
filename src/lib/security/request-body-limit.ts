@@ -1,11 +1,11 @@
 import "server-only";
 
-export async function readRequestBodyLimited(
+export async function readRequestBytesLimited(
   request: Request,
   maxBytes: number
-): Promise<{ ok: true; text: string } | { ok: false }> {
+): Promise<{ ok: true; bytes: Uint8Array } | { ok: false }> {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new TypeError("Invalid body limit.");
-  if (!request.body) return { ok: true, text: "" };
+  if (!request.body) return { ok: true, bytes: new Uint8Array() };
 
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -32,5 +32,18 @@ export async function readRequestBodyLimited(
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return { ok: true, text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+  return { ok: true, bytes };
+}
+
+export async function readRequestBodyLimited(
+  request: Request,
+  maxBytes: number
+): Promise<{ ok: true; text: string } | { ok: false }> {
+  const result = await readRequestBytesLimited(request, maxBytes);
+  if (!result.ok) return result;
+  try {
+    return { ok: true, text: new TextDecoder("utf-8", { fatal: true }).decode(result.bytes) };
+  } catch {
+    return { ok: false };
+  }
 }
