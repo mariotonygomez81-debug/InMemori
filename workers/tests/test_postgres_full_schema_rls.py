@@ -969,6 +969,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         _, memorial_id = self._create_render_fixture("legado")
         def enqueue_once():
             connection = psycopg2.connect(DATABASE_URL)
+            connection.autocommit = True
             try:
                 with connection.cursor() as cur:
                     cur.execute("SET ROLE service_role")
