@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 5 en construcción — Hitos 029–035 implementados y verificados; Hito 036 iniciado con hardening del supervisor y ciclo de vida de workers: publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–022 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 5 en construcción — Hitos 029–035 implementados y verificados; Hito 036 iniciado con hardening del supervisor, ciclo de vida de workers y contrato de health tipado: publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–022 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -43,7 +43,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Completada: Hitos 029–035 implementados y verificados en CI |
-| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17 PASS y backend 123/123 PASS; Docker build, health HTTP real, workers reales y despliegue pendientes |
+| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, backend 123/123 y aplicación 81/81 PASS; Docker build, health HTTP real, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
@@ -65,18 +65,22 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 - `Supervisor.shutdown()`: al agotarse el plazo global, envía SIGKILL y espera hasta cinco segundos para recolectar el hijo, sin descartar silenciosamente un proceso aún vivo.
 - `workers/tests/test_worker_supervisor.py`: nuevos casos para proceso que ya terminó, escalamiento SIGTERM→SIGKILL, recolección del hijo y cierre forzado del supervisor. Se actualiza el fake de proceso de un test previo para modelar correctamente la terminación y el reap.
 - `.github/workflows/render-queue-tests.yml`: agrega los archivos de supervisor/runtime, entrypoint, Dockerfile, render.yaml y health route a los paths de disparo; corrige el rótulo de aplicación de la cadena a 001–022 (la ejecución ya recorre las migraciones existentes por glob).
+- `src/lib/runtime-health.ts`: extrae un contrato Zod tipado para la respuesta de salud y la regla de readiness (200 solo cuando Supabase, supervisor y FFmpeg están saludables; 503 si cualquiera está degradado).
+- `src/app/api/health/route.ts`: utiliza el contrato compartido sin alterar sus comprobaciones de conectividad/timeout.
+- `tests/runtime-health.test.ts` y `package.json`: agregan cuatro casos unitarios para estado completo, Supabase caído, supervisor caído y FFmpeg ausente; incorporados a `npm run test:preview`.
 
 **Verificación CI final:**
 - Supervisor unitario: run [#50100751980](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50100751980), SUCCESS, commit `923cf385cc68d504889ca2a09fd03a00b41664da`; **17/17 pruebas**.
 - Integración PostgreSQL/workers: run [#50100752448](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50100752448), SUCCESS, mismo commit; PostgreSQL esquema/RLS **61/61**, cola **7/7**, suite combinada workers **55/55**. Total de backend **123/123**.
 - Los primeros runs detectaron que un fixture antiguo simulaba SIGKILL sin simular la salida/recolección del proceso. Se corrigió el fixture para representar un hijo que termina tras SIGKILL; las dos ejecuciones finales quedaron verdes.
-- No se ejecutó TypeScript/ESLint porque el cambio de este tramo es Python/CI; el workflow de aplicación no se alteró.
+- Aplicación: run [#50101134400](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50101134400), SUCCESS, commit `69407a8e2918ad504e187d409a39124ee05a6330`; TypeScript estricto PASS, pruebas de aplicación **81/81** (incluye los cuatro casos de readiness) y ESLint PASS.
+- Integración de workers/PostgreSQL tras el cambio de health route: run [#50101058319](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50101058319), SUCCESS; esquema/RLS 61/61, cola 7/7 y workers 55/55. El subtramo de supervisor y health contract queda validado en CI automatizado.
  
 **Estado y límites:** Hito 036 queda **iniciado, con el subtramo de robustez del supervisor implementado y verificado**, no se declara completada la Etapa 5. No se ejecutó `npm run build`, Docker build, contenedores, health HTTP en un contenedor real, pruebas contra workers/servicios externos reales, E2E real ni despliegue Render. No se aplicaron migraciones remotas, no se configuraron credenciales y `autoDeployTrigger: off` permanece sin cambios.
 
 **Commits del subtramo:** supervisor inicial `bbd9609515dbdf34ab9065057de0eda0763f835d`; tests de ciclo de vida `c87fbe943853aed57b915ec621616093e2a841a3`; refuerzo de apagado `b9e0b437aad4c128289773d2087bcd95fd441de3`; CI y rutas `ff429458a393da243794d71d28c4084436150a9a`; fixture final y código probado `923cf385cc68d504889ca2a09fd03a00b41664da`.
 
-**Siguiente subtramo:** completar pruebas de arranque dual y health checks HTTP mediante harness aislado; luego, cuando exista autorización y entorno, ejecutar Docker build y pruebas reales del contenedor. No desplegar Render.
+**Siguiente subtramo:** agregar un harness aislado para el script de arranque dual (fallo de un hijo, propagación de SIGTERM, cierre ordenado y ausencia de procesos huérfanos). El contrato de readiness tiene pruebas unitarias, pero la ruta HTTP y los workers reales dentro del contenedor siguen pendientes. Luego, cuando exista autorización y entorno, ejecutar Docker build y pruebas reales del contenedor. No desplegar Render.
 
 
 ### 2026-12-17 — Hito 035: generador real de placas QR STL y SVG
