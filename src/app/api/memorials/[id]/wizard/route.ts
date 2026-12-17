@@ -1,0 +1,55 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isPaidOrder, memorialWizardSchema } from "@/lib/memorial-wizard";
+
+const idSchema = z.string().uuid();
+type RouteContext = { params: { id: string } };
+
+export async function PATCH(request: Request, { params }: RouteContext) {
+  try {
+    if (!idSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+    const userClient = await createClient();
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
+    if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para guardar el homenaje." }, { status: 401 });
+
+    let body: unknown;
+    try { body = await request.json(); }
+    catch { return NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400 }); }
+    const parsed = memorialWizardSchema.safeParse(body);
+    if (!parsed.success) return NextResponse.json({
+      error: "Revisá los datos del homenaje.",
+      fields: parsed.error.flatten().fieldErrors
+    }, { status: 400 });
+
+    const admin = createAdminClient();
+    const { data: memorial, error: memorialError } = await admin.from("memorials")
+      .select("id,order_id,user_id,is_preview_draft,is_public")
+      .eq("id", params.id).eq("user_id", user.id).maybeSingle();
+    if (memorialError) return NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 });
+    if (!memorial || !memorial.order_id || !memorial.is_preview_draft || memorial.is_public) {
+      return NextResponse.json({ error: "No se encontró un borrador pago propio editable." }, { status: 404 });
+    }
+
+    const { data: order, error: orderError } = await admin.from("orders")
+      .select("id,status,paid_at,mp_payment_id")
+      .eq("id", memorial.order_id).eq("user_id", user.id).maybeSingle();
+    if (orderError) return NextResponse.json({ error: "No se pudo verificar el pago." }, { status: 503 });
+    if (!order || !isPaidOrder(order.status, order.paid_at, order.mp_payment_id)) {
+      return NextResponse.json({ error: "El pago verificado es requisito para editar este homenaje." }, { status: 403 });
+    }
+
+    const { data: updated, error: updateError } = await admin.from("memorials")
+      .update(parsed.data).eq("id", memorial.id).eq("user_id", user.id)
+      .eq("order_id", order.id).eq("is_preview_draft", true).eq("is_public", false)
+      .select("id,slug,category,full_name,birth_date,death_date,epitaph,cemetery_name,grave_lat,grave_lng,grave_sector_notes")
+      .maybeSingle();
+    if (updateError?.code === "23505") return NextResponse.json({ error: "Ese enlace ya está ocupado. Elegí otro." }, { status: 409 });
+    if (updateError) return NextResponse.json({ error: "No se pudieron guardar los cambios." }, { status: 503 });
+    if (!updated) return NextResponse.json({ error: "El borrador dejó de estar disponible para edición." }, { status: 409 });
+    return NextResponse.json({ memorial: updated }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ error: "El servicio de edición no está disponible." }, { status: 503 });
+  }
+}
