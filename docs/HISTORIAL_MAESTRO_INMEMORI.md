@@ -369,3 +369,10 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 **Pendientes para activación:** aplicar 001–006 en Supabase de desarrollo; configurar dependencias/FFmpeg y secretos de los dos workers; autorizar OAuth del canal; ejecutar una prueba controlada de render, almacenamiento privado, Realtime, subida privada y reintentos. No se realizó ninguna de esas acciones.
 
 **Siguiente bloque funcional:** preparar arranque coordinado de ambos workers y health/observabilidad del procesamiento, sin configurar secretos ni desplegar hasta autorización expresa.
+
+
+**Ajustes de robustez posteriores al Hito 009:**
+- La RPC de encolado exige al menos una fotografía fuente y el panel informa cómo resolver esa condición: migración 006 `a728799b93016c5b60e42d8b0a8513670f1e1b45`, UI `3c9d89a09a4047796bef00e8e711bd1f1cbbe3a8`.
+- La RPC de reintento de YouTube reinicia el contador de intentos agotado antes de reencolar el mismo MP4; así el worker puede ejecutar un nuevo ciclo de reintentos sin volver a renderizar.
+- La guía render quedó actualizada en el commit `5bb6182ed6730e1ffef5b61888059c376f82005f`.
+- Estos ajustes también son revisión estática; no se ejecutaron pruebas ni se aplicó SQL remoto.
