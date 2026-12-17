@@ -60,7 +60,7 @@ La suite `test_youtube_upload_worker.py` usa dobles de YouTube API, MediaFileUpl
 
 La suite test_preview_cleanup comprueba que los objetos temporales se eliminen antes de borrar filas y que un fallo de Storage conserve el borrador para reintentar. La suite YouTube comprueba `private` en la petición y respuesta, carga resumible/chunking, marcador idempotente íntegro, reutilización sin duplicados, rechazo de coincidencias no privadas sin mutarlas, backoff, error terminal, reconciliación tras pérdida de respuesta, finalización de estado y contrato de migraciones 004/008.
 
-CI de esquema completo y workers: PostgreSQL 16, migraciones 001–009; suite final en run [#49961040798](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49961040798), SUCCESS. 12 pruebas RLS/Storage/preview + 7 de cola/transacciones + 46 Python (19 YouTube + 9 cola + 15 supervisor + 3 limpieza). Total: **65 pruebas** en esta suite.
+CI de esquema completo y workers: PostgreSQL 16, migraciones 001–009; suite final en run [#49961975751](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49961975751), SUCCESS. 12 pruebas RLS/Storage/preview + 7 de cola/transacciones + 47 Python (19 YouTube + 9 cola + 15 supervisor + 4 limpieza). Total: **66 pruebas** en esta suite. La limpieza también reintenta residuos de fotos temporales de borradores ya reclamados, sin borrar los memoriales ni sus relaciones.
 
 Las pruebas de supervisor se documentan en [Hito 014 del Historial Maestro](../docs/HISTORIAL_MAESTRO_INMEMORI.md).
 
