@@ -73,7 +73,7 @@ class WorkerState:
             return
         try:
             os.killpg(process.pid, signal.SIGTERM)
-            process.wait(timeout=20)
+            process.wait(timeout=float(os.getenv("WORKER_GRACEFUL_STOP_SECONDS", "100")))
         except (ProcessLookupError, subprocess.TimeoutExpired):
             try:
                 os.killpg(process.pid, signal.SIGKILL)
@@ -202,8 +202,26 @@ class Supervisor:
     def shutdown(self) -> None:
         self.stopping.set()
         with self.lock:
-            for state in self.states.values():
-                state.stop()
+            states = list(self.states.values())
+        # Signal and wait concurrently so both active jobs fit the host shutdown window.
+        stoppers = [
+            threading.Thread(target=state.stop, name=f"stop-{state.name}", daemon=True)
+            for state in states
+        ]
+        for stopper in stoppers:
+            stopper.start()
+        deadline = time.monotonic() + float(os.getenv("WORKER_GRACEFUL_STOP_SECONDS", "100")) + 5
+        for stopper in stoppers:
+            stopper.join(timeout=max(0, deadline - time.monotonic()))
+        for state in states:
+            process = state.process
+            if process and process.poll() is None:
+                LOG.error("Force stopping %s worker after graceful timeout", state.name)
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                state.process = None
 
 
 class HealthHandler(BaseHTTPRequestHandler):
