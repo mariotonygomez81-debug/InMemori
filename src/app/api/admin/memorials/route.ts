@@ -19,9 +19,10 @@ export async function GET(request: Request) {
       : { data: [], error: null };
     if (ownersError) return NextResponse.json({ error: "No se pudieron consultar los titulares." }, { status: 503 });
     const byId = new Map((owners ?? []).map(owner => [owner.id, owner.full_name]));
-    const memorials = (data ?? []).map(item => ({
-      ...item, ownerName: byId.get(item.user_id) ?? "Titular"
-    })).filter(item => !query || [item.slug,item.full_name,item.ownerName,item.category].some(value => String(value ?? "").toLocaleLowerCase("es").includes(query)));
+    const memorials = (data ?? []).map(item => {
+      const { user_id, order_id, ...safeItem } = item;
+      return { ...safeItem, ownerName: byId.get(user_id) ?? "Titular" };
+    }).filter(item => !query || [item.slug,item.full_name,item.ownerName,item.category].some(value => String(value ?? "").toLocaleLowerCase("es").includes(query)));
     return NextResponse.json({ memorials }, { headers: { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" } });
   } catch {
     return NextResponse.json({ error: "No se pudieron consultar los homenajes." }, { status: 503 });
