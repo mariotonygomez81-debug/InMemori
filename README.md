@@ -57,3 +57,7 @@ La guía operativa completa del renderizador está en [workers/README_RENDER.md]
 - [Guía de lanzamiento](GUIA_LANZAMIENTO_INMEMORI.md): construcción, variables necesarias, apagado, recuperación y pasos manuales pendientes.
 
 El health check `/api/health` comprueba conectividad REST de Supabase, supervisor/heartbeats de ambos workers y la disponibilidad real de FFmpeg. No se han aplicado migraciones, cargado secretos, sincronizado el Blueprint ni desplegado el servicio. Antes de activar, revisar el plan CPU/RAM de Render: el Blueprint no fija un plan para evitar elegir costos sin autorización.
+
+
+### Prueba local del entrypoint
+Ejecutar `bash workers/tests/test_entrypoint.sh` para comprobar SIGTERM y el cierre de procesos hermanos con mocks. Esta prueba no sustituye `docker build` ni los tests de workers reales.
