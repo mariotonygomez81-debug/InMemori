@@ -41,7 +41,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | En curso (implementación inicial) |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Pendiente |
-| 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (renderizador y cola YouTube versionados; worker de render con 9 pruebas aisladas PASS; migración 007 y ejecución real pendientes; wizard/trigger UI pendiente) |
+| 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (render y YouTube con suites aisladas; migraciones 007/008 versionadas y no aplicadas; ejecución real y wizard/trigger UI pendientes) |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
@@ -678,3 +678,57 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - No se desplegó Render, no se sincronizó Blueprint y no se configuraron secretos/credenciales.
 
 **Conclusión:** nueve pruebas aisladas pasan en GitHub Actions. La lógica Python del ciclo de render, reintento y almacenamiento determinista queda cubierta por mocks; el progreso monotónico queda implementado detrás de la migración 007 versionada. No declarar la cola operativa en producción hasta aplicar la migración en un entorno autorizado y ejecutar pruebas de integración reales de PostgreSQL/Storage, además de Docker y render MP4.
+
+
+### 2026-12-17 — Hito 016: ciclo de vida aislado del worker de YouTube
+**Objetivo:** inspeccionar y probar workers/youtube_upload_worker.py y sus migraciones para verificar privacidad privada, carga resumible, reintentos/backoff, recuperación, idempotencia y persistencia de estados, sin credenciales ni servicios remotos.
+
+**Revisión previa:** se releen Prompt Maestro v6 e Historial Maestro y se inspeccionan el worker YouTube, migración 004, migraciones 005/006, workflow consolidado y suites previas.
+
+**Hallazgos y correcciones de producción:**
+1. Marcador idempotente truncable: el título agregaba InMemori-{job_id} después de recortar el nombre y luego truncaba todo a 100 caracteres. El marcador podía quedar incompleto. Ahora se reserva espacio para el sufijo completo dentro del límite de YouTube.
+2. Cambio automático de privacidad: una coincidencia existente con privacidad distinta de private provocaba un videos.update automático. Ahora se rechaza para revisión manual y no se modifica el video. La respuesta de videos.insert debe confirmar status.privacyStatus == private.
+3. Límite de intentos ante interrupciones: la migración 004 recuperaba trabajos processing abandonados tras 15 minutos, pero no limitaba interrupciones repetidas. El worker ahora pasa MAX_ATTEMPTS al RPC. Nueva migración 008 reemplaza claim_next_youtube_upload(integer), valida el límite 1–20, recupera filas con FOR UPDATE SKIP LOCKED, incrementa intentos y cierra en error los trabajos que agotaron el máximo.
+
+**Archivos modificados/creados:**
+- workers/youtube_upload_worker.py: reclamación con máximo de intentos; título con marcador íntegro; confirmación de privacidad; reconciliación reutiliza solo videos privados y no cambia privacidad.
+- workers/tests/test_youtube_upload_worker.py: once pruebas aisladas con dobles de Google API, MediaFileUpload, Storage, Supabase RPC y tablas:
+  1. Reclamación pasa el límite configurado.
+  2. Subida resumible, video/mp4, chunk de 8 MiB y privacidad private.
+  3. Marcador íntegro dentro de 100 caracteres.
+  4. Video privado existente se reutiliza sin duplicar.
+  5. Video público/no listado se rechaza sin videos.update.
+  6. Respuesta de inserción confirma privacidad privada.
+  7. Error temporal persiste retry, error y backoff exponencial (24 segundos en intento 2).
+  8. Agotamiento de intentos persiste error sin fecha de reintento.
+  9. Respuesta perdida después de aceptación: reintento reconcilia por marcador sin segunda inserción.
+  10. ID conocido omite descarga Storage y nueva subida.
+  11. Contratos estáticos de migraciones 004/008: bucket privado, RPC service_role, SKIP LOCKED, recuperación a 15 minutos y máximo de intentos.
+- supabase/migrations/008_youtube_upload_retry_ceiling.sql: recuperación durable y límite de intentos; versionada, no aplicada.
+- .github/workflows/render-queue-tests.yml: workflow consolidado ejecuta YouTube, render y supervisor; incorpora paths del worker, suite y migración 008.
+- workers/README_RENDER.md: arquitectura, privacidad, idempotencia, instrucciones y límites actualizados.
+
+**Primera ejecución y corrección de pruebas:**
+- Run inicial #49957139384, commit 1696e157b98a54e65cb8f49a714417391bc4f15c: FALLÓ; el doble FakeRequest no implementaba execute() para respuestas Discovery. Se corrigió el mock para distinguir execute() de next_chunk(); no fue un defecto del worker productivo.
+
+**Verificación final GitHub Actions:**
+- Run: https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49957182965
+- Commit probado: e0656d0b50c75e71bded299c68b02a0191a132b4.
+- Runner Ubuntu 26.04, CPython 3.11.18.
+- Job render-queue-tests: SUCCESS.
+- Logs: Ran 35 tests in 1.056s — OK.
+- Desglose: 11 YouTube + 9 cola render + 15 supervisor.
+
+**Commits del hito:**
+- Correcciones worker: a2bc62d7dd0c5c006de848c10c8c198fa1d8dcb7.
+- Migración 008: 8297106f5296e3f8fd834d5bb55aecf317e0a184.
+- Suite YouTube: 0dac5a9f4758af4cbe2379cd63b33bf6b73fe5f0.
+- Corrección de dobles Discovery: e0656d0b50c75e71bded299c68b02a0191a132b4.
+- Workflow consolidado: 1696e157b98a54e65cb8f49a714417391bc4f15c.
+- README: d841dea8f0df74651fe4f4a092735f7544f72378.
+
+**Aislamiento y límites:** no se ejecutaron clientes reales de Google ni llamadas HTTP; OAuth, credenciales y secretos no se usaron. YouTube, MediaFileUpload, Supabase RPC/Storage y persistencia se simularon. El test de recuperación modela el caso en que el video ya aparece en la búsqueda del canal después de perder la respuesta; no demuestra el tiempo real de indexación ni persistencia de una sesión resumible entre reinicios. Las migraciones se inspeccionaron estáticamente, no se ejecutó PostgreSQL y 008 no se aplicó.
+
+**Pendientes:** validar SQL en PostgreSQL aislado; comprobar reconciliación contra YouTube real autorizado; configurar OAuth solo con autorización y secretos; probar expiración/revocación de tokens, cuota e indexación; probar Storage/Realtime reales. Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine. No se desplegó Render, no se aplicaron migraciones ni se configuraron credenciales.
+
+**Conclusión:** 35/35 pruebas consolidadas pasan en GitHub Actions. La lógica de privacidad, carga resumible, backoff, recuperación e idempotencia queda cubierta con mocks. No declarar subida real de YouTube operativa hasta completar pruebas de integración autorizadas y aplicar las migraciones en el entorno correspondiente.
