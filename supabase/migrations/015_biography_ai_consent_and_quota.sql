@@ -2,6 +2,7 @@
 -- Versionada para revisión; no aplicar automáticamente en Supabase remoto.
 
 alter table public.memorials
+  add column if not exists biography_ai_source text,
   add column if not exists biography_ai_consent_at timestamptz,
   add column if not exists biography_ai_model text,
   add column if not exists biography_ai_generated_at timestamptz;
@@ -34,6 +35,8 @@ revoke all on function public.consume_biography_ai_quota(uuid,uuid) from public,
 grant execute on function public.consume_biography_ai_quota(uuid,uuid) to service_role;
 
 -- El consentimiento es auditable y se actualiza únicamente desde el backend.
+comment on column public.memorials.biography_ai_source is
+  'Texto fuente entregado específicamente para la propuesta IA; no reemplaza biography_raw.';
 comment on column public.memorials.biography_ai_consent_at is
   'Momento en que el propietario consintió explícitamente enviar el texto fuente al proveedor IA.';
 comment on column public.memorials.biography_ai_model is
