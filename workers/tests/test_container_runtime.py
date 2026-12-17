@@ -772,7 +772,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         route_files = sorted(api_root.rglob("route.ts"))
         self.assertEqual(len(route_files), 35)
         for route in route_files:
-            relative = "/" + str(route.relative_to(api_root)).replace("/route.ts", "").replace("route.ts", "")
+            relative = "/api/" + str(route.relative_to(api_root)).replace("/route.ts", "").replace("route.ts", "")
             with self.subTest(route=relative):
                 self.assertIn(relative, matrix)
 
