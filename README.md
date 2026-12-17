@@ -41,3 +41,7 @@ La integración está versionada en `workers/`. Antes de arrancarla:
 5. El renderizador debe subir primero el MP4 al bucket privado `memorial-videos` y marcar el trabajo con `youtube_upload_status='pending'`. El worker procesa esa cola y registra el video como privado.
 
 La integración está implementada en el repositorio, pero requiere aplicar la migración, configurar OAuth/secrets y ejecutar el proceso worker. El renderizador principal y el despliegue del worker aún no están integrados ni verificados.
+
+
+## Worker de renderizado
+El renderizador independiente está en workers/queue_worker.py. Genera MP4 720p a partir de las fotografías y la historia del memorial, guarda el archivo primero en el bucket privado memorial-videos y recién entonces marca youtube_upload_status=pending. La guía está en workers/README_RENDER.md. Para activar el flujo deben ejecutarse ambos procesos worker y aplicarse manualmente las migraciones 004 y 005 en Supabase de desarrollo. No se considera operativo hasta configurar dependencias/FFmpeg, secretos y validar una ejecución real.
