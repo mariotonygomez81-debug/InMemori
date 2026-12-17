@@ -275,13 +275,22 @@ class RestartWindowAndShutdownTests(unittest.TestCase):
         state = supervisor.WorkerState("render", supervisor.WORKERS["render"])
         process = FakeProcess()
         state.process = process
-        process.wait = mock.Mock(side_effect=subprocess.TimeoutExpired("worker", 1))
+        wait_attempts = 0
+        def wait_after_kill(timeout=None):
+            nonlocal wait_attempts
+            wait_attempts += 1
+            if wait_attempts == 1:
+                raise subprocess.TimeoutExpired("worker", timeout)
+            process.returncode = -signal.SIGKILL
+            return process.returncode
+        process.wait = mock.Mock(side_effect=wait_after_kill)
         signals: list[tuple[int, int]] = []
         with mock.patch.object(supervisor.os, "killpg", side_effect=lambda pid, sig: signals.append((pid, sig))), mock.patch.dict(
             os.environ, {"WORKER_GRACEFUL_STOP_SECONDS": "1"}
         ):
             state.stop()
         self.assertEqual(signals, [(process.pid, signal.SIGTERM), (process.pid, signal.SIGKILL)])
+        self.assertEqual(process.wait.call_args_list, [mock.call(timeout=1.0), mock.call(timeout=5)])
         self.assertIsNone(state.process)
 
     def test_supervisor_shutdown_kills_process_groups_after_timeout(self) -> None:
