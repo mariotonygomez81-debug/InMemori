@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 3 en construcción — Hitos 025–027 implementados y verificados en CI. Hito 027 incorpora biografía asistida por Gemini con consentimiento, plan, cuota y revisión humana. Migraciones 001–015 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 3 en construcción — Hitos 025–028 implementados y verificados en CI. Hito 028 conecta el Wizard con la cola de render, con elegibilidad Homenaje/Legado, endpoint autenticado e idempotencia y seguimiento Realtime. Migraciones 001–016 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -41,12 +41,56 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
-| 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–027 implementados y verificados en CI; restauración IA y encolado desde Wizard pendientes |
+| 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
+
+### 2026-12-17 — Hito 028: encolado seguro del video homenaje y seguimiento Realtime
+
+**Objetivo:** integrar el paso final del Wizard con la cola durable `render_jobs`, habilitando video únicamente para los planes que lo incluyen y conservando la ejecución de FFmpeg en el worker asíncrono.
+
+**Reglas comerciales verificadas:**
+- `src/lib/commercial.ts` declara que Esencial no incluye video; Homenaje incluye “Video conmemorativo con IA” y Legado hereda “Todo lo de Homenaje”.
+- Se agregó `planIncludesVideo` para centralizar esta regla a partir de las prestaciones reales del catálogo.
+- El servidor contrasta plan, precio, cantidad máxima de fotos y bandera `plans.includes_ai_video`. PostgreSQL vuelve a verificar los slugs Homenaje/Legado, sus importes del catálogo sembrado (ARS 50.000 / 70.000), cupos (30 / 60) y bandera de video.
+
+**Implementación:**
+- Nueva migración `supabase/migrations/016_secure_memorial_render_enqueue.sql`:
+  - Retira la RPC cliente antigua `enqueue_memorial_render(uuid)` y crea `enqueue_memorial_render(uuid,uuid)`, ejecutable exclusivamente por `service_role`.
+  - La identidad se deriva de Supabase Auth en el endpoint; el navegador no puede enviar propietario, orden, plan, estado ni configuración comercial.
+  - Bloquea el memorial y la orden con `FOR UPDATE`; valida propietario, orden con estado pago o posterior, `paid_at`, `mp_payment_id`, `mp_provider_status='approved'`, importe y plan.
+  - Exige borrador privado, categoría permitida, nombre, cementerio, coordenadas GPS válidas y al menos una fotografía `ready` del propietario.
+  - Reutiliza la fila existente, prefiere un trabajo activo, reencola una fila fallida y evita duplicados concurrentes mediante bloqueo del memorial y un índice único parcial para trabajos activos. Conserva el historial de renders ya completados.
+- Nuevo endpoint `src/app/api/memorials/[id]/render/route.ts`: autenticación, validación UUID, autorización server-side, cotejo comercial y reserva idempotente por RPC. La petición HTTP solo encola; no ejecuta FFmpeg.
+- `RenderMemorialPanel.tsx`: reemplaza la RPC directa del navegador por POST al endpoint; consulta estado desde `render_jobs`, escucha cambios Realtime y vuelve a consultar al reconectarse (`SUBSCRIBED)); conserva reintento de subida privada a YouTube y permite reintentar un render fallido reutilizando su fila.
+- `src/app/dashboard/create/[orderId]/page.tsx`: incorpora el paso final solo cuando el plan es Homenaje o Legado. Esencial no muestra la función de video.
+- `workers/queue_worker.py`: descarga únicamente fotos con `upload_status='ready'`, evitando procesar reservas de galería aún pendientes.
+- Pruebas agregadas/extendidas: catálogo de elegibilidad, rechazo de Esencial, orden impaga, usuario ajeno, importe manipulado, memorial incompleto, foto pendiente/ausente, idempotencia, reintento de fila fallida, concurrencia, permisos de la RPC y filtro de fotos listas del worker.
+
+**Privacidad y operación preservadas:**
+- El worker existente sigue siendo el único que ejecuta FFmpeg y guarda primero el MP4 en el bucket privado `memorial-videos`.
+- La subida a YouTube continúa en privacidad `private`; no se modifica el estado de privacidad ni se publica el homenaje.
+- No se implementó restauración fotográfica IA ni nuevas prestaciones comerciales.
+- El paso de render exige GPS y cementerio, conforme a la prestación declarada en Homenaje/Legado. Las fechas del memorial continúan opcionales, tal como permite el Wizard.
+
+**Commits representativos:**
+- Migración 016: `3b748a415f1f2a3226a17b291fd63459e5527bf8`, refinada en `76c176356157440cfd6f5213a1eddf5ecb793d14` y `237c0ff5126d147ba4f2a3c2eb4234af1e17d0cd`.
+- Endpoint: `56086f81054d3611d8154233e90303bbaf944ec4`, validación de cupo de plan `ccd79cb2a24640208b8c0a37926b9aff1e8ad9ff`.
+- Integración del Wizard/panel: `7372a7ed0dc181f74bfe5e560da44fe2e5e87d35`, `afca9f43cd31af9fa3fffcbff029dbedfc286ff2`.
+- Worker y pruebas: `8c1aa9c3a2a9bf16e454d893354c27167fd4cf8b`, `9660cbe8e1af96de1368fb231e90318faf24285a`, `be0642922ed2f5cb16250743467a91894ca25ccb`, `184f612d4226b6de09ce202566366b51e9e54e2b`, `d92ad966313ac2f7c4fd303277abe8a38ca68748`.
+
+**Verificaciones finales en GitHub Actions:**
+- Aplicación, run [#49973156630](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49973156630): TypeScript estricto PASS; pruebas de aplicación **36/36 PASS**; ESLint PASS con 3 advertencias preexistentes de `<img>` y 0 errores.
+- PostgreSQL/workers, run [#49973460489](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49973460489): migraciones 001–016 aplicadas a PostgreSQL 16 efímero; esquema/RLS **41/41 PASS**; cola SQL **7/7 PASS**; workers **48/48 PASS**. Total backend: **96/96**.
+- Total CI comprobado para el hito: **132 pruebas PASS** (36 aplicación + 96 backend).
+- Durante el ajuste se corrigieron fixtures de galería que debían usar el contexto de servicio y el fake del worker para soportar la consulta ordenada; las ejecuciones finales citadas son exitosas.
+- No se ejecutó `npm run build`. Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine.
+
+**Pendientes y límites:** migración 016 no aplicada en Supabase remoto; no se configuraron credenciales, no se realizaron pagos, no se ejecutaron renders reales ni cargas a YouTube y no se desplegó Render. El endpoint y la cola quedan implementados, pero su operación real requiere aplicar migraciones en el entorno autorizado y disponer del worker activo y de sus secretos.
+
 
 ### 2026-12-17 — Hito 027: biografía emotiva asistida por IA, consentimiento y revisión humana
 
