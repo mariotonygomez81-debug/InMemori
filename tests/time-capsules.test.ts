@@ -48,5 +48,5 @@ test("public SSR reads only allowlisted released capsules and the offline worker
   assert.match(migration,/revoke all on public\.time_capsules from public,anon,authenticated/i);
   assert.match(api,/auth\.getUser\(\)/);
   assert.doesNotMatch(worker,/time-capsules/);
-  assert.match(worker,/\/m\//);
+  assert.match(worker,/\/m\//);\n  assert.match(worker,/capsuleRevision/);\n  assert.match(worker,/valid\.capsuleRevision !== profile\.capsuleRevision/);
 });
