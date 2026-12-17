@@ -30,12 +30,13 @@ set search_path = public
 as $$
 declare
   order_row public.orders;
+  plan_row public.plans;
   memorial_id uuid;
 begin
   if p_order_id is null or p_user_id is null
      or p_slug is null or p_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
      or char_length(p_slug) not between 3 and 80
-     or p_category not in ('person','pet')
+     or p_category is null or p_category not in ('person','pet')
      or p_full_name is null or char_length(btrim(p_full_name)) not between 2 and 120
      or (p_birth_date is not null and p_death_date is not null and p_birth_date > p_death_date)
      or (p_epitaph is not null and char_length(p_epitaph) > 180)
@@ -59,6 +60,11 @@ begin
   if order_row.status not in ('paid','queued_render','ready_to_print','printed','shipped')
      or order_row.paid_at is null or order_row.mp_payment_id is null then
     raise exception 'ORDER_PAYMENT_NOT_VERIFIED';
+  end if;
+
+  select * into plan_row from public.plans where id=order_row.plan_id;
+  if not found or plan_row.price_ars <> order_row.amount_ars then
+    raise exception 'ORDER_PLAN_PRICE_MISMATCH';
   end if;
 
   select id into memorial_id
@@ -89,3 +95,17 @@ revoke all on function public.create_paid_order_memorial(
 grant execute on function public.create_paid_order_memorial(
   uuid,uuid,text,text,text,date,date,text,text,double precision,double precision,text
 ) to service_role;
+
+create or replace function public.prevent_memorial_order_relink()
+returns trigger language plpgsql set search_path=public as $$
+begin
+  if old.order_id is not null and new.order_id is distinct from old.order_id then
+    raise exception 'MEMORIAL_ORDER_LINK_IMMUTABLE';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists memorial_order_link_immutable on public.memorials;
+create trigger memorial_order_link_immutable
+before update of order_id on public.memorials
+for each row execute function public.prevent_memorial_order_relink();
