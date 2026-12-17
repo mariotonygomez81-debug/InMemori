@@ -21,6 +21,21 @@ alter table public.memorial_publications enable row level security;
 revoke all on public.memorial_publications from public, anon, authenticated;
 grant select, insert, update, delete on public.memorial_publications to service_role;
 
+create table if not exists public.memorial_publication_events (
+  id uuid primary key default gen_random_uuid(),
+  memorial_id uuid not null references public.memorials(id) on delete cascade,
+  owner_id uuid not null references auth.users(id) on delete restrict,
+  event_type text not null check (event_type in ('published','revoked')),
+  consent_version text not null check (consent_version='inmemori-publication-v1'),
+  event_data jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists memorial_publication_events_memorial_idx
+  on public.memorial_publication_events(memorial_id,created_at desc);
+alter table public.memorial_publication_events enable row level security;
+revoke all on public.memorial_publication_events from public,anon,authenticated;
+grant select,insert on public.memorial_publication_events to service_role;
+
 alter table public.memorials
   add column if not exists published_at timestamptz;
 
@@ -220,6 +235,11 @@ begin
     show_epitaph=excluded.show_epitaph,show_biography=excluded.show_biography,
     show_cemetery=excluded.show_cemetery,show_gps=excluded.show_gps,
     show_sector_notes=excluded.show_sector_notes,public_photo_ids=excluded.public_photo_ids;
+  insert into public.memorial_publication_events(memorial_id,owner_id,event_type,consent_version,event_data)
+  values(p_memorial_id,p_owner_id,'published',p_consent_version,
+    jsonb_build_object('show_birth_date',p_show_birth_date,'show_death_date',p_show_death_date,
+      'show_epitaph',p_show_epitaph,'show_biography',p_show_biography,'show_cemetery',p_show_cemetery,
+      'show_gps',p_show_gps,'show_sector_notes',p_show_sector_notes,'public_photo_ids',selected_ids));
   update public.memorials set is_public=true,is_preview_draft=false,published_at=now()
   where id=p_memorial_id and user_id=p_owner_id;
 
@@ -251,6 +271,11 @@ begin
     select 1 from public.memorial_publications p where p.memorial_id=m.id and p.owner_id=p_owner_id and p.revoked_at is null
   ) then
     raise exception 'PUBLICATION_STATE_INCONSISTENT';
+  end if;
+  if exists(select 1 from public.memorial_publications where memorial_id=p_memorial_id
+      and owner_id=p_owner_id and revoked_at is null) then
+    insert into public.memorial_publication_events(memorial_id,owner_id,event_type,consent_version,event_data)
+    values(p_memorial_id,p_owner_id,'revoked','inmemori-publication-v1','{}'::jsonb);
   end if;
   update public.memorial_publications set revoked_at=coalesce(revoked_at,now())
     where memorial_id=p_memorial_id and owner_id=p_owner_id;
