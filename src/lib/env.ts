@@ -11,7 +11,9 @@ const serverEnvSchema = z.object({
   HUGGINGFACE_API_TOKEN: z.string().min(1).optional(),
   MERCADOPAGO_ACCESS_TOKEN: z.string().min(1).optional(),
   MERCADOPAGO_WEBHOOK_SECRET: z.string().min(1).optional(),
-  ADMIN_EMAIL: z.string().email().optional()
+  ADMIN_EMAIL: z.string().email().optional(),
+  PREVIEW_CLEANUP_SECRET: z.string().min(32).optional(),
+  INMEMORI_CRON_SECRET: z.string().min(32).optional()
 });
 
 export const env = serverEnvSchema.parse({
@@ -23,7 +25,9 @@ export const env = serverEnvSchema.parse({
   HUGGINGFACE_API_TOKEN: getRuntimeEnv("HUGGINGFACE_API_TOKEN"),
   MERCADOPAGO_ACCESS_TOKEN: getRuntimeEnv("MERCADOPAGO_ACCESS_TOKEN"),
   MERCADOPAGO_WEBHOOK_SECRET: getRuntimeEnv("MERCADOPAGO_WEBHOOK_SECRET"),
-  ADMIN_EMAIL: getRuntimeEnv("ADMIN_EMAIL")
+  ADMIN_EMAIL: getRuntimeEnv("ADMIN_EMAIL"),
+  PREVIEW_CLEANUP_SECRET: getRuntimeEnv("PREVIEW_CLEANUP_SECRET"),
+  INMEMORI_CRON_SECRET: getRuntimeEnv("INMEMORI_CRON_SECRET")
 });
 
 export function hasSupabasePublicConfig(): boolean {
