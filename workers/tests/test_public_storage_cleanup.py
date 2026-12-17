@@ -1,4 +1,7 @@
 import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
 from datetime import datetime, timedelta, timezone
 
 from workers.public_storage_cleanup import BUCKET, cleanup_pending_public_storage
