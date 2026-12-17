@@ -689,9 +689,10 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("set is_public=false,is_preview_draft=true,published_at=null", revoke)
         self.assertIn("set public_visible=false", revoke)
         self.assertIn("return jsonb_build_object('unpublished',true,'paths',paths)", revoke)
-        self.assertIn('admin.storage.from(PUBLIC_BUCKET).remove(paths)', route)
-        self.assertIn("Volvé a pulsar Retirar para reintentar", route)
+        self.assertNotIn('admin.storage.from(PUBLIC_BUCKET).remove(paths)', route)
+        self.assertIn("cleanupPending: paths.length > 0", route)
         self.assertIn("unpublish_memorial_secure", route)
+        self.assertIn("public_storage_path IS NOT NULL", route)
 
     def test_oversized_json_has_centralized_413_and_invalid_json_400(self) -> None:
         helper = (ROOT / "src/lib/security/request-body-limit.ts").read_text(encoding="utf-8")
@@ -725,12 +726,13 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
 
     def test_publication_storage_cleanup_is_persisted_and_retryable(self) -> None:
         route = (ROOT / "src/app/api/memorials/[id]/publication/route.ts").read_text(encoding="utf-8")
-        self.assertIn("cleanupPendingPublicObjects", route)
+        self.assertIn("hasPendingPublicObjects", route)
         self.assertIn('.eq("public_visible", false)', route)
         self.assertIn("public_storage_path: publicPath, public_visible: false", route)
-        self.assertIn("if (removeError) return false", route)
-        self.assertIn("public_storage_path: null", route)
-        self.assertIn("limpieza de archivos está pendiente", route)
+        self.assertNotIn("cleanupPendingPublicObjects", route)
+        self.assertNotIn("storage.from(PUBLIC_BUCKET).remove", route)
+        self.assertNotIn("update({ public_storage_path: null })", route)
+        self.assertIn("limpieza segura", route)
 
     def test_api_error_responses_do_not_echo_preview_claim_internal_errors(self) -> None:
         source = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text(encoding="utf-8")
