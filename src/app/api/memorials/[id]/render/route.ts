@@ -46,7 +46,7 @@ export async function POST(_request: Request, { params }: Context) {
       .eq("id", order.plan_id).maybeSingle();
     const plan = planRow ? getCommercialPlan(planRow.slug) : null;
     if (planError || !planRow || !plan || Number(planRow.price_ars) !== plan.priceArs ||
-        Number(order.amount_ars) !== plan.priceArs || planRow.includes_ai_video !== planIncludesVideo(plan.slug) ||
+        Number(order.amount_ars) !== plan.priceArs || Number(planRow.max_photos) !== plan.maxPhotos || planRow.includes_ai_video !== planIncludesVideo(plan.slug) ||
         !planIncludesVideo(plan.slug)) {
       return NextResponse.json({ error: "El plan contratado no incluye video o el importe no coincide con el catálogo." }, { status: 403 });
     }
