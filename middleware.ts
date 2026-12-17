@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 
 const protectedPrefixes = ["/dashboard", "/admin", "/partner"];
 
@@ -10,8 +11,8 @@ export async function middleware(request: NextRequest) {
   );
   if (!isProtected) return NextResponse.next();
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const key = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
   if (!url || !key) {
     const destination = new URL("/login", request.url);
     destination.searchParams.set("auth", "configuration-required");
