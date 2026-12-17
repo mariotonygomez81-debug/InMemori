@@ -41,7 +41,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | En curso (implementación inicial) |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Pendiente |
-| 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (render y YouTube con suites aisladas; migraciones 007/008 versionadas y no aplicadas; ejecución real y wizard/trigger UI pendientes) |
+| 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (render, YouTube y resiliencia OAuth con suites aisladas; migraciones 007/008 versionadas y no aplicadas; ejecución real y wizard/trigger UI pendientes) |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
@@ -732,3 +732,55 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Pendientes:** validar SQL en PostgreSQL aislado; comprobar reconciliación contra YouTube real autorizado; configurar OAuth solo con autorización y secretos; probar expiración/revocación de tokens, cuota e indexación; probar Storage/Realtime reales. Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine. No se desplegó Render, no se aplicaron migraciones ni se configuraron credenciales.
 
 **Conclusión:** 35/35 pruebas consolidadas pasan en GitHub Actions. La lógica de privacidad, carga resumible, backoff, recuperación e idempotencia queda cubierta con mocks. No declarar subida real de YouTube operativa hasta completar pruebas de integración autorizadas y aplicar las migraciones en el entorno correspondiente.
+
+
+### 2026-12-17 — Hito 017: resiliencia OAuth, API YouTube y reconciliación tras fallos
+**Objetivo:** ampliar el worker YouTube para distinguir fallos recuperables y terminales, renovar OAuth por trabajo, manejar cuotas/HTTP transitorios, tolerar interrupciones de carga resumible y recuperar videos aceptados aunque Supabase no haya persistido su ID. Todo aislado, sin credenciales ni llamadas externas.
+
+**Revisión rectora:** se releyeron docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md y este Historial Maestro; se inspeccionaron workers/youtube_upload_worker.py, la suite YouTube previa, workers/requirements-youtube.txt, workflow consolidado y migraciones 004/008. La regla rectora sigue siendo privacidad private, OAuth/secretos fuera de tablas y Git, reintentos idempotentes y ninguna modificación de privacidad sin autorización explícita.
+
+**Cambios en producción (workers/youtube_upload_worker.py):**
+1. El cliente renueva el access token con Credentials.refresh(Request()) al inicio de cada trabajo, antes de descargar/subir. No registra ni persiste tokens. Un RefreshError con invalid_grant, invalid_client, unauthorized_client, access_denied o insufficient_scope se clasifica terminal: requiere reconectar/autorización del canal. Fallos temporales de OAuth quedan como recuperables.
+2. Se incorporó classify_youtube_error: HTTP 401 (access token vencido: se reintentará y renovará en el próximo trabajo), 408, 425, 429, 5xx y HTTP 403 con razón de cuota/rate limit se clasifican recuperables. HTTP 400, 403 por permisos, 404 y errores OAuth de autorización/configuración se clasifican terminales. Fallos de red/timeout son recuperables. La transición final continúa respetando MAX_ATTEMPTS; todo reintento persiste retry, error y fecha de backoff, y los terminales pasan a error.
+3. La carga resumible invoca next_chunk(num_retries=3) para que googleapiclient reintente cortes transitorios/429/5xx en la misma sesión resumible. Si el proceso se interrumpe y la sesión local se pierde, el trabajo vuelve a reclamarse y busca el marcador InMemori-{job_id} antes de iniciar una nueva carga.
+4. Se conserva el comportamiento de Hito 016: solo se reutilizan coincidencias privadas confirmadas; jamás se llama videos.update para cambiar privacidad. La respuesta de inserción debe confirmar private.
+
+**Pruebas añadidas (workers/tests/test_youtube_upload_worker.py):** la suite pasa de 11 a 19 pruebas. Incluye:
+- OAuth invalid_grant/token expirado o revocado → error terminal, sin descargar MP4.
+- Fallo temporal del endpoint OAuth → retry.
+- invalid_client, access_denied e insufficient_scope → terminales.
+- Error OAuth temporal no confundido con revocación.
+- HTTP 401/408/425/429/5xx y cuota 403 clasificados recuperables; permisos 403 y request inválido terminales.
+- HTTP 429/5xx persisten estado retry y backoff.
+- Interrupción de conexión durante next_chunk: se ejercita el presupuesto de tres reintentos sobre la misma sesión/resumable request.
+- Fallo temporal de Supabase en complete_youtube_upload después de que YouTube aceptó el video: el siguiente intento lo encuentra por marcador, confirma privacidad privada y persiste el ID sin una segunda inserción.
+- Continúan las pruebas de privacidad, no-mutación de videos públicos/no listados, backoff exponencial, máximo de intentos, ID ya persistido, marcador íntegro y contratos SQL de migraciones 004/008.
+
+**Aislamiento:** los módulos de Google OAuth/YouTube, MediaFileUpload, Supabase RPC/tablas y Storage son dobles. No se requieren paquetes reales, secretos, OAuth, red, cuenta/canal YouTube ni proyecto Supabase. La prueba de next_chunk simula el contrato de reintentos del cliente; no valida comportamiento de red real ni persistencia de una sesión resumible entre reinicios. En caída de proceso se verifica la estrategia de reconciliación por marcador, no la disponibilidad/latencia real de indexación de YouTube.
+
+**Primera ejecución y correcciones de tests:**
+- Run #49957543498: import fallido porque el stub de test no exponía google.auth.exceptions como atributo del paquete; se corrigió el mock.
+- Run #49957666471: dos pruebas consumían un único error mientras el doble modelaba tres reintentos internos; se amplió la secuencia para simular agotamiento del presupuesto de reintentos.
+- Se ajustó además la clasificación de HTTP 401 a recuperable, para permitir renovación en el siguiente intento cuando el access token expire.
+- Run #49957741659 pasó con 42 pruebas antes de añadir el caso específico de fallo de persistencia Supabase.
+
+**Verificación final GitHub Actions:**
+- Run https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49957779004, commit c08b255c51b84c54e3f922462f7abaff63a5ec60.
+- Job render-queue-tests: SUCCESS.
+- Runner Ubuntu, CPython 3.11.18.
+- Logs: Ran 43 tests in 1.085s — OK.
+- Desglose: 19 YouTube + 9 cola render + 15 supervisor.
+
+**Commits relevantes del hito:**
+- Clasificación OAuth/API y reintentos resumibles: bbcdd3ca02a0698f4b3a9757aa11e04d5834559a.
+- HTTP 401 reintentable: ee7edb9468066c6139f8cd254ce390b88adac57f.
+- Suite OAuth/API ampliada: f5ca9314a969b8caf662fcb4d15491e8162b45d3.
+- Stub OAuth package: 4a5b382d0f82a793de64251e9a8252b880561f7b.
+- Cobertura 401: ff99979bd3e8849d138c1d51a43ed5f36a49f368.
+- Simulación de agotamiento de reintentos: f7c0471090246d51e4b4da2880f39299a7eb4e20.
+- Reconciliación cuando falla persistencia Supabase: c08b255c51b84c54e3f922462f7abaff63a5ec60.
+- README resiliencia: 7e9faba7d078937727b50dce706d4a10f20a922a y actualización CI final d5970a3385372f3aeacd639bff4ae0b64c2e2aa1.
+
+**Pendientes y límites:** no se probó refresh OAuth real, revocación real, cuotas reales, HTTP real, reanudación de una sesión después de reinicio de proceso, indexación de YouTube, Storage/Realtime ni transacciones PostgreSQL. Las migraciones 007/008 siguen versionadas y sin aplicar. No se desplegó Render ni se configuraron secretos. Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine. No declarar el canal YouTube operativo hasta realizar una integración autorizada en entorno de prueba y validar permisos/cuota con credenciales gestionadas como secretos.
+
+**Conclusión:** 43/43 pruebas aisladas pasan en GitHub Actions. El worker distingue errores OAuth/API terminales y recuperables, aplica reintentos/backoff, usa reintentos internos de carga resumible y reconcilia el video si Supabase no guardó su ID, sin duplicarlo ni alterar su privacidad. Esto verifica lógica con mocks, no la integración externa en producción.
