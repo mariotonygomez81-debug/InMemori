@@ -174,8 +174,8 @@ def write_binary_stl(path: Path, triangles) -> tuple[int, float, float]:
         output.write(b"InMemori QR plate | mm | 80x80 | Z0-3.2".ljust(80, b"\0"))
         output.write(struct.pack("<I", 0))
         for tri in triangles:
-            points = np.asarray([item[:3] for item in tri], dtype=np.float64)
-            expected_normal = np.asarray(tri[0][3], dtype=np.float64)
+            points = np.asarray(tri[:3], dtype=np.float64)
+            expected_normal = np.asarray(tri[3], dtype=np.float64)
             cross = np.cross(points[1] - points[0], points[2] - points[0])
             area2 = float(np.linalg.norm(cross))
             if not math.isfinite(area2) or area2 <= 1e-10:
