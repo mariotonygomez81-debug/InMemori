@@ -71,7 +71,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.role', '', false)")
         cur.close()
 
-    def test_eighteen_migrations_installed_and_core_constraints_exist(self):
+    def test_nineteen_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
@@ -79,6 +79,14 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual(cur.fetchone()[0], 14)
             cur.execute("SELECT count(*) FROM public.plans")
             self.assertEqual(cur.fetchone()[0], 3)
+            cur.execute("SELECT to_regclass('public.public_memorial_time_capsules')")
+            self.assertIsNotNone(cur.fetchone()[0])
+            cur.execute("SELECT to_regprocedure('public.create_time_capsule_secure(uuid,uuid,text,text,timestamptz)')")
+            self.assertIsNotNone(cur.fetchone()[0])
+            cur.execute("SELECT has_table_privilege('anon','public.time_capsules','SELECT')")
+            self.assertFalse(cur.fetchone()[0])
+            cur.execute("SELECT has_function_privilege('anon','public.release_due_time_capsules(integer)','EXECUTE')")
+            self.assertFalse(cur.fetchone()[0])
             cur.execute("SELECT public.claim_next_render_job(5)")
             cur.fetchone()
             cur.execute("SELECT to_regprocedure('public.claim_next_youtube_upload(integer)')")
