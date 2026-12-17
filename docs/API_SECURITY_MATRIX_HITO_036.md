@@ -158,3 +158,5 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 - La recuperación solo limpia paths que fueron registrados por una reserva aún vigente. Esto cierra la ventana entre expiración de reserva y staging tardío; sigue siendo necesario que las llamadas Storage en vuelo respeten el límite operativo del lease.
 
 - **RPC legacy:** migración 025 revoca `EXECUTE` de `publish_memorial_secure` para `service_role`; la función conserva su firma y queda invocable desde el wrapper `SECURITY DEFINER`. La tabla de reservas no concede DML directo a roles de aplicación/servicio; todas las mutaciones se realizan por RPCs validadas.
+
+- El contrato de rollback comprueba que la RPC wrapper ejecuta `publish_memorial_secure` antes de consumir la reserva y no captura excepciones internas; un error aborta la transacción PL/pgSQL completa, revirtiendo publicación y eliminación de la reserva.
