@@ -43,12 +43,19 @@ export async function POST(_request: Request, { params }: Context) {
     }
 
     const { data: claimedId, error: claimError } = await userClient.rpc("claim_preview_draft", {
-      p_draft_id: params.id, p_memorial_id: memorialId
+      p_draft_id: params.id, p_memorial_id: memorialId, p_token_hash: draft.token_hash
     });
     if (claimError || !claimedId) {
       if (destinations.length) await admin.storage.from("memorial-uploads").remove(destinations);
       if (claimError?.message.includes("PREVIEW_DRAFT_EXPIRED")) return NextResponse.json({ error: "La vista previa venció. Creá una nueva para continuar." }, { status: 410 });
       return NextResponse.json({ error: "No se pudo vincular el homenaje a tu cuenta." }, { status: 409 });
+    }
+
+    if (claimedId !== memorialId) {
+      if (destinations.length) await admin.storage.from("memorial-uploads").remove(destinations);
+      const response = NextResponse.json({ memorial_id: claimedId, already_claimed: true });
+      response.cookies.set(previewCookieName(params.id), "", { path: "/api/preview-drafts/" + params.id, maxAge: 0 });
+      return response;
     }
 
     const { data: oldPhotos } = await admin.from("preview_draft_photos").select("storage_path").eq("draft_id", params.id);
