@@ -15,9 +15,10 @@ from pathlib import Path
 
 import numpy as np
 import segno
+from shapely import constrained_delaunay_triangles
 from shapely.geometry import Point, box
 from shapely.geometry.polygon import orient
-from shapely.ops import triangulate, unary_union
+from shapely.ops import unary_union
 
 SIZE_MM = 80.0
 PITCH = 0.25
@@ -152,15 +153,15 @@ def _relief_shape(mask: np.ndarray):
 
 def _triangulated_faces(geometry, z: float, upward: bool):
     for polygon in _iter_polygons(geometry):
-        for triangle in triangulate(polygon):
-            if not polygon.covers(triangle):
-                continue
+        for triangle in constrained_delaunay_triangles(polygon).geoms:
             coords = list(triangle.exterior.coords)[:3]
             a, b, c = [(float(x), float(y), z) for x, y in coords]
-            if upward:
-                yield (a, b, c, (0,0,1))
-            else:
-                yield (a, c, b, (0,0,-1))
+            signed_area = (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0])
+            if signed_area < 0:
+                b, c = c, b
+            if not upward:
+                b, c = c, b
+            yield (a, b, c, (0,0,1 if upward else -1))
 
 
 def _side_faces(geometry, z0: float, z1: float):
