@@ -19,7 +19,7 @@ export const timeCapsuleUpdateSchema = z.object({
   title: text(TIME_CAPSULE_TITLE_MAX).optional(),
   message: text(TIME_CAPSULE_MESSAGE_MAX).optional(),
   unlockDate: unlockDate.optional()
-}).strict().refine(value => Object.keys(value).length > 0);
+}).strict().refine(value => Object.keys(value).some(key => key !== "capsuleId"));
 
 export const timeCapsuleConsentSchema = z.object({
   action: z.literal("publicConsent"),
