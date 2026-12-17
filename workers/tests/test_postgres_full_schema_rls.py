@@ -140,6 +140,10 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
 
     def test_admin_cannot_edit_memorial_ownership_content_or_personal_consents(self):
         cur=self.as_role("authenticated",self.admin_id)
+        cur.execute("SELECT id FROM public.orders")
+        self.assertEqual(cur.fetchall(),[])
+        cur.execute("SELECT id FROM public.memorials WHERE id=%s",(str(self.mem_a),))
+        self.assertEqual(cur.fetchall(),[])
         cur.execute("UPDATE public.memorials SET full_name='Admin changed this' WHERE id=%s",(str(self.mem_a),))
         self.assertEqual(cur.rowcount,0)
         cur.execute("ROLLBACK")
