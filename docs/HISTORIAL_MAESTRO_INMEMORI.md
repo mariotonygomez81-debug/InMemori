@@ -43,7 +43,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Pendiente |
 | 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (renderizador + cola YouTube implementados en GitHub; wizard/trigger UI y ejecución pendientes) |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
-| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | Pendiente |
+| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor dual y health local implementados; contenedor/Render pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
@@ -376,3 +376,46 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 - La RPC de reintento de YouTube reinicia el contador de intentos agotado antes de reencolar el mismo MP4; así el worker puede ejecutar un nuevo ciclo de reintentos sin volver a renderizar.
 - La guía render quedó actualizada en el commit `5bb6182ed6730e1ffef5b61888059c376f82005f`.
 - Estos ajustes también son revisión estática; no se ejecutaron pruebas ni se aplicó SQL remoto.
+
+
+### 2026-12-16 — Hito 010: supervisor dual, heartbeats, health checks y reinicio automático
+**Objetivo:** preparar un único punto de arranque que supervise `workers/queue_worker.py` y `workers/youtube_upload_worker.py`, detecte procesos caídos o bloqueados, los recupere y exponga el estado real de ambos workers.
+
+**Revisión previa obligatoria:** se consultaron nuevamente `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` y este Historial Maestro. El Prompt v6 exige procesamiento asíncrono fuera de HTTP, concurrencia de render 1, progreso Realtime, arranque dual supervisado, propagación de señales, recuperación de fallos y health check. Se inspeccionaron ambos workers, sus archivos de dependencias y guías, migraciones 001/005/006, `src/app/api/health/route.ts` y la raíz del repositorio. Se comprobó que no existían `start.sh`, `Dockerfile` ni `render.yaml`; el health route web existente no supervisa procesos de fondo. No se fingió que esos elementos estuvieran configurados.
+
+**Implementado y guardado en GitHub:**
+- `workers/worker_runtime.py`: helper compartido que escribe heartbeats JSON atómicos (archivo temporal + fsync + replace), con nombre de worker, PID, timestamp, estado y contexto operativo.
+- `workers/worker_supervisor.py`: proceso principal que arranca los dos workers como procesos hijos separados, hereda stdout/stderr para centralizar logs, supervisa salidas y heartbeats, aplica reinicios con backoff exponencial de 2 a 60 segundos, detecta heartbeats vencidos y reinicia workers bloqueados, registra contador de reinicios/último código de salida y detecta tormentas (10 reinicios en 10 minutos). Maneja SIGTERM/SIGINT, termina grupos de procesos para no dejar FFmpeg huérfano y expone `GET /healthz` y `GET /readyz` con HTTP 200/503 y diagnóstico JSON.
+- `workers/queue_worker.py`: publica heartbeat al iniciar, consultar cola, procesar etapas, finalizar y registrar errores.
+- `workers/youtube_upload_worker.py`: publica heartbeat al iniciar, consultar cola, procesar, avanzar chunks de subida, completar y registrar errores.
+- `.env.example`: incorpora parámetros no secretos para puerto, intervalo, directorio heartbeat, tolerancias de actividad y política de reinicio. El health server queda ligado a loopback por defecto (`127.0.0.1`) para no exponer datos operativos públicamente.
+- `workers/README_RENDER.md`: documenta arranque coordinado, health checks, reinicio, señales, dependencias y requisitos del host.
+- `workers/README_YOUTUBE.md`: corrige instrucciones obsoletas y remite al supervisor único.
+- `README.md`: actualiza estado y comando de arranque.
+
+**Comando único previsto (desde la raíz del repo):**
+```bash
+python -m workers.worker_supervisor
+```
+El supervisor arranca ambos procesos como módulos Python. Los health checks locales son `http://127.0.0.1:8765/healthz` y `http://127.0.0.1:8765/readyz`. El supervisor reinicia a los hijos; para recuperarse si el propio supervisor/contenedor se detiene, el host debe aplicar una política de reinicio del servicio/contenedor. Esa política todavía no se configuró porque no existe Dockerfile/render.yaml y el usuario no autorizó despliegue.
+
+**Commits guardados:**
+- Helper heartbeat: `a006c57687c1960353315b5539c09e3ba8d90883`.
+- Supervisor inicial: `d3e5db4d93299829dc0b1a5518a38f14185bdba5`.
+- Render worker heartbeat: `6aaaefae7d694cc85f87072ce0c81bfe7c44f97e`.
+- YouTube worker heartbeat: `71b1585910606d417d672694efa931fcaceefecb`.
+- Lanzamiento por módulos y tolerancia a fallos iniciales: `74b553761b4e3fd2f4aca6b8d0405c2eb917df09`.
+- Watchdog para heartbeat vencido: `b2443e075206e6528758dbae20adaa0b78cf2e8b`.
+- Health endpoint privado por defecto: `1f3d023516e89767eb8c6659061e5ccad344b04b`.
+- Variables de configuración: `2cd3b5e2e226e828450b673095c201ecc4e172fb` y `1918c1967c9984c4344d70805c9721369045cbb0`.
+- Guía de render/supervisor: `5ff2a24c82847f998c3b174a6644a2166240dc9c`.
+- Guía YouTube: `7e42a5ce1c443b2cb18617930eafd97afa073c65`.
+- README: `b1f93ca02d36d9b64da9a9d8cc08ab4a746e8a7a`.
+
+**Verificación y estado real:** se volvió a leer desde GitHub el contenido de los archivos principales y GitHub confirmó los commits y blobs. La revisión realizada fue estática. No se ejecutaron Python, imports, dependencias, pruebas unitarias, simulación de caída, health HTTP, FFmpeg ni subidas YouTube. No se aplicó ninguna migración en Supabase, no se configuraron credenciales reales y no se desplegó Render. Por tanto, el supervisor y los heartbeats están **implementados en GitHub, todavía no verificados en ejecución ni operativos**.
+
+**Riesgos y pendientes explícitos:**
+1. La recuperación automática de los workers hijos está en el código del supervisor; la recuperación del propio supervisor depende de la política del host/contenedor, aún no configurada.
+2. Los endpoints de salud escuchan en loopback por defecto. Una integración con health check externo requerirá decisión de red/seguridad explícita.
+3. Para operación real siguen pendientes migraciones 001–006 en Supabase de desarrollo, dependencias Python/FFmpeg, secretos OAuth, consentimiento de YouTube y prueba controlada de extremo a extremo.
+4. El siguiente bloque de Etapa 5 es preparar el contenedor/entrypoint y una definición de servicio revisable, sin despliegue ni configuración de secretos hasta autorización.
