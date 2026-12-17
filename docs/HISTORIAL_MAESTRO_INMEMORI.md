@@ -1105,8 +1105,8 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - package.json y workflows de GitHub Actions: incorporan las pruebas y la migración 014 en las verificaciones.
 
 **Verificaciones observadas en CI:**
-- Aplicación (run 49970847253): TypeScript estricto PASS; pruebas de aplicación 30/30 PASS; ESLint PASS (sin errores).
-- PostgreSQL/workers (run 49970919135): cadena completa de migraciones 001–014 aplicada en PostgreSQL efímero; esquema/RLS 35/35 PASS; cola SQL 7/7 PASS; workers 47/47 PASS. Total de esta suite: 89/89.
+- Aplicación (run 49970985374): TypeScript estricto PASS; pruebas de aplicación 30/30 PASS; ESLint PASS (0 errores, 3 warnings preexistentes por uso de img en vistas previas/editor).
+- PostgreSQL/workers (run 49970936469): cadena completa de migraciones 001–014 aplicada en PostgreSQL efímero; esquema/RLS 36/36 PASS; cola SQL 7/7 PASS; workers 47/47 PASS. Total de esta suite: 90/90.
 - El endpoint de vista previa gratuita y sus pruebas de máximo tres fotos se mantuvieron dentro de la suite existente.
 
 **Alcance y pendientes:**
@@ -1116,6 +1116,6 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - No se ejecutó npm run build; Docker build y pruebas reales de contenedor continúan pendientes por ausencia de Docker Engine.
 - No se desplegó Render.
 
-**Commit de implementación:** 819422d0d85bda81d64e2b0f4f43c6b755144984 (incluye migración y prueba de bloqueo Storage; la rama main continuó con correcciones de UI, pruebas y manejo de duplicados después de ese commit).
+**Commit de código final:** a1c0f08d2729a4e0f9b74783fa459e300d4b2baf. **Commit de actualización de este historial:** se registra en el commit que contiene esta actualización.
 
 **Siguiente hito funcional:** Hito 027 — redactar y editar biografía emotiva asistida por IA, solo cuando el plan y el consentimiento habiliten esa función, sin encolar render todavía.
