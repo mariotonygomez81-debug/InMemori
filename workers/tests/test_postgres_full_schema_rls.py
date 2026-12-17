@@ -1110,6 +1110,30 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                            WHERE slug=(SELECT slug FROM public.memorials WHERE id=%s)""",(str(memorial_b),))
             self.assertEqual(cur.fetchone()[0],[])
 
+    def test_unpublishing_a_memorial_revokes_family_links_and_requires_fresh_consent(self):
+        memorial_a = self._create_family_public_memorial(self.owner_a,"unpublish-a-"+str(uuid.uuid4())[:8])
+        memorial_b = self._create_family_public_memorial(self.owner_b,"unpublish-b-"+str(uuid.uuid4())[:8])
+        cur = self.as_role("service_role")
+        try:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            cur.execute("SELECT public.request_memorial_family_link(%s,%s,%s,'sibling')",
+                        (str(memorial_a),str(memorial_b),str(self.owner_a)))
+            link_id = cur.fetchone()["request_memorial_family_link"]["id"]
+            cur.execute("SELECT public.approve_memorial_family_link(%s,%s)",(link_id,str(self.owner_b)))
+            cur.execute("SELECT public.unpublish_memorial_secure(%s,%s)",(str(memorial_a),str(self.owner_a)))
+            self.assertTrue(cur.fetchone()["unpublish_memorial_secure"]["unpublished"])
+        finally:
+            self.reset_role(cur)
+        with self.db.cursor() as cur:
+            cur.execute("SELECT show_family_tree,family_tree_consent_at,revoked_at IS NOT NULL FROM public.memorial_publications WHERE memorial_id=%s",
+                        (str(memorial_a),))
+            self.assertEqual(cur.fetchone(),(False,None,True))
+            cur.execute("SELECT status FROM public.memorial_family_links WHERE id=%s",(link_id,))
+            self.assertEqual(cur.fetchone()[0],"revoked")
+            cur.execute("SELECT family_links FROM public.public_memorial_profiles WHERE slug=(SELECT slug FROM public.memorials WHERE id=%s)",
+                        (str(memorial_b),))
+            self.assertEqual(cur.fetchone()[0],[])
+
     def test_family_tree_rejects_ancestry_cycles_and_self_links(self):
         memorial_a = self._create_family_public_memorial(self.owner_a,"ancestor-a-"+str(uuid.uuid4())[:8])
         memorial_b = self._create_family_public_memorial(self.owner_b,"ancestor-b-"+str(uuid.uuid4())[:8])
