@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "workers/queue_worker.py"\n      - "workers/tests/test_queue_worker.py"
+      - "workers/queue_worker.py"
+      - "workers/tests/test_queue_worker.py"
       - "workers/preview_cleanup.py"
       - "workers/youtube_upload_worker.py"
       - "workers/tests/**"
@@ -25,7 +26,8 @@ on:
       - "supabase/migrations/015_biography_ai_consent_and_quota.sql"
       - "supabase/migrations/016_secure_memorial_render_enqueue.sql"
       - "supabase/migrations/017_explicit_memorial_publication.sql"
-      - "supabase/migrations/018_consent_based_family_tree.sql"\n      - "supabase/migrations/019_secure_time_capsules.sql"
+      - "supabase/migrations/018_consent_based_family_tree.sql"
+      - "supabase/migrations/019_secure_time_capsules.sql"
       - "workers/tests/test_postgres_full_schema_rls.py"
       - ".github/workflows/render-queue-tests.yml"
   workflow_dispatch:
