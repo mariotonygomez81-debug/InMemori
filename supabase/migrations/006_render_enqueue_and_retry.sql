@@ -44,6 +44,13 @@ begin
     raise exception 'PAID_VIDEO_PLAN_REQUIRED';
   end if;
 
+  if not exists (
+    select 1 from public.media_items
+    where memorial_id=p_memorial_id and media_type='photo'
+  ) then
+    raise exception 'MEMORIAL_PHOTO_REQUIRED';
+  end if;
+
   select * into active_job
   from public.render_jobs
   where memorial_id = p_memorial_id
@@ -151,6 +158,7 @@ begin
 
   update public.render_jobs j
   set youtube_upload_status='retry',
+      youtube_upload_attempts=0,
       youtube_next_attempt_at=null,
       youtube_upload_error=null,
       updated_at=now()
