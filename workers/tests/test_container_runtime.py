@@ -366,6 +366,53 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("import \"server-only\"", admin)
         self.assertIn("getRuntimeEnv(\"SUPABASE_SERVICE_ROLE_KEY\")", admin)
 
+    def test_no_next_public_environment_access_is_frozen_in_application_source(self) -> None:
+        import re
+        sources = list((ROOT / "src").rglob("*.ts")) + list((ROOT / "src").rglob("*.tsx")) + [ROOT / "middleware.ts"]
+        direct_access = re.compile(r"process\\.env\\.NEXT_PUBLIC_[A-Z0-9_]+")
+        matches = []
+        for path in sources:
+            for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+                if direct_access.search(line):
+                    matches.append(f"{path.relative_to(ROOT)}:{line_number}")
+        self.assertEqual(matches, [], "NEXT_PUBLIC values must be runtime-resolved through getRuntimeEnv: " + ", ".join(matches))
+
+    def test_maintenance_secrets_are_declared_private_and_runtime_resolved(self) -> None:
+        render = (ROOT / "render.yaml").read_text(encoding="utf-8")
+        example = (ROOT / ".env.example").read_text(encoding="utf-8")
+        env_schema = (ROOT / "src/lib/env.ts").read_text(encoding="utf-8")
+        for name in ("PREVIEW_CLEANUP_SECRET", "INMEMORI_CRON_SECRET"):
+            self.assertIn("- key: " + name, render)
+            self.assertIn(name + "=", example)
+            self.assertIn(name + ": z.string().min(32).optional()", env_schema)
+            self.assertIn(f'{name}: getRuntimeEnv("{name}")', env_schema)
+        self.assertIn("sync: false", render)
+
+    def test_maintenance_routes_use_constant_time_bearer_validation(self) -> None:
+        helper = (ROOT / "src/lib/security/bearer-secret.ts").read_text(encoding="utf-8")
+        cleanup = (ROOT / "src/app/api/preview-drafts/cleanup/route.ts").read_text(encoding="utf-8")
+        capsules = (ROOT / "src/app/api/internal/time-capsules/release/route.ts").read_text(encoding="utf-8")
+        self.assertIn('import "server-only"', helper)
+        self.assertIn("timingSafeEqual", helper)
+        self.assertIn("Buffer.from", helper)
+        self.assertIn("suppliedBytes.length === expectedBytes.length", helper)
+        self.assertNotIn("supplied.length!==secret.length", capsules)
+        self.assertIn("isValidBearerSecret", cleanup)
+        self.assertIn("isValidBearerSecret", capsules)
+        for source in (cleanup, capsules):
+            self.assertIn('export const runtime = "nodejs"', source)
+            self.assertIn('export const dynamic = "force-dynamic"', source)
+
+    def test_api_responses_have_global_private_no_store_and_security_headers(self) -> None:
+        config = (ROOT / "next.config.mjs").read_text(encoding="utf-8")
+        self.assertIn('source: "/api/:path*"', config)
+        self.assertIn("private, no-store, max-age=0, must-revalidate", config)
+        self.assertIn("X-Content-Type-Options", config)
+        self.assertIn("nosniff", config)
+        self.assertIn("Referrer-Policy", config)
+        self.assertIn("X-Frame-Options", config)
+        self.assertIn("DENY", config)
+
 @unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
 class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
     @classmethod
