@@ -36,8 +36,8 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
       const response=await fetch(`/api/memorials/${memorialId}/time-capsules`,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(bodyData),cache:"no-store"});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"No se pudo completar la operación.");
-      setMessage(success);await refresh();
-    }catch(e){setError(e instanceof Error?e.message:"No se pudo completar la operación.");}
+      setMessage(success);await refresh();return true;
+    }catch(e){setError(e instanceof Error?e.message:"No se pudo completar la operación.");return false;}
     finally{setBusy(false);}
   }
   function resetForm(){setTitle("");setBody("");setUnlockAt("");setEditing(null);}
@@ -46,12 +46,10 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
     if(!title.trim()||!body.trim()||!unlockAt)return;
     const date=new Date(unlockAt);
     if(!Number.isFinite(date.getTime())){setError("Elegí una fecha y hora válida.");return;}
-    if(editing){
-      await act("PATCH",{capsuleId:editing,title,message:body,unlockDate:date.toISOString()},"Cápsula actualizada.");
-    }else{
-      await act("POST",{title,message:body,unlockDate:date.toISOString()},"Cápsula creada y guardada en privado.");
-    }
-    resetForm();
+    const saved=editing
+      ? await act("PATCH",{capsuleId:editing,title,message:body,unlockDate:date.toISOString()},"Cápsula actualizada.")
+      : await act("POST",{title,message:body,unlockDate:date.toISOString()},"Cápsula creada y guardada en privado.");
+    if(saved)resetForm();
   }
   if(!loaded)return <section className="mt-4 rounded-xl border border-slate-200 p-4 text-sm text-slate-500">Cargando cápsulas del tiempo…</section>;
   return <section className="mt-4 rounded-xl border border-amber-200 bg-white p-4 sm:p-5" aria-labelledby={`capsules-title-${memorialId}`}>
