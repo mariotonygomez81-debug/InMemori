@@ -44,7 +44,11 @@ export async function POST(_request: Request, { params }: Context) {
 
     const { data: photos, error: photoError } = await admin.from("preview_draft_photos")
       .select("id,storage_path,mime_type").eq("draft_id", params.id).order("sort_order");
-    if (photoError) return NextResponse.json({ error: "No se pudieron preparar las fotografías." }, { status: 503 });
+    if (photoError) {
+      if (claimToken) await admin.rpc("release_preview_draft_claim", { p_draft_id: params.id, p_claim_token: claimToken });
+      claimToken = null;
+      return NextResponse.json({ error: "No se pudieron preparar las fotografías." }, { status: 503 });
+    }
 
     const memorialId = crypto.randomUUID();
     for (const photo of photos ?? []) {
