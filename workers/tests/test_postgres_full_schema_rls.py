@@ -63,7 +63,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.sub', '', false)")
         cur.close()
 
-    def test_twelve_migrations_installed_and_core_constraints_exist(self):
+    def test_thirteen_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
@@ -328,6 +328,133 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 self.assertFalse(cur.fetchone()[0])
             cur.execute("SELECT has_function_privilege('service_role','public.apply_verified_mercadopago_payment(text,text,uuid,text,integer,text,text)','EXECUTE')")
             self.assertTrue(cur.fetchone()[0])
+
+    def _create_paid_wizard_order(self, user_id=None, status="paid", slug="homenaje"):
+        order_id = uuid.uuid4()
+        owner_id = user_id or self.owner_a
+        with self.db.cursor() as cur:
+            cur.execute("SELECT id,price_ars FROM public.plans WHERE slug=%s", (slug,))
+            plan_id, amount = cur.fetchone()
+            cur.execute(
+                """INSERT INTO public.orders(
+                     id,user_id,plan_id,status,amount_ars,commission_ars,
+                     mp_payment_id,mp_provider_status,paid_at,checkout_idempotency_key
+                   ) VALUES (%s,%s,%s,%s,%s,0,%s,'approved',now(),%s)""",
+                (str(order_id),str(owner_id),str(plan_id),status,amount,
+                 "payment-"+str(order_id),str(uuid.uuid4()))
+            )
+        return order_id, amount
+
+    def _call_create_paid_memorial(self, order_id, user_id, slug="paid-memorial", birth="1940-01-01", death="2020-01-01"):
+        cur = self.as_role("service_role")
+        cur.execute(
+            """SELECT public.create_paid_order_memorial(
+                 %s,%s,%s,'person','Persona de Prueba',%s,%s,'Epitafio',
+                 'Cementerio Central',-26.8241,-65.2226,'Sector 2, parcela 10'
+               )""",
+            (str(order_id),str(user_id),slug,birth,death)
+        )
+        result = cur.fetchone()[0]
+        self.reset_role(cur)
+        return result
+
+    def test_paid_order_memorial_creation_is_owned_payment_verified_and_idempotent(self):
+        order_id, _ = self._create_paid_wizard_order()
+        memorial_id = self._call_create_paid_memorial(order_id,self.owner_a)
+        retry_id = self._call_create_paid_memorial(order_id,self.owner_a,slug="different-slug")
+        self.assertEqual(str(memorial_id),str(retry_id))
+        with self.db.cursor() as cur:
+            cur.execute(
+                """SELECT user_id,order_id,slug,category,full_name,is_public,is_preview_draft,
+                          cemetery_name,grave_lat,grave_lng,grave_sector_notes
+                   FROM public.memorials WHERE id=%s""",
+                (str(memorial_id),)
+            )
+            row = cur.fetchone()
+            self.assertEqual(str(row[0]),str(self.owner_a))
+            self.assertEqual(str(row[1]),str(order_id))
+            self.assertEqual(row[2:8],("paid-memorial","person","Persona de Prueba",False,True))
+            self.assertEqual(row[8], "Cementerio Central")
+            self.assertAlmostEqual(row[9], -26.8241)
+            self.assertAlmostEqual(row[10], -65.2226)
+            self.assertEqual(row[11], "Sector 2, parcela 10")
+            cur.execute("SELECT count(*) FROM public.memorials WHERE order_id=%s", (str(order_id),))
+            self.assertEqual(cur.fetchone()[0],1)
+
+        cur = self.as_role("authenticated", self.owner_b)
+        try:
+            cur.execute("SELECT id FROM public.memorials WHERE order_id=%s", (str(order_id),))
+            self.assertEqual(cur.fetchall(),[])
+        finally:
+            self.reset_role(cur)
+
+    def test_paid_memorial_rpc_rejects_unpaid_and_foreign_orders(self):
+        unpaid_id, _ = self._create_paid_wizard_order(status="pending_payment")
+        cur = self.as_role("service_role")
+        with self.assertRaises(psycopg2.Error):
+            cur.execute(
+                """SELECT public.create_paid_order_memorial(
+                     %s,%s,'unpaid-memorial','person','Persona',null,null,null,null,null,null,null
+                   )""",
+                (str(unpaid_id),str(self.owner_a))
+            )
+        cur.execute("ROLLBACK")
+        paid_id, _ = self._create_paid_wizard_order()
+        with self.assertRaises(psycopg2.Error):
+            cur.execute(
+                """SELECT public.create_paid_order_memorial(
+                     %s,%s,'foreign-memorial','person','Persona',null,null,null,null,null,null,null
+                   )""",
+                (str(paid_id),str(self.owner_b))
+            )
+        cur.execute("ROLLBACK")
+        self.reset_role(cur)
+
+    def test_paid_memorial_rpc_rejects_duplicate_slug_invalid_dates_and_bad_coordinates(self):
+        first_order, _ = self._create_paid_wizard_order()
+        self._call_create_paid_memorial(first_order,self.owner_a,slug="unique-paid-slug")
+        second_order, _ = self._create_paid_wizard_order()
+        cur = self.as_role("service_role")
+        with self.assertRaises(psycopg2.Error):
+            cur.execute(
+                """SELECT public.create_paid_order_memorial(
+                     %s,%s,'unique-paid-slug','person','Persona',null,null,null,null,null,null,null
+                   )""",
+                (str(second_order),str(self.owner_a))
+            )
+        cur.execute("ROLLBACK")
+        with self.assertRaises(psycopg2.Error):
+            cur.execute(
+                """SELECT public.create_paid_order_memorial(
+                     %s,%s,'invalid-dates','person','Persona','2020-01-02','2019-01-01',null,null,null,null,null
+                   )""",
+                (str(second_order),str(self.owner_a))
+            )
+        cur.execute("ROLLBACK")
+        with self.assertRaises(psycopg2.Error):
+            cur.execute(
+                """SELECT public.create_paid_order_memorial(
+                     %s,%s,'invalid-gps','pet','Mascota',null,null,null,null,100,20,null
+                   )""",
+                (str(second_order),str(self.owner_a))
+            )
+        cur.execute("ROLLBACK")
+        self.reset_role(cur)
+
+    def test_memorial_order_link_is_immutable_and_client_cannot_update_order_id(self):
+        order_id, _ = self._create_paid_wizard_order()
+        memorial_id = self._call_create_paid_memorial(order_id,self.owner_a,slug="immutable-order-link")
+        with self.db.cursor() as check:
+            check.execute(
+                "SELECT has_column_privilege('authenticated','public.memorials','order_id','UPDATE')"
+            )
+            self.assertFalse(check.fetchone()[0])
+        cur = self.as_role("service_role")
+        with self.assertRaises(psycopg2.Error):
+            cur.execute("UPDATE public.memorials SET order_id=%s WHERE id=%s",
+                        (str(uuid.uuid4()),str(memorial_id)))
+        cur.execute("ROLLBACK")
+        self.reset_role(cur)
 
     def _new_checkout_order(self, amount=50000):
         order_id = uuid.uuid4()
