@@ -4,6 +4,7 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .
+    numInstances: 1
     autoDeployTrigger: off
     healthCheckPath: /api/health
     maxShutdownDelaySeconds: 120
@@ -44,6 +45,8 @@ services:
         value: /tmp/inmemori-worker-heartbeats
       - key: WORKER_STARTUP_GRACE_SECONDS
         value: "180"
+      - key: WORKER_GRACEFUL_STOP_SECONDS
+        value: "100"
       - key: WORKER_GRACEFUL_STOP_SECONDS
         value: "100"
       - key: RENDER_HEARTBEAT_STALE_SECONDS
