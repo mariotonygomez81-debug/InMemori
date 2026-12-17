@@ -17,6 +17,11 @@ services:
         sync: false
       - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
         sync: false
+      # Runtime-only aliases consumed by Next.js Edge middleware.
+      - key: INMEMORI_SUPABASE_URL
+        sync: false
+      - key: INMEMORI_SUPABASE_ANON_KEY
+        sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
       - key: YOUTUBE_CLIENT_ID
