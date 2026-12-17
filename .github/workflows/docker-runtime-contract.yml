@@ -1,0 +1,33 @@
+name: Docker runtime contract checks (no container execution)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "start.sh"
+      - "render.yaml"
+      - "workers/requirements-render.txt"
+      - "workers/requirements-youtube.txt"
+      - "workers/tests/test_container_runtime.py"
+      - "docs/GUIA_PRUEBAS_RUNTIME_DOCKER.md"
+      - ".github/workflows/docker-runtime-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-runtime-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run static Docker runtime contract tests (live tests remain opt-in)
+        run: python -m unittest -v workers.tests.test_container_runtime.DockerRuntimeStaticContractTests
