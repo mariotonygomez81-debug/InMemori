@@ -1,0 +1,46 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getOwnedPreviewDraft, MAX_PREVIEW_PHOTO_BYTES, PREVIEW_BUCKET, validImageHeader } from "@/lib/preview-drafts";
+
+const paramsSchema = z.string().uuid();
+const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+type Context = { params: { id: string } };
+
+export async function POST(request: Request, { params }: Context) {
+  if (!paramsSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+  let admin: ReturnType<typeof createAdminClient> | null = null;
+  let reservedId: string | null = null;
+  let storagePath: string | null = null;
+  try {
+    const draft = await getOwnedPreviewDraft(params.id);
+    if (!draft) return NextResponse.json({ error: "La vista previa no existe, venció o no te pertenece." }, { status: 404 });
+    const form = await request.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) return NextResponse.json({ error: "Seleccioná una fotografía." }, { status: 400 });
+    const extension = extensions[file.type];
+    if (!extension) return NextResponse.json({ error: "Solo se permiten JPG, PNG o WebP." }, { status: 415 });
+    if (file.size < 1 || file.size > MAX_PREVIEW_PHOTO_BYTES) return NextResponse.json({ error: "Cada fotografía debe pesar como máximo 5 MB." }, { status: 413 });
+    const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    if (!validImageHeader(file.type, bytes)) return NextResponse.json({ error: "El contenido no coincide con una imagen JPG, PNG o WebP válida." }, { status: 415 });
+
+    admin = createAdminClient();
+    storagePath = `${params.id}/${crypto.randomUUID()}.${extension}`;
+    const { data: reservation, error: reserveError } = await admin.rpc("reserve_preview_photo", {
+      p_draft_id: params.id, p_storage_path: storagePath, p_mime_type: file.type, p_byte_size: file.size
+    }).single();
+    if (reserveError || !reservation) {
+      const status = reserveError?.message.includes("PREVIEW_PHOTO_LIMIT") ? 409 : 404;
+      return NextResponse.json({ error: status === 409 ? "La vista previa admite hasta 3 fotografías." : "La vista previa venció o no está disponible." }, { status });
+    }
+    reservedId = reservation.photo_id;
+    const { error: uploadError } = await admin.storage.from(PREVIEW_BUCKET)
+      .upload(storagePath, file, { contentType: file.type, cacheControl: "600", upsert: false });
+    if (uploadError) throw new Error("No se pudo guardar la fotografía en el almacenamiento privado.");
+    return NextResponse.json({ photo_id: reservedId, sort_order: reservation.sort_order }, { status: 201 });
+  } catch (error) {
+    if (admin && reservedId) await admin.rpc("release_preview_photo", { p_photo_id: reservedId });
+    if (admin && storagePath) await admin.storage.from(PREVIEW_BUCKET).remove([storagePath]);
+    return NextResponse.json({ error: error instanceof Error ? error.message : "No se pudo cargar la fotografía." }, { status: 503 });
+  }
+}
