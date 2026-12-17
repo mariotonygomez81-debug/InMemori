@@ -13,7 +13,7 @@ export async function GET(request: Request) {
       .select("id,user_id,order_id,slug,category,full_name,is_public,is_preview_draft,published_at,created_at")
       .order("created_at", { ascending: false }).limit(150);
     if (error) return NextResponse.json({ error: "No se pudieron consultar los homenajes." }, { status: 503 });
-    const ids = [...new Set((data ?? []).map(item => item.user_id))];
+    const ids = Array.from(new Set((data ?? []).map(item => item.user_id)));
     const { data: owners, error: ownersError } = ids.length
       ? await context.admin.from("profiles").select("id,full_name").in("id", ids)
       : { data: [], error: null };
