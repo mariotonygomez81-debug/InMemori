@@ -43,7 +43,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Completada: Hitos 029–035 implementados y verificados en CI |
-| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 126/126 y aplicación 88/88 PASS; Docker build, health HTTP real, workers reales y despliegue pendientes |
+| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 126/126, aplicación 88/88 y contrato Docker estático 5/5 PASS; runtime HTTP dentro de contenedor, workers reales, Docker build y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
@@ -113,6 +113,41 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 **Estado:** subtramo de pruebas HTTP de readiness y recuperación **implementado y verificado en CI**. Hito 036 y Etapa 5 siguen **en construcción**.
 
 **Siguiente subtramo:** inspeccionar el arranque/health dentro del runtime de contenedor y preparar pruebas de integración de Docker solo cuando el usuario autorice expresamente Docker build y ejecución de contenedores; no desplegar Render.
+
+### 2026-12-17 — Hito 036 (subtramo): contrato y harness de integración del runtime Docker
+
+**Objetivo:** preparar verificaciones para el runtime Docker de InMemori: arranque dual, endpoint web `/api/health`, supervisor `/healthz` y `/readyz`, presencia de ambos workers y recuperación aislada de un worker. Restricción de esta ejecución: no hacer Docker build, no crear/iniciar contenedores InMemori, no ejecutar `npm run build`, E2E real, migraciones remotas, credenciales ni Render.
+
+**Inspección rectora:** se releen Prompt Maestro v6 e Historial Maestro desde `main` y se inspeccionan `Dockerfile`, `.dockerignore`, `start.sh`, `render.yaml`, `workers/requirements-render.txt`, `workers/requirements-youtube.txt`, `workers/worker_supervisor.py`, ambos workers y workflows. Se confirma:
+- Docker multi-stage `node:20-slim`, runtime no-root `node`, FFmpeg, Python/venv, tini y entrypoint `/app/start.sh`.
+- `start.sh` lanza Next.js y el supervisor Python en paralelo, espera a cualquiera de los hijos críticos y coordina SIGTERM/INT.
+- El supervisor expone `127.0.0.1:8765/healthz` y `/readyz`, administra workers render/YouTube, backoff y reinicios; la ruta web consulta `/healthz` localmente.
+- La cadena de requisitos Docker instala `requirements-render.txt`, que incluye `requirements-youtube.txt`; están declarados edge-tts, Pillow, Segno, Shapely, NumPy, numpy-stl, Google API/Auth y Supabase.
+- `public/` existe en el repositorio; por lo tanto, el `COPY --from=builder /app/public ./public` del Dockerfile tiene origen versionado.
+- `render.yaml` usa runtime Docker, health check `/api/health` y conserva expresamente `autoDeployTrigger: "off"`. Los secretos siguen definidos como `sync: false`, no se cargaron ni modificaron.
+
+**Implementación preparada:**
+- `workers/tests/test_container_runtime.py`:
+  - cinco pruebas estáticas sobre Dockerfile (multi-stage, dependencias del runtime, usuario no-root, tini y entrypoint), arranque dual y propagación de señales, health path y AutoDeploy apagado, cadena de dependencias Python y exclusión de secretos/artefactos en `.dockerignore`.
+  - suite opt-in contra un contenedor que ya esté corriendo: consulta HTTP de `/api/health`, `/healthz` y `/readyz`; verifica procesos Next.js, entrypoint, supervisor y ambos workers.
+  - recuperación destructiva opt-in adicional: solo con `INMEMORI_ALLOW_WORKER_KILL=1`, identifica el proceso render por argv, le envía SIGKILL y espera a que el supervisor lo reinicie sin reiniciar YouTube. El test advierte que solo debe usarse en staging descartable y sin trabajos activos. No crea, inicia, detiene ni elimina contenedores.
+- `docs/GUIA_PRUEBAS_RUNTIME_DOCKER.md`: documenta ejecución estática, variables de conexión al contenedor existente y la salvaguarda para la prueba destructiva.
+- `.github/workflows/docker-runtime-contract.yml`: workflow dedicado, solo Python y sin servicio PostgreSQL/Docker; ejecuta exclusivamente las cinco pruebas estáticas.
+- `.github/workflows/render-queue-tests.yml`: se elimina el disparador general `workers/tests/**` y los paths Docker-only; se enumeran suites backend pertinentes y se separa la validación de contrato Docker para que una edición de ese harness no levante el servicio PostgreSQL del workflow backend.
+
+**Verificación observada:**
+- Workflow dedicado [#50119286298](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50119286298), SUCCESS, commit `9461326aedfc298415b6c5f855486d54e8f794da`: **5/5 pruebas estáticas PASS**. El workflow no tiene servicios PostgreSQL y no invoca Docker.
+- Primeras iteraciones de CI del harness (#50119057636, #50118901051 y #50118948255) fallaron por errores de sintaxis/ensamblado del propio test mientras se construía; se corrigió el archivo y se aisló el workflow Docker. No se presentan esas ejecuciones como exitosas.
+- Una de esas iteraciones fue disparada por el antiguo patrón amplio del workflow backend, que levantó su servicio PostgreSQL efímero en GitHub Actions; no se construyó ni arrancó el contenedor runtime de InMemori. El patrón amplio se retiró para evitar repetir ese efecto en futuras modificaciones del harness.
+- Los tests live quedaron omitidos por no haberse definido `INMEMORI_CONTAINER_NAME`, `INMEMORI_BASE_URL` ni `INMEMORI_ALLOW_WORKER_KILL`. No se consultó ningún contenedor ni se interrumpió ningún worker.
+
+**Límites:** el 5/5 verifica el contrato estático y la preparación del harness, no demuestra que la imagen compile ni que el runtime funcione. Quedan pendientes Docker build, ejecución manual de imagen/contendor, HTTP de Next.js dentro del contenedor, supervisor/worker reales y recuperación con proceso real. No se ejecutó `npm run build`, Docker build, E2E real, ni despliegue Render; no se aplicaron migraciones remotas ni se configuraron credenciales. `render.yaml` continúa con AutoDeploy apagado.
+
+**Commits relevantes:** harness inicial `07bf2525dbb081f80dafb21db24b6e66a2b91371`; guía `d17ed4f287516667993b01299d56d536b95a03c3`; workflow estático `6a6f1dd637ae3099d18d5d413cebab295f107a04`; correcciones de harness `7f6caedd8743a58d3bed17d68feed71769b29a7b`, `c92781006daaeefee8be21d775903a6aebe376d4`, `321402edbb51b71338b8f1ffaffed17e59a30277`, `e9b0b35744ba9abe884b5ca1834bb2c263538add`, `9461326aedfc298415b6c5f855486d54e8f794da`; workflow backend aislado `40a0584f3600867f10dbfe71d182080196cec6b2`; último ajuste de separación `f816357e537800e003b14f334d41e787f4687860`.
+
+**Estado:** preparación del contrato y harness Docker **implementada**; verificación estática **5/5**. La integración live y Hito 036 permanecen **pendientes/en construcción**.
+
+**Siguiente subtramo:** cuando se autorice expresamente ejecutar Docker build y un contenedor descartable, usar el harness opt-in en staging sin trabajos activos; comprobar salud HTTP, procesos duales y recuperación real. Mantener Render AutoDeploy apagado y no desplegar.
 
 ### 2026-12-17 — Hito 035: generador real de placas QR STL y SVG
 
