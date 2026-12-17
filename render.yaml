@@ -48,6 +48,8 @@ services:
         value: es-AR-ElenaNeural
       - key: PREVIEW_CLEANUP_INTERVAL_SECONDS
         value: "3600"
+      - key: PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS
+        value: "900"
       - key: CAPSULE_RELEASE_INTERVAL_SECONDS
         value: "60"
       - key: WORKER_SUPERVISOR_INTERVAL
