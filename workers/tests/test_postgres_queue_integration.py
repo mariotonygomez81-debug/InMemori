@@ -139,7 +139,6 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         self.assertEqual(str(self.call_one("SELECT id FROM public.claim_next_render_job(3)")["id"]), future_id)
 
         _, stale_id = self.add_job(render_status="processing", render_attempts=1, progress=72)
-        with self.admin.cursor() as cur:
         self.age_job(stale_id, 21)
         claimed = self.call_one("SELECT id, render_attempts, progress FROM public.claim_next_render_job(3)")
         self.assertEqual(str(claimed["id"]), stale_id)
@@ -149,8 +148,8 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         with self.admin.cursor() as cur:
             cur.execute("TRUNCATE public.render_jobs, public.memorials CASCADE")
         _, exhausted_id = self.add_job(render_status="processing", render_attempts=3)
-        with self.admin.cursor() as cur:
         self.age_job(exhausted_id, 21)
+        with self.admin.cursor() as cur:
             cur.execute("SELECT id FROM public.claim_next_render_job(3)")
             cur.fetchone()
             cur.execute("SELECT status FROM public.render_jobs WHERE id=%s", (exhausted_id,))
@@ -172,8 +171,8 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         self.assertEqual(str(claimed["id"]), future_id)
         self.assertEqual(claimed["youtube_upload_attempts"], 2)
 
-        with self.admin.cursor() as cur:
         self.age_job(future_id, 16)
+        with self.admin.cursor() as cur:
             cur.execute("SELECT id FROM public.claim_next_youtube_upload(2)")
             self.assertIsNone(cur.fetchone())
             cur.execute("SELECT youtube_upload_status, youtube_next_attempt_at FROM public.render_jobs WHERE id=%s", (future_id,))
