@@ -30,6 +30,9 @@ on:
       - "supabase/migrations/019_secure_time_capsules.sql"
       - "supabase/migrations/020_moderated_condolence_book.sql"
       - "supabase/migrations/021_secure_admin_console.sql"
+      - "supabase/migrations/022_private_memorial_qr_plates.sql"
+      - "workers/generate_qr_plate.py"
+      - "workers/tests/test_qr_plate_generator.py"
       - "workers/tests/test_postgres_full_schema_rls.py"
       - ".github/workflows/render-queue-tests.yml"
   workflow_dispatch:
@@ -64,8 +67,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install isolated PostgreSQL test driver
-        run: python -m pip install "psycopg2-binary==2.9.10"
+      - name: Install isolated PostgreSQL and QR geometry test dependencies
+        run: python -m pip install "psycopg2-binary==2.9.10" "numpy>=2,<3" "Pillow>=11,<13" "qrcode[pil]>=8,<9"
       - name: Apply complete migration chain 001-021 to disposable PostgreSQL
         run: |
           set -euo pipefail
@@ -82,5 +85,5 @@ jobs:
         env:
           INMEMORI_PG_MIGRATIONS_APPLIED: "1"
         run: python -m unittest -v workers.tests.test_postgres_queue_integration
-      - name: Run isolated worker lifecycle suites
-        run: python -m unittest -v workers.tests.test_youtube_upload_worker workers.tests.test_queue_worker workers.tests.test_worker_supervisor workers.tests.test_preview_cleanup
+      - name: Run isolated worker lifecycle and QR geometry suites
+        run: python -m unittest -v workers.tests.test_youtube_upload_worker workers.tests.test_queue_worker workers.tests.test_worker_supervisor workers.tests.test_preview_cleanup workers.tests.test_qr_plate_generator
