@@ -1,0 +1,129 @@
+-- Habilita el encolado autenticado del render solo para homenajes pagos con video incluido.
+-- Agrega reintentos con backoff y límite también ante caídas abruptas del proceso.
+
+alter table public.render_jobs
+  add column if not exists render_next_attempt_at timestamptz;
+
+create or replace function public.enqueue_memorial_render(p_memorial_id uuid)
+returns public.render_jobs
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  memorial_row public.memorials;
+  eligible_order boolean;
+  active_job public.render_jobs;
+  created_job public.render_jobs;
+begin
+  if auth.uid() is null then
+    raise exception 'AUTHENTICATION_REQUIRED';
+  end if;
+
+  select * into memorial_row
+  from public.memorials
+  where id = p_memorial_id and user_id = auth.uid()
+    and is_preview_draft = true and is_public = false
+  for update;
+
+  if not found then
+    raise exception 'PRIVATE_MEMORIAL_NOT_FOUND';
+  end if;
+
+  select exists (
+    select 1
+    from public.orders o
+    join public.plans p on p.id = o.plan_id
+    where o.id = memorial_row.order_id
+      and o.user_id = auth.uid()
+      and o.status in ('paid','queued_render')
+      and p.includes_ai_video = true
+  ) into eligible_order;
+
+  if not eligible_order then
+    raise exception 'PAID_VIDEO_PLAN_REQUIRED';
+  end if;
+
+  select * into active_job
+  from public.render_jobs
+  where memorial_id = p_memorial_id
+    and (
+      status in ('pending','processing')
+      or (status = 'completed' and youtube_upload_status in ('pending','processing','retry'))
+    )
+  order by created_at desc
+  limit 1
+  for update;
+
+  if found then
+    return active_job;
+  end if;
+
+  insert into public.render_jobs(memorial_id,status,progress,current_step,options)
+  values (p_memorial_id,'pending',0,'En cola para render',jsonb_build_object('pipeline','memorial-v1'))
+  returning * into created_job;
+
+  update public.orders
+  set status='queued_render'
+  where id=memorial_row.order_id and user_id=auth.uid() and status='paid';
+
+  return created_job;
+end;
+$$;
+
+revoke all on function public.enqueue_memorial_render(uuid) from public, anon;
+grant execute on function public.enqueue_memorial_render(uuid) to authenticated;
+
+create or replace function public.claim_next_render_job()
+returns setof public.render_jobs
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  claimed public.render_jobs;
+begin
+  -- Las caídas abruptas también consumen intentos; no se reencolan indefinidamente.
+  update public.render_jobs
+  set status='failed',
+      current_step='Render agotó los intentos tras interrupciones',
+      error_log=coalesce(error_log,'') || E'\nSe alcanzó el máximo de 5 intentos.',
+      updated_at=now()
+  where render_attempts >= 5
+    and (
+      (status='pending' and (render_next_attempt_at is null or render_next_attempt_at <= now()))
+      or (status='processing' and updated_at < now() - interval '20 minutes')
+    );
+
+  select * into claimed
+  from public.render_jobs
+  where render_attempts < 5
+    and (
+      (status='pending' and (render_next_attempt_at is null or render_next_attempt_at <= now()))
+      or (status='processing' and updated_at < now() - interval '20 minutes')
+    )
+  order by created_at
+  for update skip locked
+  limit 1;
+
+  if not found then
+    return;
+  end if;
+
+  update public.render_jobs
+  set status='processing',
+      render_attempts=render_attempts+1,
+      render_next_attempt_at=null,
+      progress=1,
+      current_step='Iniciando render',
+      error_log=null,
+      updated_at=now()
+  where id=claimed.id
+  returning * into claimed;
+
+  return next claimed;
+end;
+$$;
+
+revoke all on function public.claim_next_render_job() from public, anon, authenticated;
+grant execute on function public.claim_next_render_job() to service_role;
