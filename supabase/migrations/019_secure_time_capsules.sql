@@ -114,7 +114,15 @@ where tc.release_status='released'
   and tc.public_consent_at is not null
   and tc.unlock_date <= now()
   and m.is_public=true and m.is_preview_draft=false and m.published_at is not null
-  and p.revoked_at is null;
+  and p.revoked_at is null
+  and exists(
+    select 1 from public.orders o join public.plans pl on pl.id=o.plan_id
+    where o.id=m.order_id and o.user_id=m.user_id
+      and o.status in ('paid','queued_render','ready_to_print','printed','shipped')
+      and o.paid_at is not null and o.mp_payment_id is not null and o.mp_provider_status='approved'
+      and o.amount_ars=pl.price_ars and pl.slug='legado'
+      and coalesce((pl.features->>'time_capsule')::boolean,false)
+  );
 revoke all on public.public_memorial_time_capsules from public;
 grant select on public.public_memorial_time_capsules to anon,authenticated;
 
@@ -135,6 +143,14 @@ begin
       and tc.unlock_date <= now()
       and m.is_public=true and m.is_preview_draft=false and m.published_at is not null
       and p.revoked_at is null
+      and exists(
+        select 1 from public.orders o join public.plans pl on pl.id=o.plan_id
+        where o.id=m.order_id and o.user_id=m.user_id
+          and o.status in ('paid','queued_render','ready_to_print','printed','shipped')
+          and o.paid_at is not null and o.mp_payment_id is not null and o.mp_provider_status='approved'
+          and o.amount_ars=pl.price_ars and pl.slug='legado'
+          and coalesce((pl.features->>'time_capsule')::boolean,false)
+      )
     order by tc.unlock_date,tc.created_at
     for update of tc skip locked
     limit p_limit
