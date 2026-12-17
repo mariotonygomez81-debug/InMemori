@@ -55,6 +55,8 @@ on:
       - "workers/requirements-youtube.txt"
       - "workers/tests/test_container_runtime.py"
       - "workers/tests/test_public_storage_cleanup.py"
+      - "workers/tests/test_api_authorization_contract.py"
+      - "docs/API_SECURITY_MATRIX_HITO_036.md"
       - "docs/GUIA_PRUEBAS_RUNTIME_DOCKER.md"
       - ".github/workflows/docker-runtime-contract.yml"
       - ".github/workflows/render-queue-tests.yml"
@@ -75,4 +77,4 @@ jobs:
         with:
           python-version: "3.11"
       - name: Run static Docker runtime contract tests (live tests remain opt-in)
-        run: python -m unittest -v workers.tests.test_container_runtime.DockerRuntimeStaticContractTests workers.tests.test_public_storage_cleanup
+        run: python -m unittest -v workers.tests.test_container_runtime.DockerRuntimeStaticContractTests workers.tests.test_public_storage_cleanup workers.tests.test_api_authorization_contract
