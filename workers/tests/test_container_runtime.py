@@ -849,7 +849,9 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
             self.assertIn("Intentá nuevamente.", source) if source is paid else self.assertIn("No se pudo cargar la fotografía.", source)
             self.assertNotIn("error: error instanceof Error ? error.message", source)
         self.assertIn("try { await admin.rpc(\"release_paid_memorial_photo\"", paid)
-        self.assertIn("try { await admin.storage.from(BUCKET).remove([storagePath]); }", paid)
+        self.assertNotIn("try { await admin.storage.from(BUCKET).remove([storagePath]); }", paid)
+        self.assertIn('rpc("request_delete_paid_memorial_photo"', paid)
+        self.assertIn("cleanupPending: true", paid)
         self.assertIn("try { await admin.rpc(\"release_preview_photo\"", preview)
         self.assertIn("try { await admin.storage.from(PREVIEW_BUCKET).remove([storagePath]); }", preview)
 
