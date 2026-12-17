@@ -40,6 +40,16 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(destination);
   }
 
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    const { data: adminAccess, error: adminAccessError } = await supabase.rpc("get_current_admin_access");
+    if (adminAccessError || !adminAccess ||
+        !["admin", "superadmin"].includes(String(adminAccess.access_level)) ||
+        (adminAccess.access_level === "admin" && adminAccess.scope !== "operations") ||
+        (adminAccess.access_level === "superadmin" && adminAccess.scope !== "global")) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+  }
+
   if ((pathname === "/partner" || pathname.startsWith("/partner/")) && pathname !== "/partner/claim") {
     const { data: profile, error: profileError } = await supabase
       .from("profiles").select("role").eq("id", user.id).maybeSingle();
