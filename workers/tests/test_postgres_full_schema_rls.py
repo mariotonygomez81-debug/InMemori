@@ -406,39 +406,29 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.reset_role(cur)
 
     def test_paid_memorial_rpc_rejects_unpaid_and_foreign_orders(self):
+        def rejected(order_id, user_id, slug):
+            cur = self.as_role("service_role")
+            try:
+                with self.assertRaises(psycopg2.Error):
+                    cur.execute(
+                        """SELECT public.create_paid_order_memorial(
+                             %s,%s,%s,'person','Persona',null,null,null,null,null,null,null
+                           )""",
+                        (str(order_id),str(user_id),slug)
+                    )
+            finally:
+                if not self.db.autocommit:
+                    self.db.rollback()
+                self.reset_role(cur)
+
         unpaid_id, _ = self._create_paid_wizard_order(status="pending_payment")
-        cur = self.as_role("service_role")
-        with self.assertRaises(psycopg2.Error):
-            cur.execute(
-                """SELECT public.create_paid_order_memorial(
-                     %s,%s,'unpaid-memorial','person','Persona',null,null,null,null,null,null,null
-                   )""",
-                (str(unpaid_id),str(self.owner_a))
-            )
-        cur.execute("ROLLBACK")
+        rejected(unpaid_id,self.owner_a,"unpaid-memorial")
+
         unverified_id, _ = self._create_paid_wizard_order(provider_status="pending")
-        cur = self.as_role("service_role")
-        try:
-            with self.assertRaises(psycopg2.Error):
-                cur.execute(
-                    """SELECT public.create_paid_order_memorial(
-                         %s,%s,'unverified-payment','person','Persona',null,null,null,null,null,null,null
-                       )""",
-                    (str(unverified_id),str(self.owner_a))
-                )
-        finally:
-            self.reset_role(cur)
+        rejected(unverified_id,self.owner_a,"unverified-payment")
 
         paid_id, _ = self._create_paid_wizard_order()
-        with self.assertRaises(psycopg2.Error):
-            cur.execute(
-                """SELECT public.create_paid_order_memorial(
-                     %s,%s,'foreign-memorial','person','Persona',null,null,null,null,null,null,null
-                   )""",
-                (str(paid_id),str(self.owner_b))
-            )
-        cur.execute("ROLLBACK")
-        self.reset_role(cur)
+        rejected(paid_id,self.owner_b,"foreign-memorial")
 
     def test_paid_memorial_rpc_rejects_duplicate_slug_invalid_dates_and_bad_coordinates(self):
         first_order, _ = self._create_paid_wizard_order()
