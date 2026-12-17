@@ -922,7 +922,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertFalse(cur.fetchone()[0])
             cur.execute("SELECT has_function_privilege('service_role','public.enqueue_memorial_render(uuid,uuid)','EXECUTE')")
             self.assertTrue(cur.fetchone()[0])
-            cur.execute("SELECT indexdef FROM pg_indexes WHERE schemaname='public' AND indexname='render_jobs_memorial_id_uidx'")
+            cur.execute("SELECT indexdef FROM pg_indexes WHERE schemaname='public' AND indexname='render_jobs_memorial_active_uidx'")
             self.assertIn("UNIQUE INDEX",cur.fetchone()[0])
 
     def test_render_enqueue_rejects_ineligible_unpaid_incomplete_and_unready_content(self):
