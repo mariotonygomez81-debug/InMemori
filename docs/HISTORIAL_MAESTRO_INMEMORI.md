@@ -657,7 +657,8 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - Commit del workflow: `40ad18c2413ab8639c17d9d2dea132f501f1957d`.
 - Runner Ubuntu 26.04, CPython 3.11.18.
 - Job `render-queue-tests`: SUCCESS.
-- Logs: `Ran 9 tests in 0.012s — OK`.
+- Primera ejecución específica de cola: `Ran 9 tests in 0.012s — OK`.
+- Ejecución consolidada final: [#49956776789](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49956776789), commit `b82d4c430b520e2daf55c4c70404f3f15b705c5c`, job SUCCESS, `Ran 24 tests in 1.258s — OK` (9 de cola + 15 del supervisor).
 - Se inspeccionaron los logs completos. Los tracebacks visibles en dos casos corresponden a fallos intencionales inyectados por los tests; ambas pruebas finalizaron `ok`.
 
 **Commits del hito:**
@@ -665,7 +666,8 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - Migración 007: `65691f3034f0a1243feef5de62e32915ae04fbda`.
 - Suite inicial: `51cb5a2dfe6c9783bef120a84dd76ce2b4cefcb6`.
 - Ampliación de aserciones de migración/idempotencia: `60503f85b36b45e56dbe13be2a2c9fb6cef286f5`.
-- Workflow: `40ad18c2413ab8639c17d9d2dea132f501f1957d`.
+- Workflow inicial: `40ad18c2413ab8639c17d9d2dea132f501f1957d`.
+- Workflow consolidado (cola + supervisor): `b82d4c430b520e2daf55c4c70404f3f15b705c5c`.
 - README worker: `232654654b0c4ea118bc108af636bd4226445560`.
 
 **Límites de verificación y pendientes:**
