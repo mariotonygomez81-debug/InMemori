@@ -138,3 +138,9 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 
 ---
 **InMemori — Homenajes Digitales • Memorias que Trascienden.** Blueprint Ejecutivo de Ingeniería v6 (Edición Élite).
+
+
+### Endurecimiento adicional Hito 036 — claves de Storage no reutilizables
+- Cada intento de copiar una fotografía a `memorial-public` genera una clave inmutable y única (`memorialId/mediaId/publicationAttemptUUID.ext`). No reutilizar claves históricas: Storage no implementa fencing por token.
+- La RPC SQL valida el UUID del intento y el trigger rechaza cualquier cambio de ruta mientras exista un token de lease, incluso si expiró pero no fue reclamado/liberado.
+- No declarar resuelta la concurrencia de dos POST hasta que una reserva transaccional previa a las cargas serialice el intento y evite objetos huérfanos.
