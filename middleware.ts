@@ -17,6 +17,18 @@ function nextResponse(request: NextRequest) {
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
+  // Early global guard for declared API body sizes. Streaming routes still
+  // enforce their own byte ceilings because chunked requests may omit this header.
+  if (pathname.startsWith("/api/")) {
+    const declaredLength = request.headers.get("content-length");
+    if (declaredLength && (!/^\\d+$/.test(declaredLength) || !Number.isSafeInteger(Number(declaredLength)))) {
+      return NextResponse.json({ error: "Longitud de solicitud inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    }
+    if (declaredLength && Number(declaredLength) > 10 * 1024 * 1024) {
+      return NextResponse.json({ error: "La solicitud supera el tamaño máximo permitido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
+    }
+  }
+
   // CSRF defense for API mutations. Signed webhooks and bearer-protected
   // maintenance calls are server-to-server and normally carry no browser origin.
   if (pathname.startsWith("/api/") && isCrossSiteMutation(request)) {
