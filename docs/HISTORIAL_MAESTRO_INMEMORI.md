@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 4 en construcción — Hitos 029–032 implementados y verificados en CI: publicación consentida, PWA offline, árbol familiar bilateral y cápsulas del tiempo privadas con liberación programada. Migraciones 001–019 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 4 en construcción — Hitos 029–033 implementados y verificados en CI: publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas programadas y libro de condolencias moderado con vela virtual persistente. Migraciones 001–020 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -42,11 +42,51 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
-| 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Hitos 029–032: publicación consentida, PWA/offline, árbol familiar y cápsulas del tiempo implementados y verificados; condolencias, panel admin y STL/SVG pendientes |
+| 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Hitos 029–033: publicación consentida, PWA/offline, árbol familiar, cápsulas del tiempo y libro de condolencias moderado implementados y verificados; panel admin y STL/SVG pendientes |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
+
+### 2026-12-17 — Hito 033: Libro de Condolencias y vela virtual
+
+**Objetivo:** permitir que visitantes envíen mensajes y enciendan una vela virtual sin publicación automática; el titular conserva control de consentimiento y moderación.
+
+**Inspección previa:** se releyeron Prompt Maestro v6 e Historial Maestro. Se inspeccionó el esquema original `001_inmemori_elite_schema.sql`, tabla `condolences`, sus políticas `condolences_read_approved_or_owner`, `condolences_public_insert`, `condolences_owner_moderate` y `condolences_owner_delete`, publicación y revocación de Hito029, consentimiento familiar de Hito031, cápsulas Hito032, SSR `/m/[slug]`, dashboard y Service Worker PWA. La política original permitía acceso anónimo a mensajes aprobados y lectura de mensajes del propietario desde la tabla base; la migración 020 elimina todos los privilegios directos y reemplaza el acceso por vistas allowlist y RPC de servidor.
+
+**Implementado y guardado en GitHub:**
+- Migración `supabase/migrations/020_moderated_condolence_book.sql`.
+- Añade `moderation_status` (`pending/approved/rejected`), `candle_lit`, `moderated_at`, `moderated_by` y `updated_at`. Los registros anteriores aprobados se migran como `approved`; los demás quedan `pending`.
+- Revoca privilegios `public/anon/authenticated` sobre `condolences` y elimina las cuatro políticas RLS anteriores. Solo `service_role` puede operar la tabla. El trigger `guard_condolence_server_fields` fuerza estado inicial pendiente, sincroniza `is_approved` con `moderation_status` y bloquea escrituras directas no confiables.
+- Nueva tabla privada `condolence_events`, con registro append-only de envío, aprobación, rechazo, eliminación, vela solicitada y consentimiento. No almacena nombres ni contenido de mensajes en la auditoría.
+- Consentimiento de publicación independiente por memorial: `memorial_publications.show_condolences` y `condolences_consent_at`, inicialmente desactivados. La RPC `set_memorial_condolences_consent` requiere service_role, titularidad, publicación vigente y bloqueo de la fila del memorial. Retirar consentimiento oculta todos los mensajes; despublicar el homenaje revoca automáticamente este consentimiento y una republicación exige habilitarlo otra vez.
+- Envío anónimo únicamente por `POST /api/public/memorials/[slug]/condolences` y RPC `submit_public_condolence_secure`. Valida slug, nombre (2–80), mensaje (1–1000), caracteres de control, consentimiento y publicación vigente. La moderación inicial es siempre `pending`; la respuesta no devuelve contenido ni identificadores internos.
+- Antispam transaccional por memorial: máximo **5 envíos cada 10 minutos**, **20 por hora** y **100 pendientes**; serializa envíos bloqueando el memorial para evitar carreras. Honeypot silencioso; no almacena IP ni User-Agent. Los mensajes se muestran como texto React escapado, no HTML.
+- El titular autenticado administra mediante `/api/memorials/[id]/condolences`: GET lista privada, PATCH para aprobar/rechazar o cambiar consentimiento y DELETE para eliminar. Cada RPC vuelve a validar titularidad y bloquea el memorial; un titular no puede moderar mensajes de otro memorial. No se permite publicación automática.
+- La vista `public_memorial_condolences` expone únicamente slug, nombre del remitente, mensaje, fecha y estado de vela para mensajes `approved`, con `is_approved=true`, memorial publicado y consentimiento activo. No expone ID, propietario, moderación, mensajes pendientes/rechazados ni datos de auditoría.
+- La vista `public_memorial_condolence_settings` expone únicamente si el libro acepta mensajes y una huella MD5 opaca de revisión del contenido aprobado; no incluye identificadores o mensajes.
+- Dashboard: nuevo `MemorialCondolencesManager.tsx` para cada homenaje, con indicador de pendientes, control de consentimiento, aprobación, rechazo y eliminación. El panel sigue disponible al titular aunque el homenaje esté privado para moderar mensajes existentes.
+- Perfil público SSR: nuevo `PublicCondolenceBook.tsx` con lista aprobada, formulario de envío y opción accesible **Encender una vela virtual**. La vela se persiste en `condolences.candle_lit` al enviar el mensaje y solo se muestra si la familia aprueba ese mensaje; no es una animación o contador ficticio.
+- La página pública consulta exclusivamente las dos vistas allowlist; nunca consulta directamente `condolences`. La API pública tampoco realiza SELECT directo de la tabla base. La respuesta de envío confirma recepción pendiente, no publicación.
+- PWA: `GET /api/public/memorials/[slug]/status` incorpora `condolenceRevision`, calculada con una huella opaca de mensajes aprobados. El Service Worker guarda ambas revisiones (cápsulas y condolencias) junto al HTML. Al reconectarse, si cambió la aprobación, eliminación o consentimiento, elimina HTML y medios locales del perfil y exige volver a guardar. No cachea endpoints de envío/moderación ni mensajes pendientes. Se mantiene el TTL máximo de siete días y el límite real de revocación para dispositivos que sigan offline.
+- Workflow PostgreSQL actualizado para observar cambios de migración 020 y aplicar la cadena completa 001–020 en PostgreSQL 16 efímero.
+
+**Pruebas y verificaciones CI finales:**
+- Aplicación run [#49981542782](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49981542782), commit `52b5c6d93e08df56831d13f62912a1212816dd65`: TypeScript estricto PASS; pruebas de aplicación **67/67 PASS**; ESLint PASS, cero errores.
+- PostgreSQL/workers run [#49981381472](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49981381472), commit `578ffef2aba91eb82eb49048f6bdb29786d9a313`: migraciones 001–020 aplicadas en PostgreSQL 16 efímero; esquema/RLS/publicación **56/56 PASS**; cola SQL **7/7 PASS**; workers **50/50 PASS**. Backend total **113/113 PASS**.
+- Total combinado Hito033: **180/180 pruebas PASS**.
+- Pruebas PostgreSQL incluyen tabla base no seleccionable por anon/authenticated, vista pública accesible solo con mensajes aprobados, estado pending por defecto, rechazo y aprobación, aislamiento entre propietarios, consentimiento independiente, rate limit, vela persistida, eliminación, revocación al retirar consentimiento y despublicar.
+- Pruebas de aplicación verifican límites, honeypot, rutas autenticadas, RPC, SSR allowlist y reconciliación de caché PWA.
+
+**Pendientes y límites:**
+- Migración 020 probada solo en PostgreSQL efímero; no aplicada a Supabase remoto.
+- No se desplegó Render ni se configuraron secretos externos. El libro y su worker/API quedan versionados, no activos en producción hasta despliegue autorizado.
+- No se ejecutó `npm run build`, E2E real en navegador ni Docker build/containers. Docker Engine continúa ausente.
+- No se enviaron condolencias reales ni se encendieron velas en datos de producción. No se guardan IPs ni User-Agents; la limitación antispam actual es agregada por memorial, no por visitante.
+- YouTube continúa privado y no se modificó su configuración.
+
+**Commits principales:** migración 020 `fc85c06027af6c5f7a888d981fa1fdb2a8eaafce` (revisión PWA `a35e49f8b7db9f63fb5ba169134d80b3fcdffba7`, controles de mensaje `48f7d481c363fb6ff38eb7c381d2d41243aebd30)); API pública `ab1286709b8216461314aa25200196611008bfbb`; API de titular `9562f1921bb352a2e6a3e8a5a68d2530d2081007`; panel de moderación `49788b92f5f34b63a66a6cc753a1a7ce8b24a232`; formulario público/vela `5c0b2c4846786424041e7f046cc56c5bbcb2be92`; SSR `46d23d89c739871f4e5f7395b4f5e38e0745ec1f`; dashboard `36d45866c38c5eff109a9365321c11e667218de1`; PWA `ba8ae573f89171ea46ac8beff43d7d767ca73e0c` y estado público `17e069ee9d6349f3c0669f614b6f414fbb32a8aa`; tests backend `578ffef2aba91eb82eb49048f6bdb29786d9a313`; HEAD de código y suite de aplicación `52b5c6d93e08df56831d13f62912a1212816dd65`.
+
 
 ### 2026-12-17 — Hito 032: Cápsulas del Tiempo seguras
 
