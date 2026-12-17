@@ -43,9 +43,11 @@ test("public SSR reads only allowlisted released capsules and the offline worker
   const worker=readFileSync("public/sw.js","utf8");
   const api=readFileSync("src/app/api/memorials/[id]/time-capsules/route.ts","utf8");
   assert.match(page,/public_memorial_time_capsules/);
+  assert.match(migration,/set_time_capsule_public_consent/);
   assert.match(migration,/release_status='released'/);
   assert.match(migration,/tc\.unlock_date <= now\(\)/);
   assert.match(migration,/revoke all on public\.time_capsules from public,anon,authenticated/i);
+  assert.match(api,/set_time_capsule_public_consent/);
   assert.match(api,/auth\.getUser\(\)/);
   assert.doesNotMatch(worker,/time-capsules/);
   assert.match(worker,/\/m\//);
