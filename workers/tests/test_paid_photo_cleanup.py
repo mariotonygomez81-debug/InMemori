@@ -121,8 +121,7 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         self.assertEqual(migration.count("$" * 2), 18)
         self.assertEqual(migration.lower().count("create or replace function"), 9)
         self.assertNotIn(" as $;", migration)
-        self.assertNotIn("
-$;", migration)
+        self.assertNotIn("\n$;", migration)
         for marker in (
             "create table if not exists public.paid_photo_storage_cleanup",
             "references public.media_items(id)",
