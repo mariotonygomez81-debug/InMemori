@@ -13,8 +13,11 @@ class Query:
         self.db, self.table = db, table
         self.filters = []
         self.operation = "select"
+        self.negated = False
 
     def select(self, *_args): return self
+    @property
+    def not_(self): self.negated = True; return self
     def is_(self, *args): self.filters.append(("is", args)); return self
     def lt(self, *args): self.filters.append(("lt", args)); return self
     def limit(self, value): self.db.limit = value; return self
@@ -22,10 +25,16 @@ class Query:
     def delete(self): self.operation = "delete"; return self
     def execute(self):
         if self.table == "preview_drafts" and self.operation == "select":
+            if self.negated:
+                return Response([{"id": "draft-claimed"}] if self.db.claimed_drafts else [])
             self.db.expiry_filters = self.filters
             return Response([{"id": "draft-expired"}])
-        if self.table == "preview_draft_photos":
-            return Response([{"storage_path": "draft-expired/a.jpg"}, {"storage_path": "draft-expired/b.png"}])
+        if self.table == "preview_draft_photos" and self.operation == "select":
+            draft_id = next((args[1] for kind, args in self.filters if kind == "eq"), "draft-expired")
+            return Response([{"storage_path": draft_id + "/a.jpg"}, {"storage_path": draft_id + "/b.png"}])
+        if self.table == "preview_draft_photos" and self.operation == "delete":
+            self.db.photo_rows_deleted.append(self.filters)
+            return Response()
         if self.table == "preview_drafts" and self.operation == "delete":
             self.db.deleted.append(self.filters)
             return Response([{"id": "draft-expired"}])
@@ -48,9 +57,10 @@ class Storage:
 
 
 class Database:
-    def __init__(self, storage_error=False):
+    def __init__(self, storage_error=False, claimed_drafts=False):
         self.storage_error = storage_error
-        self.removed, self.deleted, self.expiry_filters = [], [], []
+        self.claimed_drafts = claimed_drafts
+        self.removed, self.deleted, self.expiry_filters, self.photo_rows_deleted = [], [], [], []
         self.bucket_name, self.limit = None, None
         self.storage = Storage(self)
     def table(self, name): return Query(self, name)
@@ -75,6 +85,13 @@ class PreviewCleanupTests(unittest.TestCase):
         db = Database()
         cleanup_expired_preview_drafts(db)
         self.assertEqual(db.bucket_name, "memorial-preview-temp")
+
+    def test_claimed_draft_photo_remnants_are_cleaned_without_deleting_claim(self):
+        db = Database(claimed_drafts=True)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 2)
+        self.assertIn("draft-claimed/a.jpg", db.removed)
+        self.assertTrue(db.photo_rows_deleted)
+        self.assertEqual(len(db.deleted), 1)
 
 
 if __name__ == "__main__":
