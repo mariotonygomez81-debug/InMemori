@@ -34,3 +34,20 @@ export function buildBiographyPrompt(source: string, memorialName: string, categ
     source
   ].join("\n\n");
 }
+
+export function biographyProviderHttpStatus(status: number): number {
+  if (status === 429) return 429;
+  return status >= 500 ? 503 : 502;
+}
+
+export function extractGeminiBiography(payload: unknown): string | null {
+  const schema = z.object({
+    candidates: z.array(z.object({
+      content: z.object({ parts: z.array(z.object({ text: z.string() })) })
+    })).min(1)
+  });
+  const parsed = schema.safeParse(payload);
+  if (!parsed.success) return null;
+  const text = parsed.data.candidates[0]?.content.parts.map(part => part.text).join("\\n").trim() ?? "";
+  return text.length >= 30 && text.length <= 6000 ? text : null;
+}
