@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPreviewDraft, PREVIEW_BUCKET, previewCookieName } from "@/lib/preview-drafts";
 
+export const maxDuration = 300;
+
 type Context = { params: { id: string } };
 
 export async function POST(_request: Request, { params }: Context) {
@@ -11,13 +13,14 @@ export async function POST(_request: Request, { params }: Context) {
   let admin: ReturnType<typeof createAdminClient> | null = null;
   const destinations: string[] = [];
   let claimCommitted = false;
+  let claimToken: string | null = null;
   let safeToCompensate = true;
   try {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para guardar el homenaje en tu cuenta." }, { status: 401 });
 
-    const draft = await getOwnedPreviewDraft(params.id);
+    const draft = await getOwnedPreviewDraft(params.id, { allowClaimLease: true });
     admin = createAdminClient();
     if (!draft) {
       const { data: already } = await admin.from("preview_drafts").select("claimed_user_id,claimed_memorial_id")
@@ -28,6 +31,15 @@ export async function POST(_request: Request, { params }: Context) {
         return response;
       }
       return NextResponse.json({ error: "La vista previa venció o no te pertenece." }, { status: 404 });
+    }
+
+    claimToken = crypto.randomUUID();
+    const { data: claimReserved, error: claimReserveError } = await admin.rpc("reserve_preview_draft_claim", {
+      p_draft_id: params.id, p_token_hash: draft.token_hash, p_claim_token: claimToken
+    });
+    if (claimReserveError || claimReserved !== true) {
+      claimToken = null;
+      return NextResponse.json({ error: "La vista previa está siendo procesada o ya no se encuentra disponible." }, { status: 409 });
     }
 
     const { data: photos, error: photoError } = await admin.from("preview_draft_photos")
@@ -51,7 +63,7 @@ export async function POST(_request: Request, { params }: Context) {
     // Do not delete destination objects until the database outcome is reconciled.
     safeToCompensate = false;
     const { data: claimedId, error: claimError } = await userClient.rpc("claim_preview_draft", {
-      p_draft_id: params.id, p_memorial_id: memorialId, p_token_hash: draft.token_hash
+      p_draft_id: params.id, p_memorial_id: memorialId, p_token_hash: draft.token_hash, p_claim_token: claimToken
     });
     if (claimError || !claimedId) {
       const { data: outcome, error: reconcileError } = await admin.from("preview_drafts")
@@ -74,6 +86,7 @@ export async function POST(_request: Request, { params }: Context) {
         return response;
       }
       safeToCompensate = true;
+      if (claimToken) await admin.rpc("release_preview_draft_claim", { p_draft_id: params.id, p_claim_token: claimToken });
       if (destinations.length) await admin.storage.from("memorial-uploads").remove(destinations);
       if (outcome?.claimed_user_id && outcome.claimed_user_id !== user.id) {
         return NextResponse.json({ error: "Esta vista previa ya fue vinculada a otra cuenta." }, { status: 409 });
@@ -101,6 +114,7 @@ export async function POST(_request: Request, { params }: Context) {
     response.cookies.set(previewCookieName(params.id), "", { path: `/api/preview-drafts/${params.id}`, maxAge: 0 });
     return response;
   } catch (error) {
+    if (admin && claimToken && !claimCommitted) { try { await admin.rpc("release_preview_draft_claim", { p_draft_id: params.id, p_claim_token: claimToken }); } catch { /* lease expiry is the recovery path */ } }
     if (admin && destinations.length && safeToCompensate && !claimCommitted) { try { await admin.storage.from("memorial-uploads").remove(destinations); } catch { /* preserve the original error; orphaned objects remain private */ } }
     return NextResponse.json({ error: "No se pudo vincular el borrador. Si el proceso quedó interrumpido, volvé a consultar el estado antes de reintentar." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
