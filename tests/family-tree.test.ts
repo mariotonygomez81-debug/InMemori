@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ancestryWouldCycle, canExposeFamilyLink, familyRequestSchema, inverseFamilyRelationship } from "../src/lib/family-tree";
@@ -35,7 +36,7 @@ test("la ascendencia rechaza autorreferencias y ciclos pero admite árboles vál
 });
 
 test("el árbol público solo incluye campos expresamente aprobados", () => {
-  const viewSql = require("node:fs").readFileSync("supabase/migrations/018_consent_based_family_tree.sql","utf8") as string;
+  const viewSql = readFileSync("supabase/migrations/018_consent_based_family_tree.sql","utf8") as string;
   assert.match(viewSql,/l\.status='approved'/);
   assert.match(viewSql,/op\.show_family_tree/);
   assert.match(viewSql,/p\.show_family_tree/);
