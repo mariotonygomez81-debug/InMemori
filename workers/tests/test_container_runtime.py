@@ -621,6 +621,13 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("grant select on public.public_memorial_profiles to anon,authenticated", public)
         self.assertIn("revoke select on public.memorials from anon", public)
 
+    def test_public_memorial_status_get_is_read_only_and_never_releases_capsules(self) -> None:
+        source = (ROOT / "src/app/api/public/memorials/[slug]/status/route.ts").read_text(encoding="utf-8")
+        self.assertNotIn("createAdminClient", source)
+        self.assertNotIn("release_due_time_capsules", source)
+        self.assertIn("createPublicClient", source)
+        self.assertIn("Cache-Control", source)
+
     def test_postgres_ci_migration_glob_excludes_unapproved_023(self) -> None:
         workflow = (ROOT / ".github/workflows/render-queue-tests.yml").read_text(encoding="utf-8")
         self.assertIn("supabase/migrations/0[0-1][0-9]_*.sql", workflow)
