@@ -34,6 +34,38 @@ class FakeProcess:
         return self.returncode
 
 
+class WorkerProcessReapingTests(unittest.TestCase):
+    def test_stop_reaps_and_clears_already_exited_process(self) -> None:
+        state = supervisor.WorkerState("render", supervisor.WORKERS["render"])
+        process = FakeProcess()
+        process.returncode = 9
+        state.process = process
+        state.stop()
+        self.assertIsNone(state.process)
+        self.assertEqual(process.wait_calls, [0])
+
+    def test_stop_escalates_to_sigkill_and_reaps_child(self) -> None:
+        class SlowProcess(FakeProcess):
+            def __init__(self) -> None:
+                super().__init__()
+                self.wait_count = 0
+            def wait(self, timeout=None):
+                self.wait_calls.append(timeout)
+                self.wait_count += 1
+                if self.wait_count == 1:
+                    raise subprocess.TimeoutExpired("worker", timeout)
+                self.returncode = -signal.SIGKILL
+                return self.returncode
+        state = supervisor.WorkerState("render", supervisor.WORKERS["render"])
+        process = SlowProcess()
+        state.process = process
+        signals: list[tuple[int, int]] = []
+        with mock.patch.object(supervisor.os, "killpg", side_effect=lambda pid, sig: signals.append((pid, sig))), mock.patch.dict(os.environ, {"WORKER_GRACEFUL_STOP_SECONDS": "0"}):
+            state.stop()
+        self.assertEqual(signals, [(process.pid, signal.SIGTERM), (process.pid, signal.SIGKILL)])
+        self.assertEqual(process.wait_calls, [0, 5])
+        self.assertIsNone(state.process)
+
 class WorkerStateTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
