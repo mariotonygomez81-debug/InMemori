@@ -1,5 +1,6 @@
 name: Docker runtime contract checks (no container execution)
 # Static-only validation; never starts PostgreSQL, Docker, or application containers.
+# Hito 036: cover reservation expiry, per-attempt staging and migration 025 exclusion.
 
 on:
   push:
