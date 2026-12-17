@@ -118,7 +118,7 @@ class PaidPhotoCleanupTests(unittest.TestCase):
     def test_migration_uses_private_queue_token_fencing_and_reconciles_abandoned_uploads(self):
         migration = (ROOT / "supabase/migrations/027_paid_photo_storage_cleanup_queue.sql").read_text()
         normalized = " ".join(migration.lower().split())
-        self.assertEqual(migration.count("$"), 16)
+        self.assertEqual(migration.count("$" * 2), 16)
         self.assertEqual(migration.lower().count("create or replace function"), 8)
         self.assertNotIn(" as $;", migration)
         self.assertNotIn("\n$;", migration)
