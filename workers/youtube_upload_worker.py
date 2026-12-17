@@ -7,6 +7,7 @@ to public or unlisted.
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import signal
@@ -18,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from google.auth.transport.requests import Request
+from google.auth.exceptions import RefreshError
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
@@ -59,8 +61,55 @@ def youtube_client():
         client_secret=required_env("YOUTUBE_CLIENT_SECRET"),
         scopes=SCOPES,
     )
+    # Refresh on each new job so revoked/expired authorization is detected
+    # before attempting an upload. Never log or persist token material.
     credentials.refresh(Request())
     return build("youtube", "v3", credentials=credentials, cache_discovery=False)
+
+
+def classify_youtube_error(error: Exception) -> str:
+    """Return terminal for operator-action errors, otherwise retryable."""
+    message = str(error).lower()
+    oauth_code = str(getattr(error, "error", "") or "").lower()
+    if isinstance(error, RefreshError):
+        if any(code in message or code in oauth_code for code in (
+            "invalid_grant", "invalid_client", "unauthorized_client",
+            "access_denied", "insufficient_scope",
+        )):
+            return "terminal"
+        return "retryable"
+
+    if isinstance(error, HttpError):
+        status = int(getattr(getattr(error, "resp", None), "status", 0) or 0)
+        reason = ""
+        try:
+            payload = json.loads(getattr(error, "content", b"{}").decode("utf-8"))
+            errors = payload.get("error", {}).get("errors", [])
+            reason = " ".join(str(item.get("reason", "")) for item in errors).lower()
+            oauth_code = str(payload.get("error", {}).get("status", "")).lower()
+        except (AttributeError, TypeError, ValueError):
+            pass
+        if status == 403 and any(token in reason for token in (
+            "quotaexceeded", "dailylimitexceeded", "ratelimitexceeded",
+            "userratelimitexceeded",
+        )):
+            return "retryable"
+        if status == 429 or status >= 500 or status in (408, 425):
+            return "retryable"
+        if status in (400, 401, 403, 404) or oauth_code in (
+            "permission_denied", "unauthenticated", "invalid_argument",
+        ):
+            return "terminal"
+        return "retryable"
+
+    if isinstance(error, (TimeoutError, ConnectionError)):
+        return "retryable"
+    if any(token in message for token in (
+        "invalid_grant", "invalid_client", "unauthorized_client",
+        "access_denied", "insufficient_scope", "forbidden",
+    )):
+        return "terminal"
+    return "retryable"
 
 
 def claim_job(db: Client) -> dict[str, Any] | None:
@@ -137,7 +186,7 @@ def upload_private_video(youtube, file_path: str, memorial_name: str, job_id: st
     )
     result = None
     while result is None:
-        _, result = request.next_chunk()
+        _, result = request.next_chunk(num_retries=3)
         write_heartbeat("youtube", job_id=job_id, state="uploading")
     video_id = result.get("id")
     if not video_id:
@@ -152,7 +201,8 @@ def upload_private_video(youtube, file_path: str, memorial_name: str, job_id: st
 
 def mark_retry_or_error(db: Client, job: dict[str, Any], error: Exception) -> None:
     attempts = int(job.get("youtube_upload_attempts") or 1)
-    terminal = attempts >= MAX_ATTEMPTS
+    classification = classify_youtube_error(error)
+    terminal = classification == "terminal" or attempts >= MAX_ATTEMPTS
     delay_seconds = min(6 * (2 ** min(attempts, 8)), 6 * 60 * 60)
     update = {
         "youtube_upload_status": "error" if terminal else "retry",
