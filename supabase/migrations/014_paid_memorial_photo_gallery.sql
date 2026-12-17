@@ -178,3 +178,33 @@ begin
   if photo_count>=p.max_photos then raise exception 'PAID_PHOTO_LIMIT'; end if;
   return new;
 end; $$;
+
+
+-- El cliente conserva Storage directo solo para borradores gratuitos. Las galerías pagas
+-- suben y eliminan objetos exclusivamente a través del backend service_role.
+drop policy if exists memorial_uploads_draft_owner_insert on storage.objects;
+create policy memorial_uploads_free_preview_owner_insert on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id='memorial-uploads'
+    and (storage.foldername(name))[1]=auth.uid()::text
+    and exists (
+      select 1 from public.memorials m
+      where m.id::text=(storage.foldername(name))[2]
+        and m.user_id=auth.uid() and m.order_id is null
+        and m.is_preview_draft=true and m.is_public=false
+    )
+  );
+
+drop policy if exists memorial_uploads_draft_owner_delete on storage.objects;
+create policy memorial_uploads_free_preview_owner_delete on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id='memorial-uploads'
+    and (storage.foldername(name))[1]=auth.uid()::text
+    and exists (
+      select 1 from public.memorials m
+      where m.id::text=(storage.foldername(name))[2]
+        and m.user_id=auth.uid() and m.order_id is null
+    )
+  );
