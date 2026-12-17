@@ -110,3 +110,9 @@ create policy media_insert_draft_photo_owner on public.media_items
         and m.is_preview_draft = true and m.is_public = false
     )
   );
+
+-- Limitar tamaño y tipos permitidos también en la configuración del bucket.
+update storage.buckets
+set file_size_limit = 5242880,
+    allowed_mime_types = array['image/jpeg','image/png','image/webp']
+where id = 'memorial-uploads';
