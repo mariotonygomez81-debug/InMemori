@@ -21,6 +21,7 @@ on:
       - "supabase/migrations/011_partner_b2b_portal.sql"
       - "supabase/migrations/012_partner_counter_intake_claim.sql"
       - "supabase/migrations/013_paid_order_memorial_wizard.sql"
+      - "supabase/migrations/014_paid_memorial_photo_gallery.sql"
       - ".github/workflows/render-queue-tests.yml"
   workflow_dispatch:
 
