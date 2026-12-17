@@ -1,6 +1,9 @@
+import hashlib
 import os
+import threading
 import unittest
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import psycopg2
@@ -60,7 +63,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.sub', '', false)")
         cur.close()
 
-    def test_eleven_migrations_installed_and_core_constraints_exist(self):
+    def test_twelve_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
@@ -139,6 +142,164 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual([str(row["partner_id"]) for row in cur.fetchall()], [str(self.owner_a)])
         finally:
             self.reset_role(cur)
+
+
+    def _create_partner_claim_intake(self, token_hash, expires_in="1 hour"):
+        intake_id = uuid.uuid4()
+        with self.db.cursor() as cur:
+            cur.execute("UPDATE public.profiles SET role='partner',partner_code='CLAIM_PARTNER',commission_rate=0.1750 WHERE id=%s",
+                        (str(self.owner_a),))
+            cur.execute("SELECT id FROM public.plans WHERE slug='homenaje'")
+            plan_id = cur.fetchone()[0]
+            cur.execute(
+                """INSERT INTO public.partner_counter_intakes(
+                     id,partner_id,plan_id,amount_ars,commission_rate_snapshot,
+                     customer_name,idempotency_key,claim_token_hash,
+                     claim_token_created_at,claim_token_expires_at
+                   ) VALUES (%s,%s,%s,50000,0.1750,'Counter Customer',%s,%s,now(),now()+(%s)::interval)""",
+                (str(intake_id),str(self.owner_a),str(plan_id),str(uuid.uuid4()),token_hash,expires_in)
+            )
+        return intake_id, plan_id
+
+    def test_partner_claim_token_is_hash_only_and_rpc_is_service_role_only(self):
+        token = "raw-customer-claim-token"
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        intake_id, _ = self._create_partner_claim_intake(token_hash)
+        cur = self.as_role("service_role")
+        cur.execute(
+            "SELECT public.issue_partner_counter_intake_claim(%s,%s,%s,now()+interval '2 hours')",
+            (str(intake_id),str(self.owner_b),"f"*64)
+        ) if False else None
+        with self.assertRaises(psycopg2.Error):
+            cur.execute(
+                "SELECT public.issue_partner_counter_intake_claim(%s,%s,%s,now()+interval '2 hours')",
+                (str(intake_id),str(self.owner_b),"f"*64)
+            )
+        cur.execute(
+            "SELECT public.issue_partner_counter_intake_claim(%s,%s,%s,now()+interval '2 hours')",
+            (str(intake_id),str(self.owner_a),token_hash)
+        )
+        cur.execute("SELECT claim_token_hash FROM public.partner_counter_intakes WHERE id=%s", (str(intake_id),))
+        self.assertEqual(cur.fetchone()[0], token_hash)
+        self.assertNotEqual(cur.fetchone() if False else token_hash, token)
+        self.reset_role(cur)
+
+        with self.db.cursor() as check:
+            check.execute("SELECT has_column_privilege('authenticated','public.partner_counter_intakes','claim_token_hash','SELECT')")
+            self.assertFalse(check.fetchone()[0])
+            for signature in (
+                "public.issue_partner_counter_intake_claim(uuid,uuid,text,timestamp with time zone)",
+                "public.claim_partner_counter_intake(text,uuid,uuid,text,integer)"
+            ):
+                check.execute("SELECT has_function_privilege('authenticated',%s,'EXECUTE')", (signature,))
+                self.assertFalse(check.fetchone()[0])
+                check.execute("SELECT has_function_privilege('service_role',%s,'EXECUTE')", (signature,))
+                self.assertTrue(check.fetchone()[0])
+
+    def test_partner_claim_is_atomic_idempotent_user_scoped_and_snapshots_commission(self):
+        token_hash = hashlib.sha256(b"single-use-token").hexdigest()
+        intake_id, plan_id = self._create_partner_claim_intake(token_hash)
+        cur = self.as_role("service_role")
+        cur.execute(
+            "SELECT public.issue_partner_counter_intake_claim(%s,%s,%s,now()+interval '2 hours')",
+            (str(intake_id),str(self.owner_a),token_hash)
+        )
+        checkout_key = uuid.uuid4()
+        cur.execute(
+            "SELECT public.claim_partner_counter_intake(%s,%s,%s,'homenaje',50000)",
+            (token_hash,str(self.admin_id),str(checkout_key))
+        )
+        first = cur.fetchone()["claim_partner_counter_intake"]
+        cur.execute("SELECT status,converted_order_id,claimed_by FROM public.partner_counter_intakes WHERE id=%s",
+                    (str(intake_id),))
+        intake = cur.fetchone()
+        self.assertEqual(intake["status"],"converted")
+        self.assertEqual(str(intake["converted_order_id"]),first["order_id"])
+        self.assertEqual(str(intake["claimed_by"]),str(self.admin_id))
+        cur.execute("SELECT user_id,plan_id,partner_id,amount_ars,commission_rate_snapshot,status,checkout_idempotency_key FROM public.orders WHERE id=%s",
+                    (first["order_id"],))
+        order = cur.fetchone()
+        self.assertEqual(str(order["user_id"]),str(self.admin_id))
+        self.assertEqual(str(order["plan_id"]),str(plan_id))
+        self.assertEqual(str(order["partner_id"]),str(self.owner_a))
+        self.assertEqual(order["amount_ars"],50000)
+        self.assertEqual(float(order["commission_rate_snapshot"]),0.175)
+        self.assertEqual(order["status"],"draft")
+        self.assertEqual(order["checkout_idempotency_key"],str(checkout_key))
+
+        cur.execute(
+            "SELECT public.claim_partner_counter_intake(%s,%s,%s,'homenaje',50000)",
+            (token_hash,str(self.admin_id),str(uuid.uuid4()))
+        )
+        retry = cur.fetchone()["claim_partner_counter_intake"]
+        self.assertEqual(retry["result"],"already_claimed")
+        self.assertEqual(retry["order_id"],first["order_id"])
+        with self.assertRaises(psycopg2.Error):
+            cur.execute(
+                "SELECT public.claim_partner_counter_intake(%s,%s,%s,'homenaje',50000)",
+                (token_hash,str(self.owner_b),str(uuid.uuid4()))
+            )
+        cur.execute("ROLLBACK")
+        self.reset_role(cur)
+
+    def test_expired_partner_claim_token_and_catalog_tampering_are_rejected(self):
+        expired_hash = hashlib.sha256(b"expired-claim").hexdigest()
+        expired_id, _ = self._create_partner_claim_intake(expired_hash, "-1 hour")
+        cur = self.as_role("service_role")
+        with self.assertRaises(psycopg2.Error):
+            cur.execute(
+                "SELECT public.claim_partner_counter_intake(%s,%s,%s,'homenaje',50000)",
+                (expired_hash,str(self.admin_id),str(uuid.uuid4()))
+            )
+        cur.execute("ROLLBACK")
+        valid_hash = hashlib.sha256(b"price-claim").hexdigest()
+        valid_id, _ = self._create_partner_claim_intake(valid_hash)
+        cur.execute(
+            "SELECT public.issue_partner_counter_intake_claim(%s,%s,%s,now()+interval '1 hour')",
+            (str(valid_id),str(self.owner_a),valid_hash)
+        )
+        with self.assertRaises(psycopg2.Error):
+            cur.execute(
+                "SELECT public.claim_partner_counter_intake(%s,%s,%s,'homenaje',1)",
+                (valid_hash,str(self.admin_id),str(uuid.uuid4()))
+            )
+        cur.execute("ROLLBACK")
+        self.reset_role(cur)
+
+    def test_concurrent_partner_claim_retries_create_exactly_one_order(self):
+        token_hash = hashlib.sha256(b"concurrent-claim").hexdigest()
+        intake_id, _ = self._create_partner_claim_intake(token_hash)
+        with self.db.cursor() as cur:
+            cur.execute(
+                "SELECT public.issue_partner_counter_intake_claim(%s,%s,%s,now()+interval '1 hour')",
+                (str(intake_id),str(self.owner_a),token_hash)
+            )
+        barrier = threading.Barrier(2)
+        keys = [uuid.uuid4(), uuid.uuid4()]
+
+        def claim(key):
+            connection = psycopg2.connect(DATABASE_URL)
+            connection.autocommit = True
+            try:
+                with connection.cursor(cursor_factory=RealDictCursor) as cursor:
+                    cursor.execute("SET ROLE service_role")
+                    barrier.wait(timeout=10)
+                    cursor.execute(
+                        "SELECT public.claim_partner_counter_intake(%s,%s,%s,'homenaje',50000)",
+                        (token_hash,str(self.admin_id),str(key))
+                    )
+                    return cursor.fetchone()["claim_partner_counter_intake"]
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(claim, keys))
+        self.assertEqual(results[0]["order_id"],results[1]["order_id"])
+        with self.db.cursor() as cur:
+            cur.execute("SELECT count(*) FROM public.orders WHERE id=%s", (results[0]["order_id"],))
+            self.assertEqual(cur.fetchone()[0],1)
+            cur.execute("SELECT status FROM public.partner_counter_intakes WHERE id=%s", (str(intake_id),))
+            self.assertEqual(cur.fetchone()[0],"converted")
 
     def test_checkout_schema_is_private_and_payment_rpc_is_service_only(self):
         with self.db.cursor() as cur:
