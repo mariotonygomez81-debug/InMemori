@@ -19,6 +19,7 @@ from supabase import Client, create_client
 from workers.worker_runtime import write_heartbeat
 from workers.preview_cleanup import cleanup_expired_preview_drafts
 from workers.public_storage_cleanup import cleanup_pending_public_storage
+from workers.paid_photo_cleanup import cleanup_paid_photo_storage
 from workers.runtime_config import positive_int
 
 LOG = logging.getLogger("inmemori.renderer")
@@ -27,6 +28,7 @@ VIDEO_BUCKET = os.getenv("YOUTUBE_VIDEO_BUCKET", "memorial-videos")
 POLL_SECONDS = positive_int("RENDER_POLL_SECONDS", 5)
 PREVIEW_CLEANUP_INTERVAL_SECONDS = positive_int("PREVIEW_CLEANUP_INTERVAL_SECONDS", 3600)
 PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS = positive_int("PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS", 900)
+PAID_PHOTO_CLEANUP_INTERVAL_SECONDS = positive_int("PAID_PHOTO_CLEANUP_INTERVAL_SECONDS", 900)
 CAPSULE_RELEASE_INTERVAL_SECONDS = positive_int("CAPSULE_RELEASE_INTERVAL_SECONDS", 60)
 MAX_ATTEMPTS = positive_int("RENDER_MAX_ATTEMPTS", 5)
 CONCURRENCY = positive_int("RENDER_CONCURRENCY", 1)
@@ -277,6 +279,7 @@ def main() -> None:
     LOG.info("InMemori render worker started")
     next_preview_cleanup = 0.0
     next_public_storage_cleanup = 0.0
+    next_paid_photo_cleanup = 0.0
     capsule_scheduler = threading.Thread(target=capsule_release_scheduler, name="time-capsule-release", daemon=True)
     capsule_scheduler.start()
     while not STOP_REQUESTED.is_set():
@@ -301,6 +304,18 @@ def main() -> None:
                 except Exception as error:
                     LOG.error("Public storage cleanup cycle failed error_type=%s", type(error).__name__)
                 next_public_storage_cleanup = time.monotonic() + max(60, PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS)
+            if time.monotonic() >= next_paid_photo_cleanup:
+                try:
+                    metrics = cleanup_paid_photo_storage(db, limit=100)
+                    LOG.info("Paid photo cleanup checked=%s removed=%s failed=%s oldest_pending_hours=%s",
+                             metrics["checked"], metrics["removed"], metrics["failed"], metrics["oldest_pending_hours"])
+                    if metrics["failed"]:
+                        LOG.error("Paid photo cleanup alert: private photo objects remain queued for retry")
+                    if metrics["oldest_pending_hours"] is not None and metrics["oldest_pending_hours"] >= 24:
+                        LOG.error("Paid photo cleanup alert: oldest pending photo exceeds 24h target")
+                except Exception as error:
+                    LOG.error("Paid photo cleanup cycle failed error_type=%s", type(error).__name__)
+                next_paid_photo_cleanup = time.monotonic() + max(60, PAID_PHOTO_CLEANUP_INTERVAL_SECONDS)
             write_heartbeat("render", state="polling")
             job = claim_job(db)
             if job:
