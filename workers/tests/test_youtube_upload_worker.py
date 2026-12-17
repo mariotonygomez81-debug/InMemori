@@ -123,6 +123,9 @@ class FakeRpc:
         if self.name == "claim_next_youtube_upload":
             return FakeResponse([dict(self.db.claim_row)] if self.db.claim_row else [])
         if self.name == "complete_youtube_upload":
+            if self.db.fail_complete_once:
+                self.db.fail_complete_once = False
+                raise ConnectionError("Supabase completion temporarily unavailable")
             self.db.completed.append(dict(self.args))
             self.db.job.update({
                 "youtube_upload_status": "uploaded",
@@ -165,6 +168,7 @@ class FakeDatabase:
         self.downloads = []
         self.updates = []
         self.storage = FakeStorage(self)
+        self.fail_complete_once = False
 
     def rpc(self, name, args=None):
         return FakeRpc(self, name, args)
@@ -368,6 +372,29 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
 
         self.assertEqual(len(self.youtube.insert_args), 1)
         self.assertEqual(self.db.completed[-1]["p_video_id"], "video-recovered")
+        self.assertEqual(self.db.job["youtube_upload_status"], "uploaded")
+
+
+    def test_supabase_completion_failure_reconciles_video_without_duplicate_upload(self):
+        self.db.fail_complete_once = True
+        with mock.patch.object(worker, "youtube_client", return_value=self.youtube):
+            worker.process_job(self.db, dict(self.db.job))
+        self.assertEqual(self.db.updates[-1]["youtube_upload_status"], "retry")
+        self.assertEqual(len(self.youtube.insert_args), 1)
+
+        # YouTube has indexed the video, but Supabase did not persist its ID.
+        self.youtube.search_items = [{"id": {"videoId": "video-persist-recovery"}}]
+        self.youtube.video_details["video-persist-recovery"] = {
+            "snippet": {"title": f"Homenaje [InMemori-{worker_job_id()}]"},
+            "status": {"privacyStatus": "private"},
+        }
+        retry_job = dict(self.db.job)
+        retry_job["youtube_upload_attempts"] = 3
+        with mock.patch.object(worker, "youtube_client", return_value=self.youtube):
+            worker.process_job(self.db, retry_job)
+
+        self.assertEqual(len(self.youtube.insert_args), 1)
+        self.assertEqual(self.db.completed[-1]["p_video_id"], "video-persist-recovery")
         self.assertEqual(self.db.job["youtube_upload_status"], "uploaded")
 
     def test_known_video_id_skips_storage_and_api_upload_but_persists_completion(self):
