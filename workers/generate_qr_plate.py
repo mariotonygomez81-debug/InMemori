@@ -221,9 +221,9 @@ def validate_stl(path: Path, expected_volume: float) -> dict:
         vertices.extend(keys)
         for a, b in ((keys[0], keys[1]), (keys[1], keys[2]), (keys[2], keys[0])):
             edge_counts[tuple(sorted((a, b)))] += 1
-    bad_edges = sum(1 for uses in edge_counts.values() if uses != 2)
-    if bad_edges:
-        raise ValueError(f"STL is not a closed 2-manifold: {bad_edges} boundary/nonmanifold edges")
+    bad = [(edge, uses) for edge, uses in edge_counts.items() if uses != 2]
+    if bad:
+        raise ValueError(f"STL is not a closed 2-manifold: {len(bad)} boundary/nonmanifold edges; sample={bad[:12]}")
     xs = [v[0] for v in vertices]; ys = [v[1] for v in vertices]; zs = [v[2] for v in vertices]
     bounds = (min(xs), max(xs), min(ys), max(ys), min(zs), max(zs))
     expected_bounds = (0.0, 80.0, 0.0, 80.0, 0.0, 3.2)
