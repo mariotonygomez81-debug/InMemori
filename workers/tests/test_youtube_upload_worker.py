@@ -325,7 +325,7 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
                 )
 
     def test_temporary_api_failure_persists_retry_and_exponential_backoff(self):
-        self.youtube.insert_request = FakeRequest([FakeHttpError("quota temporarily unavailable")])
+        self.youtube.insert_request = FakeRequest([FakeHttpError("quota temporarily unavailable", status=503)] * 4)
         before = datetime.now(timezone.utc)
         with mock.patch.object(worker, "MAX_ATTEMPTS", 5):
             self.process()
@@ -340,7 +340,7 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
 
     def test_max_attempt_failure_becomes_terminal_error(self):
         self.db.job["youtube_upload_attempts"] = 5
-        self.youtube.insert_request = FakeRequest([FakeHttpError("permanent API failure")])
+        self.youtube.insert_request = FakeRequest([FakeHttpError("permanent API failure", status=503)] * 4)
         with mock.patch.object(worker, "MAX_ATTEMPTS", 5):
             self.process()
         update = self.db.updates[-1]
@@ -412,7 +412,7 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
             FakeHttpError("server unavailable", status=503),
         ):
             self.db.updates.clear()
-            self.youtube = FakeYoutube(insert_results=[error])
+            self.youtube = FakeYoutube(insert_results=[error] * 4)
             with mock.patch.object(worker, "MAX_ATTEMPTS", 5):
                 self.process()
             self.assertEqual(self.db.updates[-1]["youtube_upload_status"], "retry")
