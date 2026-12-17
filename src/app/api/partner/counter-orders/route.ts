@@ -1,10 +1,9 @@
-import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
+import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCommercialPlan } from "@/lib/commercial";
 import { partnerCounterIntakeSchema } from "@/lib/partners";
-import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 
 export async function POST(request: Request) {
   try {
