@@ -1871,6 +1871,6 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 **Restricciones y transparencia:** no se ejecutó Docker build, no se inició ningún contenedor runtime de InMemori, no se ejecutó npm run build ni E2E real, no se configuraron credenciales ni se desplegó Render, y no se escribió en Supabase remoto. Sin embargo, el workflow CI PostgreSQL automático inició un contenedor efímero y aplicó 023 allí por el glob genérico descrito; ya se corrigió el glob y la prueba estática verifica la exclusión. render.yaml conserva autoDeployTrigger: off. La validación no equivale a certificación de producción.
 
-**Último commit de código revisado:** 0f92d1b959690d7587cb562f05c19ff0ac49f0bc.
+**Último commit de código revisado:** fd190f6555590571931956a0029c2f82b1a4e884.\n**Commit de pruebas/workflow estático:** 0f92d1b959690d7587cb562f05c19ff0ac49f0bc.
 **CI estático:** https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50129244628
 **CI aplicación:** https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50129041978
