@@ -95,8 +95,25 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertNotIn("lease-1", repr(metrics))
 
     def test_batch_limit_is_bounded(self):
-        with self.assertRaises(ValueError):
-            cleanup_pending_public_storage(Database(), limit=501)
+        for invalid in (0, -1, 501):
+            with self.subTest(limit=invalid), self.assertRaises(ValueError):
+                cleanup_pending_public_storage(Database(), limit=invalid)
+
+    def test_claim_rpc_failure_fails_closed_without_storage_delete(self):
+        class MissingRpcDatabase(Database):
+            def rpc(self, name, args):
+                raise RuntimeError("function unavailable")
+        db = MissingRpcDatabase()
+        with self.assertRaises(RuntimeError):
+            cleanup_pending_public_storage(db)
+        self.assertEqual(db.removed, [])
+
+    def test_expired_lease_can_be_reclaimed_but_old_token_cannot_complete(self):
+        migration = (ROOT / "supabase/migrations/024_leased_public_storage_cleanup.sql").read_text()
+        self.assertIn("public_storage_cleanup_lease_expires_at <= now()", migration)
+        self.assertIn("public_storage_cleanup_lease_token = p_lease_token", migration)
+        self.assertIn("for update skip locked", migration)
+        self.assertIn("public_storage_cleanup_lease_token = gen_random_uuid()", migration)
 
 
 if __name__ == "__main__":
