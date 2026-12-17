@@ -124,6 +124,8 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         helper = source("src/lib/memorial-publication.ts")
         self.assertIn("publicationAttemptId: string", helper)
         self.assertIn("new.public_storage_path is distinct from old.public_storage_path", migration)
+        self.assertIn("current_setting('inmemori.public_storage_cleanup_completion', true)", migration)
+        self.assertIn("[0-9a-f]{12}[.](jpg|png|webp)$", migration)
         for marker in ("for update skip locked", "PUBLIC_STORAGE_CLEANUP_IN_PROGRESS",
                        "public_storage_cleanup_lease_token", "interval '15 minutes'",
                        "public_storage_cleanup_lease_expires_at <= now()",
