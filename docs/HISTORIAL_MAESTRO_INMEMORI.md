@@ -2,7 +2,7 @@
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
 **Estado general:** 🟡 Etapa 2 en construcción — landing y vista previa gratuita anónima implementadas en el repositorio; checkout, Mercado Pago y portal B2B pendientes. Migraciones 001–009 validadas solo en PostgreSQL efímero; sin aplicación en Supabase remoto ni despliegue.  
-**Última actualización:** 2026-12-17.
+**Última actualización:** 2026-12-16.
 
 ## Propósito y reglas de continuidad
 Este archivo es la memoria operativa del proyecto desde el inicio hasta su finalización. Antes de cada nueva tarea de construcción, revisión o corrección se debe leer este historial y contrastarlo con el estado real del repositorio. Al finalizar cada hito se agrega una entrada cronológica con:
@@ -847,7 +847,7 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 **Conclusión:** la cadena SQL 001–008 y los contratos centrales de RLS, Storage, permisos, cola y privacidad privada están implementados y verificados en PostgreSQL efímero. El hito queda cerrado con 59/59 pruebas CI aprobadas; la validación contra un proyecto Supabase real permanece pendiente de autorización y entorno apropiado.
 
-### 2026-12-17 — Hito 020: vista previa gratuita sin registro y vinculación segura
+### 2026-12-16 — Hito 020: vista previa gratuita sin registro y vinculación segura
 **Objetivo:** construir el flujo de vista previa gratuita de la Etapa 2 del Prompt Maestro v6, sin exigir cuenta ni tarjeta, con fotos privadas, vencimiento y continuidad al registrarse.
 
 **Revisión rectora:** se releyeron docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md e docs/HISTORIAL_MAESTRO_INMEMORI.md. Se inspeccionaron landing, APIs de memorial/fotos, Auth/callback/registro, editor y vista previa autenticada, clientes Supabase y migraciones 001–009. Se constató que el formulario de creación previo requería autenticación y que la landing anunciaba la preview como futura. Las tablas memorials y media_items exigen propietario autenticado, por lo que no se relajaron sus políticas: los borradores invitados usan tablas separadas.
@@ -859,7 +859,7 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - POST /api/preview-drafts: crea borrador invitado con expiración de 48 horas y cookie de autorización.
 - POST /api/preview-drafts/[id]/photos: valida tipo MIME, firma binaria y tamaño máximo 5 MiB; reserva slot en PostgreSQL y carga al bucket temporal privado.
 - GET /api/preview-drafts/[id]: verifica cookie/hash/vencimiento y entrega URLs firmadas de 10 minutos.
-- POST /api/preview-drafts/[id]/claim: requiere sesión autenticada y prueba del token; copia fotos al bucket privado de cuenta, invoca la RPC transaccional y elimina objetos temporales cuando la transferencia concluye. Se agregaron compensación de copias parciales y limpieza ante reclamos concurrentes; un reintento del mismo usuario recupera el memorial existente.
+- POST /api/preview-drafts/[id]/claim: requiere sesión autenticada y prueba del token; copia fotos al bucket privado de cuenta, invoca la RPC transaccional y elimina objetos temporales cuando la transferencia concluye. Se agregaron compensación de copias parciales, reconciliación del resultado ante timeout ambiguo de la RPC (para no borrar archivos que ya hayan quedado referenciados por un memorial confirmado) y limpieza ante reclamos concurrentes; un reintento del mismo usuario recupera el memorial existente.
 - src/components/memorials/FreePreviewForm.tsx, AnonymousPreview.tsx, src/app/preview/[id]/page.tsx: formulario Persona/Mascota, nombre, fechas, epitafio, historia, hasta tres fotos y representación de vista previa real.
 - src/app/page.tsx: CTA y formulario incorporados a la landing; se quitó el texto que anunciaba la preview como futura.
 - Registro: AuthForm, register/page.tsx, auth/callback y preview-claim conservan el ID y completan el claim luego de confirmar correo. La página de claim resuelve el ID en servidor y no depende de useSearchParams durante prerender.
@@ -873,12 +873,13 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - anon y authenticated no pueden consultar ni mutar las tablas temporales ni llamar a RPC de reserva. El claim requiere autenticación, token correcto y borrador vigente.
 - El bucket temporal y las fotos de cuenta son privados. No se generan URLs públicas.
 - El claim crea memorial y media rows en una transacción; el movimiento de objetos Storage se compensa si la transacción falla. El reintento idempotente evita duplicar memoriales.
-- El worker realiza limpieza periódica al iniciar y cada PREVIEW_CLEANUP_INTERVAL_SECONDS (3600 por defecto); no se añadió un cron de Render ni se desplegó servicio alguno.
+- El worker realiza limpieza periódica al iniciar y cada PREVIEW_CLEANUP_INTERVAL_SECONDS (3600 por defecto); elimina objetos antes de borrar filas, reintenta residuos temporales de reclamos ya confirmados y solo consulta reclamaciones que todavía conservan fotos; no se añadió un cron de Render ni se desplegó servicio alguno.
 
 **Verificación CI observada:**
-- PostgreSQL/worker: run [#49961040798](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49961040798), SUCCESS, commit probado 6f740e4a2d620810ff40f9e40d5e82e239c45008. Migraciones 001–009 aplicadas en orden en PostgreSQL 16 efímero; 12 pruebas de esquema/RLS/preview + 7 de cola SQL + 46 Python (YouTube, cola, supervisor y limpieza): **65/65**.
-- Aplicación: run [#49961224032](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49961224032), SUCCESS, commit probado ab50e4f62b6183c8a5c3bcdd77bb710f2c4ac971. npm run typecheck, npm run test:preview (4/4) y npm run lint aprobados.
-- Total consolidado de verificaciones reportadas: **69 pruebas** (65 en la suite PostgreSQL/worker + 4 validaciones Node), además de TypeScript estricto y ESLint.
+- PostgreSQL/worker: run [#49961975751](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49961975751), SUCCESS, commit probado 1444a6e2f5df4f8b0a1b49076d09992673527e77. Migraciones 001–009 aplicadas en orden en PostgreSQL 16 efímero; 12 pruebas de esquema/RLS/preview + 7 de cola SQL + 47 Python (19 YouTube + 9 cola + 15 supervisor + 4 limpieza): **66/66**.
+- Aplicación: run [#49962073721](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49962073721), SUCCESS, commit probado c24acfeccbdc1a5a60cb99fc265e2d3a897f9d55. npm run typecheck, npm run test:preview (4/4) y npm run lint aprobados. El workflow también vigila login, callback de Auth y finalización del claim.
+- Total consolidado de verificaciones reportadas: **70 pruebas** (66 en la suite PostgreSQL/worker + 4 validaciones Node), además de TypeScript estricto y ESLint.
+- Durante la iteración, el run #49961527876 detectó que el doble de prueba no modelaba el operador not_.is_; se corrigió el fixture y la suite final completa volvió a pasar en #49961975751.
 
 **Pendientes y límites explícitos:**
 - La migración 009 está versionada pero NO aplicada en Supabase remoto. Para habilitar el flujo en un entorno real se requiere aplicar 009 después de 001–008 y configurar NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY solo en servidor.
