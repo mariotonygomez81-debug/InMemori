@@ -11,6 +11,7 @@ export async function POST(_request: Request, { params }: Context) {
   let admin: ReturnType<typeof createAdminClient> | null = null;
   const destinations: string[] = [];
   let claimCommitted = false;
+  let safeToCompensate = true;
   try {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
@@ -46,15 +47,42 @@ export async function POST(_request: Request, { params }: Context) {
       destinations.push(destination);
     }
 
+    // Once the RPC starts, a transport failure may hide a committed transaction.
+    // Do not delete destination objects until the database outcome is reconciled.
+    safeToCompensate = false;
     const { data: claimedId, error: claimError } = await userClient.rpc("claim_preview_draft", {
       p_draft_id: params.id, p_memorial_id: memorialId, p_token_hash: draft.token_hash
     });
     if (claimError || !claimedId) {
+      const { data: outcome, error: reconcileError } = await admin.from("preview_drafts")
+        .select("claimed_user_id,claimed_memorial_id")
+        .eq("id", params.id).maybeSingle();
+      if (reconcileError) {
+        return NextResponse.json({ error: "No pudimos confirmar el resultado de la vinculación. Tus archivos privados se conservaron para evitar pérdida de datos; reintentá en unos instantes." }, { status: 503 });
+      }
+      if (outcome?.claimed_user_id === user.id && outcome.claimed_memorial_id) {
+        if (outcome.claimed_memorial_id === memorialId) {
+          claimCommitted = true;
+          const response = NextResponse.json({ memorial_id: memorialId, already_claimed: false });
+          response.cookies.set(previewCookieName(params.id), "", { path: "/api/preview-drafts/" + params.id, maxAge: 0 });
+          return response;
+        }
+        safeToCompensate = true;
+        if (destinations.length) await admin.storage.from("memorial-uploads").remove(destinations);
+        const response = NextResponse.json({ memorial_id: outcome.claimed_memorial_id, already_claimed: true });
+        response.cookies.set(previewCookieName(params.id), "", { path: "/api/preview-drafts/" + params.id, maxAge: 0 });
+        return response;
+      }
+      safeToCompensate = true;
       if (destinations.length) await admin.storage.from("memorial-uploads").remove(destinations);
+      if (outcome?.claimed_user_id && outcome.claimed_user_id !== user.id) {
+        return NextResponse.json({ error: "Esta vista previa ya fue vinculada a otra cuenta." }, { status: 409 });
+      }
       if (claimError?.message.includes("PREVIEW_DRAFT_EXPIRED")) return NextResponse.json({ error: "La vista previa venció. Creá una nueva para continuar." }, { status: 410 });
       return NextResponse.json({ error: "No se pudo vincular el homenaje a tu cuenta." }, { status: 409 });
     }
 
+    safeToCompensate = true;
     if (claimedId !== memorialId) {
       if (destinations.length) await admin.storage.from("memorial-uploads").remove(destinations);
       const response = NextResponse.json({ memorial_id: claimedId, already_claimed: true });
@@ -73,7 +101,7 @@ export async function POST(_request: Request, { params }: Context) {
     response.cookies.set(previewCookieName(params.id), "", { path: `/api/preview-drafts/${params.id}`, maxAge: 0 });
     return response;
   } catch (error) {
-    if (admin && destinations.length && !claimCommitted) await admin.storage.from("memorial-uploads").remove(destinations);
+    if (admin && destinations.length && safeToCompensate && !claimCommitted) { try { await admin.storage.from("memorial-uploads").remove(destinations); } catch { /* preserve the original error; orphaned objects remain private */ } }
     return NextResponse.json({ error: error instanceof Error ? error.message : "No se pudo vincular el borrador." }, { status: 503 });
   }
 }
