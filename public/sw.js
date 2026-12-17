@@ -119,23 +119,19 @@ self.addEventListener("fetch", event => {
     event.respondWith((async () => (await caches.open(MEDIA_CACHE)).match(url.pathname) || fetch(event.request))());
     return;
   }
-  if (url.origin === self.location.origin && /^\/m\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(url.pathname) && !url.search) {
+  if (url.origin === self.location.origin && /^\\/m\\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(url.pathname) && !url.search) {
     event.respondWith((async () => {
+      const slug = url.pathname.slice(3);
       const cache = await caches.open(PAGE_CACHE);
       try {
         const response = await fetch(event.request);
-        if (response.status === 200 && (response.headers.get("content-type") || "").includes("text/html") && !response.headers.has("set-cookie")) {
-          const html = await response.clone().text();
-          if (html.includes('name="inmemori-public-profile" content="published"')) {
-            await cache.put(event.request, new Response(html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }));
-          }
-        } else if (response.status === 404) await cache.delete(event.request);
+        if (response.status === 404) await removeProfile(slug);
         return response;
       } catch {
         const cached = await cache.match(event.request);
         if (!cached) return new Response("Este homenaje no está guardado en este dispositivo.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
-        const stamp = Number((await cached.clone().text()).match(/name="inmemori-offline-saved-at" content="(\d+)"/)?.[1] || 0);
-        if (!stamp || Date.now() - stamp > MAX_AGE_MS) { await cache.delete(event.request); return new Response("La copia sin conexión venció. Conectate para volver a guardarla.", { status: 503 }); }
+        const stamp = Number((await cached.clone().text()).match(/name="inmemori-offline-saved-at" content="(\\d+)"/)?.[1] || 0);
+        if (!stamp || Date.now() - stamp > MAX_AGE_MS) { await removeProfile(slug); return new Response("La copia sin conexión venció. Conectate para volver a guardarla.", { status: 503 }); }
         return cached;
       }
     })());
