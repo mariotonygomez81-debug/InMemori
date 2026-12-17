@@ -94,4 +94,4 @@ jobs:
           INMEMORI_PG_MIGRATIONS_APPLIED: "1"
         run: python -m unittest -v workers.tests.test_postgres_queue_integration
       - name: Run isolated worker lifecycle and QR geometry suites
-        run: python -m unittest -v workers.tests.test_youtube_upload_worker workers.tests.test_queue_worker workers.tests.test_worker_supervisor workers.tests.test_start_script workers.tests.test_preview_cleanup workers.tests.test_qr_plate_generator workers.tests.test_supervisor_http_recovery
+        run: python -m unittest -v workers.tests.test_youtube_upload_worker workers.tests.test_queue_worker workers.tests.test_worker_supervisor workers.tests.test_start_script workers.tests.test_preview_cleanup workers.tests.test_qr_plate_generator workers.tests.test_supervisor_http_recovery workers.tests.test_container_runtime
