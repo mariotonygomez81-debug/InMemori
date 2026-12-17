@@ -38,6 +38,12 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Revisá los datos ingresados.", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
     }
 
+    const { data: existing, error: existingError } = await supabase.from("memorials")
+      .select("order_id").eq("id", params.id).eq("user_id", user.id).maybeSingle();
+    if (existingError) return NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 });
+    if (!existing) return NextResponse.json({ error: "No se encontró un borrador propio editable." }, { status: 404 });
+    if (existing.order_id) return NextResponse.json({ error: "Los homenajes contratados se editan desde el asistente de su orden." }, { status: 409 });
+
     const { data: memorial, error } = await supabase.from("memorials")
       .update(parsed.data)
       .eq("id", params.id)
