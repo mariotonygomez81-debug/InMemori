@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { readRequestBytesLimited } from "@/lib/security/request-body-limit";
+import { readJsonBodyLimited, readRequestBytesLimited } from "@/lib/security/request-body-limit";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
