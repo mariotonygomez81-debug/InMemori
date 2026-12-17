@@ -12,7 +12,7 @@ export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
-    const destination = new URL("/", request.url);
+    const destination = new URL("/login", request.url);
     destination.searchParams.set("auth", "configuration-required");
     return NextResponse.redirect(destination);
   }
@@ -31,7 +31,7 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) {
-    const destination = new URL("/", request.url);
+    const destination = new URL("/login", request.url);
     destination.searchParams.set("auth", "required");
     return NextResponse.redirect(destination);
   }
