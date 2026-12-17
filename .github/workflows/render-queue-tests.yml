@@ -1,4 +1,4 @@
-name: Render queue lifecycle tests
+name: Render queue and supervisor tests
 
 on:
   push:
@@ -26,5 +26,5 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Run isolated render queue lifecycle tests
-        run: python -m unittest -v workers.tests.test_queue_worker
+      - name: Run isolated worker lifecycle suites
+        run: python -m unittest -v workers.tests.test_queue_worker workers.tests.test_worker_supervisor
