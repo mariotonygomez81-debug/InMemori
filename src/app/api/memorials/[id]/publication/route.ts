@@ -106,6 +106,8 @@ export async function GET(_request: Request, { params }: Context) {
 export async function POST(request: Request, { params }: Context) {
   if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let admin: ReturnType<typeof createAdminClient> | null = null;
+  let publicationAttemptId: string | null = null;
+  let publicationOwnerId: string | null = null;
   try {
     let body: unknown;
     try { body = await readJsonBodyLimited(request, 32768); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "La confirmación no contiene JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
@@ -135,10 +137,29 @@ export async function POST(request: Request, { params }: Context) {
       return NextResponse.json({ error: "Una o más fotografías no pertenecen a esta galería o ya no están disponibles." }, { status: 409 });
     }
 
+    // The database lock is acquired before the first Storage download/upload.
+    // One active attempt per memorial prevents concurrent POSTs from creating
+    // independently uploaded objects. The attempt UUID is also the immutable path namespace.
+    publicationAttemptId = randomUUID();
+    publicationOwnerId = ctx.user.id;
+    const { data: reservation, error: reservationError } = await admin.rpc("reserve_memorial_publication", {
+      p_memorial_id: params.id,
+      p_owner_id: ctx.user.id,
+      p_attempt_id: publicationAttemptId,
+      p_lease_seconds: 900
+    });
+    if (reservationError || !(reservation as { reserved?: boolean } | null)?.reserved) {
+      publicationAttemptId = null;
+      publicationOwnerId = null;
+      return NextResponse.json({
+        error: "Ya existe una publicación en curso o hay archivos pendientes de limpieza. Reintentá cuando finalice el proceso."
+      }, { status: 409, headers: { "Cache-Control": "no-store" } });
+    }
+
     const publicMedia: Array<{ media_id: string; path: string }> = [];
     for (const photo of photos ?? []) {
       const extension = publicPhotoExtension(photo.mime_type);
-      const publicPath = publicPhotoPath(params.id, photo.id, photo.mime_type, randomUUID());
+      const publicPath = publicPhotoPath(params.id, photo.id, photo.mime_type, publicationAttemptId);
       if (!extension || !photo.mime_type || !publicPath || !photo.byte_size || photo.byte_size > PAID_PHOTO_MAX_BYTES) {
         throw new Error("La fotografía no tiene metadatos válidos para publicarse.");
       }
@@ -160,9 +181,10 @@ export async function POST(request: Request, { params }: Context) {
       publicMedia.push({ media_id: photo.id, path: publicPath });
     }
 
-    const { data: publication, error: publishError } = await admin.rpc("publish_memorial_secure", {
+    const { data: publication, error: publishError } = await admin.rpc("publish_memorial_secure_reserved", {
       p_memorial_id: params.id,
       p_owner_id: ctx.user.id,
+      p_attempt_id: publicationAttemptId,
       p_consent_version: parsed.data.consentVersion,
       p_show_birth_date: parsed.data.showBirthDate,
       p_show_death_date: parsed.data.showDeathDate,
@@ -176,12 +198,23 @@ export async function POST(request: Request, { params }: Context) {
     if (publishError || !publication) throw new Error(publishError?.message ?? "PUBLICATION_FAILED");
     const result = publication as { published?: boolean; already_published?: boolean };
     if (result.published !== true) throw new Error("PUBLICATION_NOT_CONFIRMED");
+    publicationAttemptId = null; // The transactional publish RPC consumed the reservation.
+    publicationOwnerId = null;
     revalidatePath(`/m/${ctx.memorial.slug}`);
     return NextResponse.json({
       published: true, alreadyPublished: result.already_published === true,
       url: `/m/${ctx.memorial.slug}`
     }, { status: result.already_published ? 200 : 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (admin && publicationAttemptId && publicationOwnerId) {
+      // Release only this attempt. Any staged paths remain hidden and are reclaimed
+      // by the leased cleanup worker; never delete Storage objects inline here.
+      try {
+        await admin.rpc("release_memorial_publication_reservation", {
+          p_memorial_id: params.id, p_owner_id: publicationOwnerId, p_attempt_id: publicationAttemptId
+        });
+      } catch { /* expiry is the recovery path if the release RPC is unavailable */ }
+    }
     const message = error instanceof Error ? error.message : "";
     if (message.includes("ORDER_PAYMENT_NOT_VERIFIED")) return NextResponse.json({ error: "La orden ya no tiene un pago aprobado verificable." }, { status: 403 });
     if (message.includes("MEMORIAL_NOT_OWNED")) return NextResponse.json({ error: "No tenés permiso para publicar este homenaje." }, { status: 404 });
