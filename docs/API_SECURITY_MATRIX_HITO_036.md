@@ -293,3 +293,15 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 **Migración 029:** solo versionada, requiere 017/024/025; no aplicada. No se aplicó ninguna migración 023–029. Las pruebas añadidas son estáticas/mocks; no demuestran concurrencia real ni semántica de Storage.
 
 - CI estático de cierre de esta continuación: #50186279476 — SUCCESS, 124 pruebas, commit validado ebb14a1fe5ec4e4e6ded7980098301f30dba76a1. Ejecución limitada a unittest de contratos/mocks; sin Docker ni contenedores. El registro final se vuelve a verificar en el commit documental posterior.
+
+
+### Coordinación cross-bucket de galería paga — Hito 036
+
+| Superficie | Control / resultado |
+|---|---|
+| Transición de foto paga a deleting | Migración 030 agrega trigger AFTER UPDATE OF upload_status; si existe una copia pública visible, la oculta mediante UPDATE public_visible=false y activa la cola/lease de migración 024. |
+| Completion de limpieza privada | Migración 030 agrega trigger BEFORE DELETE; no permite borrar media_items en estado deleting mientras public_storage_path no sea NULL. El rollback transaccional conserva la fila de cola privada para reintento. |
+| Worker público vs. privado | Si el privado llega primero, queda bloqueado por la referencia pública; el worker público elimina y confirma con lease, limpia la ruta y permite completar el privado. Si el público termina primero, el privado completa después. |
+| Revocación / reemplazo | Las rutas existentes que cambian upload_status a deleting activan el mismo mecanismo; no se hace I/O de Storage dentro de PostgreSQL. |
+
+**Migración 030:** solo versionada, requiere 024 y 027; NO aplicada. Contrato estático agregado. CI #50187023847 SUCCESS, 125 pruebas, commit de código a5bf13769f7239a6c9b973f9e1fcc8c0c9ef1e56. Sin ejecución real PostgreSQL/Storage; requiere staging autorizado. No aplicar 023–030 en este tramo.
