@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { planIncludesVideo } from "../src/lib/commercial";
 import {
   buildPreviewRegistrationUrl, calculateCommission, commercialPlans,
   getCommercialPlan, normalizePartnerCode
@@ -51,4 +52,11 @@ test("preview registration keeps the same draft identifier", () => {
   const url = buildPreviewRegistrationUrl("4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88");
   assert.equal(new URL(url, "https://inmemori.test").searchParams.get("preview"), "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88");
   assert.throws(() => buildPreviewRegistrationUrl("not-an-id"), TypeError);
+});
+
+test("only Homenaje and Legado include memorial video in the commercial catalog", () => {
+  assert.equal(planIncludesVideo("esencial"), false);
+  assert.equal(planIncludesVideo("homenaje"), true);
+  assert.equal(planIncludesVideo("legado"), true);
+  assert.equal(planIncludesVideo("invalid"), false);
 });
