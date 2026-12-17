@@ -55,6 +55,9 @@ class FakeQuery:
         self.filters.append(args)
         return self
 
+    def order(self, *_args, **_kwargs):
+        return self
+
     def single(self):
         return self
 
