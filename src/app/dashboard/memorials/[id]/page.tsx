@@ -9,11 +9,12 @@ export default async function EditMemorialPage({ params }: { params: { id: strin
   if (authError || !user) redirect("/login");
 
   const { data: memorial, error } = await supabase.from("memorials")
-    .select("id,slug,category,full_name,birth_date,death_date,epitaph,biography_raw,is_preview_draft,is_public")
+    .select("id,order_id,slug,category,full_name,birth_date,death_date,epitaph,biography_raw,is_preview_draft,is_public")
     .eq("id", params.id).eq("user_id", user.id)
     .eq("is_preview_draft", true).eq("is_public", false).maybeSingle();
 
   if (error || !memorial) notFound();
+  if (memorial.order_id) redirect(`/dashboard/create/${memorial.order_id}`);
 
   const { data: media } = await supabase.from("media_items")
     .select("id,storage_path").eq("memorial_id", memorial.id)
