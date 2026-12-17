@@ -291,3 +291,5 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 | Limpieza privada de previews reclamados | SELECT de metadata y DELETE se verifican; fallo de lectura no toca Storage, y fallo de DELETE no se cuenta como éxito ni elimina la evidencia DB. |
 
 **Migración 029:** solo versionada, requiere 017/024/025; no aplicada. No se aplicó ninguna migración 023–029. Las pruebas añadidas son estáticas/mocks; no demuestran concurrencia real ni semántica de Storage.
+
+- CI estático de cierre de esta continuación: #50186279476 — SUCCESS, 124 pruebas, commit validado ebb14a1fe5ec4e4e6ded7980098301f30dba76a1. Ejecución limitada a unittest de contratos/mocks; sin Docker ni contenedores. El registro final se vuelve a verificar en el commit documental posterior.
