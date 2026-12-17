@@ -52,7 +52,7 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
     # private photos here; never delete the claimed memorial/draft.
     claimed = (
         db.table("preview_drafts")
-        .select("id")
+        .select("id,preview_draft_photos!inner(storage_path)")
         .not_.is_("claimed_at", "null")
         .limit(limit)
         .execute()
@@ -61,15 +61,10 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
     )
     for draft in claimed:
         try:
-            photos = (
-                db.table("preview_draft_photos")
-                .select("storage_path")
-                .eq("draft_id", draft["id"])
-                .execute()
-                .data
-                or []
-            )
-            paths = [photo["storage_path"] for photo in photos]
+            paths = [
+                photo["storage_path"]
+                for photo in draft.get("preview_draft_photos", [])
+            ]
             if paths:
                 db.storage.from_(BUCKET).remove(paths)
                 db.table("preview_draft_photos").delete().eq("draft_id", draft["id"]).execute()
