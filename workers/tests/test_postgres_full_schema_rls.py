@@ -118,6 +118,23 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("ROLLBACK")
         self.reset_role(cur)
 
+    def test_partner_order_visibility_is_scoped_to_attributed_partner(self):
+        with self.db.cursor() as cur:
+            cur.execute("UPDATE public.profiles SET role='partner',partner_code='ALLY_A' WHERE id=%s", (str(self.owner_a),))
+            cur.execute("UPDATE public.profiles SET role='partner',partner_code='ALLY_B' WHERE id=%s", (str(self.owner_b),))
+            cur.execute("SELECT id FROM public.plans WHERE slug='esencial'")
+            plan_id = cur.fetchone()[0]
+            cur.execute(
+                """INSERT INTO public.orders(user_id,plan_id,partner_id,status,amount_ars,commission_ars)
+                   VALUES (%s,%s,%s,'draft',35000,0),(%s,%s,%s,'draft',35000,0) RETURNING id""",
+                (str(self.admin_id),str(plan_id),str(self.owner_a),
+                 str(self.admin_id),str(plan_id),str(self.owner_b))
+            )
+        cur = self.as_role("authenticated", self.owner_a)
+        cur.execute("SELECT partner_id FROM public.orders WHERE partner_id IS NOT NULL")
+        self.assertEqual([str(row["partner_id"]) for row in cur.fetchall()], [str(self.owner_a)])
+        self.reset_role(cur)
+
     def test_checkout_schema_is_private_and_payment_rpc_is_service_only(self):
         with self.db.cursor() as cur:
             cur.execute("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='orders' AND column_name IN ('checkout_idempotency_key','commission_rate_snapshot','mp_init_point','mp_provider_status','paid_at')")
