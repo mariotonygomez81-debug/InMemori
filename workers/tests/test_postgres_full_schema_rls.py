@@ -1057,6 +1057,28 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         self.addCleanup(self._cleanup_family_memorial, memorial_id)
         return memorial_id
 
+    def test_time_capsule_creation_rpc_enforces_paid_legacy_and_atomic_limit(self):
+        memorial_id=self._create_paid_legacy_memorial(self.owner_a,"capsule-limit-"+str(uuid.uuid4())[:8])
+        cur=self.as_role("service_role")
+        try:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            for index in range(10):
+                cur.execute(
+                    "SELECT public.create_time_capsule_secure(%s,%s,%s,%s,now()+interval '2 hours')",
+                    (str(memorial_id),str(self.owner_a),f"Capsule {index}","Private message")
+                )
+                self.assertEqual(cur.fetchone()[0]["release_status"],"locked")
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    "SELECT public.create_time_capsule_secure(%s,%s,'Eleventh','Private',now()+interval '2 hours')",
+                    (str(memorial_id),str(self.owner_a))
+                )
+        finally:
+            self.reset_role(cur)
+        with self.db.cursor() as cur:
+            cur.execute("SELECT count(*) FROM public.time_capsules WHERE memorial_id=%s",(str(memorial_id),))
+            self.assertEqual(cur.fetchone()[0],10)
+
     def test_time_capsules_are_private_and_only_release_after_server_clock_and_explicit_consent(self):
         memorial_id=self._create_paid_legacy_memorial(self.owner_a,"capsule-"+str(uuid.uuid4())[:8])
         capsule_id=uuid.uuid4()
