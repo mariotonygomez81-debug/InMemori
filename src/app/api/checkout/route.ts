@@ -1,3 +1,4 @@
+import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { getRuntimeEnv } from "@/lib/runtime-env";
 import { cookies } from "next/headers";
@@ -11,7 +12,7 @@ import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 export async function POST(request: Request) {
   try {
     let body: unknown;
-    try { body = await readJsonBodyLimited(request, 32768); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
+    try { body = await readJsonBodyLimited(request, 32768); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Solicitud inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
     const parsed = checkoutRequestSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Plan o clave de idempotencia inválidos." }, { status: 400 });
 
