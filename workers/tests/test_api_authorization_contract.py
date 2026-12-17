@@ -122,18 +122,17 @@ class ApiAuthorizationContractTests(unittest.TestCase):
             self.assertIn(marker, migration)
 
     def test_api_error_payloads_do_not_echo_internal_exceptions_or_stacks(self):
-        import re
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
         self.assertEqual(len(routes), 35)
-        unsafe = [
-            re.compile(r"NextResponse\\.json\\s*\\(\\s*\\{[^}]{0,500}(?:error\\.message|error\\.stack|stack\\s*:|details\\s*:\\s*error)", re.S),
-            re.compile(r"JSON\\.stringify\\s*\\(\\s*error"),
-        ]
+        unsafe_markers = (
+            "error: error.message", "error: error.stack", "stack: error.stack",
+            "JSON.stringify(error)", "details: error",
+        )
         for route in routes:
             text_value = route.read_text(encoding="utf-8")
-            for pattern in unsafe:
-                with self.subTest(route=str(route.relative_to(ROOT)), pattern=pattern.pattern):
-                    self.assertIsNone(pattern.search(text_value))
+            for marker in unsafe_markers:
+                with self.subTest(route=str(route.relative_to(ROOT)), marker=marker):
+                    self.assertNotIn(marker, text_value)
 
     def test_migration_023_and_024_stay_out_of_automatic_migration_chain_and_autodeploy_is_off(self):
         workflow = source(".github/workflows/render-queue-tests.yml")
