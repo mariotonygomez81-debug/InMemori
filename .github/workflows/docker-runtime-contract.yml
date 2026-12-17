@@ -27,6 +27,7 @@ on:
       - "src/lib/security/bearer-secret.ts"
       - "src/lib/security/csrf.ts"
       - "src/lib/security/public-rate-limit.ts"
+      - "src/lib/security/request-body-limit.ts"
       - "src/app/api/preview-drafts/route.ts"
       - "src/app/api/referrals/capture/route.ts"
       - "supabase/migrations/023_durable_public_api_rate_limits.sql"
