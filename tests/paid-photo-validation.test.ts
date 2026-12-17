@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { paidPhotoExtension, paidPhotoPlanLimit, validPaidPhotoHeader, PAID_PHOTO_MAX_BYTES } from "../src/lib/paid-photo-validation";
+
+test("paid gallery plan quotas are exact and cannot be overridden by a client-supplied number", () => {
+  assert.equal(paidPhotoPlanLimit("esencial",15),15);
+  assert.equal(paidPhotoPlanLimit("homenaje",30),30);
+  assert.equal(paidPhotoPlanLimit("legado",60),60);
+  assert.equal(paidPhotoPlanLimit("esencial",60),null);
+  assert.equal(paidPhotoPlanLimit("free",3),null);
+});
+
+test("only supported image MIME values map to safe extensions", () => {
+  assert.equal(paidPhotoExtension("image/jpeg"),"jpg");
+  assert.equal(paidPhotoExtension("image/png"),"png");
+  assert.equal(paidPhotoExtension("image/webp"),"webp");
+  assert.equal(paidPhotoExtension("image/svg+xml"),null);
+  assert.equal(PAID_PHOTO_MAX_BYTES,5*1024*1024);
+});
+
+test("binary signatures reject mislabeled or malformed image uploads", () => {
+  assert.equal(validPaidPhotoHeader("image/jpeg",new Uint8Array([0xff,0xd8,0xff,0x00])),true);
+  assert.equal(validPaidPhotoHeader("image/png",new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])),true);
+  assert.equal(validPaidPhotoHeader("image/webp",new Uint8Array([0x52,0x49,0x46,0x46,0,0,0,0,0x57,0x45,0x42,0x50])),true);
+  assert.equal(validPaidPhotoHeader("image/jpeg",new Uint8Array([0x89,0x50,0x4e,0x47])),false);
+  assert.equal(validPaidPhotoHeader("image/png",new Uint8Array([0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00])),false);
+  assert.equal(validPaidPhotoHeader("image/gif",new Uint8Array(16)),false);
+});
