@@ -1,0 +1,49 @@
+services:
+  - type: web
+    name: inmemori
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: off
+    healthCheckPath: /api/health
+    maxShutdownDelaySeconds: 120
+    restartPolicy: onFailure
+    maxRetries: 10
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: INMEMORI_FFMPEG_INSTALLED
+        value: "1"
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: YOUTUBE_CLIENT_ID
+        sync: false
+      - key: YOUTUBE_CLIENT_SECRET
+        sync: false
+      - key: YOUTUBE_REFRESH_TOKEN
+        sync: false
+      - key: YOUTUBE_VIDEO_BUCKET
+        value: memorial-videos
+      - key: YOUTUBE_MAX_ATTEMPTS
+        value: "10"
+      - key: YOUTUBE_POLL_SECONDS
+        value: "10"
+      - key: RENDER_CONCURRENCY
+        value: "1"
+      - key: RENDER_POLL_SECONDS
+        value: "5"
+      - key: RENDER_MAX_ATTEMPTS
+        value: "5"
+      - key: WORKER_HEALTH_HOST
+        value: 127.0.0.1
+      - key: WORKER_HEALTH_PORT
+        value: "8765"
+      - key: WORKER_HEARTBEAT_DIR
+        value: /tmp/inmemori-worker-heartbeats
