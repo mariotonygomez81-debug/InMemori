@@ -43,7 +43,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Pendiente |
 | 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (renderizador + cola YouTube implementados en GitHub; wizard/trigger UI y ejecución pendientes) |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
-| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: Dockerfile, entrypoint y Blueprint versionados; build, validación y despliegue pendientes |
+| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: entrypoint smoke parcial verificado; Docker build, health HTTP, workers y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
@@ -463,3 +463,45 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Pendientes antes de activar:** elegir plan CPU/RAM adecuado; revisar manualmente migraciones 001–006; autorizar/configurar OAuth de YouTube y secretos Supabase; validar build Docker y señales en entorno de prueba; luego, con autorización expresa, crear/revisar/sincronizar el Blueprint y desplegar. No ejecutar migraciones desde Docker ni Blueprint.
 
 **Siguiente bloque:** revisión estática final del contenedor/Blueprint y preparación de verificación local autorizada antes de cualquier despliegue.
+
+
+### 2026-12-16 — Hito 011 (verificación parcial): entrypoint, SIGTERM y limitación del entorno
+**Objetivo:** ejecutar las verificaciones locales autorizadas, corregir fallos detectados y dejar explícita la cobertura que no pudo ejecutarse.
+
+**Revisión previa:** se volvieron a leer íntegramente el Prompt Maestro v6 y el Historial Maestro, y se releen desde GitHub los archivos Dockerfile, entrypoint, supervisor, workers, requirements, health route, Blueprint y guías.
+
+**Limitación material del entorno:** el entorno de ejecución no tiene Docker instalado (`docker: command not found`). Además, el acceso de red del contenedor de trabajo no permite clonar GitHub. Por estas razones no fue posible ejecutar `docker build`, arrancar la imagen ni realizar pruebas dentro del contenedor. No se intentó instalar Docker ni modificar el entorno del host.
+
+**Correcciones realizadas:**
+- `start.sh`: distingue SIGTERM/SIGINT solicitado por el host de una salida inesperada de un hijo. Ante SIGTERM, detiene ambos procesos y termina con código 0 en vez de registrar falsamente una caída crítica. Ante caída real de web o supervisor, detiene al hermano y conserva el código de error.
+- `workers/worker_supervisor.py`: se corrige una carrera de inicio/apagado. El arranque inicial de procesos queda serializado con el bloqueo de apagado y comprueba la señal de parada; un SIGTERM muy temprano ya no debe permitir que se creen workers huérfanos después de la salida del supervisor.
+- `workers/tests/test_entrypoint.sh`: se incorpora smoke test reproducible con procesos simulados para los tres caminos: SIGTERM, salida inesperada de web y salida inesperada del supervisor.
+- README, guía de lanzamiento y README de workers documentan el alcance real y la limitación de Docker.
+
+**Verificaciones realmente ejecutadas en el entorno local:**
+1. `bash -n` sobre una copia local del entrypoint y el smoke test: PASS.
+2. Escenario SIGTERM con procesos npm/python simulados: ambos hijos registraron su parada y el entrypoint devolvió código 0: PASS.
+3. Salida inesperada del proceso web simulado (código 42): el supervisor simulado se detuvo y el entrypoint conservó código 42: PASS.
+4. Salida inesperada del supervisor simulado (código 43): el proceso web simulado se detuvo y el entrypoint conservó código 43: PASS.
+5. Parseo YAML local de la configuración `render.yaml` con PyYAML y comprobación de los campos principales, una instancia, healthCheckPath y auto-deploy off: PASS. Esto no equivale a validación contra el schema de Render.
+6. `ffmpeg -version` en el host de trabajo: disponible, versión `7.1.5-0+deb13u1`. Esto no demuestra que FFmpeg esté instalado o funcione dentro de la imagen Docker.
+
+**Cobertura que queda sin ejecutar:**
+- `docker build -t inmemori:local .`: BLOQUEADO por ausencia de Docker.
+- Arranque de contenedor y consulta HTTP de `/api/health`, `/healthz` y `/readyz`: NO EJECUTADOS.
+- Disponibilidad de FFmpeg dentro de la imagen: NO VERIFICADA.
+- Importación/ejecución de workers Python con dependencias reales: NO EJECUTADA.
+- Caída y reinicio de cada worker Python por `worker_supervisor.py`: NO EJECUTADA.
+- Render de MP4, acceso a Supabase, Realtime y subida YouTube: NO EJECUTADOS.
+- No se instalaron dependencias Node/Python, no se configuraron credenciales reales, no se aplicaron migraciones, no se creó/sincronizó Blueprint y no se desplegó Render.
+
+**Commits nuevos:**
+- Corrección SIGTERM entrypoint: `64a8f870c8c1f208d076e1eb532604983eb11c3c`.
+- Test de ciclo de vida inicial: `8203277dcc1d52bb81fcd1a89f66ef89387f469a`.
+- Ampliación test web/supervisor: `fa74b5b258123058a10cab1ab96068263166cac7`.
+- Carrera de startup/shutdown del supervisor: `9c68a0d4e7a526c37e790b5bb16125d7a1844dff`.
+- Guía workers: `0cbc63e3314858d1b92388d5161bdba555fe5423`.
+- Guía de lanzamiento: `b210e57b9840f9340a1db404796b24ea982f9137`.
+- README: `b0480edf36a518feb79bbe5d8aba61142aae6581`.
+
+**Conclusión:** se verificó parcialmente el comportamiento shell del entrypoint y el parseo YAML. El Dockerfile y los workers reales permanecen sin validación de ejecución. No declarar Hito 011 como verificado integralmente ni como desplegado. El próximo paso técnico requiere un entorno con Docker Engine/BuildKit; ejecutar build, arranque, health checks y pruebas reales de caída/reinicio de ambos workers antes de considerar la etapa lista.
