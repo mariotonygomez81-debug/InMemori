@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isPaidOrder } from "@/lib/memorial-wizard";
 import { getCommercialPlan } from "@/lib/commercial";
 import { biographyGenerateSchema, biographySaveSchema, biographyProviderHttpStatus, extractGeminiBiography, buildBiographyPrompt, planIncludesAiBiography } from "@/lib/biography-ai";
+import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 
 const idSchema = z.string().uuid();
 type Context = { params: { id: string } };
@@ -44,7 +45,7 @@ export async function POST(request: Request, { params }: Context) {
   if (!idSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   try {
     let body: unknown;
-    try { body = await request.json(); } catch { return NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400 }); }
+    try { body = await readJsonBodyLimited(request, 32768); } catch { return NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400 }); }
     const parsed = biographyGenerateSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Revisá el texto y confirmá el consentimiento para usar IA.", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
     const ctx = await getAuthorizedMemorial(params.id);
@@ -109,7 +110,7 @@ export async function PATCH(request: Request, { params }: Context) {
   if (!idSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   try {
     let body: unknown;
-    try { body = await request.json(); } catch { return NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400 }); }
+    try { body = await readJsonBodyLimited(request, 32768); } catch { return NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400 }); }
     const parsed = biographySaveSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "La biografía debe tener entre 30 y 6.000 caracteres.", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
     const ctx = await getAuthorizedMemorial(params.id);
