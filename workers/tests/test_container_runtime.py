@@ -481,9 +481,10 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("public=true", migration)
         self.assertIn("public_visible=true", migration)
         self.assertIn("public_memorial_profiles", migration)
+        self.assertIn("mi.public_storage_path", migration)
         self.assertIn("revoke select on public.memorials from anon", migration)
         self.assertIn("revoke select on public.media_items from anon", migration)
-        for sensitive in ("access_pin", "youtube_unlisted_url", "mp_payment_id", "storage_path"):
+        for sensitive in ("access_pin", "youtube_unlisted_url", "mp_payment_id", "mi.storage_path"):
             self.assertNotIn(sensitive, migration.split("create view public.public_memorial_profiles", 1)[1].split(";", 1)[0])
         self.assertIn("memorialPublicationRequestSchema.safeParse", route)
         self.assertIn("Cache-Control", route)
