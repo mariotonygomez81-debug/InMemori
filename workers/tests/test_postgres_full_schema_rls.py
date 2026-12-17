@@ -942,7 +942,7 @@ if __name__ == "__main__":
             cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
             first, _, first_path = self._reserve_gallery_photo(memorial_id,self.owner_a)
             cur.execute("SELECT public.finalize_paid_memorial_photo(%s,%s)",(str(first[0]),str(self.owner_a)))
-            second, _, _ = self._reserve_gallery_photo(memorial_id,self.owner_a,replacement_id=first[0])
+            second, _, _ = self._reserve_gallery_photo(memorial_id,self.owner_a,suffix="replacement-content",replacement_id=first[0])
             cur.execute("SELECT public.finalize_paid_memorial_photo(%s,%s)",(str(second[0]),str(self.owner_a)))
             cur.execute("SELECT count(*) FROM public.media_items WHERE memorial_id=%s AND upload_status='ready'",(str(memorial_id),))
             self.assertEqual(cur.fetchone()[0],1)
@@ -978,8 +978,8 @@ if __name__ == "__main__":
                     cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
                     photo_id = uuid.uuid4()
                     path = f"{self.owner_a}/{memorial_id}/{photo_id}.jpg"
-                    cur.execute("SELECT media_id FROM public.reserve_paid_memorial_photo(%s,%s,%s,'image/jpeg',100,NULL)",
-                                (str(memorial_id),str(self.owner_a),path))
+                    cur.execute("SELECT media_id FROM public.reserve_paid_memorial_photo(%s,%s,%s,'image/jpeg',100,%s,NULL)",
+                                (str(memorial_id),str(self.owner_a),path,hashlib.sha256(str(photo_id).encode()).hexdigest()))
                     return "ok"
             except psycopg2.Error:
                 return "limit"
