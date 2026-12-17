@@ -6,7 +6,7 @@ Base revisada: main, 2026-12-17. Matriz estática de 35 route handlers. La autor
 - CSRF M: middleware aplica a métodos mutadores. Rechaza Sec-Fetch-Site cross-site, Origin distinto y Referer distinto. Sin Origin/Referer exige Bearer o x-signature + x-request-id (firma verificada por el webhook). GET/HEAD/OPTIONS no requieren CSRF.
 - JSON: application/json o tipo +json; lector streaming con máximo por endpoint y cancelación. JSON/content-type inválido = 400; exceso = 413.
 - Multipart: stream acotado antes de formData; total 6 MiB y archivo individual 5 MiB; exceso = 413.
-- No-store: respuestas privadas exitosas llevan Cache-Control no-store. Algunos errores tempranos heredados aún no declaran cabecera explícita.
+- No-store: next.config.mjs aplica Cache-Control: private, no-store, max-age=0, must-revalidate y Pragma: no-cache globalmente a /api/:path*. Los handlers privados también declaran no-store/Vary en respuestas sensibles.
 
 | Ruta | Método(s) | Autenticación | Autorización / alcance | CSRF | Content-Type / límite | Cache-Control |
 |---|---|---|---|---|---|---|
@@ -49,7 +49,7 @@ Base revisada: main, 2026-12-17. Matriz estática de 35 route handlers. La autor
 ## Hallazgos y límites residuales
 1. El límite global middleware de 10 MiB valida Content-Length declarado; los lectores streaming por endpoint protegen también cuerpos chunked. Multipart conserva 6 MiB.
 2. Preview anónimo y referrals ahora usan el lector JSON común, validan Content-Type y devuelven 413 sin duplicar lógica.
-3. Las respuestas privadas GET de preview, portal aliado y galería de fotos fueron normalizadas a no-store.
+3. Todas las respuestas API heredan no-store global desde next.config.mjs; las respuestas privadas GET de preview, portal aliado y galería también declaran no-store/Vary a nivel de handler.
 4. Limpieza de previews devuelve contadores de fallos por categoría (metadatos, Storage, borrado), sin IDs ni paths. El worker conserva metadata cuando una fase falla y registra solo fase/tipo de excepción, nunca identificadores ni rutas.
 5. Revocación de publicación primero oculta perfil/fotos y conserva paths en media_items; si Storage falla, Retirar se puede reintentar. Tras borrar objetos, limpia los paths. No validado contra Storage remoto.
 6. El middleware rechaza mutaciones cookie-authenticated sin Origin/Referer, salvo integraciones server-to-server con Bearer o headers de webhook; el webhook verifica firma HMAC.
