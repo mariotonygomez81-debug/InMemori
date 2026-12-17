@@ -10,8 +10,6 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: INMEMORI_FFMPEG_INSTALLED
-        value: "1"
       - key: NEXT_PUBLIC_APP_URL
         sync: false
       - key: NEXT_PUBLIC_SUPABASE_URL
@@ -44,3 +42,19 @@ services:
         value: "8765"
       - key: WORKER_HEARTBEAT_DIR
         value: /tmp/inmemori-worker-heartbeats
+      - key: WORKER_STARTUP_GRACE_SECONDS
+        value: "180"
+      - key: WORKER_GRACEFUL_STOP_SECONDS
+        value: "100"
+      - key: RENDER_HEARTBEAT_STALE_SECONDS
+        value: "2700"
+      - key: YOUTUBE_HEARTBEAT_STALE_SECONDS
+        value: "900"
+      - key: WORKER_RESTART_BASE_SECONDS
+        value: "2"
+      - key: WORKER_RESTART_MAX_SECONDS
+        value: "60"
+      - key: WORKER_RESTART_STORM_LIMIT
+        value: "10"
+      - key: WORKER_RESTART_STORM_WINDOW_SECONDS
+        value: "600"
