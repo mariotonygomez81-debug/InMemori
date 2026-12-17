@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import signal
 import tempfile
 import threading
@@ -172,3 +174,103 @@ class SupervisorStartupShutdownTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class HealthEndpointTests(unittest.TestCase):
+    def test_healthz_and_readyz_return_ok_snapshot(self) -> None:
+        from http.server import ThreadingHTTPServer
+        from urllib.error import HTTPError
+        from urllib.request import urlopen
+
+        class Snapshot:
+            def snapshot(self):
+                return {"status": "ok", "workers": {"render": {"status": "ok"}}}
+
+        supervisor.HealthHandler.supervisor = Snapshot()
+        server = ThreadingHTTPServer(("127.0.0.1", 0), supervisor.HealthHandler)
+        server_thread = threading.Thread(target=server.serve_forever, daemon=True)
+        server_thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server_thread.join, 2)
+        self.addCleanup(server.shutdown)
+        base = f"http://127.0.0.1:{server.server_port}"
+
+        for path in ("/healthz", "/readyz"):
+            with self.subTest(path=path), urlopen(base + path, timeout=2) as response:
+                self.assertEqual(response.status, 200)
+                payload = json.loads(response.read())
+                self.assertEqual(payload["status"], "ok")
+
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(base + "/unknown", timeout=2)
+        self.assertEqual(raised.exception.code, 404)
+
+    def test_degraded_snapshot_returns_503_for_both_endpoints(self) -> None:
+        from http.server import ThreadingHTTPServer
+        from urllib.error import HTTPError
+        from urllib.request import urlopen
+
+        class Snapshot:
+            def snapshot(self):
+                return {"status": "degraded", "workers": {"youtube": {"status": "degraded"}}}
+
+        supervisor.HealthHandler.supervisor = Snapshot()
+        server = ThreadingHTTPServer(("127.0.0.1", 0), supervisor.HealthHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 2)
+        self.addCleanup(server.shutdown)
+        base = f"http://127.0.0.1:{server.server_port}"
+
+        for path in ("/healthz", "/readyz"):
+            with self.subTest(path=path), self.assertRaises(HTTPError) as raised:
+                urlopen(base + path, timeout=2)
+            self.assertEqual(raised.exception.code, 503)
+            self.assertEqual(json.loads(raised.exception.read())["status"], "degraded")
+
+
+class RestartWindowAndShutdownTests(unittest.TestCase):
+    def test_restart_storm_expires_after_window(self) -> None:
+        state = supervisor.WorkerState("render", supervisor.WORKERS["render"])
+        state.restarts.extend([10.0, 20.0, 24.0])
+        state.next_start_at = 9999
+        with mock.patch.object(supervisor, "RESTART_STORM_LIMIT", 3), mock.patch.object(
+            supervisor, "RESTART_STORM_WINDOW", 5
+        ):
+            state.poll_and_restart(now=26.0)
+            health = state.health(now=26.0)
+        self.assertEqual(health["restartsInWindow"], 1)
+        self.assertFalse(health["restartStorm"])
+
+    def test_worker_stop_escalates_from_sigterm_to_sigkill_on_timeout(self) -> None:
+        state = supervisor.WorkerState("render", supervisor.WORKERS["render"])
+        process = FakeProcess()
+        state.process = process
+        process.wait = mock.Mock(side_effect=subprocess.TimeoutExpired("worker", 1))
+        signals: list[tuple[int, int]] = []
+        with mock.patch.object(supervisor.os, "killpg", side_effect=lambda pid, sig: signals.append((pid, sig))), mock.patch.dict(
+            os.environ, {"WORKER_GRACEFUL_STOP_SECONDS": "1"}
+        ):
+            state.stop()
+        self.assertEqual(signals, [(process.pid, signal.SIGTERM), (process.pid, signal.SIGKILL)])
+        self.assertIsNone(state.process)
+
+    def test_supervisor_shutdown_kills_process_groups_after_timeout(self) -> None:
+        instance = supervisor.Supervisor()
+        processes = []
+        signals: list[tuple[int, int]] = []
+        for state in instance.states.values():
+            process = FakeProcess()
+            state.process = process
+            state.stop = lambda: None
+            processes.append(process)
+        with mock.patch.object(supervisor.os, "killpg", side_effect=lambda pid, sig: signals.append((pid, sig))), mock.patch.dict(
+            os.environ, {"WORKER_GRACEFUL_STOP_SECONDS": "0"}
+        ):
+            instance.shutdown()
+        self.assertCountEqual(
+            signals, [(process.pid, signal.SIGKILL) for process in processes]
+        )
+        self.assertTrue(instance.stopping.is_set())
+        self.assertTrue(all(state.process is None for state in instance.states.values()))
