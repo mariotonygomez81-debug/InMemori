@@ -73,7 +73,7 @@ export async function GET(_request: Request, { params }: Context) {
       const { data: signed, error: signedError } = await admin.storage.from(BUCKET).createSignedUrl(photo.storage_path, 900);
       return { id: photo.id, sort_order: photo.sort_order, created_at: photo.created_at, mime_type: photo.mime_type, byte_size: photo.byte_size, url: signedError ? null : signed?.signedUrl ?? null };
     }));
-    return NextResponse.json({ photos, limit: ctx.limit, count: photos.length, remaining: Math.max(0, ctx.limit - photos.length), plan: ctx.plan.slug });
+    return NextResponse.json({ photos, limit: ctx.limit, count: photos.length, remaining: Math.max(0, ctx.limit - photos.length), plan: ctx.plan.slug }, { headers: { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" } });
   } catch { return NextResponse.json({ error: "La galería no está disponible." }, { status: 503 }); }
 }
 
