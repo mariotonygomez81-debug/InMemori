@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 5 en construcción — Hitos 029–035 implementados y verificados; Hito 036 iniciado con hardening del supervisor, ciclo de vida de workers, contrato de health tipado y auditorías estáticas de Next.js, secretos, API, controles CSRF y rate limiting durable con límites streaming de cuerpo (34/34 contratos estáticos PASS): publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–022 probadas en PostgreSQL efímero; migración 023 de rate limiting durable versionada, aún no aplicada; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 5 en construcción — Hitos 029–035 implementados y verificados; Hito 036 iniciado con hardening del supervisor, ciclo de vida de workers, contrato de health tipado y auditorías estáticas de Next.js, secretos, API, controles CSRF y rate limiting durable con límites multipart/streaming, RLS/Storage y auditoría API (43/43 contratos estáticos PASS): publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–022 probadas en PostgreSQL efímero; migración 023 de rate limiting durable versionada; no aplicada en Supabase remoto; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -1836,3 +1836,41 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 **Commit de código cubierto por CI:** 247fe84d37ca290bb2f30db2734aa12b4c7ad8d5.
 **CI:** https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50127875746
+
+### 2026-12-17 — Hito 036 (subtramo): cargas multipart, Storage/RLS, IP confiable, API de lectura y control de migración 023
+
+**Objetivo:** releer Prompt Maestro v6 e Historial Maestro; revisar rutas API restantes, límites de cuerpo, autorización por recurso, CSRF, enumeración, errores, Storage/RLS y migración 023, sin despliegues ni acceso a Supabase remoto.
+
+**Correcciones reales implementadas:**
+- Se identificó que las dos rutas de carga de fotografías llamaban request.formData() antes de comprobar el tamaño total. Se añadió readRequestBytesLimited, que consume el stream por bloques, cancela al superar el máximo y devuelve bytes limitados antes de crear una Request nueva para parsear multipart. Ambas rutas limitan el cuerpo multipart completo a 6 MiB; se mantiene la validación individual de imagen hasta 5 MiB, MIME, firma binaria, ownership, plan y cupos.
+- middleware.ts ahora rechaza Content-Length inválido y cuerpos API declarados por encima de 10 MiB. Es un control global anticipado, no una defensa contra chunked por sí solo; las rutas multipart aplican su propio límite de stream.
+- Se detectó que migration 017 dejaba vigente la política heredada memorial_public_admin_insert de migration 001, permitiendo a usuarios admin autenticados escribir directamente en memorial-public pese al diseño server-only. Migration 017 ahora elimina esa política. La lectura pública del bucket sigue siendo intencional y se limita a objetos copiados tras consentimiento; memorial-uploads y memorial-preview-temp permanecen privados.
+- Se eliminó de GET /api/public/memorials/[slug]/status la llamada service-role a release_due_time_capsules. El GET público vuelve a ser estrictamente de lectura; la liberación queda a cargo del endpoint interno protegido.
+- El catch de la carga de fotografías temporales ya no devuelve mensajes internos de excepciones de Storage/DB; responde con error genérico y no-store.
+- Se reparó migration 023: la expresión de validación del hash estaba truncada/mal formada en el archivo versionado. Ahora valida la expresión completa, rechaza parámetros NULL y mantiene el upsert atómico condicionado por hits < p_limit. La limpieza de expirados se serializa con pg_try_advisory_xact_lock para evitar que cada request concurrente ejecute el DELETE.
+- El rate limiter dejó de confiar en X-Forwarded-For y X-Real-IP, que pueden contener entradas aportadas por el cliente. Usa CF-Connecting-IP, valida IPv4/IPv6 con node:net y falla cerrado con 503 si falta el encabezado o no es válido. La decisión se apoya en la documentación/artículo de Render sobre Cloudflare y CF-Connecting-IP: https://render.com/articles/host-pocketbase-on-render; y en la advertencia de MDN sobre confiar X-Forwarded-For solo a través de proxies conocidos: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For. La validación práctica del encabezado en el dominio real de staging queda pendiente.
+- Se preparó un harness pgbench separado en supabase/tests/023_rate_limit_concurrency.sql y una guía en docs/GUIA_PRUEBAS_RATE_LIMIT_023.md. El harness no se ejecuta desde CI por defecto; se debe usar solo en una base descartable bajo autorización.
+
+**Auditoría de autorización/privacidad:**
+- Se cotejaron rutas de fotos, wizard, edición, publicación, render, biografía IA, árbol familiar, cápsulas, condolencias, reclamación de preview, pedidos de aliado y estado público. Las rutas de modificación verificadas usan sesión autenticada y filtros de propietario/orden/pago; los errores de ownership suelen responder 404 genérico. Las funciones sensibles de DB están limitadas a service_role y/o verifican owner_id internamente.
+- Storage: memorial-uploads privado con rutas por user_id/memorial_id y policies de propietario; uploads pagos vía service_role; memorial-preview-temp privado; memorial-public público deliberadamente, pero escrituras solo servidor tras retirar la política heredada de admin.
+- CSRF sigue aplicado en middleware para mutaciones API mediante Origin/Referer y Fetch Metadata; webhooks y tareas bearer server-to-server conservan compatibilidad. No se ha hecho prueba real de navegador/staging.
+- No se encontraron cambios que justifiquen alterar las allowlists de datos públicos: public_memorial_profiles mantiene la proyección consentida y las tablas memorials/media_items no son seleccionables por anon.
+
+**Pruebas y CI:**
+- Contrato estático #50129244628 SUCCESS: 43/43 pruebas PASS, incluyendo límites multipart, cancelación del stream, política Storage server-only, uso exclusivo de CF-Connecting-IP, migration 023 y allowlist de migraciones de CI. Enlace: https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50129244628
+- Aplicación #50129041978 SUCCESS: TypeScript estricto, suite de aplicación/Wizard/comercial/biografía y ESLint. Enlace: https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50129041978. Un run anterior falló por tipado BodyInit de Uint8Array; se corrigió pasando el ArrayBuffer exacto y la ejecución final quedó verde.
+- Incidente CI que debe quedar documentado: el cambio a migration 017 activó automáticamente el workflow PostgreSQL existente. Su bucle genérico 0[0-9][0-9] incluyó migration 023, aunque el paso se titulaba 001–022. Por ello, #50128791520 inició un contenedor PostgreSQL efímero y aplicó migrations 001–023 a esa base descartable; el workflow terminó SUCCESS y Stop containers SUCCESS. No se accedió a Supabase remoto ni se inició el contenedor runtime de InMemori, pero esta ejecución sí aplicó 023 en PostgreSQL efímero y no cumplió la restricción de no aplicarla en el harness aislado. Se corrigió el workflow para permitir solo 001–019 y 020–022, y se añadió una prueba estática que impide que 023 vuelva a entrar en el bucle automático. Enlace del run: https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50128791520
+
+**Pendientes y límites conocidos:**
+- No se ejecutó el harness pgbench dedicado de concurrencia; la migración 023 no se aplicó a Supabase remoto. Aunque fue aplicada por el workflow PostgreSQL efímero mencionado, la prueba específica concurrente de 100 llamadas no se ejecutó.
+- El límite global de 10 MiB en middleware verifica Content-Length; no limita por sí solo cuerpos chunked. Las dos rutas multipart ya tienen límites de stream, pero queda completar el lector limitado para todas las rutas JSON/mutadoras que aún usan request.json().
+- Confirmar CF-Connecting-IP con solicitudes controladas y spoofing desde el dominio staging/custom domain antes de depender del rate limiting en producción. Si el header no llega, el código falla cerrado.
+- Revisar límites del proxy/proveedor para multipart y endpoints restantes; mantener protección WAF/CDN y rate limits por endpoint.
+- Completar pruebas de navegador CSRF, enumeración, RLS/Storage y errores en staging cuando se autorice.
+
+**Restricciones y transparencia:** no se ejecutó Docker build, no se inició ningún contenedor runtime de InMemori, no se ejecutó npm run build ni E2E real, no se configuraron credenciales ni se desplegó Render, y no se escribió en Supabase remoto. Sin embargo, el workflow CI PostgreSQL automático inició un contenedor efímero y aplicó 023 allí por el glob genérico descrito; ya se corrigió el glob y la prueba estática verifica la exclusión. render.yaml conserva autoDeployTrigger: off. La validación no equivale a certificación de producción.
+
+**Último commit de código revisado:** 0f92d1b959690d7587cb562f05c19ff0ac49f0bc.
+**CI estático:** https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50129244628
+**CI aplicación:** https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50129041978
