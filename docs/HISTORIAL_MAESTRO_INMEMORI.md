@@ -2089,3 +2089,25 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 
 **Incidencia detectada en CI complementario #50154931692:** `npm run typecheck` encontró dos llamadas de `tests/memorial-publication.test.ts` con la firma anterior de `publicPhotoPath` (faltaba el UUID del intento). Se actualizó el test para exigir la ruta `memorial/media/attemptUUID.ext`; no se modificó producción ni se ejecutó build. El workflow se repetirá automáticamente por el cambio en `tests/**`; el resultado de ese nuevo run queda pendiente.
+
+
+### 2026-12-17 — Hito 036: reserva transaccional previa a Storage (P0)
+
+**Hallazgo cerrado a nivel de implementación:** el POST de publicación permitía que dos solicitudes superaran la consulta de pendientes y cargaran fotos a Storage antes de la serialización final de `publish_memorial_secure`.
+
+**Cambios versionados:**
+- Nueva migración `supabase/migrations/025_transactional_memorial_publication_reservations.sql`: tabla de reserva con `memorial_id` como PK, UUID único por intento, owner, timestamps y expiración acotada. `reserve_memorial_publication` bloquea la fila de memorial con `FOR UPDATE`, valida titularidad/estado y rechaza reservas vigentes o intentos anteriores con objetos ocultos pendientes.
+- `src/app/api/memorials/[id]/publication/route.ts`: reserva antes de cualquier operación Storage; UUID reservado compartido por las claves del intento; `upsert: false`; wrapper de publicación; liberación best-effort solo del intento actual. Ante fallo, las rutas registradas siguen ocultas y el worker con lease conserva la exclusividad de borrado.
+- Nueva RPC `publish_memorial_secure_reserved`: valida memorial/owner/attempt/expiración bajo locks, invoca dentro de la misma transacción la RPC de negocio `publish_memorial_secure` de migración 024 y consume la reserva solo tras confirmar publicación. La firma original 024 permanece intacta.
+- `workers/tests/test_public_storage_cleanup.py`: contratos estáticos de exclusión, orden reserva→Storage, expiración, compatibilidad con 024, liberación y recuperación.
+- `docs/API_SECURITY_MATRIX_HITO_036.md`, `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` y este Historial actualizados. Workflow `docker-runtime-contract.yml` incorpora la migración 025 al disparador de CI estático.
+
+**Recuperación:** una reserva expirada no habilita una nueva si aún existen paths ocultos. La limpieza sigue siendo exclusiva del worker con lease. Si el proceso cae antes de registrar paths, basta la expiración; si cae después, las referencias ocultas permanecen para el barrido. La RPC wrapper y la RPC de negocio ejecutan en una sola transacción, por lo que un fallo revierte publicación y consumo de reserva.
+
+**Compatibilidad y límites:** la RPC 024 `publish_memorial_secure` no se reemplaza ni se cambia su firma; 025 añade wrapper transaccional. Las reservas duran hasta 900 s. No existe fencing nativo de Storage: las llamadas externas deben terminar dentro de la ventana operativa; no se afirma garantía ante llamadas suspendidas que se reanuden después de expirar.
+
+**Pruebas/CI:** contratos nuevos versionados; pendiente confirmar CI estático específico del commit final. El CI complementario #50155127370 del commit anterior terminó SUCCESS, pero no valida la migración 025 ni el nuevo contrato de reserva. No atribuirle cobertura a estos cambios.
+
+**Restricciones preservadas:** no se aplicaron migraciones 023, 024 ni 025; no PostgreSQL remoto, pgbench, Docker build, contenedores, `npm run build`, E2E real, Supabase remoto ni Render. `render.yaml` conserva AutoDeploy OFF.
+
+**Estado:** P0 implementado en código/migración, pendiente validación CI estática y posteriormente integración autorizada. No declarar validación real de exclusión hasta ejecutar pruebas PostgreSQL/Storage en entorno autorizado.
