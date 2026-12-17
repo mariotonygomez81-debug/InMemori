@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isPaidOrder, memorialWizardSchema } from "@/lib/memorial-wizard";
+import { getCommercialPlan } from "@/lib/commercial";
 
 const idSchema = z.string().uuid();
 type RouteContext = { params: { orderId: string } };
@@ -26,7 +27,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     }, { status: 400 });
 
     const { data: order, error: orderError } = await userClient.from("orders")
-      .select("id,status,paid_at,mp_payment_id")
+      .select("id,status,amount_ars,plan_id,paid_at,mp_payment_id")
       .eq("id", params.orderId).eq("user_id", user.id).maybeSingle();
     if (orderError) return NextResponse.json({ error: "No se pudo verificar la orden." }, { status: 503 });
     if (!order) return NextResponse.json({ error: "La orden no existe o no pertenece a tu cuenta." }, { status: 404 });
@@ -35,6 +36,12 @@ export async function POST(request: Request, { params }: RouteContext) {
     }
 
     const admin = createAdminClient();
+    const { data: planRow, error: planError } = await admin.from("plans")
+      .select("slug,price_ars").eq("id", order.plan_id).maybeSingle();
+    const plan = planRow ? getCommercialPlan(planRow.slug) : null;
+    if (planError || !plan || Number(planRow.price_ars) !== plan.priceArs || Number(order.amount_ars) !== plan.priceArs) {
+      return NextResponse.json({ error: "El plan o el importe de la orden no coincide con el catálogo." }, { status: 409 });
+    }
     const input = parsed.data;
     const { data: memorialId, error: createError } = await admin.rpc("create_paid_order_memorial", {
       p_order_id: params.orderId,
