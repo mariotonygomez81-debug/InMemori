@@ -23,23 +23,20 @@ MOCK
 
 cat > "$TMP/bin/python" <<'MOCK'
 #!/usr/bin/env bash
+if [[ "${MOCK_SUPERVISOR_MODE:-long}" == "fail" ]]; then
+  echo supervisor-failed >> "$MOCK_EVENTS"
+  exit 43
+fi
 echo supervisor-started >> "$MOCK_EVENTS"
 trap 'echo supervisor-stopped >> "$MOCK_EVENTS"; exit 0' TERM INT
 while :; do sleep 0.05; done
 MOCK
 chmod +x "$TMP/bin/npm" "$TMP/bin/python"
 
-run_entrypoint() {
-  PATH="$TMP/bin:$PATH" \
-  INMEMORI_APP_DIR="$TMP/app" \
-  MOCK_EVENTS="$TMP/events" \
-  MOCK_WEB_MODE="${MOCK_WEB_MODE:-long}" \
-    bash "$TMP/app/start.sh" > "$TMP/entrypoint.log" 2>&1
-}
-
-# Signal shutdown must stop both children and return success.
+# SIGTERM must stop both children and exit successfully.
 : > "$TMP/events"
-MOCK_WEB_MODE=long run_entrypoint &
+PATH="$TMP/bin:$PATH" INMEMORI_APP_DIR="$TMP/app" MOCK_EVENTS="$TMP/events" \
+  bash "$TMP/app/start.sh" > "$TMP/sigterm.log" 2>&1 &
 ENTRY_PID=$!
 for _ in $(seq 1 100); do
   if grep -q supervisor-started "$TMP/events" 2>/dev/null; then break; fi
@@ -53,12 +50,24 @@ grep -q web-stopped "$TMP/events"
 grep -q supervisor-stopped "$TMP/events"
 echo "PASS: SIGTERM stops both children and exits 0"
 
-# Unexpected exit of either critical process must stop its sibling and fail.
+# Failure of the web process must stop the supervisor and preserve its exit code.
 : > "$TMP/events"
 set +e
-MOCK_WEB_MODE=fail run_entrypoint
+PATH="$TMP/bin:$PATH" INMEMORI_APP_DIR="$TMP/app" MOCK_EVENTS="$TMP/events" \
+  MOCK_WEB_MODE=fail bash "$TMP/app/start.sh" > "$TMP/web-failure.log" 2>&1
 EXIT_CODE=$?
 set -e
 [[ "$EXIT_CODE" -eq 42 ]]
 grep -q supervisor-stopped "$TMP/events"
-echo "PASS: critical child exit stops sibling and propagates failure code"
+echo "PASS: web failure stops supervisor and propagates exit code"
+
+# Failure of the worker supervisor must stop the web process and preserve its exit code.
+: > "$TMP/events"
+set +e
+PATH="$TMP/bin:$PATH" INMEMORI_APP_DIR="$TMP/app" MOCK_EVENTS="$TMP/events" \
+  MOCK_SUPERVISOR_MODE=fail bash "$TMP/app/start.sh" > "$TMP/supervisor-failure.log" 2>&1
+EXIT_CODE=$?
+set -e
+[[ "$EXIT_CODE" -eq 43 ]]
+grep -q web-stopped "$TMP/events"
+echo "PASS: supervisor failure stops web and propagates exit code"
