@@ -73,6 +73,10 @@ values ('memorial-public','memorial-public',true,5242880,array['image/jpeg','ima
 on conflict(id) do update
 set public=true,file_size_limit=5242880,allowed_mime_types=array['image/jpeg','image/png','image/webp'];
 
+-- El bucket público permite lectura anónima, pero toda escritura/cambio de objetos
+-- se realiza exclusivamente mediante endpoints de servidor con service_role.
+drop policy if exists memorial_public_admin_insert on storage.objects;
+
 -- No exponer filas completas de memorials ni media_items al rol anónimo.
 drop policy if exists memorials_read_public_owner on public.memorials;
 drop policy if exists memorials_read_owner_only on public.memorials;
