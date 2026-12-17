@@ -6,6 +6,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import PublicMemorialOffline from "@/components/memorials/PublicMemorialOffline";
 import PublicCondolenceBook, { type PublicCondolence } from "@/components/memorials/PublicCondolenceBook";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -71,7 +72,7 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
   const memorial = await loadMemorial(params.slug);
   if (!memorial) notFound();
   const supabase = createPublicClient();
-  const storageHost = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).host : "";
+  const storageHost = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL") ? new URL(getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL")!).host : "";
   const photos = (memorial.photos ?? []).map(photo => ({
     ...photo,
     url: supabase.storage.from("memorial-public").getPublicUrl(photo.path).data.publicUrl
