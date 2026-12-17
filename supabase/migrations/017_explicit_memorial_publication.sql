@@ -6,6 +6,7 @@ create table if not exists public.memorial_publications (
   owner_id uuid not null references auth.users(id) on delete restrict,
   consent_version text not null check (consent_version = 'inmemori-publication-v1'),
   consent_at timestamptz not null default now(),
+  revoked_at timestamptz,
   show_birth_date boolean not null default false,
   show_death_date boolean not null default false,
   show_epitaph boolean not null default false,
@@ -102,7 +103,8 @@ select
   m.published_at
 from public.memorials m
 join public.memorial_publications p on p.memorial_id=m.id and p.owner_id=m.user_id
-where m.is_public=true and m.is_preview_draft=false and m.published_at is not null;
+where m.is_public=true and m.is_preview_draft=false and m.published_at is not null
+  and p.revoked_at is null;
 revoke all on public.public_memorial_profiles from public;
 grant select on public.public_memorial_profiles to anon,authenticated;
 
@@ -143,7 +145,7 @@ begin
   if not found then raise exception 'MEMORIAL_NOT_OWNED'; end if;
 
   if m.is_public=true and m.is_preview_draft=false then
-    if exists(select 1 from public.memorial_publications where memorial_id=m.id and owner_id=p_owner_id) then
+    if exists(select 1 from public.memorial_publications where memorial_id=m.id and owner_id=p_owner_id and revoked_at is null) then
       return jsonb_build_object('published',true,'already_published',true);
     end if;
     raise exception 'PUBLICATION_STATE_INCONSISTENT';
@@ -211,7 +213,13 @@ begin
   ) values (
     p_memorial_id,p_owner_id,p_consent_version,now(),p_show_birth_date,p_show_death_date,
     p_show_epitaph,p_show_biography,p_show_cemetery,p_show_gps,p_show_sector_notes,selected_ids
-  );
+  )
+  on conflict (memorial_id) do update set
+    owner_id=excluded.owner_id,consent_version=excluded.consent_version,consent_at=now(),revoked_at=null,
+    show_birth_date=excluded.show_birth_date,show_death_date=excluded.show_death_date,
+    show_epitaph=excluded.show_epitaph,show_biography=excluded.show_biography,
+    show_cemetery=excluded.show_cemetery,show_gps=excluded.show_gps,
+    show_sector_notes=excluded.show_sector_notes,public_photo_ids=excluded.public_photo_ids;
   update public.memorials set is_public=true,is_preview_draft=false,published_at=now()
   where id=p_memorial_id and user_id=p_owner_id;
 
@@ -227,3 +235,34 @@ comment on table public.memorial_publications is
   'Registro de consentimiento explícito y lista de campos/fotografías autorizados para el perfil público.';
 comment on view public.public_memorial_profiles is
   'Lista blanca pública. No exponer la tabla memorials directamente a anon.';
+
+-- Revocación idempotente: el perfil deja de estar visible antes de borrar los objetos públicos.
+-- Las rutas se conservan hasta que el endpoint confirme el borrado del bucket.
+create or replace function public.unpublish_memorial_secure(
+  p_memorial_id uuid,p_owner_id uuid
+) returns jsonb
+language plpgsql security definer set search_path=public as $$
+declare m public.memorials; paths jsonb;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into m from public.memorials where id=p_memorial_id and user_id=p_owner_id for update;
+  if not found then raise exception 'MEMORIAL_NOT_OWNED'; end if;
+  if m.is_public=true and not exists(
+    select 1 from public.memorial_publications p where p.memorial_id=m.id and p.owner_id=p_user_id_placeholder
+  ) then
+    raise exception 'PUBLICATION_STATE_INCONSISTENT';
+  end if;
+  update public.memorial_publications set revoked_at=coalesce(revoked_at,now())
+    where memorial_id=p_memorial_id and owner_id=p_owner_id;
+  update public.memorials set is_public=false,is_preview_draft=true,published_at=null
+    where id=p_memorial_id and user_id=p_owner_id;
+  update public.media_items set public_visible=false
+    where memorial_id=p_memorial_id and owner_id=p_owner_id and public_storage_path is not null;
+  select coalesce(jsonb_agg(public_storage_path),'[]'::jsonb) into paths
+    from public.media_items where memorial_id=p_memorial_id and owner_id=p_owner_id
+      and public_storage_path is not null;
+  return jsonb_build_object('unpublished',true,'paths',paths);
+end;
+$$;
+revoke all on function public.unpublish_memorial_secure(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.unpublish_memorial_secure(uuid,uuid) to service_role;
