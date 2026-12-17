@@ -17,6 +17,8 @@ def cleanup_paid_photo_storage(db: Any, limit: int = 100) -> dict[str, int | flo
         raise ValueError("limit must be between 1 and 500")
 
     claimed = db.rpc("claim_paid_photo_storage_cleanup", {"p_limit": limit}).execute()
+    if getattr(claimed, "error", None):
+        raise RuntimeError("PAID_PHOTO_CLEANUP_CLAIM_FAILED")
     rows = claimed.data or []
     metrics: dict[str, int | float | None] = {
         "checked": len(rows), "removed": 0, "failed": 0, "oldest_pending_hours": None,
