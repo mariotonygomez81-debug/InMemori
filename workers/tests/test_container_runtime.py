@@ -369,11 +369,10 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
     def test_no_next_public_environment_access_is_frozen_in_application_source(self) -> None:
         import re
         sources = list((ROOT / "src").rglob("*.ts")) + list((ROOT / "src").rglob("*.tsx")) + [ROOT / "middleware.ts"]
-        direct_access = re.compile(r"process\\.env\\.NEXT_PUBLIC_[A-Z0-9_]+")
         matches = []
         for path in sources:
             for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-                if direct_access.search(line):
+                if "process.env.NEXT_PUBLIC_" in line:
                     matches.append(f"{path.relative_to(ROOT)}:{line_number}")
         self.assertEqual(matches, [], "NEXT_PUBLIC values must be runtime-resolved through getRuntimeEnv: " + ", ".join(matches))
 
