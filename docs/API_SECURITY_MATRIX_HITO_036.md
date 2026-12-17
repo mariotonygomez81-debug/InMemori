@@ -156,3 +156,5 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 
 - **Fencing de staging:** se añadió `stage_memorial_publication_media_path`, que vuelve a bloquear memorial y reserva y verifica owner/attempt/expiry antes de escribir cada ruta oculta. El POST ya no hace UPDATE directo de `media_items.public_storage_path`; una solicitud antigua que despierte tras expirar o perder su reserva no puede registrar una ruta nueva.
 - La recuperación solo limpia paths que fueron registrados por una reserva aún vigente. Esto cierra la ventana entre expiración de reserva y staging tardío; sigue siendo necesario que las llamadas Storage en vuelo respeten el límite operativo del lease.
+
+- **RPC legacy:** migración 025 revoca `EXECUTE` de `publish_memorial_secure` para `service_role`; la función conserva su firma y queda invocable desde el wrapper `SECURITY DEFINER`. La tabla de reservas no concede DML directo a roles de aplicación/servicio; todas las mutaciones se realizan por RPCs validadas.
