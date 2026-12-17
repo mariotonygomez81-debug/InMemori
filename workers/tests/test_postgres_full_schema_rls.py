@@ -803,8 +803,10 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         with self.assertRaises(psycopg2.Error):
             cur.execute("SELECT slug FROM public.memorials")
         cur.execute("ROLLBACK")
-        cur.execute("SELECT slug FROM public.public_memorial_profiles")
-        self.assertEqual(cur.fetchall(), [])
+        cur.execute("SELECT slug,full_name FROM public.public_memorial_profiles")
+        public_rows=cur.fetchall()
+        self.assertEqual(len(public_rows),1)
+        self.assertEqual(public_rows[0]["full_name"],"Memorial de Render")
         self.reset_role(cur)
 
     def test_draft_insert_and_update_column_grants_are_restricted(self):
