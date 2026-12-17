@@ -8,13 +8,15 @@ type Context = { params: { id: string } };
 
 export async function POST(_request: Request, { params }: Context) {
   if (!z.string().uuid().safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+  let admin: ReturnType<typeof createAdminClient> | null = null;
+  const destinations: string[] = [];
   try {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para guardar el homenaje en tu cuenta." }, { status: 401 });
 
     const draft = await getOwnedPreviewDraft(params.id);
-    const admin = createAdminClient();
+    admin = createAdminClient();
     if (!draft) {
       const { data: already } = await admin.from("preview_drafts").select("claimed_user_id,claimed_memorial_id")
         .eq("id", params.id).maybeSingle();
@@ -29,7 +31,6 @@ export async function POST(_request: Request, { params }: Context) {
     if (photoError) return NextResponse.json({ error: "No se pudieron preparar las fotografías." }, { status: 503 });
 
     const memorialId = crypto.randomUUID();
-    const destinations: string[] = [];
     for (const photo of photos ?? []) {
       const extension = photo.mime_type === "image/jpeg" ? "jpg" : photo.mime_type === "image/png" ? "png" : "webp";
       const destination = `${user.id}/${memorialId}/${photo.id}.${extension}`;
@@ -60,11 +61,15 @@ export async function POST(_request: Request, { params }: Context) {
 
     const { data: oldPhotos } = await admin.from("preview_draft_photos").select("storage_path").eq("draft_id", params.id);
     const oldPaths = (oldPhotos ?? []).map(photo => photo.storage_path);
-    if (oldPaths.length) await admin.storage.from(PREVIEW_BUCKET).remove(oldPaths);
+    if (oldPaths.length) {
+      const { error: tempRemovalError } = await admin.storage.from(PREVIEW_BUCKET).remove(oldPaths);
+      if (!tempRemovalError) await admin.from("preview_draft_photos").delete().eq("draft_id", params.id);
+    }
     const response = NextResponse.json({ memorial_id: claimedId, already_claimed: false });
     response.cookies.set(previewCookieName(params.id), "", { path: `/api/preview-drafts/${params.id}`, maxAge: 0 });
     return response;
   } catch (error) {
+    if (admin && destinations.length) await admin.storage.from("memorial-uploads").remove(destinations);
     return NextResponse.json({ error: error instanceof Error ? error.message : "No se pudo vincular el borrador." }, { status: 503 });
   }
 }
