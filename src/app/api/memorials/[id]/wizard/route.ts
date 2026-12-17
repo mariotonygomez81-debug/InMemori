@@ -43,7 +43,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const { data: planRow, error: planError } = await admin.from("plans")
       .select("slug,price_ars").eq("id", order.plan_id).maybeSingle();
     const plan = planRow ? getCommercialPlan(planRow.slug) : null;
-    if (planError || !plan || Number(planRow.price_ars) !== plan.priceArs || Number(order.amount_ars) !== plan.priceArs) {
+    if (planError || !planRow || !plan || Number(planRow.price_ars) !== plan.priceArs || Number(order.amount_ars) !== plan.priceArs) {
       return NextResponse.json({ error: "El plan o el importe de la orden no coincide con el catálogo." }, { status: 409 });
     }
 
