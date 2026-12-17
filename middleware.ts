@@ -1,6 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isCrossSiteMutation } from "@/lib/security/csrf";
+
 const protectedPrefixes = ["/dashboard", "/admin", "/partner"];
+
 function nextResponse(request: NextRequest) {
   const response = NextResponse.next({ request });
   if (request.headers.get("accept")?.includes("text/html")) {
@@ -10,8 +13,19 @@ function nextResponse(request: NextRequest) {
   }
   return response;
 }
+
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+
+  // CSRF defense for API mutations. Signed webhooks and bearer-protected
+  // maintenance calls are server-to-server and normally carry no browser origin.
+  if (pathname.startsWith("/api/") && isCrossSiteMutation(request)) {
+    return NextResponse.json({ error: "Origen de solicitud no permitido." }, {
+      status: 403,
+      headers: { "Cache-Control": "no-store", "Vary": "Origin, Sec-Fetch-Site" }
+    });
+  }
+
   let response = nextResponse(request);
   const isProtected = protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   if (!isProtected) return response;
@@ -51,4 +65,5 @@ export async function middleware(request: NextRequest) {
   }
   return response;
 }
+
 export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)"] };
