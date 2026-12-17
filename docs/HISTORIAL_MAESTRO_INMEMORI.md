@@ -41,7 +41,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | En curso (implementación inicial) |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Pendiente |
-| 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (renderizador + cola YouTube implementados en GitHub; wizard/trigger UI y ejecución pendientes) |
+| 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (renderizador y cola YouTube versionados; worker de render con 9 pruebas aisladas PASS; migración 007 y ejecución real pendientes; wizard/trigger UI pendiente) |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
@@ -622,3 +622,57 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Pendientes sin cambios:** Docker Engine no está disponible; Docker build, arranque real, health checks dentro del contenedor, FFmpeg en la imagen y terminación real de procesos quedan pendientes. No se aplicaron migraciones, no se configuraron credenciales, no se creó/sincronizó Blueprint y no se desplegó Render.
 
 **Conclusión:** 15/15 pruebas pasan en GitHub Actions. Se verificó la coordinación lógica de Supervisor/WorkerState con dobles de procesos; no declarar workers reales ni contenedor como operativos. Mantener Hito 011 parcialmente verificado hasta contar con Docker Engine.
+
+
+### 2026-12-16 — Hito 015: ciclo de vida de render_jobs y progreso monotónico
+**Objetivo:** probar de forma aislada la reclamación, recuperación, progreso, errores, reintentos e idempotencia del worker `workers/queue_worker.py`, sin Supabase remoto, YouTube ni credenciales.
+
+**Revisión previa:** se releen Prompt Maestro v6 e Historial Maestro y se inspeccionan `workers/queue_worker.py`, `workers/worker_runtime.py`, migraciones 005 y 006, workflow de supervisor y suite previa. La inspección confirma que la reclamación ya delega en `claim_next_render_job`; la migración 006 implementa `FOR UPDATE SKIP LOCKED`, recuperación de `processing` abandonados tras 20 minutos, filtro de `render_next_attempt_at` y límite de intentos. También se detecta que el progreso se escribía con UPDATE directo y el bloque de error lo reiniciaba a cero, sin garantía monotónica.
+
+**Corrección implementada:**
+- `workers/queue_worker.py`:
+  - `progress()` valida rango 0–100 y paso no vacío.
+  - Persiste mediante RPC `advance_render_progress` en vez de sobrescribir directamente el progreso.
+  - El manejo de fallo deja de forzar `progress=0`; conserva el máximo alcanzado durante el intento.
+- Nueva migración `supabase/migrations/007_render_progress_monotonic.sql`:
+  - Crea `advance_render_progress(uuid, integer, text)`, SECURITY DEFINER con search_path fijo, validación de argumentos y ejecución exclusiva para `service_role`.
+  - Actualiza `progress = GREATEST(progress, p_progress)` bajo una única operación de fila y solo mientras el job esté `processing`; un evento atrasado no retrocede el progreso ni reemplaza el paso más avanzado.
+  - Reemplaza `claim_next_render_job` conservando el progreso máximo entre reintentos, manteniendo `FOR UPDATE SKIP LOCKED`, recuperación a los 20 minutos, fecha de próximo intento y tope de intentos.
+  - La migración queda versionada y **no aplicada**.
+- `workers/tests/test_queue_worker.py`: nueve pruebas con fakes de DB/RPC/Storage y stubs de Edge-TTS, Pillow y Supabase:
+  1. Delegación de reclamación al RPC y parámetro de máximo de intentos.
+  2. Doce reclamantes concurrentes simulados: un solo resultado de trabajo.
+  3. Progreso monotónico ante actualizaciones fuera de orden (10, 55, 35, 82, 100).
+  4. Rechazo de progreso fuera del rango 0–100.
+  5. Fallo recuperable: job vuelve a `pending`, registra error y fecha de backoff sin resetear progreso.
+  6. Intento máximo: transición a `failed` sin reintento futuro.
+  7. Éxito: MP4 se almacena primero en ruta determinista privada, con `upsert=true`, y solo después el job queda `completed` con YouTube `pending`; la repetición usa la misma ruta.
+  8. Contrato estático de la migración 007 (GREATEST, SKIP LOCKED y permisos).
+  9. Contrato estático de la migración 006 (recuperación, backoff y límite).
+- `.github/workflows/render-queue-tests.yml`: workflow dedicado a Python 3.11, sin secretos ni servicios externos, activado por cambios del worker, tests, migraciones de cola o workflow.
+- `workers/README_RENDER.md`: arquitectura, variables, instrucciones y límites de verificación actualizados.
+
+**Verificación GitHub Actions:**
+- Run: [#49956626613](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49956626613).
+- Commit del workflow: `40ad18c2413ab8639c17d9d2dea132f501f1957d`.
+- Runner Ubuntu 26.04, CPython 3.11.18.
+- Job `render-queue-tests`: SUCCESS.
+- Logs: `Ran 9 tests in 0.012s — OK`.
+- Se inspeccionaron los logs completos. Los tracebacks visibles en dos casos corresponden a fallos intencionales inyectados por los tests; ambas pruebas finalizaron `ok`.
+
+**Commits del hito:**
+- Worker con progreso monotónico: `239b3a78e3a40c234b9e071c567c70318e1914ef`.
+- Migración 007: `65691f3034f0a1243feef5de62e32915ae04fbda`.
+- Suite inicial: `51cb5a2dfe6c9783bef120a84dd76ce2b4cefcb6`.
+- Ampliación de aserciones de migración/idempotencia: `60503f85b36b45e56dbe13be2a2c9fb6cef286f5`.
+- Workflow: `40ad18c2413ab8639c17d9d2dea132f501f1957d`.
+- README worker: `232654654b0c4ea118bc108af636bd4226445560`.
+
+**Límites de verificación y pendientes:**
+- La concurrencia de reclamantes se prueba con un fake sincronizado y el contrato SQL se inspecciona estáticamente; no se ejecutó PostgreSQL, por lo que la atomicidad real de `SKIP LOCKED` y la función `GREATEST` aún requieren prueba de integración en una base aislada.
+- Los dobles no ejecutan FFmpeg, Edge-TTS, Supabase Storage, Realtime ni YouTube; no se generó un MP4 real.
+- La migración 007 no fue aplicada a Supabase remoto ni local.
+- Docker Engine sigue sin estar disponible: Docker build, arranque de contenedor, workers reales y health checks dentro del contenedor siguen pendientes.
+- No se desplegó Render, no se sincronizó Blueprint y no se configuraron secretos/credenciales.
+
+**Conclusión:** nueve pruebas aisladas pasan en GitHub Actions. La lógica Python del ciclo de render, reintento y almacenamiento determinista queda cubierta por mocks; el progreso monotónico queda implementado detrás de la migración 007 versionada. No declarar la cola operativa en producción hasta aplicar la migración en un entorno autorizado y ejecutar pruebas de integración reales de PostgreSQL/Storage, además de Docker y render MP4.
