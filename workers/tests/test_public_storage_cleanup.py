@@ -161,8 +161,9 @@ class PublicStorageCleanupTests(unittest.TestCase):
 
     def test_reserved_publish_fences_attempt_and_consumes_reservation_atomically(self):
         migration = (ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text()
-        self.assertIn("where memorial_id=p_memorial_id and owner_id=p_owner_id and attempt_id=p_attempt_id", migration)
-        self.assertIn("reservation.expires_at <= clock_timestamp()", migration)
+        normalized = " ".join(migration.lower().split())
+        self.assertIn("where memorial_id = p_memorial_id and owner_id = p_owner_id and attempt_id = p_attempt_id", normalized)
+        self.assertIn("reservation.expires_at <= clock_timestamp()", normalized)
         self.assertIn("public.publish_memorial_secure(", migration)
         self.assertIn("delete from public.memorial_publication_reservations", migration)
         self.assertIn("PUBLICATION_RESERVATION_EXPIRED", migration)
@@ -187,7 +188,8 @@ class PublicStorageCleanupTests(unittest.TestCase):
         publish_at = wrapper.index("result := public.publish_memorial_secure(")
         consume_at = wrapper.index("delete from public.memorial_publication_reservations")
         self.assertLess(publish_at, consume_at)
-        self.assertIn("if coalesce((result->>'published')::boolean,false) is not true then", wrapper)
+        normalized_wrapper = " ".join(wrapper.lower().split())
+        self.assertIn("if coalesce((result ->> 'published')::boolean, false) is not true then", normalized_wrapper)
         self.assertIn("raise exception 'PUBLICATION_NOT_CONFIRMED'", wrapper)
         self.assertNotIn("exception when", wrapper.lower())
         # PL/pgSQL statement failure aborts the wrapper transaction, so the
