@@ -38,9 +38,14 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
     def add_job(self, *, render_status="pending", youtube_status="pending",
                 render_attempts=0, youtube_attempts=0, progress=0,
                 render_due="now", youtube_due="now", storage_path="memorial/job.mp4"):
-        memorial_id, job_id = uuid.uuid4(), uuid.uuid4()
+        memorial_id, job_id, owner_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
         with self.admin.cursor() as cur:
-            cur.execute("INSERT INTO public.memorials(id) VALUES (%s)", (str(memorial_id),))
+            cur.execute("INSERT INTO auth.users(id,email) VALUES (%s,%s)", (str(owner_id), f"{owner_id}@queue.test"))
+            cur.execute(
+                """INSERT INTO public.memorials(id,user_id,slug,category,full_name,is_public,is_preview_draft)
+                   VALUES (%s,%s,%s,'person','Queue fixture',false,true)""",
+                (str(memorial_id), str(owner_id), "queue-" + str(memorial_id)),
+            )
             cur.execute(
                 """INSERT INTO public.render_jobs
                    (id, memorial_id, status, progress, render_attempts,
