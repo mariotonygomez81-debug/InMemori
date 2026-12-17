@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { MemorialWizardForm } from "@/components/memorials/MemorialWizardForm";
 import { PaidMemorialPhotoGallery } from "@/components/memorials/PaidMemorialPhotoGallery";
 import { BiographyAiEditor } from "@/components/memorials/BiographyAiEditor";
+import { RenderMemorialPanel } from "@/components/memorials/RenderMemorialPanel";
 import { createClient } from "@/lib/supabase/server";
 import { isPaidOrder } from "@/lib/memorial-wizard";
 
@@ -47,6 +48,7 @@ export default async function CreateMemorialWizardPage({ params }: { params: { o
           <MemorialWizardForm orderId={order.id} initialMemorial={(memorial as WizardMemorial | null) ?? null} />
           {memorial && <BiographyAiEditor memorialId={memorial.id} initialSource={memorial.biography_ai_source ?? memorial.biography_raw} initialBiography={memorial.biography_ai_enhanced} consentAt={memorial.biography_ai_consent_at} />}
           {memorial && <PaidMemorialPhotoGallery memorialId={memorial.id} />}
+          {memorial && (plan?.slug === "homenaje" || plan?.slug === "legado") && <RenderMemorialPanel memorialId={memorial.id} />}
         </div>
       </section>
     </main>
