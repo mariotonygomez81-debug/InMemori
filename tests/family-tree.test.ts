@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { ancestryWouldCycle, canExposeFamilyLink, familyRequestSchema, inverseFamilyRelationship } from "../src/lib/family-tree";
+
+test("los tipos de parentesco tienen inversas correctas", () => {
+  assert.equal(inverseFamilyRelationship("parent"), "child");
+  assert.equal(inverseFamilyRelationship("child"), "parent");
+  assert.equal(inverseFamilyRelationship("grandparent"), "grandchild");
+  assert.equal(inverseFamilyRelationship("grandchild"), "grandparent");
+  assert.equal(inverseFamilyRelationship("spouse"), "spouse");
+  assert.equal(inverseFamilyRelationship("sibling"), "sibling");
+});
+
+test("solicitudes exigen slug público acotado y parentesco tipado", () => {
+  assert.equal(familyRequestSchema.safeParse({targetSlug:"ana-perez",relationship:"sibling"}).success,true);
+  assert.equal(familyRequestSchema.safeParse({targetSlug:"../private",relationship:"sibling"}).success,false);
+  assert.equal(familyRequestSchema.safeParse({targetSlug:"ana",relationship:"friend"}).success,false);
+  assert.equal(familyRequestSchema.safeParse({targetSlug:"a".repeat(81),relationship:"other"}).success,false);
+});
+
+test("el vínculo público exige aprobación, publicación y consentimiento de ambos", () => {
+  const valid = {linkApproved:true,currentPublished:true,otherPublished:true,currentConsent:true,otherConsent:true,currentRevoked:false,otherRevoked:false};
+  assert.equal(canExposeFamilyLink(valid),true);
+  assert.equal(canExposeFamilyLink({...valid,linkApproved:false}),false);
+  assert.equal(canExposeFamilyLink({...valid,otherPublished:false}),false);
+  assert.equal(canExposeFamilyLink({...valid,currentConsent:false}),false);
+  assert.equal(canExposeFamilyLink({...valid,otherRevoked:true}),false);
+});
+
+test("la ascendencia rechaza autorreferencias y ciclos pero admite árboles válidos", () => {
+  const edges = [{parent:"a",child:"b"},{parent:"b",child:"c"}];
+  assert.equal(ancestryWouldCycle(edges,"c","a"),true);
+  assert.equal(ancestryWouldCycle(edges,"a","d"),false);
+  assert.equal(ancestryWouldCycle(edges,"a","a"),true);
+});
+
+test("el árbol público solo incluye campos expresamente aprobados", () => {
+  const viewSql = require("node:fs").readFileSync("supabase/migrations/018_consent_based_family_tree.sql","utf8") as string;
+  assert.match(viewSql,/l\.status='approved'/);
+  assert.match(viewSql,/op\.show_family_tree/);
+  assert.match(viewSql,/p\.show_family_tree/);
+  assert.match(viewSql,/other\.is_public and not other\.is_preview_draft/);
+  assert.match(viewSql,/op\.revoked_at is null/);
+});
