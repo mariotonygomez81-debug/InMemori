@@ -3,8 +3,9 @@
 
 -- Un memorial pago solo puede tener un trabajo de render asociado. La cola y sus
 -- reintentos reutilizan esta fila; nunca se crean trabajos paralelos por doble clic.
-create unique index if not exists render_jobs_memorial_id_uidx
-  on public.render_jobs(memorial_id);
+create unique index if not exists render_jobs_memorial_active_uidx
+  on public.render_jobs(memorial_id)
+  where status in ('pending','processing');
 
 drop function if exists public.enqueue_memorial_render(uuid);
 
@@ -94,6 +95,8 @@ begin
   select * into job_row
   from public.render_jobs
   where memorial_id = p_memorial_id
+  order by created_at desc
+  limit 1
   for update;
 
   if found then
