@@ -337,6 +337,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.execute("SELECT has_function_privilege('service_role','public.apply_verified_mercadopago_payment(text,text,uuid,text,integer,text,text)','EXECUTE')")
             self.assertTrue(cur.fetchone()[0])
 
+    # Hito 025: paid wizard fixtures always model a provider-verified payment.
     def _create_paid_wizard_order(self, user_id=None, status="paid", slug="homenaje"):
         self.db.rollback()
         with self.db.cursor() as reset:
