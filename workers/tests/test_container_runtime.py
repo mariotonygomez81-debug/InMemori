@@ -549,9 +549,9 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         for source, limit in ((preview, "16 * 1024"), (referral, "2 * 1024")):
             with self.subTest(limit=limit):
                 self.assertIn(limit, source)
-                self.assertIn("request.headers.get(\"content-length\")", source)
-                self.assertIn("readRequestBodyLimited(request,", source)
-                self.assertIn("readRequestBodyLimited", source)
+                self.assertIn("readJsonBodyLimited(request,", source)
+                self.assertIn("application/json", body_reader)
+                self.assertIn("requestBodyErrorResponse(error)", source)
                 self.assertIn('"Cache-Control": "no-store"', source)
                 self.assertNotIn("request.json()", source)
 
@@ -733,6 +733,75 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         source = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text(encoding="utf-8")
         self.assertNotIn("error instanceof Error ? error.message", source)
         self.assertIn("No se pudo vincular el borrador.", source)
+
+
+    def test_oversized_json_errors_are_centralized_as_http_413(self) -> None:
+        helper = (ROOT / "src/lib/security/request-body-limit.ts").read_text(encoding="utf-8")
+        self.assertIn("error instanceof RequestBodyTooLargeError", helper)
+        self.assertIn("status: 413", helper)
+        self.assertIn("status: 400", helper)
+        routes = [
+            "src/app/api/admin/access/route.ts",
+            "src/app/api/admin/orders/[id]/route.ts",
+            "src/app/api/checkout/route.ts",
+            "src/app/api/memorials/[id]/biography-ai/route.ts",
+            "src/app/api/memorials/[id]/condolences/route.ts",
+            "src/app/api/memorials/[id]/family/route.ts",
+            "src/app/api/memorials/[id]/photos/route.ts",
+            "src/app/api/memorials/[id]/publication/route.ts",
+            "src/app/api/memorials/[id]/route.ts",
+            "src/app/api/memorials/[id]/time-capsules/route.ts",
+            "src/app/api/memorials/[id]/wizard/route.ts",
+            "src/app/api/memorials/route.ts",
+            "src/app/api/orders/[orderId]/memorial/route.ts",
+            "src/app/api/partner/claim-intake/route.ts",
+            "src/app/api/partner/counter-orders/route.ts",
+            "src/app/api/public/memorials/[slug]/condolences/route.ts",
+            "src/app/api/webhooks/mercadopago/route.ts",
+            "src/app/api/preview-drafts/route.ts",
+            "src/app/api/referrals/capture/route.ts",
+        ]
+        for path in routes:
+            source = (ROOT / path).read_text(encoding="utf-8")
+            with self.subTest(path=path):
+                self.assertIn("requestBodyErrorResponse(error)", source)
+
+    def test_api_security_matrix_covers_all_route_handlers(self) -> None:
+        matrix = (ROOT / "docs/API_SECURITY_MATRIX_HITO036.md").read_text(encoding="utf-8")
+        api_root = ROOT / "src/app/api"
+        route_files = sorted(api_root.rglob("route.ts"))
+        self.assertEqual(len(route_files), 35)
+        for route in route_files:
+            relative = "/" + str(route.relative_to(api_root)).replace("/route.ts", "").replace("route.ts", "")
+            with self.subTest(route=relative):
+                self.assertIn(relative, matrix)
+
+    def test_csrf_requires_origin_metadata_for_cookie_mutations_and_allows_authenticated_integrations(self) -> None:
+        helper = (ROOT / "src/lib/security/csrf.ts").read_text(encoding="utf-8")
+        self.assertIn("hasBearerCredential", helper)
+        self.assertIn("hasSignedWebhookMetadata", helper)
+        self.assertIn("!origin && !referer && !hasBearerCredential && !hasSignedWebhookMetadata", helper)
+        self.assertIn(r"/^Bearer\s+\S+$/i", helper)
+        middleware = (ROOT / "middleware.ts").read_text(encoding="utf-8")
+        self.assertIn(r"/^\d+$/", middleware)
+
+    def test_preview_cleanup_reports_safe_retry_counters_and_sanitizes_logs(self) -> None:
+        route = (ROOT / "src/app/api/preview-drafts/cleanup/route.ts").read_text(encoding="utf-8")
+        worker = (ROOT / "workers/preview_cleanup.py").read_text(encoding="utf-8")
+        self.assertIn("failedMetadata", route)
+        self.assertIn("failedStorage", route)
+        self.assertIn("failedDelete", route)
+        self.assertNotIn("storage_path", route.split("return NextResponse.json", 1)[-1])
+        self.assertIn("stage=expired error_type=%s", worker)
+        self.assertIn("stage=claimed_photos error_type=%s", worker)
+        self.assertNotIn("LOG.exception", worker)
+
+    def test_private_preview_and_partner_responses_are_no_store(self) -> None:
+        preview = (ROOT / "src/app/api/preview-drafts/[id]/route.ts").read_text(encoding="utf-8")
+        partner = (ROOT / "src/app/api/partner/overview/route.ts").read_text(encoding="utf-8")
+        photos = (ROOT / "src/app/api/memorials/[id]/photos/route.ts").read_text(encoding="utf-8")
+        for source in (preview, partner, photos):
+            self.assertIn('Cache-Control": "no-store, max-age=0"', source)
 
 @unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
 class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
