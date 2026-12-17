@@ -143,6 +143,8 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertIn("for update", migration.lower())
         self.assertIn("PUBLICATION_ALREADY_IN_PROGRESS", migration)
         self.assertIn("PUBLICATION_CLEANUP_PENDING", migration)
+        self.assertIn("stage_memorial_publication_media_path", migration)
+        self.assertIn("reservation.expires_at <= clock_timestamp()", migration)
         self.assertIn("expires_at", migration)
         self.assertIn("p_lease_seconds not between 60 and 900", migration)
         post_route = route[route.index("export async function POST"):route.index("export async function DELETE")]
@@ -152,6 +154,8 @@ class PublicStorageCleanupTests(unittest.TestCase):
             if pos >= 0
         )
         self.assertLess(reserve_at, first_storage_at)
+        self.assertIn('admin.rpc("stage_memorial_publication_media_path"', route)
+        self.assertNotIn('from("media_items").update({', route)
         self.assertIn('admin.rpc("publish_memorial_secure_reserved"', route)
         self.assertIn('admin.rpc("release_memorial_publication_reservation"', route)
 
