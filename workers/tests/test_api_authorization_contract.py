@@ -219,7 +219,7 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn("token_hash: hashPreviewToken(token)", route)
         self.assertIn('.eq("token_hash", hashPreviewToken(token))', helper)
         self.assertIn('.gt("expires_at", new Date().toISOString())', helper)
-        self.assertIn("if (error || !data || data.claimed_at || data.cleanup_lease_token) return null", helper)
+        self.assertIn("if (error || !data || data.claimed_at || data.cleanup_lease_token || (data.claim_lease_token && !options.allowClaimLease)) return null", helper)
         self.assertIn('maxAge: 0', claim)
         self.assertIn("path: `/api/preview-drafts/${params.id}`", claim)
 
