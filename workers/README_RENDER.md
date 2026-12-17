@@ -33,7 +33,7 @@ python -m unittest -v workers.tests.test_queue_worker
 python -m unittest -v workers.tests.test_worker_supervisor
 ```
 
-La suite `test_youtube_upload_worker.py` usa dobles de YouTube API, MediaFileUpload, Supabase RPC y Storage; no accede a servicios externos ni requiere secretos. La suite `test_queue_worker.py` usa dobles de Supabase, RPC, Storage y TTS; no accede a servicios externos ni requiere secretos. Comprueba:
+La suite `test_youtube_upload_worker.py` usa dobles de YouTube API, MediaFileUpload, Google OAuth, Supabase RPC y Storage; no accede a servicios externos ni requiere secretos. OAuth se renueva al iniciar cada trabajo. `invalid_grant`, `invalid_client`, autorización revocada y scopes insuficientes son terminales y requieren reconectar el canal; fallos temporales del endpoint OAuth son reintentables. No se registran tokens. La clasificación API reintenta 401 (para renovar el access token en el siguiente intento), 408/425/429, 5xx y cuota/rate limit (403 con reason de cuota); permisos insuficientes, requests inválidos y recursos inexistentes son terminales. Todos los reintentos respetan el límite de intentos y el backoff durable. La carga resumible solicita hasta 3 reintentos internos por chunk a Google API para cortes de red/429/5xx dentro de la misma sesión; tras una caída del proceso, el job se reclama nuevamente y se reconcilia por marcador antes de iniciar otra carga. La suite `test_queue_worker.py` usa dobles de Supabase, RPC, Storage y TTS; no accede a servicios externos ni requiere secretos. Comprueba:
 - Delegación de reclamación al RPC y exclusión mutua simulada entre reclamantes concurrentes.
 - Progreso monotónico ante eventos fuera de orden y rechazo de valores fuera de rango.
 - Reencolado con backoff, conservación del progreso y transición terminal al agotar intentos.
@@ -43,7 +43,7 @@ La suite `test_youtube_upload_worker.py` usa dobles de YouTube API, MediaFileUpl
 
 La suite YouTube comprueba `private` en la petición y respuesta, carga resumible/chunking, marcador idempotente íntegro, reutilización sin duplicados, rechazo de coincidencias no privadas sin mutarlas, backoff, error terminal, reconciliación tras pérdida de respuesta, finalización de estado y contrato de migraciones 004/008.
 
-CI YouTube + cola + supervisor: [#49957182965](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49957182965), 35 tests PASS (`Ran 35 tests in 1.056s — OK`) con Python 3.11.18. La suite YouTube usa dobles de Google API, MediaFileUpload, Storage y RPC; no usa OAuth ni red.
+CI YouTube + cola + supervisor: run [#49957779004](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49957779004), validación ampliada a 43 pruebas (19 YouTube + 9 cola + 15 supervisor); confirmar estado final del job antes de considerar el hito verificado. La última ejecución consolidada anterior fue [#49957182965](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49957182965), 35 tests PASS.
 
 Las pruebas de supervisor se documentan en [Hito 014 del Historial Maestro](../docs/HISTORIAL_MAESTRO_INMEMORI.md).
 
