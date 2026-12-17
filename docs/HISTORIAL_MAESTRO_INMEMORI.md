@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 5 en construcción — Hitos 029–035 implementados y verificados; Hito 036 iniciado con hardening del supervisor, ciclo de vida de workers, contrato de health tipado y auditorías estáticas de Next.js, secretos, API, controles CSRF y rate limiting durable con límites multipart/streaming, RLS/Storage y auditoría API (43/43 contratos estáticos PASS): publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–022 probadas en PostgreSQL efímero; migración 023 de rate limiting durable versionada; no aplicada en Supabase remoto; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 5 en construcción — Hitos 029–035 implementados y verificados; Hito 036 iniciado con hardening del supervisor, ciclo de vida de workers, contrato de health tipado y auditorías estáticas de Next.js, secretos, API, controles CSRF y rate limiting durable con límites multipart y JSON streaming por endpoint, RLS/Storage y auditoría API (47/47 contratos estáticos PASS): publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–022 probadas en PostgreSQL efímero; migración 023 de rate limiting durable versionada y excluida de la aplicación automática; no aplicada en Supabase remoto. Una ejecución CI efímera anterior la aplicó involuntariamente y quedó documentada; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -47,6 +47,36 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
+
+### 2026-12-17 — Hito 036 (subtramo): límites streaming JSON, enumeración, errores y revocación Storage
+
+**Objetivo:** releer Prompt Maestro v6 e Historial Maestro y cerrar la auditoría de cuerpos HTTP mutadores, protección contra enumeración, errores/logs, RLS/Storage, revocación de publicación y exclusión de migración 023 de la aplicación automática. Restricciones: no pgbench, no aplicar migraciones, no iniciar contenedores, no Docker build, no `npm run build`, no E2E real, no credenciales, no Supabase remoto y no Render deploy.
+
+**Cambios implementados:**
+- `src/lib/security/request-body-limit.ts`: nuevo `readJsonBodyLimited(request,maxBytes)`, que valida Content-Type JSON, comprueba Content-Length declarado, lee el stream con `getReader()`, cancela al superar el máximo, decodifica UTF-8 estricto y parsea JSON. Los límites también protegen solicitudes chunked sin Content-Length.
+- Se sustituyó `request.json()` en todas las rutas mutadoras JSON encontradas por límites específicos: admin/access 8 KiB; admin/orders 8 KiB; checkout 32 KiB; biography-ai 32 KiB; condolences owner 16 KiB; family 16 KiB; publication 32 KiB; memorial update 16 KiB; time capsules 16 KiB; order memorial 16 KiB; partner claim 16 KiB; partner counter orders 32 KiB; public condolences 16 KiB; webhook Mercado Pago 64 KiB; memorial create 16 KiB. Las dos rutas multipart mantienen su límite streaming de 6 MiB total y 5 MiB por archivo.
+- El middleware conserva el límite temprano global de 10 MiB para Content-Length declarado y CSRF para mutaciones cross-site. La lectura streaming por endpoint cubre los cuerpos chunked.
+- `preview-drafts/[id]/claim` deja de devolver mensajes internos de excepción y responde con error genérico no-cache. El cotejo de rutas no encontró llamadas `console.log/error/warn` añadidas ni respuestas que expongan directamente mensajes de Storage/DB en el conjunto auditado; los errores de dominio se traducen a mensajes controlados.
+- Autorización por recurso revisada en rutas de administración, pedidos, memoriales, vínculos familiares, cápsulas, publicación, aliados y preview: sesión verificada, propietario/rol/orden y pago comprobados según el recurso. Endpoints públicos se mantienen deliberadamente limitados a datos publicados/listas blancas o acciones públicas moderadas; webhook requiere firma y confirma el pago consultando al proveedor, sin confiar en el body para estado/importe.
+- RLS/Storage: `memorial-uploads` privado; escritura directa de cliente limitada a preview gratuito propio y privado; galería paga mediante backend service_role; `memorial-public` solo copia explícita aprobada, lectura pública intencional y sin policy de escritura para administradores autenticados. Se mantiene el retiro de la policy heredada `memorial_public_admin_insert`.
+- Revocación: `unpublish_memorial_secure` registra evento, marca `revoked_at`, vuelve privado el memorial, oculta las fotos (`public_visible=false`) y conserva las rutas hasta confirmar el borrado. El endpoint elimina objetos públicos y limpia `public_storage_path`; si Storage falla devuelve 503 y permite repetir Retirar, porque las rutas siguen registradas. La vista pública excluye publicaciones revocadas.
+- `.github/workflows/render-queue-tests.yml` sigue aplicando únicamente los archivos enumerados 001–022: no existe glob genérico que alcance 023. La migración 023 sigue fuera de toda aplicación automática; no se ejecutó pgbench ni se aplicó migración en esta subtranche.
+- `.github/workflows/docker-runtime-contract.yml` incluye `src/app/api/**`, para que cambios en cualquier ruta API ejecuten el contrato estático sin servicios/containers.
+
+**Pruebas y CI observados:**
+- [Docker runtime contract #50130570657](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50130570657): SUCCESS, **47/47 pruebas estáticas**, sin contenedores ni servicios.
+- [Application checks #50130552567](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50130552567): SUCCESS; `npm run typecheck`, `npm run test:preview` y `npm run lint`. No ejecutó `npm run build`, Docker build ni E2E real.
+- Hubo iteraciones CI intermedias fallidas por expectativas de test con formato de límite incorrecto e imports insertados dentro de imports multilínea; se corrigieron y las ejecuciones finales indicadas pasaron.
+- No se disparó el workflow PostgreSQL en esta subtranche; no se inició contenedor. La incidencia histórica en que CI efímero aplicó 023 accidentalmente ya está documentada en la entrada previa; el workflow fue corregido y ahora excluye 023.
+
+**Pendientes y límites:** los endpoints devuelven actualmente 400 genérico cuando el lector rechaza JSON sobredimensionado o inválido; el cuerpo sí queda acotado y cancelado, pero aún no todos distinguen 413 para exceso de tamaño. La revocación oculta inmediatamente el perfil y trata de borrar los objetos públicos; si Storage está temporalmente indisponible, el objeto físico podría seguir accesible por URL directa hasta que se complete el reintento de limpieza. No se validó esta secuencia contra Storage real ni staging. Los headers de IP confiables siguen sujetos a verificación live con dominio Render/Cloudflare, no se simularon como prueba de producción.
+
+**Estado:** límites streaming por endpoint implementados; auditoría de errores/enumeración y recursos revisada; revocación y limpieza verificadas por código/contratos estáticos; workflow PostgreSQL restringido a 001–022; **47/47 pruebas estáticas PASS**. Etapa 5/Hito 036 continúa en construcción. AutoDeploy permanece OFF.
+
+**Commits relevantes:** lector JSON `440162bb5ecd8ace1efc7bbf5b55837b9d27c35f`; correcciones de rutas/API entre `0b8c36727cd1ea9679307e17e5b1691326e683e6` y `0359227b7281568c022119a0c8faec87a00e9c1f`; tests `23454d4ba2cb66808fabb3f0f10ff77cef1d3db8`; workflow estático `6553c93f636bcfdea84e15f4815e9ef320b00783`; último ajuste del lector `25df94b329021b2b1280b69cf6d10eab0f49dd4b`.
+
+**Siguiente subtramo:** añadir respuestas 413 diferenciadas sin duplicar lógica, revisar todas las rutas API en matriz de método/autenticación/alcance de recurso/CSRF/Content-Type/límite/Cache-Control, y preparar un procedimiento de limpieza reintentable de Storage con métricas sin exponer rutas privadas. Mantener migración 023 sin aplicar y no iniciar contenedores/build/E2E ni desplegar.
+
 
 ### 2026-12-17 — Hito 036 (subtramo): NEXT_PUBLIC build-time vs runtime y aislamiento de secretos
 
