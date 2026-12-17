@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 1 en construcción — documentación maestra, scaffold Next.js y migración inicial versionados; sin validación local ni despliegue.  
+**Estado general:** 🟡 Etapa 1 en construcción — cadena SQL 001–008 versionada y validada en PostgreSQL efímero de CI; sin aplicación en Supabase remoto ni despliegue.  
 **Última actualización:** 2026-12-16.
 
 ## Propósito y reglas de continuidad
@@ -820,3 +820,29 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - Correcciones de fixtures/ejecución: `17060a95770a535f4359e5c0680fa6d774ce85ec`, `eac3b5bd470b9ebc01c40bb4175301d0021cd5ec`, `b2558485b6eaecb735865168aaf74265ef7da073`.\n- Workflow PostgreSQL efímero: `985720b07e290153e29acad677b74b26b54b1050`, `f203eb321bd8e2c5bb79f7b1d5ef47988cb28ad6`, `05121935e68086d28ea5976008fb18d9e78c76c9`.\n- Documentación: README `385a6ef03875e9721e0195695b714fb3cbc5c000`; Historial Maestro `6463b622b2fe72cc244b1d52e7af82ecd973bc34`.\n\n**Pendientes:** ampliar en otra etapa el test con el esquema base completo y RLS si el alcance lo requiere. Siguen pendientes Supabase remoto, Storage/Realtime reales, OAuth/YouTube real, FFmpeg, Docker build y pruebas de contenedor por ausencia de Docker Engine. No desplegar Render ni aplicar migraciones remotas.
 
 **Conclusión:** 50/50 pruebas pasan en GitHub Actions. Las migraciones seleccionadas se ejecutan realmente y los locks/funciones se verifican en PostgreSQL, mientras que los workers se mantienen cubiertos por mocks. Esto no equivale a validar el esquema completo Supabase ni a aplicar las migraciones en un proyecto real.
+
+### 2026-12-16 — Hito 019: cadena completa 001–008, RLS y privacidad en PostgreSQL efímero
+**Objetivo:** ampliar la prueba parcial de las migraciones 004/007/008 a la cadena completa 001–008 y comprobar con roles PostgreSQL reales las políticas RLS, aislamiento entre propietarios, restricciones de columnas, Storage y funciones privilegiadas.
+
+**Revisión rectora realizada:** se releyeron `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` e `docs/HISTORIAL_MAESTRO_INMEMORI.md`; se inspeccionaron íntegramente las migraciones 001–008: `001_inmemori_elite_schema.sql`, `002_memorial_draft_insert_permissions.sql`, `003_memorial_edit_and_photo_storage.sql`, `004_youtube_private_uploads.sql`, `005_render_worker_queue.sql`, `006_render_enqueue_and_retry.sql`, `007_render_progress_monotonic.sql` y `008_youtube_upload_retry_ceiling.sql`.
+
+**Implementación guardada:**
+- `workers/tests/sql/postgres_queue_baseline.sql`: baseline efímero de compatibilidad con roles `anon`, `authenticated`, `service_role` (este último con `BYPASSRLS`), esquema `auth`/tabla `auth.users`, función `auth.uid()` basada en el claim JWT simulado, esquema `storage`, `storage.buckets`, `storage.objects`, `storage.foldername()` y publicación `supabase_realtime`. No es una migración del producto ni se aplica fuera de CI.
+- `workers/tests/test_postgres_full_schema_rls.py`: nueve pruebas de integración sobre el esquema completo: cadena 001–008; aislamiento de dos propietarios; visibilidad pública solo para memoriales publicados; inserción de borradores y restricciones por columnas; rechazo de escrituras cruzadas; Storage de fotos limitado al propietario y memorial borrador; límite transaccional de tres fotos; bucket `memorial-videos` privado y accesible solo al worker con `service_role`; permisos exclusivos de RPC; finalización YouTube con privacidad `private`.
+- `workers/tests/test_postgres_queue_integration.py`: fixtures adaptados al esquema relacional completo y simulación correcta de trabajos abandonados sin interferencia del trigger `set_updated_at`. Se verifican concurrencia real, `SKIP LOCKED`, recuperación, intentos, progreso y finalización.
+- `.github/workflows/render-queue-tests.yml`: ejecuta en PostgreSQL 16 efímero el baseline y luego cada migración 001–008 en orden con `ON_ERROR_STOP`; después ejecuta las dos suites PostgreSQL y las 43 pruebas Python consolidadas.
+
+**Verificación final:**
+- GitHub Actions run [#49959429054](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49959429054), SUCCESS.
+- Commit probado: `db85f52c65d7a38c65c77f538cc7f3dcd1ccbd81`.
+- Las ocho migraciones 001–008 se aplicaron en orden sin errores.
+- RLS/Storage: `Ran 9 tests — OK`.
+- Cola/SQL: `Ran 7 tests — OK`.
+- Workers YouTube + cola + supervisor: `Ran 43 tests — OK`.
+- Total: **59/59 pruebas aprobadas**.
+
+**Correcciones durante el hito:** se detectó que la migración 001 presupone la publicación `supabase_realtime`; se incorporó al baseline de CI. Se corrigió la doble inicialización del baseline. Las pruebas detectaron y se corrigieron fugas de estado de fixtures y el trigger de `updated_at` que impedía representar trabajos abandonados. No se alteró la lógica de producción ni las migraciones 001–008 para acomodar los tests.
+
+**Alcance y límites:** PostgreSQL es real y efímero, pero `auth`/`storage` son primitivas mínimas simuladas para ejecutar el SQL del repositorio. Esto no valida el servicio Supabase completo, GoTrue, Storage API, Realtime server, RLS gestionado adicional ni todas las extensiones de una instancia productiva. Las pruebas de Storage son sobre `storage.objects`/RLS, no sobre transferencia binaria por API. No se utilizó Supabase remoto, no se aplicaron migraciones remotas, no se configuraron credenciales, no se desplegó Render. Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine.
+
+**Conclusión:** la cadena SQL 001–008 y los contratos centrales de RLS, Storage, permisos, cola y privacidad privada están implementados y verificados en PostgreSQL efímero. El hito queda cerrado con 59/59 pruebas CI aprobadas; la validación contra un proyecto Supabase real permanece pendiente de autorización y entorno apropiado.
