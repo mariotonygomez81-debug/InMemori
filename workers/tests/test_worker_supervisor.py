@@ -6,7 +6,7 @@ import tempfile
 import threading
 import time
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -93,7 +93,7 @@ class WorkerStateTests(unittest.TestCase):
         state.start()
         process = state.process
         state.started_at = 0
-        stale_time = datetime.fromtimestamp(900, timezone.utc).isoformat()
+        stale_time = datetime.fromtimestamp(0, timezone.utc).isoformat()
         (self.heartbeat_dir / "render.json").write_text(
             json.dumps({"timestamp": stale_time}), encoding="utf-8"
         )
@@ -102,14 +102,14 @@ class WorkerStateTests(unittest.TestCase):
             if sig == signal.SIGTERM:
                 process.returncode = -signal.SIGTERM
 
-        with mock.patch.object(supervisor, "STARTUP_GRACE", 0), mock.patch.object(
-            supervisor, "RENDER_STALE", 10
+        with mock.patch.object(supervisor, "STARTUP_GRACE", 0), mock.patch.dict(
+            supervisor.STALE_LIMITS, {"render": 10}
         ), mock.patch.object(supervisor.os, "killpg", side_effect=terminate_group):
-            state.poll_and_restart(now=1000)
+            state.poll_and_restart(now=5000)
 
         self.assertEqual(state.restart_count, 1)
         self.assertIn("Heartbeat stale", state.last_error)
-        self.assertEqual(state.next_start_at, 1002)
+        self.assertEqual(state.next_start_at, 5002)
         self.assertIsNone(state.process)
 
     def test_restart_storm_is_reported_in_health(self) -> None:
