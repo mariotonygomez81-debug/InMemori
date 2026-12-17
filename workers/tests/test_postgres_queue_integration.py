@@ -69,6 +69,15 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             cur.execute(sql, args)
             return cur.fetchone()
 
+    def age_job(self, job_id, minutes):
+        with self.admin.cursor() as cur:
+            cur.execute("ALTER TABLE public.render_jobs DISABLE TRIGGER render_jobs_set_updated_at")
+            cur.execute(
+                "UPDATE public.render_jobs SET updated_at=now()-(%s * interval '1 minute') WHERE id=%s",
+                (minutes, job_id),
+            )
+            cur.execute("ALTER TABLE public.render_jobs ENABLE TRIGGER render_jobs_set_updated_at")
+
     def test_real_migrations_install_expected_service_role_only_functions(self):
         checks = [
             ("public.claim_next_youtube_upload(integer)",),
@@ -131,7 +140,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
 
         _, stale_id = self.add_job(render_status="processing", render_attempts=1, progress=72)
         with self.admin.cursor() as cur:
-            cur.execute("UPDATE public.render_jobs SET updated_at=now()-interval '21 minutes' WHERE id=%s", (stale_id,))
+        self.age_job(stale_id, 21)
         claimed = self.call_one("SELECT id, render_attempts, progress FROM public.claim_next_render_job(3)")
         self.assertEqual(str(claimed["id"]), stale_id)
         self.assertEqual(claimed["render_attempts"], 2)
@@ -141,7 +150,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             cur.execute("TRUNCATE public.render_jobs, public.memorials CASCADE")
         _, exhausted_id = self.add_job(render_status="processing", render_attempts=3)
         with self.admin.cursor() as cur:
-            cur.execute("UPDATE public.render_jobs SET updated_at=now()-interval '21 minutes' WHERE id=%s", (exhausted_id,))
+        self.age_job(exhausted_id, 21)
             cur.execute("SELECT id FROM public.claim_next_render_job(3)")
             cur.fetchone()
             cur.execute("SELECT status FROM public.render_jobs WHERE id=%s", (exhausted_id,))
@@ -157,13 +166,14 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         self.assertEqual(claimed["youtube_upload_attempts"], 1)
 
         with self.admin.cursor() as cur:
-            cur.execute("UPDATE public.render_jobs SET youtube_upload_status='processing', updated_at=now()-interval '16 minutes' WHERE id=%s", (future_id,))
+            cur.execute("UPDATE public.render_jobs SET youtube_upload_status='processing' WHERE id=%s", (future_id,))
+        self.age_job(future_id, 16)
         claimed = self.call_one("SELECT id, youtube_upload_attempts FROM public.claim_next_youtube_upload(2)")
         self.assertEqual(str(claimed["id"]), future_id)
         self.assertEqual(claimed["youtube_upload_attempts"], 2)
 
         with self.admin.cursor() as cur:
-            cur.execute("UPDATE public.render_jobs SET updated_at=now()-interval '16 minutes' WHERE id=%s", (future_id,))
+        self.age_job(future_id, 16)
             cur.execute("SELECT id FROM public.claim_next_youtube_upload(2)")
             self.assertIsNone(cur.fetchone())
             cur.execute("SELECT youtube_upload_status, youtube_next_attempt_at FROM public.render_jobs WHERE id=%s", (future_id,))
