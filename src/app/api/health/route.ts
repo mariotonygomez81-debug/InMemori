@@ -1,11 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { createRuntimeHealthHandler } from "@/lib/runtime-health-route";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 async function checkWorkerSupervisor(): Promise<boolean> {
-  const port = process.env.WORKER_HEALTH_PORT ?? "8765";
+  const port = getRuntimeEnv("WORKER_HEALTH_PORT") ?? "8765";
   try {
     const response = await fetch(`http://127.0.0.1:${port}/healthz`, {
       cache: "no-store",
@@ -18,8 +19,8 @@ async function checkWorkerSupervisor(): Promise<boolean> {
 }
 
 async function checkSupabase(): Promise<boolean> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const anonKey = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
   if (!url || !anonKey) return false;
 
   try {
