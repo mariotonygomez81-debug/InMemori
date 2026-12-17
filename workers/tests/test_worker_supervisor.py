@@ -172,10 +172,6 @@ class SupervisorStartupShutdownTests(unittest.TestCase):
         self.assertEqual(first_stopped, [True])
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
-
-
 class HealthEndpointTests(unittest.TestCase):
     def test_healthz_and_readyz_return_ok_snapshot(self) -> None:
         from http.server import ThreadingHTTPServer
@@ -274,3 +270,9 @@ class RestartWindowAndShutdownTests(unittest.TestCase):
         )
         self.assertTrue(instance.stopping.is_set())
         self.assertTrue(all(state.process is None for state in instance.states.values()))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
+
+
