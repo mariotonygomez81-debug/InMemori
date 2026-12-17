@@ -97,7 +97,17 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
         {mapsUrl && <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white hover:bg-slate-700">Cómo llegar a la lápida</a>}
       </section>}
 
-      {memorial.family_links?.length > 0 && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="family-tree-title">\n        <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">Nuestra historia compartida</p>\n        <h2 id="family-tree-title" className="mt-1 font-display text-2xl font-semibold">Árbol familiar</h2>\n        <ul className="mt-4 grid gap-3 sm:grid-cols-2">{memorial.family_links.map(link => <li key={link.slug} className="rounded-xl border border-slate-200 p-4">\n          <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">{familyLabels[link.relationship] || "Familiar"}</p>\n          <Link href={\x60/m/\x24{link.slug}\x60} className="mt-1 inline-flex font-semibold text-slate-900 underline decoration-amber-500 underline-offset-4">{link.full_name}</Link>\n          <p className="mt-1 text-xs text-slate-500">{link.category === "pet" ? "Mascota" : link.category === "historical" ? "Figura histórica" : "Persona"}</p>\n        </li>)}</ul>\n      </section>}\n\n      <PublicMemorialOffline slug={memorial.slug} />
+      {memorial.family_links?.length > 0 && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="family-tree-title">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">Nuestra historia compartida</p>
+        <h2 id="family-tree-title" className="mt-1 font-display text-2xl font-semibold">Árbol familiar</h2>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">{memorial.family_links.map(link => <li key={link.slug} className="rounded-xl border border-slate-200 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">{familyLabels[link.relationship] || "Familiar"}</p>
+          <Link href={`/m/${link.slug}`} className="mt-1 inline-flex font-semibold text-slate-900 underline decoration-amber-500 underline-offset-4">{link.full_name}</Link>
+          <p className="mt-1 text-xs text-slate-500">{link.category === "pet" ? "Mascota" : link.category === "historical" ? "Figura histórica" : "Persona"}</p>
+        </li>)}</ul>
+      </section>}
+
+      <PublicMemorialOffline slug={memorial.slug} />
 
       {memorial.has_private_video && <aside className="mx-auto mt-10 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
         El video homenaje se conserva en modo privado. Por respeto a la privacidad configurada en YouTube, no está disponible para reproducción pública desde esta página.
