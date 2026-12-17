@@ -129,16 +129,24 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             plan_id = cur.fetchone()[0]
             cur.execute(
                 """INSERT INTO public.orders(user_id,plan_id,partner_id,status,amount_ars,commission_ars)
-                   VALUES (%s,%s,%s,'draft',35000,0),(%s,%s,%s,'draft',35000,0) RETURNING id""",
-                (str(self.admin_id),str(plan_id),str(self.owner_a),
+                   VALUES (%s,%s,%s,'draft',35000,0),(%s,%s,%s,'draft',35000,0)""",
+                (str(self.owner_b),str(plan_id),str(self.owner_a),
                  str(self.admin_id),str(plan_id),str(self.owner_b))
             )
         cur = self.as_role("authenticated", self.owner_a)
         try:
-            # Exclude orders where this account is the buyer: orders RLS correctly
-            # allows a buyer to read their own order independently of partner attribution.
-            cur.execute("SELECT partner_id FROM public.orders WHERE partner_id IS NOT NULL AND user_id=%s",
-                        (str(self.admin_id),))
+            # Partner attribution alone does not grant direct access to buyer order rows.
+            cur.execute("SELECT id FROM public.orders WHERE user_id=%s AND partner_id=%s",
+                        (str(self.owner_b),str(self.owner_a)))
+            self.assertEqual(cur.fetchall(), [])
+        finally:
+            self.reset_role(cur)
+
+        cur = self.as_role("authenticated", self.owner_b)
+        try:
+            # The buyer can still read their own order, even when another partner is attributed.
+            cur.execute("SELECT partner_id FROM public.orders WHERE user_id=%s AND partner_id=%s",
+                        (str(self.owner_b),str(self.owner_a)))
             self.assertEqual([str(row["partner_id"]) for row in cur.fetchall()], [str(self.owner_a)])
         finally:
             self.reset_role(cur)
