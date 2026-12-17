@@ -24,7 +24,11 @@ async function removeProfile(slug) {
   for (const key of keys) {
     const response = await media.match(key);
     const meta = response ? await response.json().catch(() => null) : null;
-    if (meta?.slug === slug) await media.delete(key);
+    if (meta?.slug === slug) {
+      await media.delete(key);
+      const keyUrl = new URL(key.url);
+      if (keyUrl.searchParams.has("meta")) await media.delete(keyUrl.pathname);
+    }
   }
 }
 async function profileStillPublic(slug) {
