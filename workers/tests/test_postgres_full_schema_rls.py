@@ -60,12 +60,12 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.sub', '', false)")
         cur.close()
 
-    def test_ten_migrations_installed_and_core_constraints_exist(self):
+    def test_eleven_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
-                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules')""")
-            self.assertEqual(cur.fetchone()[0], 8)
+                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes')""")
+            self.assertEqual(cur.fetchone()[0], 9)
             cur.execute("SELECT count(*) FROM public.plans")
             self.assertEqual(cur.fetchone()[0], 3)
             cur.execute("SELECT public.claim_next_render_job(5)")
@@ -76,6 +76,47 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertIsNotNone(cur.fetchone()[0])
             cur.execute("SELECT to_regprocedure('public.retry_youtube_upload(uuid)')")
             self.assertIsNotNone(cur.fetchone()[0])
+
+    def test_partner_counter_intakes_are_partner_isolated_and_server_written(self):
+        with self.db.cursor() as cur:
+            cur.execute("UPDATE public.profiles SET role='partner',partner_code='ALLY_A' WHERE id=%s", (str(self.owner_a),))
+            cur.execute("UPDATE public.profiles SET role='partner',partner_code='ALLY_B' WHERE id=%s", (str(self.owner_b),))
+            cur.execute("SELECT id FROM public.plans WHERE slug='homenaje'")
+            plan_id = cur.fetchone()[0]
+            intake_a, intake_b = uuid.uuid4(), uuid.uuid4()
+            cur.execute(
+                """INSERT INTO public.partner_counter_intakes(
+                     id,partner_id,plan_id,amount_ars,customer_name,idempotency_key
+                   ) VALUES (%s,%s,%s,50000,'Cliente A',%s),(%s,%s,%s,50000,'Cliente B',%s)""",
+                (str(intake_a),str(self.owner_a),str(plan_id),str(uuid.uuid4()),
+                 str(intake_b),str(self.owner_b),str(plan_id),str(uuid.uuid4()))
+            )
+        cur = self.as_role("authenticated", self.owner_a)
+        cur.execute("SELECT id,customer_name FROM public.partner_counter_intakes")
+        self.assertEqual([(str(row["id"]),row["customer_name"]) for row in cur.fetchall()],
+                         [(str(intake_a),"Cliente A")])
+        with self.assertRaises(psycopg2.Error):
+            cur.execute(
+                """INSERT INTO public.partner_counter_intakes(
+                     partner_id,plan_id,amount_ars,customer_name,idempotency_key
+                   ) SELECT %s,id,1,'Intruso',%s FROM public.plans WHERE slug='homenaje'""",
+                (str(self.owner_a),str(uuid.uuid4()))
+            )
+        cur.execute("ROLLBACK")
+        self.reset_role(cur)
+        cur = self.as_role("authenticated", self.owner_b)
+        cur.execute("SELECT id FROM public.partner_counter_intakes")
+        self.assertEqual([str(row["id"]) for row in cur.fetchall()], [str(intake_b)])
+        self.reset_role(cur)
+
+        cur = self.as_role("service_role")
+        with self.assertRaises(psycopg2.Error):
+            cur.execute("UPDATE public.partner_counter_intakes SET amount_ars=1 WHERE id=%s", (str(intake_a),))
+        cur.execute("ROLLBACK")
+        with self.assertRaises(psycopg2.Error):
+            cur.execute("UPDATE public.partner_counter_intakes SET status='converted' WHERE id=%s", (str(intake_a),))
+        cur.execute("ROLLBACK")
+        self.reset_role(cur)
 
     def test_checkout_schema_is_private_and_payment_rpc_is_service_only(self):
         with self.db.cursor() as cur:
