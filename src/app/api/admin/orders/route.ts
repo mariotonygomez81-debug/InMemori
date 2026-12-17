@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   if (status && !allowedStatuses.includes(status)) return NextResponse.json({ error: "Estado de orden inválido." }, { status: 400 });
   try {
     let requestQuery = context.admin.from("orders")
-      .select("id,user_id,status,amount_ars,paid_at,mp_provider_status,tracking_code,created_at,plans(name,slug)")
+      .select("id,user_id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,created_at,plans(name,slug)")
       .order("created_at", { ascending: false }).limit(100);
     if (status) requestQuery = requestQuery.eq("status", status);
     const { data: orders, error } = await requestQuery;
@@ -26,11 +26,14 @@ export async function GET(request: Request) {
       : { data: [], error: null };
     if (profileError) return NextResponse.json({ error: "No se pudieron resolver los compradores." }, { status: 503 });
     const byId = new Map((profiles ?? []).map(profile => [profile.id, profile]));
-    const rows = (orders ?? []).map(order => ({
-      ...order,
-      customer: byId.get(order.user_id) ?? null,
-      paymentVerified: Boolean(order.paid_at && order.mp_provider_status === "approved")
-    })).filter(order => !query || [
+    const rows = (orders ?? []).map(order => {
+      const { mp_payment_id, ...safeOrder } = order;
+      return {
+        ...safeOrder,
+        customer: byId.get(order.user_id) ?? null,
+        paymentVerified: Boolean(order.paid_at && mp_payment_id && order.mp_provider_status === "approved")
+      };
+    }).filter(order => !query || [
       order.id, order.customer?.full_name, order.customer?.email,
       order.status, order.tracking_code
     ].some(value => String(value ?? "").toLocaleLowerCase("es").includes(query)));
