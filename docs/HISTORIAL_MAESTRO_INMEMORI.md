@@ -989,4 +989,4 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 **Pendiente funcional:** el pedido de mostrador es una preorden/lead sin identidad Auth; el cliente debe usar el enlace de referido y realizar el checkout normal. El vínculo técnico automático intake→orden posterior no está implementado aún. La conciliación y liquidación de comisiones siguen fuera del alcance.
 
-**Commits del hito:** migración `17b39d3690e4df0bf3c3cfcc319d902c7d9c5787`; portal/API/UI `38937e7d08476cf9cc5dc0c310ad4349d5648f6f`; correcciones de pruebas, idempotencia, privacidad y CI en commits posteriores. HEAD al cerrar CI: `7efa71457e9eb16ff84c98b07a54992015453530`.
+**Commits del hito:** migración `17b39d3690e4df0bf3c3cfcc319d902c7d9c5787`; portal/API/UI `38937e7d08476cf9cc5dc0c310ad4349d5648f6f`; correcciones de pruebas, idempotencia, privacidad y CI en commits posteriores. HEAD de código al cerrar CI: `5e566a6052a344f3961d998611d477fc76837ad1`.
