@@ -47,7 +47,8 @@ test("admin order APIs expose provider-verified status and only allow fulfillmen
   assert.match(list,/getAdminContext\(\)/);
   assert.match(list,/mp_provider_status/);
   assert.match(list,/paymentVerified/);
-  assert.match(list,/const \{ mp_payment_id, \.\.\.safeOrder \} = order/);\n  assert.match(list,/Boolean\(order\.paid_at && mp_payment_id && order\.mp_provider_status === "approved"\)/);
+  assert.match(list,/const \{ mp_payment_id, \.\.\.safeOrder \} = order/);
+  assert.match(list,/Boolean\(order\.paid_at && mp_payment_id && order\.mp_provider_status === "approved"\)/);
   assert.match(update,/admin_advance_order_fulfillment/);
   assert.match(update,/mark_printed/);
   assert.match(update,/trackingCode/);
