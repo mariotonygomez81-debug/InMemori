@@ -111,12 +111,19 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
     def test_platform_admin_bootstrap_uses_database_configuration_not_user_metadata(self):
         bootstrap_id=uuid.uuid4()
         forged_id=uuid.uuid4()
+        pending_id=uuid.uuid4()
         with self.db.cursor() as cur:
             cur.execute("SELECT set_config('app.settings.superadmin_email','bootstrap-root@example.test',false)")
             cur.execute("""INSERT INTO auth.users(id,email,raw_user_meta_data,email_confirmed_at)
                            VALUES (%s,'bootstrap-root@example.test','{"role":"user"}',now()),
-                                  (%s,'forged-root@example.test','{"role":"superadmin"}',null)""",
-                        (str(bootstrap_id),str(forged_id)))
+                                  (%s,'forged-root@example.test','{"role":"superadmin"}',null),
+                                  (%s,'pending-root@example.test','{"role":"user"}',null)""",
+                        (str(bootstrap_id),str(forged_id),str(pending_id)))
+            cur.execute("SELECT count(*) FROM public.admin_access_grants WHERE user_id=%s",(str(pending_id),))
+            self.assertEqual(cur.fetchone()[0],0)
+            cur.execute("UPDATE auth.users SET email_confirmed_at=now() WHERE id=%s",(str(pending_id),))
+            cur.execute("SELECT access_level,scope FROM public.admin_access_grants WHERE user_id=%s",(str(pending_id),))
+            self.assertEqual(cur.fetchone(),("superadmin","global"))
             cur.execute("SELECT set_config('app.settings.superadmin_email','',false)")
             cur.execute("SELECT access_level,scope FROM public.admin_access_grants WHERE user_id=%s",(str(bootstrap_id),))
             self.assertEqual(cur.fetchone(),("superadmin","global"))
