@@ -48,6 +48,6 @@ export function extractGeminiBiography(payload: unknown): string | null {
   });
   const parsed = schema.safeParse(payload);
   if (!parsed.success) return null;
-  const text = parsed.data.candidates[0]?.content.parts.map(part => part.text).join("\\n").trim() ?? "";
+  const text = parsed.data.candidates[0]?.content.parts.map(part => part.text).join("\n").trim() ?? "";
   return text.length >= 30 && text.length <= 6000 ? text : null;
 }
