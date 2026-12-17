@@ -74,7 +74,9 @@ $$;
 revoke all on function public.enqueue_memorial_render(uuid) from public, anon;
 grant execute on function public.enqueue_memorial_render(uuid) to authenticated;
 
-create or replace function public.claim_next_render_job()
+drop function if exists public.claim_next_render_job();
+
+create or replace function public.claim_next_render_job(p_max_attempts integer default 5)
 returns setof public.render_jobs
 language plpgsql
 security definer
@@ -97,7 +99,7 @@ begin
 
   select * into claimed
   from public.render_jobs
-  where render_attempts < 5
+  where render_attempts < p_max_attempts
     and (
       (status='pending' and (render_next_attempt_at is null or render_next_attempt_at <= now()))
       or (status='processing' and updated_at < now() - interval '20 minutes')
@@ -125,8 +127,8 @@ begin
 end;
 $$;
 
-revoke all on function public.claim_next_render_job() from public, anon, authenticated;
-grant execute on function public.claim_next_render_job() to service_role;
+revoke all on function public.claim_next_render_job(integer) from public, anon, authenticated;
+grant execute on function public.claim_next_render_job(integer) to service_role;
 
 
 -- Permite al propietario reencolar una subida agotada sin volver a renderizar el MP4.
