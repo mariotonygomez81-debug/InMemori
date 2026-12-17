@@ -209,7 +209,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertFalse(cur.fetchone()[0])
             cur.execute("SELECT has_function_privilege('authenticated','public.claim_preview_draft(uuid,uuid,text)','EXECUTE')")
             self.assertTrue(cur.fetchone()[0])
-            cur.execute("SELECT has_function_privilege('anon','public.claim_preview_draft(uuid,uuid)','EXECUTE')")
+            cur.execute("SELECT has_function_privilege('anon','public.claim_preview_draft(uuid,uuid,text)','EXECUTE')")
             self.assertFalse(cur.fetchone()[0])
 
     def test_preview_photo_reservations_enforce_three_and_expiry(self):
@@ -267,7 +267,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
 
         cur = self.as_role("authenticated", self.owner_b)
         with self.assertRaises(psycopg2.Error):
-            cur.execute("SELECT public.claim_preview_draft(%s,%s)", (str(draft_id), str(uuid.uuid4())))
+            cur.execute("SELECT public.claim_preview_draft(%s,%s,%s)", (str(draft_id), str(uuid.uuid4()), "claim-" + str(draft_id)))
         cur.execute("ROLLBACK")
         self.reset_role(cur)
 
