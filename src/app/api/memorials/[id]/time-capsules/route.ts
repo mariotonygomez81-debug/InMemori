@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
+import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
   isTimeCapsuleEligible,timeCapsuleConsentSchema,timeCapsuleCreateSchema,
   timeCapsuleUpdateSchema,validateUnlockDate
 } from "@/lib/time-capsules";
@@ -59,7 +60,7 @@ export async function GET(_request:Request,{params}:{params:{id:string}}) {
 }
 export async function POST(request:Request,{params}:{params:{id:string}}) {
   if(!idSchema.safeParse(params.id).success) return json({error:"Identificador inválido."},400);
-  let body:unknown; try{body=await request.json();}catch{return json({error:"JSON inválido."},400);}
+  let body:unknown; try{body=await readJsonBodyLimited(request, 16384);}catch{return json({error:"JSON inválido."},400);}
   const parsed=timeCapsuleCreateSchema.safeParse(body);
   if(!parsed.success) return json({error:"Título, mensaje o fecha de apertura inválidos."},400);
   const dateError=validateUnlockDate(parsed.data.unlockDate);
@@ -83,7 +84,7 @@ export async function POST(request:Request,{params}:{params:{id:string}}) {
 }
 export async function PATCH(request:Request,{params}:{params:{id:string}}) {
   if(!idSchema.safeParse(params.id).success) return json({error:"Identificador inválido."},400);
-  let body:unknown; try{body=await request.json();}catch{return json({error:"JSON inválido."},400);}
+  let body:unknown; try{body=await readJsonBodyLimited(request, 16384);}catch{return json({error:"JSON inválido."},400);}
   try {
     const result=await ownerContext(params.id); if(result.response) return result.response;
     const ctx=result.context!;
@@ -125,7 +126,7 @@ export async function PATCH(request:Request,{params}:{params:{id:string}}) {
 }
 export async function DELETE(request:Request,{params}:{params:{id:string}}) {
   if(!idSchema.safeParse(params.id).success) return json({error:"Identificador inválido."},400);
-  let body:unknown;try{body=await request.json();}catch{return json({error:"Indicá la cápsula que querés eliminar."},400);}
+  let body:unknown;try{body=await readJsonBodyLimited(request, 16384);}catch{return json({error:"Indicá la cápsula que querés eliminar."},400);}
   const capsuleId=(body as {capsuleId?:unknown})?.capsuleId;
   if(typeof capsuleId!=="string" || !idSchema.safeParse(capsuleId).success) return json({error:"Cápsula inválida."},400);
   try {
