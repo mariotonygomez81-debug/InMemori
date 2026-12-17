@@ -22,6 +22,8 @@ on:
       - "src/app/api/partner/overview/route.ts"
       - "src/app/api/preview-drafts/cleanup/route.ts"
       - "src/app/api/internal/time-capsules/release/route.ts"
+      - "src/app/partner/page.tsx"
+      - "src/app/m/[slug]/page.tsx"
       - "src/lib/security/bearer-secret.ts"
       - "next.config.mjs"
       - "src/app/api/health/route.ts"
