@@ -99,7 +99,7 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 
 ## Revisión de concurrencia, fallos parciales y exposición de errores (2026-12-17)
 
-- **Concurrencia:** el patrón anterior (SELECT de filas ocultas → borrar Storage → UPDATE condicional) tenía una carrera: una publicación podía hacer visible la fila entre SELECT y DELETE. Se reemplazó por leases DB y guard trigger en la migración 024. La reclamación usa `FOR UPDATE SKIP LOCKED`; el token de lease evita que un worker obsoleto confirme el trabajo de otro.
+- **Concurrencia:** el patrón anterior (SELECT de filas ocultas → borrar Storage → UPDATE condicional) tenía una carrera: una publicación podía hacer visible la fila entre SELECT y DELETE. Se reemplazó por leases DB y guard trigger en la migración 024. La reclamación usa `FOR UPDATE SKIP LOCKED`; el token de lease evita que un worker obsoleto confirme el trabajo de otro. Las nuevas reservas de ruta reciben 15 minutos de gracia para permitir completar la carga en curso; las revocaciones pasan a elegibles inmediatamente.
 - **Ejecuciones solapadas:** la exclusión vive en PostgreSQL, no en memoria del proceso. El trigger bloquea `public_visible=true` mientras haya token, incluso si el lease expiró pero aún no fue reclamado/liberado. La expiración permite recuperación tras caída; las llamadas de Storage deben respetar un timeout operativo inferior a 15 minutos.
 - **Fallo Storage:** libera lease con backoff exponencial de 30 segundos hasta 1 hora; el objeto y referencia siguen siendo candidatos.
 - **Storage exitoso + fallo DB:** no se limpia la referencia ni se declara éxito; se conserva lease hasta expiración y reconciliación. Repetir la eliminación del mismo path es requisito de idempotencia.
