@@ -27,7 +27,11 @@
 
 ## Integración SQL real en PostgreSQL efímero
 
-El workflow de GitHub Actions levanta un servicio PostgreSQL 16 desechable, crea un baseline mínimo compatible con las tablas/roles requeridos y ejecuta las migraciones reales 004, 007 y 008 con `psql -v ON_ERROR_STOP=1`. Luego `workers/tests/test_postgres_queue_integration.py` comprueba:
+El workflow de GitHub Actions levanta un servicio PostgreSQL 16 desechable, crea un baseline mínimo de compatibilidad para `auth.users`, `auth.uid()`, Storage y la publicación Realtime, y ejecuta en orden las ocho migraciones reales `001` a `008` con `psql -v ON_ERROR_STOP=1`. Luego `workers/tests/test_postgres_queue_integration.py` comprueba:
+- RLS entre dos propietarios: cada uno ve sus memoriales privados y los memoriales públicos publicados, pero no los borradores privados del otro; `anon` solo ve memoriales públicos publicados.
+- Permisos de borradores: inserción solo como borrador privado, columnas de actualización restringidas y rechazo de escrituras cruzadas.
+- Storage: `memorial-uploads` privado y limitado a rutas `{user_id}/{memorial_id}/...`; `memorial-videos` privado sin políticas de lectura cliente; `service_role` puede operar por bypass RLS.
+- Límite transaccional de tres fotos por memorial y propietario.
 - Privilegios efectivos: ejecución para `service_role` y denegación para `anon`/`authenticated`.
 - Exclusión mutua real entre dos transacciones concurrentes que mantienen locks abiertos; la segunda reclamación omite la fila bloqueada mediante `FOR UPDATE SKIP LOCKED`.
 - Filtros de fecha de reintento, recuperación de jobs abandonados, tope de intentos y conservación del progreso de render.
@@ -55,7 +59,7 @@ La suite `test_youtube_upload_worker.py` usa dobles de YouTube API, MediaFileUpl
 
 La suite YouTube comprueba `private` en la petición y respuesta, carga resumible/chunking, marcador idempotente íntegro, reutilización sin duplicados, rechazo de coincidencias no privadas sin mutarlas, backoff, error terminal, reconciliación tras pérdida de respuesta, finalización de estado y contrato de migraciones 004/008.
 
-CI consolidada PostgreSQL + YouTube + cola + supervisor: run [#49958600339](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49958600339), SUCCESS. PostgreSQL 16: 7 pruebas de integración reales; Python: 43 pruebas (19 YouTube + 9 cola + 15 supervisor). CPython 3.11.18. Total: 50 pruebas aprobadas.
+CI consolidada esquema completo + RLS + colas + workers: run [#49959429054](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49959429054), SUCCESS, commit `db85f52c65d7a38c65c77f538cc7f3dcd1ccbd81`. PostgreSQL 16: 9 pruebas RLS/Storage + 7 pruebas de cola/transacciones; Python: 43 pruebas (19 YouTube + 9 cola + 15 supervisor). CPython 3.11.18. Total: **59 pruebas aprobadas**.
 
 Las pruebas de supervisor se documentan en [Hito 014 del Historial Maestro](../docs/HISTORIAL_MAESTRO_INMEMORI.md).
 
