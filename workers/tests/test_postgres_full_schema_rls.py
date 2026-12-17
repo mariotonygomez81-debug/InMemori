@@ -15,10 +15,11 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.db = psycopg2.connect(DATABASE_URL)
         cls.db.autocommit = True
-        with cls.db.cursor() as cur:
-            cur.execute((ROOT / "workers/tests/sql/postgres_queue_baseline.sql").read_text())
-            for path in sorted((ROOT / "supabase/migrations").glob("00[1-8]_*.sql")):
-                cur.execute(path.read_text())
+        if os.environ.get("INMEMORI_PG_MIGRATIONS_APPLIED") != "1":
+            with cls.db.cursor() as cur:
+                cur.execute((ROOT / "workers/tests/sql/postgres_queue_baseline.sql").read_text())
+                for path in sorted((ROOT / "supabase/migrations").glob("00[1-8]_*.sql")):
+                    cur.execute(path.read_text())
         cls.owner_a = uuid.uuid4()
         cls.owner_b = uuid.uuid4()
         cls.admin_id = uuid.uuid4()
