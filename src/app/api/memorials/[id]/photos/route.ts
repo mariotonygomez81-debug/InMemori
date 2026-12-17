@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -32,7 +33,7 @@ async function getOwnerContext(memorialId: string) {
 }
 
 function rpcStatus(message: string): number {
-  if (/PAID_PHOTO_LIMIT/.test(message)) return 409;
+  if (/PAID_PHOTO_LIMIT|DUPLICATE_PHOTO/.test(message)) return 409;
   if (/PHOTO_NOT_FOUND|PHOTO_REPLACEMENT_NOT_FOUND|PAID_MEMORIAL_NOT_OWNED/.test(message)) return 404;
   if (/ORDER_PAYMENT_NOT_VERIFIED|ORDER_PLAN_INVALID/.test(message)) return 403;
   if (/INVALID_PHOTO_ORDER|INVALID_PAID_PHOTO_METADATA/.test(message)) return 400;
@@ -79,13 +80,14 @@ export async function POST(request: Request, { params }: Context) {
     if (replacementId && !uuidSchema.safeParse(replacementId).success) return NextResponse.json({ error: "Identificador de reemplazo inválido." }, { status: 400 });
     admin = createAdminClient();
     storagePath = `${ctx.user.id}/${params.id}/${crypto.randomUUID()}.${extension}`;
+    const contentHash = createHash("sha256").update(Buffer.from(await file.arrayBuffer())).digest("hex");
     const { data: reservation, error: reserveError } = await admin.rpc("reserve_paid_memorial_photo", {
       p_memorial_id: params.id, p_owner_id: ctx.user.id, p_storage_path: storagePath,
-      p_mime_type: file.type, p_byte_size: file.size, p_replacement_id: replacementId
+      p_mime_type: file.type, p_byte_size: file.size, p_content_sha256: contentHash, p_replacement_id: replacementId
     }).single();
     if (reserveError || !reservation) {
       const message = reserveError?.message ?? "No se pudo reservar el cupo fotográfico.";
-      return NextResponse.json({ error: /PAID_PHOTO_LIMIT/.test(message) ? `El plan admite hasta ${ctx.limit} fotografías.` : "No se pudo reservar la fotografía para este homenaje." }, { status: rpcStatus(message) });
+      return NextResponse.json({ error: /PAID_PHOTO_LIMIT/.test(message) ? `El plan admite hasta ${ctx.limit} fotografías.` : /DUPLICATE_PHOTO/.test(message) ? "Esta fotografía ya está en la galería." : "No se pudo reservar la fotografía para este homenaje." }, { status: rpcStatus(message) });
     }
     mediaId = (reservation as { media_id: string }).media_id;
     const { error: uploadError } = await admin.storage.from(BUCKET).upload(storagePath, file, { contentType: file.type, cacheControl: "3600", upsert: false });
