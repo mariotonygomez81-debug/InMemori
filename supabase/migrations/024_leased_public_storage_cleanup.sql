@@ -19,6 +19,13 @@ create index if not exists media_items_public_cleanup_due_idx
 create or replace function public.guard_public_storage_cleanup_state()
 returns trigger language plpgsql set search_path=public as $$
 begin
+  if tg_op = 'UPDATE'
+     and old.public_storage_cleanup_lease_token is not null
+     and new.public_storage_path is distinct from old.public_storage_path
+     and current_setting('inmemori.public_storage_cleanup_completion', true) is distinct from 'on' then
+    raise exception 'PUBLIC_STORAGE_CLEANUP_IN_PROGRESS';
+  end if;
+
   if new.public_storage_path is null then
     new.public_storage_cleanup_lease_token := null;
     new.public_storage_cleanup_lease_expires_at := null;
@@ -26,12 +33,6 @@ begin
     new.public_storage_cleanup_attempts := 0;
     new.public_storage_cleanup_next_attempt_at := null;
     return new;
-  end if;
-
-  if tg_op = 'UPDATE'
-     and old.public_storage_cleanup_lease_token is not null
-     and new.public_storage_path is distinct from old.public_storage_path then
-    raise exception 'PUBLIC_STORAGE_CLEANUP_IN_PROGRESS';
   end if;
 
   if new.public_visible is true and new.public_storage_cleanup_lease_token is not null then
@@ -101,6 +102,7 @@ begin
   if p_media_id is null or p_storage_path is null or p_lease_token is null then
     raise exception 'INVALID_CLEANUP_COMPLETION';
   end if;
+  perform set_config('inmemori.public_storage_cleanup_completion', 'on', true);
   update public.media_items
   set public_storage_path = null
   where id = p_media_id and public_storage_path = p_storage_path
