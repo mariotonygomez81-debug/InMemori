@@ -54,6 +54,7 @@ create or replace function public.revoke_family_links_on_profile_unpublish()
 returns trigger language plpgsql security definer set search_path=public as $family$
 declare v_link record;
 begin
+  perform pg_advisory_xact_lock(hashtextextended('inmemori-family-tree-ancestry',0));
   if old.revoked_at is null and new.revoked_at is not null then
     update public.memorial_publications
       set show_family_tree=false,family_tree_consent_at=null
@@ -150,6 +151,7 @@ declare
   v_owner uuid;
   v_link record;
 begin
+  perform pg_advisory_xact_lock(hashtextextended('inmemori-family-tree-ancestry',0));
   select m.user_id into v_owner from public.memorials m
   where m.id=p_memorial_id and m.user_id=p_owner_id
     and m.is_public and not m.is_preview_draft and m.published_at is not null;
@@ -184,6 +186,7 @@ create or replace function public.request_memorial_family_link(
 ) returns jsonb language plpgsql security definer set search_path=public as $$
 declare v_id uuid;
 begin
+  perform pg_advisory_xact_lock(hashtextextended('inmemori-family-tree-ancestry',0));
   if p_requester_memorial_id=p_target_memorial_id then raise exception 'FAMILY_LINK_SELF_REFERENCE'; end if;
   if p_relationship_type not in ('parent','child','spouse','sibling','grandparent','grandchild','other') then
     raise exception 'FAMILY_LINK_TYPE_INVALID';
