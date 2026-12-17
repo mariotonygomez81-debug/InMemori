@@ -43,3 +43,20 @@ test("el árbol público solo incluye campos expresamente aprobados", () => {
   assert.match(viewSql,/other\.is_public and not other\.is_preview_draft/);
   assert.match(viewSql,/op\.revoked_at is null/);
 });
+
+test("el árbol SSR forma parte del HTML público que guarda voluntariamente la PWA", () => {
+  const page = readFileSync("src/app/m/[slug]/page.tsx","utf8");
+  const worker = readFileSync("public/sw.js","utf8");
+  assert.match(page,/memorial\.family_links/);
+  assert.match(page,/PublicMemorialOffline/);
+  assert.match(worker,/SAVE_PROFILE/);
+  assert.match(worker,/\/m\/\[a-z0-9\]/);
+});
+test("la API familiar exige sesión y delega escrituras en RPC restringidos", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/family/route.ts","utf8");
+  assert.match(route,/session\.auth\.getUser\(\)/);
+  assert.match(route,/request_memorial_family_link/);
+  assert.match(route,/approve_memorial_family_link/);
+  assert.match(route,/revoke_memorial_family_link/);
+  assert.match(route,/set_memorial_family_consent/);
+});
