@@ -51,10 +51,9 @@ begin
     return new;
   end if;
 
-  -- Acquire the same memorial mutex used by publication reservation and paid-gallery RPCs.
-  -- This also serializes direct service-role writes that reach this trigger.
-  perform 1 from public.memorials m where m.id = target_memorial_id for update;
-  if not found then raise exception 'MEMORIAL_NOT_FOUND'; end if;
+  -- Supported paid-gallery RPCs acquire the memorial lock before mutating media_items.
+  -- Do not lock memorial here: cleanup reconciliation can already hold the media row,
+  -- and taking memorial after media would invert the memorial -> media lock order.
   select m.order_id is not null into paid_order
   from public.memorials m where m.id = target_memorial_id;
 
