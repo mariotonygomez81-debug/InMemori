@@ -1,0 +1,103 @@
+import Image from "next/image";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { createPublicClient } from "@/lib/supabase/public";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+export const fetchCache = "force-no-store";
+
+type PublicPhoto = { path: string; sort_order: number };
+type PublicMemorial = {
+  slug: string; category: "person" | "pet"; full_name: string;
+  birth_date: string | null; death_date: string | null; epitaph: string | null; biography: string | null;
+  cemetery_name: string | null; grave_lat: number | null; grave_lng: number | null;
+  grave_sector_notes: string | null; photos: PublicPhoto[]; published_at: string; has_private_video: boolean;
+};
+
+async function loadMemorial(slug: string): Promise<PublicMemorial | null> {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) return null;
+  const supabase = createPublicClient();
+  const { data, error } = await supabase.from("public_memorial_profiles").select("*").eq("slug", slug).maybeSingle();
+  if (error || !data) return null;
+  return data as unknown as PublicMemorial;
+}
+
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  const memorial = await loadMemorial(params.slug);
+  if (!memorial) return { title: "Homenaje no disponible | InMemori", robots: { index: false, follow: false } };
+  return {
+    title: `${memorial.full_name} | Homenaje InMemori`,
+    description: memorial.epitaph || `Homenaje digital a ${memorial.full_name}. Sus historias viven para siempre.`,
+    robots: { index: true, follow: true },
+    openGraph: { title: `${memorial.full_name} | InMemori`, description: memorial.epitaph || "Un espacio para recordar y honrar su historia." }
+  };
+}
+
+function formatDate(value: string | null) {
+  if (!value) return null;
+  const date = new Date(`${value.slice(0,10)}T12:00:00Z`);
+  return new Intl.DateTimeFormat("es-AR", { dateStyle: "long", timeZone: "UTC" }).format(date);
+}
+
+export default async function PublicMemorialPage({ params }: { params: { slug: string } }) {
+  const memorial = await loadMemorial(params.slug);
+  if (!memorial) notFound();
+  const supabase = createPublicClient();
+  const photos = (memorial.photos ?? []).map(photo => ({
+    ...photo,
+    url: supabase.storage.from("memorial-public").getPublicUrl(photo.path).data.publicUrl
+  }));
+  const mapsUrl = memorial.grave_lat !== null && memorial.grave_lng !== null
+    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${memorial.grave_lat},${memorial.grave_lng}`)}&travelmode=walking`
+    : null;
+
+  return <main className="min-h-screen bg-[#FAF9F6] text-[#0F172A]">
+    <header className="border-b border-slate-200/70 bg-white/90">
+      <div className="mx-auto flex max-w-4xl items-center justify-between px-5 py-4">
+        <span className="font-display text-xl font-semibold tracking-tight">InMemori</span>
+        <span className="text-right text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-700">Homenajes digitales<br/>Memorias que trascienden</span>
+      </div>
+    </header>
+    <article className="mx-auto max-w-4xl px-5 py-10 sm:py-16">
+      <div className="mx-auto max-w-2xl text-center">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-700">En memoria de</p>
+        <h1 className="mt-4 font-display text-4xl font-semibold leading-tight sm:text-5xl">{memorial.full_name}</h1>
+        {memorial.category === "pet" && <p className="mt-2 text-sm text-slate-500">Un compañero de vida inolvidable</p>}
+        {(memorial.birth_date || memorial.death_date) && <p className="mt-4 text-sm text-slate-600">
+          {formatDate(memorial.birth_date)}{memorial.birth_date && memorial.death_date ? " — " : ""}{formatDate(memorial.death_date)}
+        </p>}
+        {memorial.epitaph && <blockquote className="mt-7 font-display text-xl italic leading-relaxed text-slate-700">“{memorial.epitaph}”</blockquote>}
+      </div>
+
+      {photos.length > 0 && <section className="mt-10" aria-label="Galería de fotografías autorizadas">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {photos.map((photo,index) => <figure key={photo.path} className="overflow-hidden rounded-2xl bg-white shadow-sm">
+            <Image src={photo.url} alt={`Recuerdo ${index+1} de ${memorial.full_name}`} width={900} height={900} unoptimized className="aspect-square w-full object-cover" priority={index===0} />
+          </figure>)}
+        </div>
+      </section>}
+
+      {memorial.biography && <section className="mx-auto mt-12 max-w-2xl" aria-labelledby="story-title">
+        <h2 id="story-title" className="font-display text-2xl font-semibold">Su historia</h2>
+        <p className="mt-4 whitespace-pre-wrap text-base leading-8 text-slate-700">{memorial.biography}</p>
+      </section>}
+
+      {(memorial.cemetery_name || mapsUrl || memorial.grave_sector_notes) && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-7" aria-labelledby="place-title">
+        <h2 id="place-title" className="font-display text-xl font-semibold">Lugar de descanso</h2>
+        {memorial.cemetery_name && <p className="mt-3 text-sm text-slate-700">{memorial.cemetery_name}</p>}
+        {memorial.grave_sector_notes && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{memorial.grave_sector_notes}</p>}
+        {mapsUrl && <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white hover:bg-slate-700">Cómo llegar a la lápida</a>}
+      </section>}
+
+      {memorial.has_private_video && <aside className="mx-auto mt-10 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+        El video homenaje se conserva en modo privado. Por respeto a la privacidad configurada en YouTube, no está disponible para reproducción pública desde esta página.
+      </aside>}
+
+      <footer className="mt-16 border-t border-slate-200 pt-6 text-center">
+        <p className="font-display text-lg">Sus historias viven para siempre.</p>
+        <p className="mt-2 text-xs text-slate-500">InMemori · Homenajes digitales</p>
+      </footer>
+    </article>
+  </main>;
+}
