@@ -23,10 +23,19 @@ type PublicMemorial = {
 
 async function loadMemorial(slug: string): Promise<PublicMemorial | null> {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) return null;
+  // PostgreSQL decide la liberación; el navegador nunca envía ni valida la hora.
+  try {
+    const admin = createAdminClient();
+    await admin.rpc("release_due_time_capsules", { p_limit: 100 });
+  } catch {
+    // Si el liberador no está disponible, solo se muestran cápsulas ya liberadas.
+  }
   const supabase = createPublicClient();
   const { data, error } = await supabase.from("public_memorial_profiles").select("*").eq("slug", slug).maybeSingle();
   if (error || !data) return null;
-  return data as unknown as PublicMemorial;
+  const { data: capsules } = await supabase.from("public_memorial_time_capsules")
+    .select("title,message,unlock_date,released_at").eq("slug", slug).order("unlock_date", { ascending: true });
+  return { ...(data as unknown as Omit<PublicMemorial, "time_capsules">), time_capsules: (capsules ?? []) as PublicTimeCapsule[] };
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
