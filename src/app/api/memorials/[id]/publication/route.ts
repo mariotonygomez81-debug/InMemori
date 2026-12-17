@@ -70,7 +70,7 @@ async function cleanupPendingPublicObjects(
     typeof row.public_storage_path === "string" && row.public_storage_path.length > 0
   );
   if (!rows.length) return true;
-  const paths = [...new Set(rows.map(row => row.public_storage_path))];
+  const paths = Array.from(new Set(rows.map(row => row.public_storage_path)));
   const { error: removeError } = await admin.storage.from(PUBLIC_BUCKET).remove(paths);
   if (removeError) return false;
   const ids = rows.map(row => row.id);
