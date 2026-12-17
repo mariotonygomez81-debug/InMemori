@@ -31,8 +31,20 @@ services:
         value: "10"
       - key: YOUTUBE_POLL_SECONDS
         value: "10"
+      - key: RENDER_PHOTO_BUCKET
+        value: memorial-uploads
       - key: RENDER_CONCURRENCY
         value: "1"
+      - key: RENDER_VOICE
+        value: es-AR-ElenaNeural
+      - key: PREVIEW_CLEANUP_INTERVAL_SECONDS
+        value: "3600"
+      - key: CAPSULE_RELEASE_INTERVAL_SECONDS
+        value: "60"
+      - key: WORKER_SUPERVISOR_INTERVAL
+        value: "5"
+      - key: LOG_LEVEL
+        value: INFO
       - key: RENDER_POLL_SECONDS
         value: "5"
       - key: RENDER_MAX_ATTEMPTS
