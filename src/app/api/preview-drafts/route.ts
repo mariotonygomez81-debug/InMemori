@@ -1,20 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { anonymousPreviewSchema } from "@/lib/preview-validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hashPreviewToken, newPreviewToken, PREVIEW_TTL_SECONDS, previewCookieName } from "@/lib/preview-drafts";
 
-const schema = z.object({
-  category: z.enum(["person", "pet"]),
-  full_name: z.string().trim().min(2).max(120),
-  birth_date: z.string().date().nullable().optional(),
-  death_date: z.string().date().nullable().optional(),
-  epitaph: z.string().trim().max(180).nullable().optional(),
-  biography_raw: z.string().trim().max(10000).nullable().optional()
-}).strict().superRefine((v, ctx) => {
-  if (v.birth_date && v.death_date && v.birth_date > v.death_date) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["death_date"], message: "La fecha de fallecimiento no puede ser anterior al nacimiento." });
-  }
-});
+const schema = anonymousPreviewSchema;
 
 export async function POST(request: Request) {
   try {
