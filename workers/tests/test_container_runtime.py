@@ -1,0 +1,192 @@
+"""Opt-in integration checks for an already-running InMemori Docker container.
+
+Static contract checks run in ordinary CI. Live checks only attach to an existing
+container; this module never builds, creates, starts, stops, or removes containers.
+The worker-crash test additionally requires INMEMORI_ALLOW_WORKER_KILL=1 and must
+only target a disposable/staging container with no active render jobs.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import time
+import unittest
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parents[2]
+CONTAINER = os.getenv("INMEMORI_CONTAINER_NAME", "").strip()
+BASE_URL = os.getenv("INMEMORI_BASE_URL", "").rstrip("/")
+LIVE_ENABLED = bool(CONTAINER and BASE_URL)
+
+
+def docker_exec(python_code: str) -> str:
+    result = subprocess.run(
+        ["docker", "exec", CONTAINER, "python", "-c", python_code],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    return result.stdout.strip()
+
+
+def container_snapshot(path: str = "/healthz") -> tuple[int, dict]:
+    code = (
+        "import json, urllib.error, urllib.request; "
+        f"u='http://127.0.0.1:8765{path}'; "
+        "r=urllib.request.Request(u); "
+        "exec(\"try:\n x=urllib.request.urlopen(r, timeout=3)\n "
+        " print(str(x.status)+'\\n'+x.read().decode())\n"
+        "except urllib.error.HTTPError as e:\n "
+        " print(str(e.code)+'\\n'+e.read().decode())\")"
+    )
+    output = docker_exec(code).split("\n", 1)
+    return int(output[0]), json.loads(output[1])
+
+
+class DockerRuntimeStaticContractTests(unittest.TestCase):
+    def test_docker_image_contains_dual_runtime_and_non_root_entrypoint(self) -> None:
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+        for expected in (
+            "FROM node:20-slim AS builder",
+            "FROM node:20-slim AS runtime",
+            "ffmpeg python3 python3-venv",
+            "python3 -m venv /opt/inmemori-venv",
+            "COPY workers ./workers",
+            "COPY start.sh ./start.sh",
+            "USER node",
+            'ENTRYPOINT ["/usr/bin/tini", "--"]',
+            'CMD ["/app/start.sh"]',
+        ):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, dockerfile)
+
+    def test_entrypoint_starts_web_and_supervisor_and_propagates_shutdown(self) -> None:
+        script = (ROOT / "start.sh").read_text(encoding="utf-8")
+        self.assertIn('npm run start -- --hostname "${NEXT_HOST:-0.0.0.0}"', script)
+        self.assertIn("python -m workers.worker_supervisor", script)
+        self.assertIn('wait -n "$WEB_PID" "$WORKER_PID"', script)
+        self.assertIn("trap shutdown TERM INT", script)
+        self.assertIn('kill -TERM "$pid"', script)
+        self.assertIn('wait "$pid"', script)
+
+    def test_render_runtime_health_and_autodeploy_safety_are_explicit(self) -> None:
+        render = (ROOT / "render.yaml").read_text(encoding="utf-8")
+        self.assertIn("runtime: docker", render)
+        self.assertIn('autoDeployTrigger: "off"', render)
+        self.assertIn("healthCheckPath: /api/health", render)
+        self.assertIn("WORKER_HEALTH_PORT", render)
+        self.assertIn("WORKER_GRACEFUL_STOP_SECONDS", render)
+
+    def test_worker_dependency_chain_is_copied_and_declares_runtime_packages(self) -> None:
+        render_requirements = (ROOT / "workers/requirements-render.txt").read_text(encoding="utf-8")
+        youtube_requirements = (ROOT / "workers/requirements-youtube.txt").read_text(encoding="utf-8")
+        self.assertIn("-r requirements-youtube.txt", render_requirements)
+        for package in ("edge-tts", "Pillow", "segno", "shapely", "numpy", "numpy-stl"):
+            self.assertIn(package, render_requirements)
+        for package in ("google-api-python-client", "google-auth", "supabase"):
+            self.assertIn(package, youtube_requirements)
+        self.assertIn("pip install --no-cache-dir -r workers/requirements-render.txt",
+                      (ROOT / "Dockerfile").read_text(encoding="utf-8"))
+
+    def test_secrets_and_local_build_artifacts_are_excluded_from_docker_context(self) -> None:
+        ignore = (ROOT / ".dockerignore").read_text(encoding="utf-8")
+        for entry in (".env", ".env.*", "node_modules", ".next", ".git", "__pycache__"):
+            self.assertIn(entry, ignore)
+
+
+@unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
+class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        result = subprocess.run(
+            ["docker", "inspect", "--format={{.State.Running}}", CONTAINER],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if result.stdout.strip() != "true":
+            raise RuntimeError("The selected InMemori container must already be running; this test never starts it.")
+
+    def test_web_health_and_internal_supervisor_readiness_are_healthy(self) -> None:
+        with urlopen(f"{BASE_URL}/api/health", timeout=8) as response:
+            self.assertEqual(response.status, 200)
+            health = json.loads(response.read())
+        self.assertEqual(health["status"], "ok")
+        self.assertEqual(health["service"], "inmemori-web")
+        self.assertEqual(
+            health["checks"],
+            {"supabaseReachable": True, "workerHealthy": True, "ffmpegAvailable": True},
+        )
+
+        for path in ("/healthz", "/readyz"):
+            status, snapshot = container_snapshot(path)
+            self.assertEqual(status, 200, snapshot)
+            self.assertEqual(snapshot["status"], "ok")
+            self.assertEqual(set(snapshot["workers"]), {"render", "youtube"})
+            self.assertTrue(all(worker["processAlive"] for worker in snapshot["workers"].values()))
+
+    def test_container_runs_entrypoint_web_supervisor_and_both_workers(self) -> None:
+        code = (
+            "import json,pathlib; "
+            "items=[]; "
+            "[(items.append((int(p.name),p.joinpath('cmdline').read_bytes().replace(b'\\0',b' ').decode(errors='replace')))) "
+            "for p in pathlib.Path('/proc').iterdir() if p.name.isdigit() and (p/'cmdline').exists()]; "
+            "print(json.dumps([v for _,v in items]))"
+        )
+        commands = json.loads(docker_exec(code))
+        combined = "\n".join(commands)
+        for marker in ("/app/start.sh", "workers.worker_supervisor", "workers.queue_worker",
+                       "workers.youtube_upload_worker"):
+            with self.subTest(process=marker):
+                self.assertIn(marker, combined)
+        self.assertTrue("next-server" in combined or "next start" in combined,
+                        "Next.js production server process was not found in container /proc.")
+
+    @unittest.skipUnless(
+        os.getenv("INMEMORI_ALLOW_WORKER_KILL") == "1",
+        "set INMEMORI_ALLOW_WORKER_KILL=1 only for an idle disposable/staging container",
+    )
+    def test_render_worker_crash_is_detected_and_recovered_without_youtube_restart(self) -> None:
+        before_status, before = container_snapshot()
+        self.assertEqual(before_status, 200, before)
+        render_restarts = before["workers"]["render"]["restartCount"]
+        youtube_restarts = before["workers"]["youtube"]["restartCount"]
+
+        kill_code = (
+            "import os,pathlib,signal; "
+            "matches=[]; "
+            "exec(\"for p in pathlib.Path('/proc').iterdir():\\n"
+            " if not p.name.isdigit(): continue\\n"
+            " try: a=p.joinpath('cmdline').read_bytes().split(b'\\\\0')\\n"
+            " except OSError: continue\\n"
+            " if len(a)>=4 and a[-1].rstrip(b'\\\\0')==b'workers.queue_worker': matches.append(int(p.name) )\"); "
+            "assert len(matches)==1, f'expected one render worker, found {matches}'; "
+            "os.kill(matches[0], signal.SIGKILL); print(matches[0])"
+        )
+        killed_pid = docker_exec(kill_code)
+        self.assertTrue(killed_pid.isdigit())
+
+        deadline = time.monotonic() + 100
+        recovered = None
+        while time.monotonic() < deadline:
+            status, snapshot = container_snapshot()
+            render = snapshot["workers"]["render"]
+            youtube = snapshot["workers"]["youtube"]
+            if (render["restartCount"] > render_restarts and render["processAlive"]
+                    and render["status"] == "ok"):
+                recovered = (status, snapshot)
+                break
+            time.sleep(2)
+        self.assertIsNotNone(recovered, "render worker did not recover before timeout")
+        _, snapshot = recovered
+        self.assertEqual(snapshot["workers"]["youtube"]["restartCount"], youtube_restarts)
+        self.assertTrue(snapshot["workers"]["youtube"]["processAlive"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
