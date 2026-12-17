@@ -8,7 +8,7 @@ alter table public.media_items
   add column if not exists public_storage_cleanup_next_attempt_at timestamptz;
 
 update public.media_items
-set public_storage_cleanup_requested_at = coalesce(public_storage_cleanup_requested_at, created_at, now()),
+set public_storage_cleanup_requested_at = coalesce(public_storage_cleanup_requested_at, now()),
     public_storage_cleanup_next_attempt_at = coalesce(public_storage_cleanup_next_attempt_at, now() + interval '15 minutes')
 where public_visible = false and public_storage_path is not null;
 
