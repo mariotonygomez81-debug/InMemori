@@ -115,7 +115,7 @@ export async function GET(_request: Request, { params }: Context) {
 export async function POST(request: Request, { params }: Context) {
   if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let admin: ReturnType<typeof createAdminClient> | null = null;
-  const uploadedPaths: string[] = [];
+  let cleanupOwnerId: string | null = null;
   try {
     let body: unknown;
     try { body = await readJsonBodyLimited(request, 32768); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "La confirmación no contiene JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
@@ -126,6 +126,7 @@ export async function POST(request: Request, { params }: Context) {
     if ("response" in ctx) return ctx.response;
     if (ctx.alreadyPublished) return NextResponse.json({ published: true, alreadyPublished: true, url: `/m/${ctx.memorial.slug}` }, { headers: { "Cache-Control": "no-store" } });
     admin = ctx.admin;
+    cleanupOwnerId = ctx.user.id;
 
     // Recover abandoned, not-yet-published copies from an earlier interrupted attempt.
     if (!(await cleanupPendingPublicObjects(admin, params.id, ctx.user.id))) {
@@ -166,7 +167,6 @@ export async function POST(request: Request, { params }: Context) {
         contentType: photo.mime_type ?? "application/octet-stream", cacheControl: "300", upsert: true
       });
       if (uploadError) throw new Error("No se pudo copiar una fotografía al espacio público.");
-      uploadedPaths.push(publicPath);
       publicMedia.push({ media_id: photo.id, path: publicPath });
     }
 
@@ -193,7 +193,7 @@ export async function POST(request: Request, { params }: Context) {
       url: `/m/${ctx.memorial.slug}`
     }, { status: result.already_published ? 200 : 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (admin) await cleanupPendingPublicObjects(admin, params.id, (await createClient()).auth.getUser().then(({data})=>data.user?.id ?? ""));
+    if (admin && cleanupOwnerId) await cleanupPendingPublicObjects(admin, params.id, cleanupOwnerId);
     const message = error instanceof Error ? error.message : "";
     if (message.includes("ORDER_PAYMENT_NOT_VERIFIED")) return NextResponse.json({ error: "La orden ya no tiene un pago aprobado verificable." }, { status: 403 });
     if (message.includes("MEMORIAL_NOT_OWNED")) return NextResponse.json({ error: "No tenés permiso para publicar este homenaje." }, { status: 404 });
