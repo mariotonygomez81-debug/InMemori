@@ -1794,6 +1794,8 @@ if __name__ == "__main__":
                 (str(plate_id),str(memorial_id),str(order_id),str(self.admin_id),hashlib.sha256(b'p').hexdigest(),hashlib.sha256(b's').hexdigest(),hashlib.sha256(b'v').hexdigest()))
             cur.execute("SELECT memorial_id,order_id,storage_bucket FROM public.memorial_qr_plates WHERE id=%s",(str(plate_id),))
             self.assertEqual(cur.fetchone(),(memorial_id,order_id,"memorial-plates"))
+            cur.execute("SELECT action,target_type,target_id FROM public.admin_audit_events WHERE action=%s AND target_id=%s",("memorial.qr_plate.generated",str(order_id)))
+            self.assertEqual(cur.fetchone(),("memorial.qr_plate.generated","order",order_id))
             cur.execute("SELECT count(*) FROM storage.objects WHERE bucket_id='memorial-plates'")
             before=cur.fetchone()[0]
         cur=self.as_role("authenticated",self.admin_id)
