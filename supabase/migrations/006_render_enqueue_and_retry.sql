@@ -49,7 +49,7 @@ begin
   where memorial_id = p_memorial_id
     and (
       status in ('pending','processing')
-      or (status = 'completed' and youtube_upload_status in ('pending','processing','retry'))
+      or (status = 'completed' and youtube_upload_status in ('pending','processing','retry','error'))
     )
   order by created_at desc
   limit 1
@@ -93,7 +93,7 @@ begin
   update public.render_jobs
   set status='failed',
       current_step='Render agotó los intentos tras interrupciones',
-      error_log=coalesce(error_log,'') || E'\nSe alcanzó el máximo de 5 intentos.',
+      error_log=coalesce(error_log,'') || E'\nSe alcanzó el máximo de intentos configurado.',
       updated_at=now()
   where render_attempts >= p_max_attempts
     and (
