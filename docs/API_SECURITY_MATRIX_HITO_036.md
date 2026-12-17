@@ -278,3 +278,16 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 - CI estático #50184863662: SUCCESS, 113 pruebas (commit 20f71fddd574657485dcc9ea489e9bd7e49ec5b7); la verificación final debe cubrir la última aserción agregada.
 
 - **CI estático de cierre #50185390176: SUCCESS; 118 pruebas ejecutadas; commit validado c9c7c00795aaf482ef54804263fd2489d0a73f49.** La ejecución incluyó los contratos nuevos de reserva/publicación, lock order memorial→media, inmutabilidad y reintento por SHA-256. Sin Docker ni contenedores.
+
+
+### Recuperación de publicación y limpieza — continuación Hito 036 (2026-12-17)
+
+| Superficie | Control / resultado |
+|---|---|
+| DELETE publicación / revocación | Migración 029 serializa revocación con publicación por lock de memorial y elimina la reserva activa antes de cambiar visibilidad. Reintentos conservan revoked_at y evitan eventos duplicados. |
+| POST publicación interrumpido | Si el proceso cae, la reserva expira; paths staged permanecen ocultos y 024 los recupera con lease. Si llega una revocación antes del wrapper final, 029 elimina la reserva y el wrapper antiguo no puede publicar. |
+| Limpieza pública | Claim RPC con error explícito falla cerrado antes de Storage; completion requiere respuesta sin error y data === true. |
+| Limpieza privada de galería paga | Completion requiere respuesta sin error y confirmación booleana; referencias/cola permanecen para retry cuando no se confirma. |
+| Limpieza privada de previews reclamados | SELECT de metadata y DELETE se verifican; fallo de lectura no toca Storage, y fallo de DELETE no se cuenta como éxito ni elimina la evidencia DB. |
+
+**Migración 029:** solo versionada, requiere 017/024/025; no aplicada. No se aplicó ninguna migración 023–029. Las pruebas añadidas son estáticas/mocks; no demuestran concurrencia real ni semántica de Storage.
