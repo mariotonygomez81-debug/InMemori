@@ -21,7 +21,7 @@ export async function createClient() {
           // Server Components cannot write cookies; middleware refreshes the session.
         }
       },
-      remove(name: string, options) {
+      remove(name: string, options: any) {
         try {
           cookieStore.set({ name, value: "", ...options });
         } catch {
