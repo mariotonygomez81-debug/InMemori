@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { condolenceDeleteSchema, condolenceOwnerActionSchema } from "@/lib/condolences";
+import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -48,7 +49,7 @@ export async function GET(_request: Request, { params }: { params: { id: string 
 
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
   if (!idSchema.safeParse(params.id).success) return json({ error: "Identificador inválido." }, 400);
-  let body: unknown; try { body = await request.json(); } catch { return json({ error: "Solicitud inválida." }, 400); }
+  let body: unknown; try { body = await readJsonBodyLimited(request, 16384); } catch { return json({ error: "Solicitud inválida." }, 400); }
   const parsed = condolenceOwnerActionSchema.safeParse(body);
   if (!parsed.success) return json({ error: "Acción de moderación inválida." }, 400);
   try {
@@ -77,7 +78,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 
 export async function DELETE(request: Request, { params }: { params: { id: string } }) {
   if (!idSchema.safeParse(params.id).success) return json({ error: "Identificador inválido." }, 400);
-  let body: unknown; try { body = await request.json(); } catch { return json({ error: "Solicitud inválida." }, 400); }
+  let body: unknown; try { body = await readJsonBodyLimited(request, 16384); } catch { return json({ error: "Solicitud inválida." }, 400); }
   const parsed = condolenceDeleteSchema.safeParse(body);
   if (!parsed.success) return json({ error: "Mensaje inválido." }, 400);
   try {
