@@ -1,0 +1,68 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isPaidOrder, memorialWizardSchema } from "@/lib/memorial-wizard";
+
+const idSchema = z.string().uuid();
+type RouteContext = { params: { orderId: string } };
+
+export async function POST(request: Request, { params }: RouteContext) {
+  try {
+    if (!idSchema.safeParse(params.orderId).success) {
+      return NextResponse.json({ error: "Identificador de orden inválido." }, { status: 400 });
+    }
+    const userClient = await createClient();
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
+    if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para crear el homenaje." }, { status: 401 });
+
+    let body: unknown;
+    try { body = await request.json(); }
+    catch { return NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400 }); }
+    const parsed = memorialWizardSchema.safeParse(body);
+    if (!parsed.success) return NextResponse.json({
+      error: "Revisá los datos del homenaje.",
+      fields: parsed.error.flatten().fieldErrors
+    }, { status: 400 });
+
+    const { data: order, error: orderError } = await userClient.from("orders")
+      .select("id,status,paid_at,mp_payment_id")
+      .eq("id", params.orderId).eq("user_id", user.id).maybeSingle();
+    if (orderError) return NextResponse.json({ error: "No se pudo verificar la orden." }, { status: 503 });
+    if (!order) return NextResponse.json({ error: "La orden no existe o no pertenece a tu cuenta." }, { status: 404 });
+    if (!isPaidOrder(order.status, order.paid_at, order.mp_payment_id)) {
+      return NextResponse.json({ error: "El asistente se habilita cuando el pago está verificado." }, { status: 403 });
+    }
+
+    const admin = createAdminClient();
+    const input = parsed.data;
+    const { data: memorialId, error: createError } = await admin.rpc("create_paid_order_memorial", {
+      p_order_id: params.orderId,
+      p_user_id: user.id,
+      p_slug: input.slug,
+      p_category: input.category,
+      p_full_name: input.full_name,
+      p_birth_date: input.birth_date,
+      p_death_date: input.death_date,
+      p_epitaph: input.epitaph,
+      p_cemetery_name: input.cemetery_name,
+      p_grave_lat: input.grave_lat,
+      p_grave_lng: input.grave_lng,
+      p_grave_sector_notes: input.grave_sector_notes
+    });
+    if (createError || typeof memorialId !== "string") {
+      const message = createError?.message ?? "";
+      if (message.includes("duplicate key") || message.includes("memorials_slug_key")) {
+        return NextResponse.json({ error: "Ese enlace ya está ocupado. Elegí otro." }, { status: 409 });
+      }
+      if (message.includes("ORDER_PAYMENT_NOT_VERIFIED")) return NextResponse.json({ error: "El pago todavía no está verificado." }, { status: 403 });
+      if (message.includes("ORDER_NOT_OWNED")) return NextResponse.json({ error: "La orden no pertenece a tu cuenta." }, { status: 404 });
+      if (message.includes("INVALID_MEMORIAL_WIZARD_INPUT")) return NextResponse.json({ error: "Los datos del homenaje no son válidos." }, { status: 400 });
+      return NextResponse.json({ error: "No se pudo reservar el homenaje para esta orden." }, { status: 503 });
+    }
+
+    return NextResponse.json({ memorialId, reused: false }, { status: 201, headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ error: "El servicio de creación de homenajes no está disponible." }, { status: 503 });
+  }
+}
