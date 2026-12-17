@@ -893,8 +893,8 @@ if __name__ == "__main__":
         photo_id = uuid.uuid4()
         path = f"{owner_id}/{memorial_id}/{photo_id}.jpg"
         with self.db.cursor() as cur:
-            cur.execute("SELECT * FROM public.reserve_paid_memorial_photo(%s,%s,%s,'image/jpeg',123,%s)",
-                        (str(memorial_id),str(owner_id),path,str(replacement_id) if replacement_id else None))
+            cur.execute("SELECT * FROM public.reserve_paid_memorial_photo(%s,%s,%s,'image/jpeg',123,%s,%s)",
+                        (str(memorial_id),str(owner_id),path,hashlib.sha256((suffix or "photo-content").encode()).hexdigest(),str(replacement_id) if replacement_id else None))
             row = cur.fetchone()
         return row, photo_id, path
 
@@ -906,7 +906,7 @@ if __name__ == "__main__":
             trigger_function = cur.fetchone()[0]
             self.assertIn("photo_count >= 3", trigger_function)
             self.assertIn("photo_count >= p.max_photos", trigger_function)
-            cur.execute("SELECT to_regprocedure('public.reserve_paid_memorial_photo(uuid,uuid,text,text,bigint,uuid)')")
+            cur.execute("SELECT to_regprocedure('public.reserve_paid_memorial_photo(uuid,uuid,text,text,bigint,text,uuid)')")
             self.assertIsNotNone(cur.fetchone()[0])
 
     def test_paid_gallery_reservation_requires_approved_owned_order_and_records_private_metadata(self):
@@ -993,3 +993,14 @@ if __name__ == "__main__":
         with self.db.cursor() as cur:
             cur.execute("SELECT count(*) FROM public.media_items WHERE memorial_id=%s AND media_type='photo'",(str(memorial_id),))
             self.assertEqual(cur.fetchone()[0],limit)
+
+
+    def test_paid_gallery_rejects_duplicate_image_content_per_memorial(self):
+        _, memorial_id, _ = self._create_paid_gallery_fixture("esencial")
+        with self.db.cursor() as cur:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            first, _, _ = self._reserve_gallery_photo(memorial_id,self.owner_a,suffix="identical-bytes")
+            cur.execute("SELECT public.finalize_paid_memorial_photo(%s,%s)",(str(first[0]),str(self.owner_a)))
+            with self.assertRaises(psycopg2.Error):
+                self._reserve_gallery_photo(memorial_id,self.owner_a,suffix="identical-bytes")
+            cur.execute("SELECT set_config('request.jwt.claim.role','',false)")
