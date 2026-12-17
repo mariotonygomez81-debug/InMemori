@@ -160,7 +160,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
 
         anon=self.as_role("anon")
         try:
-            anon.execute("SELECT slug,full_name,photos,has_private_video FROM public.public_memorial_profiles WHERE slug=(SELECT slug FROM public.memorials WHERE id=%s)",(str(memorial_id),))
+            anon.execute("SELECT slug,full_name,photos,has_private_video FROM public.public_memorial_profiles WHERE slug=%s",("render-memorial-"+str(memorial_id),))
             public_row=anon.fetchone()
             self.assertEqual(public_row["full_name"],"Memorial de Render")
             self.assertTrue(public_row["has_private_video"])
