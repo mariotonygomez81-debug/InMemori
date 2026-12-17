@@ -154,7 +154,24 @@ export async function POST(request: Request, { params }: Context) {
     }).single();
     if (reserveError || !reservation) {
       const message = reserveError?.message ?? "No se pudo reservar el cupo fotográfico.";
-      return NextResponse.json({ error: /PAID_PHOTO_LIMIT/.test(message) ? `El plan admite hasta ${ctx.limit} fotografías.` : /DUPLICATE_PHOTO|media_items_memorial_photo_hash_uidx/.test(message) ? "Esta fotografía ya está en la galería." : "No se pudo reservar la fotografía para este homenaje." }, { status: rpcStatus(message) });
+      if (/DUPLICATE_PHOTO|media_items_memorial_photo_hash_uidx/.test(message)) {
+        // A previous POST may have committed its upload/finalization while its HTTP
+        // response was lost. Treat the already-ready identical asset as an idempotent
+        // replay; pending/deleting rows remain non-success and follow normal recovery.
+        const { data: existingPhoto, error: duplicateLookupError } = await admin.from("media_items")
+          .select("id,sort_order,created_at,mime_type,byte_size")
+          .eq("memorial_id", params.id).eq("owner_id", ctx.user.id)
+          .eq("media_type", "photo").eq("content_sha256", contentHash)
+          .eq("upload_status", "ready").maybeSingle();
+        if (!duplicateLookupError && existingPhoto) {
+          return NextResponse.json({
+            message: "La fotografía ya estaba cargada en esta galería.",
+            alreadyPresent: true,
+            photo: existingPhoto
+          }, { status: 200, headers: { "Cache-Control": "no-store" } });
+        }
+      }
+      return NextResponse.json({ error: /PAID_PHOTO_LIMIT/.test(message) ? `El plan admite hasta ${ctx.limit} fotografías.` : /DUPLICATE_PHOTO|media_items_memorial_photo_hash_uidx/.test(message) ? "Esta fotografía ya está en la galería o su carga anterior sigue en recuperación." : "No se pudo reservar la fotografía para este homenaje." }, { status: rpcStatus(message) });
     }
     mediaId = (reservation as { media_id: string }).media_id;
     const { error: uploadError } = await admin.storage.from(BUCKET).upload(storagePath, file, { contentType: file.type, cacheControl: "3600", upsert: false });
