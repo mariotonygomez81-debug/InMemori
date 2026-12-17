@@ -174,6 +174,7 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertNotIn("supabase/migrations/024_", workflow)
         self.assertNotIn("supabase/migrations/025_", workflow)
         self.assertNotIn("supabase/migrations/026_", workflow)
+        self.assertNotIn("supabase/migrations/027_", workflow)
         self.assertNotIn("02[0-5]", workflow)
         self.assertIn('autoDeployTrigger: "off"', render)
 
@@ -271,6 +272,35 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn("claim_lease_token is null", migration)
         self.assertIn("p_claim_token is null", migration)
         self.assertIn("cleanup_lease_token = p_lease_token", migration)
+
+
+    def test_paid_gallery_delete_and_replace_use_private_storage_cleanup_queue(self):
+        route = source("src/app/api/memorials/[id]/photos/route.ts")
+        migration = source("supabase/migrations/027_paid_photo_storage_cleanup_queue.sql")
+        worker = source("workers/paid_photo_cleanup.py")
+        render_worker = source("workers/queue_worker.py")
+        delete = route.split("export async function DELETE", 1)[1]
+        post = route.split("export async function POST", 1)[1].split("export async function PATCH", 1)[0]
+        self.assertIn('rpc("request_delete_paid_memorial_photo"', delete)
+        self.assertNotIn('admin.storage.from(BUCKET).remove', delete)
+        self.assertNotIn('rpc("delete_paid_memorial_photo"', delete)
+        self.assertIn('rpc("release_paid_memorial_photo"', post)
+        self.assertNotIn("replacedStoragePath", post)
+        self.assertNotIn('admin.storage.from(BUCKET).remove', post)
+        for name in ("claim_paid_photo_storage_cleanup", "complete_paid_photo_storage_cleanup",
+                     "release_paid_photo_storage_cleanup"):
+            self.assertIn(name, migration)
+            self.assertIn(name, worker)
+        self.assertIn("cleanup_paid_photo_storage", render_worker)
+        self.assertIn("paid_photo_cleanup_scheduler", render_worker)
+        self.assertIn("export const maxDuration = 300", route)
+        self.assertIn("upload_status='deleting'", migration)
+        self.assertIn("create table if not exists public.paid_photo_storage_cleanup", migration)
+        self.assertIn("enable row level security", migration.lower())
+        self.assertIn("on conflict(media_id)", migration)
+        self.assertIn("for update skip locked", migration.lower())
+        self.assertIn("next_attempt_at", migration)
+        self.assertIn("lease_token=p_lease_token", migration)
 
 
 if __name__ == "__main__":
