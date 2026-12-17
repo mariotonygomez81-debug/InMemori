@@ -37,7 +37,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(destination);
   }
 
-  if (pathname === "/partner" || pathname.startsWith("/partner/")) {
+  if ((pathname === "/partner" || pathname.startsWith("/partner/")) && pathname !== "/partner/claim") {
     const { data: profile, error: profileError } = await supabase
       .from("profiles").select("role").eq("id", user.id).maybeSingle();
     if (profileError || profile?.role !== "partner") {
