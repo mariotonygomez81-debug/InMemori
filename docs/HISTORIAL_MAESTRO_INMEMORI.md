@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 3 en construcción — Hito 025 implementa el primer paso del Wizard con órdenes pagadas verificadas y Hito 026 incorpora la galería privada por plan, con carga, listado, ordenamiento, eliminación y reemplazo. Migraciones 001–014 versionadas y verificadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 3 en construcción — Hitos 025 y 026 implementados y verificados; Hito 027 implementa biografía asistida por Gemini con consentimiento, plan, cuota y revisión humana. Migraciones 001–015 versionadas; Hito 027 pendiente de CI al momento de esta actualización. Ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -41,12 +41,53 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
-| 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–026: Wizard inicial y galería privada por plan implementados y verificados; biografía/restauración IA y encolado desde el Wizard pendientes |
+| 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–026 verificados; Hito 027 biografía IA implementado y pendiente de CI; restauración IA y encolado desde Wizard pendientes |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
+
+### 2026-12-17 — Hito 027: biografía emotiva asistida por IA, consentimiento y revisión humana
+
+**Objetivo:** integrar en el Wizard la redacción asistida de biografía, con autorización explícita para transmitir el texto al proveedor, elegibilidad validada en servidor y conservación separada de los textos original, fuente IA y versión revisada.
+
+**Reglas comerciales verificadas antes de implementar:**
+- El catálogo real está en `src/lib/commercial.ts`: Esencial declara “Biografía asistida por IA”; Homenaje declara “Todo lo de Esencial”; Legado declara “Todo lo de Homenaje”. Por herencia explícita, los tres planes pagos incluyen la biografía IA. No se dedujo la inclusión de los nombres ni de los precios.
+- Se mantiene el catálogo como fuente de verdad mediante `planIncludesAiBiography`; el servidor también valida precio/importe y orden con pago aprobado.
+- Prompt Maestro v6 fija Gemini 2.5 Flash para esta función. El endpoint solo lo invoca si `GEMINI_API_KEY` está configurada como secreto del servidor. No se añadió ni configuró ninguna credencial.
+
+**Implementado y guardado en GitHub:**
+- `supabase/migrations/015_biography_ai_consent_and_quota.sql`: columnas separadas `biography_ai_source`, `biography_ai_consent_at`, `biography_ai_model`, `biography_ai_generated_at`; tabla de solicitudes IA sin acceso de cliente; RPC transaccional de cuota, máximo 5 generaciones por usuario/hora con advisory lock y ejecución exclusiva de `service_role`.
+- `src/lib/biography-ai.ts`: esquemas Zod estrictos, topes de entrada/salida, elegibilidad heredada del catálogo y prompt que prohíbe inventar fechas, parentescos o hechos.
+- `src/app/api/memorials/[id]/biography-ai/route.ts`: POST de generación y PATCH de guardado. Autentica al usuario, verifica propiedad del memorial, orden y pago aprobado, plan e importe; exige `consent: true`; no acepta IDs/plan/propietario del cliente; controla cuota y timeout; clasifica errores del proveedor. Si Gemini no está configurado, devuelve 503 sin transmitir el texto.
+- `src/components/memorials/BiographyAiEditor.tsx`: editor en Wizard con texto fuente, checkbox de consentimiento, propuesta editable y guardado explícito.
+- `src/app/dashboard/create/[orderId]/page.tsx`: integra el editor al memorial ya creado.
+- `tests/biography-ai.test.ts`: catálogo/herencia, consentimiento, límites y prompt.
+- `workers/tests/test_postgres_full_schema_rls.py`: valida columnas y permisos RPC; prueba el límite concurrentemente serializado de cinco usos.
+- Workflows de aplicación y PostgreSQL ampliados para incluir Hito 027 y migración 015.
+- `.env.example`: aclara que Gemini API key es solo servidor.
+
+**Privacidad y conservación de contenido:**
+- `biography_raw` no se sobrescribe. El texto que se envía a IA queda en `biography_ai_source`; el resultado sugerido se mantiene en el editor y solo la acción “Guardar biografía revisada” escribe `biography_ai_enhanced`.
+- El consentimiento se registra con timestamp antes de llamar al proveedor.
+- El endpoint opera únicamente sobre memoriales privados en borrador asociados a una orden paga verificada. No publica, no encola render y no invoca restauración fotográfica, YouTube ni otras APIs.
+
+**Commits principales del hito:**
+- Migración y lógica inicial: `e44a779d330779c7956c45db46d07eab35adbf18`, `bf66d43beea7088d7bcff7e7ee7e84772c8c850a`.
+- API y editor: `f78b9a16d784423128bedce30e043e717bcaf908`, `4d7a408058a05a40b33ee83b9f2f486d4f23fe5b`.
+- Integración Wizard/configuración/tests: `3c41108fde86ca0fee0c5305e38b70bf0b31bfeb`, `86de60a13fa6d911dc12719a0b1f613930b01616`, `2a06508f9b2fbeca0f5c643c8979535e57f1d726`.
+- Corrección para preservar `biography_raw`: `491299802944e0aedeedbc94f9f9629db22a81f7`, `129313572b53e164c4e9d4ec81b9268f41aa0082`, `5db7d206c2a7b017c6832fb68e9158fa8c06e355`.
+- Workflows y pruebas PostgreSQL: `685167127e04dbb4a9908ce770441dfe8cd73a39`, `40809c7769c98536207efaeae2619a5ada51093a`, `c9f871006b792538b99d2250971011e6d10b3b6f`.
+
+**Verificaciones y estado al registrar:**
+- Se incorporaron pruebas de aplicación y SQL y se configuraron workflows para ejecutarlas automáticamente en GitHub Actions.
+- Los resultados de CI todavía no se consultaron al momento de este registro; no declarar TypeScript, ESLint, pruebas app ni PostgreSQL aprobados hasta revisar las ejecuciones.
+- No se ejecutó `npm run build`; Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine.
+- Migración 015 no aplicada en Supabase remoto. No se configuró GEMINI_API_KEY, no se transmitieron historias reales, no se hicieron pagos y no se desplegó Render.
+
+**Pendientes inmediatos:** revisar los dos workflows disparados por los commits del hito, corregir cualquier fallo, actualizar este registro con resultados finales y continuar con el siguiente bloque de Etapa 3 solo después de CI.
+
 
 ### 2026-12-16 — Hito 000: Inicio, recepción del blueprint y baseline GitHub
 **Objetivo:** establecer el documento rector y una memoria persistente de construcción.
