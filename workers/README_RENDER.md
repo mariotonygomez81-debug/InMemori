@@ -27,7 +27,7 @@
 
 ## Integración SQL real en PostgreSQL efímero
 
-El workflow de GitHub Actions levanta un servicio PostgreSQL 16 desechable, crea un baseline mínimo de compatibilidad para `auth.users`, `auth.uid()`, Storage y la publicación Realtime, y ejecuta en orden las ocho migraciones reales `001` a `008` con `psql -v ON_ERROR_STOP=1`. Luego `workers/tests/test_postgres_queue_integration.py` comprueba:
+El workflow de GitHub Actions levanta un servicio PostgreSQL 16 desechable, crea un baseline mínimo de compatibilidad para `auth.users`, `auth.uid()`, Storage y la publicación Realtime, y ejecuta en orden las ocho migraciones reales `001` a `008` con `psql -v ON_ERROR_STOP=1`. Luego `workers/tests/test_postgres_full_schema_rls.py` y `workers/tests/test_postgres_queue_integration.py` comprueban:
 - RLS entre dos propietarios: cada uno ve sus memoriales privados y los memoriales públicos publicados, pero no los borradores privados del otro; `anon` solo ve memoriales públicos publicados.
 - Permisos de borradores: inserción solo como borrador privado, columnas de actualización restringidas y rechazo de escrituras cruzadas.
 - Storage: `memorial-uploads` privado y limitado a rutas `{user_id}/{memorial_id}/...`; `memorial-videos` privado sin políticas de lectura cliente; `service_role` puede operar por bypass RLS.
@@ -39,7 +39,7 @@ El workflow de GitHub Actions levanta un servicio PostgreSQL 16 desechable, crea
 - Finalización de YouTube que persiste ID/URL/privacidad privada tanto en `render_jobs` como en `memorials`.
 - Límite de intentos YouTube también para procesos interrumpidos, con transición terminal a `error`.
 
-El baseline `workers/tests/sql/postgres_queue_baseline.sql` crea únicamente las tablas/roles mínimos que las tres migraciones necesitan. No es un dump de producción ni se conecta a Supabase. Toda la base se destruye al terminar el job de CI.
+El baseline `workers/tests/sql/postgres_queue_baseline.sql` crea únicamente las primitivas mínimas de Auth/Storage y roles que requiere la cadena completa. No es un dump de producción ni se conecta a Supabase. Toda la base se destruye al terminar el job de CI.
 
 ## Pruebas aisladas
 Ejecutar:
@@ -64,6 +64,6 @@ CI consolidada esquema completo + RLS + colas + workers: run [#49959429054](http
 Las pruebas de supervisor se documentan en [Hito 014 del Historial Maestro](../docs/HISTORIAL_MAESTRO_INMEMORI.md).
 
 ## Límites de verificación
-Las pruebas Python de workers siguen siendo simulaciones. La nueva suite de integración sí ejecuta las migraciones 004, 007 y 008 y verifica locks/transacciones en PostgreSQL 16 efímero de GitHub Actions; el baseline es mínimo y no reemplaza el esquema completo de Supabase. Las migraciones siguen sin aplicarse en ningún proyecto Supabase. No se han ejecutado renderizados reales, FFmpeg, Storage remoto, Realtime ni YouTube.
+Las pruebas Python de workers siguen siendo simulaciones. Las suites PostgreSQL ejecutan las migraciones 001–008 y verifican RLS, grants, límites, locks y transacciones sobre un baseline mínimo de compatibilidad. No equivalen a una instancia Supabase completa: no incluyen Auth GoTrue, Storage API, Realtime server ni todas las extensiones/políticas administradas. Las migraciones siguen sin aplicarse en ningún proyecto Supabase. No se han ejecutado renderizados reales, FFmpeg, Storage remoto, Realtime ni YouTube.
 
 Docker Engine no está disponible en el entorno de trabajo: Docker build, arranque y pruebas reales de contenedor permanecen pendientes. No desplegar Render ni aplicar migraciones sin autorización expresa.
