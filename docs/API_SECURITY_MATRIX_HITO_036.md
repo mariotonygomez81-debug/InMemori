@@ -239,6 +239,16 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 
 - La migración 027 extiende `upload_status` con `deleting`; GET de galería y consumidores existentes filtran `ready`, por lo que una eliminación pendiente no vuelve a exponerse ni se firma.
 - Locks: solicitudes de usuario bloquean memorial antes de media; el completion bloquea media antes de la fila de cola. La tabla de cola tiene FK restrictiva a media para impedir que desaparezca la referencia mientras hay cleanup.
-- CI estático #50181056646: SUCCESS, 113 pruebas; commit `bef1cfe3aea6f21f29b79ccb38dba54dd8ee3363`. Incluye contratos de API, worker, SQL y workflow. No es prueba de PostgreSQL ni Storage reales.
+- CI estático #50181572912: SUCCESS, 113 pruebas; commit `5e8e0c6d4548fe7869040a52c9ea52d63b24e37e`. Incluye contratos de API, worker, SQL y workflow. No es prueba de PostgreSQL ni Storage reales.
 - Riesgos residuales explícitos: validar comportamiento idempotente de Storage remove para paths ausentes; concurrencia real de claim/complete/reclaim y tiempo efectivo del runtime; PostgreSQL no cancela ni cerca llamadas Storage externas ya iniciadas.
 - Migraciones 023/024/025/026/027 no aplicadas; no Docker/containers/build/E2E/pgbench/Supabase remoto/Render.
+
+
+
+### Addendum de revisión estática final — Hito 036
+
+- Se añadió `guard_paid_photo_cleanup_reference`: mientras existe una fila de cola, bloquea cambios en ruta, owner, memorial o estado de la media. La FK de la cola es restrictiva; el completion elimina primero la cola con token válido y después la fila metadata en la misma transacción.
+- El barrido de uploads `pending` abandonados quedó acotado por `p_limit` y usa `FOR UPDATE SKIP LOCKED`, evitando una actualización masiva no acotada en cada ciclo.
+- Se corrigieron y verificaron los delimitadores PL/pgSQL de las nueve funciones de la migración 027; el contrato estático valida 18 delimitadores dobles, 9 funciones y ausencia de delimitadores simples.
+- **CI estático final #50181572912: SUCCESS, 113 pruebas**, commit validado `5e8e0c6d4548fe7869040a52c9ea52d63b24e37e`. El job ejecutó exclusivamente unittest de contratos estáticos.
+- Persisten las limitaciones ya declaradas: no se probó Storage/PostgreSQL real; verificar el remove de objetos ausentes, concurrencia de leases y timeout efectivo en staging antes de aplicar/desplegar.
