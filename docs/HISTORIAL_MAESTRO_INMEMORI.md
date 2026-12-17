@@ -2241,3 +2241,8 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - Los hashes duplicados siguen protegidos por índice único por memorial; la reserva SQL mantiene el límite del plan y cuenta ready/pending (no deleting). Reorder, DELETE y reemplazo bloquean el memorial antes de alterar estado/orden.
 - La repetición idempotente cubre el caso en que la primera petición llegó a ready y se perdió la respuesta. Si la primera carga quedó pending o deleting, el reintento no se declara exitoso: la reconciliación y la cola deben completar antes de volver a cargar.
 - No se ejecutaron Docker, contenedores, build, E2E real, pgbench, migraciones, Supabase remoto ni Render. La verificación PostgreSQL/Storage real queda pendiente.
+
+### Endurecimiento de identidad y verificación CI
+
+- Se endureció el trigger 028 para rechazar cambios de memorial_id, owner_id o media_type en una foto, y para tratar caption como parte de la mutación de galería. Esto evita evadir el control trasladando una fila fuera del memorial con reserva activa.
+- CI estático #50184863662 — SUCCESS; 113 pruebas; commit validado 20f71fddd574657485dcc9ea489e9bd7e49ec5b7. Las aserciones estáticas finales añadidas después de ese commit se incluyen en la siguiente ejecución de cierre.
