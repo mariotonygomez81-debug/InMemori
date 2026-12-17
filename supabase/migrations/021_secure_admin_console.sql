@@ -40,13 +40,22 @@ begin
     on conflict(user_id) do update
       set access_level='superadmin',scope='global',revoked_at=null,reason_code='configured_superadmin_bootstrap';
   end if;
-end $$;
+end $;
+
+insert into public.admin_audit_events(actor_id,action,target_type,target_id,details)
+select user_id,'admin_access.bootstrapped','user_access',user_id,
+       jsonb_build_object('access_level',access_level,'scope',scope,'reason_code',reason_code)
+from public.admin_access_grants
+where reason_code in ('legacy_admin_bootstrap','configured_superadmin_bootstrap');
 
 create or replace function public.bootstrap_platform_admin_access()
 returns trigger language plpgsql security definer set search_path=public,auth as $$
 declare
   configured_admin text;
   configured_superadmin text;
+  granted_level text;
+  granted_scope text;
+  granted_reason text;
 begin
   configured_admin:=lower(coalesce(current_setting('app.settings.admin_email',true),''));
   configured_superadmin:=lower(coalesce(current_setting('app.settings.superadmin_email',true),''));
@@ -54,10 +63,17 @@ begin
     insert into public.admin_access_grants(user_id,access_level,scope,reason_code)
     values(new.id,'superadmin','global','configured_superadmin_bootstrap')
     on conflict(user_id) do update set access_level='superadmin',scope='global',revoked_at=null,reason_code='configured_superadmin_bootstrap';
+    granted_level:='superadmin'; granted_scope:='global'; granted_reason:='configured_superadmin_bootstrap';
   elsif lower(coalesce(new.email,''))=configured_admin and configured_admin<>'' then
     insert into public.admin_access_grants(user_id,access_level,scope,reason_code)
     values(new.id,'admin','operations','configured_admin_bootstrap')
     on conflict(user_id) do update set access_level='admin',scope='operations',revoked_at=null,reason_code='configured_admin_bootstrap';
+    granted_level:='admin'; granted_scope:='operations'; granted_reason:='configured_admin_bootstrap';
+  end if;
+  if granted_level is not null then
+    insert into public.admin_audit_events(actor_id,action,target_type,target_id,details)
+    values(new.id,'admin_access.bootstrapped','user_access',new.id,
+      jsonb_build_object('access_level',granted_level,'scope',granted_scope,'reason_code',granted_reason));
   end if;
   return new;
 end $$;
