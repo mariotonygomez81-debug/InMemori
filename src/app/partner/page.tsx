@@ -3,14 +3,10 @@ import { redirect } from "next/navigation";
 import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { CounterOrderForm } from "@/components/partners/CounterOrderForm";
+import { PartnerOrderHistory } from "@/components/partners/PartnerOrderHistory";
 import { createClient } from "@/lib/supabase/server";
 
 const money = (value: number) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(value);
-const statusLabels: Record<string, string> = {
-  draft: "Borrador", pending_payment: "Pendiente de pago", paid: "Pagada",
-  queued_render: "En producción", ready_to_print: "Lista para imprimir",
-  printed: "Impresa", shipped: "Enviada"
-};
 
 export default async function PartnerPage() {
   const supabase = await createClient();
@@ -59,7 +55,7 @@ export default async function PartnerPage() {
         </div>
         <article className="mt-6 rounded-2xl border border-slate/10 bg-white p-6">
           <h2 className="font-display text-2xl font-semibold">Historial de órdenes</h2>
-          {allOrders.length ? <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b border-slate/10 text-slate/55"><th className="py-3 pr-3">Fecha</th><th className="py-3 pr-3">Plan</th><th className="py-3 pr-3">Estado</th><th className="py-3 pr-3">Importe</th><th className="py-3">Comisión</th></tr></thead><tbody>{allOrders.map((order) => <tr key={order.id} className="border-b border-slate/5"><td className="py-3 pr-3">{new Date(order.created_at).toLocaleDateString("es-AR")}</td><td className="py-3 pr-3">{(order.plans as {name?:string}|null)?.name ?? "Plan"}</td><td className="py-3 pr-3">{statusLabels[order.status] ?? order.status}</td><td className="py-3 pr-3">{money(Number(order.amount_ars))}</td><td className="py-3">{money(Number(order.commission_ars))}</td></tr>)}</tbody></table></div> : <p className="mt-3 text-sm text-slate/60">Todavía no hay órdenes pagadas o atribuidas a tu código.</p>}
+          <PartnerOrderHistory orders={allOrders as Array<{id:string;status:string;amount_ars:number;commission_ars:number;created_at:string;plans:{name?:string}|null}>} />
         </article>
         <article className="mt-6 rounded-2xl border border-slate/10 bg-white p-6">
           <h2 className="font-display text-2xl font-semibold">Pedidos de mostrador</h2>
