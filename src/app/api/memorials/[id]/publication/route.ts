@@ -7,6 +7,7 @@ import { isPaidOrder } from "@/lib/memorial-wizard";
 import { getCommercialPlan } from "@/lib/commercial";
 import { PAID_PHOTO_MAX_BYTES, validPaidPhotoHeader } from "@/lib/paid-photo-validation";
 import {
+import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
   PUBLICATION_CONSENT_VERSION,
   memorialPublicationRequestSchema,
   publicPhotoExtension,
@@ -102,7 +103,7 @@ export async function POST(request: Request, { params }: Context) {
   const uploadedPaths: string[] = [];
   try {
     let body: unknown;
-    try { body = await request.json(); } catch { return NextResponse.json({ error: "La confirmación no contiene JSON válido." }, { status: 400 }); }
+    try { body = await readJsonBodyLimited(request, 32768); } catch { return NextResponse.json({ error: "La confirmación no contiene JSON válido." }, { status: 400 }); }
     const parsed = memorialPublicationRequestSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Confirmá expresamente la publicación y revisá los campos seleccionados.", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
 
