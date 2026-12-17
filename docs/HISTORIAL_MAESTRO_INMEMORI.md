@@ -1,8 +1,8 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 2 en construcción — landing, preview gratis y flujo de checkout/webhook de Mercado Pago implementados en código y sujetos a CI; portal B2B implementado en código; registros de mostrador separados de órdenes financieras. Migraciones 001–010 versionadas y verificadas solo en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
-**Última actualización:** 2026-12-16.
+**Estado general:** 🟡 Etapa 2 en construcción — landing, preview gratis y flujo de checkout/webhook de Mercado Pago implementados en código y sujetos a CI; portal B2B implementado en código; registros de mostrador separados de órdenes financieras. Migraciones 001–012 versionadas y verificadas solo en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
 Este archivo es la memoria operativa del proyecto desde el inicio hasta su finalización. Antes de cada nueva tarea de construcción, revisión o corrección se debe leer este historial y contrastarlo con el estado real del repositorio. Al finalizar cada hito se agrega una entrada cronológica con:
@@ -40,7 +40,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 |---|---|---|
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
-| 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Portal B2B implementado en código; migraciones 010–011 versionadas y verificadas en PostgreSQL efímero, sin aplicación remota |
+| 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados en código; reclamación segura de pedidos de mostrador y conversión atómica; migraciones 010–012 verificadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (render, YouTube y resiliencia OAuth con suites aisladas; migraciones 007/008 versionadas y no aplicadas; ejecución real y wizard/trigger UI pendientes) |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
@@ -990,3 +990,48 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Pendiente funcional:** el pedido de mostrador es una preorden/lead sin identidad Auth; el cliente debe usar el enlace de referido y realizar el checkout normal. El vínculo técnico automático intake→orden posterior no está implementado aún. La conciliación y liquidación de comisiones siguen fuera del alcance.
 
 **Commits del hito:** migración `17b39d3690e4df0bf3c3cfcc319d902c7d9c5787`; portal/API/UI `38937e7d08476cf9cc5dc0c310ad4349d5648f6f`; correcciones de pruebas, idempotencia, privacidad y CI en commits posteriores. HEAD de código al cerrar CI: `5e566a6052a344f3961d998611d477fc76837ad1`.
+
+
+### 2026-12-17 — Hito 024: Reclamación segura y conversión atómica de pedidos de mostrador
+
+**Objetivo:** vincular un pedido de mostrador con una cuenta real y una orden financiera, sin usuarios Auth ficticios, duplicados ni alteración de atribuciones.
+
+**Inspección rectora:** se releen Prompt Maestro v6 e Historial Maestro y se contrastan el Hito 023, migración 011, APIs de mostrador, checkout idempotente 022, atribución HMAC y RLS. Se detecta que la policy original `orders_read_related` también permitía al aliado leer filas completas de órdenes atribuidas, incluidas columnas del comprador que no necesitaba.
+
+**Implementación en `main`:**
+- `supabase/migrations/012_partner_counter_intake_claim.sql`: agrega snapshot de comisión al intake, hash SHA-256 de token, emisión/vencimiento, cuenta reclamante y fecha de reclamación. Backfill de snapshots previos desde el perfil del aliado.
+- RPC `issue_partner_counter_intake_claim`: exclusiva de `service_role`, bloquea el intake, valida que pertenezca al aliado, emite/rota hash y limita la vigencia a 48 horas.
+- RPC `claim_partner_counter_intake`: exclusiva de `service_role`, bloquea la fila con `FOR UPDATE`, valida token/vencimiento, cuenta real, aliado vigente, plan y precio. Inserta orden `draft` con clave idempotente, conserva `partner_id` y el snapshot original de comisión, y convierte intake + `converted_order_id` + reclamante dentro de la misma transacción.
+- Reintento de la misma cuenta devuelve la orden original incluso si la primera respuesta se perdió; otra cuenta no puede reutilizar el token. Dos solicitudes concurrentes no crean órdenes duplicadas.
+- Trigger impide modificar estado/vínculo de conversión fuera de la RPC; las funciones de emisión/reclamación solo son ejecutables por `service_role`.
+- RLS de órdenes corregida: el aliado deja de tener acceso directo a filas completas por `partner_id`; comprador y administrador mantienen su lectura. El portal consulta server-side con proyección mínima y filtro por aliado.
+- Permisos SELECT del intake limitados a columnas operativas: hash, expiración y cuenta reclamante no son legibles por `authenticated`.
+- `src/lib/partner-claims.ts`: token criptográficamente aleatorio de 256 bits, hash SHA-256, validación y TTL de 48 horas.
+- `src/app/api/partner/counter-orders/[id]/claim-link/route.ts`: solo el aliado propietario puede generar el enlace.
+- `src/components/partners/PartnerClaimLink.tsx`: genera y permite copiar el enlace secreto para el cliente.
+- `src/app/partner/claim/page.tsx` y `src/components/partners/ClaimCounterIntake.tsx`: página no indexable, política no-referrer, sesión requerida, login/registro/confirmación y posterior checkout.
+- `src/app/api/partner/claim-intake/route.ts`: toma la identidad de Supabase Auth, calcula hash en servidor, coteja catálogo y DB y llama a la RPC. No acepta identidad, aliado, importe ni comisión del navegador.
+- `src/app/api/partner/counter-orders/route.ts`: captura `commission_rate_snapshot` al crear el intake.
+- `src/app/partner/page.tsx`: muestra el control de enlace y consulta órdenes mediante cliente administrativo solo en servidor, tras verificar el rol y proyectar campos mínimos.
+- `src/app/login/page.tsx`, `src/app/register/page.tsx`, `src/app/auth/callback/route.ts` y `middleware.ts`: allowlist de retorno con token durante login/registro/confirmación. Middleware exige sesión en `/partner/claim`, pero no rol partner; las rutas del portal siguen siendo exclusivas para aliados.
+- `tests/partner-claim.test.ts`: generación, aleatoriedad, hash y vencimiento.
+- `workers/tests/test_postgres_full_schema_rls.py`: hash-only, privilegios RPC, vencimiento, precio manipulado, reclamante, idempotencia, snapshot, concurrencia, aislamiento de intakes y órdenes y privacidad RLS.
+- Workflows actualizados para verificar migración 012 y tests.
+
+**Seguridad y reglas funcionales:**
+- El enlace es una credencial portadora: compartirlo solo con el destinatario. No se ata a un correo/teléfono no verificado; la cuenta autenticada que presenta el enlace queda registrada como reclamante. Sin el token no se pueden enumerar ni reclamar otros intakes.
+- El token en claro solo se entrega al aliado para compartirlo; PostgreSQL guarda exclusivamente su hash.
+- La misma cuenta puede reintentar y recuperar la orden/clave de checkout; otra cuenta no puede reclamar el pedido convertido.
+- El snapshot de comisión se toma cuando el aliado crea el pedido, no cuando el cliente lo reclama; cambios posteriores de tasa no lo alteran.
+- La orden inicia como `draft`. Checkout 022 mantiene el cálculo desde catálogo y cotejo con DB. La comisión solo se genera tras pago verificado por webhook.
+- No se permite liquidar comisiones desde este flujo.
+
+**Verificación CI:**
+- Aplicación: run [#49967384326](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49967384326), SUCCESS. TypeScript estricto, pruebas **22/22**, ESLint sin errores y 3 warnings preexistentes de `@next/next/no-img-element` en preview/editor.
+- PostgreSQL/workers: run final [#49967674297](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49967674297), SUCCESS. PostgreSQL 16 aplicó migraciones 001–012; esquema/RLS **24/24**, cola SQL **7/7**, workers **47/47**: **78/78**.
+- Runs intermedios #49967408424 y #49967546354 detectaron fixtures incompletos y aserciones/roles de prueba; se corrigieron y el run final quedó verde.
+- No se ejecutó `npm run build`. Docker build y pruebas reales de contenedor continúan pendientes por ausencia de Docker Engine.
+
+**Límites:** migración 012 versionada y probada solo en PostgreSQL efímero; no aplicada a Supabase remoto. Sin credenciales externas, llamadas reales a Mercado Pago, pagos ni despliegues Render.
+
+**Commits relevantes:** migración inicial `7d34c0f3792f90393483726bf897592b7659818b`; corrección de trigger/RPC `96f71c495498f121595114c85ab4658c09d98667`; código final de privacidad/UI `48049ff492ab36d5269ab8c0bc4cfbc61e93124a`; pruebas PostgreSQL finales `3f0eb7dafbe9548ed47a6d5f7d4241edc450857a`.
