@@ -20,7 +20,7 @@ export async function GET() {
       admin.from("orders").select("id,status,amount_ars,commission_ars,created_at,plans(name,slug)")
         .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100),
       admin.from("partner_counter_intakes")
-        .select("id,status,amount_ars,created_at,customer_name,customer_contact,plans(name,slug)")
+        .select("id,status,amount_ars,created_at,customer_name,plans(name,slug)")
         .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100)
     ]);
     if (ordersError || intakesError) return NextResponse.json({ error: "No se pudo cargar la actividad del aliado." }, { status: 503 });
