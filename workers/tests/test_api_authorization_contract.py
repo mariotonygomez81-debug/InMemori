@@ -173,6 +173,7 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertNotIn("02[0-3]", workflow)
         self.assertNotIn("supabase/migrations/024_", workflow)
         self.assertNotIn("supabase/migrations/025_", workflow)
+        self.assertNotIn("supabase/migrations/026_", workflow)
         self.assertNotIn("02[0-5]", workflow)
         self.assertIn('autoDeployTrigger: "off"', render)
 
@@ -218,7 +219,7 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn("token_hash: hashPreviewToken(token)", route)
         self.assertIn('.eq("token_hash", hashPreviewToken(token))', helper)
         self.assertIn('.gt("expires_at", new Date().toISOString())', helper)
-        self.assertIn("if (error || !data || data.claimed_at) return null", helper)
+        self.assertIn("if (error || !data || data.claimed_at || data.cleanup_lease_token) return null", helper)
         self.assertIn('maxAge: 0', claim)
         self.assertIn("path: `/api/preview-drafts/${params.id}`", claim)
 
