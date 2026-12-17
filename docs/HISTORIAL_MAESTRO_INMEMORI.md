@@ -2111,3 +2111,7 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Restricciones preservadas:** no se aplicaron migraciones 023, 024 ni 025; no PostgreSQL remoto, pgbench, Docker build, contenedores, `npm run build`, E2E real, Supabase remoto ni Render. `render.yaml` conserva AutoDeploy OFF.
 
 **Estado:** P0 implementado en código/migración, pendiente validación CI estática y posteriormente integración autorizada. No declarar validación real de exclusión hasta ejecutar pruebas PostgreSQL/Storage en entorno autorizado.
+
+**Endurecimiento adicional antes del CI final:** se detectó que un POST muy lento podría despertar después de expirar su reserva y registrar una ruta nueva mediante UPDATE directo, incluso si otro intento ya hubiera reservado el memorial. Se eliminó ese UPDATE y se agregó `stage_memorial_publication_media_path`: vuelve a bloquear memorial y reserva, valida owner/attempt/expiry y solo entonces registra la ruta oculta. Esto evita staging tardío de una solicitud obsoleta. Se amplió el contrato estático para exigir el RPC de staging y prohibir el UPDATE directo desde el handler.
+
+**CI de la primera versión de reserva:** [run #50175228092 — SUCCESS](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50175228092), 81/81 pruebas estáticas. Ese run cubre la reserva, wrapper, recuperación y matriz de 35 rutas, pero corresponde al commit `50f81a3e49916d979c7b3ead94b9e5d9fe1ffe89`, anterior al fencing de staging y a la exclusión explícita de 025. No usarlo como validación del código final.
