@@ -14,7 +14,7 @@ ENV NODE_ENV=production \
     WORKER_HEALTH_HOST=127.0.0.1 \
     WORKER_HEALTH_PORT=8765 \
     PORT=3000 \
-    HOSTNAME=0.0.0.0
+    NEXT_HOST=0.0.0.0
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ffmpeg python3 python3-venv ca-certificates tini bash \
     && rm -rf /var/lib/apt/lists/* \
