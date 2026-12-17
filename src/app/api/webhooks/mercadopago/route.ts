@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
+import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
   getMercadoPagoPayment, paymentPayloadDigest, validateMercadoPagoPayment,
   verifyMercadoPagoWebhookSignature
 } from "@/lib/payments/mercadopago";
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
   }
 
   let body: unknown;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "Notificación JSON inválida." }, { status: 400 }); }
+  try { body = await readJsonBodyLimited(request, 65536); } catch { return NextResponse.json({ error: "Notificación JSON inválida." }, { status: 400 }); }
   const parsed = notificationSchema.safeParse(body);
   if (!parsed.success || String(parsed.data.data.id) !== paymentId ||
       (parsed.data.type && parsed.data.type !== "payment")) {
