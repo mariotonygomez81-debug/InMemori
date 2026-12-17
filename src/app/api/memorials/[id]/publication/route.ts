@@ -159,7 +159,7 @@ export async function POST(request: Request, { params }: Context) {
     const publicMedia: Array<{ media_id: string; path: string }> = [];
     for (const photo of photos ?? []) {
       const extension = publicPhotoExtension(photo.mime_type);
-      const publicPath = publicPhotoPath(params.id, photo.id, photo.mime_type, publicationAttemptId);
+      const publicPath = publicPhotoPath(params.id, photo.id, photo.mime_type, publicationAttemptId!);
       if (!extension || !photo.mime_type || !publicPath || !photo.byte_size || photo.byte_size > PAID_PHOTO_MAX_BYTES) {
         throw new Error("La fotografía no tiene metadatos válidos para publicarse.");
       }
