@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from workers.runtime_config import non_negative_int, positive_float, positive_int, tcp_port
+from workers.runtime_config import non_negative_float, non_negative_int, positive_float, positive_int, tcp_port
 
 ROOT = Path(__file__).resolve().parent.parent
 HEARTBEAT_DIR = Path(os.getenv("WORKER_HEARTBEAT_DIR", "/tmp/inmemori-worker-heartbeats"))
@@ -97,7 +97,7 @@ class WorkerState:
             return
         try:
             terminate_process_group(
-                process, positive_float("WORKER_GRACEFUL_STOP_SECONDS", 100)
+                process, non_negative_float("WORKER_GRACEFUL_STOP_SECONDS", 100)
             )
         except subprocess.TimeoutExpired:
             LOG.critical("Could not reap %s worker after SIGKILL", self.name)
