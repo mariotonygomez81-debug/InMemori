@@ -3,6 +3,7 @@ import { anonymousPreviewSchema } from "@/lib/preview-validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hashPreviewToken, newPreviewToken, PREVIEW_TTL_SECONDS, previewCookieName } from "@/lib/preview-drafts";
 import { consumePublicRateLimit } from "@/lib/security/public-rate-limit";
+import { readRequestBodyLimited } from "@/lib/security/request-body-limit";
 
 const schema = anonymousPreviewSchema;
 const MAX_PREVIEW_REQUEST_BYTES = 16 * 1024;
@@ -23,10 +24,11 @@ export async function POST(request: Request) {
       });
     }
 
-    const rawBody = await request.text();
-    if (Buffer.byteLength(rawBody, "utf8") > MAX_PREVIEW_REQUEST_BYTES) {
+    const boundedBody = await readRequestBodyLimited(request, MAX_PREVIEW_REQUEST_BYTES);
+    if (!boundedBody.ok) {
       return NextResponse.json({ error: "La solicitud supera el tamaño permitido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
     }
+    const rawBody = boundedBody.text;
 
     let body: unknown;
     try { body = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "JSON inválido." }, { status: 400 }); }
