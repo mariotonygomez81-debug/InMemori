@@ -64,7 +64,10 @@ def youtube_client():
 
 
 def claim_job(db: Client) -> dict[str, Any] | None:
-    response = db.rpc("claim_next_youtube_upload").execute()
+    response = db.rpc(
+        "claim_next_youtube_upload",
+        {"p_max_attempts": MAX_ATTEMPTS},
+    ).execute()
     rows = response.data or []
     return rows[0] if rows else None
 
@@ -77,7 +80,7 @@ def find_existing_video(youtube, job_id: str) -> str | None:
         part="id",
         forMine=True,
         type="video",
-        maxResults=10,
+        maxResults=50,
         q=marker,
     ).execute()
     for item in response.get("items", []):
@@ -90,10 +93,10 @@ def find_existing_video(youtube, job_id: str) -> str | None:
             if marker in title:
                 privacy = video.get("status", {}).get("privacyStatus")
                 if privacy != "private":
-                    youtube.videos().update(
-                        part="status",
-                        body={"id": video_id, "status": {"privacyStatus": "private"}},
-                    ).execute()
+                    raise RuntimeError(
+                        f"Existing YouTube video {video_id} is not private; "
+                        "automatic privacy changes are forbidden"
+                    )
                 return video_id
     return None
 
@@ -104,7 +107,9 @@ def upload_private_video(youtube, file_path: str, memorial_name: str, job_id: st
     if existing:
         return existing
 
-    title = f"Homenaje a {memorial_name}".strip()[:85] + f" [{marker}]"
+    marker_suffix = f" [{marker}]"
+    title_prefix = f"Homenaje a {memorial_name}".strip()
+    title = title_prefix[: max(1, 100 - len(marker_suffix))] + marker_suffix
     description = (
         "Video homenaje creado con InMemori. "
         "Este video está configurado como privado. "
@@ -137,6 +142,11 @@ def upload_private_video(youtube, file_path: str, memorial_name: str, job_id: st
     video_id = result.get("id")
     if not video_id:
         raise RuntimeError("YouTube accepted the upload without returning a video ID")
+    privacy = result.get("status", {}).get("privacyStatus")
+    if privacy != "private":
+        raise RuntimeError(
+            "YouTube upload response did not confirm privacyStatus=private"
+        )
     return video_id
 
 
