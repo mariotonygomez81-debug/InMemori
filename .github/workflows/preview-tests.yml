@@ -6,6 +6,12 @@ on:
     paths:
       - "src/app/api/preview-drafts/**"
       - "src/app/api/referrals/**"
+      - "src/app/api/checkout/**"
+      - "src/app/api/webhooks/mercadopago/**"
+      - "src/app/checkout/**"
+      - "src/components/checkout/**"
+      - "src/lib/payments/**"
+      - "supabase/migrations/010_mercadopago_checkout.sql"
       - "src/app/preview/**"
       - "src/app/preview-claim/**"
       - "src/components/memorials/FreePreviewForm.tsx"

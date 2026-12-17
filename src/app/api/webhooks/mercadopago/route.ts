@@ -1,0 +1,69 @@
+import { createHash } from "node:crypto";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  getMercadoPagoPayment, paymentPayloadDigest, validateMercadoPagoPayment,
+  verifyMercadoPagoWebhookSignature
+} from "@/lib/payments/mercadopago";
+
+const notificationSchema = z.object({
+  type: z.string().optional(),
+  action: z.string().optional(),
+  data: z.object({ id: z.union([z.string(), z.number()]) })
+}).passthrough();
+
+const uuidSchema = z.string().uuid();
+
+export async function POST(request: Request) {
+  const url = new URL(request.url);
+  const paymentId = url.searchParams.get("data.id");
+  const signature = request.headers.get("x-signature");
+  const requestId = request.headers.get("x-request-id");
+  const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
+  const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
+  if (!secret || !accessToken) return NextResponse.json({ error: "Webhook no configurado." }, { status: 503 });
+  if (!paymentId || !/^\d+$/.test(paymentId) || !verifyMercadoPagoWebhookSignature({
+    signatureHeader: signature, requestId, paymentId, secret
+  })) {
+    return NextResponse.json({ error: "Firma o identificador de notificación inválido." }, { status: 401 });
+  }
+
+  let body: unknown;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "Notificación JSON inválida." }, { status: 400 }); }
+  const parsed = notificationSchema.safeParse(body);
+  if (!parsed.success || String(parsed.data.data.id) !== paymentId ||
+      (parsed.data.type && parsed.data.type !== "payment")) {
+    return NextResponse.json({ error: "Notificación no reconocida." }, { status: 400 });
+  }
+
+  try {
+    // Never trust the webhook body for payment status, amount or order identity.
+    const payment = await getMercadoPagoPayment(paymentId, accessToken);
+    if (!uuidSchema.safeParse(payment.external_reference).success) {
+      return NextResponse.json({ error: "Referencia externa de pago inválida." }, { status: 422 });
+    }
+    const admin = createAdminClient();
+    const { data: order, error: orderError } = await admin.from("orders")
+      .select("id,amount_ars,status,mp_payment_id").eq("id", payment.external_reference).maybeSingle();
+    if (orderError || !order) return NextResponse.json({ error: "Orden no encontrada." }, { status: 404 });
+
+    const validation = validateMercadoPagoPayment(payment, order);
+    if (!validation.ok) return NextResponse.json({ error: validation.reason }, { status: 409 });
+
+    const providerEventId = `payment:${paymentId}:status:${payment.status}`;
+    const { data: result, error: rpcError } = await admin.rpc("apply_verified_mercadopago_payment", {
+      p_provider_event_id: providerEventId,
+      p_provider_payment_id: paymentId,
+      p_order_id: order.id,
+      p_provider_status: payment.status,
+      p_amount_ars: validation.amountArs,
+      p_currency: validation.currency,
+      p_payload_sha256: paymentPayloadDigest(payment)
+    });
+    if (rpcError || !result) return NextResponse.json({ error: "No se pudo aplicar el evento verificado; Mercado Pago puede reintentarlo." }, { status: 503 });
+    return NextResponse.json({ received: true, result });
+  } catch {
+    return NextResponse.json({ error: "No se pudo consultar o procesar el pago; se espera reintento del proveedor." }, { status: 503 });
+  }
+}

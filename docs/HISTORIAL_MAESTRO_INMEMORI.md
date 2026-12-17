@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 2 en construcción — landing comercial ampliada, vista previa gratuita y sección informativa B2B implementadas en el repositorio; checkout, Mercado Pago, webhook y portal transaccional de aliados pendientes. Migraciones 001–009 validadas solo en PostgreSQL efímero; sin aplicación en Supabase remoto ni despliegue.  
+**Estado general:** 🟡 Etapa 2 en construcción — landing, preview gratis y flujo de checkout/webhook de Mercado Pago implementados en código y sujetos a CI; portal transaccional B2B pendiente. Migraciones 001–010 versionadas y verificadas solo en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-16.
 
 ## Propósito y reglas de continuidad
@@ -40,7 +40,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 |---|---|---|
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
-| 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | En construcción: landing comercial, simulador QR visual, planes, atribución segura y sección B2B informativa implementados; checkout, webhook y portal transaccional pendientes |
+| 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | En construcción: landing, preview, checkout Mercado Pago y webhook verificado implementados en código; portal transaccional B2B pendiente; migración 010 no aplicada remotamente |
 | 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (render, YouTube y resiliencia OAuth con suites aisladas; migraciones 007/008 versionadas y no aplicadas; ejecución real y wizard/trigger UI pendientes) |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
@@ -919,3 +919,36 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Verificación de aplicación observada:** GitHub Actions run [#49963266687](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49963266687), SUCCESS, commit probado `2f72b908046ca076d6dabf1cb2216bdf0831fbe7` (incluye la perspectiva 3D final y el workflow que vigila `globals.css`). `npm run typecheck` aprobado; `npm run test:preview` aprobó **9/9** pruebas (5 comerciales/atribución/continuidad + 4 de validación de preview); `npm run lint` finalizó sin errores y reportó 3 warnings `@next/next/no-img-element` en pantallas de preview/edición. No se ejecutó `npm run build`. La última suite PostgreSQL/workers sin cambios de este hito sigue aprobada en run [#49961975751](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49961975751): 66/66 pruebas; no se repitió porque no se modificaron workers ni migraciones. Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine.
 
 **Siguiente hito:** conectar el referido firmado y el plan elegido con un flujo de orden/checkout seguro, idempotencia y webhook verificado, sin exponer secretos ni liquidar comisiones antes de confirmar el pago.
+
+
+### 2026-12-16 — Hito 022: órdenes, checkout seguro y webhook Mercado Pago
+**Objetivo:** conectar planes comerciales y atribución firmada con órdenes de cliente, preparar preferencias de Mercado Pago y confirmar pagos exclusivamente mediante webhook firmado + consulta server-to-server.
+
+**Revisión rectora y baseline:** se releen Prompt Maestro v6 e Historial Maestro. HEAD inicial: `bd0ce6e80bf7bee31f6148169787addb3f6af40f`. Se inspeccionan migración 001 (tablas `profiles`, `plans`, `orders`, estados y RLS), migraciones 002–009, Auth SSR, middleware, cliente Supabase server/admin, catálogo `commercialPlans`, cookie HMAC del referido y rutas de preview. Se confirma que `orders` ya existe y que las políticas de cliente solo permiten insertar borradores propios; no hay endpoint de checkout ni diario de eventos de pago.
+
+**Implementación incorporada al repositorio (pendiente de CI al momento de este registro):**
+- `supabase/migrations/010_mercadopago_checkout.sql`: agrega clave de idempotencia por usuario, tasa de comisión congelada al crear orden, URL de preferencia, estado de proveedor y fecha de pago; índices únicos para idempotencia/preferencia/pago; diario privado `payment_webhook_events`; trigger que solo permite transiciones `draft → pending_payment → paid → queued_render → ready_to_print → printed → shipped`; RPC `apply_verified_mercadopago_payment` restringida a `service_role`, con bloqueo de fila, verificación de importe/ARS, deduplicación del evento, estado monotónico y cálculo de comisión solo al confirmar `approved`.
+- `src/lib/payments/checkout.ts`: esquema Zod estricto de solicitud (plan + UUID de idempotencia; rechaza cualquier importe del cliente) y resolución de precio desde catálogo server-side.
+- `src/lib/payments/mercadopago.ts`: adaptador desacoplado para crear preferencia con `X-Idempotency-Key`, consultar pagos por API, validar dominio HTTPS de redirección, verificar HMAC SHA-256 de `x-signature` con `data.id` y `x-request-id`, frescura de timestamp, cotejar referencia externa/ARS/importe y generar huella SHA-256 del evento.
+- `src/app/api/checkout/route.ts`: exige sesión Supabase verificada; clave idempotente acotada al usuario; elige importe exclusivamente del catálogo; compara el precio con el registro `plans` y bloquea divergencias; valida cookie de referido firmada y revalida aliado/rol/código en base de datos; congela `partner_id` y `commission_rate_snapshot`; crea orden propia en estado `draft` y preferencia de pago. Los reintentos reutilizan orden y clave idempotente del proveedor.
+- `src/app/api/webhooks/mercadopago/route.ts`: valida firma y antigüedad, contrasta ID query/body, consulta el pago a Mercado Pago con token server-side y no confía en estado, importe ni referencia enviados por el navegador/webhook. Verifica orden, importe, moneda y referencia; invoca la RPC atómica. Estados no aprobados quedan pendientes y no generan comisión; fallos temporales responden para permitir reintento.
+- `src/app/checkout/[plan]/page.tsx` y `src/components/checkout/CheckoutStart.tsx`: UI de contratación desde cada tarjeta de plan, generación de clave idempotente estable durante reintentos y derivación al login conservando el plan.
+- `src/app/checkout/return/page.tsx`: página de regreso que consulta la orden solo bajo sesión y propiedad RLS; aclara que el query param de retorno no confirma pago y que la aprobación depende del webhook.
+- `src/components/auth/AuthForm.tsx`, `src/app/login/page.tsx`, `src/app/register/page.tsx`: preservan la ruta de checkout tras login/registro y confirmación de email, con allowlist de rutas `/checkout/{esencial,homenaje,legado}`.
+- `tests/payment-checkout.test.ts`: solicitudes Zod y rechazo de importes manipulados, catálogo, referidos alterados/expirados, firmas válidas/incorrectas/vencidas, importe/moneda/referencia y estados de pago, deduplicación lógica y digest.
+- `workers/tests/test_postgres_full_schema_rls.py`: añade pruebas PostgreSQL de migración, privilegios de RPC/tabla, imposibilidad de que usuario autenticado cree/actualice una orden pendiente, pago idempotente, comisión calculada una sola vez, eventos pendientes sin comisión, rechazo de importe/moneda/pago contradictorio y transiciones de estado.
+- `.github/workflows/preview-tests.yml`: incluye checkout, webhook, adaptador, UI y migración 010 en CI de TypeScript/tests/ESLint.
+- `.github/workflows/render-queue-tests.yml`, `workers/tests/sql/postgres_queue_baseline.sql` y test PostgreSQL: aplican migraciones numeradas 001–010 en orden en PostgreSQL efímero.
+
+**Controles de seguridad y decisiones:**
+- No hay ruta cliente que permita indicar `amount_ars); el esquema Zod es `strict`. El precio enviado a Mercado Pago sale del catálogo en código y debe coincidir con `plans.price_ars`.
+- La preferencia usa el ID de orden como `external_reference`; la llamada de creación tiene clave idempotente por orden. No se confía en el regreso del navegador.
+- El webhook usa firma HMAC del proveedor y consulta API de pago antes de procesar. Solo estado `approved`, referencia externa exacta, ARS e importe exacto permiten pasar a `paid`.
+- La RPC bloquea la fila de orden y registra eventos únicos; duplicados no duplican comisión. El importe de comisión se calcula en SQL desde `commission_rate_snapshot` y permanece 0 hasta pago aprobado.
+- El referido solo se asocia si la cookie HMAC del Hito 021 es íntegra y vigente y si el perfil sigue teniendo rol `partner` y el mismo código. La tasa se congela en la orden; no se confía en tasas ni IDs del navegador.
+- Las URLs de pago se aceptan solo con HTTPS y hosts bajo `mercadopago.com` o `mercadopago.com.ar`.
+- No se agregan credenciales, no se llaman APIs de Mercado Pago durante esta construcción, no se registran pagos, no se liquida dinero, no se aplican migraciones remotas, no se despliega Render ni se modifica un servicio real.
+
+**Verificación:** pendiente de los runs de GitHub Actions disparados por el commit. Se exige TypeScript estricto, tests de aplicación, ESLint y PostgreSQL 16 efímero con migraciones 001–010 y suite completa de workers. No se declara ningún resultado hasta observar los runs. Docker build y pruebas reales de contenedor continúan pendientes por ausencia de Docker Engine.
+
+**Pendientes posteriores:** portal de aliados B2B, panel de órdenes/administración, política operativa de reembolsos/contracargos y liquidación de comisiones (separada del registro de comisión y siempre posterior a conciliación). Checkout real solo tras configurar secretos y aplicar la migración 010 de forma controlada.

@@ -1,0 +1,119 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { createReferralCookieValue, readReferralCookieValue, REFERRAL_TTL_SECONDS } from "../src/lib/referrals";
+import { checkoutRequestSchema, getCheckoutPricing } from "../src/lib/payments/checkout";
+import {
+  paymentPayloadDigest, validateMercadoPagoPayment, verifyMercadoPagoWebhookSignature,
+  type MercadoPagoPayment
+} from "../src/lib/payments/mercadopago";
+
+const secret = "mercadopago-test-secret";
+const now = 1_800_000_000;
+const payment: MercadoPagoPayment = {
+  id: "123456789", status: "approved", transaction_amount: 50000,
+  currency_id: "ARS", external_reference: "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88"
+};
+const order = {
+  id: payment.external_reference!, amount_ars: 50000,
+  status: "pending_payment", mp_payment_id: null
+};
+
+function signedHeader(paymentId = payment.id, requestId = "request-abc", timestamp = String(now)) {
+  const manifest = `id:${paymentId.toLowerCase()};request-id:${requestId};ts:${timestamp};`;
+  const signature = createHmac("sha256", secret).update(manifest).digest("hex");
+  return `ts=${timestamp},v1=${signature}`;
+}
+
+test("checkout accepts only a plan and idempotency key; client amounts are rejected", () => {
+  const valid = { plan: "homenaje", idempotencyKey: "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88" };
+  assert.equal(checkoutRequestSchema.safeParse(valid).success, true);
+  assert.equal(checkoutRequestSchema.safeParse({ ...valid, amountArs: 1 }).success, false);
+  assert.equal(checkoutRequestSchema.safeParse({ ...valid, plan: "homenaje;amount=1" }).success, false);
+  assert.equal(getCheckoutPricing("homenaje")?.amountArs, 50000);
+  assert.equal(getCheckoutPricing("unknown"), null);
+});
+
+test("invalid or expired referral signatures are never accepted for checkout attribution", () => {
+  const referralSecret = "server-side-referral-test-secret";
+  const capturedAt = now - 20;
+  const referral = createReferralCookieValue({
+    code: "PARTNER_01", partnerId: "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88", capturedAt
+  }, referralSecret);
+  assert.notEqual(readReferralCookieValue(referral, referralSecret, now), null);
+  assert.equal(readReferralCookieValue(referral, "wrong-secret", now), null);
+  assert.equal(readReferralCookieValue(referral, referralSecret, now + REFERRAL_TTL_SECONDS + 1), null);
+  assert.equal(readReferralCookieValue(referral + "tampered", referralSecret, now), null);
+});
+
+test("webhook signature accepts exact Mercado Pago manifest", () => {
+  assert.equal(verifyMercadoPagoWebhookSignature({
+    signatureHeader: signedHeader(), requestId: "request-abc",
+    paymentId: payment.id, secret, nowSeconds: now
+  }), true);
+});
+
+test("webhook signature rejects missing, modified, wrong-secret and stale signatures", () => {
+  const valid = signedHeader();
+  assert.equal(verifyMercadoPagoWebhookSignature({
+    signatureHeader: valid, requestId: "request-abc", paymentId: payment.id,
+    secret: "wrong", nowSeconds: now
+  }), false);
+  assert.equal(verifyMercadoPagoWebhookSignature({
+    signatureHeader: valid, requestId: "modified", paymentId: payment.id,
+    secret, nowSeconds: now
+  }), false);
+  assert.equal(verifyMercadoPagoWebhookSignature({
+    signatureHeader: valid, requestId: "request-abc", paymentId: "999",
+    secret, nowSeconds: now
+  }), false);
+  assert.equal(verifyMercadoPagoWebhookSignature({
+    signatureHeader: valid, requestId: "request-abc", paymentId: payment.id,
+    secret, nowSeconds: now + 301
+  }), false);
+  assert.equal(verifyMercadoPagoWebhookSignature({
+    signatureHeader: null, requestId: "request-abc", paymentId: payment.id,
+    secret, nowSeconds: now
+  }), false);
+});
+
+test("provider payment must match exact order reference, ARS currency and server amount", () => {
+  assert.deepEqual(validateMercadoPagoPayment(payment, order), {
+    ok: true, orderId: order.id, paymentId: "123456789",
+    status: "approved", amountArs: 50000, currency: "ARS"
+  });
+  assert.deepEqual(validateMercadoPagoPayment(
+    { ...payment, transaction_amount: 1 }, order
+  ), { ok: false, reason: "AMOUNT_MISMATCH" });
+  assert.deepEqual(validateMercadoPagoPayment(
+    { ...payment, currency_id: "USD" }, order
+  ), { ok: false, reason: "CURRENCY_MISMATCH" });
+  assert.deepEqual(validateMercadoPagoPayment(
+    { ...payment, external_reference: "other-order" }, order
+  ), { ok: false, reason: "EXTERNAL_REFERENCE_MISMATCH" });
+});
+
+test("non-approved provider states are validated but never treated as paid", () => {
+  const result = validateMercadoPagoPayment({ ...payment, status: "pending" }, order);
+  assert.equal(result.ok, true);
+  if (result.ok) assert.equal(result.status, "pending");
+  assert.deepEqual(validateMercadoPagoPayment(
+    { ...payment, status: "unknown" }, order
+  ), { ok: false, reason: "UNSUPPORTED_PROVIDER_STATUS" });
+});
+
+test("paid orders accept only the same payment id for idempotent delivery", () => {
+  const paidOrder = { ...order, status: "paid", mp_payment_id: "123456789" };
+  assert.equal(validateMercadoPagoPayment(payment, paidOrder).ok, true);
+  assert.deepEqual(validateMercadoPagoPayment(
+    { ...payment, id: "different-payment" }, paidOrder
+  ), { ok: false, reason: "ORDER_ALREADY_PAID" });
+  assert.deepEqual(validateMercadoPagoPayment(payment, { ...order, status: "draft" }), {
+    ok: false, reason: "ORDER_NOT_PAYABLE"
+  });
+});
+
+test("provider payload digest is stable and changes when verified fields change", () => {
+  assert.equal(paymentPayloadDigest(payment), paymentPayloadDigest({ ...payment }));
+  assert.notEqual(paymentPayloadDigest(payment), paymentPayloadDigest({ ...payment, status: "pending" }));
+});

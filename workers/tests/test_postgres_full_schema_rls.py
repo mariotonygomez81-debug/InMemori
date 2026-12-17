@@ -18,7 +18,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         if os.environ.get("INMEMORI_PG_MIGRATIONS_APPLIED") != "1":
             with cls.db.cursor() as cur:
                 cur.execute((ROOT / "workers/tests/sql/postgres_queue_baseline.sql").read_text())
-                for path in sorted((ROOT / "supabase/migrations").glob("00[1-9]_*.sql")):
+                for path in sorted((ROOT / "supabase/migrations").glob("0[0-9][0-9]_*.sql")):
                     cur.execute(path.read_text())
         cls.owner_a = uuid.uuid4()
         cls.owner_b = uuid.uuid4()
@@ -60,7 +60,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.sub', '', false)")
         cur.close()
 
-    def test_all_nine_migrations_installed_and_core_constraints_exist(self):
+    def test_ten_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
@@ -76,6 +76,162 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertIsNotNone(cur.fetchone()[0])
             cur.execute("SELECT to_regprocedure('public.retry_youtube_upload(uuid)')")
             self.assertIsNotNone(cur.fetchone()[0])
+
+    def test_checkout_schema_is_private_and_payment_rpc_is_service_only(self):
+        with self.db.cursor() as cur:
+            cur.execute("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='orders' AND column_name IN ('checkout_idempotency_key','commission_rate_snapshot','mp_init_point','mp_provider_status','paid_at')")
+            self.assertEqual(cur.fetchone()[0], 5)
+            cur.execute("SELECT to_regclass('public.payment_webhook_events')")
+            self.assertIsNotNone(cur.fetchone()[0])
+            cur.execute("SELECT has_table_privilege('service_role','public.payment_webhook_events','INSERT')")
+            self.assertTrue(cur.fetchone()[0])
+            for role in ("anon", "authenticated"):
+                cur.execute("SELECT has_table_privilege(%s,'public.payment_webhook_events','SELECT')", (role,))
+                self.assertFalse(cur.fetchone()[0])
+                cur.execute("SELECT has_function_privilege(%s,'public.apply_verified_mercadopago_payment(text,text,uuid,text,integer,text,text)','EXECUTE')", (role,))
+                self.assertFalse(cur.fetchone()[0])
+            cur.execute("SELECT has_function_privilege('service_role','public.apply_verified_mercadopago_payment(text,text,uuid,text,integer,text,text)','EXECUTE')")
+            self.assertTrue(cur.fetchone()[0])
+
+    def _new_checkout_order(self, amount=50000):
+        order_id = uuid.uuid4()
+        with self.db.cursor() as cur:
+            cur.execute("UPDATE public.profiles SET role='partner',partner_code='TESTPARTNER',commission_rate=0.20 WHERE id=%s", (str(self.owner_b),))
+            cur.execute("SELECT id FROM public.plans WHERE slug='homenaje'")
+            plan_id = cur.fetchone()[0]
+            cur.execute(
+                """INSERT INTO public.orders(
+                     id,user_id,plan_id,partner_id,status,amount_ars,commission_ars,
+                     checkout_idempotency_key,commission_rate_snapshot
+                   ) VALUES (%s,%s,%s,%s,'pending_payment',%s,0,%s,0.20)""",
+                (str(order_id),str(self.owner_a),str(plan_id),str(self.owner_b),amount,str(uuid.uuid4()))
+            )
+        return order_id
+
+    def test_authenticated_users_cannot_create_pending_or_mutate_checkout_orders(self):
+        cur = self.as_role("authenticated", self.owner_a)
+        with self.assertRaises(psycopg2.Error):
+            cur.execute(
+                """INSERT INTO public.orders(user_id,plan_id,status,amount_ars,commission_ars)
+                   SELECT %s,id,'pending_payment',35000,0 FROM public.plans WHERE slug='esencial'""",
+                (str(self.owner_a),)
+            )
+        cur.execute("ROLLBACK")
+        cur.execute(
+            """INSERT INTO public.orders(user_id,plan_id,status,amount_ars,commission_ars)
+               SELECT %s,id,'draft',35000,0 FROM public.plans WHERE slug='esencial' RETURNING id""",
+            (str(self.owner_a),)
+        )
+        order_id = cur.fetchone()["id"]
+        cur.execute("UPDATE public.orders SET status='pending_payment' WHERE id=%s", (str(order_id),))
+        self.assertEqual(cur.rowcount, 0)
+        cur.execute("SELECT status FROM public.orders WHERE id=%s", (str(order_id),))
+        self.assertEqual(cur.fetchone()["status"], "draft")
+        self.reset_role(cur)
+
+    def test_verified_payment_rpc_is_atomic_idempotent_and_calculates_commission(self):
+        order_id = self._new_checkout_order()
+        cur = self.as_role("service_role")
+        cur.execute(
+            """SELECT public.apply_verified_mercadopago_payment(
+                 %s,%s,%s,'approved',50000,'ARS',%s
+               ) AS result""",
+            ("event-approved-1","payment-100",str(order_id),"a"*64)
+        )
+        self.assertEqual(cur.fetchone()["result"]["result"], "paid")
+        cur.execute(
+            """SELECT public.apply_verified_mercadopago_payment(
+                 %s,%s,%s,'approved',50000,'ARS',%s
+               ) AS result""",
+            ("event-approved-1","payment-100",str(order_id),"a"*64)
+        )
+        self.assertEqual(cur.fetchone()["result"]["result"], "duplicate")
+        cur.execute("SELECT status,commission_ars,mp_payment_id,paid_at FROM public.orders WHERE id=%s", (str(order_id),))
+        row = cur.fetchone()
+        self.assertEqual(row["status"], "paid")
+        self.assertEqual(row["commission_ars"], 10000)
+        self.assertEqual(row["mp_payment_id"], "payment-100")
+        self.assertIsNotNone(row["paid_at"])
+        cur.execute("SELECT count(*) AS n FROM public.payment_webhook_events WHERE order_id=%s", (str(order_id),))
+        self.assertEqual(cur.fetchone()["n"], 1)
+        self.reset_role(cur)
+
+    def test_pending_payment_event_does_not_pay_or_accrue_commission(self):
+        order_id = self._new_checkout_order()
+        cur = self.as_role("service_role")
+        cur.execute(
+            """SELECT public.apply_verified_mercadopago_payment(
+                 'event-pending','payment-200',%s,'pending',50000,'ARS',%s
+               )""",
+            (str(order_id),"b"*64)
+        )
+        cur.execute("SELECT status,commission_ars,mp_provider_status,paid_at FROM public.orders WHERE id=%s", (str(order_id),))
+        row = cur.fetchone()
+        self.assertEqual(row["status"], "pending_payment")
+        self.assertEqual(row["commission_ars"], 0)
+        self.assertEqual(row["mp_provider_status"], "pending")
+        self.assertIsNone(row["paid_at"])
+        self.reset_role(cur)
+
+    def test_verified_payment_rpc_rejects_amount_currency_and_conflicting_payment(self):
+        order_id = self._new_checkout_order()
+        cur = self.as_role("service_role")
+        with self.assertRaises(psycopg2.Error):
+            cur.execute(
+                """SELECT public.apply_verified_mercadopago_payment(
+                     'bad-amount','payment-300',%s,'approved',1,'ARS',%s
+                   )""", (str(order_id),"c"*64)
+            )
+        cur.execute("ROLLBACK")
+        with self.assertRaises(psycopg2.Error):
+            cur.execute(
+                """SELECT public.apply_verified_mercadopago_payment(
+                     'bad-currency','payment-300',%s,'approved',50000,'USD',%s
+                   )""", (str(order_id),"c"*64)
+            )
+        cur.execute("ROLLBACK")
+        cur.execute(
+            """SELECT public.apply_verified_mercadopago_payment(
+                 'good-payment','payment-300',%s,'approved',50000,'ARS',%s
+               )""", (str(order_id),"c"*64)
+        )
+        with self.assertRaises(psycopg2.Error):
+            cur.execute(
+                """SELECT public.apply_verified_mercadopago_payment(
+                     'different-payment','payment-301',%s,'approved',50000,'ARS',%s
+                   )""", (str(order_id),"d"*64)
+            )
+        cur.execute("ROLLBACK")
+        cur.execute("SELECT status,commission_ars,mp_payment_id FROM public.orders WHERE id=%s", (str(order_id),))
+        row = cur.fetchone()
+        self.assertEqual((row["status"],row["commission_ars"],row["mp_payment_id"]),("paid",10000,"payment-300"))
+        self.reset_role(cur)
+
+    def _apply_payment(self, order_id, event_id, payment_id, status="approved", amount=50000, currency="ARS"):
+        cur = self.db.cursor()
+        cur.execute(
+            """SELECT public.apply_verified_mercadopago_payment(
+                 %s,%s,%s,%s,%s,%s,%s
+               )""",
+            (event_id,payment_id,str(order_id),status,amount,currency,"e"*64)
+        )
+        result = cur.fetchone()[0]
+        cur.close()
+        return result
+
+    def test_order_status_trigger_blocks_skipped_and_reversed_transitions(self):
+        order_id = self._new_checkout_order()
+        with self.db.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("UPDATE public.orders SET status='shipped' WHERE id=%s", (str(order_id),))
+            cur.execute("ROLLBACK")
+        self._apply_payment(order_id,"event-transition","payment-400")
+        with self.db.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("UPDATE public.orders SET status='pending_payment' WHERE id=%s", (str(order_id),))
+            cur.execute("ROLLBACK")
+            cur.execute("SELECT status FROM public.orders WHERE id=%s", (str(order_id),))
+            self.assertEqual(cur.fetchone()[0],"paid")
 
     def test_owner_isolation_and_public_memorial_visibility(self):
         cur = self.as_role("authenticated", self.owner_a)

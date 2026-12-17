@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type AuthMode = "login" | "register";
 
-export function AuthForm({ mode, previewId }: { mode: AuthMode; previewId?: string }) {
+export function AuthForm({ mode, previewId, nextPath }: { mode: AuthMode; previewId?: string; nextPath?: string }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -44,7 +44,7 @@ export function AuthForm({ mode, previewId }: { mode: AuthMode; previewId?: stri
           password,
           options: {
             data: { full_name: name.trim() },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(previewId ? "/preview-claim?id=" + previewId : "/dashboard")}`
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(previewId ? "/preview-claim?id=" + previewId : (nextPath ?? "/dashboard"))}`
           }
         });
         if (authError) throw authError;
@@ -55,7 +55,7 @@ export function AuthForm({ mode, previewId }: { mode: AuthMode; previewId?: stri
             if (!claim.ok) throw new Error(result.error || "La cuenta se creó, pero no se pudo vincular la vista previa.");
             router.replace("/dashboard/memorials/" + result.memorial_id);
           } else {
-            router.replace("/dashboard");
+            router.replace(nextPath ?? "/dashboard");
           }
           router.refresh();
         } else {
@@ -75,7 +75,7 @@ export function AuthForm({ mode, previewId }: { mode: AuthMode; previewId?: stri
           if (!claim.ok) throw new Error(result.error || "Ingresaste, pero no se pudo vincular la vista previa.");
           router.replace("/dashboard/memorials/" + result.memorial_id);
         } else {
-          router.replace("/dashboard");
+          router.replace(nextPath ?? "/dashboard");
         }
         router.refresh();
       }
@@ -123,7 +123,7 @@ export function AuthForm({ mode, previewId }: { mode: AuthMode; previewId?: stri
 
       <p className="mt-6 text-center text-sm text-slate/60">
         {registering ? "¿Ya tenés una cuenta?" : "¿Todavía no tenés cuenta?"}{" "}
-        <Link className="font-semibold text-amber-800 hover:underline" href={registering ? (previewId ? "/login?preview=" + previewId : "/login") : (previewId ? "/register?preview=" + previewId : "/register")}>
+        <Link className="font-semibold text-amber-800 hover:underline" href={registering ? (previewId ? "/login?preview=" + previewId : (nextPath ? "/login?next=" + encodeURIComponent(nextPath) : "/login")) : (previewId ? "/register?preview=" + previewId : (nextPath ? "/register?next=" + encodeURIComponent(nextPath) : "/register"))}>
           {registering ? "Iniciar sesión" : "Crear cuenta"}
         </Link>
       </p>
