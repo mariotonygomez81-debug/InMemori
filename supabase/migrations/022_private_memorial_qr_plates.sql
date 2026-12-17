@@ -31,3 +31,17 @@ on conflict(id) do update set public=false,file_size_limit=5242880,
 
 -- No authenticated storage policy is created: only the server service-role client can write
 -- and issue short-lived signed URLs after checking the Hito 034 grant and paid order.
+
+create or replace function public.audit_memorial_qr_plate_generated()
+returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  insert into public.admin_audit_events(actor_id,action,target_type,target_id,details)
+  values(new.generated_by,'memorial.qr_plate.generated','order',new.order_id,
+    jsonb_build_object('artifact_version',1,'triangle_count',new.triangle_count,
+      'stl_sha256',new.stl_sha256,'svg_sha256',new.svg_sha256));
+  return new;
+end $$;
+revoke all on function public.audit_memorial_qr_plate_generated() from public,anon,authenticated;
+drop trigger if exists memorial_qr_plate_audit_insert on public.memorial_qr_plates;
+create trigger memorial_qr_plate_audit_insert after insert on public.memorial_qr_plates
+for each row execute function public.audit_memorial_qr_plate_generated();
