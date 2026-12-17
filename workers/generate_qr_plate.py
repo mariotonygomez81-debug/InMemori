@@ -68,6 +68,15 @@ def build_occupancy(payload: str) -> tuple[np.ndarray, list[list[bool]]]:
     # Occupancy has three non-uniform Z intervals: base, pause layer, top relief.
     solid = np.zeros((3, GRID, GRID), dtype=np.bool_)
     solid[0, :, :] = True
+    corner_radius_mm = 3.0
+    radius_px = round(corner_radius_mm / PITCH)
+    for y in range(radius_px):
+        for x in range(radius_px):
+            if ((x + 0.5 - radius_px) ** 2 + (y + 0.5 - radius_px) ** 2) * PITCH ** 2 > corner_radius_mm ** 2:
+                solid[0, y, x] = False
+                solid[0, y, GRID - 1 - x] = False
+                solid[0, GRID - 1 - y, x] = False
+                solid[0, GRID - 1 - y, GRID - 1 - x] = False
     qr_mask = np.zeros((GRID, GRID), dtype=np.bool_)
     # QR matrix occupies 50 x 50 mm; a 5 mm quiet zone surrounds it inside 60 mm.
     data_px = round(QR_DATA_MM / PITCH)
@@ -198,7 +207,7 @@ def write_svg(path: Path, payload: str, matrix: list[list[bool]]) -> None:
         '<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80">',
         '<title>InMemori QR plate 80 x 80 mm</title>',
         '<desc>Vector review file. Solid base 2 mm, raised QR and inmemori.ar 1.2 mm; pause at Z 2.2 mm.</desc>',
-        '<rect x="0" y="0" width="80" height="80" fill="#fff" stroke="#111" stroke-width=".2"/>',
+        '<rect x="0" y="0" width="80" height="80" rx="3" ry="3" fill="#fff" stroke="#111" stroke-width=".2"/>',
         '<g fill="#000">',
     ]
     for row, values in enumerate(matrix):
@@ -244,6 +253,7 @@ def generate(slug: str, output_dir: Path) -> dict:
         "qr_matrix_modules": len(matrix),
         "quiet_zone_mm": QUIET_MM,
         "plate_mm": [80, 80],
+        "corner_radius_mm": 3.0,
         "base_z_mm": [0, 2],
         "relief_z_mm": [2, 3.2],
         "pause_z_mm": PAUSE_Z_MM,
