@@ -290,7 +290,8 @@ def main() -> None:
         except Exception:
             LOG.exception("Render worker loop failed")
             STOP_REQUESTED.wait(POLL_SECONDS)
-    capsule_scheduler.join(timeout=5)\n    write_heartbeat("render", state="stopped")
+    capsule_scheduler.join(timeout=5)
+    write_heartbeat("render", state="stopped")
     LOG.info("Render worker stopped after current job")
 
 
