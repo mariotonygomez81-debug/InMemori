@@ -2220,3 +2220,24 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 - Se acotó también el backoff para que el primer reintento espere 30 segundos y el máximo crezca hasta 6 horas; la fórmula queda alineada con los parámetros documentados. Se calificaron las columnas del CTE de reconciliación para evitar ambigüedades con variables OUT de PL/pgSQL.
 - **CI estático de código y contratos #50181849124: SUCCESS, 113 pruebas**, commit validado `42a267d0574c2b7427a35106d9f51f2bd31f7ba2`. No se ejecutó build, Docker, contenedores, E2E ni pruebas de base de datos real.
+
+
+## Hito 036 — auditoría de concurrencia e idempotencia de galería paga (2026-12-17)
+
+### Hallazgos corregidos
+
+1. **Publicación vs. mutaciones de galería:** la reserva 025 serializaba publicaciones entre sí, pero no impedía que una reserva de foto, DELETE, reemplazo o reorder se ejecutara mientras la publicación mantenía una reserva vigente. Además, el inicio de publicación no rechazaba expresamente una foto paga aún pending. Se añadió supabase/migrations/028_paid_photo_publication_serialization.sql:
+   - Trigger BEFORE INSERT/UPDATE/DELETE sobre media_items, con lock FOR UPDATE del memorial y rechazo de mutaciones de fotos pagas durante una reserva vigente (PAID_PHOTO_PUBLICATION_IN_PROGRESS).
+   - reserve_memorial_publication conserva la firma, owner, límites de lease, comprobación de reserva y limpieza pendiente; agrega rechazo PUBLICATION_PHOTO_UPLOAD_PENDING antes de crear la reserva.
+   - El lock compartido serializa el inicio de publicación frente a los RPC de galería. Las mutaciones posteriores quedan bloqueadas hasta que se consuma/libere la reserva o venza; los intentos de publicación no copian una galería parcialmente cargada.
+2. **Respuesta perdida después de confirmar una carga:** el POST podía haber finalizado en DB y perder su respuesta HTTP; el reintento encontraba el índice único SHA-256 y devolvía 409 pese a que la foto ya estaba lista. Ahora, ante duplicado, consulta por memorial + propietario + hash + estado ready; si existe, devuelve 200 con alreadyPresent=true y metadata de la foto. No trata estados pending/deleting como éxito.
+3. **Contratos estáticos:** se añadieron comprobaciones para reserva con uploads pendientes, trigger de exclusión, lock compartido, orden reserva→Storage, límites/índice hash y repetición idempotente por hash. El workflow estático se activa también ante cambios en migración 028.
+
+### Estado y límites
+
+- Archivos: migración 028, ruta src/app/api/memorials/[id]/photos/route.ts, workers/tests/test_paid_photo_cleanup.py y workflow docker-runtime-contract.yml.
+- Migración 028 solo versionada. **No aplicar 023/024/025/026/027/028** en este tramo.
+- Las cargas pending abandonadas siguen siendo reconciliadas por 027 después de 15 minutos; los objetos de limpieza se conservan hasta remove + completion con token vigente.
+- Los hashes duplicados siguen protegidos por índice único por memorial; la reserva SQL mantiene el límite del plan y cuenta ready/pending (no deleting). Reorder, DELETE y reemplazo bloquean el memorial antes de alterar estado/orden.
+- La repetición idempotente cubre el caso en que la primera petición llegó a ready y se perdió la respuesta. Si la primera carga quedó pending o deleting, el reintento no se declara exitoso: la reconciliación y la cola deben completar antes de volver a cargar.
+- No se ejecutaron Docker, contenedores, build, E2E real, pgbench, migraciones, Supabase remoto ni Render. La verificación PostgreSQL/Storage real queda pendiente.
