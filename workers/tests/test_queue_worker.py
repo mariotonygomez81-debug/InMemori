@@ -1,0 +1,246 @@
+from __future__ import annotations
+
+import importlib
+import sys
+import tempfile
+import threading
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+
+def _install_optional_dependency_stubs() -> None:
+    edge_tts = types.ModuleType("edge_tts")
+    edge_tts.Communicate = object
+
+    pil = types.ModuleType("PIL")
+    pil.Image = object()
+    pil.ImageOps = object()
+
+    supabase = types.ModuleType("supabase")
+    supabase.Client = object
+    supabase.create_client = mock.Mock()
+
+    sys.modules.setdefault("edge_tts", edge_tts)
+    sys.modules.setdefault("PIL", pil)
+    sys.modules.setdefault("supabase", supabase)
+
+
+_install_optional_dependency_stubs()
+worker = importlib.import_module("workers.queue_worker")
+
+
+class FakeResponse:
+    def __init__(self, data=None):
+        self.data = data
+
+
+class FakeQuery:
+    def __init__(self, db, table_name):
+        self.db = db
+        self.table_name = table_name
+        self.fields = {}
+
+    def select(self, *_args, **_kwargs):
+        return self
+
+    def update(self, fields):
+        self.fields = dict(fields)
+        return self
+
+    def eq(self, *_args, **_kwargs):
+        return self
+
+    def single(self):
+        return self
+
+    def execute(self):
+        if self.table_name == "memorials" and not self.fields:
+            return FakeResponse({
+                "full_name": "Memoria de prueba",
+                "epitaph": "Siempre presente",
+                "biography_ai_enhanced": "Una historia",
+            })
+        if self.table_name == "render_jobs":
+            self.db.updates.append(dict(self.fields))
+            self.db.job.update(self.fields)
+        return FakeResponse([])
+
+
+class FakeStorageBucket:
+    def __init__(self, db):
+        self.db = db
+
+    def upload(self, path, content, file_options=None):
+        self.db.uploads.append((path, bytes(content), dict(file_options or {})))
+        return {"path": path}
+
+
+class FakeStorage:
+    def __init__(self, db):
+        self.db = db
+
+    def from_(self, _bucket):
+        return FakeStorageBucket(self.db)
+
+
+class FakeRpc:
+    def __init__(self, db, name, args):
+        self.db = db
+        self.name = name
+        self.args = args
+
+    def execute(self):
+        if self.name == "claim_next_render_job":
+            with self.db.claim_lock:
+                if self.db.claimed:
+                    return FakeResponse([])
+                self.db.claimed = True
+                return FakeResponse([dict(self.db.claim_row)])
+        if self.name == "advance_render_progress":
+            with self.db.progress_lock:
+                requested = self.args["p_progress"]
+                if not 0 <= requested <= 100:
+                    raise ValueError("invalid progress")
+                if requested >= self.db.job["progress"]:
+                    self.db.job["current_step"] = self.args["p_step"]
+                self.db.job["progress"] = max(self.db.job["progress"], requested)
+                self.db.progress_values.append(self.db.job["progress"])
+            return FakeResponse(None)
+        raise AssertionError(f"Unexpected RPC: {self.name}")
+
+
+class FakeDatabase:
+    def __init__(self):
+        self.job = {
+            "id": "job-123",
+            "memorial_id": "memorial-456",
+            "status": "processing",
+            "progress": 1,
+            "render_attempts": 1,
+            "current_step": "Iniciando render",
+        }
+        self.claim_row = dict(self.job)
+        self.claimed = False
+        self.claim_lock = threading.Lock()
+        self.progress_lock = threading.Lock()
+        self.progress_values = []
+        self.updates = []
+        self.uploads = []
+        self.storage = FakeStorage(self)
+
+    def rpc(self, name, args):
+        return FakeRpc(self, name, args)
+
+    def table(self, table_name):
+        return FakeQuery(self, table_name)
+
+
+class RenderQueueLifecycleTests(unittest.TestCase):
+    def test_claim_uses_atomic_database_rpc_and_attempt_limit(self):
+        db = FakeDatabase()
+        with mock.patch.object(worker, "MAX_ATTEMPTS", 4):
+            claimed = worker.claim_job(db)
+        self.assertEqual(claimed["id"], "job-123")
+        self.assertEqual(claimed["render_attempts"], 1)
+
+    def test_concurrent_claimers_receive_a_job_only_once(self):
+        db = FakeDatabase()
+        results = []
+        barrier = threading.Barrier(12)
+
+        def claim():
+            barrier.wait(timeout=2)
+            results.append(worker.claim_job(db))
+
+        threads = [threading.Thread(target=claim) for _ in range(12)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=2)
+
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(sum(result is not None for result in results), 1)
+
+    def test_progress_is_monotonic_even_when_updates_arrive_out_of_order(self):
+        db = FakeDatabase()
+        with mock.patch.object(worker, "write_heartbeat"):
+            for value, step in [(10, "Fotos"), (55, "Render"), (35, "Narración"), (82, "Storage"), (100, "Fin")]:
+                worker.progress(db, "job-123", value, step)
+
+        self.assertEqual(db.job["progress"], 100)
+        self.assertEqual(db.job["current_step"], "Fin")
+        self.assertEqual(db.progress_values, [10, 55, 55, 82, 100])
+
+    def test_progress_rejects_out_of_range_values_before_database_call(self):
+        db = FakeDatabase()
+        with mock.patch.object(worker, "write_heartbeat"):
+            with self.assertRaises(ValueError):
+                worker.progress(db, "job-123", 101, "Fuera de rango")
+        self.assertEqual(db.progress_values, [])
+
+    def test_failed_render_is_requeued_with_backoff_without_resetting_progress(self):
+        db = FakeDatabase()
+        db.job["progress"] = 55
+        with mock.patch.object(worker, "MAX_ATTEMPTS", 5), mock.patch.object(
+            worker, "download_photos", side_effect=RuntimeError("FFmpeg input unavailable")
+        ), mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, dict(db.job))
+
+        final = db.updates[-1]
+        self.assertEqual(final["status"], "pending")
+        self.assertEqual(final["current_step"], "Error de render; reintento programado")
+        self.assertEqual(final["error_log"], "FFmpeg input unavailable")
+        self.assertNotIn("progress", final)
+        self.assertIsNotNone(final["render_next_attempt_at"])
+
+    def test_max_attempt_failure_becomes_terminal(self):
+        db = FakeDatabase()
+        db.job["render_attempts"] = 5
+        with mock.patch.object(worker, "MAX_ATTEMPTS", 5), mock.patch.object(
+            worker, "download_photos", side_effect=RuntimeError("permanent failure")
+        ), mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, dict(db.job))
+
+        final = db.updates[-1]
+        self.assertEqual(final["status"], "failed")
+        self.assertEqual(final["current_step"], "Render detenido: máximo de intentos alcanzado")
+        self.assertIsNone(final["render_next_attempt_at"])
+        self.assertNotIn("progress", final)
+
+    def test_success_persists_private_mp4_then_marks_youtube_pending_idempotently(self):
+        db = FakeDatabase()
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(
+            worker, "download_photos", return_value=[Path("photo.jpg")]
+        ), mock.patch.object(worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)), mock.patch.object(
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder: output.write_bytes(b"x" * 2048)
+        ), mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, dict(db.job))
+            first_update = dict(db.updates[-1])
+            worker.process_job(db, dict(db.job))
+
+        self.assertEqual(first_update["status"], "completed")
+        self.assertEqual(first_update["progress"], 85)
+        self.assertEqual(first_update["youtube_upload_status"], "pending")
+        self.assertEqual(first_update["generated_video_storage_path"], "memorial-456/job-123.mp4")
+        self.assertEqual(len(db.uploads), 2)
+        self.assertEqual(db.uploads[0][0], db.uploads[1][0])
+        self.assertEqual(db.uploads[0][2], {"content-type": "video/mp4", "upsert": "true"})
+
+    def test_queue_migration_preserves_atomic_recovery_and_attempt_ceiling(self):
+        migration = (
+            Path(__file__).resolve().parents[2]
+            / "supabase"
+            / "migrations"
+            / "006_render_enqueue_and_retry.sql"
+        ).read_text(encoding="utf-8")
+        self.assertIn("for update", migration.lower())
+        self.assertIn("skip locked", migration.lower())
+        self.assertIn("updated_at < now() - interval '20 minutes'", migration)
+        self.assertIn("render_attempts < p_max_attempts", migration)
+        self.assertIn("render_next_attempt_at <= now()", migration)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
