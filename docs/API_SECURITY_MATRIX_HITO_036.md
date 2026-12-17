@@ -180,3 +180,8 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 - Autorización: se revisaron los 7 handlers administrativos, partner, preview claims, memoriales/órdenes y webhook. El contexto administrativo consulta la sesión y el grant en servidor; los recursos del titular filtran por owner; los aliados verifican rol y partner_id; previews usan token/cookie de posesión; Mercado Pago reconcilia el pago con el proveedor.
 - Verificación estática solamente: no implica prueba de RLS, sesiones, Storage, PostgreSQL ni comportamiento de navegador reales.
 
+
+### Resultado CI estático de esta auditoría
+- **CI #50177362753 — SUCCESS; 88 pruebas ejecutadas**. Commit validado: 4793de12961fe28692e49c1ec69116ea66679655.
+- El job fue Docker runtime contract checks (no container execution): checkout + Python 3.11 + unittest de contratos estáticos; no se inició Docker, PostgreSQL ni contenedores.
+- Se resolvió un falso positivo inicial del nuevo contrato: el patrón prohibía también el uso de error.message dentro de una condición que traduce códigos conocidos a mensajes genéricos. Se precisó la aserción para prohibir la serialización directa, manteniendo permitida la clasificación interna de códigos.
