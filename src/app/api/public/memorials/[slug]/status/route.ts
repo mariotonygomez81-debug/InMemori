@@ -22,7 +22,10 @@ export async function GET(_request: Request, { params }: { params: { slug: strin
     if (capsuleError) return NextResponse.json({ error: "No se pudo verificar la vigencia del homenaje." }, { status: 503, headers });
     const dates = (capsules ?? []).map(item => item.released_at);
     const capsuleRevision = dates.length + ":" + (dates[0] ?? "") + ":" + (dates[dates.length - 1] ?? "");
-    return NextResponse.json({ published: true, slug: data.slug, capsuleRevision }, { headers });
+    const { data: condolenceSettings, error: condolenceError } = await supabase.from("public_memorial_condolence_settings")
+      .select("revision").eq("slug",slug).maybeSingle();
+    if (condolenceError || !condolenceSettings?.revision) return NextResponse.json({ error: "No se pudo verificar la vigencia del libro de condolencias." }, { status: 503, headers });
+    return NextResponse.json({ published: true, slug: data.slug, capsuleRevision, condolenceRevision: condolenceSettings.revision }, { headers });
   } catch {
     return NextResponse.json({ published: false }, { status: 503, headers });
   }
