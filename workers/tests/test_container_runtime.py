@@ -542,6 +542,10 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
     def test_public_write_routes_enforce_actual_body_byte_limits_and_no_store(self) -> None:
         preview = (ROOT / "src/app/api/preview-drafts/route.ts").read_text(encoding="utf-8")
         referral = (ROOT / "src/app/api/referrals/capture/route.ts").read_text(encoding="utf-8")
+        body_reader = (ROOT / "src/lib/security/request-body-limit.ts").read_text(encoding="utf-8")
+        self.assertIn("request.body.getReader()", body_reader)
+        self.assertIn("total > maxBytes", body_reader)
+        self.assertIn("reader.cancel(", body_reader)
         for source, limit in ((preview, "16 * 1024"), (referral, "2 * 1024")):
             with self.subTest(limit=limit):
                 self.assertIn(limit, source)
