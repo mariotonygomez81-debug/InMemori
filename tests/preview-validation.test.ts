@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { anonymousPreviewSchema, validImageHeader } from "../src/lib/preview-validation";
+
+test("accepts a minimal person or pet preview", () => {
+  assert.equal(anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana" }).success, true);
+  assert.equal(anonymousPreviewSchema.safeParse({ category: "pet", full_name: "Luna" }).success, true);
+});
+
+test("rejects invalid category, empty name and reversed dates", () => {
+  assert.equal(anonymousPreviewSchema.safeParse({ category: "historical", full_name: "A" }).success, false);
+  assert.equal(anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana", birth_date: "2020-01-02", death_date: "2020-01-01" }).success, false);
+});
+
+test("enforces epitaph and biography bounds and rejects unknown fields", () => {
+  assert.equal(anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana", epitaph: "x".repeat(181) }).success, false);
+  assert.equal(anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana", biography_raw: "x".repeat(10001) }).success, false);
+  assert.equal(anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana", user_id: "forged" }).success, false);
+});
+
+test("checks real JPEG, PNG and WebP signatures, not only MIME labels", () => {
+  assert.equal(validImageHeader("image/jpeg", new Uint8Array([0xff, 0xd8, 0xff, 0x00])), true);
+  assert.equal(validImageHeader("image/png", new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), true);
+  assert.equal(validImageHeader("image/webp", new Uint8Array([0x52,0x49,0x46,0x46,0,0,0,0,0x57,0x45,0x42,0x50])), true);
+  assert.equal(validImageHeader("image/jpeg", new Uint8Array([0x89,0x50,0x4e,0x47])), false);
+  assert.equal(validImageHeader("image/gif", new Uint8Array([0x47,0x49,0x46])), false);
+});
