@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createPublicClient } from "@/lib/supabase/public";
+import PublicMemorialOffline from "@/components/memorials/PublicMemorialOffline";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -44,6 +45,7 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
   const memorial = await loadMemorial(params.slug);
   if (!memorial) notFound();
   const supabase = createPublicClient();
+  const storageHost = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).host : "";
   const photos = (memorial.photos ?? []).map(photo => ({
     ...photo,
     url: supabase.storage.from("memorial-public").getPublicUrl(photo.path).data.publicUrl
@@ -53,6 +55,8 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
     : null;
 
   return <main className="min-h-screen bg-[#FAF9F6] text-[#0F172A]">
+    <meta name="inmemori-public-profile" content="published" />
+    <meta name="inmemori-storage-host" content={storageHost} />
     <header className="border-b border-slate-200/70 bg-white/90">
       <div className="mx-auto flex max-w-4xl items-center justify-between px-5 py-4">
         <span className="font-display text-xl font-semibold tracking-tight">InMemori</span>
@@ -89,6 +93,8 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
         {memorial.grave_sector_notes && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{memorial.grave_sector_notes}</p>}
         {mapsUrl && <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white hover:bg-slate-700">Cómo llegar a la lápida</a>}
       </section>}
+
+      <PublicMemorialOffline slug={memorial.slug} />
 
       {memorial.has_private_video && <aside className="mx-auto mt-10 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
         El video homenaje se conserva en modo privado. Por respeto a la privacidad configurada en YouTube, no está disponible para reproducción pública desde esta página.
