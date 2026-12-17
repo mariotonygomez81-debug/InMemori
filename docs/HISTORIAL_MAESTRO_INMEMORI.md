@@ -237,3 +237,23 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 **Siguiente bloque funcional:** agregar acciones seguras para eliminar/reemplazar fotografías y permitir previsualizar cambios recientes sin recargar la página; luego avanzar al flujo de activación/checkout solo después de que el usuario confirme que desea publicar y contratar un plan.
 
 **Corrección de integración del hito 006:** la primera inserción del acceso desde el editor no quedó aplicada en el JSX; se corrigió y se guardó en el commit `9538f7c301daba88aa2c7ed160e7430019270e12`. El enlace desde el dashboard sí quedó aplicado en `ec9e74b59d25bdb92de259b9545237bd317a6a7f`.
+
+
+### 2026-12-16 — Decisión de producto: alojamiento automático y privado de videos homenaje en YouTube
+**Solicitud del usuario:** agregar al Prompt Maestro que los videos homenaje se guarden automáticamente en YouTube y con privacidad.
+
+**Regla incorporada al Prompt Maestro v6:**
+- Al terminar el render, el worker debe conservar primero el MP4 en Storage privado y subirlo automáticamente al canal de YouTube autorizado mediante YouTube Data API y OAuth 2.0.
+- La privacidad inicial obligatoria es `private`; nunca cambiar a público o no listado como fallback ni sin consentimiento explícito.
+- Guardar en Supabase el estado de sincronización, ID/URL del video, fecha y último error. Los tokens OAuth se guardan como secretos, nunca en tablas de negocio.
+- Implementar reintentos idempotentes, renovación/revocación de autorización, control de cuota y recuperación de fallos. Si YouTube no está autorizado o falla, conservar el MP4 privado y dejar la operación recuperable.
+- El producto debe explicar que un video YouTube privado solo es visible para el propietario del canal y las cuentas autorizadas por él; no prometer que los visitantes de un homenaje público podrán reproducirlo automáticamente. Cualquier cambio de privacidad requiere consentimiento expreso.
+
+**Archivo actualizado:** `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`.
+
+**Commit del Prompt Maestro:** `99edcef68367f0c4cff071482ba92d72ea47988a`  
+**Enlace:** https://github.com/mariotonygomez81-debug/InMemori/commit/99edcef68367f0c4cff071482ba92d72ea47988a
+
+**Estado:** requisito incorporado al documento rector; todavía no implementa la integración YouTube en código ni demuestra subidas reales. No se configuraron credenciales OAuth, no se conectó un canal, no se ejecutaron pruebas ni se desplegó la aplicación.
+
+**Siguiente bloque cuando corresponda:** implementar la integración YouTube OAuth y el paso de subida/reintento del worker, manteniendo el MP4 privado y sin alterar automáticamente la privacidad del video.
