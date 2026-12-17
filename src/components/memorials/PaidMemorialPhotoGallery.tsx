@@ -1,6 +1,7 @@
 "use client";
 
-import { ChangeEvent, useEffect, useState } from "react";
+import { ChangeEvent, useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 
 type Photo = { id: string; sort_order: number; created_at: string; mime_type: string | null; byte_size: number | null; url: string | null };
 type GalleryState = { photos: Photo[]; limit: number; count: number; remaining: number; plan: string };
@@ -11,14 +12,14 @@ export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string })
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     const response = await fetch(`/api/memorials/${memorialId}/photos`, { cache: "no-store" });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "No se pudo cargar la galería.");
     setGallery(result as GalleryState);
-  }
+  }, [memorialId]);
 
-  useEffect(() => { refresh().catch(e => setError(e instanceof Error ? e.message : "Error al cargar la galería.")); }, [memorialId]);
+  useEffect(() => { refresh().catch(e => setError(e instanceof Error ? e.message : "Error al cargar la galería.")); }, [refresh]);
 
   async function upload(event: ChangeEvent<HTMLInputElement>, replaceMediaId?: string) {
     const file = event.target.files?.[0];
@@ -75,7 +76,7 @@ export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string })
     {message && <p role="status" className="mt-3 text-sm text-emerald-700">{message}</p>}{error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
     <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
       {gallery?.photos.map((photo,index) => <article key={photo.id} className="overflow-hidden rounded-xl border border-slate/10 bg-white">
-        {photo.url ? <img src={photo.url} alt={`Fotografía ${index+1} del homenaje`} className="aspect-square w-full object-cover" /> : <div className="flex aspect-square items-center justify-center bg-slate-100 text-xs text-slate-500">Vista no disponible</div>}
+        {photo.url ? <Image src={photo.url} width={480} height={480} unoptimized alt={`Fotografía ${index+1} del homenaje`} className="aspect-square w-full object-cover" /> : <div className="flex aspect-square items-center justify-center bg-slate-100 text-xs text-slate-500">Vista no disponible</div>}
         <div className="flex flex-wrap items-center justify-between gap-1 p-2"><div className="flex gap-1">
           <button type="button" disabled={busy || index===0} onClick={() => reorder(index,-1)} className="rounded border px-2 py-1 text-xs disabled:opacity-30" aria-label="Mover antes">↑</button>
           <button type="button" disabled={busy || index===gallery.photos.length-1} onClick={() => reorder(index,1)} className="rounded border px-2 py-1 text-xs disabled:opacity-30" aria-label="Mover después">↓</button>
