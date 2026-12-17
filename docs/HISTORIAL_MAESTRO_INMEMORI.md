@@ -2158,3 +2158,6 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - Importante: las pruebas nuevas se ubicaron en DockerRuntimeStaticContractTests (no en la suite de contenedores live). CI estático nuevo disparado por push; estado final pendiente hasta consultar su ejecución. No declarar PASS antes de que termine.
 - Restricciones: sin aplicar migraciones 023/024/025, sin Docker/contendedores, sin build, sin E2E real, sin pgbench, sin Supabase remoto ni Render.
 
+
+- CI estático #50177362753: SUCCESS, 88 pruebas ejecutadas sobre commit 4793de12961fe28692e49c1ec69116ea66679655. El job terminó el paso de unittest estático sin iniciar contenedores. La primera ejecución del contrato nuevo falló por un falso positivo (la subcadena error: error.message también coincidía con un mapeo seguro error.message.includes(...)); se acotó el patrón a serialización directa y la nueva ejecución aprobó. Los commits documentales posteriores solo registran el resultado.
+- Commit documental de matriz: 6c73737ad17d3c7d0bbeee8ec386f30352a9f7e1; Prompt Maestro: fb2d420ab48d808e3b9d1354a832df93660b04e8; Historial: se registra en este commit.
