@@ -61,7 +61,7 @@ revoke all on function public.guard_time_capsule_server_fields() from public,ano
 -- Alta atómica: el cupo por memorial y la elegibilidad del plan se verifican bajo bloqueo transaccional.
 create or replace function public.create_time_capsule_secure(
   p_memorial_id uuid,p_owner_id uuid,p_title text,p_message text,p_unlock_date timestamptz
-) returns jsonb language plpgsql security definer set search_path=public as $
+) returns jsonb language plpgsql security definer set search_path=public as $capsule$
 declare
   v_memorial public.memorials%rowtype;
   v_order public.orders%rowtype;
@@ -98,7 +98,7 @@ begin
   values(v_capsule.id,p_memorial_id,p_owner_id,'created');
   return to_jsonb(v_capsule);
 end;
-$;
+$capsule$;
 revoke all on function public.create_time_capsule_secure(uuid,uuid,text,text,timestamptz) from public,anon,authenticated;
 grant execute on function public.create_time_capsule_secure(uuid,uuid,text,text,timestamptz) to service_role;
 
