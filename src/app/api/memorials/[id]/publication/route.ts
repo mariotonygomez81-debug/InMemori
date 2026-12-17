@@ -170,10 +170,14 @@ export async function POST(request: Request, { params }: Context) {
           !validPaidPhotoHeader(photo.mime_type, new Uint8Array(bytes.subarray(0, 12)))) {
         throw new Error("Una fotografía no superó la validación binaria antes de publicarse.");
       }
-      const { error: reservePathError } = await admin.from("media_items").update({
-        public_storage_path: publicPath, public_visible: false
-      }).eq("id", photo.id).eq("memorial_id", params.id).eq("owner_id", ctx.user.id);
-      if (reservePathError) throw new Error("No se pudo reservar la ruta de publicación.");
+      const { data: staged, error: reservePathError } = await admin.rpc("stage_memorial_publication_media_path", {
+        p_memorial_id: params.id,
+        p_owner_id: ctx.user.id,
+        p_attempt_id: publicationAttemptId,
+        p_media_id: photo.id,
+        p_storage_path: publicPath
+      });
+      if (reservePathError || staged !== true) throw new Error("No se pudo reservar la ruta de publicación.");
       const { error: uploadError } = await admin.storage.from(PUBLIC_BUCKET).upload(publicPath, bytes, {
         contentType: photo.mime_type ?? "application/octet-stream", cacheControl: "300", upsert: false
       });
