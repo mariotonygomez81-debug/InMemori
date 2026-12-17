@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 
 const dateSchema = z.string().date().nullable();
 const updateSchema = z.object({
@@ -30,7 +31,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para editar el homenaje." }, { status: 401 });
 
     let payload: unknown;
-    try { payload = await request.json(); }
+    try { payload = await readJsonBodyLimited(request, 16384); }
     catch { return NextResponse.json({ error: "El cuerpo de la solicitud no es JSON válido." }, { status: 400 }); }
 
     const parsed = updateSchema.safeParse(payload);
