@@ -260,6 +260,7 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertNotIn('.from("preview_drafts").select("id")', worker)
         self.assertIn("data.cleanup_lease_token", helper)
         self.assertIn("PREVIEW_DRAFT_CLEANUP_IN_PROGRESS", migration)
+        self.assertIn("export const maxDuration = 300", route)
         self.assertIn("for update skip locked", migration.lower())
         claim = source("src/app/api/preview-drafts/[id]/claim/route.ts")
         self.assertIn("reserve_preview_draft_claim", claim)
