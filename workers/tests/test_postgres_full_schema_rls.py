@@ -1219,7 +1219,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.execute("SELECT public.unpublish_memorial_secure(%s,%s)",(str(memorial_id),str(self.owner_a)))
             self.assertTrue(cur.fetchone()["unpublish_memorial_secure"]["unpublished"])
             cur.execute("SELECT count(*) FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
-            self.assertEqual(cur.fetchone()[0],0)
+            self.assertEqual(cur.fetchone()["count"],0)
             cur.execute("SELECT show_condolences,condolences_consent_at FROM public.memorial_publications WHERE memorial_id=%s",(str(memorial_id),))
             publication=cur.fetchone()
             self.assertFalse(publication["show_condolences"])
