@@ -791,7 +791,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("failedMetadata", route)
         self.assertIn("failedStorage", route)
         self.assertIn("failedDelete", route)
-        self.assertNotIn("storage_path", route.split("return NextResponse.json", 1)[-1])
+        self.assertIn("failures: { metadata: failedMetadata, storage: failedStorage, delete: failedDelete }", route)
         self.assertIn("stage=expired error_type=%s", worker)
         self.assertIn("stage=claimed_photos error_type=%s", worker)
         self.assertNotIn("LOG.exception", worker)
