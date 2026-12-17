@@ -43,7 +43,7 @@ La suite `test_youtube_upload_worker.py` usa dobles de YouTube API, MediaFileUpl
 
 La suite YouTube comprueba `private` en la petición y respuesta, carga resumible/chunking, marcador idempotente íntegro, reutilización sin duplicados, rechazo de coincidencias no privadas sin mutarlas, backoff, error terminal, reconciliación tras pérdida de respuesta, finalización de estado y contrato de migraciones 004/008.
 
-CI YouTube + cola + supervisor: run [#49957779004](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49957779004), validación ampliada a 43 pruebas (19 YouTube + 9 cola + 15 supervisor); confirmar estado final del job antes de considerar el hito verificado. La última ejecución consolidada anterior fue [#49957182965](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49957182965), 35 tests PASS.
+CI YouTube + cola + supervisor: run [#49957779004](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49957779004), SUCCESS, `Ran 43 tests in 1.085s — OK` (19 YouTube + 9 cola + 15 supervisor), CPython 3.11.18. Los mocks no hacen llamadas externas ni requieren secretos.
 
 Las pruebas de supervisor se documentan en [Hito 014 del Historial Maestro](../docs/HISTORIAL_MAESTRO_INMEMORI.md).
 
