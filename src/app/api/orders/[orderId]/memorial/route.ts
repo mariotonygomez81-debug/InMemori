@@ -27,11 +27,11 @@ export async function POST(request: Request, { params }: RouteContext) {
     }, { status: 400 });
 
     const { data: order, error: orderError } = await userClient.from("orders")
-      .select("id,status,amount_ars,plan_id,paid_at,mp_payment_id")
+      .select("id,status,amount_ars,plan_id,paid_at,mp_payment_id,mp_provider_status")
       .eq("id", params.orderId).eq("user_id", user.id).maybeSingle();
     if (orderError) return NextResponse.json({ error: "No se pudo verificar la orden." }, { status: 503 });
     if (!order) return NextResponse.json({ error: "La orden no existe o no pertenece a tu cuenta." }, { status: 404 });
-    if (!isPaidOrder(order.status, order.paid_at, order.mp_payment_id)) {
+    if (!isPaidOrder(order.status, order.paid_at, order.mp_payment_id, order.mp_provider_status)) {
       return NextResponse.json({ error: "El asistente se habilita cuando el pago está verificado." }, { status: 403 });
     }
 
