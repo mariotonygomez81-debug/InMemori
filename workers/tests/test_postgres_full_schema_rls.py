@@ -100,14 +100,9 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertTrue(cur.fetchone()[0])
 
         quota_user = self.owner_a
-        client_cur = self.as_role("authenticated", quota_user)
-        try:
-            with self.assertRaises(psycopg2.Error):
-                client_cur.execute("SELECT * FROM public.biography_ai_requests")
-            with self.assertRaises(psycopg2.Error):
-                client_cur.execute("INSERT INTO public.biography_ai_requests(user_id,memorial_id) VALUES (%s,%s)", (str(quota_user), str(self.mem_a)))
-        finally:
-            self.reset_role(client_cur)
+        with self.db.cursor() as privilege_check:
+            privilege_check.execute("SELECT has_table_privilege('authenticated','public.biography_ai_requests','SELECT'), has_table_privilege('authenticated','public.biography_ai_requests','INSERT')")
+            self.assertEqual(privilege_check.fetchone(), (False, False))
         cur = self.as_role("service_role")
         try:
             cur.execute("DELETE FROM public.biography_ai_requests WHERE user_id=%s", (str(quota_user),))
