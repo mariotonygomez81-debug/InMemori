@@ -34,7 +34,7 @@ test("consent action is capsule-specific and update payload cannot be empty",()=
   assert.equal(timeCapsuleConsentSchema.safeParse({action:"publicConsent",capsuleId,enabled:true}).success,true);
   assert.equal(timeCapsuleConsentSchema.safeParse({action:"publicConsent",enabled:true}).success,false);
   assert.equal(timeCapsuleUpdateSchema.safeParse({}).success,false);
-  assert.equal(timeCapsuleUpdateSchema.safeParse({message:"Updated"}).success,true);
+  assert.equal(timeCapsuleUpdateSchema.safeParse({capsuleId:"123e4567-e89b-42d3-a456-426614174000",message:"Updated"}).success,true);
   assert.equal(TIME_CAPSULE_LIMIT,10);
 });
 test("public SSR reads only allowlisted released capsules and the offline worker never calls private capsule APIs",()=>{
