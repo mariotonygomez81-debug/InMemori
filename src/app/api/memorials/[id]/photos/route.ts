@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { readJsonBodyLimited, readRequestBytesLimited } from "@/lib/security/request-body-limit";
+import { readJsonBodyLimited, readRequestBytesLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -181,7 +181,8 @@ export async function PATCH(request: Request, { params }: Context) {
   try {
     const ctx = await getOwnerContext(params.id);
     if ("response" in ctx) return ctx.response;
-    const body = z.object({ photoIds: z.array(z.string().uuid()).max(60) }).strict().safeParse(await readJsonBodyLimited(request, 8192));
+    let raw: unknown; try { raw = await readJsonBodyLimited(request, 8192); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Orden de fotografías inválido." }, { status: 400 }); }
+    const body = z.object({ photoIds: z.array(z.string().uuid()).max(60) }).strict().safeParse(raw);
     if (!body.success) return NextResponse.json({ error: "Orden de fotografías inválido." }, { status: 400 });
     const admin = createAdminClient();
     const { error } = await admin.rpc("reorder_paid_memorial_photos", { p_memorial_id: params.id, p_owner_id: ctx.user.id, p_photo_ids: body.data.photoIds });
@@ -195,7 +196,8 @@ export async function DELETE(request: Request, { params }: Context) {
   try {
     const ctx = await getOwnerContext(params.id);
     if ("response" in ctx) return ctx.response;
-    const body = z.object({ mediaId: z.string().uuid() }).strict().safeParse(await readJsonBodyLimited(request, 8192));
+    let raw: unknown; try { raw = await readJsonBodyLimited(request, 8192); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Fotografía inválida." }, { status: 400 }); }
+    const body = z.object({ mediaId: z.string().uuid() }).strict().safeParse(raw);
     if (!body.success) return NextResponse.json({ error: "Fotografía inválida." }, { status: 400 });
     const admin = createAdminClient();
     const { data: media } = await admin.from("media_items").select("storage_path")
