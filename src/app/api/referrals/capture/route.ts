@@ -3,16 +3,36 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { calculateCommission, getCommercialPlan, normalizePartnerCode } from "@/lib/commercial";
 import { createReferralCookieValue, REFERRAL_COOKIE_NAME, REFERRAL_TTL_SECONDS } from "@/lib/referrals";
+import { consumePublicRateLimit } from "@/lib/security/public-rate-limit";
 
 const requestSchema = z.object({
   code: z.string().trim().min(3).max(40),
   plan: z.enum(["esencial", "homenaje", "legado"]).default("esencial")
 }).strict();
+const MAX_REFERRAL_REQUEST_BYTES = 2 * 1024;
 
 export async function POST(request: Request) {
   try {
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_REFERRAL_REQUEST_BYTES) {
+      return NextResponse.json({ error: "La solicitud supera el tamaño permitido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
+    }
+
+    const rate = await consumePublicRateLimit(request, "referral-capture", 20, 600);
+    if (!rate.allowed) {
+      if ("unavailable" in rate) return NextResponse.json({ error: "La atribución no está disponible temporalmente." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ error: "Demasiadas solicitudes. Intentá nuevamente más tarde." }, {
+        status: 429,
+        headers: { "Cache-Control": "no-store", "Retry-After": String(rate.retryAfterSeconds) }
+      });
+    }
+
+    const rawBody = await request.text();
+    if (Buffer.byteLength(rawBody, "utf8") > MAX_REFERRAL_REQUEST_BYTES) {
+      return NextResponse.json({ error: "La solicitud supera el tamaño permitido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
+    }
     let body: unknown;
-    try { body = await request.json(); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
+    try { body = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
     const parsed = requestSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Código de aliado o plan inválido." }, { status: 400 });
     const code = normalizePartnerCode(parsed.data.code);
@@ -40,13 +60,13 @@ export async function POST(request: Request) {
     const response = NextResponse.json({
       attributed: true, plan: plan.slug, commission_ars: commissionArs,
       currency: "ARS", message: "Referido validado. La comisión queda preparada y solo se liquidará ante una venta confirmada."
-    });
+    }, { headers: { "Cache-Control": "no-store" } });
     response.cookies.set(REFERRAL_COOKIE_NAME, cookieValue, {
       httpOnly: true, secure: process.env.NODE_ENV === "production",
       sameSite: "lax", path: "/", maxAge: REFERRAL_TTL_SECONDS
     });
     return response;
   } catch {
-    return NextResponse.json({ error: "No se pudo registrar la atribución." }, { status: 503 });
+    return NextResponse.json({ error: "No se pudo registrar la atribución." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
