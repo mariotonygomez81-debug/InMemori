@@ -74,6 +74,19 @@ def release_due_time_capsules(db: Client) -> int:
     return int(data.get("released_count", 0))
 
 
+def capsule_release_scheduler(db: Client) -> None:
+    """Independent timer: long FFmpeg jobs must not delay scheduled capsule releases."""
+    interval = max(10, CAPSULE_RELEASE_INTERVAL_SECONDS)
+    while not STOP_REQUESTED.is_set():
+        try:
+            released = release_due_time_capsules(db)
+            if released:
+                LOG.info("Released %s due time capsules", released)
+        except Exception:
+            LOG.exception("Scheduled time capsule release failed; render processing will continue")
+        STOP_REQUESTED.wait(interval)
+
+
 def claim_job(db: Client) -> dict[str, Any] | None:
     rows = db.rpc("claim_next_render_job", {"p_max_attempts": MAX_ATTEMPTS}).execute().data or []
     return rows[0] if rows else None
@@ -255,7 +268,8 @@ def main() -> None:
     write_heartbeat("render", state="starting")
     LOG.info("InMemori render worker started")
     next_preview_cleanup = 0.0
-    next_capsule_release = 0.0
+    capsule_scheduler = threading.Thread(target=capsule_release_scheduler, args=(db,), name="time-capsule-release", daemon=True)
+    capsule_scheduler.start()
     while not STOP_REQUESTED.is_set():
         try:
             if time.monotonic() >= next_preview_cleanup:
@@ -266,14 +280,6 @@ def main() -> None:
                 except Exception:
                     LOG.exception("Anonymous preview cleanup failed; render processing will continue")
                 next_preview_cleanup = time.monotonic() + max(60, PREVIEW_CLEANUP_INTERVAL_SECONDS)
-            if time.monotonic() >= next_capsule_release:
-                try:
-                    released = release_due_time_capsules(db)
-                    if released:
-                        LOG.info("Released %s due time capsules", released)
-                except Exception:
-                    LOG.exception("Scheduled time capsule release failed; render processing will continue")
-                next_capsule_release = time.monotonic() + max(10, CAPSULE_RELEASE_INTERVAL_SECONDS)
             write_heartbeat("render", state="polling")
             job = claim_job(db)
             if job:
@@ -284,7 +290,7 @@ def main() -> None:
         except Exception:
             LOG.exception("Render worker loop failed")
             STOP_REQUESTED.wait(POLL_SECONDS)
-    write_heartbeat("render", state="stopped")
+    capsule_scheduler.join(timeout=5)\n    write_heartbeat("render", state="stopped")
     LOG.info("Render worker stopped after current job")
 
 
