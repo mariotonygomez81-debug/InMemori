@@ -86,7 +86,7 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         self.assertEqual(metrics["failed"], 1)
         self.assertEqual(db.calls[-1][0], "release_paid_photo_storage_cleanup")
         self.assertEqual(db.calls[-1][1]["p_lease_token"], "lease-1")
-        self.assertEqual(db.calls[-1][1]["p_error_code"], "STORAGE_EXCEPTION")
+        self.assertEqual(db.calls[-1][1]["p_error_code"], "STORAGE_REMOVE_FAILED")
 
     def test_storage_exception_releases_lease(self):
         db = Database(storage_exception=True)
@@ -120,6 +120,9 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         normalized = " ".join(migration.lower().split())
         for marker in (
             "create table if not exists public.paid_photo_storage_cleanup",
+            "references public.media_items(id)",
+            "create or replace function public.delete_paid_memorial_photo",
+            "perform public.request_delete_paid_memorial_photo",
             "enable row level security",
             "revoke all on public.paid_photo_storage_cleanup from public,anon,authenticated",
             "upload_status in ('pending','ready','deleting')",
