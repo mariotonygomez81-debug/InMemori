@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 3 en construcción — Hitos 025–028 implementados y verificados en CI. Hito 028 conecta el Wizard con la cola de render, con elegibilidad Homenaje/Legado, endpoint autenticado e idempotencia y seguimiento Realtime. Migraciones 001–016 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 4 en construcción — Hitos 025–029 implementados y verificados en CI. Hito 029 incorpora perfil público SSR con publicación consentida, galería pública selectiva y vista de datos allowlist. Migraciones 001–017 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -42,11 +42,68 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
-| 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
+| 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Hito 029: perfil público SSR y publicación consentida verificados; PWA offline, familia/cápsulas/condolencias, panel admin y STL/SVG pendientes |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
+
+### 2026-12-17 — Hito 029: perfil público SSR y publicación consentida de memoriales
+
+**Objetivo:** implementar la página pública QR `/m/[slug]` y un flujo de publicación privado por defecto, con consentimiento explícito del propietario, selección individual de fotografías y una lista blanca de datos visibles.
+
+**Decisiones de privacidad derivadas de la inspección 001–016:**
+- El esquema inicial permitía lectura anónima directa de filas completas de `memorials` y `media_items`. Esas filas contienen campos privados (PIN, rutas de Storage, identificadores/URLs de YouTube y relaciones internas). Ocultar campos en React no era suficiente.
+- La migración 017 revoca el acceso anónimo directo a ambas tablas y crea `public.public_memorial_profiles`, una vista `security_barrier` con lista blanca de datos autorizados. El visitante anónimo consulta exclusivamente esa vista.
+- Los memoriales del Wizard nacen privados (`is_public=false,is_preview_draft=true`). La vista solo expone registros con publicación confirmada, fecha de publicación y consentimiento asociado.
+- El bucket `memorial-public` se crea público para lectura de fotos elegidas; no se habilitan escrituras desde anon ni authenticated. Las copias se realizan desde el endpoint con `service_role`. El bucket `memorial-uploads` continúa privado y no se modifica.
+- YouTube conserva su privacidad `private`. La vista pública expone solamente un booleano de disponibilidad de video; nunca el ID, URL ni archivo privado. La página informa que el video no es reproducible públicamente.
+- La página pública es dinámica, SSR y `force-no-store`. No se agregó Service Worker ni cache offline; esto evita cachear contenido privado/URLs firmadas y deja la PWA offline para su etapa propia.
+
+**Implementación guardada en GitHub:**
+- `supabase/migrations/017_explicit_memorial_publication.sql`:
+  - Crea `memorial_publications` como registro interno de versión/fecha de consentimiento, flags de datos y lista de fotos autorizadas.
+  - Añade `published_at`, `public_storage_path` y `public_visible`.
+  - Crea el bucket `memorial-public` con límites de tamaño y tipos permitidos.
+  - Retira la lectura anónima de `memorials` y `media_items`; conserva lectura autenticada del propietario/admin.
+  - Crea vista pública allowlist con nombre, categoría y solo los campos opcionales autorizados. Las fotos salen como rutas del bucket público, nunca rutas privadas.
+  - Trigger bloquea cambios cliente de `is_public`, `is_preview_draft` y `published_at`.
+  - RPC `publish_memorial_secure` exclusiva de `service_role`: vuelve a validar propietario, estado privado, orden propia con pago de proveedor aprobado, importe y plan; valida flags disponibles, límite de fotos, IDs únicos y rutas públicas deterministas; publica fotos elegidas y cambia el memorial a público en una transacción.
+- `src/app/api/memorials/[id]/publication/route.ts`:
+  - GET autenticado para revisar datos y fotos con URLs firmadas de corta duración, solo para el propietario.
+  - POST Zod estricto con consentimiento literal/versionado, flags y IDs de fotos. No acepta propietario, orden, plan ni estados del cliente.
+  - Verifica nuevamente pago, catálogo comercial, cupo del plan, propiedad y disponibilidad de campos/fotos.
+  - Descarga cada imagen desde `memorial-uploads`, valida MIME, firma binaria y tamaño, y la copia a `memorial-public` usando rutas deterministas por UUID.
+  - Invoca la RPC para confirmar la publicación; ante fallo, elimina objetos públicos no referenciados. La RPC es transaccional e idempotente; solicitudes repetidas recuperan el estado publicado.
+- `src/components/memorials/MemorialPublicationPanel.tsx`: último paso del Wizard. El nombre se identifica como visible; fechas, epígrafe, biografía, cementerio, GPS y notas de parcela son opt-in; cada foto tiene selección individual. Consentimiento checkbox y resumen de confirmación antes de publicar. Muestra enlace `/m/[slug]` al completar.
+- `src/app/m/[slug]/page.tsx`: página pública SSR mobile-first, metadatos, galería pública, biografía/epígrafe/fechas y ubicación solo si fueron consentidos. Slug inválido, inexistente o no publicado devuelve 404. GPS ofrece enlace peatonal a Maps.
+- `src/lib/supabase/public.ts`: cliente anónimo de lectura para la vista pública.
+- `src/lib/memorial-publication.ts`: Zod de consentimiento/flags/fotos, validación de campos disponibles y rutas de Storage públicas deterministas.
+- Wizard `src/app/dashboard/create/[orderId]/page.tsx` incorpora el panel como último paso.
+- Pruebas: `tests/memorial-publication.test.ts` valida consentimiento, payload estricto, duplicados, límites, extensión/path y disponibilidad de campos. PostgreSQL verifica la vista allowlist, grants, bucket, RPC solo service role, consentimiento incorrecto, aislamiento entre propietarios, publicación de fotos seleccionadas, campos ocultos y video privado.
+- Workflows ampliados para migration 017, página pública, API, componente y pruebas.
+
+**Verificaciones finales CI:**
+- Aplicación, run [#49974293523](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49974293523): TypeScript estricto PASS; pruebas de aplicación **40/40 PASS**; ESLint PASS, 0 errores y 3 advertencias preexistentes de `<img>`.
+- PostgreSQL/workers, run [#49974665950](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49974665950): migraciones 001–017 aplicadas a PostgreSQL 16 efímero; esquema/RLS/publicación **44/44 PASS**; cola SQL **7/7 PASS**; workers **48/48 PASS**. Total backend **99/99 PASS**.
+- Total de CI comprobado para Hito 029: **139/139 pruebas PASS**.
+- Hubo ejecuciones intermedias fallidas durante el ajuste de fixtures/expectativas de RLS y claims de rol; se corrigieron y las ejecuciones finales citadas pasaron completas.
+- No se ejecutó `npm run build`; Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine.
+
+**Pendientes y límites operativos:**
+- Migración 017 no aplicada en Supabase remoto; bucket `memorial-public` aún no creado en un proyecto remoto.
+- No se desplegó Render ni se configuraron credenciales externas.
+- No se publicaron memoriales reales ni se copiaron fotos reales a un bucket público.
+- No se cambió la privacidad de YouTube ni se realizaron renders/cargas.
+- La PWA offline, Service Worker y cache controlada de contenido público quedan para una etapa posterior. La página actual no cachea el contenido.
+
+**Commits representativos:**
+- Migración 017: `7a90eb7186b4bc4b920b2f96d5ad5b785f2838e0`, vista privada de video refinada en `5a58f515cc80a622077e687218e18e3657381ba5`.
+- API de publicación: `fb1927a88c4914c1ca0e4586d0f13166635ca26c`, MIME estricto `eccc10198ebd87b6f0fda7627893b6fbf971f705`.
+- Página SSR y panel: `2b43274a319c88314847f0dacde76e85bf827832`, `8feb28b96569496a011fa19042bd277b34306a19`, Wizard `58ce82e0e97e98215fe3c72ba2447b4c5a115427`.
+- Helpers/tests/workflows: `9892cc43ba2c2568dad19cb35ae7a217eb043220`, `f35bde602fdb704cbf985eb110a9db6508bfd561`, `4773da72d8111ed046c0412d020f79af1e9f5a8c`, `4158f1a3296c4f3a4451441923395cd71e3abbac`, `8334f0d2c4ed093abd412ecac0dc14833f7561d9`.
+- Suite PostgreSQL final y correcciones de fixtures: `99b9bd12ea1875dee6b8d4b48eac804287236007`.
+
 
 ### 2026-12-17 — Hito 028: encolado seguro del video homenaje y seguimiento Realtime
 
