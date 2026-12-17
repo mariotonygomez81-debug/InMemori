@@ -66,7 +66,7 @@ def cleanup_paid_photo_storage(db: Any, limit: int = 100) -> dict[str, int | flo
                 "p_storage_path": path,
                 "p_lease_token": token,
             }).execute()
-            if completed.data is not True:
+            if getattr(completed, "error", None) or completed.data is not True:
                 raise RuntimeError("PAID_PHOTO_CLEANUP_LEASE_NOT_CONFIRMED")
             metrics["removed"] = int(metrics["removed"] or 0) + 1
         except Exception:
