@@ -26,6 +26,7 @@ grant select,insert,update on public.admin_access_grants to service_role;
 insert into public.admin_access_grants(user_id,access_level,scope,reason_code)
 select p.id,'admin','operations','legacy_admin_bootstrap'
 from public.profiles p
+join auth.users u on u.id=p.id and u.email_confirmed_at is not null
 where p.role='admin'
 on conflict(user_id) do nothing;
 
@@ -36,7 +37,7 @@ begin
   if configured_superadmin<>'' then
     insert into public.admin_access_grants(user_id,access_level,scope,reason_code)
     select u.id,'superadmin','global','configured_superadmin_bootstrap'
-    from auth.users u where lower(u.email)=configured_superadmin
+    from auth.users u where lower(u.email)=configured_superadmin and u.email_confirmed_at is not null
     on conflict(user_id) do update
       set access_level='superadmin',scope='global',revoked_at=null,reason_code='configured_superadmin_bootstrap';
   end if;
@@ -59,12 +60,12 @@ declare
 begin
   configured_admin:=lower(coalesce(current_setting('app.settings.admin_email',true),''));
   configured_superadmin:=lower(coalesce(current_setting('app.settings.superadmin_email',true),''));
-  if lower(coalesce(new.email,''))=configured_superadmin and configured_superadmin<>'' then
+  if new.email_confirmed_at is not null and lower(coalesce(new.email,''))=configured_superadmin and configured_superadmin<>'' then
     insert into public.admin_access_grants(user_id,access_level,scope,reason_code)
     values(new.id,'superadmin','global','configured_superadmin_bootstrap')
     on conflict(user_id) do update set access_level='superadmin',scope='global',revoked_at=null,reason_code='configured_superadmin_bootstrap';
     granted_level:='superadmin'; granted_scope:='global'; granted_reason:='configured_superadmin_bootstrap';
-  elsif lower(coalesce(new.email,''))=configured_admin and configured_admin<>'' then
+  elsif new.email_confirmed_at is not null and lower(coalesce(new.email,''))=configured_admin and configured_admin<>'' then
     insert into public.admin_access_grants(user_id,access_level,scope,reason_code)
     values(new.id,'admin','operations','configured_admin_bootstrap')
     on conflict(user_id) do update set access_level='admin',scope='operations',revoked_at=null,reason_code='configured_admin_bootstrap';
@@ -79,7 +80,7 @@ begin
 end $$;
 drop trigger if exists on_auth_user_platform_admin_access on auth.users;
 create trigger on_auth_user_platform_admin_access
-after insert on auth.users for each row execute function public.bootstrap_platform_admin_access();
+after insert or update of email_confirmed_at on auth.users for each row execute function public.bootstrap_platform_admin_access();
 
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path=public as $$
