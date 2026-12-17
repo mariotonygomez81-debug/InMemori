@@ -167,3 +167,5 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - Cada registro de ruta en `media_items` debe pasar por `stage_memorial_publication_media_path`, que revalida y bloquea memorial + reserva + intento + expiración en la misma transacción. Prohibido el UPDATE directo desde el handler: evita que un POST antiguo despierte después del vencimiento y registre paths fuera de su reserva.
 
 - La tabla de reservas no debe conceder DML directo a `service_role`; la ejecución directa de la RPC legacy `publish_memorial_secure` debe revocarse a `service_role`, manteniendo su firma y permitiendo su invocación únicamente desde el wrapper `SECURITY DEFINER` validado.
+
+- Antes de validar o aplicar 025, comprobar que el archivo no contiene funciones duplicadas/truncadas, que cada bloque `as $$` tiene su cierre `$$;`, que los cuatro RPC están completos y que el path se valida contra memorial/media/attempt + extensión. Las pruebas estáticas deben describir RPC staging y no exigir UPDATE directo desde el handler. Resolver fallos reales del CI sin debilitar aserciones.
