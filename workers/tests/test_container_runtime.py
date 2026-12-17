@@ -220,7 +220,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         queue = (ROOT / "workers/queue_worker.py").read_text(encoding="utf-8")
         youtube = (ROOT / "workers/youtube_upload_worker.py").read_text(encoding="utf-8")
         supervisor = (ROOT / "workers/worker_supervisor.py").read_text(encoding="utf-8")
-        for token in ("positive_int", "positive_float", "non_negative_int", "tcp_port"):
+        for token in ("positive_int", "positive_float", "non_negative_int", "non_negative_float", "tcp_port"):
             self.assertIn(f"def {token}(", config)
         self.assertIn('positive_int("RENDER_POLL_SECONDS", 5)', queue)
         self.assertIn('positive_int("RENDER_MAX_ATTEMPTS", 5)', queue)
@@ -233,7 +233,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
     def test_runtime_config_helpers_reject_invalid_numeric_values(self) -> None:
         from unittest.mock import patch
 
-        from workers.runtime_config import non_negative_int, positive_float, positive_int, tcp_port
+        from workers.runtime_config import non_negative_float, non_negative_int, positive_float, positive_int, tcp_port
 
         with patch.dict(os.environ, {"INMEMORI_TEST_INT": "0"}, clear=False):
             with self.assertRaises(ValueError):
@@ -244,6 +244,11 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         with patch.dict(os.environ, {"INMEMORI_TEST_GRACE": "-1"}, clear=False):
             with self.assertRaises(ValueError):
                 non_negative_int("INMEMORI_TEST_GRACE", 0)
+        with patch.dict(os.environ, {"INMEMORI_TEST_GRACE_FLOAT": "0"}, clear=False):
+            self.assertEqual(non_negative_float("INMEMORI_TEST_GRACE_FLOAT", 1.0), 0.0)
+        with patch.dict(os.environ, {"INMEMORI_TEST_GRACE_FLOAT": "-0.1"}, clear=False):
+            with self.assertRaises(ValueError):
+                non_negative_float("INMEMORI_TEST_GRACE_FLOAT", 1.0)
         with patch.dict(os.environ, {"INMEMORI_TEST_PORT": "65536"}, clear=False):
             with self.assertRaises(ValueError):
                 tcp_port("INMEMORI_TEST_PORT", 8765)
