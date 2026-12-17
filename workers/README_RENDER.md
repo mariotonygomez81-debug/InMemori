@@ -38,7 +38,7 @@ La suite `test_queue_worker.py` usa dobles de Supabase, RPC, Storage y TTS; no a
 - Ruta de almacenamiento determinista y opción `upsert=true` ante una repetición del trabajo.
 - Contratos SQL estáticos de recuperación, límite de intentos, `SKIP LOCKED` y función de progreso.
 
-CI de render: [GitHub Actions #49956626613](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49956626613), 9 tests PASS con Python 3.11.18.
+CI específica de cola: [#49956626613](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49956626613), 9 tests PASS. Ejecución consolidada de cola + supervisor: [#49956776789](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49956776789), 24 tests PASS (`Ran 24 tests in 1.258s — OK`) con Python 3.11.18.
 
 Las pruebas de supervisor se documentan en [Hito 014 del Historial Maestro](../docs/HISTORIAL_MAESTRO_INMEMORI.md).
 
