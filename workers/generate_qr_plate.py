@@ -29,6 +29,16 @@ QR_BOX_MM = 60.0
 QR_DATA_MM = 50.0
 DOMAIN = "inmemori.ar"
 PAUSE_Z_MM = 2.2
+FONT_5X7 = {
+    "i": ("00100","00000","01100","00100","00100","00100","01110"),
+    "n": ("00000","11010","10110","10110","10110","10110","10110"),
+    "m": ("00000","11011","10101","10101","10101","10101","10101"),
+    "e": ("00000","01110","10001","11111","10000","10001","01110"),
+    "o": ("00000","01110","10001","10001","10001","10001","01110"),
+    "r": ("00000","10110","11001","10000","10000","10000","10000"),
+    "a": ("00000","01110","00001","01111","10001","10011","01101"),
+    ".": ("00000","00000","00000","00000","00000","00100","00100"),
+}
 
 
 def qr_matrix(payload: str) -> list[list[bool]]:
@@ -39,23 +49,13 @@ def qr_matrix(payload: str) -> list[list[bool]]:
 def _text_mask() -> np.ndarray:
     # Small deterministic 5x7 vector-like bitmap font; each pixel is 1 mm wide
     # after 4x scaling on the 0.25 mm manufacturing grid.
-    glyphs = {
-        "i": ("00100","00000","01100","00100","00100","00100","01110"),
-        "n": ("00000","11010","10110","10110","10110","10110","10110"),
-        "m": ("00000","11011","10101","10101","10101","10101","10101"),
-        "e": ("00000","01110","10001","11111","10000","10001","01110"),
-        "o": ("00000","01110","10001","10001","10001","10001","01110"),
-        "r": ("00000","10110","11001","10000","10000","10000","10000"),
-        "a": ("00000","01110","00001","01111","10001","10011","01101"),
-        ".": ("00000","00000","00000","00000","00000","00100","00100"),
-    }
     mask = np.zeros((GRID, GRID), dtype=np.bool_)
     scale = 4
     text_width = len(DOMAIN) * 5 * scale + (len(DOMAIN) - 1) * scale
     start_x = (GRID - text_width) // 2
     start_y = 280
     for index, char in enumerate(DOMAIN):
-        pattern = glyphs[char]
+        pattern = FONT_5X7[char]
         left = start_x + index * 6 * scale
         for row, bits in enumerate(pattern):
             for col, bit in enumerate(bits):
@@ -266,38 +266,24 @@ def validate_stl(path: Path, expected_volume: float) -> dict:
             "units": "mm", "pause_z_mm": PAUSE_Z_MM}
 
 
-def write_svg(path: Path, payload: str, matrix: list[list[bool]]) -> None:
-    n = len(matrix)
-    module = QR_DATA_MM / n
+def write_svg(path: Path, payload: str, relief_mask: np.ndarray) -> None:
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="80mm" viewBox="0 0 80 80">',
         '<title>InMemori QR plate 80 x 80 mm</title>',
-        '<desc>Vector review file. Solid base 2 mm, raised QR and inmemori.ar 1.2 mm; pause at Z 2.2 mm.</desc>',
+        '<desc>inmemori.ar · QR error correction H · 5 mm quiet zone · rounded 3 mm corners · base Z 0–2 mm · relief Z 2–3.2 mm · filament pause Z 2.2 mm.</desc>',
         '<rect x="0" y="0" width="80" height="80" rx="3" ry="3" fill="#fff" stroke="#111" stroke-width=".2"/>',
         '<g fill="#000">',
     ]
-    for row, values in enumerate(matrix):
-        runs = []
-        col = 0
-        while col < n:
-            if not values[col]:
-                col += 1
-                continue
-            start = col
-            while col < n and values[col]:
-                col += 1
-            runs.append((start, col - start))
-        for start, length in runs:
-            x = 15 + start * module
-            y = 10 + row * module
-            parts.append(f'<rect x="{x:.5f}" y="{y:.5f}" width="{length*module:.5f}" height="{module:.5f}"/>')
-    parts.extend([
-        '</g>',
-        '<text x="40" y="75.5" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="3.6" font-weight="700">inmemori.ar</text>',
-        '<text x="40" y="79" text-anchor="middle" font-family="Arial, sans-serif" font-size="1.2" fill="#555">80 × 80 mm · QR error correction H</text>',
-        '</svg>',
-    ])
+    # Use the exact manufacturing relief mask, including the tiny H-level
+    # connectivity bridges, so the SVG and STL footprints are equivalent.
+    for row_index, row in enumerate(relief_mask):
+        y = row_index * PITCH
+        for left, right in _row_runs(row):
+            x = left * PITCH
+            width = (right - left) * PITCH
+            parts.append(f'<rect x="{x:.3f}" y="{y:.3f}" width="{width:.3f}" height="{PITCH:.3f}"/>')
+    parts.extend(['</g>', '</svg>'])
     path.write_text("\n".join(parts), encoding="utf-8")
 
 
@@ -314,7 +300,7 @@ def generate(slug: str, output_dir: Path) -> dict:
     triangles, volume, stl_size_bytes = write_binary_stl(stl_path, surface_triangles(base_shape, relief_shape))
     validation = validate_stl(stl_path, expected_volume)
     svg_path = output_dir / "inmemori-qr-plate.svg"
-    write_svg(svg_path, payload, matrix)
+    write_svg(svg_path, payload, solid[1])
     return {
         "payload_sha256": hashlib.sha256(payload.encode()).hexdigest(),
         "stl_sha256": hashlib.sha256(stl_path.read_bytes()).hexdigest(),
