@@ -33,6 +33,7 @@ const youtubeLabels: Record<RenderJob["youtube_upload_status"], string> = {
 export function RenderMemorialPanel({ memorialId }: { memorialId: string }) {
   const [supabase] = useState(() => createClient());
   const [job, setJob] = useState<RenderJob | null>(null);
+  const [realtimeState, setRealtimeState] = useState("CONNECTING");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -77,7 +78,10 @@ export function RenderMemorialPanel({ memorialId }: { memorialId: string }) {
           }
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        setRealtimeState(status);
+        if (status === "SUBSCRIBED") void loadLatest();
+      });
 
     return () => {
       active = false;
@@ -89,21 +93,10 @@ export function RenderMemorialPanel({ memorialId }: { memorialId: string }) {
     setBusy(true);
     setError("");
     try {
-      const { data, error: rpcError } = await supabase.rpc("enqueue_memorial_render", {
-        p_memorial_id: memorialId,
-      });
-      if (rpcError) {
-        const message = rpcError.message.includes("PAID_VIDEO_PLAN_REQUIRED")
-          ? "Para generar el video necesitás un pedido pago con el plan Homenaje o Legado."
-          : rpcError.message.includes("PRIVATE_MEMORIAL_NOT_FOUND")
-            ? "No se encontró un borrador privado de tu cuenta."
-            : rpcError.message.includes("MEMORIAL_PHOTO_REQUIRED")
-              ? "Agregá al menos una fotografía antes de generar el video."
-              : rpcError.message;
-        setError(message);
-      } else if (data) {
-        setJob(data as RenderJob);
-      }
+      const response = await fetch(`/api/memorials/${memorialId}/render`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const result = await response.json();
+      if (!response.ok) setError(result.error || "No se pudo enviar la solicitud de render.");
+      else if (result.job) setJob(result.job as RenderJob);
     } catch {
       setError("No se pudo enviar la solicitud de render. Intentá nuevamente.");
     } finally {
@@ -155,6 +148,7 @@ export function RenderMemorialPanel({ memorialId }: { memorialId: string }) {
           </div>
           <p className="mt-3 text-sm text-slate-700">{job.current_step}</p>
           <p className="mt-1 text-xs text-slate-500">YouTube: {youtubeLabels[job.youtube_upload_status]}</p>
+          <p className="mt-1 text-xs text-slate-400">Actualización en tiempo real: {realtimeState === "SUBSCRIBED" ? "conectada" : "reconectando"}</p>
           {job.youtube_video_url && job.youtube_upload_status === "uploaded" && (
             <a href={job.youtube_video_url} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-semibold text-amber-800 underline">
               Abrir video privado en YouTube
@@ -173,11 +167,11 @@ export function RenderMemorialPanel({ memorialId }: { memorialId: string }) {
 
       <button
         type="button"
-        disabled={busy || active}
+        disabled={busy || active || job?.status === "completed"}
         onClick={enqueueRender}
         className="rounded-full bg-slate px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {busy ? "Procesando solicitud…" : active ? "Video en proceso" : job?.status === "failed" ? "Reintentar render" : "Generar video homenaje"}
+        {busy ? "Procesando solicitud…" : active ? "Video en proceso" : job?.status === "completed" ? "Video renderizado" : job?.status === "failed" ? "Reintentar render" : "Generar video homenaje"}
       </button>
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
       <p className="text-xs leading-5 text-slate-500">
