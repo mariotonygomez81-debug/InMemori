@@ -138,6 +138,7 @@ class PaidPhotoCleanupTests(unittest.TestCase):
             "interval '15 minutes'",
             "limit p_limit",
             "stale_candidates",
+            "select abandoned.id,abandoned.owner_id,abandoned.memorial_id,abandoned.storage_path from abandoned",
             "on conflict(media_id) do nothing",
             "least(21600,30*(2^least(attempts,9))::integer)",
             "grant execute on function public.claim_paid_photo_storage_cleanup(integer) to service_role",
