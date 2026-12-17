@@ -216,6 +216,6 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 
 - La migración 026 añade tokens distintos para limpieza y transferencia de claim; claim y upload fallan cerrados si el borrador está bajo lease. Las RPC de complete/release validan ID + token.
 - Worker y endpoint de mantenimiento no hacen SELECT de borradores vencidos seguido de Storage DELETE; reclaman primero por RPC. Los objetos de previews continúan en bucket privado.
-- CI estático #50179297731: SUCCESS, 101 pruebas; commit validado `81a1b8114724e4c9e68ca3ad5480ad9452363de2`. Suite Python unittest de contratos/mocks; no es prueba de concurrencia PostgreSQL/Storage real.
+- CI estático #50179397098: SUCCESS, 101 pruebas; commit validado `2ef124c3498497a146689e37a2446c474b653bc3`. Suite Python unittest de contratos/mocks; no es prueba de concurrencia PostgreSQL/Storage real.
 - Riesgo residual: PostgreSQL no puede cercar una llamada Storage ya en vuelo. Se configuró `maxDuration=300` frente a leases de 15 min, pero el timeout efectivo del runtime debe verificarse en staging autorizado.
 - Migración 026 versionada y fuera de cadena automática; 023/024/025/026 no aplicadas. Sin Docker, contenedores, build, E2E, pgbench, Supabase remoto ni Render.
