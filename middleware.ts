@@ -4,8 +4,9 @@ import { NextResponse, type NextRequest } from "next/server";
 const protectedPrefixes = ["/dashboard", "/admin", "/partner"];
 
 export async function middleware(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
   const isProtected = protectedPrefixes.some((prefix) =>
-    request.nextUrl.pathname === prefix || request.nextUrl.pathname.startsWith(`${prefix}/`)
+    pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
   if (!isProtected) return NextResponse.next();
 
@@ -34,6 +35,14 @@ export async function middleware(request: NextRequest) {
     const destination = new URL("/login", request.url);
     destination.searchParams.set("auth", "required");
     return NextResponse.redirect(destination);
+  }
+
+  if (pathname === "/partner" || pathname.startsWith("/partner/")) {
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (profileError || profile?.role !== "partner") {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
   }
 
   return response;
