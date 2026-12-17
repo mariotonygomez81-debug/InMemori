@@ -131,9 +131,14 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                  str(self.admin_id),str(plan_id),str(self.owner_b))
             )
         cur = self.as_role("authenticated", self.owner_a)
-        cur.execute("SELECT partner_id FROM public.orders WHERE partner_id IS NOT NULL")
-        self.assertEqual([str(row["partner_id"]) for row in cur.fetchall()], [str(self.owner_a)])
-        self.reset_role(cur)
+        try:
+            # Exclude orders where this account is the buyer: orders RLS correctly
+            # allows a buyer to read their own order independently of partner attribution.
+            cur.execute("SELECT partner_id FROM public.orders WHERE partner_id IS NOT NULL AND user_id=%s",
+                        (str(self.admin_id),))
+            self.assertEqual([str(row["partner_id"]) for row in cur.fetchall()], [str(self.owner_a)])
+        finally:
+            self.reset_role(cur)
 
     def test_checkout_schema_is_private_and_payment_rpc_is_service_only(self):
         with self.db.cursor() as cur:
