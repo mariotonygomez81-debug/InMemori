@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 4 en construcción — Hitos 025–029 implementados y verificados en CI. Hito 029 incorpora perfil público SSR con publicación consentida, galería pública selectiva y vista de datos allowlist. Migraciones 001–017 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 4 en construcción — Hitos 025–030 implementados en GitHub; Hito 030 incorpora PWA instalable y guardado voluntario de perfiles públicos para consulta sin conexión. Verificaciones CI del Hito 030 pendientes. Migraciones 001–017 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -42,11 +42,34 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
-| 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Hito 029: perfil público SSR y publicación consentida verificados; PWA offline, familia/cápsulas/condolencias, panel admin y STL/SVG pendientes |
+| 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Hitos 029–030: publicación consentida y base PWA/offline implementadas; validación CI Hito 030 pendiente; familia/cápsulas/condolencias, panel admin y STL/SVG pendientes |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
+
+### 2026-12-17 — Hito 030: PWA instalable y Cementerio Sin Conexión
+
+**Objetivo:** agregar instalación PWA y guardado voluntario de perfiles públicos `/m/[slug]`, sin ampliar la superficie de caché a datos autenticados o privados.
+
+**Inspección previa:** se releyeron Prompt Maestro v6, Historial Maestro, página SSR `/m/[slug]`, layout Next.js, cliente Supabase público y migración 017. El perfil consulta `public_memorial_profiles`; las fotos proceden de `memorial-public`; el perfil SSR se mantiene dinámico/no-store. No existía manifest ni Service Worker.
+
+**Implementación versionada:**
+- `public/manifest.webmanifest`: identidad, colores, display standalone, scope, orientación e iconos.
+- `public/icons/inmemori-192.svg` y `inmemori-512.svg`: iconos vectoriales de marca, con propósito maskable para el icono grande.
+- `public/sw.js`: worker dedicado a perfiles `/m/[slug]`; cachés versionadas separadas para páginas y medios; expiración de 7 días; limpieza de versiones obsoletas; guardado solo bajo mensaje voluntario del usuario; eliminación manual; reporte de progreso; verificación de publicación antes y después del guardado y al activar/limpiar cuando hay conexión.
+- La respuesta HTML se acepta únicamente si es HTTP 200, `text/html`, sin `Set-Cookie` y contiene marcador explícito de perfil publicado. Las fotos se aceptan solo desde host Supabase esperado, HTTPS y ruta pública `storage/v1/object/public/memorial-public/` con extensión JPG/PNG/WebP, sin query ni fragmento. El worker reescribe las referencias autorizadas a rutas locales sintéticas para poder mostrarlas sin conexión.
+- Rutas de dashboard, APIs, órdenes, autenticación, Storage privado `memorial-uploads`, `memorial-videos`, MP4, URL firmadas y query tokens no son destinos de caché. El Service Worker no intercepta APIs ni rutas privadas.
+- Endpoint público `GET /api/public/memorials/[slug]/status` consulta solo la vista allowlist y devuelve `no-store`; el worker lo utiliza para reconciliar revocaciones. Un error de red no se interpreta como revocación.
+- `PublicMemorialOffline.tsx`: controles de guardar, instalar, progreso, resultado, listado de copias y eliminación. Explica caducidad y límite real de revocación en dispositivos desconectados.
+- La página SSR agrega marcadores de perfil publicado y host de Storage autorizado; integra el panel de offline. El layout anuncia manifest, colores e iconos PWA.
+- `tests/pwa-offline.test.ts`: reglas de slug, validación de HTML 200/404/error/cookie, allowlist de fotos, exclusión de rutas privadas y TTL. Se incorporó al script `test:preview`.
+
+**Privacidad y límites:** no se guarda GPS en una base de datos offline separada; el HTML solo contiene campos que la vista pública ya autorizó. El GPS visible se cachea únicamente cuando la publicación permitió mostrarlo, como parte de la página pública. YouTube sigue privado; no se cachean ni descargan videos. Una revocación se detecta al reconectar y consultar el endpoint; un equipo offline puede conservar la copia hasta reconectarse o vencer el TTL de siete días. No existe borrado remoto instantáneo de dispositivos desconectados.
+
+**Verificaciones:** los archivos se guardaron en GitHub. Las pruebas nuevas están escritas pero aún no se ejecutaron en CI; no se afirma TypeScript, ESLint ni suite de aplicación aprobados. No hubo cambios de esquema, por lo que no se requiere nueva migración ni suite PostgreSQL para este hito. Docker build y pruebas de contenedor siguen pendientes por ausencia de Docker Engine.
+
+**Operación externa:** no se aplicó ninguna migración remota, no se desplegó Render y no se configuraron credenciales externas.
 
 ### 2026-12-17 — Hito 029: perfil público SSR y publicación consentida de memoriales
 
