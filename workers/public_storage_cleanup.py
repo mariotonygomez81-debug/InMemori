@@ -16,7 +16,10 @@ def cleanup_pending_public_storage(db: Any, limit: int = 100) -> dict[str, int |
     if not 1 <= limit <= 500:
         raise ValueError("limit must be between 1 and 500")
 
-    rows = db.rpc("claim_pending_public_storage_cleanup", {"p_limit": limit}).execute().data or []
+    claim = db.rpc("claim_pending_public_storage_cleanup", {"p_limit": limit}).execute()
+    if getattr(claim, "error", None):
+        raise RuntimeError("PUBLIC_STORAGE_CLEANUP_CLAIM_FAILED")
+    rows = claim.data or []
     metrics: dict[str, int | float | None] = {
         "checked": len(rows), "removed": 0, "failed": 0,
         "oldest_pending_hours": None,
@@ -62,7 +65,7 @@ def cleanup_pending_public_storage(db: Any, limit: int = 100) -> dict[str, int |
                 "p_storage_path": path,
                 "p_lease_token": lease_token,
             }).execute()
-            if completed.data is not True:
+            if getattr(completed, "error", None) or completed.data is not True:
                 raise RuntimeError("STORAGE_CLEANUP_LEASE_NOT_CONFIRMED")
             metrics["removed"] = int(metrics["removed"] or 0) + 1
         except Exception:
