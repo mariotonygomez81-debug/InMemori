@@ -28,6 +28,7 @@ class FakeRefreshError(Exception):
 
 
 google_auth_exceptions.RefreshError = FakeRefreshError
+google_auth.exceptions = google_auth_exceptions
 sys.modules["google.auth.exceptions"] = google_auth_exceptions
 google_transport = _module("google.auth.transport")
 google_requests = types.ModuleType("google.auth.transport.requests")
