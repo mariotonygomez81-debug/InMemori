@@ -127,7 +127,7 @@ export async function POST(request: Request, { params }: Context) {
     for (const photo of photos ?? []) {
       const extension = publicPhotoExtension(photo.mime_type);
       const publicPath = publicPhotoPath(params.id, photo.id, photo.mime_type);
-      if (!extension || !publicPath || !photo.byte_size || photo.byte_size > PAID_PHOTO_MAX_BYTES) {
+      if (!extension || !photo.mime_type || !publicPath || !photo.byte_size || photo.byte_size > PAID_PHOTO_MAX_BYTES) {
         throw new Error("La fotografía no tiene metadatos válidos para publicarse.");
       }
       const { data: privateFile, error: downloadError } = await admin.storage.from(PRIVATE_BUCKET).download(photo.storage_path);
