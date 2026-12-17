@@ -151,6 +151,84 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn('["-u", "-m", "workers.queue_worker"]', supervisor)
         self.assertIn('from workers.worker_runtime import write_heartbeat', render_worker)
 
+    def test_render_and_example_declare_the_complete_worker_environment_contract(self) -> None:
+        import re
+
+        render = (ROOT / "render.yaml").read_text(encoding="utf-8")
+        example = (ROOT / ".env.example").read_text(encoding="utf-8")
+        render_keys = set(re.findall(r"(?m)^      - key: ([A-Z][A-Z0-9_]*)$", render))
+        example_keys = set(re.findall(r"(?m)^([A-Z][A-Z0-9_]*)=", example))
+        required = {
+            "NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_SUPABASE_URL",
+            "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY",
+            "YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN",
+            "YOUTUBE_VIDEO_BUCKET", "YOUTUBE_MAX_ATTEMPTS", "YOUTUBE_POLL_SECONDS",
+            "RENDER_PHOTO_BUCKET", "RENDER_CONCURRENCY", "RENDER_POLL_SECONDS",
+            "RENDER_MAX_ATTEMPTS", "RENDER_VOICE", "PREVIEW_CLEANUP_INTERVAL_SECONDS",
+            "CAPSULE_RELEASE_INTERVAL_SECONDS", "WORKER_HEALTH_HOST", "WORKER_HEALTH_PORT",
+            "WORKER_SUPERVISOR_INTERVAL", "WORKER_STARTUP_GRACE_SECONDS",
+            "WORKER_HEARTBEAT_DIR", "RENDER_HEARTBEAT_STALE_SECONDS",
+            "YOUTUBE_HEARTBEAT_STALE_SECONDS", "WORKER_RESTART_BASE_SECONDS",
+            "WORKER_RESTART_MAX_SECONDS", "WORKER_RESTART_STORM_LIMIT",
+            "WORKER_RESTART_STORM_WINDOW_SECONDS", "WORKER_GRACEFUL_STOP_SECONDS",
+            "LOG_LEVEL",
+        }
+        self.assertTrue(required.issubset(render_keys), f"Render missing: {sorted(required - render_keys)}")
+        self.assertTrue(required.issubset(example_keys), f".env.example missing: {sorted(required - example_keys)}")
+        self.assertIn('autoDeployTrigger: "off"', render)
+        self.assertNotIn("PREVIEW_CLEANUP_SECRET", example)
+
+    def test_private_credentials_are_sync_false_and_never_browser_exposed(self) -> None:
+        import re
+
+        render = (ROOT / "render.yaml").read_text(encoding="utf-8")
+        blocks = re.findall(r"(?m)^      - key: ([A-Z][A-Z0-9_]*)\n((?:        .*\n?)*)", render)
+        settings = {key: body for key, body in blocks}
+        private = (
+            "SUPABASE_SERVICE_ROLE_KEY",
+            "YOUTUBE_CLIENT_ID",
+            "YOUTUBE_CLIENT_SECRET",
+            "YOUTUBE_REFRESH_TOKEN",
+        )
+        for key in private:
+            with self.subTest(key=key):
+                self.assertIn("sync: false", settings[key])
+                self.assertNotIn("NEXT_PUBLIC_", key)
+        browser_client = (ROOT / "src/lib/supabase/client.ts").read_text(encoding="utf-8")
+        for secret in private:
+            self.assertNotIn(secret, browser_client)
+        self.assertIn("NEXT_PUBLIC_SUPABASE_URL", browser_client)
+        self.assertIn("NEXT_PUBLIC_SUPABASE_ANON_KEY", browser_client)
+
+    def test_missing_youtube_credentials_fail_closed_and_readiness_degrades(self) -> None:
+        youtube = (ROOT / "workers/youtube_upload_worker.py").read_text(encoding="utf-8")
+        supervisor = (ROOT / "workers/worker_supervisor.py").read_text(encoding="utf-8")
+        health = (ROOT / "src/lib/runtime-health-route.ts").read_text(encoding="utf-8")
+        for name in ("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"):
+            with self.subTest(name=name):
+                self.assertIn(f'required_env("{name}")', youtube)
+        self.assertIn('required_env("SUPABASE_SERVICE_ROLE_KEY")', youtube)
+        self.assertIn('required_env("NEXT_PUBLIC_SUPABASE_URL")', youtube)
+        self.assertIn("restartStorm", supervisor)
+        self.assertIn('status: "degraded"', health)
+        self.assertIn("runtimeHealthHttpStatus(health)", health)
+        self.assertIn("dependencies.checkWorkerSupervisor().catch(() => false)", health)
+
+    def test_worker_numeric_environment_values_are_strictly_validated(self) -> None:
+        config = (ROOT / "workers/runtime_config.py").read_text(encoding="utf-8")
+        queue = (ROOT / "workers/queue_worker.py").read_text(encoding="utf-8")
+        youtube = (ROOT / "workers/youtube_upload_worker.py").read_text(encoding="utf-8")
+        supervisor = (ROOT / "workers/worker_supervisor.py").read_text(encoding="utf-8")
+        for token in ("positive_int", "positive_float", "non_negative_int", "tcp_port"):
+            self.assertIn(f"def {token}(", config)
+        self.assertIn('positive_int("RENDER_POLL_SECONDS", 5)', queue)
+        self.assertIn('positive_int("RENDER_MAX_ATTEMPTS", 5)', queue)
+        self.assertIn('positive_int("YOUTUBE_POLL_SECONDS", 10)', youtube)
+        self.assertIn('positive_int("YOUTUBE_MAX_ATTEMPTS", 10)', youtube)
+        self.assertIn('tcp_port("WORKER_HEALTH_PORT", 8765)', supervisor)
+        self.assertIn('positive_float("WORKER_SUPERVISOR_INTERVAL", 5)', supervisor)
+        self.assertIn("RESTART_MAX < RESTART_BASE", supervisor)
+
     def test_secrets_and_local_build_artifacts_are_excluded_from_docker_context(self) -> None:
         ignore = (ROOT / ".dockerignore").read_text(encoding="utf-8")
         for entry in (".env", ".env.*", "node_modules", ".next", ".git", "__pycache__"):
