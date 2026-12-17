@@ -18,6 +18,8 @@ export async function POST(_request: Request, context: { params: { id: string } 
     if (profileError) return NextResponse.json({ error: "No se pudo validar el perfil." }, { status: 503 });
     if (!profile || profile.role !== "partner") return NextResponse.json({ error: "Acceso exclusivo para aliados." }, { status: 403 });
 
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
+    if (!baseUrl) return NextResponse.json({ error: "Falta configurar la URL pública del sitio." }, { status: 503 });
     const { token, tokenHash } = createPartnerClaimToken();
     const expiresAt = partnerClaimExpiry();
     const admin = createAdminClient();
@@ -36,8 +38,6 @@ export async function POST(_request: Request, context: { params: { id: string } 
       return NextResponse.json({ error: message }, { status: 409 });
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
-    if (!baseUrl) return NextResponse.json({ error: "Falta configurar la URL pública del sitio." }, { status: 503 });
     const claimUrl = new URL("/partner/claim", baseUrl);
     claimUrl.searchParams.set("token", token);
     return NextResponse.json({ claimUrl: claimUrl.toString(), expiresAt, expiresInHours: 48 }, {
