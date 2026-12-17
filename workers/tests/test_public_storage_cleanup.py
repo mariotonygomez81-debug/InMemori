@@ -24,6 +24,11 @@ class Storage:
         return Bucket(self.db)
 
 
+class RpcCall:
+    def __init__(self, callback): self.callback = callback
+    def execute(self): return self.callback()
+
+
 class Database:
     def __init__(self, storage_error=False, complete_error=False, complete_false=False):
         self.storage_error, self.complete_error, self.complete_false = storage_error, complete_error, complete_false
@@ -37,14 +42,16 @@ class Database:
 
     def rpc(self, name, args):
         self.calls.append((name, args))
-        if name == "claim_pending_public_storage_cleanup":
-            return Result(data=self.rows)
-        if name == "release_public_storage_cleanup":
-            return Result(data=True)
-        if name == "complete_public_storage_cleanup":
-            if self.complete_error: raise RuntimeError("database update failed")
-            return Result(data=False if self.complete_false else True)
-        raise AssertionError("Unexpected RPC")
+        def execute():
+            if name == "claim_pending_public_storage_cleanup":
+                return Result(data=self.rows)
+            if name == "release_public_storage_cleanup":
+                return Result(data=True)
+            if name == "complete_public_storage_cleanup":
+                if self.complete_error: raise RuntimeError("database update failed")
+                return Result(data=False if self.complete_false else True)
+            raise AssertionError("Unexpected RPC")
+        return RpcCall(execute)
 
 
 class PublicStorageCleanupTests(unittest.TestCase):
