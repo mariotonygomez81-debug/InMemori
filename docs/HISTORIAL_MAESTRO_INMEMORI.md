@@ -904,7 +904,7 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - `src/lib/referrals.ts`: cookie de atribución HttpOnly, SameSite=Lax, Secure en producción, 30 días y HMAC-SHA256 con clave server-side; verificador con comparación de firma en tiempo constante, validación de estructura y vencimiento. El valor firmado conserva código e ID del aliado para que el futuro checkout lo pueda verificar.
 - `src/app/page.tsx`: hero comercial con simulador, formulario gratuito reutilizado, comparativa de planes y sección B2B orientada a marmolerías/funerarias. No promete pagos ni portal de aliados ya operativo. Se aclara que la experiencia offline aún está planificada.
 - `src/components/memorials/AnonymousPreview.tsx`: CTA de continuidad y comparación de planes que conservan el mismo ID de borrador; el alta sigue utilizando el flujo de claim ya construido.
-- `src/app/globals.css`: animación de línea de escaneo y reducción de movimiento.
+- `src/app/globals.css`: perspectiva 3D de la placa, animación de línea de escaneo y reducción de movimiento.
 - `tests/commercial.test.ts`: casos de precios/características, normalización y rechazo de códigos, cálculo de comisión, integridad y expiración de cookie firmada, y preservación del ID de preview en el registro.
 - `package.json` y `.github/workflows/preview-tests.yml`: incorporan los tests comerciales y vigilan rutas de referidos, landing, componentes, helpers y pruebas.
 
@@ -916,6 +916,6 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - La sección B2B presenta el programa y su propuesta comercial; no equivale todavía a un portal de aliados con altas, pedidos, ventas o liquidaciones.
 - No se implementaron checkout, Mercado Pago, webhooks ni pagos. No se configuraron credenciales externas, no se aplicaron migraciones remotas y no se desplegó Render.
 
-**Verificación:** pendiente de la ejecución automática de GitHub Actions disparada por el commit. No se declara todavía aprobado TypeScript, ESLint ni las pruebas Node hasta observar los resultados del run. La suite PostgreSQL/workers no cambia en este hito; Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine.
+**Verificación de aplicación observada:** GitHub Actions run [#49963035129](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49963035129), SUCCESS, commit probado `88cf7da585bac4363074b074e1c95b9a2ff15f5b`. `npm run typecheck` aprobado; `npm run test:preview` aprobó **9/9** pruebas (5 comerciales/atribución/continuidad + 4 de validación de preview); `npm run lint` finalizó sin errores y reportó 3 warnings `@next/next/no-img-element` en pantallas de preview/edición. No se ejecutó `npm run build`. La suite PostgreSQL/workers no cambia en este hito; Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine.
 
 **Siguiente hito:** conectar el referido firmado y el plan elegido con un flujo de orden/checkout seguro, idempotencia y webhook verificado, sin exponer secretos ni liquidar comisiones antes de confirmar el pago.
