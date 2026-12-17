@@ -104,7 +104,7 @@ async function cleanup() {
     if (profile.expiresAt <= Date.now()) await removeProfile(profile.slug);
     else if (self.navigator?.onLine !== false) {
       const valid = await profileStillPublic(profile.slug);
-      if (valid === false) await removeProfile(profile.slug);
+      if (valid === false || (valid && valid.capsuleRevision !== profile.capsuleRevision)) await removeProfile(profile.slug);
     }
   }
 }
