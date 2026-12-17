@@ -1972,3 +1972,45 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Último commit de código revisado:** fd190f6555590571931956a0029c2f82b1a4e884.\n**Commit de pruebas/workflow estático:** 0f92d1b959690d7587cb562f05c19ff0ac49f0bc.
 **CI estático:** https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50129244628
 **CI aplicación:** https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50129041978
+
+
+### 2026-12-17 — Hito 036 (subtramo): cotejo API/RLS de 35 rutas y barrido programado de Storage público
+
+**Objetivo:** contrastar las 35 rutas API con autorización efectiva en handlers/RPC y políticas RLS versionadas; asegurar admin/superadmin, aliados, tokens de reclamación, previews, órdenes, memoriales, pagos y webhook; incorporar limpieza periódica reintentable de objetos públicos ocultos; ampliar pruebas estáticas y documentar retención/recuperación.
+
+**Relectura rectora:** se releyeron `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` y este Historial Maestro desde `main` antes de editar.
+
+**Cotejo de autorización y hallazgos:**
+- Inventario confirmado: 35 archivos `route.ts`; se cotejaron las familias admin, checkout/webhook, memoriales/órdenes, aliados, preview, público y endpoints internos contra `getAdminContext`, validaciones por propietario, token hash y SQL 009–022.
+- Admin: `getAdminContext` requiere usuario autenticado y RPC `get_current_admin_access`, valida par nivel/scope admin-operaciones o superadmin-global. `/api/admin/access`, `audit` y `users` requieren superadmin; órdenes, memoriales, overview y QR usan contexto administrativo. RPC de grant/revoke y fulfilment auditan y verifican actor; migración 022 valida acceso administrativo activo, memorial/orden/titular y pago aprobado.
+- Se corrigió la descripción de matriz: `/api/admin/audit` y `/api/admin/users` son exclusivamente superadmin global, no admin operativo.
+- Aliados: portal filtra pedidos/intakes por `partner_id` autenticado; carga requiere perfil partner; claim-link valida pertenencia por RPC; claim-intake exige sesión, hash del token, vencimiento y conversión atómica idempotente limitada a la misma cuenta.
+- Preview: token aleatorio firmado/verificado por hash y cookie HTTP-only; lectura/fotos exigen propiedad y vigencia; claim exige sesión; buckets temporales/privados no se exponen públicamente.
+- Memoriales/órdenes: handlers privilegios verifican propietario, orden, estado de pago del proveedor y plan; las operaciones críticas vuelven a verificar en RPC/trigger. Webhook exige firma criptográfica + request ID y consulta el pago a Mercado Pago; no confía en estado/importe del cuerpo.
+- RLS: las tablas de condolencias y cápsulas revocan privilegios de anon/authenticated y se operan por server-side service_role/RPC; las vistas públicas son limitadas y consentidas. Se documentó expresamente que service_role evita RLS, por lo que la autorización HTTP por recurso es parte esencial del control.
+- No se detectó en la lectura estática una ruta de partner que filtre pedidos ajenos ni que permita reclamar un token ya usado por otra cuenta. La validación es estática, no una prueba contra Supabase remoto.
+
+**Implementación del barrido Storage:**
+- Nuevo `workers/public_storage_cleanup.py`: selecciona como máximo 100 filas por ciclo de `media_items` con `public_visible=false` y `public_storage_path IS NOT NULL`; solo actúa sobre `memorial-public`.
+- Elimina el objeto y luego limpia la referencia DB bajo condición de id, estado oculto y path original. Ante fallo de Storage o DB conserva la referencia para reintentar. La repetición reconcilia el caso de objeto ya eliminado pero referencia DB no limpiada.
+- `workers/queue_worker.py`: invoca el barrido cada 900 s por defecto, configurable mediante `PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS`; procesa hasta 100 por ciclo, registra métricas agregadas y genera alertas ERROR ante fallos o registros de más de 24 h.
+- `.env.example` y `render.yaml` declaran el intervalo (900 s), sin secretos nuevos ni configuración de credenciales. No se creó endpoint público ni ruta HTTP privada adicional.
+- Retención: las referencias pendientes no se descartan por TTL; permanecen hasta confirmar eliminación Storage + DB. Reintentos cada ciclo; más de 24 h genera alerta para atención operativa. Los originales en buckets privados no se tocan. Tras la eliminación confirmada no hay recuperación desde el bucket público. La antigüedad se aproxima por `created_at` del medio, no por un timestamp exacto de entrada a la cola; se documenta como limitación.
+- Alertas implementadas en logs estructurados del worker; no se configuró un proveedor externo de alertas.
+
+**Pruebas:**
+- Nuevo `workers/tests/test_api_authorization_contract.py`: cotejo estático de inventario/matriz 35 rutas, niveles admin/superadmin, RPCs auditadas, scope partner, claim token, preview, propiedad, RLS de condolencias/cápsulas, webhook, barrido Storage, exclusión 023 y AutoDeploy OFF.
+- Nuevo `workers/tests/test_public_storage_cleanup.py`: eliminación oculta, fallo Storage, fallo DB posterior, privacidad de métricas y límites de lote.
+- Workflow `.github/workflows/docker-runtime-contract.yml` ejecuta ambas suites además de contratos runtime estáticos. Ejecución #50135442438 PASS: **70 tests**; solo Python estático/unitario, sin contenedores.
+- CI final de documentación/matriz #50135502964 SUCCESS.
+- `render.yaml` verificado con `autoDeployTrigger: "off"`; `.github/workflows/render-queue-tests.yml` aplica únicamente migraciones 001–022 y mantiene 023 excluida.
+
+**Restricciones respetadas:** no pgbench, no migración 023, no aplicación de migraciones, no contenedores, no Docker build, no npm build, no E2E real, no Supabase remoto, no credenciales, no despliegue Render.
+
+**Pendientes y límites:** el worker nuevo está implementado y probado con dobles/mocks, pero no está operativo en producción hasta un despliegue autorizado. No se verificó Storage real, RLS remoto, cookies reales, firma real de Mercado Pago ni el proveedor externo de alertas. Se requiere staging autorizado para pruebas de integración.
+
+**CI:** [70 contratos estáticos PASS — run #50135442438](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50135442438). [CI final matriz/documentación — run #50135502964](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50135502964).
+
+**Archivos principales:** `workers/public_storage_cleanup.py`, `workers/queue_worker.py`, `workers/tests/test_public_storage_cleanup.py`, `workers/tests/test_api_authorization_contract.py`, `.env.example`, `render.yaml`, `.github/workflows/docker-runtime-contract.yml`, `docs/API_SECURITY_MATRIX_HITO_036.md`.
+
+**Commit de cierre de matriz:** `3055ecbf78cb4db1a7b12b2613b7c947a41c7c09`. Historial actualizado en el commit siguiente.
