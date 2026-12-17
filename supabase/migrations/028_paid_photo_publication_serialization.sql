@@ -43,6 +43,10 @@ begin
     return new;
   end if;
 
+  -- Acquire the same memorial mutex used by publication reservation and paid-gallery RPCs.
+  -- This also serializes direct service-role writes that reach this trigger.
+  perform 1 from public.memorials m where m.id = target_memorial_id for update;
+  if not found then raise exception 'MEMORIAL_NOT_FOUND'; end if;
   select m.order_id is not null into paid_order
   from public.memorials m where m.id = target_memorial_id;
 
