@@ -126,3 +126,6 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 - El trigger 024 rechaza cambios de `public_storage_path` cuando existe un token de lease; no permite reiniciar el token mediante UPDATE.
 - La protección está versionada; no se aplicó la migración ni se probó contra PostgreSQL/Storage real.
 - **Pendiente P0:** dos POST simultáneos aún pueden iniciar cargas antes de que la RPC final serialice el memorial. Hace falta una reserva transaccional previa para evitar objetos huérfanos por doble publicación. No se declara resuelta esa carrera.
+
+
+- La referencia solo se limpia por RPC de completion con flag transaccional interno; trigger rechaza cambios de ruta y nullificación bajo lease desde otros caminos.
