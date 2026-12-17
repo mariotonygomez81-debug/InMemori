@@ -657,6 +657,8 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
             "src/app/api/partner/claim-intake/route.ts": "16384",
             "src/app/api/partner/counter-orders/route.ts": "32768",
             "src/app/api/public/memorials/[slug]/condolences/route.ts": "16384",
+            "src/app/api/preview-drafts/route.ts": "16384",
+            "src/app/api/referrals/capture/route.ts": "2048",
             "src/app/api/webhooks/mercadopago/route.ts": "65536",
             "src/app/api/memorials/route.ts": "16384",
         }
@@ -685,7 +687,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("set public_visible=false", revoke)
         self.assertIn("return jsonb_build_object('unpublished',true,'paths',paths)", revoke)
         self.assertIn('admin.storage.from(PUBLIC_BUCKET).remove(paths)', route)
-        self.assertIn("Volvé a pulsar Retirar para reintentar la limpieza", route)
+        self.assertIn("Volvé a pulsar Retirar para reintentar", route)
         self.assertIn("unpublish_memorial_secure", route)
 
     def test_oversized_json_has_centralized_413_and_invalid_json_400(self) -> None:
