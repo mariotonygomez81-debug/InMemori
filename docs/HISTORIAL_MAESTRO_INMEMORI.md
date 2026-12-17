@@ -2063,3 +2063,6 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - **Pruebas estáticas añadidas:** contrato del trigger ante reemplazo de ruta, UUID por intento y validación del formato SQL.
 - **Límite no resuelto:** dos POST simultáneos todavía pueden iniciar cargas antes de que la RPC final serialice el memorial; se requiere reserva transaccional previa para evitar objetos huérfanos. Se registra como pendiente P0, no se afirma que el flujo concurrente esté completamente cerrado.
 - **Validación:** pendiente CI estático sin contenedores. No aplicar 023/024, PostgreSQL real, Storage, builds, E2E, pgbench, Supabase remoto ni Render.
+
+- **Ajuste adicional:** el trigger ahora comprueba el lease antes de aceptar `public_storage_path=NULL`; solo `complete_public_storage_cleanup`, tras cotejar ID/ruta/token, activa una marca local de transacción para limpiar la referencia. Esto evita que la RPC de publicación borre accidentalmente la referencia de un objeto que el worker todavía debe eliminar.
+- **CI:** aún no se obtuvo una ejecución nueva para estos commits; no atribuirles el resultado de la ejecución anterior.
