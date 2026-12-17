@@ -10,7 +10,7 @@
 El bucket es privado y no se genera URL pública. Si YouTube falla, el MP4 permanece en Storage y el trabajo pasa a reintento exponencial; tras el máximo de intentos queda en `error` para intervención/reintento controlado.
 
 ## OAuth 2.0
-Crear credenciales OAuth de tipo **Desktop app** en Google Cloud Console y habilitar YouTube Data API v3. Autorizar la cuenta propietaria del canal en una estación confiable:
+Crear credenciales OAuth de tipo **Desktop app** en Google Cloud Console y habilitar YouTube Data API v3. El consentimiento solicita los alcances `youtube.upload` y `youtube.readonly`: el primero permite subir y el segundo reconciliar una subida previa buscando el marcador único del trabajo. Autorizar la cuenta propietaria del canal en una estación confiable:
 
 ```bash
 YOUTUBE_CLIENT_ID='...' YOUTUBE_CLIENT_SECRET='...' python workers/youtube_oauth_setup.py
