@@ -82,9 +82,31 @@ class WorkerState:
         self.process = None
 
     def poll_and_restart(self, now: float) -> None:
+        stale_reason: str | None = None
+        if self.process and self.process.poll() is None and self.started_at is not None:
+            if now - self.started_at > STARTUP_GRACE:
+                heartbeat_file = HEARTBEAT_DIR / f"{self.name}.json"
+                try:
+                    heartbeat = json.loads(heartbeat_file.read_text(encoding="utf-8"))
+                    heartbeat_at = datetime.fromisoformat(heartbeat["timestamp"]).timestamp()
+                    stale = now - heartbeat_at > STALE_LIMITS[self.name]
+                except (OSError, ValueError, KeyError, TypeError):
+                    stale = True
+                if stale:
+                    stale_reason = f"Heartbeat stale for {self.name}; watchdog terminated worker"
+                    LOG.error(stale_reason)
+                    try:
+                        os.killpg(self.process.pid, signal.SIGTERM)
+                        self.process.wait(timeout=15)
+                    except (ProcessLookupError, subprocess.TimeoutExpired):
+                        try:
+                            os.killpg(self.process.pid, signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
+
         if self.process and self.process.poll() is not None:
             self.last_exit_code = self.process.returncode
-            self.last_error = f"Worker exited with code {self.last_exit_code}"
+            self.last_error = stale_reason or f"Worker exited with code {self.last_exit_code}"
             LOG.error("%s worker exited code=%s", self.name, self.last_exit_code)
             try:
                 os.killpg(self.process.pid, signal.SIGTERM)
