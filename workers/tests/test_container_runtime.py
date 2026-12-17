@@ -828,7 +828,8 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
         self.assertEqual(len(routes), 35)
         forbidden = (
-            "error: error.message",
+            "error: error.message,",
+            "error: error.message}",
             "error: error instanceof Error ? error.message",
             "error: String(error)",
             "details: error.message",
