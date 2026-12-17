@@ -1,99 +1,135 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isPaidOrder } from "@/lib/memorial-wizard";
+import { PAID_PHOTO_MAX_BYTES, paidPhotoExtension, paidPhotoPlanLimit, validPaidPhotoHeader } from "@/lib/paid-photo-validation";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
-const MIME_EXTENSIONS: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp"
-};
-const paramsSchema = z.string().uuid();
+const BUCKET = "memorial-uploads";
+const uuidSchema = z.string().uuid();
+type Context = { params: { id: string } };
 
-type RouteContext = { params: { id: string } };
-
-export async function POST(request: Request, { params }: RouteContext) {
-  let uploadedPath: string | null = null;
-  let supabase: Awaited<ReturnType<typeof createClient>> | null = null;
-
-  try {
-    if (!paramsSchema.safeParse(params.id).success) {
-      return NextResponse.json({ error: "Identificador de homenaje inválido." }, { status: 400 });
-    }
-
-    supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para cargar fotografías." }, { status: 401 });
-
-    const { data: memorial, error: memorialError } = await supabase.from("memorials")
-      .select("id")
-      .eq("id", params.id)
-      .eq("user_id", user.id)
-      .eq("is_preview_draft", true)
-      .eq("is_public", false)
-      .maybeSingle();
-
-    if (memorialError) return NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 500 });
-    if (!memorial) return NextResponse.json({ error: "No se encontró un borrador propio editable." }, { status: 404 });
-
-    let formData: FormData;
-    try { formData = await request.formData(); }
-    catch { return NextResponse.json({ error: "No se recibió un formulario de archivos válido." }, { status: 400 }); }
-
-    const file = formData.get("file");
-    if (!(file instanceof File)) return NextResponse.json({ error: "Seleccioná una fotografía." }, { status: 400 });
-    const extension = MIME_EXTENSIONS[file.type];
-    if (!extension) return NextResponse.json({ error: "Formato no permitido. Usá JPG, PNG o WebP." }, { status: 415 });
-    if (file.size <= 0 || file.size > MAX_FILE_SIZE) {
-      return NextResponse.json({ error: "Cada fotografía debe pesar como máximo 5 MB." }, { status: 413 });
-    }
-
-    const { count, error: countError } = await supabase.from("media_items")
-      .select("id", { count: "exact", head: true })
-      .eq("memorial_id", params.id)
-      .eq("owner_id", user.id)
-      .eq("media_type", "photo");
-    if (countError) return NextResponse.json({ error: "No se pudo comprobar el límite de fotografías." }, { status: 500 });
-    if ((count ?? 0) >= 3) return NextResponse.json({ error: "Este homenaje ya tiene el máximo de 3 fotografías." }, { status: 409 });
-
-    const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-    const isJpeg = file.type === "image/jpeg" && bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-    const isPng = file.type === "image/png" && bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
-    const isWebp = file.type === "image/webp" && bytes.length >= 12 && String.fromCharCode.apply(null, Array.from(bytes.slice(0, 4))) === "RIFF" && String.fromCharCode.apply(null, Array.from(bytes.slice(8, 12))) === "WEBP";
-    if (!isJpeg && !isPng && !isWebp) return NextResponse.json({ error: "El contenido del archivo no coincide con un JPG, PNG o WebP válido." }, { status: 415 });
-
-    const storagePath = user.id + "/" + params.id + "/" + crypto.randomUUID() + "." + extension;
-    const { error: uploadError } = await supabase.storage.from("memorial-uploads")
-      .upload(storagePath, file, { contentType: file.type, cacheControl: "3600", upsert: false });
-    if (uploadError) return NextResponse.json({ error: "No se pudo cargar la fotografía. Revisá el almacenamiento e intentá otra vez." }, { status: 500 });
-    uploadedPath = storagePath;
-
-    const { data: media, error: mediaError } = await supabase.from("media_items")
-      .insert({
-        memorial_id: params.id,
-        owner_id: user.id,
-        media_type: "photo",
-        storage_path: storagePath,
-        sort_order: count ?? 0
-      })
-      .select("id,storage_path,media_type,created_at")
-      .single();
-
-    if (mediaError) {
-      await supabase.storage.from("memorial-uploads").remove([storagePath]);
-      uploadedPath = null;
-      if (mediaError.message.includes("MEMORIAL_PHOTO_LIMIT")) {
-        return NextResponse.json({ error: "Este homenaje ya tiene el máximo de 3 fotografías." }, { status: 409 });
-      }
-      return NextResponse.json({ error: "La fotografía se cargó pero no pudo asociarse al homenaje." }, { status: 500 });
-    }
-
-    uploadedPath = null;
-    return NextResponse.json({ media }, { status: 201 });
-  } catch {
-    if (uploadedPath && supabase) {
-      await supabase.storage.from("memorial-uploads").remove([uploadedPath]);
-    }
-    return NextResponse.json({ error: "El servicio de fotografías no está disponible." }, { status: 503 });
+async function getOwnerContext(memorialId: string) {
+  const userClient = await createClient();
+  const { data: { user }, error: authError } = await userClient.auth.getUser();
+  if (authError || !user) return { response: NextResponse.json({ error: "Iniciá sesión." }, { status: 401 }) };
+  const { data: memorial, error } = await userClient.from("memorials")
+    .select("id,user_id,order_id,is_public,is_preview_draft,orders(id,user_id,status,paid_at,mp_payment_id,mp_provider_status,amount_ars,plans(slug,max_photos,price_ars))")
+    .eq("id", memorialId).eq("user_id", user.id).maybeSingle();
+  if (error || !memorial || !memorial.order_id || memorial.is_public || !memorial.is_preview_draft) {
+    return { response: NextResponse.json({ error: "No se encontró un homenaje pago propio editable." }, { status: 404 }) };
   }
+  const order = Array.isArray(memorial.orders) ? memorial.orders[0] : memorial.orders;
+  const plan = order && (Array.isArray(order.plans) ? order.plans[0] : order.plans);
+  if (!order || order.user_id !== user.id ||
+      !isPaidOrder(order.status, order.paid_at, order.mp_payment_id, order.mp_provider_status) ||
+      !plan || Number(order.amount_ars) !== Number(plan.price_ars)) {
+    return { response: NextResponse.json({ error: "La orden no tiene un pago aprobado y verificable." }, { status: 403 }) };
+  }
+  const limit = paidPhotoPlanLimit(plan.slug, Number(plan.max_photos));
+  if (!limit) return { response: NextResponse.json({ error: "El plan contratado no tiene un cupo fotográfico válido." }, { status: 409 }) };
+  return { userClient, user, memorial, order, plan, limit };
+}
+
+function rpcStatus(message: string): number {
+  if (/PAID_PHOTO_LIMIT/.test(message)) return 409;
+  if (/PHOTO_NOT_FOUND|PHOTO_REPLACEMENT_NOT_FOUND|PAID_MEMORIAL_NOT_OWNED/.test(message)) return 404;
+  if (/ORDER_PAYMENT_NOT_VERIFIED|ORDER_PLAN_INVALID/.test(message)) return 403;
+  if (/INVALID_PHOTO_ORDER|INVALID_PAID_PHOTO_METADATA/.test(message)) return 400;
+  return 500;
+}
+
+export async function GET(_request: Request, { params }: Context) {
+  if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+  try {
+    const ctx = await getOwnerContext(params.id);
+    if ("response" in ctx) return ctx.response;
+    const admin = createAdminClient();
+    const { data, error } = await admin.from("media_items").select("id,storage_path,sort_order,created_at,mime_type,byte_size")
+      .eq("memorial_id", params.id).eq("owner_id", ctx.user.id).eq("media_type", "photo").eq("upload_status", "ready").order("sort_order", { ascending: true });
+    if (error) return NextResponse.json({ error: "No se pudo recuperar la galería." }, { status: 500 });
+    const photos = await Promise.all((data ?? []).map(async photo => {
+      const { data: signed, error: signedError } = await admin.storage.from(BUCKET).createSignedUrl(photo.storage_path, 900);
+      return { id: photo.id, sort_order: photo.sort_order, created_at: photo.created_at, mime_type: photo.mime_type, byte_size: photo.byte_size, url: signedError ? null : signed?.signedUrl ?? null };
+    }));
+    return NextResponse.json({ photos, limit: ctx.limit, count: photos.length, remaining: Math.max(0, ctx.limit - photos.length), plan: ctx.plan.slug });
+  } catch { return NextResponse.json({ error: "La galería no está disponible." }, { status: 503 }); }
+}
+
+export async function POST(request: Request, { params }: Context) {
+  if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+  let admin: ReturnType<typeof createAdminClient> | null = null;
+  let mediaId: string | null = null;
+  let storagePath: string | null = null;
+  let ownerId: string | null = null;
+  try {
+    const ctx = await getOwnerContext(params.id);
+    if ("response" in ctx) return ctx.response;
+    ownerId = ctx.user.id;
+    const form = await request.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) return NextResponse.json({ error: "Seleccioná una fotografía." }, { status: 400 });
+    const extension = paidPhotoExtension(file.type);
+    if (!extension) return NextResponse.json({ error: "Solo se permiten JPG, PNG o WebP." }, { status: 415 });
+    if (file.size < 1 || file.size > PAID_PHOTO_MAX_BYTES) return NextResponse.json({ error: "Cada fotografía debe pesar como máximo 5 MB." }, { status: 413 });
+    const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    if (!validPaidPhotoHeader(file.type, header)) return NextResponse.json({ error: "La firma binaria no coincide con el tipo de imagen." }, { status: 415 });
+    const replacementValue = form.get("replaceMediaId");
+    const replacementId = replacementValue ? String(replacementValue) : null;
+    if (replacementId && !uuidSchema.safeParse(replacementId).success) return NextResponse.json({ error: "Identificador de reemplazo inválido." }, { status: 400 });
+    admin = createAdminClient();
+    storagePath = `${ctx.user.id}/${params.id}/${crypto.randomUUID()}.${extension}`;
+    const { data: reservation, error: reserveError } = await admin.rpc("reserve_paid_memorial_photo", {
+      p_memorial_id: params.id, p_owner_id: ctx.user.id, p_storage_path: storagePath,
+      p_mime_type: file.type, p_byte_size: file.size, p_replacement_id: replacementId
+    }).single();
+    if (reserveError || !reservation) {
+      const message = reserveError?.message ?? "No se pudo reservar el cupo fotográfico.";
+      return NextResponse.json({ error: /PAID_PHOTO_LIMIT/.test(message) ? `El plan admite hasta ${ctx.limit} fotografías.` : "No se pudo reservar la fotografía para este homenaje." }, { status: rpcStatus(message) });
+    }
+    mediaId = (reservation as { media_id: string }).media_id;
+    const { error: uploadError } = await admin.storage.from(BUCKET).upload(storagePath, file, { contentType: file.type, cacheControl: "3600", upsert: false });
+    if (uploadError) throw new Error("No se pudo guardar la fotografía en el almacenamiento privado.");
+    const { data: finalized, error: finalizeError } = await admin.rpc("finalize_paid_memorial_photo", { p_media_id: mediaId, p_owner_id: ctx.user.id });
+    if (finalizeError || finalized !== true) throw new Error("No se pudo confirmar la fotografía en la galería.");
+    mediaId = null; storagePath = null;
+    return NextResponse.json({ message: replacementId ? "Fotografía reemplazada." : "Fotografía agregada." }, { status: 201 });
+  } catch (error) {
+    if (admin && mediaId && ownerId) await admin.rpc("release_paid_memorial_photo", { p_media_id: mediaId, p_owner_id: ownerId });
+    if (admin && storagePath) await admin.storage.from(BUCKET).remove([storagePath]);
+    return NextResponse.json({ error: error instanceof Error ? error.message : "No se pudo cargar la fotografía." }, { status: 503 });
+  }
+}
+
+export async function PATCH(request: Request, { params }: Context) {
+  if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+  try {
+    const ctx = await getOwnerContext(params.id);
+    if ("response" in ctx) return ctx.response;
+    const body = z.object({ photoIds: z.array(z.string().uuid()).max(60) }).strict().safeParse(await request.json());
+    if (!body.success) return NextResponse.json({ error: "Orden de fotografías inválido." }, { status: 400 });
+    const admin = createAdminClient();
+    const { error } = await admin.rpc("reorder_paid_memorial_photos", { p_memorial_id: params.id, p_owner_id: ctx.user.id, p_photo_ids: body.data.photoIds });
+    if (error) return NextResponse.json({ error: "No se pudo guardar el orden de la galería." }, { status: rpcStatus(error.message) });
+    return NextResponse.json({ success: true });
+  } catch { return NextResponse.json({ error: "No se pudo ordenar la galería." }, { status: 503 }); }
+}
+
+export async function DELETE(request: Request, { params }: Context) {
+  if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+  try {
+    const ctx = await getOwnerContext(params.id);
+    if ("response" in ctx) return ctx.response;
+    const body = z.object({ mediaId: z.string().uuid() }).strict().safeParse(await request.json());
+    if (!body.success) return NextResponse.json({ error: "Fotografía inválida." }, { status: 400 });
+    const admin = createAdminClient();
+    const { data: media } = await admin.from("media_items").select("storage_path")
+      .eq("id", body.data.mediaId).eq("memorial_id", params.id).eq("owner_id", ctx.user.id).eq("upload_status", "ready").maybeSingle();
+    if (!media) return NextResponse.json({ error: "Fotografía no encontrada." }, { status: 404 });
+    const { error: storageError } = await admin.storage.from(BUCKET).remove([media.storage_path]);
+    if (storageError) return NextResponse.json({ error: "No se pudo eliminar el archivo privado." }, { status: 502 });
+    const { error } = await admin.rpc("delete_paid_memorial_photo", { p_media_id: body.data.mediaId, p_owner_id: ctx.user.id });
+    if (error) return NextResponse.json({ error: "No se pudo eliminar el registro de la fotografía." }, { status: rpcStatus(error.message) });
+    return NextResponse.json({ success: true });
+  } catch { return NextResponse.json({ error: "No se pudo eliminar la fotografía." }, { status: 503 }); }
 }
