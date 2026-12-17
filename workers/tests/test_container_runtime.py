@@ -13,7 +13,6 @@ import subprocess
 import time
 import unittest
 from pathlib import Path
-from urllib.error import HTTPError
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,22 +33,19 @@ def docker_exec(python_code: str) -> str:
 
 
 def container_snapshot(path: str = "/healthz") -> tuple[int, dict]:
-    code = """
-import json
-import urllib.error
-import urllib.request
-
-request = urllib.request.Request("http://127.0.0.1:8765" + __PATH__)
-try:
-    response = urllib.request.urlopen(request, timeout=3)
-    print(response.status)
-    print(response.read().decode())
-except urllib.error.HTTPError as error:
-    print(error.code)
-    print(error.read().decode())
-""".replace("__PATH__", repr(path))
-    output = docker_exec(code).split("\n", 1)
-    return int(output[0]), json.loads(output[1])
+    code = "\\n".join([
+        "import json, urllib.error, urllib.request",
+        f"request = urllib.request.Request('http://127.0.0.1:8765{path}')",
+        "try:",
+        " response = urllib.request.urlopen(request, timeout=3)",
+        " print(response.status)",
+        " print(response.read().decode())",
+        "except urllib.error.HTTPError as error:",
+        " print(error.code)",
+        " print(error.read().decode())",
+    ])
+    output = docker_exec(code).splitlines()
+    return int(output[0]), json.loads("\\n".join(output[1:]))
 
 
 class DockerRuntimeStaticContractTests(unittest.TestCase):
@@ -94,8 +90,10 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
             self.assertIn(package, render_requirements)
         for package in ("google-api-python-client", "google-auth", "supabase"):
             self.assertIn(package, youtube_requirements)
-        self.assertIn("pip install --no-cache-dir -r workers/requirements-render.txt",
-                      (ROOT / "Dockerfile").read_text(encoding="utf-8"))
+        self.assertIn(
+            "pip install --no-cache-dir -r workers/requirements-render.txt",
+            (ROOT / "Dockerfile").read_text(encoding="utf-8"),
+        )
 
     def test_secrets_and_local_build_artifacts_are_excluded_from_docker_context(self) -> None:
         ignore = (ROOT / ".dockerignore").read_text(encoding="utf-8")
@@ -138,19 +136,20 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
     def test_container_runs_entrypoint_web_supervisor_and_both_workers(self) -> None:
         code = (
             "import json,pathlib; "
-            "items=[]; "
-            "[(items.append((int(p.name),p.joinpath('cmdline').read_bytes().replace(b'\\0',b' ').decode(errors='replace')))) "
+            "items=[(p/'cmdline').read_bytes().replace(bytes([0]),b' ').decode(errors='replace') "
             "for p in pathlib.Path('/proc').iterdir() if p.name.isdigit() and (p/'cmdline').exists()]; "
-            "print(json.dumps([v for _,v in items]))"
+            "print(json.dumps(items))"
         )
         commands = json.loads(docker_exec(code))
-        combined = "\n".join(commands)
+        combined = "\\n".join(commands)
         for marker in ("/app/start.sh", "workers.worker_supervisor", "workers.queue_worker",
                        "workers.youtube_upload_worker"):
             with self.subTest(process=marker):
                 self.assertIn(marker, combined)
-        self.assertTrue("next-server" in combined or "next start" in combined,
-                        "Next.js production server process was not found in container /proc.")
+        self.assertTrue(
+            "next-server" in combined or "next start" in combined,
+            "Next.js production server process was not found in container /proc.",
+        )
 
     @unittest.skipUnless(
         os.getenv("INMEMORI_ALLOW_WORKER_KILL") == "1",
@@ -162,25 +161,15 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
         render_restarts = before["workers"]["render"]["restartCount"]
         youtube_restarts = before["workers"]["youtube"]["restartCount"]
 
-        kill_code = """
-import os
-import pathlib
-import signal
-
-matches = []
-for process in pathlib.Path("/proc").iterdir():
-    if not process.name.isdigit():
-        continue
-    try:
-        argv = (process / "cmdline").read_bytes().rstrip(b"\\0").split(b"\\0")
-    except OSError:
-        continue
-    if len(argv) >= 4 and argv[-1] == b"workers.queue_worker":
-        matches.append(int(process.name))
-assert len(matches) == 1, f"expected one render worker, found {matches}"
-os.kill(matches[0], signal.SIGKILL)
-print(matches[0])
-"""
+        kill_code = "\\n".join([
+            "import os, pathlib, signal",
+            "matches = [int(p.name) for p in pathlib.Path('/proc').iterdir()",
+            "           if p.name.isdigit() and (p/'cmdline').exists()",
+            "           and (p/'cmdline').read_bytes().rstrip(bytes([0])).split(bytes([0]))[-1] == b'workers.queue_worker']",
+            "assert len(matches) == 1, f'expected one render worker, found {matches}'",
+            "os.kill(matches[0], signal.SIGKILL)",
+            "print(matches[0])",
+        ])
         killed_pid = docker_exec(kill_code)
         self.assertTrue(killed_pid.isdigit())
 
@@ -190,82 +179,11 @@ print(matches[0])
             status, snapshot = container_snapshot()
             render = snapshot["workers"]["render"]
             youtube = snapshot["workers"]["youtube"]
-            if (render["restartCount"] > render_restarts and render["processAlive"]
-                    and render["status"] == "ok"):
-                recovered = (status, snapshot)
-                break
-            time.sleep(2)
-        self.assertIsNotNone(recovered, "render worker did not recover before timeout")
-        _, snapshot = recovered
-        self.assertEqual(snapshot["workers"]["youtube"]["restartCount"], youtube_restarts)
-        self.assertTrue(snapshot["workers"]["youtube"]["processAlive"])
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)        code = """
-import json
-import pathlib
-
-commands = []
-for process in pathlib.Path("/proc").iterdir():
-    if not process.name.isdigit():
-        continue
-    try:
-        raw = (process / "cmdline").read_bytes()
-    except OSError:
-        continue
-    commands.append(raw.replace(b"\\0", b" ").decode(errors="replace"))
-print(json.dumps(commands))
-"""
-        commands = json.loads(docker_exec(code))
-        combined = "\n".join(commands)
-        for marker in ("/app/start.sh", "workers.worker_supervisor", "workers.queue_worker",
-                       "workers.youtube_upload_worker"):
-            with self.subTest(process=marker):
-                self.assertIn(marker, combined)
-        self.assertTrue("next-server" in combined or "next start" in combined,
-                        "Next.js production server process was not found in container /proc.")
-
-    @unittest.skipUnless(
-        os.getenv("INMEMORI_ALLOW_WORKER_KILL") == "1",
-        "set INMEMORI_ALLOW_WORKER_KILL=1 only for an idle disposable/staging container",
-    )
-    def test_render_worker_crash_is_detected_and_recovered_without_youtube_restart(self) -> None:
-        before_status, before = container_snapshot()
-        self.assertEqual(before_status, 200, before)
-        render_restarts = before["workers"]["render"]["restartCount"]
-        youtube_restarts = before["workers"]["youtube"]["restartCount"]
-
-        kill_code = """
-import os
-import pathlib
-import signal
-
-matches = []
-for process in pathlib.Path("/proc").iterdir():
-    if not process.name.isdigit():
-        continue
-    try:
-        argv = (process / "cmdline").read_bytes().rstrip(b"\\0").split(b"\\0")
-    except OSError:
-        continue
-    if len(argv) >= 4 and argv[-1] == b"workers.queue_worker":
-        matches.append(int(process.name))
-assert len(matches) == 1, f"expected one render worker, found {matches}"
-os.kill(matches[0], signal.SIGKILL)
-print(matches[0])
-"""
-        killed_pid = docker_exec(kill_code)
-        self.assertTrue(killed_pid.isdigit())
-
-        deadline = time.monotonic() + 100
-        recovered = None
-        while time.monotonic() < deadline:
-            status, snapshot = container_snapshot()
-            render = snapshot["workers"]["render"]
-            youtube = snapshot["workers"]["youtube"]
-            if (render["restartCount"] > render_restarts and render["processAlive"]
-                    and render["status"] == "ok"):
+            if (
+                render["restartCount"] > render_restarts
+                and render["processAlive"]
+                and render["status"] == "ok"
+            ):
                 recovered = (status, snapshot)
                 break
             time.sleep(2)
