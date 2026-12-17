@@ -5,6 +5,7 @@ import { getCommercialPlan } from "@/lib/commercial";
 import { hashPartnerClaimToken, isPartnerClaimToken } from "@/lib/partner-claims";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 
 const requestSchema = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
 
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para reclamar este pedido." }, { status: 401 });
     let body: unknown;
-    try { body = await request.json(); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
+    try { body = await readJsonBodyLimited(request, 16384); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
     const parsed = requestSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: "Enlace de reclamación inválido." }, { status: 400 });
