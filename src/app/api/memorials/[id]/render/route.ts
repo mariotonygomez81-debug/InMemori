@@ -1,0 +1,73 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getCommercialPlan, planIncludesVideo } from "@/lib/commercial";
+import { isPaidOrder } from "@/lib/memorial-wizard";
+
+const idSchema = z.string().uuid();
+type Context = { params: { id: string } };
+
+function renderError(message: string) {
+  if (message.includes("PRIVATE_MEMORIAL_NOT_FOUND")) return NextResponse.json({ error: "No se encontró un borrador privado propio." }, { status: 404 });
+  if (message.includes("ORDER_PAYMENT_NOT_VERIFIED")) return NextResponse.json({ error: "La orden no tiene un pago aprobado y verificado." }, { status: 403 });
+  if (message.includes("PAID_VIDEO_PLAN_REQUIRED")) return NextResponse.json({ error: "La generación de video está incluida únicamente en Homenaje y Legado." }, { status: 403 });
+  if (message.includes("MEMORIAL_PHOTO_REQUIRED")) return NextResponse.json({ error: "Agregá al menos una fotografía lista en la galería." }, { status: 409 });
+  if (message.includes("RENDER_MEMORIAL_CONTENT_INCOMPLETE")) return NextResponse.json({ error: "Completá el nombre, cementerio y coordenadas GPS antes de generar el video." }, { status: 409 });
+  return NextResponse.json({ error: "No se pudo reservar el trabajo de render." }, { status: 503 });
+}
+
+export async function POST(_request: Request, { params }: Context) {
+  if (!idSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador de homenaje inválido." }, { status: 400 });
+  try {
+    const userClient = await createClient();
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
+    if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para generar el video." }, { status: 401 });
+
+    const admin = createAdminClient();
+    const { data: memorial, error: memorialError } = await admin.from("memorials")
+      .select("id,user_id,order_id,is_preview_draft,is_public,category,full_name,cemetery_name,grave_lat,grave_lng")
+      .eq("id", params.id).eq("user_id", user.id).maybeSingle();
+    if (memorialError) return NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 });
+    if (!memorial || !memorial.order_id || !memorial.is_preview_draft || memorial.is_public) {
+      return NextResponse.json({ error: "No se encontró un borrador privado propio." }, { status: 404 });
+    }
+
+    const { data: order, error: orderError } = await admin.from("orders")
+      .select("id,user_id,status,amount_ars,plan_id,paid_at,mp_payment_id,mp_provider_status")
+      .eq("id", memorial.order_id).eq("user_id", user.id).maybeSingle();
+    if (orderError) return NextResponse.json({ error: "No se pudo verificar el pago." }, { status: 503 });
+    if (!order || order.user_id !== user.id || !isPaidOrder(order.status, order.paid_at, order.mp_payment_id, order.mp_provider_status)) {
+      return NextResponse.json({ error: "La generación requiere una orden propia con pago de proveedor aprobado." }, { status: 403 });
+    }
+
+    const { data: planRow, error: planError } = await admin.from("plans")
+      .select("slug,price_ars,max_photos,includes_ai_video")
+      .eq("id", order.plan_id).maybeSingle();
+    const plan = planRow ? getCommercialPlan(planRow.slug) : null;
+    if (planError || !planRow || !plan || Number(planRow.price_ars) !== plan.priceArs ||
+        Number(order.amount_ars) !== plan.priceArs || planRow.includes_ai_video !== planIncludesVideo(plan.slug) ||
+        !planIncludesVideo(plan.slug)) {
+      return NextResponse.json({ error: "El plan contratado no incluye video o el importe no coincide con el catálogo." }, { status: 403 });
+    }
+
+    const { count, error: photoError } = await admin.from("media_items")
+      .select("id", { count: "exact", head: true })
+      .eq("memorial_id", memorial.id).eq("owner_id", user.id)
+      .eq("media_type", "photo").eq("upload_status", "ready");
+    if (photoError) return NextResponse.json({ error: "No se pudo comprobar la galería." }, { status: 503 });
+    if (!count) return NextResponse.json({ error: "Agregá al menos una fotografía lista en la galería." }, { status: 409 });
+
+    const { data: job, error: enqueueError } = await admin.rpc("enqueue_memorial_render", {
+      p_memorial_id: memorial.id,
+      p_user_id: user.id
+    });
+    if (enqueueError || !job) return renderError(enqueueError?.message ?? "RENDER_ENQUEUE_FAILED");
+    return NextResponse.json({ job, idempotent: true }, {
+      status: 202,
+      headers: { "Cache-Control": "no-store" }
+    });
+  } catch {
+    return NextResponse.json({ error: "El servicio de render no está disponible." }, { status: 503 });
+  }
+}
