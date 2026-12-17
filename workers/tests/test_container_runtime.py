@@ -204,13 +204,14 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         youtube = (ROOT / "workers/youtube_upload_worker.py").read_text(encoding="utf-8")
         supervisor = (ROOT / "workers/worker_supervisor.py").read_text(encoding="utf-8")
         health = (ROOT / "src/lib/runtime-health-route.ts").read_text(encoding="utf-8")
+        health_contract = (ROOT / "src/lib/runtime-health.ts").read_text(encoding="utf-8")
         for name in ("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"):
             with self.subTest(name=name):
                 self.assertIn(f'required_env("{name}")', youtube)
         self.assertIn('required_env("SUPABASE_SERVICE_ROLE_KEY")', youtube)
         self.assertIn('required_env("NEXT_PUBLIC_SUPABASE_URL")', youtube)
         self.assertIn("restartStorm", supervisor)
-        self.assertIn('status: "degraded"', health)
+        self.assertIn('"degraded"', health_contract)
         self.assertIn("runtimeHealthHttpStatus(health)", health)
         self.assertIn("dependencies.checkWorkerSupervisor().catch(() => false)", health)
 
@@ -228,6 +229,26 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn('tcp_port("WORKER_HEALTH_PORT", 8765)', supervisor)
         self.assertIn('positive_float("WORKER_SUPERVISOR_INTERVAL", 5)', supervisor)
         self.assertIn("RESTART_MAX < RESTART_BASE", supervisor)
+
+    def test_runtime_config_helpers_reject_invalid_numeric_values(self) -> None:
+        from unittest.mock import patch
+
+        from workers.runtime_config import non_negative_int, positive_float, positive_int, tcp_port
+
+        with patch.dict(os.environ, {"INMEMORI_TEST_INT": "0"}, clear=False):
+            with self.assertRaises(ValueError):
+                positive_int("INMEMORI_TEST_INT", 5)
+        with patch.dict(os.environ, {"INMEMORI_TEST_FLOAT": "-0.5"}, clear=False):
+            with self.assertRaises(ValueError):
+                positive_float("INMEMORI_TEST_FLOAT", 1.0)
+        with patch.dict(os.environ, {"INMEMORI_TEST_GRACE": "-1"}, clear=False):
+            with self.assertRaises(ValueError):
+                non_negative_int("INMEMORI_TEST_GRACE", 0)
+        with patch.dict(os.environ, {"INMEMORI_TEST_PORT": "65536"}, clear=False):
+            with self.assertRaises(ValueError):
+                tcp_port("INMEMORI_TEST_PORT", 8765)
+        with patch.dict(os.environ, {"INMEMORI_TEST_PORT": "8765"}, clear=False):
+            self.assertEqual(tcp_port("INMEMORI_TEST_PORT", 8000), 8765)
 
     def test_secrets_and_local_build_artifacts_are_excluded_from_docker_context(self) -> None:
         ignore = (ROOT / ".dockerignore").read_text(encoding="utf-8")
