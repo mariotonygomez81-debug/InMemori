@@ -1,0 +1,45 @@
+# Worker de subida privada a YouTube
+
+## Contrato con el renderizador
+1. Renderizar el MP4 fuera del ciclo HTTP.
+2. Subir el MP4 al bucket **privado** `memorial-videos` en Supabase Storage.
+3. Actualizar el registro `render_jobs` con `generated_video_storage_path=<ruta>` y `youtube_upload_status='pending'`.
+4. El worker reclama la fila mediante `claim_next_youtube_upload()`, descarga el MP4 con service role y lo sube a YouTube como `privacyStatus=private`.
+5. El worker guarda ID, URL, fecha y estado en `render_jobs` y `memorials`.
+
+El bucket es privado y no se genera URL pública. Si YouTube falla, el MP4 permanece en Storage y el trabajo pasa a reintento exponencial; tras el máximo de intentos queda en `error` para intervención/reintento controlado.
+
+## OAuth 2.0
+Crear credenciales OAuth de tipo **Desktop app** en Google Cloud Console y habilitar YouTube Data API v3. Autorizar la cuenta propietaria del canal en una estación confiable:
+
+```bash
+YOUTUBE_CLIENT_ID='...' YOUTUBE_CLIENT_SECRET='...' python workers/youtube_oauth_setup.py
+```
+
+El script abre el consentimiento Google y muestra una única vez el refresh token. Guardarlo como secreto de entorno `YOUTUBE_REFRESH_TOKEN` en el servicio worker. Configurar también `YOUTUBE_CLIENT_ID` y `YOUTUBE_CLIENT_SECRET` como secretos. No almacenar tokens en GitHub, Supabase, logs ni variables `NEXT_PUBLIC_*`.
+
+## Variables del worker
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY` (secreto, solo worker)
+- `YOUTUBE_CLIENT_ID` (secreto)
+- `YOUTUBE_CLIENT_SECRET` (secreto)
+- `YOUTUBE_REFRESH_TOKEN` (secreto)
+- `YOUTUBE_VIDEO_BUCKET=memorial-videos` (opcional)
+- `YOUTUBE_MAX_ATTEMPTS=10` (opcional)
+- `YOUTUBE_POLL_SECONDS=10` (opcional)
+
+Ejecutar el proceso como worker independiente:
+```bash
+pip install -r workers/requirements-youtube.txt
+python workers/youtube_upload_worker.py
+```
+
+## Idempotencia y privacidad
+Cada video lleva un marcador único basado en el UUID de `render_jobs`. Antes de una nueva inserción, el worker busca ese marcador en el canal autorizado y reutiliza el ID encontrado. La API de subida especifica siempre privacidad `private`. El reconciliador vuelve a establecer `private` si encuentra el mismo marcador con otra privacidad. No hay fallback público/no listado.
+
+La subida de YouTube no equivale a que cualquier visitante de la página del homenaje pueda ver el video: un video privado solo es visible al propietario del canal y a las cuentas que este autorice.
+
+## Límites conocidos
+- La migración 004 debe aplicarse manualmente en Supabase antes de arrancar el worker.
+- El renderizador actual todavía no existe en el repositorio: debe cumplir el contrato de Storage + actualización de `render_jobs` descrito arriba para activar la subida automática al finalizar un render.
+- YouTube Data API aplica cuotas. Los errores transitorios se reintentan; errores persistentes requieren corregir OAuth/cuota y reencolar el trabajo.
