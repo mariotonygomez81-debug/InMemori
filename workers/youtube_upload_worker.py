@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import logging
 import os
+import signal
 import tempfile
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -31,6 +33,7 @@ SCOPES = [
 BUCKET = os.getenv("YOUTUBE_VIDEO_BUCKET", "memorial-videos")
 MAX_ATTEMPTS = int(os.getenv("YOUTUBE_MAX_ATTEMPTS", "10"))
 POLL_SECONDS = int(os.getenv("YOUTUBE_POLL_SECONDS", "10"))
+STOP_REQUESTED = threading.Event()
 
 
 def required_env(name: str) -> str:
@@ -203,9 +206,11 @@ def main() -> None:
     required_env("YOUTUBE_CLIENT_SECRET")
     required_env("YOUTUBE_REFRESH_TOKEN")
     db = supabase_client()
+    signal.signal(signal.SIGTERM, lambda *_: STOP_REQUESTED.set())
+    signal.signal(signal.SIGINT, lambda *_: STOP_REQUESTED.set())
     write_heartbeat("youtube", state="starting")
     LOG.info("InMemori YouTube private-upload worker started")
-    while True:
+    while not STOP_REQUESTED.is_set():
         try:
             write_heartbeat("youtube", state="polling")
             job = claim_job(db)
@@ -213,13 +218,15 @@ def main() -> None:
                 process_job(db, job)
             else:
                 write_heartbeat("youtube", state="idle")
-                time.sleep(POLL_SECONDS)
+                STOP_REQUESTED.wait(POLL_SECONDS)
         except HttpError as error:
             LOG.exception("YouTube API error in worker loop: %s", error)
-            time.sleep(POLL_SECONDS)
+            STOP_REQUESTED.wait(POLL_SECONDS)
         except Exception:
             LOG.exception("Worker loop failure")
-            time.sleep(POLL_SECONDS)
+            STOP_REQUESTED.wait(POLL_SECONDS)
+    write_heartbeat("youtube", state="stopped")
+    LOG.info("YouTube worker stopped after current upload job")
 
 
 if __name__ == "__main__":
