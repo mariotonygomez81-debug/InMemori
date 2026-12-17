@@ -326,7 +326,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("process.env.INMEMORI_SUPABASE_URL", middleware)
         self.assertIn("process.env.INMEMORI_SUPABASE_ANON_KEY", middleware)
         for name in ("INMEMORI_SUPABASE_URL", "INMEMORI_SUPABASE_ANON_KEY"):
-            self.assertIn("- key: " + name, render)
+            self.assertIn(f"- key: {name}\\n        sync: false", render)
             self.assertIn(name + "=", example)
         self.assertNotIn("NEXT_PUBLIC_", middleware)
 
@@ -367,7 +367,6 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("getRuntimeEnv(\"SUPABASE_SERVICE_ROLE_KEY\")", admin)
 
     def test_no_next_public_environment_access_is_frozen_in_application_source(self) -> None:
-        import re
         sources = list((ROOT / "src").rglob("*.ts")) + list((ROOT / "src").rglob("*.tsx")) + [ROOT / "middleware.ts"]
         matches = []
         for path in sources:
