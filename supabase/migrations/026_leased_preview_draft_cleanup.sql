@@ -115,7 +115,7 @@ as $$
 declare draft_row public.preview_drafts;
 begin
   select * into draft_row from public.preview_drafts where id=p_draft_id for update;
-  if not found or p_token_hash is null or draft_row.token_hash <> p_token_hash
+  if not found or p_token_hash is null or p_claim_token is null or draft_row.token_hash <> p_token_hash
      or draft_row.claimed_at is not null
      or draft_row.expires_at <= clock_timestamp()
      or draft_row.cleanup_lease_token is not null
@@ -165,7 +165,8 @@ begin
     raise exception 'PREVIEW_DRAFT_ALREADY_CLAIMED';
   end if;
   if draft_row.cleanup_lease_token is not null then raise exception 'PREVIEW_DRAFT_CLEANUP_IN_PROGRESS'; end if;
-  if draft_row.claim_lease_token is distinct from p_claim_token
+  if p_claim_token is null or draft_row.claim_lease_token is distinct from p_claim_token
+     or draft_row.claim_lease_expires_at is null
      or draft_row.claim_lease_expires_at <= clock_timestamp() then
     raise exception 'PREVIEW_DRAFT_CLAIM_LEASE_INVALID';
   end if;
