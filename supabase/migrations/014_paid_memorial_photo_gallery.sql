@@ -60,7 +60,7 @@ begin
   select count(*) into current_count from public.media_items where memorial_id=p_memorial_id and media_type='photo'
     and upload_status in ('ready','pending') and (p_replacement_id is null or id<>p_replacement_id);
   if current_count>=p.max_photos then raise exception 'PAID_PHOTO_LIMIT'; end if;
-  select coalesce(max(sort_order)+1,0) into next_order from public.media_items
+  select coalesce(max(mi.sort_order)+1,0) into next_order from public.media_items mi
     where memorial_id=p_memorial_id and media_type='photo';
   insert into public.media_items(memorial_id,owner_id,media_type,storage_path,sort_order,upload_status,mime_type,byte_size,content_sha256,replacement_for)
     values(p_memorial_id,p_owner_id,'photo',p_storage_path,next_order,'pending',p_mime_type,p_byte_size,p_content_sha256,p_replacement_id)
