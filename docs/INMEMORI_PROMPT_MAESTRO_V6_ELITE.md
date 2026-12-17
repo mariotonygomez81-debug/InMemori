@@ -242,3 +242,12 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 
 - Se acotó también el backoff para que el primer reintento espere 30 segundos y el máximo crezca hasta 6 horas; la fórmula queda alineada con los parámetros documentados. Se calificaron las columnas del CTE de reconciliación para evitar ambigüedades con variables OUT de PL/pgSQL.
 - **CI estático de código y contratos #50181849124: SUCCESS, 113 pruebas**, commit validado `42a267d0574c2b7427a35106d9f51f2bd31f7ba2`. No se ejecutó build, Docker, contenedores, E2E ni pruebas de base de datos real.
+
+
+### Hito 036 — serialización de galería paga y publicación (2026-12-17)
+
+- La reserva de publicación debe excluir mutaciones de galería durante su vigencia. La migración versionada 028 añade un trigger que adquiere el mismo lock de fila del memorial y rechaza INSERT/UPDATE/DELETE de fotografías pagas que cambien contenido, estado, orden o reemplazo mientras exista una reserva de publicación vigente.
+- reserve_memorial_publication ahora rechaza el inicio si existe una foto paga en estado pending; la reserva del memorial y el trigger comparten el lock de memorial. Así se evita publicar una instantánea mientras una carga anterior aún no terminó y se impide iniciar nuevas mutaciones durante la publicación.
+- El POST de galería reconoce como repetición idempotente una carga cuyo SHA-256 ya existe en estado ready: devuelve 200 con alreadyPresent=true y la metadata existente, cubriendo el caso de respuesta HTTP perdida después de la confirmación DB. Una fila pending o deleting no se presenta como éxito y continúa el flujo de recuperación.
+- Los límites del plan y la unicidad de hash siguen centralizados en la reserva transaccional SQL de 014; reorder, DELETE y reemplazo mantienen el lock de memorial. La migración 028 queda versionada, no aplicada.
+- Verificación estática únicamente. No se afirma exclusión real PostgreSQL/Storage ni fencing de llamadas Storage en vuelo; debe validarse en staging autorizado antes de aplicar migraciones.
