@@ -1,19 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { NextResponse } from "next/server";
-import { z } from "zod";
+import { createRuntimeHealthResponse, runtimeHealthHttpStatus } from "@/lib/runtime-health";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-
-const healthResponseSchema = z.object({
-  status: z.enum(["ok", "degraded"]),
-  service: z.literal("inmemori-web"),
-  checks: z.object({
-    supabaseReachable: z.boolean(),
-    workerHealthy: z.boolean(),
-    ffmpegAvailable: z.boolean()
-  })
-});
 
 async function checkWorkerSupervisor(): Promise<boolean> {
   const port = process.env.WORKER_HEALTH_PORT ?? "8765";
@@ -60,14 +50,14 @@ export async function GET() {
     checkWorkerSupervisor()
   ]);
   const ffmpegAvailable = checkFfmpeg();
-  const response = healthResponseSchema.parse({
-    status: supabaseReachable && workerHealthy && ffmpegAvailable ? "ok" : "degraded",
-    service: "inmemori-web",
-    checks: { supabaseReachable, workerHealthy, ffmpegAvailable }
+  const response = createRuntimeHealthResponse({
+    supabaseReachable,
+    workerHealthy,
+    ffmpegAvailable
   });
 
   return NextResponse.json(response, {
-    status: response.status === "ok" ? 200 : 503,
+    status: runtimeHealthHttpStatus(response),
     headers: { "Cache-Control": "no-store" }
   });
 }
