@@ -301,11 +301,13 @@ def generate(slug: str, output_dir: Path) -> dict:
     validation = validate_stl(stl_path, expected_volume)
     svg_path = output_dir / "inmemori-qr-plate.svg"
     write_svg(svg_path, payload, solid[1])
+    svg_size_bytes = svg_path.stat().st_size
     return {
         "payload_sha256": hashlib.sha256(payload.encode()).hexdigest(),
         "stl_sha256": hashlib.sha256(stl_path.read_bytes()).hexdigest(),
         "stl_size_bytes": stl_size_bytes,
         "svg_sha256": hashlib.sha256(svg_path.read_bytes()).hexdigest(),
+        "svg_size_bytes": svg_size_bytes,
         "qr_error_correction": "H",
         "qr_matrix_modules": len(matrix),
         "quiet_zone_mm": QUIET_MM,
