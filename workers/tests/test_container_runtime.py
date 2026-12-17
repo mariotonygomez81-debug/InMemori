@@ -160,7 +160,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         example_keys = set(re.findall(r"(?m)^([A-Z][A-Z0-9_]*)=", example))
         required = {
             "NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_SUPABASE_URL",
-            "NEXT_PUBLIC_SUPABASE_ANON_KEY", "INMEMORI_SUPABASE_URL", "INMEMORI_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY",
+            "NEXT_PUBLIC_SUPABASE_ANON_KEY", "INMEMORI_SUPABASE_URL", "INMEMORI_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "PREVIEW_CLEANUP_SECRET", "INMEMORI_CRON_SECRET",
             "YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN",
             "YOUTUBE_VIDEO_BUCKET", "YOUTUBE_MAX_ATTEMPTS", "YOUTUBE_POLL_SECONDS",
             "RENDER_PHOTO_BUCKET", "RENDER_CONCURRENCY", "RENDER_POLL_SECONDS",
@@ -176,7 +176,6 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertTrue(required.issubset(render_keys), f"Render missing: {sorted(required - render_keys)}")
         self.assertTrue(required.issubset(example_keys), f".env.example missing: {sorted(required - example_keys)}")
         self.assertIn('autoDeployTrigger: "off"', render)
-        self.assertNotIn("PREVIEW_CLEANUP_SECRET", example)
 
     def test_private_credentials_are_sync_false_and_never_browser_exposed(self) -> None:
         import re
@@ -186,6 +185,8 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         settings = {key: body for key, body in blocks}
         private = (
             "SUPABASE_SERVICE_ROLE_KEY",
+            "PREVIEW_CLEANUP_SECRET",
+            "INMEMORI_CRON_SECRET",
             "YOUTUBE_CLIENT_ID",
             "YOUTUBE_CLIENT_SECRET",
             "YOUTUBE_REFRESH_TOKEN",
