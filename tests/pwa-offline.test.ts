@@ -9,6 +9,11 @@ function allowedPhoto(raw: string, host: string) {
       /^\/storage\/v1\/object\/public\/memorial-public\/[a-f0-9-]+\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(url.pathname);
   } catch { return false; }
 }
+function statusMeansPublished(status: number, body: { published?: boolean; slug?: string } | null, slug: string) {
+  if (status === 404) return false;
+  if (status !== 200 || !body) return null;
+  return body.published === true && body.slug === slug;
+}
 function canCacheProfile(status: number, contentType: string, hasMarker: boolean, hasCookie: boolean) {
   return status === 200 && contentType.includes("text/html") && hasMarker && !hasCookie;
 }
@@ -44,4 +49,11 @@ test("expiración de siete días y limpieza se calculan con marca de tiempo", ()
   const savedAt=1_000_000;
   assert.equal(savedAt+maxAge-savedAt,maxAge);
   assert.equal(savedAt+maxAge <= savedAt+maxAge+1,true);
+});
+
+test("la reconciliación distingue revocación 404 de errores temporales", () => {
+  assert.equal(statusMeansPublished(200,{published:true,slug:"ana" },"ana"),true);
+  assert.equal(statusMeansPublished(404,null,"ana"),false);
+  assert.equal(statusMeansPublished(503,null,"ana"),null);
+  assert.equal(statusMeansPublished(200,{published:false,slug:"ana"},"ana"),false);
 });
