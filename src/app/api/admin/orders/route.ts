@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     if (profileError) return NextResponse.json({ error: "No se pudieron resolver los compradores." }, { status: 503 });
     const byId = new Map((profiles ?? []).map(profile => [profile.id, profile]));
     const rows = (orders ?? []).map(order => {
-      const { mp_payment_id, ...safeOrder } = order;
+      const { mp_payment_id, user_id, ...safeOrder } = order;
       return {
         ...safeOrder,
         customer: byId.get(order.user_id) ?? null,
