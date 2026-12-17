@@ -33,11 +33,23 @@ No se aplican migraciones automáticamente desde la aplicación ni desde GitHub.
 - Edge-TTS requiere salida de red. No se agrega música con derechos.
 - Para YouTube, configurar además los secretos OAuth detallados en [README_YOUTUBE.md](README_YOUTUBE.md).
 
-Ejecutar dos procesos worker independientes:
+## Arranque coordinado y health checks
+Ejecutar desde la raíz del repositorio un único supervisor, que inicia ambos workers como procesos hijos independientes:
 ```bash
-python workers/queue_worker.py
-python workers/youtube_upload_worker.py
+python -m workers.worker_supervisor
 ```
+El supervisor:
+- arranca render y YouTube; reinicia automáticamente un proceso que termina inesperadamente con backoff exponencial (2–60 s);
+- propaga SIGTERM/SIGINT y termina los grupos de procesos hijos para no dejar FFmpeg huérfano;
+- recibe heartbeats atómicos de ambos workers y publica `GET /healthz` y `GET /readyz` en `WORKER_HEALTH_HOST:WORKER_HEALTH_PORT` (por defecto puerto 8765);
+- devuelve HTTP 200 cuando ambos procesos están vivos y sus heartbeats están dentro del umbral; devuelve 503 si un proceso falta, su heartbeat está vencido o hay una tormenta de reinicios (10 en 10 minutos);
+- informa PID, uptime, antigüedad del heartbeat, estado, contador de reinicios y último código de salida/error. Los logs de los hijos se heredan y aparecen en la salida del supervisor.
+
+Los límites de heartbeat por defecto son 45 minutos para render (FFmpeg puede consumir tiempo) y 15 minutos para YouTube. El directorio de heartbeat es temporal; si el contenedor se reinicia, ambos procesos y el supervisor vuelven a crearse desde cero.
+
+En despliegue, el supervisor debe ser el proceso principal del servicio worker/contenedor y la política del host debe reiniciar el contenedor cuando el supervisor termine. El endpoint de salud se puede consultar desde la red interna del servicio o mediante una comprobación local. No se configuró ningún servicio ni se abrió el puerto en Render en este hito.
+
+Para diagnóstico manual, cada worker también puede ejecutarse por separado desde la raíz con `python -m workers.queue_worker` o `python -m workers.youtube_upload_worker`; en operación normal se recomienda el supervisor único.
 
 ## Recuperación y privacidad
 - La RPC recupera trabajos `processing` abandonados después de 20 minutos y limita intentos; los errores normales usan backoff exponencial.
