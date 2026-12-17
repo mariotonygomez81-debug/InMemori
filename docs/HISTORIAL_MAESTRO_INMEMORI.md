@@ -83,7 +83,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 
 **Commits del subtramo:** supervisor inicial `bbd9609515dbdf34ab9065057de0eda0763f835d`; tests de ciclo de vida `c87fbe943853aed57b915ec621616093e2a841a3`; refuerzo de apagado `b9e0b437aad4c128289773d2087bcd95fd441de3`; CI y rutas `ff429458a393da243794d71d28c4084436150a9a`; fixture final y código probado `923cf385cc68d504889ca2a09fd03a00b41664da`.
 
-**Siguiente subtramo:** el contrato de readiness y el arranque dual ya tienen pruebas unitarias/harness con procesos sustitutos; queda pendiente verificar la ruta HTTP y los workers reales dentro de un contenedor. Luego, cuando exista autorización y entorno, ejecutar Docker build y pruebas reales del contenedor. Luego, cuando exista autorización y entorno, ejecutar Docker build y pruebas reales del contenedor. No desplegar Render.
+**Siguiente subtramo:** el contrato de readiness y el arranque dual ya tienen pruebas unitarias/harness con procesos sustitutos; queda pendiente verificar la ruta HTTP y los workers reales dentro de un contenedor. Luego, cuando exista autorización y entorno, ejecutar Docker build y pruebas reales del contenedor. No desplegar Render.
 
 
 ### 2026-12-17 — Hito 035: generador real de placas QR STL y SVG
