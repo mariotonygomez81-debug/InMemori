@@ -33,7 +33,7 @@ async function getOwnerContext(memorialId: string) {
 }
 
 function rpcStatus(message: string): number {
-  if (/PAID_PHOTO_LIMIT|DUPLICATE_PHOTO/.test(message)) return 409;
+  if (/PAID_PHOTO_LIMIT|DUPLICATE_PHOTO|media_items_memorial_photo_hash_uidx/.test(message)) return 409;
   if (/PHOTO_NOT_FOUND|PHOTO_REPLACEMENT_NOT_FOUND|PAID_MEMORIAL_NOT_OWNED/.test(message)) return 404;
   if (/ORDER_PAYMENT_NOT_VERIFIED|ORDER_PLAN_INVALID/.test(message)) return 403;
   if (/INVALID_PHOTO_ORDER|INVALID_PAID_PHOTO_METADATA/.test(message)) return 400;
@@ -137,7 +137,7 @@ export async function POST(request: Request, { params }: Context) {
     }).single();
     if (reserveError || !reservation) {
       const message = reserveError?.message ?? "No se pudo reservar el cupo fotográfico.";
-      return NextResponse.json({ error: /PAID_PHOTO_LIMIT/.test(message) ? `El plan admite hasta ${ctx.limit} fotografías.` : /DUPLICATE_PHOTO/.test(message) ? "Esta fotografía ya está en la galería." : "No se pudo reservar la fotografía para este homenaje." }, { status: rpcStatus(message) });
+      return NextResponse.json({ error: /PAID_PHOTO_LIMIT/.test(message) ? `El plan admite hasta ${ctx.limit} fotografías.` : /DUPLICATE_PHOTO|media_items_memorial_photo_hash_uidx/.test(message) ? "Esta fotografía ya está en la galería." : "No se pudo reservar la fotografía para este homenaje." }, { status: rpcStatus(message) });
     }
     mediaId = (reservation as { media_id: string }).media_id;
     const { error: uploadError } = await admin.storage.from(BUCKET).upload(storagePath, file, { contentType: file.type, cacheControl: "3600", upsert: false });
