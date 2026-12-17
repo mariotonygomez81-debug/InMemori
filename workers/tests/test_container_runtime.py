@@ -621,6 +621,13 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("grant select on public.public_memorial_profiles to anon,authenticated", public)
         self.assertIn("revoke select on public.memorials from anon", public)
 
+    def test_postgres_ci_migration_glob_excludes_unapproved_023(self) -> None:
+        workflow = (ROOT / ".github/workflows/render-queue-tests.yml").read_text(encoding="utf-8")
+        self.assertIn("supabase/migrations/0[0-1][0-9]_*.sql", workflow)
+        self.assertIn("supabase/migrations/02[0-2]_*.sql", workflow)
+        self.assertNotIn("for migration in supabase/migrations/0[0-9][0-9]_*.sql", workflow)
+        self.assertIn("Apply complete migration chain 001-022", workflow)
+
     def test_public_photo_error_responses_do_not_echo_storage_or_database_errors(self) -> None:
         preview = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text(encoding="utf-8")
         self.assertNotIn("error instanceof Error ? error.message", preview)
