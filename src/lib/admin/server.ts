@@ -20,6 +20,8 @@ export async function getAdminContext(): Promise<AdminContext | null> {
       !["operations", "global"].includes(String(access.scope))) return null;
   if ((access.access_level === "admin" && access.scope !== "operations") ||
       (access.access_level === "superadmin" && access.scope !== "global")) return null;
+  let admin: ReturnType<typeof createAdminClient>;
+  try { admin = createAdminClient(); } catch { return null; }
   return {
     user: { id: user.id, ...(user.email ? { email: user.email } : {}) },
     access: {
@@ -27,6 +29,6 @@ export async function getAdminContext(): Promise<AdminContext | null> {
       scope: access.scope as AdminScope,
       granted_at: String(access.granted_at ?? "")
     },
-    admin: createAdminClient()
+    admin
   };
 }
