@@ -10,6 +10,7 @@ export async function POST(_request: Request, { params }: Context) {
   if (!z.string().uuid().safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let admin: ReturnType<typeof createAdminClient> | null = null;
   const destinations: string[] = [];
+  let claimCommitted = false;
   try {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
@@ -21,7 +22,9 @@ export async function POST(_request: Request, { params }: Context) {
       const { data: already } = await admin.from("preview_drafts").select("claimed_user_id,claimed_memorial_id")
         .eq("id", params.id).maybeSingle();
       if (already?.claimed_user_id === user.id && already.claimed_memorial_id) {
-        return NextResponse.json({ memorial_id: already.claimed_memorial_id, already_claimed: true });
+        const response = NextResponse.json({ memorial_id: already.claimed_memorial_id, already_claimed: true });
+        response.cookies.set(previewCookieName(params.id), "", { path: "/api/preview-drafts/" + params.id, maxAge: 0 });
+        return response;
       }
       return NextResponse.json({ error: "La vista previa venció o no te pertenece." }, { status: 404 });
     }
@@ -59,6 +62,7 @@ export async function POST(_request: Request, { params }: Context) {
       return response;
     }
 
+    claimCommitted = true;
     const { data: oldPhotos } = await admin.from("preview_draft_photos").select("storage_path").eq("draft_id", params.id);
     const oldPaths = (oldPhotos ?? []).map(photo => photo.storage_path);
     if (oldPaths.length) {
@@ -69,7 +73,7 @@ export async function POST(_request: Request, { params }: Context) {
     response.cookies.set(previewCookieName(params.id), "", { path: `/api/preview-drafts/${params.id}`, maxAge: 0 });
     return response;
   } catch (error) {
-    if (admin && destinations.length) await admin.storage.from("memorial-uploads").remove(destinations);
+    if (admin && destinations.length && !claimCommitted) await admin.storage.from("memorial-uploads").remove(destinations);
     return NextResponse.json({ error: error instanceof Error ? error.message : "No se pudo vincular el borrador." }, { status: 503 });
   }
 }
