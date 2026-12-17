@@ -1,3 +1,4 @@
+import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -20,7 +21,7 @@ export async function POST(request: Request, { params }: RouteContext) {
 
     let body: unknown;
     try { body = await readJsonBodyLimited(request, 16384); }
-    catch { return NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400 }); }
+    catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
     const parsed = memorialWizardSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({
       error: "Revisá los datos del homenaje.",
