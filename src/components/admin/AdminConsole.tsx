@@ -1,0 +1,105 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+type Metrics = {
+  totalOrders:number; verifiedPaidOrders:number; pendingPaymentOrders:number;
+  totalMemorials:number; publishedMemorials:number; previewDrafts:number;
+  failedRenders:number; registeredUsers:number;
+};
+type Order = {
+  id:string; user_id:string; status:string; amount_ars:number; paid_at:string|null;
+  mp_provider_status:string|null; tracking_code:string|null; created_at:string;
+  plans:{name?:string;slug?:string}|null; customer:{full_name:string|null;email:string|null}|null;
+  paymentVerified:boolean;
+};
+type Memorial = {
+  id:string;slug:string;full_name:string;category:string;is_public:boolean;
+  is_preview_draft:boolean;published_at:string|null;created_at:string;ownerName:string;
+};
+type User = {
+  id:string;full_name:string|null;email:string|null;role:string;created_at:string;
+  adminAccess:{access_level:string;scope:string;revoked_at:string|null}|null;
+};
+type AuditEvent = {id:string;actor_id:string;action:string;target_type:string;target_id:string|null;details:Record<string,unknown>;created_at:string};
+
+const money=(value:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(value);
+const date=(value:string)=>new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
+
+export function AdminConsole({accessLevel}:{accessLevel:"admin"|"superadmin"}) {
+  const [metrics,setMetrics]=useState<Metrics|null>(null);
+  const [orders,setOrders]=useState<Order[]>([]);
+  const [memorials,setMemorials]=useState<Memorial[]>([]);
+  const [users,setUsers]=useState<User[]>([]);
+  const [audit,setAudit]=useState<AuditEvent[]>([]);
+  const [query,setQuery]=useState("");
+  const [tab,setTab]=useState<"overview"|"orders"|"memorials"|"access"|"audit">("overview");
+  const [selectedUser,setSelectedUser]=useState("");
+  const [grantLevel,setGrantLevel]=useState<"admin"|"superadmin">("admin");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+
+  const load=useCallback(async()=>{
+    setError("");
+    try{
+      const [overviewRes,ordersRes,memorialsRes]=await Promise.all([
+        fetch("/api/admin/overview",{cache:"no-store"}),
+        fetch("/api/admin/orders",{cache:"no-store"}),
+        fetch("/api/admin/memorials",{cache:"no-store"})
+      ]);
+      const [overview,orderData,memorialData]=await Promise.all([overviewRes.json(),ordersRes.json(),memorialsRes.json()]);
+      if(!overviewRes.ok||!ordersRes.ok||!memorialsRes.ok)throw new Error(overview.error||orderData.error||memorialData.error||"No se pudieron cargar los datos.");
+      setMetrics(overview.metrics);setOrders(orderData.orders??[]);setMemorials(memorialData.memorials??[]);
+      if(accessLevel==="superadmin"){
+        const [usersRes,auditRes]=await Promise.all([fetch("/api/admin/users",{cache:"no-store"}),fetch("/api/admin/audit",{cache:"no-store"})]);
+        const [userData,auditData]=await Promise.all([usersRes.json(),auditRes.json()]);
+        if(!usersRes.ok||!auditRes.ok)throw new Error(userData.error||auditData.error||"No se pudo cargar la administración global.");
+        setUsers(userData.users??[]);setAudit(auditData.events??[]);
+        if(!selectedUser&&userData.users?.length)setSelectedUser(userData.users[0].id);
+      }
+    }catch(e){setError(e instanceof Error?e.message:"Error al cargar el panel.");}
+  },[accessLevel,selectedUser]);
+
+  useEffect(()=>{void load();},[load]);
+
+  async function runAction(url:string,method:string,body:unknown){
+    setBusy(true);setError("");setNotice("");
+    try{
+      const response=await fetch(url,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"La operación no se pudo completar.");
+      setNotice("Cambios guardados y registrados en auditoría.");await load();
+    }catch(e){setError(e instanceof Error?e.message:"No se pudo completar la operación.");}
+    finally{setBusy(false);}
+  }
+
+  const filteredOrders=orders.filter(o=>!query||[o.id,o.status,o.customer?.full_name,o.customer?.email,o.tracking_code].some(v=>String(v??"").toLowerCase().includes(query.toLowerCase())));
+  const filteredMemorials=memorials.filter(m=>!query||[m.slug,m.full_name,m.ownerName,m.category].some(v=>String(v??"").toLowerCase().includes(query.toLowerCase())));
+  const tabs=[["overview","Resumen"],["orders","Órdenes"],["memorials","Homenajes"],...(accessLevel==="superadmin"?[["access","Accesos"],["audit","Auditoría"]]:[])] as Array<[typeof tab,string]>;
+
+  return <div className="mt-8">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">{accessLevel==="superadmin"?"Superadministrador · Alcance global":"Administrador · Operaciones de plataforma"}</p><h1 className="mt-2 font-display text-4xl font-semibold">Centro de Administración</h1><p className="mt-2 max-w-3xl text-sm text-slate/65">Información operativa verificada. Las decisiones personales y los consentimientos de cada homenaje permanecen bajo control de sus titulares.</p></div>
+      <button onClick={()=>void load()} className="rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold hover:bg-slate/5" disabled={busy}>Actualizar datos</button>
+    </div>
+    <nav className="mt-7 flex flex-wrap gap-2" aria-label="Secciones administrativas">{tabs.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={tab===id?"rounded-full bg-slate px-4 py-2 text-sm font-semibold text-white":"rounded-full border border-slate/15 px-4 py-2 text-sm font-semibold"}>{label}</button>)}</nav>
+    {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+    {notice&&<p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+    {tab==="overview"&&<section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {[
+        ["Órdenes registradas",metrics?.totalOrders],["Pagos verificados",metrics?.verifiedPaidOrders],
+        ["Pagos pendientes",metrics?.pendingPaymentOrders],["Homenajes",metrics?.totalMemorials],
+        ["Perfiles publicados",metrics?.publishedMemorials],["Borradores de vista previa",metrics?.previewDrafts],
+        ["Renders con error",metrics?.failedRenders],["Usuarios registrados",metrics?.registeredUsers]
+      ].map(([label,value])=><article key={String(label)} className="rounded-2xl border border-slate/10 bg-white p-5"><p className="text-sm text-slate/60">{label}</p><p className="mt-2 text-3xl font-semibold tabular-nums">{value??"—"}</p></article>)}
+      <article className="rounded-2xl border border-slate/10 bg-white p-5 sm:col-span-2 xl:col-span-4"><h2 className="font-display text-xl font-semibold">Reglas de operación</h2><ul className="mt-3 grid gap-2 text-sm text-slate/70 md:grid-cols-2"><li>• El pago solo se considera confirmado por la verificación de Mercado Pago.</li><li>• El panel solo actualiza etapas logísticas permitidas; nunca marca pagos.</li><li>• No permite editar contenido privado ni retirar consentimientos personales.</li><li>• La concesión de roles administrativos está reservada al superadministrador.</li></ul></article>
+    </section>}
+    {tab==="orders"&&<section className="mt-6 rounded-2xl border border-slate/10 bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl font-semibold">Órdenes y logística</h2><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar comprador, correo, orden o seguimiento" className="w-full rounded-xl border border-slate/15 px-3 py-2 text-sm sm:max-w-md"/></div>
+      <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead><tr className="border-b text-xs text-slate/55"><th className="p-3">Orden / comprador</th><th className="p-3">Plan</th><th className="p-3">Importe</th><th className="p-3">Pago</th><th className="p-3">Estado logístico</th><th className="p-3">Acción</th></tr></thead><tbody>{filteredOrders.map(order=><tr key={order.id} className="border-b border-slate/5"><td className="p-3"><p className="font-semibold">{order.customer?.full_name||"Cliente"}</p><p className="text-xs text-slate/55">{order.customer?.email||order.id.slice(0,8)}</p></td><td className="p-3">{order.plans?.name??"—"}</td><td className="p-3">{money(Number(order.amount_ars))}</td><td className="p-3"><span className={order.paymentVerified?"text-emerald-700":"text-amber-700"}>{order.paymentVerified?"Verificado":"No verificado"}</span></td><td className="p-3">{order.status}{order.tracking_code&&<p className="text-xs text-slate/55">{order.tracking_code}</p>}</td><td className="p-3">{order.paymentVerified&&order.status==="ready_to_print"?<button disabled={busy} onClick={()=>void runAction(`/api/admin/orders/${order.id}`,"PATCH",{action:"mark_printed"})} className="rounded-full bg-slate px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Marcar impreso</button>:order.paymentVerified&&order.status==="printed"?<button disabled={busy} onClick={()=>{const trackingCode=window.prompt("Código de seguimiento del envío");if(trackingCode)void runAction(`/api/admin/orders/${order.id}`,"PATCH",{action:"ship",trackingCode});}} className="rounded-full bg-slate px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Despachar</button>:<span className="text-xs text-slate/45">Sin acción disponible</span>}</td></tr>)}</tbody></table>{!filteredOrders.length&&<p className="p-6 text-sm text-slate/55">No hay órdenes que coincidan.</p>}</div><p className="mt-3 text-xs text-slate/50">Se muestran hasta 100 órdenes recientes. El pago no puede modificarse desde este panel.</p>
+    </section>}
+    {tab==="memorials"&&<section className="mt-6 rounded-2xl border border-slate/10 bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl font-semibold">Directorio de homenajes</h2><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar por homenaje, slug o titular" className="w-full rounded-xl border border-slate/15 px-3 py-2 text-sm sm:max-w-md"/></div><div className="mt-4 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr className="border-b text-xs text-slate/55"><th className="p-3">Homenaje</th><th className="p-3">Titular</th><th className="p-3">Categoría</th><th className="p-3">Visibilidad</th><th className="p-3">Creación</th></tr></thead><tbody>{filteredMemorials.map(m=><tr key={m.id} className="border-b border-slate/5"><td className="p-3"><p className="font-semibold">{m.full_name}</p><p className="text-xs text-slate/55">/{m.slug}</p></td><td className="p-3">{m.ownerName}</td><td className="p-3">{m.category}</td><td className="p-3">{m.published_at&&m.is_public&&!m.is_preview_draft?"Publicado":m.is_preview_draft?"Borrador":"Privado"}</td><td className="p-3">{date(m.created_at)}</td></tr>)}</tbody></table>{!filteredMemorials.length&&<p className="p-6 text-sm text-slate/55">No hay homenajes que coincidan.</p>}</div><p className="mt-3 text-xs text-slate/50">Directorio de solo lectura. No expone biografías, ubicación, galerías ni controles de consentimiento.</p></section>}
+    {tab==="access"&&accessLevel==="superadmin"&&<section className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"><article className="rounded-2xl border border-slate/10 bg-white p-5"><h2 className="font-display text-2xl font-semibold">Conceder acceso</h2><p className="mt-2 text-sm text-slate/60">Solo usuarios existentes. El acceso operativo no incluye facultades sobre consentimientos ni pagos.</p><label className="mt-5 block text-sm font-medium">Usuario</label><select value={selectedUser} onChange={e=>setSelectedUser(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 p-3 text-sm">{users.map(u=><option key={u.id} value={u.id}>{u.full_name||u.email||u.id} · {u.email||u.id}</option>)}</select><label className="mt-4 block text-sm font-medium">Nivel</label><select value={grantLevel} onChange={e=>setGrantLevel(e.target.value as "admin"|"superadmin")} className="mt-2 w-full rounded-xl border border-slate/15 p-3 text-sm"><option value="admin">Administrador · Operaciones</option><option value="superadmin">Superadministrador · Global</option></select><button disabled={busy||!selectedUser} onClick={()=>void runAction("/api/admin/access","POST",{userId:selectedUser,accessLevel:grantLevel,reasonCode:"admin_console_grant"})} className="mt-5 rounded-full bg-slate px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">Conceder acceso</button></article><article className="rounded-2xl border border-slate/10 bg-white p-5"><h2 className="font-display text-2xl font-semibold">Usuarios y permisos activos</h2><div className="mt-4 space-y-3">{users.filter(u=>u.adminAccess&&!u.adminAccess.revoked_at).map(u=><div key={u.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate/10 pb-3"><div><p className="font-semibold">{u.full_name||"Usuario"}</p><p className="text-xs text-slate/55">{u.email} · {u.adminAccess?.access_level==="superadmin"?"Global":"Operaciones"}</p><p className="font-mono text-[10px] text-slate/45">{u.id}</p></div><button disabled={busy||u.id===selectedUser} onClick={()=>void runAction("/api/admin/access","DELETE",{userId:u.id,reasonCode:"admin_console_revocation"})} className="rounded-full border border-red-200 px-3 py-2 text-xs font-semibold text-red-800 disabled:opacity-40">Revocar</button></div>)}</div></article></section>}
+    {tab==="audit"&&accessLevel==="superadmin"&&<section className="mt-6 rounded-2xl border border-slate/10 bg-white p-5"><h2 className="font-display text-2xl font-semibold">Auditoría administrativa</h2><p className="mt-2 text-sm text-slate/60">Registro append-only de cambios de acceso y transiciones logísticas. No contiene mensajes ni contenido privado.</p><div className="mt-4 divide-y divide-slate/10">{audit.map(event=><div key={event.id} className="py-3"><p className="font-semibold">{event.action}</p><p className="text-xs text-slate/55">{event.target_type} · {event.target_id??"—"} · {date(event.created_at)}</p><p className="mt-1 text-xs text-slate/65">{JSON.stringify(event.details)}</p></div>)}</div>{!audit.length&&<p className="py-5 text-sm text-slate/55">Todavía no hay eventos administrativos.</p>}</section>}
+  </div>;
+}
