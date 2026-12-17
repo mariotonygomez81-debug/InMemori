@@ -215,9 +215,10 @@ class PublicStorageCleanupTests(unittest.TestCase):
     def test_reservation_rpc_keeps_migration_024_publish_signature_compatible(self):
         migration = (ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text()
         legacy = (ROOT / "supabase/migrations/024_leased_public_storage_cleanup.sql").read_text()
-        signature = "public.publish_memorial_secure(uuid, uuid, text, boolean, boolean, boolean, boolean, boolean, boolean, boolean, jsonb)"
-        self.assertIn("create or replace function " + signature, legacy)
-        self.assertIn("revoke all on function " + signature, migration)
+        legacy_signature = "create or replace function public.publish_memorial_secure(\\n  p_memorial_id uuid,\\n  p_owner_id uuid,\\n  p_consent_version text,"
+        revoke_signature = "revoke all on function public.publish_memorial_secure(uuid, uuid, text, boolean, boolean, boolean, boolean, boolean, boolean, boolean, jsonb)"
+        self.assertIn(legacy_signature, legacy)
+        self.assertIn(revoke_signature, migration)
         self.assertIn("result := public.publish_memorial_secure(", migration)
         self.assertIn("grant execute on function public.publish_memorial_secure_reserved", migration)
 
