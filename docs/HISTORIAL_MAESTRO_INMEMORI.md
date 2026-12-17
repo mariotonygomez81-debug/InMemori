@@ -333,3 +333,39 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 **Dependencias para activación:** aplicar migraciones 004 y 005 en Supabase de desarrollo; instalar Python 3.11+, FFmpeg y requirements-render; configurar service role como secreto del proceso privado; configurar OAuth YouTube como secreto y arrancar ambos workers. La UI aún debe permitir solicitar un render y mostrar el progreso mediante Supabase Realtime.
 
 **Siguiente bloque funcional:** implementar en el editor el botón seguro para encolar el render, y un panel de progreso/estado en tiempo real suscrito al render_jobs.id; luego preparar arranque dual de workers sin desplegar hasta autorización.
+
+
+### 2026-12-16 — Hito 009: encolado seguro desde el editor y seguimiento Realtime
+**Objetivo:** cerrar el recorrido de solicitud del render desde el editor, mantener la autorización en base de datos y ofrecer progreso/estados en tiempo real con reintentos recuperables.
+
+**Implementado y guardado en `main`:**
+- `supabase/migrations/006_render_enqueue_and_retry.sql`:
+  - Agrega `render_next_attempt_at` para backoff de reintentos.
+  - RPC `enqueue_memorial_render(uuid)` autenticada: valida sesión, propiedad del memorial, estado de borrador privado y pedido pago con plan `includes_ai_video=true`; evita duplicar trabajos activos o MP4 con subida de YouTube pendiente/error; crea el job y cambia el pedido a `queued_render`.
+  - Reemplaza la RPC de claim por `claim_next_render_job(p_max_attempts)`: bloqueo `FOR UPDATE SKIP LOCKED`, recuperación de procesos abandonados a los 20 minutos y límite de intentos también ante caídas abruptas.
+  - RPC `retry_youtube_upload(uuid)`: permite al propietario reencolar una subida agotada reutilizando el MP4 privado existente, sin regenerarlo.
+  - Las tres RPC quedan limitadas a los roles correspondientes; el worker conserva acceso `service_role`.
+- `src/components/memorials/RenderMemorialPanel.tsx`: consulta el último trabajo, escucha `postgres_changes` de `render_jobs` por `memorial_id`, presenta progreso/etapa/estado YouTube/error y ofrece reintentar la subida privada.
+- `src/components/memorials/EditMemorialForm.tsx`: integra el panel de video en el editor.
+- `workers/queue_worker.py`: backoff exponencial en fallos de render, persiste el próximo intento y pasa el límite configurado a la RPC de claim. El MP4 se sube primero a Storage privado; solo después se marca `youtube_upload_status='pending'`.
+- `workers/README_RENDER.md` y `README.md`: actualizan el flujo, las seis migraciones requeridas, requisitos y estado real.
+
+**Commits guardados:**
+- Migración 006: `a46f72b17aa1018c11e0ee1e56104644c9b7e88d`, `c735da2f62d34c1392bcad39fabb8c486f5cd29d`, `5edab8efa07300bdc14203520c630de39f247563`, `77862e8468b27560e40d1a6d3db7d2aac11e0684`, `44793be1811ce2327a2ebb9941fd745a2d532bd1`.
+- Worker render y reintentos: `0a52a736491230bf48fd0c681d466c340f874606`, `b1f3de52bc5737a05868ab57debec9f151227eb2`.
+- Panel Realtime: `f147c78badf78e10ddd811597cca74886240736c`, `0a580850b0326d06b5ec7a008e1daa080f396a1b`, `9202ed87243c9f9ec7f3f2024cf8fef13d002f7f`, `f4eb02faad6166b34d75cc3b8667a28b74d17154`.
+- Integración del panel en el editor: `a50eaf125e07e58dac630486cccedc6c3e1f6ca9`.
+- Guía de render: `23b567712011e518c71e4db68c428f4921589e7e`.
+- README: `1d882f7e63c1333e190dc031c7f34852bf5579b0`.
+
+**Decisiones y controles:**
+- La generación no se ofrece como gratuita en borradores sin pedido: la RPC exige pedido pago con un plan que incluya video (Homenaje o Legado), alineado con el catálogo de planes.
+- El cliente no puede insertar ni actualizar directamente `render_jobs`; la creación y reintento pasan por RPC con comprobación de propietario.
+- Un MP4 ya renderizado no se vuelve a renderizar solo porque YouTube agotó los intentos; el propietario puede reencolar la subida del mismo archivo privado.
+- Los cambios de `render_jobs` se reflejan por Realtime; el progreso llega a 100 solo cuando YouTube confirma la subida privada.
+
+**Verificación y estado real:** GitHub confirmó los commits enumerados y se volvieron a leer estáticamente los archivos principales. No se ejecutaron Python, pip, FFmpeg, Edge-TTS, ESLint, TypeScript, build ni pruebas automatizadas; no se aplicó la migración 006 ni ninguna otra migración remota; no se configuraron secretos OAuth reales, no se probó Realtime/YouTube y no se desplegó Render. Por tanto, la solicitud del editor y la suscripción Realtime están **implementadas en el repositorio**, pero el flujo completo todavía **no está verificado en ejecución ni operativo**.
+
+**Pendientes para activación:** aplicar 001–006 en Supabase de desarrollo; configurar dependencias/FFmpeg y secretos de los dos workers; autorizar OAuth del canal; ejecutar una prueba controlada de render, almacenamiento privado, Realtime, subida privada y reintentos. No se realizó ninguna de esas acciones.
+
+**Siguiente bloque funcional:** preparar arranque coordinado de ambos workers y health/observabilidad del procesamiento, sin configurar secretos ni desplegar hasta autorización expresa.
