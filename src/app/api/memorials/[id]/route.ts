@@ -1,3 +1,4 @@
+import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -32,7 +33,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
     let payload: unknown;
     try { payload = await readJsonBodyLimited(request, 16384); }
-    catch { return NextResponse.json({ error: "El cuerpo de la solicitud no es JSON válido." }, { status: 400 }); }
+    catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "El cuerpo de la solicitud no es JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
 
     const parsed = updateSchema.safeParse(payload);
     if (!parsed.success) {
