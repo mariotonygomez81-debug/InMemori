@@ -145,9 +145,10 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertIn("PUBLICATION_CLEANUP_PENDING", migration)
         self.assertIn("expires_at", migration)
         self.assertIn("p_lease_seconds not between 60 and 900", migration)
-        reserve_at = route.index('admin.rpc("reserve_memorial_publication"')
+        post_route = route[route.index("export async function POST"):route.index("export async function DELETE")]
+        reserve_at = post_route.index('admin.rpc("reserve_memorial_publication"')
         first_storage_at = min(
-            pos for pos in (route.find(".storage.from(PRIVATE_BUCKET)"), route.find(".storage.from(PUBLIC_BUCKET)"))
+            pos for pos in (post_route.find(".storage.from(PRIVATE_BUCKET)"), post_route.find(".storage.from(PUBLIC_BUCKET)"))
             if pos >= 0
         )
         self.assertLess(reserve_at, first_storage_at)
