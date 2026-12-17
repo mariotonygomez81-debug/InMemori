@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type AuthMode = "login" | "register";
 
-export function AuthForm({ mode }: { mode: AuthMode }) {
+export function AuthForm({ mode, previewId }: { mode: AuthMode; previewId?: string }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -44,15 +44,24 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           password,
           options: {
             data: { full_name: name.trim() },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(previewId ? "/preview-claim?id=" + previewId : "/dashboard")}`
           }
         });
         if (authError) throw authError;
         if (data.session) {
-          router.replace("/dashboard");
+          if (previewId) {
+            const claim = await fetch("/api/preview-drafts/" + previewId + "/claim", { method: "POST" });
+            const result = await claim.json();
+            if (!claim.ok) throw new Error(result.error || "La cuenta se creó, pero no se pudo vincular la vista previa.");
+            router.replace("/dashboard/memorials/" + result.memorial_id);
+          } else {
+            router.replace("/dashboard");
+          }
           router.refresh();
         } else {
-          setMessage("Cuenta creada. Revisá tu correo y confirmá la dirección para activar el acceso.");
+          setMessage(previewId
+            ? "Cuenta creada. Confirmá tu correo; después vincularemos automáticamente tu vista previa."
+            : "Cuenta creada. Revisá tu correo y confirmá la dirección para activar el acceso.");
         }
       } else {
         const { error: authError } = await supabase.auth.signInWithPassword({
