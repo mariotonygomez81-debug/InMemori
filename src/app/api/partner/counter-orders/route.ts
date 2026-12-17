@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCommercialPlan } from "@/lib/commercial";
 import { partnerCounterIntakeSchema } from "@/lib/partners";
+import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 
 export async function POST(request: Request) {
   try {
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
     }
 
     let body: unknown;
-    try { body = await request.json(); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
+    try { body = await readJsonBodyLimited(request, 32768); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
     const parsed = partnerCounterIntakeSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Datos del pedido inválidos o falta consentimiento de contacto." }, { status: 400 });
     const plan = getCommercialPlan(parsed.data.plan);
