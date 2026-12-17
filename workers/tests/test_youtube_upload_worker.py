@@ -169,6 +169,12 @@ class FakeRequest:
             raise result
         return result
 
+    def execute(self):
+        result = next(self.results)
+        if isinstance(result, Exception):
+            raise result
+        return result[1]
+
 
 class FakeSearch:
     def __init__(self, youtube):
