@@ -300,6 +300,7 @@ class RestartWindowAndShutdownTests(unittest.TestCase):
         self.assertCountEqual(
             signals, [(process.pid, signal.SIGKILL) for process in processes]
         )
+        self.assertTrue(all(process.wait_calls == [5] for process in processes))
         self.assertTrue(instance.stopping.is_set())
         self.assertTrue(all(state.process is None for state in instance.states.values()))
 
