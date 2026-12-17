@@ -35,8 +35,9 @@ test("public storage paths contain only memorial and media UUIDs with validated 
   assert.equal(publicPhotoExtension("image/png"), "png");
   assert.equal(publicPhotoExtension("image/webp"), "webp");
   assert.equal(publicPhotoExtension("image/svg+xml"), null);
-  assert.equal(publicPhotoPath(memorial, media, "image/jpeg"), `${memorial}/${media}.jpg`);
-  assert.equal(publicPhotoPath("invalid", media, "image/jpeg"), null);
+  const attempt = "4f7b5c4d-9e1a-4b62-8c3d-5e6f7a8b9c10";
+  assert.equal(publicPhotoPath(memorial, media, "image/jpeg", attempt), `${memorial}/${media}/${attempt}.jpg`);
+  assert.equal(publicPhotoPath("invalid", media, "image/jpeg", attempt), null);
 });
 
 test("server refuses to expose fields that do not exist on the memorial", () => {
