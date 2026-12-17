@@ -34,8 +34,7 @@ create unique index partner_counter_intakes_claim_token_uidx
 revoke select on public.partner_counter_intakes from authenticated;
 grant select (
   id, partner_id, plan_id, amount_ars, customer_name, customer_note,
-  contact_consent, status, idempotency_key, created_at, converted_order_id,
-  commission_rate_snapshot
+  contact_consent, status, idempotency_key, created_at, converted_order_id
 ) on public.partner_counter_intakes to authenticated;
 
 create or replace function public.guard_partner_counter_intake_financial_fields()
@@ -45,13 +44,13 @@ begin
     or new.plan_id is distinct from old.plan_id
     or new.amount_ars is distinct from old.amount_ars
     or new.commission_rate_snapshot is distinct from old.commission_rate_snapshot
-    or new.idempotency_key is distinct from old.idempotency_key
-    or new.claimed_by is distinct from old.claimed_by
-    or new.claimed_at is distinct from old.claimed_at then
+    or new.idempotency_key is distinct from old.idempotency_key then
     raise exception 'COUNTER_INTAKE_IMMUTABLE_FIELDS';
   end if;
   if (new.status is distinct from old.status
-    or new.converted_order_id is distinct from old.converted_order_id)
+    or new.converted_order_id is distinct from old.converted_order_id
+    or new.claimed_by is distinct from old.claimed_by
+    or new.claimed_at is distinct from old.claimed_at)
     and current_setting('app.partner_intake_claim', true) is distinct from 'on' then
     raise exception 'COUNTER_INTAKE_CONVERSION_REQUIRES_RPC';
   end if;
@@ -126,6 +125,7 @@ declare
   order_id uuid;
   order_row public.orders;
   prior_setting text;
+  claimed_plan_slug text;
 begin
   if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$'
      or p_user_id is null or p_checkout_idempotency_key is null
@@ -153,10 +153,10 @@ begin
     select * into order_row from public.orders
     where id=intake_row.converted_order_id and user_id=p_user_id;
     if not found then raise exception 'CLAIMED_ORDER_NOT_FOUND'; end if;
-    select slug into plan_row.slug from public.plans where id=order_row.plan_id;
+    select slug into claimed_plan_slug from public.plans where id=order_row.plan_id;
     return jsonb_build_object(
       'result','already_claimed','intake_id',intake_row.id,
-      'order_id',order_row.id,'plan_slug',plan_row.slug,
+      'order_id',order_row.id,'plan_slug',claimed_plan_slug,
       'checkout_idempotency_key',order_row.checkout_idempotency_key,
       'amount_ars',order_row.amount_ars
     );
