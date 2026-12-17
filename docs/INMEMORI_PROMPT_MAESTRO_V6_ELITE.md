@@ -152,3 +152,14 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - Las cargas a `memorial-public` deben usar claves UUID únicas por intento y `upsert: false`. No sobrescribir nunca un objeto existente; una colisión o reutilización debe fallar de forma cerrada.
 - La prueba estática de publicación comprueba que el endpoint no habilite sobrescrituras.
 - Límite P0 conservado: dos POST simultáneos pueden superar la consulta inicial de pendientes antes de reservar rutas. La clave única evita que un DELETE obsoleto alcance una ruta posterior, pero no sustituye una reserva transaccional previa por memorial. No declarar resuelta la concurrencia hasta implementar y verificar esa reserva en PostgreSQL.
+
+
+### Hito 036 — reserva transaccional de publicación (P0)
+- Antes de cualquier operación de Storage en el POST de publicación, adquirir mediante RPC una reserva PostgreSQL por memorial, owner y UUID criptográfico de intento. La fila de memorial se bloquea con `FOR UPDATE`; `memorial_id` es clave primaria de la reserva, de modo que solo un intento vigente puede existir por memorial.
+- La reserva expira como máximo a los 15 minutos. El UUID de reserva forma parte de todas las claves inmutables `memorialId/mediaId/attemptUUID.ext`; mantener `upsert: false`. Registrar cada path oculto en `media_items` antes de cargarlo.
+- No permitir que una reserva vencida se reemplace mientras queden paths ocultos pendientes de limpieza. La recuperación depende exclusivamente del worker de Storage con lease; nunca borrar Storage inline desde el endpoint.
+- La RPC `publish_memorial_secure_reserved` debe validar memorial, owner, UUID y expiración bajo locks, llamar en la misma transacción a la RPC de negocio `publish_memorial_secure` definida en 024 y consumir la reserva solo al confirmar éxito. Mantener compatibilidad de la firma 024; no duplicar ni debilitar sus validaciones.
+- Ante error, liberar únicamente la reserva del intento actual; los paths registrados permanecen ocultos y el worker los reconcilia. Si el proceso cae o la liberación falla, la expiración permite recuperación, pero no habilita otro intento hasta limpiar las referencias pendientes.
+- Añadir contratos estáticos para concurrencia/exclusión, orden reserva antes de Storage, expiración, rollback, recuperación y compatibilidad 024. Diferenciar siempre pruebas estáticas de validación PostgreSQL/Storage real.
+- Migración 025 queda versionada y no aplicada. Mantener 023/024/025 fuera de cualquier ejecución de migraciones; no iniciar contenedores, Docker build, `npm run build`, E2E real, pgbench, Supabase remoto ni Render sin autorización expresa.
+- Al cerrar cada subtramo, actualizar Historial Maestro, matriz de seguridad y este Prompt Maestro; reportar el estado real del CI y señalizar con 🔔.
