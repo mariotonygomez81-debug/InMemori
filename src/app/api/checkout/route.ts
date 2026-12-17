@@ -6,11 +6,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCheckoutPricing, checkoutRequestSchema } from "@/lib/payments/checkout";
 import { readReferralCookieValue, REFERRAL_COOKIE_NAME } from "@/lib/referrals";
 import { createMercadoPagoPreference } from "@/lib/payments/mercadopago";
+import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 
 export async function POST(request: Request) {
   try {
     let body: unknown;
-    try { body = await request.json(); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
+    try { body = await readJsonBodyLimited(request, 32768); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
     const parsed = checkoutRequestSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Plan o clave de idempotencia inválidos." }, { status: 400 });
 
