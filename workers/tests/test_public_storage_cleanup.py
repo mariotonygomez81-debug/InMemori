@@ -6,39 +6,15 @@ from workers.public_storage_cleanup import BUCKET, cleanup_pending_public_storag
 
 class Result:
     def __init__(self, data=None, error=None):
-        self.data = data or []
-        self.error = error
-
-
-class Query:
-    def __init__(self, db, table):
-        self.db, self.table = db, table
-        self.filters = []
-        self.operation = "select"
-        self.payload = None
-
-    def select(self, value): self.columns = value; return self
-    @property
-    def not_(self): self.negated = True; return self
-    def is_(self, *args): self.filters.append(("is", args)); return self
-    def eq(self, *args): self.filters.append(("eq", args)); return self
-    def limit(self, value): self.db.limit = value; return self
-    def update(self, payload): self.operation = "update"; self.payload = payload; return self
-    def execute(self):
-        if self.operation == "select":
-            self.db.select_filters = self.filters
-            return Result(self.db.rows)
-        self.db.updates.append((self.payload, self.filters))
-        return Result(error=RuntimeError("db update failed") if self.db.update_error else None)
+        self.data, self.error = data, error
 
 
 class Bucket:
     def __init__(self, db): self.db = db
     def remove(self, paths):
         self.db.removed.extend(paths)
-        if self.db.storage_error:
-            raise RuntimeError("storage failed")
-        return Result(paths)
+        if self.db.storage_error: raise RuntimeError("storage failed")
+        return Result(data=paths)
 
 
 class Storage:
@@ -49,49 +25,67 @@ class Storage:
 
 
 class Database:
-    def __init__(self, storage_error=False, update_error=False):
-        self.storage_error = storage_error
-        self.update_error = update_error
+    def __init__(self, storage_error=False, complete_error=False, complete_false=False):
+        self.storage_error, self.complete_error, self.complete_false = storage_error, complete_error, complete_false
         self.rows = [{
-            "id": "row-1", "public_storage_path": "private/path-not-for-logs.jpg",
-            "created_at": (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat(),
+            "media_id": "row-1", "storage_path": "private/path-not-for-logs.jpg",
+            "lease_token": "lease-1",
+            "requested_at": (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat(),
         }]
-        self.removed, self.updates = [], []
+        self.removed, self.calls = [], []
         self.storage = Storage(self)
 
-    def table(self, name): return Query(self, name)
+    def rpc(self, name, args):
+        self.calls.append((name, args))
+        if name == "claim_pending_public_storage_cleanup":
+            return Result(data=self.rows)
+        if name == "release_public_storage_cleanup":
+            return Result(data=True)
+        if name == "complete_public_storage_cleanup":
+            if self.complete_error: raise RuntimeError("database update failed")
+            return Result(data=False if self.complete_false else True)
+        raise AssertionError("Unexpected RPC")
 
 
 class PublicStorageCleanupTests(unittest.TestCase):
-    def test_removes_only_hidden_pending_public_objects_then_clears_reference(self):
+    def test_claims_then_removes_then_completes_with_lease_token(self):
         db = Database()
         metrics = cleanup_pending_public_storage(db, limit=25)
         self.assertEqual(db.bucket, BUCKET)
         self.assertEqual(db.removed, ["private/path-not-for-logs.jpg"])
-        self.assertEqual(metrics["checked"], 1)
+        self.assertEqual([c[0] for c in db.calls], [
+            "claim_pending_public_storage_cleanup", "complete_public_storage_cleanup",
+        ])
+        self.assertEqual(db.calls[1][1]["p_lease_token"], "lease-1")
         self.assertEqual(metrics["removed"], 1)
         self.assertEqual(metrics["failed"], 0)
         self.assertGreaterEqual(metrics["oldest_pending_hours"], 29)
-        self.assertEqual(db.updates[0][0], {"public_storage_path": None})
-        self.assertIn(("eq", ("public_visible", False)), db.select_filters)
-        self.assertIn(("is", ("public_storage_path", "null")), db.select_filters)
 
-    def test_storage_failure_preserves_reference_for_retry(self):
+    def test_storage_failure_releases_lease_for_backoff_retry(self):
         db = Database(storage_error=True)
         metrics = cleanup_pending_public_storage(db)
         self.assertEqual(metrics["failed"], 1)
-        self.assertEqual(db.updates, [])
+        self.assertEqual(db.calls[-1][0], "release_public_storage_cleanup")
+        self.assertEqual(db.calls[-1][1]["p_lease_token"], "lease-1")
 
-    def test_database_failure_after_storage_removal_keeps_reference_for_reconciliation(self):
-        db = Database(update_error=True)
+    def test_database_completion_failure_keeps_reference_for_expired_lease_reconciliation(self):
+        db = Database(complete_error=True)
         metrics = cleanup_pending_public_storage(db)
         self.assertEqual(metrics["failed"], 1)
-        self.assertEqual(len(db.updates), 1)
+        self.assertEqual(db.removed, ["private/path-not-for-logs.jpg"])
+        self.assertEqual(db.calls[-1][0], "complete_public_storage_cleanup")
+
+    def test_stale_or_unconfirmed_lease_is_not_reported_as_removed(self):
+        db = Database(complete_false=True)
+        metrics = cleanup_pending_public_storage(db)
+        self.assertEqual(metrics["removed"], 0)
+        self.assertEqual(metrics["failed"], 1)
 
     def test_metrics_never_include_private_storage_paths_or_identifiers(self):
         metrics = cleanup_pending_public_storage(Database())
         self.assertNotIn("private/path-not-for-logs.jpg", repr(metrics))
         self.assertNotIn("row-1", repr(metrics))
+        self.assertNotIn("lease-1", repr(metrics))
 
     def test_batch_limit_is_bounded(self):
         with self.assertRaises(ValueError):
