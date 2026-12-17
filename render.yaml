@@ -47,8 +47,6 @@ services:
         value: "180"
       - key: WORKER_GRACEFUL_STOP_SECONDS
         value: "100"
-      - key: WORKER_GRACEFUL_STOP_SECONDS
-        value: "100"
       - key: RENDER_HEARTBEAT_STALE_SECONDS
         value: "2700"
       - key: YOUTUBE_HEARTBEAT_STALE_SECONDS
