@@ -5,6 +5,12 @@ on:
     branches: [main]
     paths:
       - "src/app/api/preview-drafts/**"
+      - "src/app/api/orders/**"
+      - "src/app/api/memorials/**"
+      - "src/app/dashboard/**"
+      - "src/components/memorials/MemorialWizardForm.tsx"
+      - "src/lib/memorial-wizard.ts"
+      - "supabase/migrations/013_paid_order_memorial_wizard.sql"
       - "src/app/api/referrals/**"
       - "src/app/api/checkout/**"
       - "supabase/migrations/012_partner_counter_intake_claim.sql"
