@@ -412,6 +412,108 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("X-Frame-Options", config)
         self.assertIn("DENY", config)
 
+
+    def test_csrf_guard_rejects_cross_site_api_mutations_without_blocking_server_integrations(self) -> None:
+        helper = (ROOT / "src/lib/security/csrf.ts").read_text(encoding="utf-8")
+        middleware = (ROOT / "middleware.ts").read_text(encoding="utf-8")
+        for token in ("SAFE_METHODS", '"sec-fetch-site"', '"cross-site"', '"origin"', '"referer"',
+                      "new URL(origin).origin", "new URL(request.url).origin"):
+            with self.subTest(token=token):
+                self.assertIn(token, helper)
+        self.assertIn('pathname.startsWith("/api/") && isCrossSiteMutation(request)', middleware)
+        self.assertIn("Origen de solicitud no permitido.", middleware)
+        self.assertIn("status: 403", middleware)
+        # Requests without browser Origin/Fetch Metadata remain valid for signed webhooks
+        # and bearer-authenticated maintenance workers; their route-level auth stays mandatory.
+        webhook = (ROOT / "src/app/api/webhooks/mercadopago/route.ts").read_text(encoding="utf-8")
+        cleanup = (ROOT / "src/app/api/preview-drafts/cleanup/route.ts").read_text(encoding="utf-8")
+        capsules = (ROOT / "src/app/api/internal/time-capsules/release/route.ts").read_text(encoding="utf-8")
+        self.assertIn("verifyMercadoPagoWebhookSignature", webhook)
+        self.assertIn("getMercadoPagoPayment", webhook)
+        self.assertIn("isValidBearerSecret", cleanup)
+        self.assertIn("isValidBearerSecret", capsules)
+
+    def test_admin_api_routes_resolve_authorization_on_server_and_limit_sensitive_fields(self) -> None:
+        admin_routes = (
+            "src/app/api/admin/access/route.ts", "src/app/api/admin/audit/route.ts",
+            "src/app/api/admin/memorials/route.ts", "src/app/api/admin/orders/route.ts",
+            "src/app/api/admin/orders/[id]/route.ts", "src/app/api/admin/overview/route.ts",
+            "src/app/api/admin/users/route.ts",
+        )
+        for route in admin_routes:
+            source = (ROOT / route).read_text(encoding="utf-8")
+            with self.subTest(route=route):
+                self.assertIn("getAdminContext()", source)
+                self.assertNotIn("x-admin", source.lower())
+        admin_context = (ROOT / "src/lib/admin/server.ts").read_text(encoding="utf-8")
+        self.assertIn("session.auth.getUser()", admin_context)
+        self.assertIn('session.rpc("get_current_admin_access")', admin_context)
+        self.assertIn('access.access_level === "admin" && access.scope !== "operations"', admin_context)
+        self.assertIn('access.access_level === "superadmin" && access.scope !== "global"', admin_context)
+        orders = (ROOT / "src/app/api/admin/orders/route.ts").read_text(encoding="utf-8")
+        self.assertIn("const { mp_payment_id, user_id, ...safeOrder } = order", orders)
+        self.assertIn('"Cache-Control": "no-store', orders)
+
+    def test_anonymous_preview_uses_hashed_capability_private_bucket_and_short_signed_urls(self) -> None:
+        preview = (ROOT / "src/lib/preview-drafts.ts").read_text(encoding="utf-8")
+        create_route = (ROOT / "src/app/api/preview-drafts/route.ts").read_text(encoding="utf-8")
+        photo_route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text(encoding="utf-8")
+        read_route = (ROOT / "src/app/api/preview-drafts/[id]/route.ts").read_text(encoding="utf-8")
+        migration = (ROOT / "supabase/migrations/009_anonymous_preview_drafts.sql").read_text(encoding="utf-8")
+        self.assertIn("randomBytes(32)", preview)
+        self.assertIn("createHash(\"sha256\")", preview)
+        self.assertIn("token_hash", preview)
+        self.assertIn("httpOnly: true", create_route)
+        self.assertIn('sameSite: "lax"', create_route)
+        self.assertIn('path: `/api/preview-drafts/${data.id}`', create_route)
+        self.assertIn("MAX_PREVIEW_PHOTO_BYTES", photo_route)
+        self.assertIn("validImageHeader", photo_route)
+        self.assertIn("createSignedUrl(photo.storage_path, 600)", read_route)
+        self.assertIn("public=false", migration)
+        self.assertIn("revoke all on public.preview_drafts, public.preview_draft_photos from anon, authenticated", migration)
+
+    def test_publication_and_storage_expose_only_explicitly_consented_fields(self) -> None:
+        migration = (ROOT / "supabase/migrations/017_explicit_memorial_publication.sql").read_text(encoding="utf-8")
+        route = (ROOT / "src/app/api/memorials/[id]/publication/route.ts").read_text(encoding="utf-8")
+        self.assertIn("public=false", (ROOT / "supabase/migrations/003_memorial_edit_and_photo_storage.sql").read_text(encoding="utf-8"))
+        self.assertIn("public=true", migration)
+        self.assertIn("public_visible=true", migration)
+        self.assertIn("public_memorial_profiles", migration)
+        self.assertIn("revoke select on public.memorials from anon", migration)
+        self.assertIn("revoke select on public.media_items from anon", migration)
+        for sensitive in ("access_pin", "youtube_unlisted_url", "mp_payment_id", "storage_path"):
+            self.assertNotIn(sensitive, migration.split("create view public.public_memorial_profiles", 1)[1].split(";", 1)[0])
+        self.assertIn("memorialPublicationRequestSchema.safeParse", route)
+        self.assertIn("Cache-Control", route)
+
+    def test_public_write_routes_validate_payloads_and_provider_webhook_is_cryptographically_verified(self) -> None:
+        webhook = (ROOT / "src/app/api/webhooks/mercadopago/route.ts").read_text(encoding="utf-8")
+        self.assertIn("verifyMercadoPagoWebhookSignature", webhook)
+        self.assertIn("getMercadoPagoPayment(paymentId, accessToken)", webhook)
+        self.assertIn("validateMercadoPagoPayment(payment, order)", webhook)
+        self.assertIn("apply_verified_mercadopago_payment", webhook)
+        public_condolence = (ROOT / "src/app/api/public/memorials/[slug]/condolences/route.ts").read_text(encoding="utf-8")
+        self.assertIn("publicCondolenceSchema.safeParse", public_condolence)
+        self.assertIn("submit_public_condolence_secure", public_condolence)
+        self.assertIn("CONDOLENCE_RATE_LIMITED", public_condolence)
+        preview = (ROOT / "src/app/api/preview-drafts/route.ts").read_text(encoding="utf-8")
+        self.assertIn("anonymousPreviewSchema.safeParse", preview)
+        self.assertIn("request.json()", preview)
+        self.assertIn("PREVIEW_TTL_SECONDS", preview)
+
+    def test_browser_session_and_referral_cookies_keep_http_only_lax_and_scoped_attributes(self) -> None:
+        preview = (ROOT / "src/app/api/preview-drafts/route.ts").read_text(encoding="utf-8")
+        referral = (ROOT / "src/app/api/referrals/capture/route.ts").read_text(encoding="utf-8")
+        partner = (ROOT / "src/app/api/partner/counter-orders/[id]/claim-link/route.ts").read_text(encoding="utf-8")
+        for source in (preview, referral):
+            self.assertIn("httpOnly: true", source)
+            self.assertIn('sameSite: "lax"', source)
+            self.assertIn("secure: process.env.NODE_ENV === \"production\"", source)
+        self.assertIn("path: `/api/preview-drafts/${data.id}`", preview)
+        self.assertIn("maxAge: PREVIEW_TTL_SECONDS", preview)
+        self.assertIn("maxAge: REFERRAL_TTL_SECONDS", referral)
+        self.assertIn("hashPartnerClaimToken", partner)
+
 @unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
 class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
     @classmethod
