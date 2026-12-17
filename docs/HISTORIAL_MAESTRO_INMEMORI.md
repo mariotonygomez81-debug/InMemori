@@ -1,8 +1,8 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 1 en construcción — cadena SQL 001–008 versionada y validada en PostgreSQL efímero de CI; sin aplicación en Supabase remoto ni despliegue.  
-**Última actualización:** 2026-12-16.
+**Estado general:** 🟡 Etapa 2 en construcción — landing y vista previa gratuita anónima implementadas en el repositorio; checkout, Mercado Pago y portal B2B pendientes. Migraciones 001–009 validadas solo en PostgreSQL efímero; sin aplicación en Supabase remoto ni despliegue.  
+**Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
 Este archivo es la memoria operativa del proyecto desde el inicio hasta su finalización. Antes de cada nueva tarea de construcción, revisión o corrección se debe leer este historial y contrastarlo con el estado real del repositorio. Al finalizar cada hito se agrega una entrada cronológica con:
@@ -39,8 +39,8 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | Etapa | Alcance | Estado |
 |---|---|---|
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
-| 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | En curso (implementación inicial) |
-| 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Pendiente |
+| 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
+| 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | En construcción: landing + vista previa anónima implementadas y validadas en CI; checkout, webhook y B2B pendientes |
 | 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (render, YouTube y resiliencia OAuth con suites aisladas; migraciones 007/008 versionadas y no aplicadas; ejecución real y wizard/trigger UI pendientes) |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
@@ -846,3 +846,45 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Alcance y límites:** PostgreSQL es real y efímero, pero `auth`/`storage` son primitivas mínimas simuladas para ejecutar el SQL del repositorio. Esto no valida el servicio Supabase completo, GoTrue, Storage API, Realtime server, RLS gestionado adicional ni todas las extensiones de una instancia productiva. Las pruebas de Storage son sobre `storage.objects`/RLS, no sobre transferencia binaria por API. No se utilizó Supabase remoto, no se aplicaron migraciones remotas, no se configuraron credenciales, no se desplegó Render. Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine.
 
 **Conclusión:** la cadena SQL 001–008 y los contratos centrales de RLS, Storage, permisos, cola y privacidad privada están implementados y verificados en PostgreSQL efímero. El hito queda cerrado con 59/59 pruebas CI aprobadas; la validación contra un proyecto Supabase real permanece pendiente de autorización y entorno apropiado.
+
+### 2026-12-17 — Hito 020: vista previa gratuita sin registro y vinculación segura
+**Objetivo:** construir el flujo de vista previa gratuita de la Etapa 2 del Prompt Maestro v6, sin exigir cuenta ni tarjeta, con fotos privadas, vencimiento y continuidad al registrarse.
+
+**Revisión rectora:** se releyeron docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md e docs/HISTORIAL_MAESTRO_INMEMORI.md. Se inspeccionaron landing, APIs de memorial/fotos, Auth/callback/registro, editor y vista previa autenticada, clientes Supabase y migraciones 001–009. Se constató que el formulario de creación previo requería autenticación y que la landing anunciaba la preview como futura. Las tablas memorials y media_items exigen propietario autenticado, por lo que no se relajaron sus políticas: los borradores invitados usan tablas separadas.
+
+**Implementación en GitHub (main):**
+- supabase/migrations/009_anonymous_preview_drafts.sql: tablas preview_drafts y preview_draft_photos, RLS activado sin permisos cliente, bucket privado memorial-preview-temp, RPC de reserva transaccional de slots (máximo tres), liberación de reserva y RPC claim_preview_draft con token hash obligatorio, vencimiento, auth.uid(), idempotencia y transferencia transaccional a memorials/media_items. No se añadieron políticas públicas de Storage.
+- src/lib/supabase/admin.ts: cliente de servidor service_role, sin persistencia de sesión; nunca se importa desde componentes cliente.
+- src/lib/preview-drafts.ts y src/lib/preview-validation.ts: token aleatorio de 256 bits, almacenamiento SHA-256, cookie HttpOnly/SameSite=Lax/Secure en producción, límites y validación de firmas JPG/PNG/WebP, esquema Zod compartido.
+- POST /api/preview-drafts: crea borrador invitado con expiración de 48 horas y cookie de autorización.
+- POST /api/preview-drafts/[id]/photos: valida tipo MIME, firma binaria y tamaño máximo 5 MiB; reserva slot en PostgreSQL y carga al bucket temporal privado.
+- GET /api/preview-drafts/[id]: verifica cookie/hash/vencimiento y entrega URLs firmadas de 10 minutos.
+- POST /api/preview-drafts/[id]/claim: requiere sesión autenticada y prueba del token; copia fotos al bucket privado de cuenta, invoca la RPC transaccional y elimina objetos temporales cuando la transferencia concluye. Se agregaron compensación de copias parciales y limpieza ante reclamos concurrentes; un reintento del mismo usuario recupera el memorial existente.
+- src/components/memorials/FreePreviewForm.tsx, AnonymousPreview.tsx, src/app/preview/[id]/page.tsx: formulario Persona/Mascota, nombre, fechas, epitafio, historia, hasta tres fotos y representación de vista previa real.
+- src/app/page.tsx: CTA y formulario incorporados a la landing; se quitó el texto que anunciaba la preview como futura.
+- Registro: AuthForm, register/page.tsx, auth/callback y preview-claim conservan el ID y completan el claim luego de confirmar correo. La página de claim resuelve el ID en servidor y no depende de useSearchParams durante prerender.
+- Limpieza: workers/preview_cleanup.py y workers/queue_worker.py eliminan borradores no reclamados vencidos y sus objetos del bucket temporal cada hora por defecto. Si falla Storage, no se borra el registro y se reintenta en la próxima pasada. Se agregó endpoint manual protegido opcional POST /api/preview-drafts/cleanup.
+- workers/tests/test_preview_cleanup.py, tests/preview-validation.test.ts, package.json, .github/workflows/preview-tests.yml y .github/workflows/render-queue-tests.yml: pruebas aisladas, TypeScript estricto, ESLint y PostgreSQL 16 efímero.
+- .env.example, docs/GUIA_VISTA_PREVIA_GRATUITA.md y workers/README_RENDER.md: configuración segura, rutas, TTL, límites y alcance.
+
+**Decisiones de seguridad:**
+- La clave SUPABASE_SERVICE_ROLE_KEY solo se utiliza en código servidor y es necesaria para que la preview invitada opere; no se configuró ningún valor real.
+- La cookie contiene el token bearer; PostgreSQL conserva únicamente su SHA-256. La RPC de claim también exige el hash, evitando que conocer el UUID permita apropiarse del borrador.
+- anon y authenticated no pueden consultar ni mutar las tablas temporales ni llamar a RPC de reserva. El claim requiere autenticación, token correcto y borrador vigente.
+- El bucket temporal y las fotos de cuenta son privados. No se generan URLs públicas.
+- El claim crea memorial y media rows en una transacción; el movimiento de objetos Storage se compensa si la transacción falla. El reintento idempotente evita duplicar memoriales.
+- El worker realiza limpieza periódica al iniciar y cada PREVIEW_CLEANUP_INTERVAL_SECONDS (3600 por defecto); no se añadió un cron de Render ni se desplegó servicio alguno.
+
+**Verificación CI observada:**
+- PostgreSQL/worker: run [#49961040798](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49961040798), SUCCESS, commit probado 6f740e4a2d620810ff40f9e40d5e82e239c45008. Migraciones 001–009 aplicadas en orden en PostgreSQL 16 efímero; 12 pruebas de esquema/RLS/preview + 7 de cola SQL + 46 Python (YouTube, cola, supervisor y limpieza): **65/65**.
+- Aplicación: run [#49961224032](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49961224032), SUCCESS, commit probado ab50e4f62b6183c8a5c3bcdd77bb710f2c4ac971. npm run typecheck, npm run test:preview (4/4) y npm run lint aprobados.
+- Total consolidado de verificaciones reportadas: **69 pruebas** (65 en la suite PostgreSQL/worker + 4 validaciones Node), además de TypeScript estricto y ESLint.
+
+**Pendientes y límites explícitos:**
+- La migración 009 está versionada pero NO aplicada en Supabase remoto. Para habilitar el flujo en un entorno real se requiere aplicar 009 después de 001–008 y configurar NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY solo en servidor.
+- No se probó transferencia binaria contra Supabase Storage real, Auth/GoTrue, confirmación de email real ni flujo E2E de navegador. Los tests SQL usan PostgreSQL real efímero y primitivas mínimas de Auth/Storage; los tests de limpieza usan dobles.
+- No se configuraron credenciales, no se aplicaron migraciones remotas, no se desplegó Render ni se ejecutó npm run build.
+- Docker build y pruebas reales de contenedor continúan pendientes por ausencia de Docker Engine.
+- Checkout Mercado Pago, webhook y portal B2B siguen pendientes; Hito 020 no marca completa toda la Etapa 2.
+
+**Conclusión:** el flujo de preview sin registro está implementado en el repositorio con separación de datos invitados, token de capacidad, fotos privadas, vencimiento, claim autenticado y limpieza por worker. Las verificaciones aisladas y SQL efímeras están aprobadas; aún no está operativo en producción porque la migración y las variables de Supabase no se han configurado ni desplegado.
