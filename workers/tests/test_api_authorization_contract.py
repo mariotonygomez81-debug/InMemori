@@ -1,0 +1,129 @@
+"""Static route-to-RLS authorization contracts; no Supabase or containers are contacted."""
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def source(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class ApiAuthorizationContractTests(unittest.TestCase):
+    def test_inventory_and_matrix_cover_exactly_35_api_routes(self):
+        routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
+        self.assertEqual(len(routes), 35)
+        matrix = source("docs/API_SECURITY_MATRIX_HITO_036.md")
+        for route in routes:
+            relative = "/api/" + str(route.relative_to(ROOT / "src/app/api")).replace("/route.ts", "").replace("route.ts", "")
+            with self.subTest(route=relative):
+                self.assertIn("| " + relative + " |", matrix)
+
+    def test_admin_access_levels_are_enforced_per_route(self):
+        admin = source("src/lib/admin/server.ts")
+        self.assertIn('session.auth.getUser()', admin)
+        self.assertIn('session.rpc("get_current_admin_access")', admin)
+        self.assertIn('access.access_level === "admin" && access.scope !== "operations"', admin)
+        self.assertIn('access.access_level === "superadmin" && access.scope !== "global"', admin)
+        for path in ("src/app/api/admin/access/route.ts", "src/app/api/admin/audit/route.ts", "src/app/api/admin/users/route.ts"):
+            self.assertIn('access.access_level !== "superadmin"', source(path))
+        for path in ("src/app/api/admin/orders/route.ts", "src/app/api/admin/orders/[id]/route.ts",
+                     "src/app/api/admin/memorials/route.ts", "src/app/api/admin/overview/route.ts",
+                     "src/app/api/admin/memorials/[memorialId]/qr-plate/route.ts"):
+            self.assertIn("getAdminContext()", source(path))
+
+    def test_admin_sql_rpc_checks_actor_and_audits_sensitive_changes(self):
+        sql = source("supabase/migrations/021_secure_admin_console.sql")
+        for marker in ("public.get_current_admin_access()", "public.grant_platform_admin_access(",
+                       "public.revoke_platform_admin_access(", "public.admin_advance_order_fulfillment(",
+                       "ADMIN_SUPERADMIN_REQUIRED", "admin_audit_events"):
+            self.assertIn(marker, sql)
+        self.assertIn("revoke all on public.admin_audit_events from public,anon,authenticated", sql)
+        self.assertIn("grant select,insert on public.admin_audit_events to service_role", sql)
+
+    def test_partner_queries_are_scoped_to_authenticated_partner_and_claim_token(self):
+        overview = source("src/app/api/partner/overview/route.ts")
+        counter = source("src/app/api/partner/counter-orders/route.ts")
+        claim = source("src/app/api/partner/claim-intake/route.ts")
+        link = source("src/app/api/partner/counter-orders/[id]/claim-link/route.ts")
+        self.assertIn('profile.role !== "partner"', overview)
+        self.assertIn('.eq("partner_id", user.id)', overview)
+        self.assertIn('profile.role !== "partner"', counter)
+        self.assertIn("partner_id: user.id", counter)
+        self.assertIn("hashPartnerClaimToken(token)", claim)
+        self.assertIn('userClient.auth.getUser()', claim)
+        self.assertIn('"claim_partner_counter_intake"', claim)
+        self.assertIn('"issue_partner_counter_intake_claim"', link)
+        sql = source("supabase/migrations/012_partner_counter_intake_claim.sql")
+        for marker in ("for update", "claim_token_expires_at <= now()", "claimed_by is distinct from p_user_id",
+                       "grant execute on function public.claim_partner_counter_intake"):
+            self.assertIn(marker, sql)
+
+    def test_preview_claim_tokens_and_storage_paths_are_private_and_owner_bound(self):
+        helper = source("src/lib/preview-drafts.ts")
+        preview = source("src/app/api/preview-drafts/[id]/route.ts")
+        photos = source("src/app/api/preview-drafts/[id]/photos/route.ts")
+        claim = source("src/app/api/preview-drafts/[id]/claim/route.ts")
+        self.assertIn("hashPreviewToken", helper)
+        self.assertIn("previewCookieName", helper)
+        self.assertIn("getOwnedPreviewDraft", preview)
+        self.assertIn("getOwnedPreviewDraft", photos)
+        self.assertIn('"memorial-preview-temp"', helper)
+        self.assertIn('"memorial-uploads"', claim)
+        sql = source("supabase/migrations/009_anonymous_preview_drafts.sql")
+        self.assertIn("token_hash", sql)
+        self.assertIn("claim_preview_draft", sql)
+
+    def test_memorial_and_order_mutations_bind_every_resource_to_session_owner(self):
+        route_expectations = {
+            "src/app/api/memorials/route.ts": "user_id: user.id",
+            "src/app/api/memorials/[id]/route.ts": '.eq("user_id", user.id)',
+            "src/app/api/memorials/[id]/wizard/route.ts": '.eq("id", params.id).eq("user_id", user.id)',
+            "src/app/api/orders/[orderId]/memorial/route.ts": '.eq("id", params.orderId).eq("user_id", user.id)',
+            "src/app/api/memorials/[id]/render/route.ts": '.eq("id", params.id).eq("user_id", user.id)',
+            "src/app/api/memorials/[id]/publication/route.ts": '.eq("id", memorialId).eq("user_id", user.id)',
+        }
+        for path, marker in route_expectations.items():
+            with self.subTest(path=path):
+                self.assertIn(marker, source(path))
+
+    def test_private_content_tables_are_not_directly_granted_to_browser_roles(self):
+        condolences = source("supabase/migrations/020_moderated_condolence_book.sql")
+        capsules = source("supabase/migrations/019_secure_time_capsules.sql")
+        admin = source("supabase/migrations/021_secure_admin_console.sql")
+        self.assertIn("revoke all on public.condolences from public,anon,authenticated", condolences)
+        self.assertIn("grant select,insert,update,delete on public.condolences to service_role", condolences)
+        self.assertIn("revoke all on public.time_capsules from public,anon,authenticated", capsules)
+        self.assertIn("grant select,insert,update,delete on public.time_capsules to service_role", capsules)
+        self.assertIn("create policy orders_read_owner_only", admin)
+        self.assertIn("create policy memorials_read_public_owner_only", admin)
+
+    def test_payment_webhook_requires_signature_and_provider_reconciliation(self):
+        route = source("src/app/api/webhooks/mercadopago/route.ts")
+        self.assertIn("verifyMercadoPagoWebhookSignature", route)
+        self.assertIn("getMercadoPagoPayment(paymentId, accessToken)", route)
+        self.assertIn("validateMercadoPagoPayment(payment, order)", route)
+        self.assertIn('"apply_verified_mercadopago_payment"', route)
+        self.assertIn("Never trust the webhook body", route)
+
+    def test_public_storage_cleanup_only_selects_hidden_rows_and_never_logs_paths(self):
+        worker = source("workers/public_storage_cleanup.py")
+        queue = source("workers/queue_worker.py")
+        self.assertIn('.eq("public_visible", False)', worker)
+        self.assertIn('.not_.is_("public_storage_path", "null")', worker)
+        self.assertIn('BUCKET = "memorial-public"', worker)
+        self.assertIn('.eq("public_storage_path", path)', worker)
+        self.assertIn("cleanup_pending_public_storage", queue)
+        self.assertIn("PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS", queue)
+        self.assertNotIn("LOG.", worker)
+
+    def test_migration_023_stays_out_of_automatic_migration_chain_and_autodeploy_is_off(self):
+        workflow = source(".github/workflows/render-queue-tests.yml")
+        render = source("render.yaml")
+        self.assertIn("supabase/migrations/02[0-2]_*.sql", workflow)
+        self.assertNotIn("02[0-3]", workflow)
+        self.assertIn('autoDeployTrigger: "off"', render)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
