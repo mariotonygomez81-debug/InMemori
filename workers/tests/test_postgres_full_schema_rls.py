@@ -868,3 +868,128 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+    def _create_paid_gallery_fixture(self, plan_slug="esencial", paid=True):
+        order_id, memorial_id = uuid.uuid4(), uuid.uuid4()
+        with self.db.cursor() as cur:
+            cur.execute("SELECT id,price_ars,max_photos FROM public.plans WHERE slug=%s", (plan_slug,))
+            plan_id, price, limit = cur.fetchone()
+            cur.execute(
+                """INSERT INTO public.orders(id,user_id,plan_id,status,amount_ars,mp_payment_id,mp_provider_status,paid_at)
+                   VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
+                (str(order_id),str(self.owner_a),str(plan_id),"paid" if paid else "pending_payment",
+                 price,"gallery-payment" if paid else None,"approved" if paid else "pending",
+                 "2026-12-17T12:00:00Z" if paid else None)
+            )
+            cur.execute(
+                """INSERT INTO public.memorials(id,user_id,order_id,slug,category,full_name,is_public,is_preview_draft)
+                   VALUES (%s,%s,%s,%s,'person','Paid Gallery',false,true)""",
+                (str(memorial_id),str(self.owner_a),str(order_id),"paid-gallery-"+str(memorial_id))
+            )
+        return order_id, memorial_id, limit
+
+    def _reserve_gallery_photo(self, memorial_id, owner_id, suffix=None, replacement_id=None):
+        photo_id = uuid.uuid4()
+        path = f"{owner_id}/{memorial_id}/{photo_id}.jpg"
+        with self.db.cursor() as cur:
+            cur.execute("SELECT * FROM public.reserve_paid_memorial_photo(%s,%s,%s,'image/jpeg',123,%s)",
+                        (str(memorial_id),str(owner_id),path,str(replacement_id) if replacement_id else None))
+            row = cur.fetchone()
+        return row, photo_id, path
+
+    def test_paid_gallery_limits_are_plan_derived_and_free_preview_stays_three(self):
+        with self.db.cursor() as cur:
+            cur.execute("SELECT slug,max_photos FROM public.plans ORDER BY slug")
+            self.assertEqual(dict(cur.fetchall()), {"esencial":15,"homenaje":30,"legado":60})
+            cur.execute("SELECT pg_get_functiondef('public.enforce_memorial_photo_limit()'::regprocedure)")
+            trigger_function = cur.fetchone()[0]
+            self.assertIn("photo_count >= 3", trigger_function)
+            self.assertIn("photo_count >= p.max_photos", trigger_function)
+            cur.execute("SELECT to_regprocedure('public.reserve_paid_memorial_photo(uuid,uuid,text,text,bigint,uuid)')")
+            self.assertIsNotNone(cur.fetchone()[0])
+
+    def test_paid_gallery_reservation_requires_approved_owned_order_and_records_private_metadata(self):
+        order_id, memorial_id, limit = self._create_paid_gallery_fixture("homenaje")
+        with self.db.cursor() as cur:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            row, photo_id, path = self._reserve_gallery_photo(memorial_id,self.owner_a)
+            self.assertEqual(row[1],0)
+            self.assertEqual(row[2],30)
+            cur.execute("SELECT upload_status,mime_type,byte_size,storage_path FROM public.media_items WHERE id=%s",(str(row[0]),))
+            stored = cur.fetchone()
+            self.assertEqual(stored,("pending","image/jpeg",123,path))
+            cur.execute("SELECT public.finalize_paid_memorial_photo(%s,%s)",(str(row[0]),str(self.owner_a)))
+            self.assertTrue(cur.fetchone()[0])
+            cur.execute("SELECT upload_status FROM public.media_items WHERE id=%s",(str(row[0]),))
+            self.assertEqual(cur.fetchone()[0],"ready")
+            cur.execute("SELECT set_config('request.jwt.claim.role','',false)")
+
+    def test_paid_gallery_rejects_unpaid_and_cross_owner_requests(self):
+        _, unpaid_memorial, _ = self._create_paid_gallery_fixture("esencial",paid=False)
+        _, owned_memorial, _ = self._create_paid_gallery_fixture("esencial",paid=True)
+        with self.db.cursor() as cur:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            with self.assertRaises(psycopg2.Error):
+                self._reserve_gallery_photo(unpaid_memorial,self.owner_a)
+            with self.assertRaises(psycopg2.Error):
+                self._reserve_gallery_photo(owned_memorial,self.owner_b)
+            cur.execute("SELECT set_config('request.jwt.claim.role','',false)")
+
+    def test_paid_gallery_replacement_delete_and_reorder_are_owner_scoped(self):
+        _, memorial_id, _ = self._create_paid_gallery_fixture("esencial")
+        with self.db.cursor() as cur:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            first, _, first_path = self._reserve_gallery_photo(memorial_id,self.owner_a)
+            cur.execute("SELECT public.finalize_paid_memorial_photo(%s,%s)",(str(first[0]),str(self.owner_a)))
+            second, _, _ = self._reserve_gallery_photo(memorial_id,self.owner_a,replacement_id=first[0])
+            cur.execute("SELECT public.finalize_paid_memorial_photo(%s,%s)",(str(second[0]),str(self.owner_a)))
+            cur.execute("SELECT count(*) FROM public.media_items WHERE memorial_id=%s AND upload_status='ready'",(str(memorial_id),))
+            self.assertEqual(cur.fetchone()[0],1)
+            cur.execute("SELECT public.reorder_paid_memorial_photos(%s,%s,%s)",(str(memorial_id),str(self.owner_a),[str(second[0])]))
+            self.assertTrue(cur.fetchone()[0])
+            cur.execute("SELECT public.delete_paid_memorial_photo(%s,%s)",(str(second[0]),str(self.owner_a)))
+            self.assertTrue(cur.fetchone()[0].endswith(".jpg"))
+            cur.execute("SELECT count(*) FROM public.media_items WHERE memorial_id=%s",(str(memorial_id),))
+            self.assertEqual(cur.fetchone()[0],0)
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.delete_paid_memorial_photo(%s,%s)",(str(second[0]),str(self.owner_b)))
+            cur.execute("SELECT set_config('request.jwt.claim.role','',false)")
+
+    def test_paid_gallery_concurrent_reservations_cannot_exceed_plan_quota(self):
+        _, memorial_id, limit = self._create_paid_gallery_fixture("esencial")
+        with self.db.cursor() as cur:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            for _ in range(limit-1):
+                photo_id = uuid.uuid4()
+                path = f"{self.owner_a}/{memorial_id}/{photo_id}.jpg"
+                cur.execute(
+                    """INSERT INTO public.media_items(memorial_id,owner_id,media_type,storage_path,upload_status,mime_type,byte_size)
+                       VALUES (%s,%s,'photo',%s,'ready','image/jpeg',100)""",
+                    (str(memorial_id),str(self.owner_a),path)
+                )
+            cur.execute("SELECT set_config('request.jwt.claim.role','',false)")
+
+        def reserve_once():
+            connection = psycopg2.connect(DATABASE_URL)
+            connection.autocommit = True
+            try:
+                with connection.cursor() as cur:
+                    cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+                    photo_id = uuid.uuid4()
+                    path = f"{self.owner_a}/{memorial_id}/{photo_id}.jpg"
+                    cur.execute("SELECT media_id FROM public.reserve_paid_memorial_photo(%s,%s,%s,'image/jpeg',100,NULL)",
+                                (str(memorial_id),str(self.owner_a),path))
+                    return "ok"
+            except psycopg2.Error:
+                return "limit"
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda _: reserve_once(), range(2)))
+        self.assertEqual(results.count("ok"),1)
+        self.assertEqual(results.count("limit"),1)
+        with self.db.cursor() as cur:
+            cur.execute("SELECT count(*) FROM public.media_items WHERE memorial_id=%s AND media_type='photo'",(str(memorial_id),))
+            self.assertEqual(cur.fetchone()[0],limit)
