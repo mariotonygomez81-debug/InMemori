@@ -25,6 +25,7 @@ on:
       - "src/app/partner/page.tsx"
       - "src/app/m/[slug]/page.tsx"
       - "src/lib/security/bearer-secret.ts"
+      - "src/lib/security/csrf.ts"
       - "next.config.mjs"
       - "src/app/api/health/route.ts"
       - "src/lib/runtime-health.ts"
