@@ -78,12 +78,12 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.role', '', false)")
         cur.close()
 
-    def test_twenty_one_migrations_installed_and_core_constraints_exist(self):
+    def test_twenty_two_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
-                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','memorial_publications','memorial_publication_events','memorial_family_links','memorial_family_link_events','time_capsule_events','condolence_events','admin_access_grants','admin_audit_events')""")
-            self.assertEqual(cur.fetchone()[0], 17)
+                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','memorial_publications','memorial_publication_events','memorial_family_links','memorial_family_link_events','time_capsule_events','condolence_events','admin_access_grants','admin_audit_events','memorial_qr_plates')""")
+            self.assertEqual(cur.fetchone()[0], 18)
             cur.execute("SELECT count(*) FROM public.plans")
             self.assertEqual(cur.fetchone()[0], 3)
             cur.execute("SELECT to_regclass('public.public_memorial_time_capsules')")
@@ -1781,3 +1781,40 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+    def test_qr_plate_metadata_is_private_and_bucket_is_private(self):
+        order_id, memorial_id, _ = self._create_paid_gallery_fixture("esencial")
+        plate_id = uuid.uuid4()
+        with self.db.cursor() as cur:
+            cur.execute("SELECT public FROM storage.buckets WHERE id='memorial-plates'")
+            self.assertEqual(cur.fetchone()[0], False)
+            cur.execute("SELECT has_table_privilege('anon','public.memorial_qr_plates','SELECT'),has_table_privilege('authenticated','public.memorial_qr_plates','SELECT'),has_table_privilege('service_role','public.memorial_qr_plates','INSERT')")
+            self.assertEqual(cur.fetchone(), (False,False,True))
+            cur.execute("INSERT INTO public.memorial_qr_plates(id,memorial_id,order_id,generated_by,stl_path,svg_path,payload_sha256,stl_sha256,svg_sha256,triangle_count,volume_mm3,qr_matrix_modules,geometry) VALUES (%s,%s,%s,%s,'private/stl','private/svg',%s,%s,%s,12,12000,29,'{}')",
+                (str(plate_id),str(memorial_id),str(order_id),str(self.admin_id),hashlib.sha256(b'p').hexdigest(),hashlib.sha256(b's').hexdigest(),hashlib.sha256(b'v').hexdigest()))
+            cur.execute("SELECT memorial_id,order_id,storage_bucket FROM public.memorial_qr_plates WHERE id=%s",(str(plate_id),))
+            self.assertEqual(cur.fetchone(),(memorial_id,order_id,"memorial-plates"))
+            cur.execute("SELECT count(*) FROM storage.objects WHERE bucket_id='memorial-plates'")
+            before=cur.fetchone()[0]
+        cur=self.as_role("authenticated",self.admin_id)
+        try:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT * FROM public.memorial_qr_plates")
+            cur.execute("ROLLBACK")
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("INSERT INTO storage.objects(bucket_id,name,owner_id) VALUES ('memorial-plates','forged/plate.stl',%s)",(str(self.admin_id),))
+            cur.execute("ROLLBACK")
+        finally:
+            self.reset_role(cur)
+        with self.db.cursor() as cur:
+            cur.execute("SELECT count(*) FROM storage.objects WHERE bucket_id='memorial-plates'")
+            self.assertEqual(cur.fetchone()[0],before)
+
+    def test_qr_plate_metadata_rejects_duplicate_memorial_and_invalid_hash_or_geometry(self):
+        order_id, memorial_id, _ = self._create_paid_gallery_fixture("esencial")
+        with self.db.cursor() as cur:
+            cur.execute("INSERT INTO public.memorial_qr_plates(memorial_id,order_id,generated_by,stl_path,svg_path,payload_sha256,stl_sha256,svg_sha256,triangle_count,volume_mm3,qr_matrix_modules,geometry) VALUES (%s,%s,%s,'plate/stl','plate/svg',%s,%s,%s,12,12000,29,'{}')",
+                (str(memorial_id),str(order_id),str(self.admin_id),hashlib.sha256(b'p').hexdigest(),hashlib.sha256(b's').hexdigest(),hashlib.sha256(b'v').hexdigest()))
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("INSERT INTO public.memorial_qr_plates(memorial_id,order_id,generated_by,stl_path,svg_path,payload_sha256,stl_sha256,svg_sha256,triangle_count,volume_mm3,qr_matrix_modules,geometry) VALUES (%s,%s,%s,'plate2/stl','plate2/svg','bad','bad','bad',0,-1,10,'[]')",
+                    (str(memorial_id),str(order_id),str(self.admin_id)))
