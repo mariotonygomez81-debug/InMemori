@@ -203,7 +203,7 @@ class PaidPhotoCleanupTests(unittest.TestCase):
     def test_gallery_and_publication_share_memorial_lock_order(self):
         paid_gallery = (ROOT / "supabase/migrations/014_paid_memorial_photo_gallery.sql").read_text().lower()
         cleanup = (ROOT / "supabase/migrations/027_paid_photo_storage_cleanup_queue.sql").read_text().lower()
-        publication = (ROOT / "supabase/migrations/028_paid_photo_publication_serialization.sql").read_text().lower()
+        publication = " ".join((ROOT / "supabase/migrations/028_paid_photo_publication_serialization.sql").read_text().lower().split())
         reserve_photo = paid_gallery.split("create or replace function public.reserve_paid_memorial_photo", 1)[1].split("create or replace function public.finalize_paid_memorial_photo", 1)[0]
         reorder = paid_gallery.split("create or replace function public.reorder_paid_memorial_photos", 1)[1].split("revoke all on function", 1)[0]
         delete = cleanup.split("create or replace function public.request_delete_paid_memorial_photo", 1)[1].split("create or replace function public.claim_paid_photo_storage_cleanup", 1)[0]
