@@ -2172,3 +2172,19 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - CI #50177923315: SUCCESS, 92 pruebas; commit validado 300120cad926c57d43c6001c7b27b67f538089df. Solo unittest estático; no Docker/containers, npm build, E2E, pgbench, Supabase remoto ni Render.
 - No se encontró defecto adicional demostrable en los controles de autorización/sesión/cookie examinados, por lo que este subtramo no cambió lógica de producción. Las verificaciones reales de cookies de navegador, refresh/expiración Supabase, RLS y Storage quedan pendientes de integración autorizada.
 - Restricciones respetadas: no se aplicaron 023/024/025; AutoDeploy de Render sin cambios.
+
+
+
+## Hito 036 — concurrencia, claim y limpieza de previews (2026-12-17)
+
+- **Hallazgo confirmado:** `workers/preview_cleanup.py` y `POST /api/preview-drafts/cleanup` hacían SELECT de borradores vencidos y borraban fotos de Storage antes de un DELETE condicionado por `claimed_at IS NULL`. El claim RPC bloqueaba la fila solo al final de la copia de fotos, de modo que el control final no protegía los objetos durante la operación externa.
+- **Corrección versionada:** nueva migración `026_leased_preview_draft_cleanup.sql`, sin aplicar. Agrega `cleanup_lease_token/expires_at` y `claim_lease_token/expires_at` en `preview_drafts`.
+- El limpiador reclama filas vencidas (gracia 15 min) con `FOR UPDATE SKIP LOCKED`, lote 1–500, lease 15 min. El Storage DELETE ocurre después de reclamar y el borrado DB solo se confirma con el mismo token. El token vencido/reemplazado no puede confirmar ni liberar trabajo ajeno.
+- El claim de un borrador obtiene un lease independiente antes de descargar/cargar fotos; la RPC final `claim_preview_draft` ahora exige el token y marca `claimed_at`/memorial/usuario, liberando el lease en la misma transacción. El upload de foto rechaza tanto el lease de limpieza como el lease de claim.
+- Worker y endpoint de mantenimiento se migraron al mismo flujo RPC; no existe fallback a SELECT + DELETE de borradores vencidos. Fallo de Storage libera el lease; fallo de confirmación deja la referencia y el lease para recuperación idempotente.
+- Se acotaron los handlers a `maxDuration=300`; confirmar que el runtime de despliegue respeta un timeout inferior al lease de 15 minutos sigue siendo una precondición operativa. PostgreSQL no puede cercar por token una llamada de Storage ya iniciada.
+- Contratos añadidos: claim previo a Storage, token de claim no nulo, no reutilización de lease, límite 500, fail-closed cuando RPC falta, confirmación por token y protección del helper/endpoint. CI actualizado para incluir `workers.tests.test_preview_cleanup`.
+- **CI estático #50179297731 — SUCCESS; 101 pruebas**. Commit de código validado: `81a1b8114724e4c9e68ca3ad5480ad9452363de2`. Job Python unittest estático únicamente; no Docker, contenedores ni PostgreSQL real.
+- **Pendiente real de galería paga:** en `DELETE /api/memorials/[id]/photos`, Storage se elimina antes de ejecutar `delete_paid_memorial_photo`; si la RPC falla, queda fila ready con ruta a objeto inexistente. En reemplazos, `finalize_paid_memorial_photo` elimina la fila anterior y después el endpoint intenta borrar Storage sin registrar fallo, pudiendo dejar huérfanos. Próximo trabajo: cola privada transaccional de borrado/reconciliación para fotos pagas, sin limpiar metadata antes de confirmar Storage.
+- Publicación y reservas 025: se conserva el contrato estático previo de lock por memorial, attempt UUID, expiración 60–900 s, staging validado y consumo atómico. Sin pruebas PostgreSQL/Storage reales.
+- Restricciones cumplidas: no aplicar 023/024/025/026; no Docker ni contenedores; no `npm run build`, E2E real, pgbench, Supabase remoto ni Render. AutoDeploy sin cambios.
