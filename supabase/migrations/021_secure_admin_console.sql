@@ -256,6 +256,7 @@ create policy orders_read_owner_only on public.orders
   for select to authenticated using(user_id=auth.uid());
 
 drop policy if exists memorials_read_public_owner on public.memorials;
+drop policy if exists memorials_read_owner_only on public.memorials;
 create policy memorials_read_public_owner_only on public.memorials
   for select to authenticated using(
     (is_public and not is_preview_draft and published_at is not null) or user_id=auth.uid()
@@ -268,6 +269,7 @@ create policy render_jobs_read_owner_only on public.render_jobs
   );
 
 drop policy if exists media_read_public_owner on public.media_items;
+drop policy if exists media_read_owner_only on public.media_items;
 create policy media_read_public_owner_only on public.media_items
   for select to authenticated using(
     exists(select 1 from public.memorials m where m.id=memorial_id and
