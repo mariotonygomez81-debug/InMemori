@@ -137,7 +137,9 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
         </div>
       </section>}
 
-      <PublicCondolenceBook slug={memorial.slug} messages={memorial.condolences} acceptingMessages={memorial.accepting_condolences} />\n\n      {memorial.time_capsules.length > 0 && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="time-capsules-title">
+      <PublicCondolenceBook slug={memorial.slug} messages={memorial.condolences} acceptingMessages={memorial.accepting_condolences} />
+
+      {memorial.time_capsules.length > 0 && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="time-capsules-title">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">Mensajes que esperaron su momento</p>
         <h2 id="time-capsules-title" className="mt-1 font-display text-2xl font-semibold">Cápsulas del tiempo</h2>
         <ul className="mt-5 space-y-4">{memorial.time_capsules.map((capsule,index) => <li key={index} className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-4 sm:p-5">
