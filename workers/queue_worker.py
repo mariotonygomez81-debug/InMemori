@@ -51,7 +51,7 @@ def progress(db: Client, job_id: str, value: int, step: str) -> None:
 
 
 def claim_job(db: Client) -> dict[str, Any] | None:
-    rows = db.rpc("claim_next_render_job").execute().data or []
+    rows = db.rpc("claim_next_render_job", {"p_max_attempts": MAX_ATTEMPTS}).execute().data or []
     return rows[0] if rows else None
 
 
