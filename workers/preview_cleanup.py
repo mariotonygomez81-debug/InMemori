@@ -1,57 +1,66 @@
-"""Periodic cleanup for expired, unclaimed anonymous memorial previews."""
+"""Leased cleanup for expired anonymous memorial previews."""
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 from typing import Any
 
 LOG = logging.getLogger("inmemori.preview_cleanup")
 BUCKET = "memorial-preview-temp"
 
 
+def _rpc(db: Any, name: str, args: dict[str, Any]) -> Any:
+    result = db.rpc(name, args).execute()
+    if getattr(result, "error", None):
+        raise RuntimeError("PREVIEW_CLEANUP_RPC_FAILED")
+    return result.data
+
+
 def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
-    """Remove private photo objects first, then delete expired draft rows."""
-    now = datetime.now(timezone.utc).isoformat()
-    expired = (
-        db.table("preview_drafts")
-        .select("id")
-        .is_("claimed_at", "null")
-        .lt("expires_at", now)
-        .limit(limit)
-        .execute()
-        .data
-        or []
-    )
+    """Claim rows transactionally, remove private objects, then acknowledge by lease token."""
+    if not 1 <= limit <= 500:
+        raise ValueError("limit must be between 1 and 500")
+
+    claimed = _rpc(db, "claim_expired_preview_drafts", {"p_limit": limit}) or []
     removed = 0
-    for draft in expired:
-        draft_id = draft["id"]
+    for draft in claimed:
+        draft_id = draft.get("draft_id")
+        lease_token = draft.get("lease_token")
+        if not isinstance(draft_id, str) or not draft_id or not isinstance(lease_token, str) or not lease_token:
+            continue
         try:
-            photos = (
+            photo_result = (
                 db.table("preview_draft_photos")
                 .select("storage_path")
                 .eq("draft_id", draft_id)
                 .execute()
-                .data
-                or []
             )
-            paths = [photo["storage_path"] for photo in photos]
+            if getattr(photo_result, "error", None):
+                raise RuntimeError("PREVIEW_PHOTO_METADATA_READ_FAILED")
+            paths = [photo["storage_path"] for photo in (photo_result.data or [])]
             if paths:
-                db.storage.from_(BUCKET).remove(paths)
-            (
-                db.table("preview_drafts")
-                .delete()
-                .eq("id", draft_id)
-                .is_("claimed_at", "null")
-                .execute()
-            )
+                storage_result = db.storage.from_(BUCKET).remove(paths)
+                if getattr(storage_result, "error", None):
+                    raise RuntimeError("PREVIEW_STORAGE_REMOVE_FAILED")
+            completed = _rpc(db, "complete_expired_preview_draft_cleanup", {
+                "p_draft_id": draft_id, "p_lease_token": lease_token,
+            })
+            if completed is not True:
+                raise RuntimeError("PREVIEW_CLEANUP_LEASE_NOT_CONFIRMED")
             removed += 1
         except Exception as exc:
-            # Keep metadata intact so the next scheduled pass can retry. Never log object paths or draft identifiers.
+            # If Storage failed, release with the same token; otherwise expiry safely reclaims.
+            if type(exc).__name__ == "StorageRemovalFailure":
+                try:
+                    _rpc(db, "release_expired_preview_draft_cleanup", {
+                        "p_draft_id": draft_id, "p_lease_token": lease_token,
+                    })
+                except Exception:
+                    pass
             LOG.warning("Preview cleanup deferred stage=expired error_type=%s", type(exc).__name__)
-    # A successful claim keeps its memorial row for idempotency. If the
-    # temporary object removal failed during claim, retry only its leftover
-    # private photos here; never delete the claimed memorial/draft.
-    claimed = (
+
+    # Claimed drafts are immutable/idempotent. Their source photos are remnants only;
+    # deleting them cannot race the claim transaction, which marks claimed_at last.
+    claimed_remnants = (
         db.table("preview_drafts")
         .select("id,preview_draft_photos!inner(storage_path)")
         .not_.is_("claimed_at", "null")
@@ -60,17 +69,15 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
         .data
         or []
     )
-    for draft in claimed:
+    for draft in claimed_remnants:
         try:
-            paths = [
-                photo["storage_path"]
-                for photo in draft.get("preview_draft_photos", [])
-            ]
+            paths = [photo["storage_path"] for photo in draft.get("preview_draft_photos", [])]
             if paths:
-                db.storage.from_(BUCKET).remove(paths)
+                result = db.storage.from_(BUCKET).remove(paths)
+                if getattr(result, "error", None):
+                    raise RuntimeError("PREVIEW_STORAGE_REMOVE_FAILED")
                 db.table("preview_draft_photos").delete().eq("draft_id", draft["id"]).execute()
                 removed += 1
         except Exception as exc:
-            # The claimed memorial remains valid; only temporary private objects are retried.
             LOG.warning("Preview cleanup deferred stage=claimed_photos error_type=%s", type(exc).__name__)
     return removed
