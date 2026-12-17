@@ -28,12 +28,14 @@ export function CreateMemorialForm() {
   const [biography, setBiography] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
+    setSuccess("");
     setFieldErrors({});
 
     try {
@@ -58,6 +60,7 @@ export function CreateMemorialForm() {
         return;
       }
 
+      setSuccess("El borrador se guardó correctamente. Ya aparece en Mis homenajes.");
       router.refresh();
       setFullName("");
       setSlug("");
@@ -147,6 +150,7 @@ export function CreateMemorialForm() {
         <textarea maxLength={10000} rows={5} value={biography} onChange={(event) => setBiography(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Compartí recuerdos, momentos importantes y aquello que quieran conservar..." />
       </label>
 
+      {success && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</p>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
       <button type="submit" disabled={busy || !fullName.trim() || !slug.trim()} className="inline-flex w-full items-center justify-center rounded-full bg-slate px-6 py-3.5 font-semibold text-white transition hover:bg-slate/90 disabled:cursor-not-allowed disabled:opacity-50">
         {busy ? "Guardando homenaje..." : "Guardar borrador"}
