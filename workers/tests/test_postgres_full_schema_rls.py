@@ -63,7 +63,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.sub', '', false)")
         cur.close()
 
-    def test_thirteen_migrations_installed_and_core_constraints_exist(self):
+    def test_fifteen_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
@@ -83,6 +83,32 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
               'public.create_paid_order_memorial(uuid,uuid,text,text,text,date,date,text,text,double precision,double precision,text)'
             )""")
             self.assertIsNotNone(cur.fetchone()[0])
+
+
+    def test_biography_ai_consent_columns_and_atomic_hourly_quota(self):
+        with self.db.cursor() as cur:
+            cur.execute("""SELECT column_name FROM information_schema.columns
+                           WHERE table_schema='public' AND table_name='memorials'
+                           AND column_name IN ('biography_ai_source','biography_ai_consent_at','biography_ai_model','biography_ai_generated_at')""")
+            self.assertEqual({row[0] for row in cur.fetchall()}, {
+                "biography_ai_source", "biography_ai_consent_at",
+                "biography_ai_model", "biography_ai_generated_at"
+            })
+            cur.execute("SELECT has_function_privilege('authenticated','public.consume_biography_ai_quota(uuid,uuid)','EXECUTE')")
+            self.assertFalse(cur.fetchone()[0])
+            cur.execute("SELECT has_function_privilege('service_role','public.consume_biography_ai_quota(uuid,uuid)','EXECUTE')")
+            self.assertTrue(cur.fetchone()[0])
+
+        quota_user = uuid.uuid4()
+        cur = self.as_role("service_role")
+        try:
+            outcomes = []
+            for _ in range(6):
+                cur.execute("SELECT public.consume_biography_ai_quota(%s,%s)", (str(quota_user), str(self.mem_a)))
+                outcomes.append(cur.fetchone()[0])
+            self.assertEqual(outcomes, [True, True, True, True, True, False])
+        finally:
+            self.reset_role(cur)
 
     def test_partner_counter_intakes_are_partner_isolated_and_server_written(self):
         with self.db.cursor() as cur:
