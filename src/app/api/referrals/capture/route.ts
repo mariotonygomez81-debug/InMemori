@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { calculateCommission, getCommercialPlan, normalizePartnerCode } from "@/lib/commercial";
 import { createReferralCookieValue, REFERRAL_COOKIE_NAME, REFERRAL_TTL_SECONDS } from "@/lib/referrals";
 import { consumePublicRateLimit } from "@/lib/security/public-rate-limit";
-import { readRequestBodyLimited } from "@/lib/security/request-body-limit";
+import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 
 const requestSchema = z.object({
   code: z.string().trim().min(3).max(40),
@@ -14,11 +14,6 @@ const MAX_REFERRAL_REQUEST_BYTES = 2 * 1024;
 
 export async function POST(request: Request) {
   try {
-    const declaredLength = Number(request.headers.get("content-length") || 0);
-    if (Number.isFinite(declaredLength) && declaredLength > MAX_REFERRAL_REQUEST_BYTES) {
-      return NextResponse.json({ error: "La solicitud supera el tamaño permitido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
-    }
-
     const rate = await consumePublicRateLimit(request, "referral-capture", 20, 600);
     if (!rate.allowed) {
       if ("unavailable" in rate) return NextResponse.json({ error: "La atribución no está disponible temporalmente." }, { status: 503, headers: { "Cache-Control": "no-store" } });
@@ -28,13 +23,9 @@ export async function POST(request: Request) {
       });
     }
 
-    const boundedBody = await readRequestBodyLimited(request, MAX_REFERRAL_REQUEST_BYTES);
-    if (!boundedBody.ok) {
-      return NextResponse.json({ error: "La solicitud supera el tamaño permitido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
-    }
-    const rawBody = boundedBody.text;
     let body: unknown;
-    try { body = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
+    try { body = await readJsonBodyLimited(request, 2048); }
+    catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Solicitud inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
     const parsed = requestSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Código de aliado o plan inválido." }, { status: 400 });
     const code = normalizePartnerCode(parsed.data.code);
