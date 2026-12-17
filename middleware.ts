@@ -6,7 +6,13 @@ const protectedPrefixes = ["/dashboard", "/admin", "/partner"];
 
 function nextResponse(request: NextRequest) {
   const response = NextResponse.next({ request });
-  if (request.headers.get("accept")?.includes("text/html")) {
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    // API responses can contain account, memorial, payment or signed-storage data.
+    // Disable browser and intermediary caching for every API response by default.
+    response.headers.set("Cache-Control", "private, no-store, max-age=0, must-revalidate");
+    response.headers.set("CDN-Cache-Control", "no-store");
+    response.headers.set("Vercel-CDN-Cache-Control", "no-store");
+  } else if (request.headers.get("accept")?.includes("text/html")) {
     response.headers.set("Cache-Control", "private, no-store, max-age=0, must-revalidate");
     response.headers.set("CDN-Cache-Control", "no-store");
     response.headers.set("Vercel-CDN-Cache-Control", "no-store");
