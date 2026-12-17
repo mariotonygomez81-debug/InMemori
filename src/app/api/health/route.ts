@@ -23,7 +23,7 @@ async function checkSupabase(): Promise<boolean> {
   if (!url || !anonKey) return false;
 
   try {
-    const response = await fetch(`${url.replace(/\\/$/, "")}/rest/v1/`, {
+    const response = await fetch(`${url.replace(/\/$/, "")}/rest/v1/`, {
       headers: { apikey: anonKey },
       cache: "no-store",
       signal: AbortSignal.timeout(2500)
