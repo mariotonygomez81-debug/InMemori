@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-type PublicLink = { slug: string; full_name: string; category: string; relationship: string };
+type PublicLink = { id: string; slug: string; full_name: string; category: string; relationship: string };
 type Incoming = { id: string; slug: string; full_name: string; category: string; relationship: string; created_at: string };
 type State = { published: boolean; consentEnabled: boolean; familyLinks: PublicLink[]; incomingRequests: Incoming[] };
 const relationships = [
@@ -76,7 +76,7 @@ export default function MemorialFamilyManager({ memorialId }: { memorialId: stri
         <ul className="mt-2 space-y-2">{state.familyLinks.map(item => <li key={item.slug} className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <span><strong>{item.full_name}</strong><span className="block text-xs text-slate-500">{labels[item.relationship] || "Vínculo familiar"} · /m/{item.slug}</span></span>
           <button type="button" disabled={busy} onClick={() => {
-            if (window.confirm("¿Retirar este vínculo familiar de ambos árboles públicos?")) void act(`/api/memorials/${memorialId}/family`,"DELETE",{linkId:(item as PublicLink & {id?:string}).id},"Vínculo retirado.");
+            if (window.confirm("¿Retirar este vínculo familiar de ambos árboles públicos?")) void act(`/api/memorials/${memorialId}/family`,"DELETE",{linkId:item.id},"Vínculo retirado.");
           }} className="text-xs font-semibold text-red-700 underline">Retirar</button>
         </li>)}</ul>
       </div>}
