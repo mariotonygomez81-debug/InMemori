@@ -178,6 +178,59 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         self.assertIn("paid_photo_cleanup_scheduler", worker)
         self.assertIn("name=\"paid-photo-storage-cleanup\"", worker)
 
+    def test_publication_reservation_rejects_inflight_paid_photo_uploads(self):
+        migration = (ROOT / "supabase/migrations/028_paid_photo_publication_serialization.sql").read_text()
+        normalized = " ".join(migration.lower().split())
+        reserve = migration.split("create or replace function public.reserve_memorial_publication", 1)[1]
+        self.assertIn("for update", reserve.lower())
+        self.assertIn("mi.upload_status = 'pending'", normalized)
+        self.assertLess(reserve.index("mi.upload_status = 'pending'"), reserve.index("insert into public.memorial_publication_reservations"))
+        self.assertIn("publication_photo_upload_pending", normalized)
+
+    def test_active_publication_fences_paid_photo_insert_update_reorder_and_delete(self):
+        migration = (ROOT / "supabase/migrations/028_paid_photo_publication_serialization.sql").read_text()
+        normalized = " ".join(migration.lower().split())
+        self.assertIn("before insert or update or delete on public.media_items", normalized)
+        self.assertIn("for update", normalized)
+        self.assertIn("r.expires_at > clock_timestamp()", normalized)
+        self.assertIn("paid_photo_publication_in_progress", normalized)
+        self.assertIn("paid_photo_identity_immutable", normalized)
+        self.assertIn("new.caption is distinct from old.caption", normalized)
+        for field in ("new.upload_status", "new.sort_order", "new.storage_path", "new.content_sha256", "new.replacement_for"):
+            self.assertIn(field, normalized)
+        self.assertIn("old.upload_status in ('pending','ready')", normalized)
+
+    def test_gallery_and_publication_share_memorial_lock_order(self):
+        paid_gallery = (ROOT / "supabase/migrations/014_paid_memorial_photo_gallery.sql").read_text().lower()
+        cleanup = (ROOT / "supabase/migrations/027_paid_photo_storage_cleanup_queue.sql").read_text().lower()
+        publication = (ROOT / "supabase/migrations/028_paid_photo_publication_serialization.sql").read_text().lower()
+        reserve_photo = paid_gallery.split("create or replace function public.reserve_paid_memorial_photo", 1)[1].split("create or replace function public.finalize_paid_memorial_photo", 1)[0]
+        reorder = paid_gallery.split("create or replace function public.reorder_paid_memorial_photos", 1)[1].split("revoke all on function", 1)[0]
+        delete = cleanup.split("create or replace function public.request_delete_paid_memorial_photo", 1)[1].split("create or replace function public.claim_paid_photo_storage_cleanup", 1)[0]
+        self.assertLess(reserve_photo.index("from public.memorials where id=p_memorial_id for update"), reserve_photo.index("insert into public.media_items"))
+        self.assertIn("from public.memorials where id=p_memorial_id and user_id=p_owner_id for update", reorder)
+        self.assertIn("from public.memorials where id=target_memorial_id and user_id=p_owner_id for update", delete)
+        self.assertIn("from public.memorials m where m.id = target_memorial_id for update", publication)
+
+    def test_paid_gallery_plan_hash_and_state_invariants_remain_enforced(self):
+        migration = (ROOT / "supabase/migrations/014_paid_memorial_photo_gallery.sql").read_text().lower()
+        route = (ROOT / "src/app/api/memorials/[id]/photos/route.ts").read_text()
+        self.assertIn("media_items_memorial_photo_hash_uidx", migration)
+        self.assertIn("unique index", migration)
+        self.assertIn("p.max_photos", migration)
+        self.assertIn("upload_status in ('ready','pending')", migration)
+        self.assertIn('createhash("sha256")', route.lower())
+        self.assertIn("paidphotoplanlimit", route.lower())
+        self.assertIn("upload_status", route)
+
+    def test_publication_snapshot_is_serialized_before_any_gallery_mutation(self):
+        route = (ROOT / "src/app/api/memorials/[id]/publication/route.ts").read_text()
+        migration = (ROOT / "supabase/migrations/028_paid_photo_publication_serialization.sql").read_text().lower()
+        self.assertLess(route.index('rpc("reserve_memorial_publication"'), route.index('storage.from(PUBLIC_BUCKET).upload'))
+        self.assertIn("publication_photo_upload_pending", migration)
+        self.assertIn("before insert or update or delete on public.media_items", migration)
+        self.assertIn('eq("upload_status", "ready")', route)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
