@@ -19,7 +19,7 @@ export default async function DashboardPage() {
   const [{ data: profile }, { data: memorials, error: memorialsError }, { data: orders, error: ordersError }] = await Promise.all([
     supabase.from("profiles").select("full_name,email,role,created_at").eq("id", user.id).maybeSingle(),
     supabase.from("memorials")
-      .select("id,slug,category,full_name,birth_date,death_date,epitaph,created_at,is_preview_draft,is_public")
+      .select("id,order_id,slug,category,full_name,birth_date,death_date,epitaph,created_at,is_preview_draft,is_public")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
     supabase.from("orders")
@@ -97,7 +97,7 @@ export default async function DashboardPage() {
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-slate/55">{categoryLabels[memorial.category] ?? memorial.category} · /m/{memorial.slug}</p>
-                      {memorial.is_preview_draft && <div className="mt-3 flex flex-wrap gap-4"><Link href={`/dashboard/memorials/${memorial.id}`} className="inline-flex text-sm font-semibold text-amber-800 hover:underline">Editar borrador</Link><Link href={`/dashboard/memorials/${memorial.id}/preview`} className="inline-flex text-sm font-semibold text-slate-700 hover:underline">Ver vista previa</Link></div>}
+                      {memorial.is_preview_draft && <div className="mt-3 flex flex-wrap gap-4">{memorial.order_id ? <Link href={`/dashboard/create/${memorial.order_id}`} className="inline-flex text-sm font-semibold text-amber-800 hover:underline">Continuar asistente</Link> : <Link href={`/dashboard/memorials/${memorial.id}`} className="inline-flex text-sm font-semibold text-amber-800 hover:underline">Editar vista previa</Link>}<Link href={`/dashboard/memorials/${memorial.id}/preview`} className="inline-flex text-sm font-semibold text-slate-700 hover:underline">Ver vista previa</Link></div>}
                       {memorial.epitaph && <p className="mt-2 text-sm italic text-slate/65">{memorial.epitaph}</p>}
                     </li>
                   ))}
