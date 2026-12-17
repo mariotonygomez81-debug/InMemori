@@ -1,3 +1,4 @@
+import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminContext } from "@/lib/admin/server";
@@ -18,7 +19,7 @@ const revokeSchema = z.object({
 export async function POST(request: Request) {
   const context = await getAdminContext();
   if (!context || context.access.access_level !== "superadmin") return NextResponse.json({ error: "Se requiere superadministrador." }, { status: 403 });
-  let raw: unknown; try { raw = await readJsonBodyLimited(request, 8192); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
+  let raw: unknown; try { raw = await readJsonBodyLimited(request, 8192); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Solicitud inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
   const parsed = grantSchema.safeParse(raw);
   if (!parsed.success || parsed.data.userId === context.user.id) return NextResponse.json({ error: "Usuario, nivel o motivo inválidos. No podés modificar tu propio acceso." }, { status: 400 });
   const { data, error } = await context.admin.rpc("grant_platform_admin_access", {
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const context = await getAdminContext();
   if (!context || context.access.access_level !== "superadmin") return NextResponse.json({ error: "Se requiere superadministrador." }, { status: 403 });
-  let raw: unknown; try { raw = await readJsonBodyLimited(request, 8192); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
+  let raw: unknown; try { raw = await readJsonBodyLimited(request, 8192); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Solicitud inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
   const parsed = revokeSchema.safeParse(raw);
   if (!parsed.success || parsed.data.userId === context.user.id) return NextResponse.json({ error: "Usuario o motivo inválidos. No podés revocar tu propio acceso." }, { status: 400 });
   const { data, error } = await context.admin.rpc("revoke_platform_admin_access", {
