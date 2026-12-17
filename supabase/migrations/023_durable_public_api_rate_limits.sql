@@ -53,9 +53,11 @@ begin
     where limits.hits < p_limit
   returning hits into v_hits;
 
-  delete from public.public_api_rate_limits
-    where expires_at < v_now
-      and (extract(epoch from v_now)::bigint % 100 = 0);
+  -- Best-effort bounded cleanup, serialized to one transaction every five minutes.
+  if extract(epoch from v_now)::bigint % 300 = 0
+     and pg_try_advisory_xact_lock(730241, 23) then
+    delete from public.public_api_rate_limits where expires_at < v_now;
+  end if;
 
   if v_hits is null then
     v_retry := greatest(1, ceil(extract(epoch from
