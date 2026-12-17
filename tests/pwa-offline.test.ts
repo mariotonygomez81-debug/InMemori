@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const validSlug = (slug: string) => slug.length <= 80 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
 function allowedPhoto(raw: string, host: string) {
   try {
     const url = new URL(raw);
@@ -13,10 +13,10 @@ function canCacheProfile(status: number, contentType: string, hasMarker: boolean
   return status === 200 && contentType.includes("text/html") && hasMarker && !hasCookie;
 }
 test("PWA acepta solo slugs públicos con formato estricto", () => {
-  assert.equal(slugPattern.test("juan-perez"), true);
-  assert.equal(slugPattern.test("../dashboard"), false);
-  assert.equal(slugPattern.test("Juan"), false);
-  assert.equal(slugPattern.test("a".repeat(81)), false);
+  assert.equal(validSlug("juan-perez"), true);
+  assert.equal(validSlug("../dashboard"), false);
+  assert.equal(validSlug("Juan"), false);
+  assert.equal(validSlug("a".repeat(81)), false);
 });
 test("solo cachea HTML 200 marcado como perfil público y sin Set-Cookie", () => {
   assert.equal(canCacheProfile(200,"text/html",true,false),true);
