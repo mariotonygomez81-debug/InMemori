@@ -1,0 +1,137 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import { slugifyMemorialName } from "@/lib/memorial-wizard";
+
+type WizardMemorial = {
+  id: string; slug: string; category: "person" | "pet"; full_name: string;
+  birth_date: string | null; death_date: string | null; epitaph: string | null;
+  cemetery_name: string | null; grave_lat: number | null; grave_lng: number | null;
+  grave_sector_notes: string | null;
+};
+
+export function MemorialWizardForm({ orderId, initialMemorial }: {
+  orderId: string; initialMemorial: WizardMemorial | null;
+}) {
+  const router = useRouter();
+  const [memorialId, setMemorialId] = useState(initialMemorial?.id ?? null);
+  const [category, setCategory] = useState<"person" | "pet">(initialMemorial?.category ?? "person");
+  const [fullName, setFullName] = useState(initialMemorial?.full_name ?? "");
+  const [slug, setSlug] = useState(initialMemorial?.slug ?? "");
+  const [slugEdited, setSlugEdited] = useState(Boolean(initialMemorial));
+  const [birthDate, setBirthDate] = useState(initialMemorial?.birth_date ?? "");
+  const [deathDate, setDeathDate] = useState(initialMemorial?.death_date ?? "");
+  const [epitaph, setEpitaph] = useState(initialMemorial?.epitaph ?? "");
+  const [cemeteryName, setCemeteryName] = useState(initialMemorial?.cemetery_name ?? "");
+  const [latitude, setLatitude] = useState(initialMemorial?.grave_lat?.toString() ?? "");
+  const [longitude, setLongitude] = useState(initialMemorial?.grave_lng?.toString() ?? "");
+  const [sectorNotes, setSectorNotes] = useState(initialMemorial?.grave_sector_notes ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setError(""); setMessage("");
+    const payload = {
+      category, full_name: fullName, slug,
+      birth_date: birthDate || null, death_date: deathDate || null,
+      epitaph: epitaph || null, cemetery_name: cemeteryName || null,
+      grave_lat: latitude.trim() ? Number(latitude) : null,
+      grave_lng: longitude.trim() ? Number(longitude) : null,
+      grave_sector_notes: sectorNotes || null
+    };
+    try {
+      const response = await fetch(
+        memorialId ? `/api/memorials/${memorialId}/wizard` : `/api/orders/${orderId}/memorial`,
+        { method: memorialId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }
+      );
+      const result = await response.json();
+      if (!response.ok) {
+        const firstField = result.fields ? Object.values(result.fields).flat()[0] : null;
+        setError(firstField ? String(firstField) : result.error || "No se pudo guardar el homenaje.");
+        return;
+      }
+      if (result.memorialId) setMemorialId(result.memorialId);
+      setMessage("Los datos del homenaje se guardaron en un borrador privado. Podés continuar editándolo cuando quieras.");
+      router.refresh();
+    } catch {
+      setError("No se pudo conectar con el servicio. Tus datos siguen en esta pantalla; intentá nuevamente.");
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-7">
+      <div className="flex items-center gap-3 text-sm">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0F172A] font-semibold text-white">1</span>
+        <div><p className="font-semibold">Identidad y recuerdo</p><p className="text-xs text-slate-500">Primer paso del asistente · borrador privado</p></div>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <label className="block text-sm font-medium">¿A quién recordamos?
+          <select value={category} onChange={e => setCategory(e.target.value as "person" | "pet")} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3">
+            <option value="person">Persona</option><option value="pet">Mascota</option>
+          </select>
+        </label>
+        <label className="block text-sm font-medium">Nombre
+          <input required minLength={2} maxLength={120} value={fullName} onChange={e => {
+            setFullName(e.target.value); if (!slugEdited) setSlug(slugifyMemorialName(e.target.value));
+          }} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Nombre completo" />
+        </label>
+      </div>
+
+      <label className="block text-sm font-medium">Enlace corto del homenaje
+        <div className="mt-2 flex items-center rounded-xl border border-slate/15 bg-white px-3">
+          <span className="text-sm text-slate-400">/m/</span>
+          <input required minLength={3} maxLength={80} value={slug} onChange={e => {
+            setSlugEdited(true); setSlug(slugifyMemorialName(e.target.value));
+          }} className="min-w-0 flex-1 bg-transparent px-2 py-3 outline-none" placeholder="nombre-del-homenaje" />
+        </div>
+        <span className="mt-1 block text-xs text-slate-500">Debe ser único. Si ya está ocupado, podrás elegir otro.</span>
+      </label>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <label className="block text-sm font-medium">Fecha de nacimiento
+          <input type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
+        </label>
+        <label className="block text-sm font-medium">Fecha de fallecimiento
+          <input type="date" value={deathDate} onChange={e => setDeathDate(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
+        </label>
+      </div>
+
+      <label className="block text-sm font-medium">Epitafio o frase para recordar
+        <input maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Una frase significativa (opcional)" />
+      </label>
+
+      <div className="border-t border-slate/10 pt-6">
+        <h2 className="font-display text-xl font-semibold">Ubicación de la sepultura</h2>
+        <p className="mt-1 text-sm text-slate-500">Podés completar estos datos ahora o más adelante.</p>
+        <label className="mt-4 block text-sm font-medium">Cementerio
+          <input maxLength={180} value={cemeteryName} onChange={e => setCemeteryName(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Nombre del cementerio" />
+        </label>
+        <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          <label className="block text-sm font-medium">Latitud GPS
+            <input type="number" step="any" min="-90" max="90" value={latitude} onChange={e => setLatitude(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="-26.8241" />
+          </label>
+          <label className="block text-sm font-medium">Longitud GPS
+            <input type="number" step="any" min="-180" max="180" value={longitude} onChange={e => setLongitude(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="-65.2226" />
+          </label>
+        </div>
+        <label className="mt-4 block text-sm font-medium">Sector, manzana, parcela y referencias
+          <textarea rows={3} maxLength={1000} value={sectorNotes} onChange={e => setSectorNotes(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Indicaciones para encontrar la sepultura..." />
+        </label>
+      </div>
+
+      {message && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</p>}
+      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-500">{memorialId ? "Borrador vinculado a tu orden." : "Al guardar, el homenaje quedará vinculado a esta orden pagada."}</p>
+        <button type="submit" disabled={busy || !fullName.trim() || !slug.trim()} className="rounded-full bg-[#0F172A] px-7 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+          {busy ? "Guardando..." : memorialId ? "Guardar cambios" : "Crear y guardar borrador"}
+        </button>
+      </div>
+      <p className="text-xs leading-5 text-slate-500">Este paso no publica el homenaje, no genera contenido con IA y no inicia la cola de video.</p>
+    </form>
+  );
+}
