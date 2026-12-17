@@ -96,7 +96,7 @@ def classify_youtube_error(error: Exception) -> str:
             return "retryable"
         if status == 429 or status >= 500 or status in (408, 425):
             return "retryable"
-        if status in (400, 401, 403, 404) or oauth_code in (
+        if status in (400, 403, 404) or oauth_code in (
             "permission_denied", "unauthenticated", "invalid_argument",
         ):
             return "terminal"
