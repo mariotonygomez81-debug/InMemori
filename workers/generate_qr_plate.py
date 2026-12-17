@@ -15,6 +15,9 @@ from pathlib import Path
 
 import numpy as np
 import segno
+from shapely.geometry import Point, box
+from shapely.geometry.polygon import orient
+from shapely.ops import triangulate, unary_union
 
 SIZE_MM = 80.0
 PITCH = 0.25
@@ -120,62 +123,73 @@ def _row_runs(row: np.ndarray):
         yield int(left), int(right)
 
 
-def _horizontal_faces(mask: np.ndarray, z: float, upward: bool):
+def _iter_polygons(geometry):
+    if geometry.geom_type == "Polygon":
+        yield geometry
+    elif hasattr(geometry, "geoms"):
+        for child in geometry.geoms:
+            yield from _iter_polygons(child)
+
+
+def _base_shape():
+    # Rounded 80 mm square, 3 mm radius, with exact 0..80 mm bounds.
+    shape = box(3, 0, 77, 80).union(box(0, 3, 80, 77))
+    for cx, cy in ((3,3),(77,3),(3,77),(77,77)):
+        shape = shape.union(Point(cx, cy).buffer(3, resolution=16))
+    return unary_union(shape)
+
+
+def _relief_shape(mask: np.ndarray):
+    rectangles = []
     for y, row in enumerate(mask):
         y0, y1 = y * PITCH, (y + 1) * PITCH
         for left, right in _row_runs(row):
-            x0, x1 = left * PITCH, right * PITCH
+            rectangles.append(box(left * PITCH, y0, right * PITCH, y1))
+    if not rectangles:
+        raise ValueError("QR and domain relief are empty")
+    return unary_union(rectangles)
+
+
+def _triangulated_faces(geometry, z: float, upward: bool):
+    for polygon in _iter_polygons(geometry):
+        for triangle in triangulate(polygon):
+            if not polygon.covers(triangle):
+                continue
+            coords = list(triangle.exterior.coords)[:3]
+            a, b, c = [(float(x), float(y), z) for x, y in coords]
             if upward:
-                yield from _quad_triangles(((x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)), (0,0,1))
+                yield (a, b, c, (0,0,1))
             else:
-                yield from _quad_triangles(((x0,y0,z),(x0,y1,z),(x1,y1,z),(x1,y0,z)), (0,0,-1))
+                yield (a, c, b, (0,0,-1))
 
 
-def _vertical_faces(mask: np.ndarray, z0: float, z1: float):
-    # X-normal walls: one segment per row at each exposed pixel boundary.
-    for y, row in enumerate(mask):
-        y0, y1 = y * PITCH, (y + 1) * PITCH
-        if row[0]:
-            x = 0.0
-            yield from _quad_triangles(((x,y0,z0),(x,y0,z1),(x,y1,z1),(x,y1,z0)), (-1,0,0))
-        if row[-1]:
-            x = SIZE_MM
-            yield from _quad_triangles(((x,y0,z0),(x,y1,z0),(x,y1,z1),(x,y0,z1)), (1,0,0))
-        transitions = np.flatnonzero(row[:-1] != row[1:])
-        for boundary in transitions:
-            x = (int(boundary) + 1) * PITCH
-            if row[boundary]:
-                yield from _quad_triangles(((x,y0,z0),(x,y1,z0),(x,y1,z1),(x,y0,z1)), (1,0,0))
-            else:
-                yield from _quad_triangles(((x,y0,z0),(x,y0,z1),(x,y1,z1),(x,y1,z0)), (-1,0,0))
-
-    # Y-normal walls: merge adjacent pixel edges into horizontal runs.
-    empty = np.zeros(GRID, dtype=np.bool_)
-    for boundary in range(GRID + 1):
-        previous = mask[boundary - 1] if boundary > 0 else empty
-        following = mask[boundary] if boundary < GRID else empty
-        y = boundary * PITCH
-        toward_positive_y = previous & ~following
-        toward_negative_y = ~previous & following
-        for left, right in _row_runs(toward_positive_y):
-            x0, x1 = left * PITCH, right * PITCH
-            yield from _quad_triangles(((x0,y,z0),(x0,y,z1),(x1,y,z1),(x1,y,z0)), (0,1,0))
-        for left, right in _row_runs(toward_negative_y):
-            x0, x1 = left * PITCH, right * PITCH
-            yield from _quad_triangles(((x0,y,z0),(x1,y,z0),(x1,y,z1),(x0,y,z1)), (0,-1,0))
+def _side_faces(geometry, z0: float, z1: float):
+    for polygon in _iter_polygons(geometry):
+        polygon = orient(polygon, sign=1.0)
+        rings = [polygon.exterior, *polygon.interiors]
+        for ring in rings:
+            coords = list(ring.coords)
+            for (x0,y0),(x1,y1) in zip(coords, coords[1:]):
+                dx, dy = x1-x0, y1-y0
+                if abs(dx) + abs(dy) <= 1e-9:
+                    continue
+                normal = (dy, -dx, 0)
+                yield from _quad_triangles(
+                    ((x0,y0,z0),(x1,y1,z0),(x1,y1,z1),(x0,y0,z1)), normal
+                )
 
 
-def surface_triangles(solid: np.ndarray):
-    # Merge coplanar voxel faces into rectangles/runs so the binary STL stays
-    # compact while preserving every 0.25 mm boundary and the exact Z planes.
-    base = solid[0]
-    relief = solid[1]
-    base_top = base & ~relief
-    yield from _horizontal_faces(base, Z_PLANES[0], upward=False)
-    yield from _horizontal_faces(base_top, Z_PLANES[1], upward=True)
-    yield from _horizontal_faces(relief, Z_PLANES[3], upward=True)
-    yield from _vertical_faces(base, Z_PLANES[0], Z_PLANES[1])
-    yield from _vertical_faces(relief, Z_PLANES[1], Z_PLANES[3])
+def surface_triangles(base_shape, relief_shape):
+    # Triangulate exact 2D boundaries; raised islands are unioned before extrusion,
+    # eliminating voxel T-junctions and keeping the binary STL compact.
+    if not base_shape.covers(relief_shape):
+        raise ValueError("QR relief lies outside the rounded plate")
+    base_top = base_shape.difference(relief_shape)
+    yield from _triangulated_faces(base_shape, Z_PLANES[0], upward=False)
+    yield from _triangulated_faces(base_top, Z_PLANES[1], upward=True)
+    yield from _triangulated_faces(relief_shape, Z_PLANES[3], upward=True)
+    yield from _side_faces(base_shape, Z_PLANES[0], Z_PLANES[1])
+    yield from _side_faces(relief_shape, Z_PLANES[1], Z_PLANES[3])
 
 
 def write_binary_stl(path: Path, triangles) -> tuple[int, float, float]:
@@ -292,9 +306,12 @@ def generate(slug: str, output_dir: Path) -> dict:
     output_dir.mkdir(parents=True, exist_ok=True)
     payload = f"https://inmemori.ar/m/{slug}"
     solid, matrix = build_occupancy(payload)
+    base_shape = _base_shape()
+    relief_shape = _relief_shape(solid[1])
+    expected_volume = base_shape.area * 2.0 + relief_shape.area * 1.2
     stl_path = output_dir / "inmemori-qr-plate.stl"
-    triangles, volume, stl_size_bytes = write_binary_stl(stl_path, surface_triangles(solid))
-    validation = validate_stl(stl_path, volume)
+    triangles, volume, stl_size_bytes = write_binary_stl(stl_path, surface_triangles(base_shape, relief_shape))
+    validation = validate_stl(stl_path, expected_volume)
     svg_path = output_dir / "inmemori-qr-plate.svg"
     write_svg(svg_path, payload, matrix)
     return {
