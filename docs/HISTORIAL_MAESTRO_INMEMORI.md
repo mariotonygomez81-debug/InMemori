@@ -588,3 +588,37 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 - No se aplicaron migraciones, no se configuraron credenciales, no se creó/sincronizó Blueprint y no se desplegó Render.
 
 **Conclusión:** las diez pruebas unitarias pasan en GitHub Actions. Se verifican los códigos HTTP, el estado degradado, la limpieza de la ventana de tormenta y la escalada de apagado a nivel de código simulado. No declarar validada la operación del contenedor ni los workers reales; Hito 011 continúa parcialmente verificado hasta realizar Docker build y pruebas integrales cuando Docker Engine esté disponible.
+
+
+### 2026-12-16 — Hito 014: integración interna de Supervisor y WorkerState
+**Objetivo:** comprobar coordinación entre el supervisor dual y sus estados de worker mediante procesos falsos, incluyendo arranque, caída/recuperación aislada, salud agregada, concurrencia watchdog/SIGTERM y ausencia de procesos huérfanos.
+
+**Revisión previa:** se releen Prompt Maestro v6 e Historial Maestro y se inspecciona el código real de `workers/worker_supervisor.py`: `WorkerState.start/stop/poll_and_restart/health`, `Supervisor.run/snapshot/shutdown`, lock y evento de parada.
+
+**Pruebas añadidas a `workers/tests/test_worker_supervisor.py` (cinco nuevas; quince en total):**
+1. `test_supervisor_starts_both_workers`: el loop de `Supervisor.run()` arranca exactamente los dos estados, y el apagado termina ambos procesos simulados.
+2. `test_one_worker_crash_recovers_without_restarting_the_other`: se fuerza salida del proceso render; el supervisor crea un nuevo proceso render mientras conserva el mismo proceso YouTube, sin incrementar su contador de reinicios.
+3. `test_snapshot_aggregates_healthy_and_degraded_workers`: valida snapshot global `ok` con ambos activos y `degraded` al caer solo YouTube.
+4. `test_watchdog_and_sigterm_are_serialized_without_respawn`: bloquea el ciclo de watchdog, solicita SIGTERM concurrentemente, libera el watchdog y comprueba que el supervisor termina sin iniciar procesos extra.
+5. `test_shutdown_leaves_no_live_process_groups`: ambos grupos reciben SIGTERM, procesos falsos finalizan y las referencias de los estados se limpian.
+
+**Corrección durante CI:** primera ejecución de integración falló en tres aserciones porque el mock de `os.killpg` no reflejaba la señal en el estado del proceso falso. Se corrigió el doble de procesos para traducir SIGTERM/SIGKILL a su `returncode`; la ejecución siguiente pasó. No se modificó la lógica de producción del supervisor.
+
+**Verificación final GitHub Actions:**
+- Run: [#49955897853](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49955897853).
+- Commit probado: `e1dd2ce713349f0e724f3a281e118ccddf68a7b4`.
+- Runner Ubuntu 26.04, CPython 3.11.18.
+- Job `supervisor-unit-tests`: SUCCESS.
+- Logs: `Ran 15 tests in 1.095s — OK`.
+- Cobertura integrada en una suite de 15: arranque, recuperación independiente, backoff, heartbeat vencido, tormenta y caducidad, health HTTP saludable/degradado, SIGTERM durante startup, serialización watchdog/SIGTERM, apagado individual/global y limpieza de grupos simulados.
+
+**Commits del hito:**
+- Pruebas de integración: `879610c7c4be767e27ea80dca01ed335c87c727d`.
+- Corrección del doble de señales: `e1dd2ce713349f0e724f3a281e118ccddf68a7b4`.
+- Documentación de resultados: `da665fc7ddf76b339859cf6fd35d4e3614c6e60d`.
+
+**Alcance y límites:** los procesos y grupos se representan mediante fakes; no se ejecutan los módulos `workers.queue_worker` ni `workers.youtube_upload_worker`, ni procesos externos de producción. No hay acceso a Supabase remoto, Storage, Realtime, YouTube o secretos. Las pruebas de ausencia de huérfanos se limitan a referencias/estados de procesos falsos y llamadas simuladas a señales; no equivalen a comprobar grupos de procesos reales del sistema operativo.
+
+**Pendientes sin cambios:** Docker Engine no está disponible; Docker build, arranque real, health checks dentro del contenedor, FFmpeg en la imagen y terminación real de procesos quedan pendientes. No se aplicaron migraciones, no se configuraron credenciales, no se creó/sincronizó Blueprint y no se desplegó Render.
+
+**Conclusión:** 15/15 pruebas pasan en GitHub Actions. Se verificó la coordinación lógica de Supervisor/WorkerState con dobles de procesos; no declarar workers reales ni contenedor como operativos. Mantener Hito 011 parcialmente verificado hasta contar con Docker Engine.
