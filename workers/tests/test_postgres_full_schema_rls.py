@@ -338,7 +338,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertTrue(cur.fetchone()[0])
 
     # Hito 025: paid wizard fixtures always model a provider-verified payment.
-    def _create_paid_wizard_order(self, user_id=None, status="paid", slug="homenaje"):
+    def _create_paid_wizard_order(self, user_id=None, status="paid", slug="homenaje", provider_status="approved"):
         self.db.rollback()
         with self.db.cursor() as reset:
             reset.execute("RESET ROLE")
@@ -352,9 +352,9 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 """INSERT INTO public.orders(
                      id,user_id,plan_id,status,amount_ars,commission_ars,
                      mp_payment_id,mp_provider_status,paid_at,checkout_idempotency_key
-                   ) VALUES (%s,%s,%s,%s,%s,0,%s,'approved',now(),%s)""",
+                   ) VALUES (%s,%s,%s,%s,%s,0,%s,%s,now(),%s)""",
                 (str(order_id),str(owner_id),str(plan_id),status,amount,
-                 "payment-"+str(order_id),str(uuid.uuid4()))
+                 "payment-"+str(order_id),provider_status,str(uuid.uuid4()))
             )
         return order_id, amount
 
@@ -416,6 +416,19 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 (str(unpaid_id),str(self.owner_a))
             )
         cur.execute("ROLLBACK")
+        unverified_id, _ = self._create_paid_wizard_order(provider_status="pending")
+        cur = self.as_role("service_role")
+        try:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    """SELECT public.create_paid_order_memorial(
+                         %s,%s,'unverified-payment','person','Persona',null,null,null,null,null,null,null
+                       )""",
+                    (str(unverified_id),str(self.owner_a))
+                )
+        finally:
+            self.reset_role(cur)
+
         paid_id, _ = self._create_paid_wizard_order()
         with self.assertRaises(psycopg2.Error):
             cur.execute(
@@ -498,6 +511,10 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         with self.assertRaises(psycopg2.Error):
             cur.execute("UPDATE public.memorials SET order_id=%s WHERE id=%s",
                         (str(uuid.uuid4()),str(memorial_id)))
+        cur.execute("ROLLBACK")
+        with self.assertRaises(psycopg2.Error):
+            cur.execute("UPDATE public.memorials SET category='historical' WHERE id=%s",
+                        (str(memorial_id),))
         cur.execute("ROLLBACK")
         self.reset_role(cur)
 
