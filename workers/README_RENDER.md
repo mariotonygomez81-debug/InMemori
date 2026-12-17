@@ -78,3 +78,18 @@ Existe `workers/tests/test_entrypoint.sh`, un smoke test con procesos simulados 
 Ejecutar desde la raíz: `bash workers/tests/test_entrypoint.sh`.
 
 Este test valida únicamente la coordinación shell del entrypoint. No reemplaza el build Docker, el inicio de los workers Python reales, el health check HTTP, ni la prueba de reinicio de cada worker. La verificación local de este hito se ejecutó en un entorno sin Docker; el build y la prueba integral del contenedor siguen pendientes.
+
+
+## Pruebas unitarias del supervisor
+Suite aislada: `python -m unittest -v workers.tests.test_worker_supervisor`.
+
+Cobertura:
+- Reinicio independiente del worker `render` y `youtube`.
+- Backoff exponencial con límite máximo.
+- Watchdog de heartbeat vencido y programación de recuperación.
+- Detección de tormenta de reinicios en el estado de salud.
+- SIGTERM durante el arranque: evita iniciar el segundo worker y detiene el primero.
+
+Los tests sustituyen `subprocess.Popen`, `os.killpg`, los procesos y los archivos de heartbeat; no importan los módulos de ejecución de los workers, no acceden a Supabase, Storage, Realtime ni YouTube y no requieren secretos.
+
+**Ejecución registrada:** GitHub Actions run [#49955211524](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49955211524), Python 3.11.18, 5 tests, todos PASS. No incluye build Docker, pruebas HTTP ni ejecución real de FFmpeg/workers.
