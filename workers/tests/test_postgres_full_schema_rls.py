@@ -942,7 +942,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.execute("SELECT public.finalize_paid_memorial_photo(%s,%s)",(str(second[0]),str(self.owner_a)))
             cur.execute("SELECT count(*) FROM public.media_items WHERE memorial_id=%s AND upload_status='ready'",(str(memorial_id),))
             self.assertEqual(cur.fetchone()[0],1)
-            cur.execute("SELECT public.reorder_paid_memorial_photos(%s,%s,%s)",(str(memorial_id),str(self.owner_a),[str(second[0])]))
+            cur.execute("SELECT public.reorder_paid_memorial_photos(%s,%s,%s::uuid[])",(str(memorial_id),str(self.owner_a),[str(second[0])]))
             self.assertTrue(cur.fetchone()[0])
             cur.execute("SELECT public.delete_paid_memorial_photo(%s,%s)",(str(second[0]),str(self.owner_a)))
             self.assertTrue(cur.fetchone()[0].endswith(".jpg"))
