@@ -248,7 +248,7 @@ begin
   select * into m from public.memorials where id=p_memorial_id and user_id=p_owner_id for update;
   if not found then raise exception 'MEMORIAL_NOT_OWNED'; end if;
   if m.is_public=true and not exists(
-    select 1 from public.memorial_publications p where p.memorial_id=m.id and p.owner_id=p_user_id_placeholder
+    select 1 from public.memorial_publications p where p.memorial_id=m.id and p.owner_id=p_owner_id and p.revoked_at is null
   ) then
     raise exception 'PUBLICATION_STATE_INCONSISTENT';
   end if;
