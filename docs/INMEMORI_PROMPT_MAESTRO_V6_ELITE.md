@@ -266,3 +266,5 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - workers/paid_photo_cleanup.py aplica la misma validación estricta a la respuesta de completion.
 - workers/preview_cleanup.py verifica los errores de lectura y borrado de metadata de fotos remanentes de borradores ya reclamados. Si Storage elimina pero el DELETE de metadata falla, no contabiliza éxito y deja la metadata para repetir la limpieza; si falla la lectura, no toca Storage.
 - La migración 029 y los cambios de workers/tests están versionados. No se aplicaron migraciones 023–029. Solo CI estático; las garantías PostgreSQL/Storage reales requieren staging autorizado.
+
+- CI estático de cierre de esta continuación: #50186279476 — SUCCESS, 124 pruebas, commit validado ebb14a1fe5ec4e4e6ded7980098301f30dba76a1. Ejecución limitada a unittest de contratos/mocks; sin Docker ni contenedores. El registro final se vuelve a verificar en el commit documental posterior.
