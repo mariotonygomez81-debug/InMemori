@@ -103,6 +103,13 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur = self.as_role("service_role")
         try:
             cur.execute("DELETE FROM public.biography_ai_requests WHERE user_id=%s", (str(quota_user),))
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT * FROM public.biography_ai_requests")
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("INSERT INTO public.biography_ai_requests(user_id,memorial_id) VALUES (%s,%s)", (str(quota_user), str(self.mem_a)))
+            cur.execute("UPDATE public.memorials SET biography_raw=%s,biography_ai_source=%s,biography_ai_consent_at=now(),biography_ai_enhanced=%s WHERE id=%s", ("Historia original intacta", "Relato enviado con consentimiento explícito", "Versión revisada guardada", str(self.mem_a)))
+            cur.execute("SELECT biography_raw,biography_ai_source,biography_ai_enhanced,biography_ai_consent_at IS NOT NULL FROM public.memorials WHERE id=%s", (str(self.mem_a),))
+            self.assertEqual(cur.fetchone(), ("Historia original intacta", "Relato enviado con consentimiento explícito", "Versión revisada guardada", True))
             outcomes = []
             for _ in range(6):
                 cur.execute("SELECT public.consume_biography_ai_quota(%s,%s)", (str(quota_user), str(self.mem_a)))
