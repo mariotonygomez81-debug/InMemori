@@ -51,7 +51,16 @@ def update_job(db: Client, job_id: str, **fields: Any) -> None:
 
 
 def progress(db: Client, job_id: str, value: int, step: str) -> None:
-    update_job(db, job_id, progress=value, current_step=step)
+    if not 0 <= value <= 100:
+        raise ValueError("Render progress must be between 0 and 100.")
+    if not step.strip():
+        raise ValueError("Render progress step cannot be empty.")
+    # The database function applies GREATEST(existing_progress, requested_progress)
+    # under one row lock, so concurrent updates and retries cannot move progress back.
+    db.rpc(
+        "advance_render_progress",
+        {"p_job_id": job_id, "p_progress": value, "p_step": step},
+    ).execute()
     write_heartbeat("render", job_id=job_id, progress=value, step=step)
 
 
@@ -213,7 +222,6 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
                 if terminal else "Error de render; reintento programado"
             ),
             error_log=str(error)[:4000],
-            progress=0,
             render_next_attempt_at=retry_at,
         )
         write_heartbeat("render", job_id=job_id, state="error", error=str(error)[:500])
