@@ -166,3 +166,17 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 - El primer CI de esa corrección (#50176282272) ejecutó 82 pruebas y falló en cuatro contratos estáticos desactualizados: expectativa de UPDATE directo sustituido por RPC staging, formato SQL con espacios y una condición de rollback. Se actualizaron los contratos para validar la implementación real y normalizar whitespace; no se ocultaron fallos de producción.
 - Se añadió prueba estática para detectar truncamientos/duplicación en 025 y comprobar que la RPC legacy 024 conserva su firma de parámetros y solo se invoca desde el wrapper.
 - Estado: reparación y contratos actualizados; CI estático #50176582581 (run 214) SUCCESS, 84 pruebas ejecutadas. Ninguna migración fue aplicada.
+
+
+### Auditoría estática de continuidad — 35 rutas API (2026-12-17)
+
+- Inventario Git confirmado: exactamente 35 handlers route.ts bajo src/app/api/; la matriz conserva 35 filas y los contratos estáticos comprueban el inventario contra la matriz.
+- Hallazgo corregido — exposición de errores: POST /api/memorials/[id]/photos devolvía error.message del proveedor/Storage en la respuesta JSON. Se sustituyó por mensaje genérico, 503 y Cache-Control: no-store. La limpieza compensatoria de reserva y objeto ahora es best-effort y está protegida para que un fallo secundario no reemplace la respuesta segura.
+- Hallazgo corregido — limpieza compensatoria: POST /api/preview-drafts/[id]/photos ejecutaba release/remove sin protección dentro del catch; una excepción durante la compensación podía escapar del handler. Ambos pasos ahora están aislados con try/catch, manteniendo el objeto privado y la respuesta genérica.
+- Hallazgo corregido — fail-closed de administración: getAdminContext() no capturaba excepciones inesperadas de creación de sesión, auth.getUser, RPC de grants o cliente privilegiado. Ahora toda excepción devuelve null; ninguna ruta administrativa continúa ante una resolución incompleta.
+- Hallazgo corregido — integridad de estado QR: GET /api/admin/memorials ignoraba el error de consulta de memorial_qr_plates y convertía una falla en plateReady=false. Ahora devuelve 503 genérico y no presenta un estado no verificado.
+- Cobertura incorporada: tests estáticos para fail-closed del contexto administrativo, no eco de errores internos en las 35 rutas, limpieza compensatoria best-effort de fotos y error de lectura de placas QR.
+- CSRF: se verificó el middleware global antes de las mutaciones API, rechazo de Sec-Fetch-Site: cross-site, Origin: null, origins/referers inválidos y metadatos ausentes para cookie mutations. Las excepciones sin Origin requieren bearer o cabeceras de webhook; los handlers de mantenimiento verifican el secreto en tiempo constante y el webhook verifica HMAC y request-id. No se amplió la lista de excepciones.
+- Autorización: se revisaron los 7 handlers administrativos, partner, preview claims, memoriales/órdenes y webhook. El contexto administrativo consulta la sesión y el grant en servidor; los recursos del titular filtran por owner; los aliados verifican rol y partner_id; previews usan token/cookie de posesión; Mercado Pago reconcilia el pago con el proveedor.
+- Verificación estática solamente: no implica prueba de RLS, sesiones, Storage, PostgreSQL ni comportamiento de navegador reales.
+
