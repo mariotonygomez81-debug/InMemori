@@ -30,3 +30,14 @@ La migración inicial está en `supabase/migrations/001_inmemori_elite_schema.sq
 
 ## Estado
 La base de aplicación y el primer esquema están en construcción. La landing inicial es una maqueta de presentación; no implica que checkout, vista previa, autenticación, worker, generación STL ni integraciones estén operativos.
+
+
+## Worker de videos privados de YouTube
+La integración está versionada en `workers/`. Antes de arrancarla:
+1. Aplicar manualmente `supabase/migrations/004_youtube_private_uploads.sql` después de 001–003 en Supabase de desarrollo.
+2. Crear credenciales OAuth 2.0 tipo Desktop en Google Cloud y habilitar YouTube Data API v3.
+3. Ejecutar `workers/youtube_oauth_setup.py` desde una estación confiable y guardar el refresh token únicamente como secreto `YOUTUBE_REFRESH_TOKEN` del worker.
+4. Configurar las variables secretas de Supabase service role y YouTube indicadas en [la guía del worker](workers/README_YOUTUBE.md).
+5. El renderizador debe subir primero el MP4 al bucket privado `memorial-videos` y marcar el trabajo con `youtube_upload_status='pending'`. El worker procesa esa cola y registra el video como privado.
+
+La integración está implementada en el repositorio, pero requiere aplicar la migración, configurar OAuth/secrets y ejecutar el proceso worker. El renderizador principal y el despliegue del worker aún no están integrados ni verificados.
