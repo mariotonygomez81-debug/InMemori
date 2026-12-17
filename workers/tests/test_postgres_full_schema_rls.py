@@ -69,8 +69,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
-                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','memorial_publications')""")
-            self.assertEqual(cur.fetchone()[0], 10)
+                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','memorial_publications','memorial_publication_events')""")
+            self.assertEqual(cur.fetchone()[0], 11)
             cur.execute("SELECT count(*) FROM public.plans")
             self.assertEqual(cur.fetchone()[0], 3)
             cur.execute("SELECT public.claim_next_render_job(5)")
@@ -191,6 +191,42 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         with self.db.cursor() as cur:
             cur.execute("SELECT is_public,is_preview_draft FROM public.memorials WHERE id=%s",(str(memorial_id),))
             self.assertEqual(cur.fetchone(),(False,True))
+
+    def test_publication_revocation_hides_profile_and_keeps_retryable_cleanup_audit(self):
+        _, memorial_id = self._create_render_fixture("esencial",photos=1)
+        with self.db.cursor() as cur:
+            cur.execute("SELECT id FROM public.media_items WHERE memorial_id=%s AND upload_status='ready'",(str(memorial_id),))
+            media_id=str(cur.fetchone()[0])
+        public_path=f"{memorial_id}/{media_id}.jpg"
+        cur=self.as_role("service_role",self.owner_a)
+        try:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            cur.execute(
+                """SELECT public.publish_memorial_secure(%s,%s,'inmemori-publication-v1',
+                   false,false,false,false,false,false,false,%s::jsonb)""",
+                (str(memorial_id),str(self.owner_a),json.dumps([{"media_id":media_id,"path":public_path}]))
+            )
+            self.assertTrue(cur.fetchone()["publish_memorial_secure"]["published"])
+            cur.execute("SELECT public.unpublish_memorial_secure(%s,%s)",(str(memorial_id),str(self.owner_a)))
+            revoked=cur.fetchone()["unpublish_memorial_secure"]
+            self.assertTrue(revoked["unpublished"])
+            self.assertEqual(revoked["paths"],[public_path])
+            cur.execute("SELECT public.unpublish_memorial_secure(%s,%s)",(str(memorial_id),str(self.owner_a)))
+            retry=cur.fetchone()["unpublish_memorial_secure"]
+            self.assertEqual(retry["paths"],[public_path])
+        finally:
+            self.reset_role(cur)
+        with self.db.cursor() as cur:
+            cur.execute("SELECT is_public,is_preview_draft,published_at FROM public.memorials WHERE id=%s",(str(memorial_id),))
+            self.assertEqual(cur.fetchone(),(False,True,None))
+            cur.execute("SELECT revoked_at IS NOT NULL FROM public.memorial_publications WHERE memorial_id=%s",(str(memorial_id),))
+            self.assertTrue(cur.fetchone()[0])
+            cur.execute("SELECT event_type FROM public.memorial_publication_events WHERE memorial_id=%s ORDER BY created_at",(str(memorial_id),))
+            self.assertEqual([row[0] for row in cur.fetchall()],["published","revoked"])
+            cur.execute("SELECT public_visible,public_storage_path FROM public.media_items WHERE id=%s",(media_id,))
+            self.assertEqual(cur.fetchone(),(False,public_path))
+            cur.execute("SELECT count(*) FROM public.public_memorial_profiles WHERE slug=(SELECT slug FROM public.memorials WHERE id=%s)",(str(memorial_id),))
+            self.assertEqual(cur.fetchone()[0],0)
 
     def test_biography_ai_consent_columns_and_atomic_hourly_quota(self):
         with self.db.cursor() as cur:
