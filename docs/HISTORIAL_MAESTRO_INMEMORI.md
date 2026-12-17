@@ -213,3 +213,25 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 **No ejecutado / estado real:** no se ejecutaron instalación de dependencias, lint, typecheck, build, tests HTTP, pruebas de concurrencia ni pruebas con archivos reales. No se aplicó ninguna migración a Supabase y no se desplegó Render. Por tanto, la edición y carga están implementadas en el repositorio, pero no se declara que funcionen contra un proyecto Supabase hasta aplicar migraciones 001–003 y probar con usuarios/archivos de desarrollo.
 
 **Pendiente inmediato:** aplicar migraciones en Supabase de desarrollo y probar edición propia/ajena, borrador publicado/no editable, formatos falsos, archivos mayores de 5 MB, duplicados y límite de tres fotos bajo concurrencia. Después, construir vista previa gratuita real y el borrado seguro de fotografías si el flujo lo requiere.
+
+
+### 2026-12-16 — Hito 006: vista previa privada y responsive del homenaje
+**Objetivo:** permitir que el propietario visualice el homenaje con sus datos y fotografías guardadas, antes de cualquier publicación o pago, manteniendo el contenido privado.
+
+**Implementado y guardado en GitHub:**
+- `src/app/dashboard/memorials/[id]/preview/page.tsx`: página de vista previa renderizada en servidor. Exige sesión, filtra el memorial por ID y `user_id`, y exige `is_preview_draft=true` + `is_public=false`. Recupera las fotografías de `media_items` del propietario y genera URLs firmadas de 15 minutos desde el bucket privado. Presenta identidad, fechas, epitafio, galería e historia con diseño adaptable a móvil/escritorio y marca visible de “Vista previa privada · No publicada”.
+- `src/components/memorials/EditMemorialForm.tsx`: agrega acceso directo a la vista previa desde el editor.
+- `src/app/dashboard/page.tsx`: agrega acceso a vista previa desde la tarjeta de cada borrador en el dashboard.
+- No se agregó ruta pública por slug, no se modifica `is_public`, no se cambia `is_preview_draft`, no se crea pedido ni se inicia pago.
+
+**Commits guardados:**
+- Página privada de vista previa: `03738734f10ec6c0f28dd55890398fe90c7c7c65`.
+- Componente de enlace de vista previa: `4817ff5a531da303e1140a4a6f392e9de544b4a3`.
+- Acceso desde editor: `602043340bbe07a1f6636f3958b4707316cea6f9`.
+- Acceso desde dashboard: `ec9e74b59d25bdb92de259b9545237bd317a6a7f`.
+
+**Verificación realizada:** se leyó el Historial Maestro y el Prompt v6 antes de trabajar. Se consultaron los requisitos del blueprint para vista previa gratis (hasta tres fotos, identidad y fechas, ruta de preview) y se inspeccionaron las rutas actuales, el esquema de memoriales/media y las políticas de Storage de los hitos previos. GitHub confirmó las creaciones/actualizaciones. La protección de acceso se implementó con Auth + filtro de propietario + estado privado en la consulta del servidor; las imágenes se entregan con URLs firmadas temporales del bucket privado.
+
+**No ejecutado / estado real:** no se ejecutaron npm install, lint, typecheck, build, pruebas de navegador, pruebas de acceso entre dos usuarios ni pruebas con registros/archivos reales. No se aplicaron migraciones en Supabase ni se desplegó Render. El flujo está **implementado en GitHub**, no se declara verificado en ejecución ni operativo contra Supabase. La vista previa requiere que estén aplicadas las migraciones anteriores y que existan los registros/fotografías del usuario.
+
+**Siguiente bloque funcional:** agregar acciones seguras para eliminar/reemplazar fotografías y permitir previsualizar cambios recientes sin recargar la página; luego avanzar al flujo de activación/checkout solo después de que el usuario confirme que desea publicar y contratar un plan.
