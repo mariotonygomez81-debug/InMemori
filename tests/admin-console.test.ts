@@ -17,7 +17,8 @@ test("migration 021 replaces legacy role checks with explicit grants and server-
   assert.match(sql,/create or replace function public\.admin_advance_order_fulfillment/);
   assert.match(sql,/revoke all on public\.admin_audit_events from public,anon,authenticated/i);
   assert.match(sql,/drop policy if exists orders_admin_all/);
-  assert.match(sql,/drop policy if exists memorials_read_owner_only/);\n  assert.match(sql,/drop policy if exists media_read_owner_only/);
+  assert.match(sql,/drop policy if exists memorials_read_owner_only/);
+  assert.match(sql,/drop policy if exists media_read_owner_only/);
   assert.match(sql,/drop policy if exists memorials_update_owner_admin/);
   assert.match(sql,/create policy memorials_update_owner_only/);
   assert.match(sql,/drop policy if exists media_delete_owner/);
