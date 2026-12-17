@@ -139,3 +139,39 @@ grant execute on function public.finalize_paid_memorial_photo(uuid,uuid) to serv
 grant execute on function public.release_paid_memorial_photo(uuid,uuid) to service_role;
 grant execute on function public.delete_paid_memorial_photo(uuid,uuid) to service_role;
 grant execute on function public.reorder_paid_memorial_photos(uuid,uuid,uuid[]) to service_role;
+
+-- Reemplaza el límite heredado de 3 fotos: sigue aplicándolo a preview gratis,
+-- y permite al backend service_role reservar fotos de órdenes pagadas con el cupo del plan.
+create or replace function public.enforce_memorial_photo_limit()
+returns trigger language plpgsql security definer set search_path=public as $$
+declare m public.memorials; o public.orders; p public.plans; photo_count integer;
+begin
+  select * into m from public.memorials where id=new.memorial_id for update;
+  if not found then raise exception 'MEMORIAL_NOT_FOUND'; end if;
+  if m.order_id is null then
+    if m.user_id is distinct from auth.uid() or m.is_preview_draft is not true or m.is_public is not false then
+      raise exception 'MEMORIAL_DRAFT_NOT_OWNED';
+    end if;
+    select count(*) into photo_count from public.media_items
+      where memorial_id=new.memorial_id and media_type='photo'
+        and (upload_status='ready' or upload_status='pending');
+    if photo_count >= 3 then raise exception 'MEMORIAL_PHOTO_LIMIT'; end if;
+    return new;
+  end if;
+  if coalesce(auth.role(),'') <> 'service_role' then raise exception 'PAID_GALLERY_BACKEND_ONLY'; end if;
+  select * into o from public.orders where id=m.order_id and user_id=m.user_id;
+  if not found or o.status not in ('paid','queued_render','ready_to_print','printed','shipped')
+     or o.paid_at is null or o.mp_payment_id is null or o.mp_provider_status is distinct from 'approved' then
+    raise exception 'ORDER_PAYMENT_NOT_VERIFIED';
+  end if;
+  select * into p from public.plans where id=o.plan_id;
+  if not found or p.price_ars<>o.amount_ars or p.max_photos not in (15,30,60) then
+    raise exception 'ORDER_PLAN_INVALID';
+  end if;
+  select count(*) into photo_count from public.media_items
+    where memorial_id=new.memorial_id and media_type='photo'
+      and (upload_status='ready' or upload_status='pending')
+      and (new.replacement_for is null or id<>new.replacement_for);
+  if photo_count >= p.max_photos then raise exception 'PAID_PHOTO_LIMIT'; end if;
+  return new;
+end; $$;
