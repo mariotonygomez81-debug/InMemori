@@ -30,6 +30,7 @@ export function slugifyMemorialName(value: string): string {
 
 export const PAID_ORDER_STATUSES = ["paid", "queued_render", "ready_to_print", "printed", "shipped"] as const;
 
-export function isPaidOrder(status: string, paidAt: string | null, paymentId: string | null): boolean {
-  return (PAID_ORDER_STATUSES as readonly string[]).includes(status) && Boolean(paidAt && paymentId);
+export function isPaidOrder(status: string, paidAt: string | null, paymentId: string | null, providerStatus: string | null): boolean {
+  return (PAID_ORDER_STATUSES as readonly string[]).includes(status)
+    && Boolean(paidAt && paymentId && providerStatus === "approved");
 }
