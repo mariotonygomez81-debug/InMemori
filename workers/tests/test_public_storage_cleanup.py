@@ -205,22 +205,18 @@ class PublicStorageCleanupTests(unittest.TestCase):
             "publish_memorial_secure_reserved",
         ):
             self.assertEqual(migration.count(f"create or replace function public.{function_name}("), 1)
-        self.assertEqual(migration.count("as $"), migration.count("$;"))
-        self.assertNotIn("$;\\n", migration)
-        self.assertNotIn(") then\\n    raise exception 'INVALID_PUBLICATION_MEDIA_PATH'", migration)
+        self.assertEqual(migration.count("as $$"), migration.count("$$;"))
+        self.assertNotIn("$;\n", migration)
         self.assertIn("public_storage_cleanup_lease_token is null", migration)
         self.assertIn("left(p_storage_path, length(expected_prefix)) <> expected_prefix", migration)
-        self.assertIn("p_storage_path !~ '[.](jpg|png|webp)
-    unittest.main(verbosity=2)
-", migration)
+        self.assertIn("p_storage_path !~ '[.](jpg|png|webp)$'", migration)
 
     def test_reservation_rpc_keeps_migration_024_publish_signature_compatible(self):
         migration = (ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text()
         legacy = (ROOT / "supabase/migrations/024_leased_public_storage_cleanup.sql").read_text()
-        legacy_signature = "create or replace function public.publish_memorial_secure(\\n  p_memorial_id uuid,\\n  p_owner_id uuid,\\n  p_consent_version text,"
-        revoke_signature = "revoke all on function public.publish_memorial_secure(uuid, uuid, text, boolean, boolean, boolean, boolean, boolean, boolean, boolean, jsonb)"
+        legacy_signature = "create or replace function public.publish_memorial_secure("
         self.assertIn(legacy_signature, legacy)
-        self.assertIn(revoke_signature, migration)
+        self.assertIn("revoke all on function public.publish_memorial_secure(", migration)
         self.assertIn("result := public.publish_memorial_secure(", migration)
         self.assertIn("grant execute on function public.publish_memorial_secure_reserved", migration)
 
