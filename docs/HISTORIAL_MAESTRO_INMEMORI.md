@@ -41,7 +41,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | En curso (implementación inicial) |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Pendiente |
-| 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | Pendiente |
+| 3 | Wizard de memorial, biografía/restauración IA, cola y worker de video Realtime | En construcción (renderizador + cola YouTube implementados en GitHub; wizard/trigger UI y ejecución pendientes) |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Pendiente |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | Pendiente |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
@@ -296,3 +296,40 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 
 
 **Ajuste posterior de OAuth:** la reconciliación idempotente usa `search.list` del canal propio, por lo que el consentimiento solicita tanto `youtube.upload` como `youtube.readonly`. Se actualizaron `workers/youtube_upload_worker.py`, `workers/youtube_oauth_setup.py` y la guía. Commits: worker `815ba0dd7d414cc88a2fe9dac04d99bf0c8c5c5e`, OAuth `d907606dde3056491a581aa338d991843cad2457`, guía `4fad423a138dad8b4f7c6f381d6d1cfb6ef096b9`. GitHub volvió a confirmar los archivos principales y el Hito 007. Este ajuste es estático; no se ejecutó un consentimiento real.
+
+
+### 2026-12-16 — Hito 008: renderizador asíncrono e integración con cola privada de YouTube
+**Objetivo:** construir el worker de render real que consume render_jobs, genera el MP4 fuera de HTTP, lo conserva primero en Storage privado y recién después activa la cola de YouTube; mantener progreso y estados en Supabase Realtime.
+
+**Relevamiento previo:** se consultaron nuevamente Prompt Maestro v6, Historial Maestro, migración 001, migración 004, worker YouTube existente, guía YouTube, requirements, package.json, README, cliente Supabase y editor/vista previa. Se confirmó que:
+- La tabla render_jobs ya contiene status/progress/current_step y la migración 001 ya publica render_jobs en supabase_realtime.
+- media_items guarda las rutas de las fotografías del bucket privado memorial-uploads.
+- La migración 004 define el bucket memorial-videos privado, generated_video_storage_path y la cola youtube_upload_status.
+- El uploader independiente ya consume la cola de YouTube, pero faltaba un productor/renderizador.
+
+**Implementado y guardado en GitHub:**
+- workers/queue_worker.py: worker Python separado del ciclo HTTP. Reclama un job con RPC, descarga fotografías privadas de media_items, normaliza orientación/formato, sintetiza narración es-AR con Edge-TTS cuando hay texto, genera un slideshow MP4 720p con FFmpeg y movimiento Ken Burns, y elimina sus temporales al cerrar el trabajo. Concurrencia configurada y exigida en 1.
+- El renderizador sube el MP4 al bucket memorial-videos privado antes de actualizar la fila. Solo tras respuesta exitosa de Storage escribe generated_video_storage_path y youtube_upload_status=pending; el worker youtube_upload_worker.py ya existente detecta esa fila en su siguiente ciclo de polling y procesa la subida privada.
+- supabase/migrations/005_render_worker_queue.sql: agrega contador render_attempts, índice de cola y RPC claim_next_render_job() con FOR UPDATE SKIP LOCKED. Recupera trabajos processing abandonados tras 20 minutos y restringe la RPC a service_role. Redefine complete_youtube_upload() para llevar progress a 100 y current_step al estado sincronizado cuando YouTube confirma.
+- workers/requirements-render.txt: dependencias adicionales Edge-TTS y Pillow, reutilizando requirements-youtube.txt.
+- workers/README_RENDER.md: requisitos de FFmpeg/Python, variables, arranque de ambos workers, Realtime, reintentos y límites.
+- README.md y workers/README_YOUTUBE.md: documentan el productor y la secuencia completa.
+
+**Commits guardados en main:**
+- Render worker: 86ab6e6652b854f3e7c6b911fec6695960bafc66.
+- Migración 005 inicial: 64a2d4aa910762f240414d9e77857d0586d26c7c.
+- Requirements: 105c3d28d6a3e10ef1209081a9da48174bce2980.
+- Guía render: 03a681f9db31ca8fbf0df7755ed73af2be4e3e04.
+- Migración 005, cierre de progreso Realtime al confirmar YouTube: b14bbd71501e25b4b593e9c5d5c68fef1d5d99f9.
+- README: a8e0f4a99fc186b54dfa86cc3b11427816f3d03.
+- Guía YouTube: 1e2873d210e56988f3f876b5f2e5da272c542496.
+
+**Progreso y estados:** las actualizaciones de render_jobs (status, progress, current_step, youtube_upload_status) son cambios Postgres que la publicación Realtime ya habilitada entrega a clientes suscriptos. El render avanza por hitos 1, 10, 35, 55, 82 y 85; la confirmación atómica de YouTube establece 100. No se agregó aún un componente de interfaz que se suscriba a ese canal ni un botón/wizard que cree un render_job desde el editor; ese siguiente bloque de interfaz/encolado queda pendiente.
+
+**Recuperación:** claim atómico impide doble reclamo; un worker caído puede ser recuperado tras 20 minutos. Los fallos de render reencolan hasta el máximo y luego quedan failed. Si Storage falla no se marca pending ni se elimina el origen. Si YouTube falla, el MP4 ya guardado permanece privado y el uploader aplica sus reintentos/reconciliación idempotente.
+
+**No ejecutado / estado real:** GitHub confirmó los commits anteriores. No se ejecutó Python, pip, Edge-TTS, FFmpeg, lint, typecheck, build ni pruebas unitarias/integración. No se aplicó la migración 005 ni ninguna otra en Supabase remoto; no se configuraron credenciales OAuth reales ni secretos; no se probó Realtime; no se desplegaron workers en Render ni se subió un video real. Por lo tanto, el renderizador y la integración están **implementados en el repositorio**, pero todavía **no verificados en ejecución ni operativos**.
+
+**Dependencias para activación:** aplicar migraciones 004 y 005 en Supabase de desarrollo; instalar Python 3.11+, FFmpeg y requirements-render; configurar service role como secreto del proceso privado; configurar OAuth YouTube como secreto y arrancar ambos workers. La UI aún debe permitir solicitar un render y mostrar el progreso mediante Supabase Realtime.
+
+**Siguiente bloque funcional:** implementar en el editor el botón seguro para encolar el render, y un panel de progreso/estado en tiempo real suscrito al render_jobs.id; luego preparar arranque dual de workers sin desplegar hasta autorización.
