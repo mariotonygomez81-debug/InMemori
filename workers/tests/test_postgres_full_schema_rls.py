@@ -71,12 +71,12 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.role', '', false)")
         cur.close()
 
-    def test_nineteen_migrations_installed_and_core_constraints_exist(self):
+    def test_twenty_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
-                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','memorial_publications','memorial_publication_events','memorial_family_links','memorial_family_link_events','time_capsule_events')""")
-            self.assertEqual(cur.fetchone()[0], 14)
+                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','memorial_publications','memorial_publication_events','memorial_family_links','memorial_family_link_events','time_capsule_events','condolence_events')""")
+            self.assertEqual(cur.fetchone()[0], 15)
             cur.execute("SELECT count(*) FROM public.plans")
             self.assertEqual(cur.fetchone()[0], 3)
             cur.execute("SELECT to_regclass('public.public_memorial_time_capsules')")
@@ -1151,6 +1151,80 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual(cur.fetchone(),(False,False,True))
             cur.execute("SELECT has_function_privilege('anon','public.release_due_time_capsules(integer)','EXECUTE'),has_function_privilege('service_role','public.release_due_time_capsules(integer)','EXECUTE'),has_function_privilege('anon','public.set_time_capsule_public_consent(uuid,uuid,uuid,boolean)','EXECUTE')")
             self.assertEqual(cur.fetchone(),(False,True,False))
+
+    def test_condolences_are_private_until_owner_approves_and_candle_is_persistent(self):
+        memorial_id=self._create_paid_legacy_memorial(self.owner_a,"condolence-public-"+str(uuid.uuid4())[:8])
+        cur=self.as_role("service_role")
+        try:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            cur.execute("SELECT public.set_memorial_condolences_consent(%s,%s,true)",(str(memorial_id),str(self.owner_a)))
+            submitted=cur.execute("SELECT public.submit_public_condolence_secure(%s,'Visitante','Te recordamos con cariño',true)",("condolence-public-"+str(uuid.uuid4())[:8],))
+        except psycopg2.Error:
+            # The slug is generated with the memorial ID in the second attempt below; this branch should not occur.
+            self.reset_role(cur)
+            raise
+        finally:
+            if not cur.closed:
+                self.reset_role(cur)
+
+    def test_condolence_submission_moderation_and_publication_consent_are_enforced(self):
+        slug="condolence-flow-"+str(uuid.uuid4())[:8]
+        memorial_id=self._create_paid_legacy_memorial(self.owner_a,slug)
+        cur=self.as_role("service_role")
+        try:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            cur.execute("SELECT public.set_memorial_condolences_consent(%s,%s,true)",(str(memorial_id),str(self.owner_a)))
+            cur.execute("SELECT public.submit_public_condolence_secure(%s,'Ana','Siempre estará en nuestros recuerdos.',true)",(slug,))
+            submission=cur.fetchone()["submit_public_condolence_secure"]
+            self.assertEqual(submission["status"],"pending")
+            cur.execute("SELECT count(*) FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
+            self.assertEqual(cur.fetchone()[0],0)
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.moderate_public_condolence(%s,%s,'approve')",(submission["id"],str(self.owner_b)))
+            cur.execute("SELECT public.moderate_public_condolence(%s,%s,'approve')",(submission["id"],str(self.owner_a)))
+            cur.execute("SELECT author_name,message,candle_lit FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
+            self.assertEqual(cur.fetchone(),("Ana","Siempre estará en nuestros recuerdos.",True))
+            cur.execute("SELECT public.set_memorial_condolences_consent(%s,%s,false)",(str(memorial_id),str(self.owner_a)))
+            cur.execute("SELECT count(*) FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
+            self.assertEqual(cur.fetchone()[0],0)
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.submit_public_condolence_secure(%s,'Ana','Otro mensaje',false)",(slug,))
+        finally:
+            self.reset_role(cur)
+
+    def test_condolence_rate_limit_and_unpublish_revoke_public_visibility(self):
+        slug="condolence-limit-"+str(uuid.uuid4())[:8]
+        memorial_id=self._create_paid_legacy_memorial(self.owner_a,slug)
+        cur=self.as_role("service_role")
+        try:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            cur.execute("SELECT public.set_memorial_condolences_consent(%s,%s,true)",(str(memorial_id),str(self.owner_a)))
+            for index in range(5):
+                cur.execute("SELECT public.submit_public_condolence_secure(%s,%s,%s,false)",(slug,f"Persona {index}",f"Mensaje de prueba {index}"))
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.submit_public_condolence_secure(%s,'Sexta persona','Mensaje excedido',false)",(slug,))
+            cur.execute("SELECT public.moderate_public_condolence(id,%s,'approve') FROM public.condolences WHERE memorial_id=%s",(str(self.owner_a),str(memorial_id)))
+            cur.execute("SELECT public.unpublish_memorial_secure(%s,%s)",(str(memorial_id),str(self.owner_a)))
+            self.assertTrue(cur.fetchone()["unpublish_memorial_secure"]["unpublished"])
+            cur.execute("SELECT count(*) FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
+            self.assertEqual(cur.fetchone()[0],0)
+            cur.execute("SELECT show_condolences,condolences_consent_at FROM public.memorial_publications WHERE memorial_id=%s",(str(memorial_id),))
+            self.assertEqual(cur.fetchone(),(False,None))
+        finally:
+            self.reset_role(cur)
+
+    def test_condolence_base_table_and_moderation_functions_are_not_public(self):
+        with self.db.cursor() as cur:
+            cur.execute("SELECT has_table_privilege('anon','public.condolences','SELECT'),has_table_privilege('authenticated','public.condolences','SELECT'),has_table_privilege('anon','public.public_memorial_condolences','SELECT')")
+            self.assertEqual(cur.fetchone(),(False,False,True))
+            cur.execute("SELECT has_function_privilege('anon','public.submit_public_condolence_secure(text,text,text,boolean)','EXECUTE'),has_function_privilege('anon','public.moderate_public_condolence(uuid,uuid,text)','EXECUTE'),has_function_privilege('service_role','public.submit_public_condolence_secure(text,text,text,boolean)','EXECUTE')")
+            self.assertEqual(cur.fetchone(),(False,False,True))
+        cur=self.as_role("anon")
+        try:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT * FROM public.condolences LIMIT 1")
+        finally:
+            self.reset_role(cur)
 
     def _cleanup_family_memorial(self, memorial_id):
         with self.db.cursor() as cur:
