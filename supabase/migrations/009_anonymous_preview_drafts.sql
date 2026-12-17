@@ -10,8 +10,8 @@ create table public.preview_drafts (
   biography_raw text check (biography_raw is null or char_length(biography_raw) <= 10000),
   created_at timestamptz not null default now(),
   expires_at timestamptz not null default (now() + interval '48 hours'),
-  claimed_user_id uuid references auth.users(id) on delete set null,
-  claimed_memorial_id uuid references public.memorials(id) on delete set null,
+  claimed_user_id uuid references auth.users(id),
+  claimed_memorial_id uuid references public.memorials(id),
   claimed_at timestamptz,
   check (birth_date is null or death_date is null or birth_date <= death_date),
   check ((claimed_user_id is null and claimed_memorial_id is null and claimed_at is null)
@@ -73,16 +73,15 @@ as $$ delete from public.preview_draft_photos where id=p_photo_id $$;
 revoke all on function public.release_preview_photo(uuid) from public, anon, authenticated;
 grant execute on function public.release_preview_photo(uuid) to service_role;
 
-create or replace function public.claim_preview_draft(p_draft_id uuid, p_memorial_id uuid)
+create or replace function public.claim_preview_draft(p_draft_id uuid, p_memorial_id uuid, p_token_hash text)
 returns uuid language plpgsql security definer set search_path=public
 as $$
 declare draft_row public.preview_drafts;
-declare existing_id uuid;
 declare generated_slug text;
 begin
   if auth.uid() is null then raise exception 'AUTHENTICATION_REQUIRED'; end if;
   select * into draft_row from public.preview_drafts where id=p_draft_id for update;
-  if not found then raise exception 'PREVIEW_DRAFT_NOT_FOUND'; end if;
+  if not found or draft_row.token_hash <> p_token_hash then raise exception 'PREVIEW_DRAFT_NOT_FOUND'; end if;
   if draft_row.claimed_at is not null then
     if draft_row.claimed_user_id=auth.uid() then return draft_row.claimed_memorial_id; end if;
     raise exception 'PREVIEW_DRAFT_ALREADY_CLAIMED';
@@ -113,5 +112,5 @@ begin
   return p_memorial_id;
 end;
 $$;
-revoke all on function public.claim_preview_draft(uuid,uuid) from public, anon;
-grant execute on function public.claim_preview_draft(uuid,uuid) to authenticated;
+revoke all on function public.claim_preview_draft(uuid,uuid,text) from public, anon;
+grant execute on function public.claim_preview_draft(uuid,uuid,text) to authenticated;
