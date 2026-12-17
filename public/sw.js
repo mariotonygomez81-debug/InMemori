@@ -36,7 +36,8 @@ async function profileStillPublic(slug) {
     const response = await fetch("/api/public/memorials/" + encodeURIComponent(slug) + "/status", {
       method: "GET", credentials: "omit", cache: "no-store", headers: { "Accept": "application/json" }
     });
-    if (!response.ok) return false;
+    if (response.status === 404) return false;
+    if (!response.ok) return null;
     const body = await response.json();
     return body?.published === true && body?.slug === slug;
   } catch { return null; }
