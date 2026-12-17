@@ -120,6 +120,10 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn("hasPendingPublicObjects", publication)
         self.assertNotIn("storage.from(PUBLIC_BUCKET).remove", publication)
         self.assertNotIn("update({ public_storage_path: null })", publication)
+        self.assertIn("randomUUID()", publication)
+        helper = source("src/lib/memorial-publication.ts")
+        self.assertIn("publicationAttemptId: string", helper)
+        self.assertIn("new.public_storage_path is distinct from old.public_storage_path", migration)
         for marker in ("for update skip locked", "PUBLIC_STORAGE_CLEANUP_IN_PROGRESS",
                        "public_storage_cleanup_lease_token", "interval '15 minutes'",
                        "public_storage_cleanup_lease_expires_at <= now()",
