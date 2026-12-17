@@ -1726,7 +1726,7 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 **Verificaciones y límites:**
 - GitHub Actions ejecuta exclusivamente `python -m unittest -v workers.tests.test_container_runtime.DockerRuntimeStaticContractTests`; el workflow no invoca Docker, Postgres ni npm build.
-- Durante la corrección de pruebas, los primeros runs detectaron una aserción obsoleta que todavía esperaba `getRuntimeEnv` en middleware; se actualizó para exigir el nuevo contrato Edge. El run final del commit de corrección debe consultarse antes de considerar el subtramo verificado.
+- Los primeros runs de transición detectaron una aserción obsoleta que todavía esperaba `getRuntimeEnv` en middleware; se corrigió. CI final **#50122924502** terminó **SUCCESS**, con **22/22 pruebas estáticas PASS** (middleware Edge, límites server-only, bootstrap/caché/CSP y allowlist pública): https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50122924502.
 - No se ejecutó Docker build, no se iniciaron contenedores, no se ejecutó `npm run build` ni E2E real, no se aplicaron migraciones remotas, no se configuraron credenciales y no se desplegó Render.
 - `render.yaml` conserva `autoDeployTrigger: "off"`. La validación es estática: no demuestra comportamiento de Edge/Render en producción ni inspección real de bundles generados.
 
