@@ -43,7 +43,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Completada: Hitos 029–035 implementados y verificados en CI |
-| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 126/126, aplicación 88/88 y contrato Docker estático 5/5 PASS; runtime HTTP dentro de contenedor, workers reales, Docker build y despliegue pendientes |
+| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 126/126, aplicación 88/88 y contrato Docker estático 9/9 PASS; runtime HTTP dentro de contenedor, workers reales, Docker build y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
@@ -148,6 +148,38 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 **Estado:** preparación del contrato y harness Docker **implementada**; verificación estática **5/5**. La integración live y Hito 036 permanecen **pendientes/en construcción**.
 
 **Siguiente subtramo:** cuando se autorice expresamente ejecutar Docker build y un contenedor descartable, usar el harness opt-in en staging sin trabajos activos; comprobar salud HTTP, procesos duales y recuperación real. Mantener Render AutoDeploy apagado y no desplegar.
+
+### 2026-12-17 — Hito 036 (subtramo): auditoría estática final de compatibilidad Docker/Next.js
+
+**Objetivo:** auditar el runtime multi-stage sin construir imágenes ni ejecutar contenedores; comprobar artefactos Next.js, archivos de workers, cadena de dependencias, PATH del virtualenv, permisos no-root, tini, entrypoint, señales y health checks. Se releen Prompt Maestro v6 e Historial Maestro y se vuelve a inspeccionar el estado real de main.
+
+**Resultado de la auditoría técnica:**
+- **Next.js production runtime:** next start está declarado en package.json; el runtime copia package.json, node_modules, el árbol completo .next, public, next.config.mjs y src. Los archivos fuente/configuración de raíz usados durante build (middleware, tsconfig, Tailwind/PostCSS) quedan compilados o no son requeridos por next start; el middleware queda dentro del output de Next. public/ y la ruta de health existen en el repositorio.
+- **Workers:** COPY workers ./workers incorpora el paquete completo y sus módulos importados (incluido preview_cleanup.py y worker_runtime.py). El supervisor inicia ambos módulos con sys.executable, que apunta al Python del virtualenv por el PATH configurado, y usa cwd=ROOT (raíz /app).
+- **Python/paquetes:** el runtime instala Python y python3-venv, crea /opt/inmemori-venv, antepone su bin al PATH antes de instalar requirements-render.txt; ese archivo incluye requirements-youtube.txt. Las dependencias declaradas cubren imports directos de ambos workers y generación QR/imagen/3D.
+- **Permisos:** instalación de paquetes se hace antes del cambio de propietario; luego start.sh recibe modo 0755 y /app más el virtualenv se asignan a node:node; el proceso final corre con USER node. Las carpetas temporales/heartbeat predeterminadas están bajo /tmp, escribible para el usuario no-root.
+- **tini/señales:** el paquete instala /usr/bin/tini; tini es ENTRYPOINT y start.sh CMD. El shell registra traps antes de iniciar procesos, lanza Next y supervisor como hijos directos, espera la salida de cualquiera, reenvía TERM y recolecta ambos hijos; supervisor crea workers en sesiones de proceso independientes y aplica su apagado/reap.
+- **Health:** la API web llama al supervisor por loopback y puerto WORKER_HEALTH_PORT; FFmpeg se invoca por PATH del sistema. Supervisor escucha en 127.0.0.1:8765; /healthz y /readyz responden 200/503 según snapshot. Render configura healthCheckPath: /api/health y mantiene autoDeployTrigger: "off".
+- **Archivos y secretos:** .dockerignore excluye .env, directorios de dependencias/build locales, cachés y .git; conserva .env.example. No hay package-lock.json, por lo que se conserva npm install del builder; no se inventa lockfile ni se cambia a npm ci.
+
+**Incompatibilidades encontradas:** no se detectó incompatibilidad funcional demostrable en Dockerfile, Next runtime, PATH, permisos, tini, entrypoint o health wiring que justifique modificar la imagen o el arranque. Por ello no se alteraron esos archivos de producción. La brecha estaba en la cobertura de pruebas: los cinco tests estáticos previos verificaban solo parte de los contratos y no cotejaban explícitamente artefactos Next copiados, orden del PATH, uso de sys.executable, permisos/orden de tini y conexión de health con FFmpeg/supervisor.
+
+**Mejoras de pruebas:** workers/tests/test_container_runtime.py amplía la suite estática con cuatro pruebas:
+1. Artefactos requeridos por Next.js production runtime y comando next start.
+2. PATH del virtualenv antes de instalar dependencias y ejecución de ambos workers mediante sys.executable desde /app.
+3. Orden de chmod/chown, usuario no-root y secuencia tini → start.sh.
+4. Módulos worker copiados y ejecutables/URLs usados por los health probes.
+Se mantienen las pruebas previas para Dockerfile, arranque dual/señales, Render health/AutoDeploy, cadena de requirements y exclusión de secretos. La suite live sigue opt-in y no se ejecuta en CI normal.
+
+**Verificación:** workflow [Docker runtime contract #50119790967](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50119790967), SUCCESS, commit cab215f75646367b98500ccf75bdd7b6953be915; **9/9 pruebas estáticas PASS**. Log confirma los nueve casos ejecutados. El workflow no construye imágenes, no ejecuta Docker ni inicia contenedores.
+
+**Límites y restricciones respetadas:** no se ejecutó Docker build, no se inició contenedor, no se ejecutó npm run build ni E2E real, no se aplicaron migraciones remotas, no se configuraron credenciales ni se desplegó Render. No se probó el comportamiento de la imagen en runtime real; las conclusiones son de inspección estática y CI estático. render.yaml mantiene autoDeployTrigger: off.
+
+**Commits:** ampliación de pruebas cab215f75646367b98500ccf75bdd7b6953be915; actualización de este historial pendiente de commit.
+
+**Estado:** auditoría estática final completada; contrato Docker estático 9/9. Hito 036 y Etapa 5 siguen en construcción, pendientes Docker build y pruebas live autorizadas.
+
+**Siguiente subtramo:** preparar revisión de readiness y política de apagado con los límites de Render; ejecutar build/contendor solo tras autorización explícita, mantener AutoDeploy apagado y no desplegar.
 
 ### 2026-12-17 — Hito 035: generador real de placas QR STL y SVG
 
