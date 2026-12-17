@@ -73,7 +73,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: TypeScript strict check
         run: npm run typecheck
-      - name: Anonymous preview and commercial tests
+      - name: Application, Wizard, commercial and biography AI tests
         run: npm run test:preview
       - name: ESLint
         run: npm run lint
