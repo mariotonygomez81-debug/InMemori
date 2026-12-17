@@ -112,8 +112,9 @@ export async function POST(_request: Request, { params }: { params: { memorialId
     }
     const stl = await readFile(generated.stl_path);
     const svg = await readFile(generated.svg_path);
-    const stlPath = order.id + "/" + memorial.id + "/v1/plate.stl";
-    const svgPath = order.id + "/" + memorial.id + "/v1/plate.svg";
+    const paths = qrPlateStoragePaths(order.id, memorial.id);
+    const stlPath = paths.stl;
+    const svgPath = paths.svg;
     const storage = context.admin.storage.from("memorial-plates");
     const [stlUpload, svgUpload] = await Promise.all([
       storage.upload(stlPath, stl, { contentType: "model/stl", upsert: true, cacheControl: "0" }),
@@ -137,12 +138,6 @@ export async function POST(_request: Request, { params }: { params: { memorialId
     const { data: saved, error: saveError } = await context.admin.from("memorial_qr_plates")
       .upsert(record, { onConflict: "memorial_id" }).select("*").single();
     if (saveError || !saved) throw new Error("PLATE_METADATA_SAVE_FAILED");
-    await context.admin.from("admin_audit_events").insert({
-      actor_id: context.user.id, action: "memorial.qr_plate.generated",
-      target_type: "order", target_id: order.id,
-      details: { artifact_version: 1, triangle_count: record.triangle_count,
-        stl_sha256: record.stl_sha256, svg_sha256: record.svg_sha256 }
-    });
     return NextResponse.json(await signedArtifacts(context, saved), { status: 201, headers: NO_STORE });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
