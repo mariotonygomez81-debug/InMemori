@@ -79,6 +79,10 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertIsNotNone(cur.fetchone()[0])
             cur.execute("SELECT to_regprocedure('public.retry_youtube_upload(uuid)')")
             self.assertIsNotNone(cur.fetchone()[0])
+            cur.execute("""SELECT to_regprocedure(
+              'public.create_paid_order_memorial(uuid,uuid,text,text,text,date,date,text,text,double precision,double precision,text)'
+            )""")
+            self.assertIsNotNone(cur.fetchone()[0])
 
     def test_partner_counter_intakes_are_partner_isolated_and_server_written(self):
         with self.db.cursor() as cur:
