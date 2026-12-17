@@ -184,3 +184,5 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - No ampliar excepciones CSRF: mutaciones con cookies requieren metadatos same-origin; integraciones server-to-server conservan autenticación de bearer o firma criptográfica verificada en el handler.
 - Los tests estáticos nuevos deben ejecutarse dentro de DockerRuntimeStaticContractTests, no dentro de la suite de integración live. CI exclusivamente estático y sin contenedores.
 
+
+- Resultado de auditoría API 2026-12-17: CI estático #50177362753 SUCCESS, 88 pruebas; commit de código/pruebas validado 4793de12961fe28692e49c1ec69116ea66679655. La matriz documenta los hallazgos corregidos. No declarar pruebas de integración ni validación real de PostgreSQL/Storage.
