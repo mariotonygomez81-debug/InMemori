@@ -43,7 +43,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Completada: Hitos 029–035 implementados y verificados en CI |
-| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 126/126, aplicación 88/88 y contrato estático de runtime/seguridad 32/32 PASS; runtime HTTP dentro de contenedor, workers reales, Docker build y despliegue pendientes |
+| 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 126/126, aplicación 88/88 y contrato estático de runtime/seguridad 34/34 PASS; runtime HTTP dentro de contenedor, workers reales, Docker build y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
@@ -1811,3 +1811,28 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 **CI:** https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50126109463  
 **Historial:** se registra esta entrada en el commit siguiente.
+### 2026-12-17 — Hito 036 (subtramo): rate limiting durable y límites de cuerpo HTTP para escrituras públicas
+
+**Objetivo:** continuar la auditoría estática de seguridad y cerrar los pendientes de protección contra abuso en la creación anónima de vistas previas y la captura de referidos, sin ejecutar builds, contenedores, migraciones ni despliegues.
+
+**Hallazgos corregidos:**
+- Ambas rutas públicas carecían de rate limiting durable. Se incorporó la tabla public.public_api_rate_limits y la función consume_public_api_rate_limit en la migración versionada 023_durable_public_api_rate_limits.sql.
+- La función aplica ventanas fijas por endpoint y hash de dirección, con incremento atómico mediante INSERT ... ON CONFLICT ... DO UPDATE ... WHERE hits < p_limit. La tabla tiene RLS habilitado y acceso revocado para public, anon y authenticated; la ejecución de la función se concede únicamente a service_role.
+- El identificador de origen se deriva de los encabezados de proxy disponibles y se transforma con HMAC-SHA256 usando la clave service-role; no se persiste la IP en claro. Si falta la clave o falla el RPC, el control falla cerrado con 503.
+- Límites establecidos: creación anónima de borradores, 5 solicitudes por 10 minutos; captura de referidos, 20 solicitudes por 10 minutos. Las respuestas por exceso devuelven 429, Retry-After y Cache-Control: no-store.
+- Se agregó readRequestBodyLimited, que lee el stream en bloques, contabiliza bytes antes de acumular el cuerpo y cancela la lectura al exceder el máximo. Preview queda limitado a 16 KiB y referidos a 2 KiB; se mantiene además la comprobación anticipada de Content-Length. Esto cubre también cuerpos chunked sin confiar solo en ese encabezado.
+- La llamada al rate limiter se ejecuta antes del parseo JSON y de las operaciones service-role; los payloads siguen pasando por Zod estricto.
+
+**Pruebas y CI:**
+- Se ampliaron los contratos estáticos para verificar la clave primaria/ventana y el upsert atómico SQL, permisos restringidos de la función, HMAC del identificador, fail-closed ante errores, límites por endpoint, 429/Retry-After y lectura streaming con cancelación al superar bytes.
+- GitHub Actions #50127875746 terminó SUCCESS, con 34/34 pruebas estáticas PASS, sobre el commit 247fe84d37ca290bb2f30db2734aa12b4c7ad8d5. En una ejecución anterior (#50127605753) falló una aserción heredada que todavía esperaba request.json(); se actualizó el contrato para reflejar el parseo limitado y la ejecución final quedó verde.
+- No se ejecutó PostgreSQL para aplicar/probar la migración; la migración queda versionada y pendiente de revisión/aplicación autorizada. Los límites durables no estarán activos en producción hasta aplicar la migración 023.
+
+**Archivos agregados/modificados:** supabase/migrations/023_durable_public_api_rate_limits.sql; src/lib/security/public-rate-limit.ts; src/lib/security/request-body-limit.ts; src/app/api/preview-drafts/route.ts; src/app/api/referrals/capture/route.ts; workers/tests/test_container_runtime.py; .github/workflows/docker-runtime-contract.yml; este historial.
+
+**Riesgos y pendientes:** validar el encabezado de IP que Render entrega efectivamente al proceso y confirmar que el proxy elimina/reemplaza valores suministrados por el cliente; ejecutar pruebas SQL concurrentes contra PostgreSQL efímero cuando se autorice; comprobar límites máximos de body en el proxy de producción, especialmente para endpoints de carga multipart. El rate limiting por IP no sustituye mitigación WAF/CDN ni detección distribuida de abuso.
+
+**Restricciones respetadas:** no se ejecutó Docker build, no se iniciaron contenedores, no se ejecutó npm run build ni E2E, no se aplicó ninguna migración (local o remota), no se configuraron credenciales reales ni se desplegó Render. render.yaml mantiene autoDeployTrigger: off. La validación fue estática y no certifica comportamiento de producción.
+
+**Commit de código cubierto por CI:** 247fe84d37ca290bb2f30db2734aa12b4c7ad8d5.
+**CI:** https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50127875746
