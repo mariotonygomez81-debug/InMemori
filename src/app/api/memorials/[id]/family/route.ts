@@ -25,7 +25,7 @@ async function ownerContext(memorialId: string) {
 }
 
 function dbError(error: unknown) {
-  const message = error instanceof Error ? error.message : "";
+  const message = error instanceof Error ? error.message : (error && typeof error === "object" && "message" in error ? String((error as { message: unknown }).message) : "");
   if (message.includes("FAMILY_LINK_SELF_REFERENCE")) return NextResponse.json({ error: "Un homenaje no puede vincularse consigo mismo." }, { status: 400 });
   if (message.includes("FAMILY_LINK_ANCESTRY_CYCLE")) return NextResponse.json({ error: "La relación produciría un ciclo inválido en la línea de ascendencia." }, { status: 409 });
   if (message.includes("FAMILY_LINK_REQUIRES_BOTH_PUBLIC_CONSENTS")) return NextResponse.json({ error: "Ambos titulares deben tener sus homenajes publicados y haber habilitado el árbol familiar." }, { status: 409 });
