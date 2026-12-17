@@ -62,6 +62,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
     def reset_role(self, cur):
         cur.execute("RESET ROLE")
         cur.execute("SELECT set_config('request.jwt.claim.sub', '', false)")
+        cur.execute("SELECT set_config('request.jwt.claim.role', '', false)")
         cur.close()
 
     def test_seventeen_migrations_installed_and_core_constraints_exist(self):
@@ -123,7 +124,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             with self.assertRaises(psycopg2.Error):
                 cur.execute(
                     """SELECT public.publish_memorial_secure(%s,%s,'inmemori-publication-v1',
-                       false,false,true,true,false,true,false,%s::jsonb)""",
+                       false,false,true,true,false,false,false,%s::jsonb)""",
                     (str(memorial_id),str(self.owner_b),json.dumps([{"media_id":photo_ids[0],"path":public_path}]))
                 )
             cur.execute("ROLLBACK")
@@ -790,17 +791,20 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
     def test_owner_isolation_and_public_memorial_visibility(self):
         cur = self.as_role("authenticated", self.owner_a)
         cur.execute("SELECT slug FROM public.memorials WHERE slug IN ('owner-a','public-visible') ORDER BY slug")
-        self.assertEqual([r["slug"] for r in cur.fetchall()], ["owner-a", "public-visible"])
+        self.assertEqual([r["slug"] for r in cur.fetchall()], ["owner-a"])
         self.reset_role(cur)
 
         cur = self.as_role("authenticated", self.owner_b)
         cur.execute("SELECT slug FROM public.memorials WHERE slug IN ('owner-b','public-visible') ORDER BY slug")
-        self.assertEqual([r["slug"] for r in cur.fetchall()], ["owner-b", "public-visible"])
+        self.assertEqual([r["slug"] for r in cur.fetchall()], ["owner-b"])
         self.reset_role(cur)
 
         cur = self.as_role("anon")
-        cur.execute("SELECT slug FROM public.memorials")
-        self.assertEqual([r["slug"] for r in cur.fetchall()], ["public-visible"])
+        with self.assertRaises(psycopg2.Error):
+            cur.execute("SELECT slug FROM public.memorials")
+        cur.execute("ROLLBACK")
+        cur.execute("SELECT slug FROM public.public_memorial_profiles")
+        self.assertEqual(cur.fetchall(), [])
         self.reset_role(cur)
 
     def test_draft_insert_and_update_column_grants_are_restricted(self):
