@@ -9,7 +9,7 @@ alter table public.media_items
 
 update public.media_items
 set public_storage_cleanup_requested_at = coalesce(public_storage_cleanup_requested_at, created_at, now()),
-    public_storage_cleanup_next_attempt_at = coalesce(public_storage_cleanup_next_attempt_at, created_at, now())
+    public_storage_cleanup_next_attempt_at = coalesce(public_storage_cleanup_next_attempt_at, now() + interval '15 minutes')
 where public_visible = false and public_storage_path is not null;
 
 create index if not exists media_items_public_cleanup_due_idx
@@ -37,7 +37,7 @@ begin
     new.public_storage_cleanup_lease_expires_at := null;
     if new.public_visible is false then
       new.public_storage_cleanup_requested_at := clock_timestamp();
-      new.public_storage_cleanup_next_attempt_at := clock_timestamp();
+      new.public_storage_cleanup_next_attempt_at := clock_timestamp() + interval '15 minutes';
       new.public_storage_cleanup_attempts := 0;
     end if;
   elsif old.public_visible is true and new.public_visible is false then
@@ -129,6 +129,9 @@ revoke all on function public.release_public_storage_cleanup(uuid,uuid) from pub
 grant execute on function public.claim_pending_public_storage_cleanup(integer) to service_role;
 grant execute on function public.complete_public_storage_cleanup(uuid,text,uuid) to service_role;
 grant execute on function public.release_public_storage_cleanup(uuid,uuid) to service_role;
+
+comment on column public.media_items.public_storage_cleanup_next_attempt_at is
+  'New hidden path reservations receive a 15-minute grace period for the in-flight publication upload; revocations become immediately eligible.';
 
 comment on function public.claim_pending_public_storage_cleanup(integer) is
   'Atomically leases hidden public objects with SKIP LOCKED; publication is blocked while a lease exists.';
