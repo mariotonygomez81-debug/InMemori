@@ -95,7 +95,8 @@ begin
   select * into job_row
   from public.render_jobs
   where memorial_id = p_memorial_id
-  order by created_at desc
+  order by case when status in ('pending','processing') then 0 else 1 end,
+           created_at desc
   limit 1
   for update;
 
