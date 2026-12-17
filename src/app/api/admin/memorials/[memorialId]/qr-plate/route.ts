@@ -106,6 +106,7 @@ export async function POST(_request: Request, { params }: { params: { memorialId
     ], { cwd: process.cwd(), timeout: 90000, maxBuffer: 1024 * 1024 });
     const generated = JSON.parse(stdout.trim()) as Record<string, any>;
     if (generated.validation?.watertight !== true || generated.validation?.manifold !== true ||
+        generated.stl_size_bytes > 5 * 1024 * 1024 ||
         JSON.stringify(generated.validation?.bounds_mm) !== JSON.stringify([0,80,0,80,0,3.2]) ||
         generated.pause_z_mm !== 2.2 || generated.qr_error_correction !== "H") {
       throw new Error("GEOMETRY_VALIDATION_FAILED");
