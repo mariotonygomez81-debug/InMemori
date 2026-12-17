@@ -900,8 +900,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual(dict(cur.fetchall()), {"esencial":15,"homenaje":30,"legado":60})
             cur.execute("SELECT pg_get_functiondef('public.enforce_memorial_photo_limit()'::regprocedure)")
             trigger_function = cur.fetchone()[0]
-            self.assertIn("photo_count >= 3", trigger_function)
-            self.assertIn("photo_count >= p.max_photos", trigger_function)
+            self.assertIn("photo_count>=3", trigger_function)
+            self.assertIn("photo_count>=p.max_photos", trigger_function)
             cur.execute("SELECT to_regprocedure('public.reserve_paid_memorial_photo(uuid,uuid,text,text,bigint,text,uuid)')")
             self.assertIsNotNone(cur.fetchone()[0])
 
