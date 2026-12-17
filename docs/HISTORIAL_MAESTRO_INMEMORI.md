@@ -161,3 +161,29 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 2. El rol se muestra desde el perfil pero todavía no existe autorización por rol para separar panel de administración y portal de aliados.
 3. El dashboard ya valida sesión y consulta perfil; el módulo de creación/gestión de memoriales todavía no existe.
 4. Próximo bloque prioritario: construir creación de borrador de memorial con persistencia real, empezando por formulario de identidad, categoría, fechas, slug y propietario autenticado; aplicar validación Zod y RLS. La vista previa gratuita sin registro se abordará después de tener ese núcleo de memoriales.
+
+
+### 2026-12-16 — Hito 004: creación persistente de borradores de homenaje
+**Objetivo:** reemplazar el placeholder de “Mis homenajes” por un primer flujo vertical real: formulario, validación de servidor, autenticación, escritura en PostgreSQL bajo RLS y listado del propietario.
+
+**Implementado y guardado en GitHub:**
+- `src/components/memorials/CreateMemorialForm.tsx`: formulario de Persona/Mascota/Figura histórica, nombre, slug, fechas, epitafio e historia; normalización inicial del slug; estados de envío, errores de validación y confirmación.
+- `src/app/api/memorials/route.ts`: endpoint POST autenticado. Verifica sesión mediante `auth.getUser()`, valida todo el payload con Zod, valida orden cronológico de fechas, obtiene el propietario exclusivamente desde la sesión y crea el memorial como privado y borrador. Gestiona JSON inválido, errores de validación, slug duplicado, permisos y fallos del servicio.
+- `src/app/dashboard/page.tsx`: incorpora el formulario y consulta los memoriales del usuario autenticado, mostrando sus borradores y estados mediante datos reales de Supabase.
+- `supabase/migrations/002_memorial_draft_insert_permissions.sql`: política RLS de inserción limitada a memoriales cuyo `user_id` coincide con `auth.uid()`, con `is_preview_draft=true` e `is_public=false`; revoca inserciones/actualizaciones/borrados generales del cliente y concede solo las columnas necesarias para crear borradores. Conserva lectura sujeta a RLS.
+
+**Commits guardados:**
+- Migración RLS: `e7cd46e787ff62268203bdb04e0220cc3caba7b7`
+- API de creación: `4a157fd57fd294be8c0488781facd7054070769b`
+- Formulario: `3a576f2cedfecb72750530f11350cc7f8c60b9f4`
+- Dashboard con listado: `478493339b339d3d783bdee08331925bca0ef8c6`
+- Confirmación de guardado: `1f21ebf616dcd3484a34cabaec29dfc736fd5b72`
+
+**Verificación realizada:** se relevaron desde GitHub el Prompt Maestro v6, el historial, el esquema SQL 001, los helpers Supabase, el dashboard previo, las páginas de Auth, package.json y tsconfig. GitHub confirmó cada creación/actualización con los commits indicados. Se comprobó estáticamente que el esquema 001 ya contiene las columnas utilizadas y una política de lectura por propietario; la migración 002 ajusta la inserción para que solo se creen borradores privados.
+
+**No ejecutado / estado real:** no se ejecutaron `npm install`, ESLint, TypeScript, build ni pruebas HTTP; no se aplicó ninguna migración en Supabase y no se insertaron registros reales. No se modificó ni desplegó Render. Por lo tanto, el flujo está **implementado y guardado en GitHub**, pero la persistencia todavía depende de aplicar las migraciones 001 y 002 en un proyecto Supabase de desarrollo y configurar las variables de entorno. No afirmar aún que está operativo.
+
+**Pendiente funcional inmediato:**
+1. Aplicar las migraciones en Supabase de desarrollo y probar creación, lectura entre usuarios, slug duplicado y fechas inválidas.
+2. Ejecutar lint, typecheck y build; corregir cualquier incompatibilidad detectada.
+3. Construir edición del borrador y carga de hasta 3 fotos para completar el primer recorrido de vista previa gratuita. La publicación pública seguirá bloqueada hasta implementar el flujo de activación correspondiente.
