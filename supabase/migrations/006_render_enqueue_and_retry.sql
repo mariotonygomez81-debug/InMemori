@@ -85,13 +85,17 @@ as $$
 declare
   claimed public.render_jobs;
 begin
+  if p_max_attempts < 1 or p_max_attempts > 20 then
+    raise exception 'INVALID_RENDER_MAX_ATTEMPTS';
+  end if;
+
   -- Las caídas abruptas también consumen intentos; no se reencolan indefinidamente.
   update public.render_jobs
   set status='failed',
       current_step='Render agotó los intentos tras interrupciones',
       error_log=coalesce(error_log,'') || E'\nSe alcanzó el máximo de 5 intentos.',
       updated_at=now()
-  where render_attempts >= 5
+  where render_attempts >= p_max_attempts
     and (
       (status='pending' and (render_next_attempt_at is null or render_next_attempt_at <= now()))
       or (status='processing' and updated_at < now() - interval '20 minutes')
