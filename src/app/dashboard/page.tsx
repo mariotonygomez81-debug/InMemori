@@ -5,6 +5,7 @@ import { LogoutButton } from "@/components/auth/LogoutButton";
 import { CreateMemorialForm } from "@/components/memorials/CreateMemorialForm";
 import MemorialFamilyManager from "@/components/memorials/MemorialFamilyManager";
 import MemorialTimeCapsulesManager from "@/components/memorials/MemorialTimeCapsulesManager";
+import MemorialCondolencesManager from "@/components/memorials/MemorialCondolencesManager";
 import { createClient } from "@/lib/supabase/server";
 
 const categoryLabels: Record<string, string> = {
@@ -108,6 +109,7 @@ export default async function DashboardPage() {
                       {memorial.epitaph && <p className="mt-2 text-sm italic text-slate/65">{memorial.epitaph}</p>}
                       {memorial.is_public && !memorial.is_preview_draft && <MemorialFamilyManager memorialId={memorial.id} /> }
                       {memorial.order_id && capsuleEligibleOrderIds.has(memorial.order_id) && <MemorialTimeCapsulesManager memorialId={memorial.id} published={Boolean(memorial.is_public && !memorial.is_preview_draft && memorial.published_at)} /> }
+                      <MemorialCondolencesManager memorialId={memorial.id} published={Boolean(memorial.is_public && !memorial.is_preview_draft && memorial.published_at)} />
                     </li>
                   ))}
                 </ul>
