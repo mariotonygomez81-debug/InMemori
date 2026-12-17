@@ -16,6 +16,7 @@ export const timeCapsuleCreateSchema = z.object({
 }).strict();
 
 export const timeCapsuleUpdateSchema = z.object({
+  capsuleId: z.string().uuid(),
   title: text(TIME_CAPSULE_TITLE_MAX).optional(),
   message: text(TIME_CAPSULE_MESSAGE_MAX).optional(),
   unlockDate: unlockDate.optional()
@@ -23,6 +24,7 @@ export const timeCapsuleUpdateSchema = z.object({
 
 export const timeCapsuleConsentSchema = z.object({
   action: z.literal("publicConsent"),
+  capsuleId: z.string().uuid(),
   enabled: z.boolean()
 }).strict();
 
