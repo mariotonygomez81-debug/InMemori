@@ -162,12 +162,19 @@ begin
   if coalesce(auth.role(),'') <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
   if p_limit is null or p_limit not between 1 and 500 then raise exception 'INVALID_CLEANUP_LIMIT'; end if;
 
-  with abandoned as (
-    update public.media_items
-    set upload_status='deleting'
+  with stale_candidates as (
+    select id from public.media_items
     where upload_status='pending' and media_type='photo'
       and created_at <= clock_timestamp() - interval '15 minutes'
-    returning id,owner_id,memorial_id,storage_path
+    order by created_at,id
+    for update skip locked
+    limit p_limit
+  ), abandoned as (
+    update public.media_items mi
+    set upload_status='deleting'
+    from stale_candidates c
+    where mi.id=c.id
+    returning mi.id,mi.owner_id,mi.memorial_id,mi.storage_path
   )
   insert into public.paid_photo_storage_cleanup(media_id,owner_id,memorial_id,storage_path)
   select id,owner_id,memorial_id,storage_path from abandoned
