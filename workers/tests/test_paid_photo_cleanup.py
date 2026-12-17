@@ -235,6 +235,25 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         self.assertIn("before insert or update or delete on public.media_items", migration)
         self.assertIn('eq("upload_status", "ready")', route)
 
+    def test_private_photo_delete_hides_public_copy_and_waits_for_public_cleanup(self):
+        migration = (ROOT / "supabase/migrations/030_coordinate_paid_photo_public_cleanup.sql").read_text()
+        normalized = " ".join(migration.lower().split())
+        hide = normalized.split("create or replace function public.hide_public_copy_when_paid_photo_deleting", 1)[1].split("drop trigger", 1)[0]
+        guard = normalized.split("create or replace function public.prevent_paid_photo_metadata_delete_before_public_cleanup", 1)[1].split("drop trigger", 1)[0]
+        self.assertIn("after update of upload_status on public.media_items", normalized)
+        self.assertIn("new.upload_status = 'deleting'", hide)
+        self.assertIn("new.public_storage_path is not null", hide)
+        self.assertIn("new.public_visible is true", hide)
+        self.assertIn("update public.media_items set public_visible = false", hide)
+        self.assertIn("before delete on public.media_items", normalized)
+        self.assertIn("old.upload_status = 'deleting'", guard)
+        self.assertIn("old.public_storage_path is not null", guard)
+        self.assertIn("raise exception 'public_storage_cleanup_pending'", guard)
+        # Migration 024's leased worker is the only path that clears this reference.
+        public_cleanup = (ROOT / "supabase/migrations/024_leased_public_storage_cleanup.sql").read_text().lower()
+        self.assertIn("set public_storage_path = null", public_cleanup)
+        self.assertIn("public_storage_cleanup_lease_token = p_lease_token", public_cleanup)
+
     def test_completion_rpc_error_response_is_not_counted_as_removed(self):
         db = Database(complete_response_error=True)
         metrics = cleanup_paid_photo_storage(db)
