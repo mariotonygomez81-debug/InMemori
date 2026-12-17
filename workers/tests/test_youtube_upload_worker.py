@@ -396,6 +396,7 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
         for error in (
             FakeHttpError("rate limited", status=429),
             FakeHttpError("server unavailable", status=503),
+            FakeHttpError("expired access token", status=401),
             FakeHttpError("quota exceeded", status=403, reason="quotaExceeded"),
         ):
             self.assertEqual(worker.classify_youtube_error(error), "retryable")
