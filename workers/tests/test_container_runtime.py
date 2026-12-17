@@ -475,7 +475,9 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
     def test_publication_and_storage_expose_only_explicitly_consented_fields(self) -> None:
         migration = (ROOT / "supabase/migrations/017_explicit_memorial_publication.sql").read_text(encoding="utf-8")
         route = (ROOT / "src/app/api/memorials/[id]/publication/route.ts").read_text(encoding="utf-8")
-        self.assertIn("public=false", (ROOT / "supabase/migrations/003_memorial_edit_and_photo_storage.sql").read_text(encoding="utf-8"))
+        initial_schema = (ROOT / "supabase/migrations/001_inmemori_elite_schema.sql").read_text(encoding="utf-8")
+        self.assertIn("memorial-uploads", initial_schema)
+        self.assertIn("false", initial_schema.split("insert into storage.buckets", 1)[1].split(";", 1)[0])
         self.assertIn("public=true", migration)
         self.assertIn("public_visible=true", migration)
         self.assertIn("public_memorial_profiles", migration)
@@ -497,7 +499,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("submit_public_condolence_secure", public_condolence)
         self.assertIn("CONDOLENCE_RATE_LIMITED", public_condolence)
         preview = (ROOT / "src/app/api/preview-drafts/route.ts").read_text(encoding="utf-8")
-        self.assertIn("anonymousPreviewSchema.safeParse", preview)
+        self.assertIn("schema.safeParse(body)", preview)
         self.assertIn("request.json()", preview)
         self.assertIn("PREVIEW_TTL_SECONDS", preview)
 
@@ -512,7 +514,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("path: `/api/preview-drafts/${data.id}`", preview)
         self.assertIn("maxAge: PREVIEW_TTL_SECONDS", preview)
         self.assertIn("maxAge: REFERRAL_TTL_SECONDS", referral)
-        self.assertIn("hashPartnerClaimToken", partner)
+        self.assertIn("createPartnerClaimToken()", partner)
 
 @unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
 class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
