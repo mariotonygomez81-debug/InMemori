@@ -26,9 +26,10 @@ export async function POST(request: Request, { params }: Context) {
 
     admin = createAdminClient();
     storagePath = `${params.id}/${crypto.randomUUID()}.${extension}`;
-    const { data: reservation, error: reserveError } = await admin.rpc("reserve_preview_photo", {
+    const { data: reservationData, error: reserveError } = await admin.rpc("reserve_preview_photo", {
       p_draft_id: params.id, p_storage_path: storagePath, p_mime_type: file.type, p_byte_size: file.size
     }).single();
+    const reservation = reservationData as { photo_id: string; sort_order: number } | null;
     if (reserveError || !reservation) {
       const status = reserveError?.message.includes("PREVIEW_PHOTO_LIMIT") ? 409 : 404;
       return NextResponse.json({ error: status === 409 ? "La vista previa admite hasta 3 fotografías." : "La vista previa venció o no está disponible." }, { status });
