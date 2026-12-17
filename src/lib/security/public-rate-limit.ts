@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type PublicRateLimitResult =
@@ -8,13 +9,16 @@ export type PublicRateLimitResult =
   | { allowed: false; retryAfterSeconds: number }
   | { allowed: false; unavailable: true };
 
-function requestAddress(request: Request): string {
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  const forwardedValues = request.headers.get("x-forwarded-for")?.split(",") ?? [];
-  const forwarded = forwardedValues.length ? forwardedValues[forwardedValues.length - 1].trim() : undefined;
-  const candidate = realIp || forwarded || "unknown";
-  // Bound attacker-controlled header material before hashing.
-  return candidate.length > 128 ? "invalid-address" : candidate;
+/**
+ * Render's edge uses Cloudflare and forwards CF-Connecting-IP.
+ * Never trust X-Forwarded-For/X-Real-IP for security: caller-supplied
+ * values may be preserved/appended by proxy chains. If the trusted header
+ * is absent or malformed, fail closed rather than share a spoofable bucket.
+ */
+function trustedClientAddress(request: Request): string | null {
+  const candidate = request.headers.get("cf-connecting-ip")?.trim();
+  if (!candidate || candidate.length > 64 || isIP(candidate) === 0) return null;
+  return candidate;
 }
 
 export async function consumePublicRateLimit(
@@ -24,12 +28,13 @@ export async function consumePublicRateLimit(
   windowSeconds = 600
 ): Promise<PublicRateLimitResult> {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!secret) return { allowed: false, unavailable: true };
+  const address = trustedClientAddress(request);
+  if (!secret || !address) return { allowed: false, unavailable: true };
 
   const keyHash = createHmac("sha256", secret)
     .update(scope)
     .update("\0")
-    .update(requestAddress(request))
+    .update(address)
     .digest("hex");
 
   try {
