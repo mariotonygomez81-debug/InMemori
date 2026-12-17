@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readRequestBytesLimited } from "@/lib/security/request-body-limit";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPreviewDraft, MAX_PREVIEW_PHOTO_BYTES, PREVIEW_BUCKET } from "@/lib/preview-drafts";
@@ -8,6 +9,25 @@ const paramsSchema = z.string().uuid();
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 type Context = { params: { id: string } };
 
+const MAX_MULTIPART_BODY_BYTES = 6 * 1024 * 1024;
+async function readBoundedPhotoForm(request: Request): Promise<FormData | null> {
+  const declared = request.headers.get("content-length");
+  if (declared && (!/^\\d+$/.test(declared) || Number(declared) > MAX_MULTIPART_BODY_BYTES)) return null;
+  const bounded = await readRequestBytesLimited(request, MAX_MULTIPART_BODY_BYTES);
+  if (!bounded.ok) return null;
+  try {
+    const copy = new Request(request.url, {
+      method: "POST",
+      headers: request.headers,
+      body: bounded.bytes
+    });
+    return await copy.formData();
+  } catch {
+    return null;
+  }
+}
+
+
 export async function POST(request: Request, { params }: Context) {
   if (!paramsSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let admin: ReturnType<typeof createAdminClient> | null = null;
@@ -16,7 +36,8 @@ export async function POST(request: Request, { params }: Context) {
   try {
     const draft = await getOwnedPreviewDraft(params.id);
     if (!draft) return NextResponse.json({ error: "La vista previa no existe, venció o no te pertenece." }, { status: 404 });
-    const form = await request.formData();
+    const form = await readBoundedPhotoForm(request);
+    if (!form) return NextResponse.json({ error: "La solicitud supera el tamaño permitido o el formulario es inválido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
     const file = form.get("file");
     if (!(file instanceof File)) return NextResponse.json({ error: "Seleccioná una fotografía." }, { status: 400 });
     const extension = extensions[file.type];
