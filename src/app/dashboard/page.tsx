@@ -31,6 +31,8 @@ export default async function DashboardPage() {
       .order("created_at", { ascending: false })
   ]);
 
+  const { data: adminAccess } = await supabase.rpc("get_current_admin_access");
+
   const capsuleEligibleOrderIds = new Set((orders ?? []).filter(order => {
     const paid = ["paid","queued_render","ready_to_print","printed","shipped"].includes(order.status) && Boolean(order.paid_at && order.mp_payment_id && order.mp_provider_status === "approved");
     const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
@@ -42,7 +44,10 @@ export default async function DashboardPage() {
     <main className="min-h-screen">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
         <InMemoriLogo />
-        <LogoutButton />
+        <div className="flex items-center gap-4">
+          {adminAccess && <Link href="/admin" className="rounded-full border border-slate/15 px-4 py-2 text-sm font-semibold hover:bg-slate/5">Administración</Link>}
+          <LogoutButton />
+        </div>
       </header>
       <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Mi espacio</p>
