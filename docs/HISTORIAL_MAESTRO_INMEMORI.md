@@ -784,3 +784,29 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 **Pendientes y límites:** no se probó refresh OAuth real, revocación real, cuotas reales, HTTP real, reanudación de una sesión después de reinicio de proceso, indexación de YouTube, Storage/Realtime ni transacciones PostgreSQL. Las migraciones 007/008 siguen versionadas y sin aplicar. No se desplegó Render ni se configuraron secretos. Docker build y pruebas reales de contenedor siguen pendientes por ausencia de Docker Engine. No declarar el canal YouTube operativo hasta realizar una integración autorizada en entorno de prueba y validar permisos/cuota con credenciales gestionadas como secretos.
 
 **Conclusión:** 43/43 pruebas aisladas pasan en GitHub Actions. El worker distingue errores OAuth/API terminales y recuperables, aplica reintentos/backoff, usa reintentos internos de carga resumible y reconcilia el video si Supabase no guardó su ID, sin duplicarlo ni alterar su privacidad. Esto verifica lógica con mocks, no la integración externa en producción.
+
+
+### 2026-12-16 — Hito 018: integración transaccional de migraciones en PostgreSQL efímero
+**Objetivo:** superar la verificación SQL estática y ejecutar las migraciones reales 004, 007 y 008 sobre PostgreSQL aislado de CI. Validar concurrencia, `SKIP LOCKED`, recuperación, intentos, progreso, permisos y finalización YouTube sin tocar Supabase remoto ni desplegar servicios.
+
+**Revisión rectora:** se releen `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` y este Historial Maestro; se inspeccionan `workers/youtube_upload_worker.py`, las migraciones 004/007/008, las suites Python, el workflow y la documentación de workers. La regla de privacidad sigue siendo `private`; OAuth y secretos no forman parte de estas pruebas.
+
+**Implementación:**
+- `workers/tests/sql/postgres_queue_baseline.sql`: baseline desechable mínimo con roles `anon`, `authenticated`, `service_role`, esquema `storage`, bucket table, `memorials` y `render_jobs`. Solo proporciona las estructuras previas que requieren las migraciones seleccionadas; no pretende reproducir el esquema completo de Supabase.
+- `workers/tests/test_postgres_queue_integration.py`: pruebas de integración con psycopg2 contra PostgreSQL real:
+  1. Ejecutabilidad y privilegios de las cuatro funciones protegidas; `service_role` autorizado y roles cliente denegados.
+  2. Dos transacciones concurrentes mantienen locks abiertos y verifican que la segunda reclamación no recibe la misma fila mediante `FOR UPDATE SKIP LOCKED`, tanto para render como YouTube.
+  3. Filtro de fecha futura/pasada, recuperación de render abandonado a 20 minutos, conservación de progreso y límite de intentos.
+  4. Recuperación YouTube a 15 minutos, incremento de intentos y transición a `error` al agotar el máximo incluso tras interrupciones.
+  5. Progreso monotónico (70 seguido de 35 no retrocede ni reemplaza el paso) y rechazo de argumentos inválidos/jobs no activos.
+  6. `complete_youtube_upload` persiste ID, URL y privacidad `private` en job y memorial dentro de la misma transacción.
+- `.github/workflows/render-queue-tests.yml`: servicio PostgreSQL 16 desechable, driver psycopg2, ejecución real de migraciones 004/007/008 con `ON_ERROR_STOP`, suite SQL y luego las 43 pruebas Python de YouTube/cola/supervisor.
+- `workers/README_RENDER.md`: documentación del entorno PostgreSQL efímero, alcance y límites.
+
+**Aislamiento y seguridad:** solo se crea una base PostgreSQL efímera dentro del runner GitHub Actions. No se conecta a Supabase, no se aplica ninguna migración remota, no se requieren credenciales OAuth/YouTube, no se despliega Render y no se modifican secretos. El baseline no valida las migraciones 001–003 ni reemplaza una prueba completa del esquema Supabase; el objetivo es probar los contratos SQL concretos de 004/007/008.
+
+**Verificación:** ejecución pendiente al momento de registrar esta entrada; se actualizará el resultado y el commit exacto después de inspeccionar el workflow final.
+
+**Pendientes:** validar el resultado del job CI, corregir cualquier incompatibilidad real de PostgreSQL y volver a ejecutar; ampliar en otra etapa el test con el esquema base completo y RLS si el alcance lo requiere. Siguen pendientes Supabase remoto, Storage/Realtime reales, OAuth/YouTube real, FFmpeg, Docker build y pruebas de contenedor por ausencia de Docker Engine. No desplegar Render ni aplicar migraciones remotas.
+
+**Conclusión provisional:** la infraestructura para probar las migraciones reales en PostgreSQL efímero quedó incorporada. El hito no se considera verificado hasta que GitHub Actions confirme tanto la suite SQL como las 43 pruebas Python.
