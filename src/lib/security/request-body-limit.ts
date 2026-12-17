@@ -76,3 +76,21 @@ export async function readJsonBodyLimited(
     throw new SyntaxError("INVALID_JSON_BODY");
   }
 }
+
+
+/** Converts bounded JSON reader failures into a stable HTTP response. */
+export function requestBodyErrorResponse(error: unknown): Response | null {
+  if (error instanceof RequestBodyTooLargeError) {
+    return Response.json(
+      { error: "La solicitud supera el tamaño máximo permitido." },
+      { status: 413, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+  if (error instanceof SyntaxError) {
+    return Response.json(
+      { error: "La solicitud debe contener JSON válido." },
+      { status: 400, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+  return null;
+}
