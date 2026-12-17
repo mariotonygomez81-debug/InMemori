@@ -222,6 +222,16 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - Worker `workers/paid_photo_cleanup.py` reclama lotes 1–500 con `FOR UPDATE SKIP LOCKED`, token aleatorio y lease de 15 minutos. Storage remove precede a complete; error libera lease con backoff exponencial hasta 6 h; fallo de confirmación conserva cola/metadata para retry tras expiración. Token antiguo no completa una reclamación nueva.
 - El scheduler de limpieza es un hilo independiente dentro del render worker para que trabajos FFmpeg largos no retrasen la limpieza. Intervalo configurable `PAID_PHOTO_CLEANUP_INTERVAL_SECONDS` (mínimo efectivo 60 s). API de galería limita ejecución a 300 s frente al lease de 15 min.
 - Se reemplazó también el RPC legacy `delete_paid_memorial_photo` para que encole en lugar de borrar metadata directamente. El endpoint DELETE usa `request_delete_paid_memorial_photo`.
-- Contratos estáticos nuevos: flujo DELETE y reemplazo, metadata retenida, cola privada, RLS/grants, leases y token fencing, backoff, barrido de uploads abandonados, orden de locks, scheduler independiente, límites y fallos Storage/RPC. CI estático #50181056646: SUCCESS, 113 pruebas, commit validado `bef1cfe3aea6f21f29b79ccb38dba54dd8ee3363`.
+- Contratos estáticos nuevos: flujo DELETE y reemplazo, metadata retenida, cola privada, RLS/grants, leases y token fencing, backoff, barrido de uploads abandonados, orden de locks, scheduler independiente, límites y fallos Storage/RPC. CI estático #50181572912: SUCCESS, 113 pruebas, commit validado `5e8e0c6d4548fe7869040a52c9ea52d63b24e37e`.
 - Riesgo residual: la semántica real de Storage `remove` ante un objeto ya inexistente, los tiempos reales de lease y la concurrencia PostgreSQL/Storage requieren prueba de integración en staging autorizada. El contrato estático no prueba el comportamiento del proveedor. Un objeto externo que permanezca en vuelo más allá del lease no puede ser cercado por PostgreSQL; la ruta tiene límite configurado de 300 s, pero debe verificarse en runtime.
 - Migraciones 023/024/025/026/027 no aplicadas. No se ejecutaron Docker, contenedores, build, E2E real, pgbench, Supabase remoto ni Render; AutoDeploy sin cambios.
+
+
+
+### Addendum de revisión estática final — Hito 036
+
+- Se añadió `guard_paid_photo_cleanup_reference`: mientras existe una fila de cola, bloquea cambios en ruta, owner, memorial o estado de la media. La FK de la cola es restrictiva; el completion elimina primero la cola con token válido y después la fila metadata en la misma transacción.
+- El barrido de uploads `pending` abandonados quedó acotado por `p_limit` y usa `FOR UPDATE SKIP LOCKED`, evitando una actualización masiva no acotada en cada ciclo.
+- Se corrigieron y verificaron los delimitadores PL/pgSQL de las nueve funciones de la migración 027; el contrato estático valida 18 delimitadores dobles, 9 funciones y ausencia de delimitadores simples.
+- **CI estático final #50181572912: SUCCESS, 113 pruebas**, commit validado `5e8e0c6d4548fe7869040a52c9ea52d63b24e37e`. El job ejecutó exclusivamente unittest de contratos estáticos.
+- Persisten las limitaciones ya declaradas: no se probó Storage/PostgreSQL real; verificar el remove de objetos ausentes, concurrencia de leases y timeout efectivo en staging antes de aplicar/desplegar.
