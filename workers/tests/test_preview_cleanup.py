@@ -28,9 +28,10 @@ class Query:
         if self.table == "preview_draft_photos" and self.operation == "select":
             return Response([{"storage_path": "draft-1/a.jpg"}, {"storage_path": "draft-1/b.png"}])
         if self.table == "preview_drafts" and self.negated:
-            return Response([])
+            return Response(self.db.remnant_rows, self.db.remnant_select_error)
         if self.table == "preview_draft_photos" and self.operation == "delete":
             self.db.events.append("claimed_photo_rows.delete")
+            return Response(error=self.db.remnant_delete_error)
         return Response()
 
 
@@ -65,10 +66,13 @@ class Storage:
 
 
 class Database:
-    def __init__(self, storage_error=False, complete_error=False, complete_result=True, claim_error=None):
+    def __init__(self, storage_error=False, complete_error=False, complete_result=True, claim_error=None,
+                 claimed_rows=None, remnant_rows=None, remnant_select_error=None, remnant_delete_error=None):
         self.storage_error, self.complete_error = storage_error, complete_error
         self.complete_result, self.claim_error = complete_result, claim_error
-        self.claimed_rows = [{"draft_id": "draft-1", "lease_token": "lease-1"}]
+        self.claimed_rows = [{"draft_id": "draft-1", "lease_token": "lease-1"}] if claimed_rows is None else claimed_rows
+        self.remnant_rows = [] if remnant_rows is None else remnant_rows
+        self.remnant_select_error, self.remnant_delete_error = remnant_select_error, remnant_delete_error
         self.removed, self.calls, self.events = [], [], []
         self.storage, self.bucket_name = Storage(self), None
     def table(self, name): return Query(self, name)
@@ -145,6 +149,22 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertIn("export const maxDuration = 300", claim_route)
         self.assertIn("cleanup_lease_token is null", migration)
         self.assertIn("PREVIEW_DRAFT_CLEANUP_IN_PROGRESS", migration)
+
+    def test_claimed_remnant_metadata_read_error_fails_closed_before_storage(self):
+        db = Database(claimed_rows=[], remnant_select_error=RuntimeError("metadata read failed"))
+        with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIMED_PHOTO_METADATA_READ_FAILED"):
+            cleanup_expired_preview_drafts(db)
+        self.assertEqual(db.removed, [])
+
+    def test_claimed_remnant_metadata_delete_error_is_not_reported_as_removed(self):
+        db = Database(
+            claimed_rows=[],
+            remnant_rows=[{"id": "claimed-1", "preview_draft_photos": [{"storage_path": "draft-claimed/a.jpg"}]}],
+            remnant_delete_error=RuntimeError("metadata delete failed"),
+        )
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        self.assertEqual(db.removed, ["draft-claimed/a.jpg"])
+        self.assertIn("claimed_photo_rows.delete", db.events)
 
 
 if __name__ == "__main__":
