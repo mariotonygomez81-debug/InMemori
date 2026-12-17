@@ -63,7 +63,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.sub', '', false)")
         cur.close()
 
-    def test_fifteen_migrations_installed_and_core_constraints_exist(self):
+    def test_sixteen_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
@@ -75,7 +75,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.fetchone()
             cur.execute("SELECT to_regprocedure('public.claim_next_youtube_upload(integer)')")
             self.assertIsNotNone(cur.fetchone()[0])
-            cur.execute("SELECT to_regprocedure('public.enqueue_memorial_render(uuid)')")
+            cur.execute("SELECT to_regprocedure('public.enqueue_memorial_render(uuid,uuid)')")
             self.assertIsNotNone(cur.fetchone()[0])
             cur.execute("SELECT to_regprocedure('public.retry_youtube_upload(uuid)')")
             self.assertIsNotNone(cur.fetchone()[0])
