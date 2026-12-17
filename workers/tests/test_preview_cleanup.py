@@ -14,8 +14,9 @@ class Query:
         self.filters = []
         self.operation = "select"
         self.negated = False
+        self.columns = ""
 
-    def select(self, *_args): return self
+    def select(self, *args): self.columns = args[0] if args else ""; return self
     @property
     def not_(self): self.negated = True; return self
     def is_(self, *args): self.filters.append(("is", args)); return self
@@ -26,7 +27,7 @@ class Query:
     def execute(self):
         if self.table == "preview_drafts" and self.operation == "select":
             if self.negated:
-                return Response([{"id": "draft-claimed"}] if self.db.claimed_drafts else [])
+                return Response([{"id": "draft-claimed", "preview_draft_photos": [{"storage_path": "draft-claimed/a.jpg"}, {"storage_path": "draft-claimed/b.png"}]}] if self.db.claimed_drafts else [])
             self.db.expiry_filters = self.filters
             return Response([{"id": "draft-expired"}])
         if self.table == "preview_draft_photos" and self.operation == "select":
