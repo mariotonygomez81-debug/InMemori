@@ -1163,7 +1163,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             submission=cur.fetchone()["submit_public_condolence_secure"]
             self.assertEqual(submission["status"],"pending")
             cur.execute("SELECT count(*) FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
-            self.assertEqual(cur.fetchone()[0],0)
+            self.assertEqual(cur.fetchone()["count"],0)
             with self.assertRaises(psycopg2.Error):
                 cur.execute("SELECT public.moderate_public_condolence(%s,%s,'approve')",(submission["id"],str(self.owner_b)))
             cur.execute("SELECT public.moderate_public_condolence(%s,%s,'approve')",(submission["id"],str(self.owner_a)))
