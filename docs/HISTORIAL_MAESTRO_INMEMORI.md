@@ -2246,3 +2246,5 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 - Se endureció el trigger 028 para rechazar cambios de memorial_id, owner_id o media_type en una foto, y para tratar caption como parte de la mutación de galería. Esto evita evadir el control trasladando una fila fuera del memorial con reserva activa.
 - CI estático #50184863662 — SUCCESS; 113 pruebas; commit validado 20f71fddd574657485dcc9ea489e9bd7e49ec5b7. Las aserciones estáticas finales añadidas después de ese commit se incluyen en la siguiente ejecución de cierre.
+
+- **CI estático de cierre #50185390176: SUCCESS; 118 pruebas ejecutadas; commit validado c9c7c00795aaf482ef54804263fd2489d0a73f49.** La ejecución incluyó los contratos nuevos de reserva/publicación, lock order memorial→media, inmutabilidad y reintento por SHA-256. Sin Docker ni contenedores.
