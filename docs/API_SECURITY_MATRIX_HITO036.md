@@ -1,0 +1,58 @@
+# Matriz integral de seguridad de rutas API — Hito 036
+
+Base revisada: main, 2026-12-17. Matriz estática de 35 route handlers. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
+
+## Convenciones
+- CSRF M: middleware aplica a métodos mutadores. Rechaza Sec-Fetch-Site cross-site, Origin distinto y Referer distinto. Sin Origin/Referer exige Bearer o x-signature + x-request-id (firma verificada por el webhook). GET/HEAD/OPTIONS no requieren CSRF.
+- JSON: application/json o tipo +json; lector streaming con máximo por endpoint y cancelación. JSON/content-type inválido = 400; exceso = 413.
+- Multipart: stream acotado antes de formData; total 6 MiB y archivo individual 5 MiB; exceso = 413.
+- No-store: respuestas privadas exitosas llevan Cache-Control no-store. Algunos errores tempranos heredados aún no declaran cabecera explícita.
+
+| Ruta | Método(s) | Autenticación | Autorización / alcance | CSRF | Content-Type / límite | Cache-Control |
+|---|---|---|---|---|---|---|
+| /api/admin/access | POST, DELETE | Sesión Supabase | Superadmin; RPC audita grants/revocaciones y bloquea auto-modificación | M | JSON 8 KiB | no-store |
+| /api/admin/audit | GET | Sesión + contexto admin | Solo superadmin; últimos eventos auditados | — | — | no-store |
+| /api/admin/memorials/[memorialId]/qr-plate | GET, POST | Sesión + contexto admin | Admin autorizado; memorial y orden pagada/plan/placas verificados | M en POST | — (POST sin body) | no-store |
+| /api/admin/memorials | GET | Sesión + contexto admin | Admin autorizado; listado institucional | — | — | no-store |
+| /api/admin/orders/[id] | PATCH | Sesión + contexto admin | Admin autorizado; RPC valida transición, pago y orden | M | JSON 8 KiB | no-store |
+| /api/admin/orders | GET | Sesión + contexto admin | Admin autorizado; listado y compradores acotados | — | — | no-store |
+| /api/admin/overview | GET | Sesión + contexto admin | Métricas agregadas según alcance administrativo | — | — | no-store |
+| /api/admin/users | GET | Sesión + contexto admin | Solo superadmin; directorio y grants | — | — | no-store |
+| /api/checkout | POST | Sesión Supabase | Usuario autenticado; orden propia, catálogo e idempotencia | M | JSON 32 KiB | no-store |
+| /api/health | GET | Sin sesión | Estado técnico booleano, sin secretos | — | — | no-store |
+| /api/internal/time-capsules/release | POST | Bearer secreto | Tarea interna; secreto comparado en tiempo constante | M; excepción Bearer | — | no-store |
+| /api/memorials/[id]/biography-ai | POST, PATCH | Sesión Supabase | Titular; consentimiento y cuota IA | M | JSON 32 KiB | no-store |
+| /api/memorials/[id]/condolences | GET, PATCH, DELETE | Sesión Supabase | Titular/moderador; filas limitadas al memorial | M en mutaciones | JSON 16 KiB en PATCH/DELETE | no-store |
+| /api/memorials/[id]/family | GET, POST, PATCH, DELETE | Sesión Supabase | Titular; solicitudes y vínculos bilaterales por consentimiento | M en mutaciones | JSON 16 KiB en POST/PATCH/DELETE | no-store |
+| /api/memorials/[id]/photos | GET, POST, PATCH, DELETE | Sesión Supabase | Titular; preview propio o memorial pago con orden/plan verificados | M en mutaciones | POST multipart 6 MiB total/5 MiB archivo; PATCH/DELETE JSON 8 KiB | no-store |
+| /api/memorials/[id]/publication | GET, POST, DELETE | Sesión Supabase | Titular; publicación requiere pago verificado, consentimiento y fotos propias; DELETE revoca | M en POST/DELETE | POST JSON 32 KiB; resto — | no-store |
+| /api/memorials/[id]/render | POST | Sesión Supabase | Titular; RPC verifica memorial y orden paga | M | — | no-store |
+| /api/memorials/[id] | PATCH | Sesión Supabase | Titular; solo borrador propio editable | M | JSON 16 KiB | no-store |
+| /api/memorials/[id]/time-capsules | GET, POST, PATCH, DELETE | Sesión Supabase | Titular; cápsulas filtradas por memorial/propietario; RPC valida transiciones | M en mutaciones | JSON 16 KiB en POST/PATCH/DELETE; GET — | no-store |
+| /api/memorials/[id]/wizard | PATCH | Sesión Supabase | Titular; orden propia, pago y wizard verificados | M | JSON 16 KiB | no-store |
+| /api/memorials | POST | Sesión Supabase | Crea memorial para usuario autenticado; slug único y RLS | M | JSON 16 KiB | no-store |
+| /api/orders/[orderId]/memorial | POST | Sesión Supabase | Orden propia; pago, importe y plan reconciliados | M | JSON 16 KiB | no-store |
+| /api/partner/claim-intake | POST | Sesión Supabase | Usuario autenticado; token hasheado, vencimiento, uso único, plan/importe verificados | M | JSON 16 KiB | no-store |
+| /api/partner/counter-orders/[id]/claim-link | POST | Sesión Supabase | Solo aliado; RPC comprueba propiedad del intake | M | — | no-store |
+| /api/partner/counter-orders | POST | Sesión Supabase | Perfil partner; comisión/catálogo e idempotencia por aliado | M | JSON 32 KiB | no-store |
+| /api/partner/overview | GET | Sesión Supabase | Solo aliado habilitado; datos filtrados por partner_id propio | — | — | no-store |
+| /api/preview-drafts/[id]/claim | POST | Sesión + cookie token preview | Claim atómico; token hash, vencimiento y draft vinculados | M | — | no-store |
+| /api/preview-drafts/[id]/photos | POST | Cookie token preview | Solo draft propio y vigente; bucket temporal privado | M | multipart 6 MiB total/5 MiB archivo | no-store |
+| /api/preview-drafts/[id] | GET | Cookie token preview | Solo draft propio y vigente; signed URLs breves | — | — | no-store |
+| /api/preview-drafts/cleanup | POST | Bearer secreto | Tarea interna; solo drafts vencidos/no reclamados y objetos temporales | M; excepción Bearer | — | no-store |
+| /api/preview-drafts | POST | Anónimo + rate limit | Preview con token aleatorio; cookie HttpOnly/SameSite y hash DB | M | JSON 16 KiB | no-store |
+| /api/public/memorials/[slug]/condolences | POST | Anónimo + rate limit | Memorial publicado; mensaje validado y moderación pendiente | M | JSON 16 KiB | no-store |
+| /api/public/memorials/[slug]/status | GET | Anónimo | Solo perfil público publicado; GET read-only, sin liberar cápsulas | — | — | no-store |
+| /api/referrals/capture | POST | Anónimo + rate limit | Código aliado activo consultado en DB; cookie firmada | M | JSON 2 KiB | no-store |
+| /api/webhooks/mercadopago | POST | Firma HMAC + consulta API proveedor | Pago, referencia, importe, moneda y estado reconciliados; no confía en body para aprobar | M; excepción headers firma/ID, firma obligatoria | JSON 64 KiB | no-store |
+
+## Hallazgos y límites residuales
+1. El límite global middleware de 10 MiB valida Content-Length declarado; los lectores streaming por endpoint protegen también cuerpos chunked. Multipart conserva 6 MiB.
+2. Preview anónimo y referrals ahora usan el lector JSON común, validan Content-Type y devuelven 413 sin duplicar lógica.
+3. Las respuestas privadas GET de preview, portal aliado y galería de fotos fueron normalizadas a no-store.
+4. Limpieza de previews devuelve contadores de fallos por categoría (metadatos, Storage, borrado), sin IDs ni paths. El worker conserva metadata cuando una fase falla y registra solo fase/tipo de excepción, nunca identificadores ni rutas.
+5. Revocación de publicación primero oculta perfil/fotos y conserva paths en media_items; si Storage falla, Retirar se puede reintentar. Tras borrar objetos, limpia los paths. No validado contra Storage remoto.
+6. El middleware rechaza mutaciones cookie-authenticated sin Origin/Referer, salvo integraciones server-to-server con Bearer o headers de webhook; el webhook verifica firma HMAC.
+7. Errores de negocio siguen siendo 400; el lector reserva 413 para exceso y 400 para JSON/Content-Type inválido.
+
+No ejecutado: pgbench, migración 023, migraciones remotas, Docker build, contenedores, Next build, E2E real, credenciales ni despliegues.
