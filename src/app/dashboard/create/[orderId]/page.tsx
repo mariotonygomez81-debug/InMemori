@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { MemorialWizardForm } from "@/components/memorials/MemorialWizardForm";
+import { PaidMemorialPhotoGallery } from "@/components/memorials/PaidMemorialPhotoGallery";
 import { createClient } from "@/lib/supabase/server";
 import { isPaidOrder } from "@/lib/memorial-wizard";
 
@@ -42,6 +43,7 @@ export default async function CreateMemorialWizardPage({ params }: { params: { o
         <p className="mt-3 text-sm leading-6 text-slate-600">Orden {order.id.slice(0, 8)} · {plan?.name ?? "Plan contratado"} · ${Number(order.amount_ars).toLocaleString("es-AR")} ARS</p>
         <div className="mt-8 rounded-2xl border border-slate/10 bg-white p-6 shadow-sm sm:p-8">
           <MemorialWizardForm orderId={order.id} initialMemorial={(memorial as WizardMemorial | null) ?? null} />
+          {memorial && <PaidMemorialPhotoGallery memorialId={memorial.id} />}
         </div>
       </section>
     </main>
