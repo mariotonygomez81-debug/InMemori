@@ -159,6 +159,24 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertEqual(db.capsule_release_calls,[{"p_limit":500}])
 
 
+    def test_capsule_release_scheduler_runs_independently_and_waits_between_server_checks(self):
+        class StopAfterWait:
+            def __init__(self):
+                self.stopped=False
+                self.waited=[]
+            def is_set(self):
+                return self.stopped
+            def wait(self,seconds):
+                self.waited.append(seconds)
+                self.stopped=True
+        stop=StopAfterWait()
+        with mock.patch.object(worker,"STOP_REQUESTED",stop), \
+             mock.patch.object(worker,"db_client",return_value=FakeDatabase()), \
+             mock.patch.object(worker,"release_due_time_capsules",return_value=1) as release:
+            worker.capsule_release_scheduler()
+        release.assert_called_once()
+        self.assertEqual(stop.waited,[max(10,worker.CAPSULE_RELEASE_INTERVAL_SECONDS)])
+
     def test_worker_download_query_uses_only_finalized_gallery_photos(self):
         db = FakeDatabase()
         with tempfile.TemporaryDirectory() as temp:
