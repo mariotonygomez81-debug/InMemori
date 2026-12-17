@@ -7,6 +7,10 @@ from typing import Any
 BUCKET = "memorial-uploads"
 
 
+class StorageRemovalFailure(RuntimeError):
+    pass
+
+
 def cleanup_paid_photo_storage(db: Any, limit: int = 100) -> dict[str, int | float | None]:
     """Claim DB rows, remove private objects, then atomically delete metadata and queue row."""
     if not 1 <= limit <= 500:
@@ -40,13 +44,13 @@ def cleanup_paid_photo_storage(db: Any, limit: int = 100) -> dict[str, int | flo
         try:
             removal = db.storage.from_(BUCKET).remove([path])
             if getattr(removal, "error", None):
-                raise RuntimeError("STORAGE_REMOVE_FAILED")
-        except Exception:
+                raise StorageRemovalFailure("STORAGE_REMOVE_FAILED")
+        except Exception as storage_error:
             try:
                 db.rpc("release_paid_photo_storage_cleanup", {
                     "p_media_id": media_id,
                     "p_lease_token": token,
-                    "p_error_code": "STORAGE_EXCEPTION",
+                    "p_error_code": "STORAGE_REMOVE_FAILED" if isinstance(storage_error, StorageRemovalFailure) else "STORAGE_EXCEPTION",
                 }).execute()
             except Exception:
                 # Lease expiry is the fallback if release itself cannot be persisted.
