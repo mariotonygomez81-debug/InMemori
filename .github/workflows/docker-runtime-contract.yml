@@ -1,4 +1,5 @@
 name: Docker runtime contract checks (no container execution)
+# Static-only validation; never starts PostgreSQL, Docker, or application containers.
 
 on:
   push:
