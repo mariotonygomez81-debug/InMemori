@@ -18,15 +18,16 @@ from PIL import Image, ImageOps
 from supabase import Client, create_client
 from workers.worker_runtime import write_heartbeat
 from workers.preview_cleanup import cleanup_expired_preview_drafts
+from workers.runtime_config import positive_int
 
 LOG = logging.getLogger("inmemori.renderer")
 PHOTO_BUCKET = os.getenv("RENDER_PHOTO_BUCKET", "memorial-uploads")
 VIDEO_BUCKET = os.getenv("YOUTUBE_VIDEO_BUCKET", "memorial-videos")
-POLL_SECONDS = int(os.getenv("RENDER_POLL_SECONDS", "5"))
-PREVIEW_CLEANUP_INTERVAL_SECONDS = int(os.getenv("PREVIEW_CLEANUP_INTERVAL_SECONDS", "3600"))
-CAPSULE_RELEASE_INTERVAL_SECONDS = int(os.getenv("CAPSULE_RELEASE_INTERVAL_SECONDS", "60"))
-MAX_ATTEMPTS = int(os.getenv("RENDER_MAX_ATTEMPTS", "5"))
-CONCURRENCY = int(os.getenv("RENDER_CONCURRENCY", "1"))
+POLL_SECONDS = positive_int("RENDER_POLL_SECONDS", 5)
+PREVIEW_CLEANUP_INTERVAL_SECONDS = positive_int("PREVIEW_CLEANUP_INTERVAL_SECONDS", 3600)
+CAPSULE_RELEASE_INTERVAL_SECONDS = positive_int("CAPSULE_RELEASE_INTERVAL_SECONDS", 60)
+MAX_ATTEMPTS = positive_int("RENDER_MAX_ATTEMPTS", 5)
+CONCURRENCY = positive_int("RENDER_CONCURRENCY", 1)
 VOICE = os.getenv("RENDER_VOICE", "es-AR-ElenaNeural")
 STOP_REQUESTED = threading.Event()
 
