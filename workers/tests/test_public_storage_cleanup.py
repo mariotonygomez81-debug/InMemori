@@ -136,6 +136,42 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertIn("upsert: false", route)
         self.assertNotIn("upsert: true", route)
 
+    def test_publication_reservation_is_transactional_and_precedes_all_storage_access(self):
+        migration = (ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text()
+        route = (ROOT / "src/app/api/memorials/[id]/publication/route.ts").read_text()
+        self.assertIn("memorial_id uuid primary key", migration)
+        self.assertIn("for update", migration.lower())
+        self.assertIn("PUBLICATION_ALREADY_IN_PROGRESS", migration)
+        self.assertIn("PUBLICATION_CLEANUP_PENDING", migration)
+        self.assertIn("expires_at", migration)
+        self.assertIn("p_lease_seconds not between 60 and 900", migration)
+        reserve_at = route.index('admin.rpc("reserve_memorial_publication"')
+        first_storage_at = min(
+            pos for pos in (route.find(".storage.from(PRIVATE_BUCKET)"), route.find(".storage.from(PUBLIC_BUCKET)"))
+            if pos >= 0
+        )
+        self.assertLess(reserve_at, first_storage_at)
+        self.assertIn('admin.rpc("publish_memorial_secure_reserved"', route)
+        self.assertIn('admin.rpc("release_memorial_publication_reservation"', route)
+
+    def test_reserved_publish_fences_attempt_and_consumes_reservation_atomically(self):
+        migration = (ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text()
+        self.assertIn("where memorial_id=p_memorial_id and owner_id=p_owner_id and attempt_id=p_attempt_id", migration)
+        self.assertIn("reservation.expires_at <= clock_timestamp()", migration)
+        self.assertIn("public.publish_memorial_secure(", migration)
+        self.assertIn("delete from public.memorial_publication_reservations", migration)
+        self.assertIn("PUBLICATION_RESERVATION_EXPIRED", migration)
+        self.assertIn("grant execute on function public.publish_memorial_secure_reserved", migration)
+
+    def test_abandoned_attempt_keeps_hidden_paths_for_worker_recovery(self):
+        migration = (ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text()
+        route = (ROOT / "src/app/api/memorials/[id]/publication/route.ts").read_text()
+        self.assertIn("public_visible=false and public_storage_path is not null", migration)
+        self.assertIn("expires_at=least(expires_at,clock_timestamp())", migration)
+        self.assertIn("expiry is the recovery path", route)
+        self.assertIn("Any staged paths remain hidden", route)
+        self.assertNotIn("storage.from(PUBLIC_BUCKET).remove", route)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
