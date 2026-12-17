@@ -39,7 +39,8 @@ async function profileStillPublic(slug) {
     if (response.status === 404) return false;
     if (!response.ok) return null;
     const body = await response.json();
-    return body?.published === true && body?.slug === slug && typeof body?.capsuleRevision === "string"\n      ? { capsuleRevision: body.capsuleRevision } : false;
+    return body?.published === true && body?.slug === slug && typeof body?.capsuleRevision === "string"
+      ? { capsuleRevision: body.capsuleRevision } : false;
   } catch { return null; }
 }
 async function saveProfile(slug, client) {
@@ -80,7 +81,7 @@ async function saveProfile(slug, client) {
   }));
   await notify(client, { type: "SAVE_PROGRESS", slug, progress: 95, message: "Finalizando y verificando vigencia…" });
   const finalStatus = await profileStillPublic(slug);
-  if (finalStatus !== true) {
+  if (!finalStatus || finalStatus.capsuleRevision !== status.capsuleRevision) {
     await removeProfile(slug);
     throw new Error("El homenaje dejó de estar publicado durante el guardado. Se eliminó la copia local.");
   }
