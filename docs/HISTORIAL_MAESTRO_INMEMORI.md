@@ -2066,3 +2066,7 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 - **Ajuste adicional:** el trigger ahora comprueba el lease antes de aceptar `public_storage_path=NULL`; solo `complete_public_storage_cleanup`, tras cotejar ID/ruta/token, activa una marca local de transacción para limpiar la referencia. Esto evita que la RPC de publicación borre accidentalmente la referencia de un objeto que el worker todavía debe eliminar.
 - **CI:** aún no se obtuvo una ejecución nueva para estos commits; no atribuirles el resultado de la ejecución anterior.
+
+
+- **Auditoría estática complementaria:** se agregó una prueba sobre las 35 rutas que verifica el guard global CSRF, rechazo de cross-site/Origin null/ausencia de metadatos browser, excepciones de server-to-server con bearer/webhook firmado y prohibición de lectores JSON/multipart sin límite.
+- **Estado de CI de esta revisión:** no se pudo iniciar una ejecución nueva desde las acciones disponibles en esta sesión (no hay acción de dispatch habilitada y los commits del conector no generaron un run consultable). Por eso no se informa PASS ni se reutiliza el CI anterior como evidencia del commit actual. Los cambios quedan versionados y pendientes de CI estático.
