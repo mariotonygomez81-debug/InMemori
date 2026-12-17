@@ -1,0 +1,133 @@
+"""InMemori asynchronous memorial MP4 renderer."""
+from __future__ import annotations
+import asyncio, logging, os, subprocess, tempfile, time
+from pathlib import Path
+from typing import Any
+import edge_tts
+from PIL import Image, ImageOps
+from supabase import Client, create_client
+
+LOG = logging.getLogger("inmemori.renderer")
+PHOTO_BUCKET = os.getenv("RENDER_PHOTO_BUCKET", "memorial-uploads")
+VIDEO_BUCKET = os.getenv("YOUTUBE_VIDEO_BUCKET", "memorial-videos")
+POLL_SECONDS = int(os.getenv("RENDER_POLL_SECONDS", "5"))
+MAX_ATTEMPTS = int(os.getenv("RENDER_MAX_ATTEMPTS", "5"))
+CONCURRENCY = int(os.getenv("RENDER_CONCURRENCY", "1"))
+VOICE = os.getenv("RENDER_VOICE", "es-AR-ElenaNeural")
+
+def required_env(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    if not value: raise RuntimeError(f"Missing required environment variable: {name}")
+    return value
+
+def db_client() -> Client:
+    return create_client(required_env("NEXT_PUBLIC_SUPABASE_URL"), required_env("SUPABASE_SERVICE_ROLE_KEY"))
+
+def run(command: list[str]) -> None:
+    subprocess.run(command, check=True, capture_output=True, text=True)
+
+def update_job(db: Client, job_id: str, **fields: Any) -> None:
+    db.table("render_jobs").update(fields).eq("id", job_id).execute()
+
+def progress(db: Client, job_id: str, value: int, step: str) -> None:
+    update_job(db, job_id, progress=value, current_step=step)
+
+def claim_job(db: Client) -> dict[str, Any] | None:
+    rows = db.rpc("claim_next_render_job").execute().data or []
+    return rows[0] if rows else None
+
+def download_photos(db: Client, memorial_id: str, folder: Path) -> list[Path]:
+    response = (db.table("media_items").select("storage_path,sort_order")
+        .eq("memorial_id", memorial_id).eq("media_type", "photo")
+        .order("sort_order").execute())
+    photos = []
+    for index, item in enumerate(response.data or []):
+        source_path = folder / f"source-{index:03d}"
+        source_path.write_bytes(db.storage.from_(PHOTO_BUCKET).download(item["storage_path"]))
+        target = folder / f"photo-{index:03d}.jpg"
+        with Image.open(source_path) as source:
+            ImageOps.exif_transpose(source).convert("RGB").save(target, "JPEG", quality=92, optimize=True)
+        source_path.unlink(missing_ok=True)
+        photos.append(target)
+    return photos
+
+async def synthesize_narration(text: str, destination: Path) -> bool:
+    text = " ".join(text.split()).strip()
+    if not text: return False
+    await edge_tts.Communicate(text[:12000], VOICE).save(str(destination))
+    return destination.exists() and destination.stat().st_size > 0
+
+def render_slideshow(photos: list[Path], output: Path, narration: Path | None, folder: Path) -> None:
+    if not photos: raise RuntimeError("El homenaje no contiene fotografías.")
+    segments = []
+    for index, photo in enumerate(photos):
+        segment = folder / f"segment-{index:03d}.mp4"
+        run(["ffmpeg","-y","-loop","1","-i",str(photo),"-t","5","-vf",
+          "scale=1600:900:force_original_aspect_ratio=increase,crop=1600:900,"
+          "zoompan=z='min(zoom+0.0008,1.08)':d=125:s=1280x720:fps=25,"
+          "fade=t=in:st=0:d=0.5,fade=t=out:st=4.5:d=0.5,format=yuv420p",
+          "-an","-c:v","libx264","-preset","veryfast","-crf","22",str(segment)])
+        segments.append(segment)
+    concat = folder / "concat.txt"
+    concat.write_text("".join(f"file '{p.as_posix()}'\n" for p in segments), encoding="utf-8")
+    silent = folder / "slideshow.mp4"
+    run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-c","copy",str(silent)])
+    if narration:
+        run(["ffmpeg","-y","-i",str(silent),"-i",str(narration),"-map","0:v:0","-map","1:a:0",
+             "-c:v","copy","-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(output)])
+    else:
+        run(["ffmpeg","-y","-i",str(silent),"-c:v","copy","-an","-movflags","+faststart",str(output)])
+
+def process_job(db: Client, job: dict[str, Any]) -> None:
+    job_id, memorial_id = str(job["id"]), str(job["memorial_id"])
+    try:
+        with tempfile.TemporaryDirectory(prefix="inmemori-render-") as temp:
+            folder = Path(temp)
+            progress(db, job_id, 10, "Preparando fotografías")
+            photos = download_photos(db, memorial_id, folder)
+            data = (db.table("memorials").select("full_name,epitaph,biography_ai_enhanced,biography_raw")
+                    .eq("id", memorial_id).single().execute().data or {})
+            progress(db, job_id, 35, "Preparando narración")
+            narration = folder / "narration.mp3"
+            narration_text = "\n".join(filter(None, [data.get("full_name"), data.get("epitaph"),
+                data.get("biography_ai_enhanced") or data.get("biography_raw")]))
+            has_audio = asyncio.run(synthesize_narration(narration_text, narration))
+            progress(db, job_id, 55, "Renderizando video HD")
+            output = folder / "memorial.mp4"
+            render_slideshow(photos, output, narration if has_audio else None, folder)
+            if not output.exists() or output.stat().st_size < 1024:
+                raise RuntimeError("FFmpeg no produjo un MP4 válido.")
+            progress(db, job_id, 82, "Guardando MP4 privado")
+            storage_path = f"{memorial_id}/{job_id}.mp4"
+            db.storage.from_(VIDEO_BUCKET).upload(storage_path, output.read_bytes(),
+                file_options={"content-type":"video/mp4","upsert":"true"})
+            # Enqueue only after the private Storage upload has succeeded.
+            update_job(db, job_id, status="completed", progress=85,
+                current_step="MP4 privado guardado; esperando subida privada a YouTube",
+                generated_video_storage_path=storage_path, youtube_upload_status="pending",
+                youtube_upload_error=None, error_log=None)
+            LOG.info("Render %s stored and queued for private YouTube upload", job_id)
+    except Exception as error:
+        attempts = int(job.get("render_attempts") or 1)
+        terminal = attempts >= MAX_ATTEMPTS
+        update_job(db, job_id, status="failed" if terminal else "pending",
+            current_step="Render detenido por error" if terminal else "Error; reintento pendiente",
+            error_log=str(error)[:4000], progress=0 if terminal else int(job.get("progress") or 0))
+        LOG.exception("Render job %s failed", job_id)
+
+def main() -> None:
+    logging.basicConfig(level=os.getenv("LOG_LEVEL","INFO"))
+    if CONCURRENCY != 1: raise RuntimeError("RENDER_CONCURRENCY debe ser 1.")
+    db = db_client()
+    LOG.info("InMemori render worker started")
+    while True:
+        try:
+            job = claim_job(db)
+            if job: process_job(db, job)
+            else: time.sleep(POLL_SECONDS)
+        except Exception:
+            LOG.exception("Render worker loop failed")
+            time.sleep(POLL_SECONDS)
+
+if __name__ == "__main__":
+    main()
