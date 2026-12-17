@@ -31,6 +31,11 @@ export function calculateCommission(amountArs: number, commissionRate: number): 
   return Math.round(amountArs * commissionRate);
 }
 
+export function planIncludesVideo(slug: string): boolean {
+  const plan = getCommercialPlan(slug);
+  return Boolean(plan && plan.features.some((feature) => feature === "Video conmemorativo con IA" || feature === "Todo lo de Homenaje") && slug !== "esencial");
+}
+
 export function getCommercialPlan(slug: string) {
   return commercialPlans.find((plan) => plan.slug === slug) ?? null;
 }
