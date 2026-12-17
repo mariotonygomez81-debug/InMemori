@@ -166,6 +166,30 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertEqual(db.removed, ["draft-claimed/a.jpg"])
         self.assertIn("claimed_photo_rows.delete", db.events)
 
+    def test_ambiguous_preview_upload_keeps_storage_reference_until_expiry_cleanup(self):
+        route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text()
+        migration = (ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower()
+        catch = route.split("} catch {", 1)[1]
+        self.assertIn('rpc("finalize_preview_photo_upload"', route)
+        self.assertIn('rpc("release_preview_photo"', catch)
+        self.assertNotIn(".storage.from(PREVIEW_BUCKET).remove", catch)
+        self.assertIn("upload_status='deleting'", migration)
+        self.assertIn("from public.preview_draft_photos where draft_id=p_draft_id and upload_status <> 'ready'", migration)
+        self.assertIn("upload_status='ready'", migration)
+        self.assertIn("upload_status='pending'", migration)
+        self.assertIn("expired-draft cleanup owns the eventual remove", migration)
+
+    def test_preview_claim_and_upload_finalization_share_draft_lock(self):
+        migration = (ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower()
+        finalize = migration.split("create or replace function public.finalize_preview_photo_upload", 1)[1].split("create or replace function public.release_preview_photo", 1)[0]
+        claim = migration.split("create or replace function public.claim_preview_draft", 1)[1].split("revoke all on function", 1)[0]
+        self.assertIn("for update of d", finalize)
+        self.assertIn("cleanup_lease_token is not null", finalize)
+        self.assertIn("claim_lease_token is not null", finalize)
+        self.assertIn("from public.preview_drafts where id=p_draft_id for update", claim)
+        self.assertLess(claim.index("upload_status <> 'ready'"), claim.index("insert into public.memorials"))
+        self.assertIn("where draft_id=p_draft_id and upload_status='ready'", claim)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
