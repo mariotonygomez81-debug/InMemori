@@ -33,6 +33,27 @@ alter table public.paid_photo_storage_cleanup enable row level security;
 revoke all on public.paid_photo_storage_cleanup from public,anon,authenticated;
 grant select,insert,update,delete on public.paid_photo_storage_cleanup to service_role;
 
+
+-- A queued path is immutable until the worker removes the object and completes.
+create or replace function public.guard_paid_photo_cleanup_reference()
+returns trigger language plpgsql security definer set search_path=public as $
+begin
+  if exists(select 1 from public.paid_photo_storage_cleanup q where q.media_id=old.id)
+     and (new.storage_path is distinct from old.storage_path
+       or new.owner_id is distinct from old.owner_id
+       or new.memorial_id is distinct from old.memorial_id
+       or new.upload_status is distinct from 'deleting') then
+    raise exception 'PAID_PHOTO_CLEANUP_IN_PROGRESS';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists media_items_paid_photo_cleanup_guard on public.media_items;
+create trigger media_items_paid_photo_cleanup_guard
+before update of storage_path,owner_id,memorial_id,upload_status on public.media_items
+for each row execute function public.guard_paid_photo_cleanup_reference();
+
 create or replace function public.enqueue_paid_photo_storage_cleanup(
   p_media_id uuid, p_owner_id uuid
 ) returns uuid language plpgsql security definer set search_path=public as $$
@@ -244,6 +265,7 @@ begin
 end;
 $$;
 
+revoke all on function public.guard_paid_photo_cleanup_reference() from public,anon,authenticated;
 revoke all on function public.enqueue_paid_photo_storage_cleanup(uuid,uuid) from public,anon,authenticated;
 revoke all on function public.release_paid_memorial_photo(uuid,uuid) from public,anon,authenticated;
 revoke all on function public.finalize_paid_memorial_photo(uuid,uuid) from public,anon,authenticated;
