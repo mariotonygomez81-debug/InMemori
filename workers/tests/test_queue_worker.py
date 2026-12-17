@@ -98,7 +98,7 @@ class FakeRpc:
         self.args = args
 
     def execute(self):
-        if self.name == "claim_next_render_job":
+        if self.name == "release_due_time_capsules":\n            self.db.capsule_release_calls.append(dict(self.args))\n            return FakeResponse({"released_count": self.db.capsules_released})\n        if self.name == "claim_next_render_job":
             with self.db.claim_lock:
                 if self.db.claimed:
                     return FakeResponse([])
@@ -147,6 +147,13 @@ class FakeDatabase:
 
 
 class RenderQueueLifecycleTests(unittest.TestCase):
+    def test_worker_releases_capsules_through_server_side_database_rpc_without_reading_content(self):
+        db=FakeDatabase()
+        released=worker.release_due_time_capsules(db)
+        self.assertEqual(released,2)
+        self.assertEqual(db.capsule_release_calls,[{"p_limit":500}])
+
+
     def test_worker_download_query_uses_only_finalized_gallery_photos(self):
         db = FakeDatabase()
         with tempfile.TemporaryDirectory() as temp:
