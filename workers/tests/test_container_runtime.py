@@ -634,6 +634,9 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("supabase/migrations/02[0-2]_*.sql", workflow)
         self.assertNotIn("for migration in supabase/migrations/0[0-9][0-9]_*.sql", workflow)
         self.assertIn("Apply complete migration chain 001-022", workflow)
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertNotIn("  push:", workflow)
+        self.assertNotIn("workers/preview_cleanup.py", workflow)
 
     def test_public_photo_error_responses_do_not_echo_storage_or_database_errors(self) -> None:
         preview = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text(encoding="utf-8")
