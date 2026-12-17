@@ -178,3 +178,41 @@ export async function POST(request: Request, { params }: Context) {
     return NextResponse.json({ error: "No se pudo completar la publicación. El memorial continúa privado; podés reintentar." }, { status: 503 });
   }
 }
+
+
+export async function DELETE(_request: Request, { params }: Context) {
+  if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+  try {
+    const session = await createClient();
+    const { data: { user }, error: authError } = await session.auth.getUser();
+    if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para retirar el homenaje." }, { status: 401 });
+    const admin = createAdminClient();
+    const { data: memorial, error: memorialError } = await admin.from("memorials")
+      .select("id,slug").eq("id", params.id).eq("user_id", user.id).maybeSingle();
+    if (memorialError) return NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 });
+    if (!memorial) return NextResponse.json({ error: "No se encontró el homenaje propio." }, { status: 404 });
+
+    const { data, error } = await admin.rpc("unpublish_memorial_secure", {
+      p_memorial_id: params.id, p_owner_id: user.id
+    });
+    if (error || !data) return NextResponse.json({ error: "No se pudo retirar el perfil público." }, { status: 503 });
+    const result = data as { unpublished?: boolean; paths?: string[] };
+    if (result.unpublished !== true) return NextResponse.json({ error: "No se confirmó la revocación." }, { status: 503 });
+    const paths = Array.isArray(result.paths) ? result.paths.filter((path): path is string => typeof path === "string") : [];
+    if (paths.length) {
+      const { error: removeError } = await admin.storage.from(PUBLIC_BUCKET).remove(paths);
+      if (removeError) {
+        return NextResponse.json({
+          error: "El perfil ya quedó privado, pero no se pudieron borrar todos los archivos públicos. Volvé a pulsar Retirar para reintentar la limpieza."
+        }, { status: 503, headers: { "Cache-Control": "no-store" } });
+      }
+      const { error: clearError } = await admin.from("media_items").update({ public_storage_path: null })
+        .eq("memorial_id", params.id).eq("owner_id", user.id).in("public_storage_path", paths);
+      if (clearError) return NextResponse.json({ error: "El perfil quedó privado y las fotos se borraron del bucket, pero no se pudo cerrar el registro de limpieza." }, { status: 503 });
+    }
+    revalidatePath(`/m/${memorial.slug}`);
+    return NextResponse.json({ unpublished: true, url: null }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ error: "No se pudo retirar el perfil público. Podés reintentar." }, { status: 503 });
+  }
+}
