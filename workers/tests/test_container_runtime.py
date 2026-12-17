@@ -775,6 +775,9 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
             relative = "/api/" + str(route.relative_to(api_root)).replace("/route.ts", "").replace("route.ts", "")
             with self.subTest(route=relative):
                 self.assertIn(relative, matrix)
+        next_config = (ROOT / "next.config.mjs").read_text(encoding="utf-8")
+        self.assertIn('source: "/api/:path*"', next_config)
+        self.assertIn('value: "private, no-store, max-age=0, must-revalidate"', next_config)
 
     def test_csrf_requires_origin_metadata_for_cookie_mutations_and_allows_authenticated_integrations(self) -> None:
         helper = (ROOT / "src/lib/security/csrf.ts").read_text(encoding="utf-8")
