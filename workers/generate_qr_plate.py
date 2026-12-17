@@ -100,31 +100,71 @@ def _quad_triangles(vertices: tuple[tuple[float, float, float], ...], normal: tu
     return ((a, b, c, normal), (a, c, d, normal))
 
 
+def _row_runs(row: np.ndarray):
+    padded = np.concatenate((np.array([False]), row, np.array([False])))
+    changes = np.diff(padded.astype(np.int8))
+    starts = np.flatnonzero(changes == 1)
+    ends = np.flatnonzero(changes == -1)
+    for left, right in zip(starts, ends):
+        yield int(left), int(right)
+
+
+def _horizontal_faces(mask: np.ndarray, z: float, upward: bool):
+    for y, row in enumerate(mask):
+        y0, y1 = y * PITCH, (y + 1) * PITCH
+        for left, right in _row_runs(row):
+            x0, x1 = left * PITCH, right * PITCH
+            if upward:
+                yield from _quad_triangles(((x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)), (0,0,1))
+            else:
+                yield from _quad_triangles(((x0,y0,z),(x0,y1,z),(x1,y1,z),(x1,y0,z)), (0,0,-1))
+
+
+def _vertical_faces(mask: np.ndarray, z0: float, z1: float):
+    # X-normal walls: one segment per row at each exposed pixel boundary.
+    for y, row in enumerate(mask):
+        y0, y1 = y * PITCH, (y + 1) * PITCH
+        if row[0]:
+            x = 0.0
+            yield from _quad_triangles(((x,y0,z0),(x,y0,z1),(x,y1,z1),(x,y1,z0)), (-1,0,0))
+        if row[-1]:
+            x = SIZE_MM
+            yield from _quad_triangles(((x,y0,z0),(x,y1,z0),(x,y1,z1),(x,y0,z1)), (1,0,0))
+        transitions = np.flatnonzero(row[:-1] != row[1:])
+        for boundary in transitions:
+            x = (int(boundary) + 1) * PITCH
+            if row[boundary]:
+                yield from _quad_triangles(((x,y0,z0),(x,y1,z0),(x,y1,z1),(x,y0,z1)), (1,0,0))
+            else:
+                yield from _quad_triangles(((x,y0,z0),(x,y0,z1),(x,y1,z1),(x,y1,z0)), (-1,0,0))
+
+    # Y-normal walls: merge adjacent pixel edges into horizontal runs.
+    empty = np.zeros(GRID, dtype=np.bool_)
+    for boundary in range(GRID + 1):
+        previous = mask[boundary - 1] if boundary > 0 else empty
+        following = mask[boundary] if boundary < GRID else empty
+        y = boundary * PITCH
+        toward_positive_y = previous & ~following
+        toward_negative_y = ~previous & following
+        for left, right in _row_runs(toward_positive_y):
+            x0, x1 = left * PITCH, right * PITCH
+            yield from _quad_triangles(((x0,y,z0),(x0,y,z1),(x1,y,z1),(x1,y,z0)), (0,1,0))
+        for left, right in _row_runs(toward_negative_y):
+            x0, x1 = left * PITCH, right * PITCH
+            yield from _quad_triangles(((x0,y,z0),(x1,y,z0),(x1,y,z1),(x0,y,z1)), (0,-1,0))
+
+
 def surface_triangles(solid: np.ndarray):
-    # Each exposed voxel face is emitted once; no internal faces are retained.
-    for z in range(3):
-        z0, z1 = Z_PLANES[z], Z_PLANES[z + 1]
-        for y in range(GRID):
-            y0, y1 = y * PITCH, (y + 1) * PITCH
-            for x in range(GRID):
-                if not solid[z, y, x]:
-                    continue
-                x0, x1 = x * PITCH, (x + 1) * PITCH
-                # -Z and +Z
-                if z == 0 or not solid[z - 1, y, x]:
-                    yield from _quad_triangles(((x0,y0,z0),(x0,y1,z0),(x1,y1,z0),(x1,y0,z0)), (0,0,-1))
-                if z == 2 or not solid[z + 1, y, x]:
-                    yield from _quad_triangles(((x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1)), (0,0,1))
-                # -X and +X
-                if x == 0 or not solid[z, y, x - 1]:
-                    yield from _quad_triangles(((x0,y0,z0),(x0,y0,z1),(x0,y1,z1),(x0,y1,z0)), (-1,0,0))
-                if x == GRID-1 or not solid[z, y, x + 1]:
-                    yield from _quad_triangles(((x1,y0,z0),(x1,y1,z0),(x1,y1,z1),(x1,y0,z1)), (1,0,0))
-                # -Y and +Y
-                if y == 0 or not solid[z, y - 1, x]:
-                    yield from _quad_triangles(((x0,y0,z0),(x1,y0,z0),(x1,y0,z1),(x0,y0,z1)), (0,-1,0))
-                if y == GRID-1 or not solid[z, y + 1, x]:
-                    yield from _quad_triangles(((x0,y1,z0),(x0,y1,z1),(x1,y1,z1),(x1,y1,z0)), (0,1,0))
+    # Merge coplanar voxel faces into rectangles/runs so the binary STL stays
+    # compact while preserving every 0.25 mm boundary and the exact Z planes.
+    base = solid[0]
+    relief = solid[1]
+    base_top = base & ~relief
+    yield from _horizontal_faces(base, Z_PLANES[0], upward=False)
+    yield from _horizontal_faces(base_top, Z_PLANES[1], upward=True)
+    yield from _horizontal_faces(relief, Z_PLANES[3], upward=True)
+    yield from _vertical_faces(base, Z_PLANES[0], Z_PLANES[1])
+    yield from _vertical_faces(relief, Z_PLANES[1], Z_PLANES[3])
 
 
 def write_binary_stl(path: Path, triangles) -> tuple[int, float, float]:
