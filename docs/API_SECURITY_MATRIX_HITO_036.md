@@ -117,3 +117,12 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 - La migración 024 inicializa la antigüedad de filas heredadas con el instante de migración (`now()`) en lugar de reutilizar `created_at`, que no representa cuándo entraron a la cola. Las nuevas revocaciones registran el timestamp exacto; las nuevas reservas tienen 15 minutos de gracia para completar la carga.
 - Se ampliaron pruebas aisladas para fallos de RPC (fail closed), límites 0/-1/501 y expiración/reclaim con fencing de token. El contrato estático bloquea limpieza directa desde el endpoint.
 - Límite: Storage no ofrece fencing por token. La llamada externa debe tener timeout inferior a 15 minutos y un path pendiente no se reutiliza antes de que el worker limpie su referencia.
+
+
+### Rutas inmutables por intento y fencing del lease (2026-12-17)
+
+- Se detectó que el token PostgreSQL no puede cercar un DELETE externo ya iniciado: un worker pausado podría reanudarse tras expirar/reclamar el lease.
+- Las copias públicas usan una clave única por intento: `memorialId/mediaId/publicationAttemptUUID.ext`. El UUID se genera en el servidor y el RPC de publicación valida ese formato. Un worker obsoleto solo conserva la ruta anterior y no puede borrar la nueva.
+- El trigger 024 rechaza cambios de `public_storage_path` cuando existe un token de lease; no permite reiniciar el token mediante UPDATE.
+- La protección está versionada; no se aplicó la migración ni se probó contra PostgreSQL/Storage real.
+- **Pendiente P0:** dos POST simultáneos aún pueden iniciar cargas antes de que la RPC final serialice el memorial. Hace falta una reserva transaccional previa para evitar objetos huérfanos por doble publicación. No se declara resuelta esa carrera.
