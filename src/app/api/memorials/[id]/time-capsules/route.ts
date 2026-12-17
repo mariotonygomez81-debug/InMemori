@@ -67,15 +67,17 @@ export async function POST(request:Request,{params}:{params:{id:string}}) {
   try {
     const result=await ownerContext(params.id); if(result.response) return result.response;
     const ctx=result.context!;
-    const {count,error:countError}=await ctx.admin.from("time_capsules").select("id",{count:"exact",head:true}).eq("memorial_id",ctx.memorial.id).eq("owner_id",ctx.user.id);
-    if(countError) return json({error:"No se pudo verificar el límite de cápsulas."},503);
-    if((count ?? 0)>=10) return json({error:"Cada homenaje puede tener hasta 10 cápsulas."},409);
-    const {data,error}=await ctx.admin.from("time_capsules").insert({
-      memorial_id:ctx.memorial.id,owner_id:ctx.user.id,title:parsed.data.title,message:parsed.data.message,
-      unlock_date:parsed.data.unlockDate,release_status:"locked",public_release_enabled:false
-    }).select("id,title,message,unlock_date,release_status,public_release_enabled,public_consent_at,released_at,created_at,updated_at").single();
-    if(error || !data) return json({error:"No se pudo guardar la cápsula."},503);
-    await recordEvent(ctx,data.id,"created");
+    const {data,error}=await ctx.admin.rpc("create_time_capsule_secure",{
+      p_memorial_id:ctx.memorial.id,p_owner_id:ctx.user.id,p_title:parsed.data.title,
+      p_message:parsed.data.message,p_unlock_date:parsed.data.unlockDate
+    });
+    if(error || !data) {
+      const code=error?.message ?? "";
+      if(code.includes("TIME_CAPSULE_LIMIT_REACHED")) return json({error:"Cada homenaje puede tener hasta 10 cápsulas."},409);
+      if(code.includes("TIME_CAPSULE_UNLOCK_DATE_INVALID")) return json({error:"La apertura debe programarse entre una hora y 100 años en el futuro."},400);
+      if(code.includes("TIME_CAPSULE_PAYMENT_NOT_APPROVED")||code.includes("TIME_CAPSULE_PLAN_NOT_ELIGIBLE")) return json({error:"El plan o el pago no habilitan las cápsulas."},403);
+      throw error ?? new Error("CREATE_FAILED");
+    }
     return json({capsule:data},201);
   } catch { return json({error:"No se pudo guardar la cápsula."},503); }
 }
