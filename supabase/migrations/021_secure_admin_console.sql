@@ -68,7 +68,7 @@ begin
   elsif new.email_confirmed_at is not null and lower(coalesce(new.email,''))=configured_admin and configured_admin<>'' then
     insert into public.admin_access_grants(user_id,access_level,scope,reason_code)
     values(new.id,'admin','operations','configured_admin_bootstrap')
-    on conflict(user_id) do update set access_level='admin',scope='operations',revoked_at=null,reason_code='configured_admin_bootstrap';
+    on conflict(user_id) do nothing;
     granted_level:='admin'; granted_scope:='operations'; granted_reason:='configured_admin_bootstrap';
   end if;
   if granted_level is not null then
