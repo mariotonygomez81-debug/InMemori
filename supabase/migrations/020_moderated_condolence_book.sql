@@ -83,7 +83,7 @@ begin
   if p_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' or length(p_slug)>80
     or length(btrim(coalesce(p_author_name,''))) not between 2 and 80
     or length(btrim(coalesce(p_message,''))) not between 1 and 1000
-    or p_author_name ~ '[<>[:cntrl:]]' or p_message ~ '[[:cntrl:]]' then
+    or p_author_name ~ '[<>[:cntrl:]]' or replace(replace(replace(p_message,chr(9),''),chr(10),''),chr(13),'') ~ '[[:cntrl:]]' then
     raise exception 'CONDOLENCE_CONTENT_INVALID';
   end if;
   select * into v_memorial from public.memorials where slug=p_slug for update;
