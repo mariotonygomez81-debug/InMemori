@@ -110,3 +110,7 @@ drop trigger if exists memorial_order_link_immutable on public.memorials;
 create trigger memorial_order_link_immutable
 before update of order_id on public.memorials
 for each row execute function public.prevent_memorial_order_relink();
+
+alter table public.memorials
+  add constraint memorials_paid_order_category_check
+  check (order_id is null or category in ('person','pet'));
