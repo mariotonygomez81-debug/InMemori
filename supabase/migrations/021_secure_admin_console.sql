@@ -41,7 +41,7 @@ begin
     on conflict(user_id) do update
       set access_level='superadmin',scope='global',revoked_at=null,reason_code='configured_superadmin_bootstrap';
   end if;
-end $;
+end $$;
 
 create or replace function public.bootstrap_platform_admin_access()
 returns trigger language plpgsql security definer set search_path=public,auth as $$
