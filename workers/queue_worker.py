@@ -18,6 +18,7 @@ from PIL import Image, ImageOps
 from supabase import Client, create_client
 from workers.worker_runtime import write_heartbeat
 from workers.preview_cleanup import cleanup_expired_preview_drafts
+from workers.public_storage_cleanup import cleanup_pending_public_storage
 from workers.runtime_config import positive_int
 
 LOG = logging.getLogger("inmemori.renderer")
@@ -25,6 +26,7 @@ PHOTO_BUCKET = os.getenv("RENDER_PHOTO_BUCKET", "memorial-uploads")
 VIDEO_BUCKET = os.getenv("YOUTUBE_VIDEO_BUCKET", "memorial-videos")
 POLL_SECONDS = positive_int("RENDER_POLL_SECONDS", 5)
 PREVIEW_CLEANUP_INTERVAL_SECONDS = positive_int("PREVIEW_CLEANUP_INTERVAL_SECONDS", 3600)
+PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS = positive_int("PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS", 900)
 CAPSULE_RELEASE_INTERVAL_SECONDS = positive_int("CAPSULE_RELEASE_INTERVAL_SECONDS", 60)
 MAX_ATTEMPTS = positive_int("RENDER_MAX_ATTEMPTS", 5)
 CONCURRENCY = positive_int("RENDER_CONCURRENCY", 1)
@@ -274,6 +276,7 @@ def main() -> None:
     write_heartbeat("render", state="starting")
     LOG.info("InMemori render worker started")
     next_preview_cleanup = 0.0
+    next_public_storage_cleanup = 0.0
     capsule_scheduler = threading.Thread(target=capsule_release_scheduler, name="time-capsule-release", daemon=True)
     capsule_scheduler.start()
     while not STOP_REQUESTED.is_set():
@@ -286,6 +289,18 @@ def main() -> None:
                 except Exception:
                     LOG.exception("Anonymous preview cleanup failed; render processing will continue")
                 next_preview_cleanup = time.monotonic() + max(60, PREVIEW_CLEANUP_INTERVAL_SECONDS)
+            if time.monotonic() >= next_public_storage_cleanup:
+                try:
+                    metrics = cleanup_pending_public_storage(db, limit=100)
+                    LOG.info("Public storage cleanup checked=%s removed=%s failed=%s oldest_pending_hours=%s",
+                             metrics["checked"], metrics["removed"], metrics["failed"], metrics["oldest_pending_hours"])
+                    if metrics["failed"]:
+                        LOG.error("Public storage cleanup alert: pending objects remain; automatic retry scheduled")
+                    if metrics["oldest_pending_hours"] is not None and metrics["oldest_pending_hours"] >= 24:
+                        LOG.error("Public storage cleanup alert: oldest pending object exceeds 24h retention target")
+                except Exception as error:
+                    LOG.error("Public storage cleanup cycle failed error_type=%s", type(error).__name__)
+                next_public_storage_cleanup = time.monotonic() + max(60, PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS)
             write_heartbeat("render", state="polling")
             job = claim_job(db)
             if job:
