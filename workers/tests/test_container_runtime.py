@@ -617,6 +617,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("drop policy if exists memorial_uploads_draft_owner_insert", paid)
         self.assertIn("memorial_uploads_free_preview_owner_insert", paid)
         self.assertIn("values ('memorial-public','memorial-public',true", public)
+        self.assertIn("drop policy if exists memorial_public_admin_insert on storage.objects", public)
         self.assertIn("grant select on public.public_memorial_profiles to anon,authenticated", public)
         self.assertIn("revoke select on public.memorials from anon", public)
 
