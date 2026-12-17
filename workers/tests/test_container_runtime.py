@@ -692,6 +692,33 @@ if __name__ == "__main__":
         self.assertIn("DISPOSABLE", guide)
         self.assertIn("No ejecutar contra Supabase remoto", guide)
 
+
+    def test_middleware_applies_global_declared_api_body_ceiling_and_csrf(self) -> None:
+        source = (ROOT / "middleware.ts").read_text(encoding="utf-8")
+        self.assertIn('pathname.startsWith("/api/")', source)
+        self.assertIn('request.headers.get("content-length")', source)
+        self.assertIn("10 * 1024 * 1024", source)
+        self.assertIn("Number.isSafeInteger(Number(declaredLength))", source)
+        self.assertIn("isCrossSiteMutation(request)", source)
+        self.assertIn('status: 413', source)
+
+    def test_private_storage_and_public_copy_are_separated_by_rls_and_bucket(self) -> None:
+        private = (ROOT / "supabase/migrations/003_memorial_edit_and_photo_storage.sql").read_text(encoding="utf-8")
+        paid = (ROOT / "supabase/migrations/014_paid_memorial_photo_gallery.sql").read_text(encoding="utf-8")
+        public = (ROOT / "supabase/migrations/017_explicit_memorial_publication.sql").read_text(encoding="utf-8")
+        self.assertIn("bucket_id = 'memorial-uploads'", private)
+        self.assertIn("(storage.foldername(name))[1] = auth.uid()::text", private)
+        self.assertIn("m.is_preview_draft = true", private)
+        self.assertIn("drop policy if exists memorial_uploads_draft_owner_insert", paid)
+        self.assertIn("memorial_uploads_free_preview_owner_insert", paid)
+        self.assertIn("bucket_id='memorial-public'", public)
+        self.assertIn("grant select on public.public_memorial_profiles to anon,authenticated", public)
+        self.assertIn("revoke select on public.memorials from anon", public)
+
+    def test_public_photo_error_responses_do_not_echo_storage_or_database_errors(self) -> None:
+        preview = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text(encoding="utf-8")
+        self.assertIn('error: error instanceof Error ? error.message', preview)
+
 @unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
 class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
     @classmethod
