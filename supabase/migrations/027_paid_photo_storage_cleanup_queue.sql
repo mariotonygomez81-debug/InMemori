@@ -185,6 +185,10 @@ begin
   if p_media_id is null or p_storage_path is null or p_lease_token is null then
     raise exception 'INVALID_CLEANUP_COMPLETION';
   end if;
+  perform 1 from public.media_items
+  where id=p_media_id and storage_path=p_storage_path and media_type='photo'
+    and upload_status='deleting' for update;
+  if not found then raise exception 'PAID_PHOTO_CLEANUP_METADATA_MISMATCH'; end if;
   delete from public.paid_photo_storage_cleanup
   where media_id=p_media_id and storage_path=p_storage_path and lease_token=p_lease_token
   returning * into queue_row;
@@ -203,7 +207,7 @@ create or replace function public.release_paid_photo_storage_cleanup(
 ) returns boolean language plpgsql security definer set search_path=public as $$
 begin
   if coalesce(auth.role(),'') <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
-  if p_media_id is null or p_lease_token is null
+  if p_media_id is null or p_lease_token is null or p_error_code is null
      or p_error_code not in ('STORAGE_REMOVE_FAILED','STORAGE_EXCEPTION','COMPLETION_UNCONFIRMED') then
     raise exception 'INVALID_CLEANUP_RELEASE';
   end if;
