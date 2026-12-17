@@ -316,6 +316,55 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
             self.assertIn(entry, ignore)
 
 
+    def test_edge_middleware_uses_runtime_edge_compatible_environment_access(self) -> None:
+        middleware = (ROOT / "middleware.ts").read_text(encoding="utf-8")
+        render = (ROOT / "render.yaml").read_text(encoding="utf-8")
+        example = (ROOT / ".env.example").read_text(encoding="utf-8")
+        self.assertNotIn("getRuntimeEnv", middleware)
+        self.assertNotIn("process.env[", middleware)
+        self.assertIn("process.env.INMEMORI_SUPABASE_URL", middleware)
+        self.assertIn("process.env.INMEMORI_SUPABASE_ANON_KEY", middleware)
+        for name in ("INMEMORI_SUPABASE_URL", "INMEMORI_SUPABASE_ANON_KEY"):
+            self.assertIn("- key: " + name, render)
+            self.assertIn(name + "=", example)
+        self.assertNotIn("NEXT_PUBLIC_", middleware)
+
+    def test_server_only_boundaries_cover_server_supabase_clients(self) -> None:
+        for path in ("src/lib/env.ts", "src/lib/supabase/server.ts", "src/lib/supabase/admin.ts", "src/lib/supabase/public.ts"):
+            source = (ROOT / path).read_text(encoding="utf-8")
+            self.assertIn("import \"server-only\"", source)
+        client_files = [path for path in (ROOT / "src").rglob("*.tsx") if "use client" in path.read_text(encoding="utf-8")[:100]]
+        for path in client_files:
+            source = path.read_text(encoding="utf-8")
+            for forbidden in ("@/lib/env", "@/lib/supabase/admin", "@/lib/supabase/server", "@/lib/supabase/public"):
+                self.assertNotIn(forbidden, source, "server-only import in " + str(path))
+
+    def test_public_bootstrap_html_is_dynamic_unshared_and_csp_compatible(self) -> None:
+        layout = (ROOT / "src/app/layout.tsx").read_text(encoding="utf-8")
+        middleware = (ROOT / "middleware.ts").read_text(encoding="utf-8")
+        next_config = (ROOT / "next.config.mjs").read_text(encoding="utf-8")
+        runtime_env = (ROOT / "src/lib/runtime-env.ts").read_text(encoding="utf-8")
+        self.assertIn("force-dynamic", layout)
+        self.assertIn("revalidate = 0", layout)
+        self.assertIn("force-no-store", layout)
+        self.assertIn("serializePublicRuntimeConfig()", layout)
+        self.assertIn("private, no-store, max-age=0, must-revalidate", middleware)
+        self.assertIn("CDN-Cache-Control", middleware)
+        self.assertIn("Vercel-CDN-Cache-Control", middleware)
+        self.assertIn("matcher:", middleware)
+        self.assertNotIn("Content-Security-Policy", next_config)
+        self.assertIn("replace(/</g", runtime_env)
+
+    def test_public_bootstrap_never_contains_server_secrets(self) -> None:
+        runtime_env = (ROOT / "src/lib/runtime-env.ts").read_text(encoding="utf-8")
+        client = (ROOT / "src/lib/supabase/client.ts").read_text(encoding="utf-8")
+        admin = (ROOT / "src/lib/supabase/admin.ts").read_text(encoding="utf-8")
+        for secret in ("SUPABASE_SERVICE_ROLE_KEY", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN", "MERCADOPAGO_ACCESS_TOKEN"):
+            self.assertNotIn(secret, runtime_env)
+            self.assertNotIn(secret, client)
+        self.assertIn("import \"server-only\"", admin)
+        self.assertIn("getRuntimeEnv(\"SUPABASE_SERVICE_ROLE_KEY\")", admin)
+
 @unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
 class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
     @classmethod
