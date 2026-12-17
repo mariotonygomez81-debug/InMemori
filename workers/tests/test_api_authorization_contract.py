@@ -166,12 +166,14 @@ class ApiAuthorizationContractTests(unittest.TestCase):
                 with self.subTest(route=str(route.relative_to(ROOT)), marker=marker):
                     self.assertNotIn(marker, text_value)
 
-    def test_migration_023_and_024_stay_out_of_automatic_migration_chain_and_autodeploy_is_off(self):
+    def test_migrations_023_024_and_025_stay_out_of_automatic_migration_chain_and_autodeploy_is_off(self):
         workflow = source(".github/workflows/render-queue-tests.yml")
         render = source("render.yaml")
         self.assertIn("supabase/migrations/02[0-2]_*.sql", workflow)
         self.assertNotIn("02[0-3]", workflow)
         self.assertNotIn("supabase/migrations/024_", workflow)
+        self.assertNotIn("supabase/migrations/025_", workflow)
+        self.assertNotIn("02[0-5]", workflow)
         self.assertIn('autoDeployTrigger: "off"', render)
 
     def test_migration_023_stays_out_of_automatic_migration_chain_and_autodeploy_is_off(self):
