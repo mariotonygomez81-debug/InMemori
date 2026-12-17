@@ -126,6 +126,8 @@ class PaidPhotoCleanupTests(unittest.TestCase):
             "create table if not exists public.paid_photo_storage_cleanup",
             "references public.media_items(id)",
             "create or replace function public.delete_paid_memorial_photo",
+            "create or replace function public.guard_paid_photo_cleanup_reference",
+            "paid_photo_cleanup_in_progress",
             "perform public.request_delete_paid_memorial_photo",
             "enable row level security",
             "revoke all on public.paid_photo_storage_cleanup from public,anon,authenticated",
