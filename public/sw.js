@@ -39,8 +39,8 @@ async function profileStillPublic(slug) {
     if (response.status === 404) return false;
     if (!response.ok) return null;
     const body = await response.json();
-    return body?.published === true && body?.slug === slug && typeof body?.capsuleRevision === "string"
-      ? { capsuleRevision: body.capsuleRevision } : false;
+    return body?.published === true && body?.slug === slug && typeof body?.capsuleRevision === "string" && typeof body?.condolenceRevision === "string"
+      ? { capsuleRevision: body.capsuleRevision, condolenceRevision: body.condolenceRevision } : false;
   } catch { return null; }
 }
 async function saveProfile(slug, client) {
@@ -81,11 +81,11 @@ async function saveProfile(slug, client) {
   }));
   await notify(client, { type: "SAVE_PROGRESS", slug, progress: 95, message: "Finalizando y verificando vigencia…" });
   const finalStatus = await profileStillPublic(slug);
-  if (!finalStatus || finalStatus.capsuleRevision !== status.capsuleRevision) {
+  if (!finalStatus || finalStatus.capsuleRevision !== status.capsuleRevision || finalStatus.condolenceRevision !== status.condolenceRevision) {
     await removeProfile(slug);
     throw new Error("El homenaje dejó de estar publicado durante el guardado. Se eliminó la copia local.");
   }
-  await mediaCache.put(META_PREFIX + slug, new Response(JSON.stringify({ slug, capsuleRevision: status.capsuleRevision, savedAt: Date.now(), expiresAt: Date.now() + MAX_AGE_MS, photos: done }), { headers: { "Content-Type": "application/json" } }));
+  await mediaCache.put(META_PREFIX + slug, new Response(JSON.stringify({ slug, capsuleRevision: status.capsuleRevision, condolenceRevision: status.condolenceRevision, savedAt: Date.now(), expiresAt: Date.now() + MAX_AGE_MS, photos: done }), { headers: { "Content-Type": "application/json" } }));
   await notify(client, { type: "SAVE_COMPLETE", slug, photos: done, expiresAt: Date.now() + MAX_AGE_MS });
 }
 async function listProfiles() {
@@ -105,7 +105,7 @@ async function cleanup() {
     if (profile.expiresAt <= Date.now()) await removeProfile(profile.slug);
     else if (self.navigator?.onLine !== false) {
       const valid = await profileStillPublic(profile.slug);
-      if (valid === false || (valid && valid.capsuleRevision !== profile.capsuleRevision)) await removeProfile(profile.slug);
+      if (valid === false || (valid && (valid.capsuleRevision !== profile.capsuleRevision || valid.condolenceRevision !== profile.condolenceRevision))) await removeProfile(profile.slug);
     }
   }
 }
