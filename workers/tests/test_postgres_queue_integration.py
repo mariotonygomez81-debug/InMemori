@@ -1,0 +1,192 @@
+import os
+import unittest
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import psycopg2
+from psycopg2.extras import RealDictCursor
+
+
+ROOT = Path(__file__).resolve().parents[2]
+DATABASE_URL = os.environ["DATABASE_URL"]
+
+
+class PostgreSQLQueueContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.admin = psycopg2.connect(DATABASE_URL)
+        cls.admin.autocommit = True
+        with cls.admin.cursor() as cur:
+            cur.execute((ROOT / "workers/tests/sql/postgres_queue_baseline.sql").read_text())
+            for migration in (
+                "004_youtube_private_uploads.sql",
+                "007_render_progress_monotonic.sql",
+                "008_youtube_upload_retry_ceiling.sql",
+            ):
+                cur.execute((ROOT / "supabase/migrations" / migration).read_text())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.admin.close()
+
+    def setUp(self):
+        with self.admin.cursor() as cur:
+            cur.execute("TRUNCATE public.render_jobs, public.memorials CASCADE")
+
+    def add_job(self, *, render_status="pending", youtube_status="pending",
+                render_attempts=0, youtube_attempts=0, progress=0,
+                render_due="now", youtube_due="now", storage_path="memorial/job.mp4"):
+        memorial_id, job_id = uuid.uuid4(), uuid.uuid4()
+        with self.admin.cursor() as cur:
+            cur.execute("INSERT INTO public.memorials(id) VALUES (%s)", (str(memorial_id),))
+            cur.execute(
+                """INSERT INTO public.render_jobs
+                   (id, memorial_id, status, progress, render_attempts,
+                    render_next_attempt_at, generated_video_storage_path,
+                    youtube_upload_status, youtube_upload_attempts,
+                    youtube_next_attempt_at)
+                   VALUES (%s,%s,%s,%s,%s,
+                     CASE WHEN %s='future' THEN now()+interval '1 hour'
+                          WHEN %s='past' THEN now()-interval '1 hour' ELSE NULL END,
+                     %s,%s,%s,
+                     CASE WHEN %s='future' THEN now()+interval '1 hour'
+                          WHEN %s='past' THEN now()-interval '1 hour' ELSE NULL END)""",
+                (str(job_id), str(memorial_id), render_status, progress,
+                 render_attempts, render_due, render_due, storage_path,
+                 youtube_status, youtube_attempts, youtube_due, youtube_due),
+            )
+        return str(memorial_id), str(job_id)
+
+    def call_one(self, sql, args=()):
+        with self.admin.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute(sql, args)
+            return cur.fetchone()
+
+    def test_real_migrations_install_expected_service_role_only_functions(self):
+        checks = [
+            ("public.claim_next_youtube_upload(integer)",),
+            ("public.complete_youtube_upload(uuid,text)",),
+            ("public.advance_render_progress(uuid,integer,text)",),
+            ("public.claim_next_render_job(integer)",),
+        ]
+        with self.admin.cursor() as cur:
+            for (signature,) in checks:
+                cur.execute("SELECT has_function_privilege('service_role', %s, 'EXECUTE')", (signature,))
+                self.assertTrue(cur.fetchone()[0], signature)
+                for role in ("anon", "authenticated", "public"):
+                    cur.execute("SELECT has_function_privilege(%s, %s, 'EXECUTE')", (role, signature))
+                    self.assertFalse(cur.fetchone()[0], (role, signature))
+
+    def test_render_claim_is_exclusive_under_real_row_lock_and_skip_locked(self):
+        _, job_id = self.add_job()
+        first = psycopg2.connect(DATABASE_URL)
+        second = psycopg2.connect(DATABASE_URL)
+        try:
+            first.autocommit = False
+            second.autocommit = False
+            with first.cursor() as cur:
+                cur.execute("SELECT id FROM public.claim_next_render_job(5)")
+                self.assertEqual(str(cur.fetchone()[0]), job_id)
+            with second.cursor() as cur:
+                cur.execute("SELECT id FROM public.claim_next_render_job(5)")
+                self.assertIsNone(cur.fetchone())
+            first.commit()
+            second.commit()
+        finally:
+            first.close()
+            second.close()
+
+    def test_youtube_claim_is_exclusive_under_real_row_lock_and_skip_locked(self):
+        _, job_id = self.add_job()
+        first = psycopg2.connect(DATABASE_URL)
+        second = psycopg2.connect(DATABASE_URL)
+        try:
+            first.autocommit = False
+            second.autocommit = False
+            with first.cursor() as cur:
+                cur.execute("SELECT id FROM public.claim_next_youtube_upload(5)")
+                self.assertEqual(str(cur.fetchone()[0]), job_id)
+            with second.cursor() as cur:
+                cur.execute("SELECT id FROM public.claim_next_youtube_upload(5)")
+                self.assertIsNone(cur.fetchone())
+            first.commit()
+            second.commit()
+        finally:
+            first.close()
+            second.close()
+
+    def test_render_backoff_due_filter_and_stale_recovery_and_ceiling(self):
+        _, future_id = self.add_job(render_due="future")
+        self.assertIsNone(self.call_one("SELECT id FROM public.claim_next_render_job(3)"))
+        with self.admin.cursor() as cur:
+            cur.execute("UPDATE public.render_jobs SET render_next_attempt_at=now()-interval '1 second' WHERE id=%s", (future_id,))
+        self.assertEqual(str(self.call_one("SELECT id FROM public.claim_next_render_job(3)")["id"]), future_id)
+
+        _, stale_id = self.add_job(render_status="processing", render_attempts=1, progress=72)
+        with self.admin.cursor() as cur:
+            cur.execute("UPDATE public.render_jobs SET updated_at=now()-interval '21 minutes' WHERE id=%s", (stale_id,))
+        claimed = self.call_one("SELECT id, render_attempts, progress FROM public.claim_next_render_job(3)")
+        self.assertEqual(str(claimed["id"]), stale_id)
+        self.assertEqual(claimed["render_attempts"], 2)
+        self.assertEqual(claimed["progress"], 72)
+
+        _, exhausted_id = self.add_job(render_status="processing", render_attempts=3)
+        with self.admin.cursor() as cur:
+            cur.execute("UPDATE public.render_jobs SET updated_at=now()-interval '21 minutes' WHERE id=%s", (exhausted_id,))
+            cur.execute("SELECT id FROM public.claim_next_render_job(3)")
+            cur.fetchone()
+            cur.execute("SELECT status FROM public.render_jobs WHERE id=%s", (exhausted_id,))
+            self.assertEqual(cur.fetchone()[0], "failed")
+
+    def test_youtube_backoff_due_filter_stale_recovery_and_attempt_ceiling(self):
+        _, future_id = self.add_job(youtube_due="future")
+        self.assertIsNone(self.call_one("SELECT id FROM public.claim_next_youtube_upload(2)"))
+        with self.admin.cursor() as cur:
+            cur.execute("UPDATE public.render_jobs SET youtube_next_attempt_at=now()-interval '1 second' WHERE id=%s", (future_id,))
+        claimed = self.call_one("SELECT id, youtube_upload_attempts FROM public.claim_next_youtube_upload(2)")
+        self.assertEqual(str(claimed["id"]), future_id)
+        self.assertEqual(claimed["youtube_upload_attempts"], 1)
+
+        with self.admin.cursor() as cur:
+            cur.execute("UPDATE public.render_jobs SET youtube_upload_status='processing', updated_at=now()-interval '16 minutes' WHERE id=%s", (future_id,))
+        claimed = self.call_one("SELECT id, youtube_upload_attempts FROM public.claim_next_youtube_upload(2)")
+        self.assertEqual(str(claimed["id"]), future_id)
+        self.assertEqual(claimed["youtube_upload_attempts"], 2)
+
+        with self.admin.cursor() as cur:
+            cur.execute("UPDATE public.render_jobs SET updated_at=now()-interval '16 minutes' WHERE id=%s", (future_id,))
+            cur.execute("SELECT id FROM public.claim_next_youtube_upload(2)")
+            self.assertIsNone(cur.fetchone())
+            cur.execute("SELECT youtube_upload_status, youtube_next_attempt_at FROM public.render_jobs WHERE id=%s", (future_id,))
+            status, next_attempt = cur.fetchone()
+            self.assertEqual(status, "error")
+            self.assertIsNone(next_attempt)
+
+    def test_progress_is_monotonic_and_rejects_non_processing_jobs(self):
+        _, job_id = self.add_job(render_status="processing", progress=10)
+        with self.admin.cursor() as cur:
+            cur.execute("SELECT public.advance_render_progress(%s, 70, 'FFmpeg')", (job_id,))
+            cur.execute("SELECT public.advance_render_progress(%s, 35, 'late event')", (job_id,))
+            cur.execute("SELECT progress, current_step FROM public.render_jobs WHERE id=%s", (job_id,))
+            self.assertEqual(cur.fetchone(), (70, "FFmpeg"))
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.advance_render_progress(%s, 101, 'invalid')", (job_id,))
+            cur.execute("ROLLBACK")
+            cur.execute("UPDATE public.render_jobs SET status='completed' WHERE id=%s", (job_id,))
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.advance_render_progress(%s, 80, 'late')", (job_id,))
+            cur.execute("ROLLBACK")
+
+    def test_youtube_completion_persists_job_and_memorial_in_one_transaction(self):
+        memorial_id, job_id = self.add_job(youtube_status="processing")
+        with self.admin.cursor() as cur:
+            cur.execute("SELECT public.complete_youtube_upload(%s, 'yt-private-123')", (job_id,))
+            cur.execute("SELECT youtube_upload_status, youtube_video_id, youtube_video_url FROM public.render_jobs WHERE id=%s", (job_id,))
+            self.assertEqual(cur.fetchone(), ("uploaded", "yt-private-123", "https://www.youtube.com/watch?v=yt-private-123"))
+            cur.execute("SELECT youtube_video_id, youtube_video_url, youtube_video_privacy FROM public.memorials WHERE id=%s", (memorial_id,))
+            self.assertEqual(cur.fetchone(), ("yt-private-123", "https://www.youtube.com/watch?v=yt-private-123", "private"))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
