@@ -106,7 +106,8 @@ export default async function DashboardPage() {
                       <p className="mt-1 text-xs text-slate/55">{categoryLabels[memorial.category] ?? memorial.category} · /m/{memorial.slug}</p>
                       {memorial.is_preview_draft && <div className="mt-3 flex flex-wrap gap-4">{memorial.order_id ? <Link href={`/dashboard/create/${memorial.order_id}`} className="inline-flex text-sm font-semibold text-amber-800 hover:underline">Continuar asistente</Link> : <Link href={`/dashboard/memorials/${memorial.id}`} className="inline-flex text-sm font-semibold text-amber-800 hover:underline">Editar vista previa</Link>}<Link href={`/dashboard/memorials/${memorial.id}/preview`} className="inline-flex text-sm font-semibold text-slate-700 hover:underline">Ver vista previa</Link></div>}
                       {memorial.epitaph && <p className="mt-2 text-sm italic text-slate/65">{memorial.epitaph}</p>}
-                      {memorial.is_public && !memorial.is_preview_draft && <MemorialFamilyManager memorialId={memorial.id} /> }\n                      {memorial.order_id && capsuleEligibleOrderIds.has(memorial.order_id) && <MemorialTimeCapsulesManager memorialId={memorial.id} published={Boolean(memorial.is_public && !memorial.is_preview_draft && memorial.published_at)} /> }
+                      {memorial.is_public && !memorial.is_preview_draft && <MemorialFamilyManager memorialId={memorial.id} /> }
+                      {memorial.order_id && capsuleEligibleOrderIds.has(memorial.order_id) && <MemorialTimeCapsulesManager memorialId={memorial.id} published={Boolean(memorial.is_public && !memorial.is_preview_draft && memorial.published_at)} /> }
                     </li>
                   ))}
                 </ul>
