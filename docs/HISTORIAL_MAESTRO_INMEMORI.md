@@ -1,7 +1,7 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 4 en construcción — Hitos 029–034 implementados y verificados en CI: publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–021 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Estado general:** 🟡 Etapa 4 en construcción — Hitos 029–035 implementados y verificados en CI: publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–021 probadas en PostgreSQL efímero; ninguna aplicación en Supabase remoto ni despliegue Render.  
 **Última actualización:** 2026-12-17.
 
 ## Propósito y reglas de continuidad
@@ -31,7 +31,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 - Video: tabla `render_jobs`, worker Python separado del ciclo HTTP, concurrencia 1, progreso Realtime.
 - IA: Gemini para biografía; Hugging Face opcional para restauración facial.
 - Pagos: Mercado Pago con verificación de webhook.
-- 3D: Python, `qrcode`, `numpy-stl`; geometría sólida verificable.
+- 3D: Python, Segno (QR H), NumPy y Shapely; STL poligonal watertight con triangulación restringida, SVG vectorial equivalente y validación geométrica.
 - Producción: Docker, web + worker, Render y endpoint de health.
 - No exponer secretos. Los valores reales se configuran como secretos/variables de entorno; nunca se guardan en Git.
 
@@ -42,11 +42,64 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
 | 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
-| 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Hitos 029–034 implementados y verificados; generador STL/SVG pendiente |
+| 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Hitos 0029–035 implementados y verificados; generador STL/SVG privado implementado y probado en CI |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor tests 15/15 PASS (unitarias + integración con mocks); Docker build, health HTTP, workers reales y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
 
 ## Registro cronológico
+
+### 2026-12-17 — Hito 035: generador real de placas QR STL y SVG
+
+**Objetivo:** generar placas físicas de 80 × 80 mm para memoriales vinculados a órdenes efectivamente pagadas, con QR de corrección H, relieve bicolor, geometría STL cerrada/manifold y SVG vectorial equivalente. Integración exclusiva en administración, bajo la autorización efectiva del Hito 034.
+
+**Inspección previa:** se releen Prompt Maestro v6 e Historial Maestro; se inspeccionan el generador 3D inexistente, Dockerfile, dependencias Python, planes y campo `plaques_count`, órdenes y confirmación Mercado Pago, relación memorial–orden, `getAdminContext()`, `admin_access_grants`, auditoría del Hito 034, APIs y AdminConsole. El Dockerfile ya copia `workers/` e instala `workers/requirements-render.txt`, por lo que el generador queda disponible en el runtime Python sin añadir servicios externos. Se confirma que el historial ya contenía el Hito 034; se conserva su registro y se agrega este hito.
+
+**Geometría implementada:**
+- Placa de 80 × 80 mm, esquinas redondeadas de radio 3 mm.
+- Base sólida Z=0–2 mm; relieve QR y dominio Z=2–3,2 mm.
+- Plano previsto de pausa bicolor Z=2,2 mm: la base llega a 2 mm y el relieve continúa 1,2 mm por encima; se registra como especificación de laminado, no como impresión probada.
+- QR con Segno, corrección H y URL `https://inmemori.ar/m/[slug]`; margen silencioso físico de 5 mm dentro del área QR.
+- Dominio `inmemori.ar` en el borde inferior. Fuente 5×7 determinista y puentes de conectividad de 0,25 mm para evitar contactos diagonales no manifold; el SVG reproduce exactamente la misma máscara de fabricación.
+- STL binario construido con polígonos 2D unidos y triangulación Delaunay restringida (Shapely); caras superiores/inferiores y paredes laterales se extruyen a las cotas definidas. Se evita la malla voxel no compacta y se conserva la frontera topológica.
+- Validación del STL: cabecera/conteo de triángulos, tamaño, normales unitarias y orientación exterior, triángulos no degenerados, aristas con exactamente dos incidencias, dimensiones con tolerancia float32, volumen positivo comparado con el volumen geométrico esperado y unidades mm.
+- SVG en milímetros, vectorial, con esquinas, QR y texto de la misma máscara; límites de tamaño para ambos archivos compatibles con el bucket privado.
+
+**Archivos y cambios guardados en GitHub:**
+- `workers/generate_qr_plate.py`: generador determinista, geometría, exportación STL/SVG, hashes SHA-256 y validación.
+- `workers/tests/test_qr_plate_generator.py`: QR H, slug, dimensiones, esquinas, relieve, malla, normales, volumen, SVG y límite de tamaño.
+- `src/lib/qr-plate.ts`: política pura de elegibilidad por titularidad, estado de pago, precio y cantidad del plan; nombres deterministas e inyección de rutas rechazada.
+- `src/app/api/admin/memorials/[memorialId]/qr-plate/route.ts`: GET/POST autenticados; usa `getAdminContext()`, vuelve a consultar memorial/orden/plan en servidor, no acepta cuerpo de autoridad, ejecuta Python con argumentos separados, valida artefactos y entrega enlaces firmados de 60 segundos.
+- `src/app/api/admin/memorials/route.ts`: expone solo elegibilidad y estado de placa, sin IDs de titular/orden ni rutas de Storage.
+- `src/components/admin/AdminConsole.tsx`: botón de generación/preparación de descargas y enlaces STL/SVG temporales dentro del directorio administrativo.
+- `supabase/migrations/022_private_memorial_qr_plates.sql`: tabla de metadatos, unicidad por memorial, bucket privado `memorial-plates` de 5 MiB, sin políticas de lectura/escritura para anon/authenticated; trigger de auditoría y trigger de autorización efectiva.
+- `workers/requirements-render.txt`: Segno y Shapely; workflow CI instala dependencias geométricas y aplica migración 022 en PostgreSQL efímero.
+- `tests/qr-plate.test.ts`: orden vinculada, pago aprobado, titularidad, precio/plan y rutas idempotentes.
+- `workers/tests/test_postgres_full_schema_rls.py`: privacidad de tabla/bucket, privilegios, evento de auditoría, concesión administrativa, orden pagada, vínculo memorial–orden y rechazo de inserciones no autorizadas.
+
+**Seguridad, pago, titularidad e idempotencia:**
+- El identificador de memorial recibido en la ruta es únicamente un selector para volver a consultar el registro; nunca otorga autoridad. No se aceptan `paid`, `plan`, `role`, `user_id`, titularidad ni `order_id` desde el cliente.
+- `getAdminContext()` exige sesión y concesión vigente del Hito 034. La función PostgreSQL `enforce_paid_qr_plate_authorization()` vuelve a exigir `admin/operations` o `superadmin/global`, memorial enlazado exactamente a la orden, mismo titular, estado pagado, `paid_at`, `mp_payment_id`, proveedor `approved`, precio coincidente y `plaques_count>0`.
+- El bucket es privado y solo el cliente servidor service-role puede cargar objetos. No hay URLs públicas ni políticas de Storage para usuarios finales. GET/POST solo emiten signed URLs de 60 segundos después de repetir autorización y pago.
+- Rutas deterministas: `[orderId]/[memorialId]/v1/plate.stl` y `plate.svg`; tabla con `memorial_id` único, hashes, triángulos, volumen y geometría. Repetir la solicitud reutiliza el artefacto y la ruta; si falta el objeto privado, se regenera y sobrescribe.
+- Trigger PostgreSQL registra `memorial.qr_plate.generated` en `admin_audit_events` dentro de la transacción de inserción. No guarda biografía, nombre del memorial, coordenadas ni datos privados.
+
+**Verificaciones CI finales observadas:**
+- Aplicación run [#50081060275](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50081060275), commit `7f17519b4dbf6911ba68973ec5fc750b7ca45368`: TypeScript estricto PASS; suite de aplicación PASS; ESLint PASS, cero errores.
+- PostgreSQL/workers run [#50081067488](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50081067488), commit `6efa5a1ffac789cbbf7718dd87dbb449931e8a08`: migraciones 001–022 aplicadas en PostgreSQL 16 efímero; esquema/RLS **61/61 PASS**; cola SQL **7/7 PASS**; workers y generador QR/geométrico **53/53 PASS**. Total backend **121/121 PASS**.
+- Verificación geométrica satisfactoria: watertight/manifold, normales y winding exterior, dimensiones 80×80×3,2 mm, volumen positivo, sin triángulos degenerados, STL/SVG bajo el límite privado de 5 MiB.
+- Total: ambos workflows de aplicación y backend concluyeron en **success**.
+
+**Límites y pendientes explícitos:**
+- Migración 022 solo aplicada en PostgreSQL efímero de CI; **no aplicada a Supabase remoto**. El bucket privado todavía no existe en el proyecto remoto hasta una futura migración autorizada.
+- No se configuraron credenciales externas ni se verificó una carga/descarga contra Storage real. El contrato y la integración server-side están implementados; la prueba del proveedor real queda pendiente de entorno y migración autorizados.
+- No se probó una impresora 3D real ni un laminador específico. Z=2,2 mm es el plano preparado para la pausa; no se afirma una impresión bicolor física.
+- No se ejecutaron `npm run build`, E2E real ni Docker build/contenedores. Permanecen pendientes hasta autorización y entorno disponible.
+- No se desplegó Render, no se activó AutoDeploy ni se aplicaron cambios remotos.
+
+**Commit de código de la última suite verificada:** `6efa5a1ffac789cbbf7718dd87dbb449931e8a08`. El commit que contiene esta actualización del Historial Maestro registra la continuidad documental.
+
+**Siguiente paso:** releer este historial y Prompt Maestro v6, identificar el siguiente hito pendiente y continuar sin repetir Hito 035 ni desplegar/aplicar migraciones sin autorización.
+
 
 ### 2026-12-17 — Hito 034: Panel de Administración seguro y funcional
 
