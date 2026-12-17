@@ -129,3 +129,10 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 
 
 - La referencia solo se limpia por RPC de completion con flag transaccional interno; trigger rechaza cambios de ruta y nullificación bajo lease desde otros caminos.
+
+
+### Cobertura estática adicional de CSRF y cuerpos (2026-12-17)
+
+- Se añadió contrato estático que verifica que middleware aplique `isCrossSiteMutation` a todas las mutaciones API, que rechace `Sec-Fetch-Site: cross-site`, `Origin: null` y solicitudes browser sin metadatos, manteniendo excepciones solo para bearer o webhook firmado que la ruta valida.
+- El contrato recorre las 35 rutas y bloquea el uso directo de `request.json()` y `request.formData()`; deben usar lectores con límite de bytes y decodificación UTF-8 estricta.
+- Verificación estática únicamente; no sustituye pruebas de navegador, cookies, CSRF en staging o validación de autorización/RLS en Supabase.
