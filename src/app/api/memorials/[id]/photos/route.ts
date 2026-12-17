@@ -21,7 +21,7 @@ async function readBoundedPhotoForm(request: Request): Promise<FormData | null> 
     const copy = new Request(request.url, {
       method: "POST",
       headers: request.headers,
-      body: bounded.bytes
+      body: bounded.bytes.buffer as ArrayBuffer
     });
     return await copy.formData();
   } catch {
