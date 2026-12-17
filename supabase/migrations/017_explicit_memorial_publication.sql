@@ -97,6 +97,8 @@ select
       and mi.public_storage_path is not null and mi.media_type='photo'
       and mi.upload_status='ready'
   ),'[]'::jsonb) as photos,
+  exists(select 1 from public.render_jobs r where r.memorial_id=m.id
+    and (r.youtube_upload_status='uploaded' or r.generated_video_storage_path is not null)) as has_private_video,
   m.published_at
 from public.memorials m
 join public.memorial_publications p on p.memorial_id=m.id and p.owner_id=m.user_id
