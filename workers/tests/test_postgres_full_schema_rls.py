@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import threading
 import unittest
@@ -63,12 +64,12 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.sub', '', false)")
         cur.close()
 
-    def test_sixteen_migrations_installed_and_core_constraints_exist(self):
+    def test_seventeen_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
-                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes')""")
-            self.assertEqual(cur.fetchone()[0], 9)
+                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','memorial_publications')""")
+            self.assertEqual(cur.fetchone()[0], 10)
             cur.execute("SELECT count(*) FROM public.plans")
             self.assertEqual(cur.fetchone()[0], 3)
             cur.execute("SELECT public.claim_next_render_job(5)")
@@ -84,6 +85,106 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             )""")
             self.assertIsNotNone(cur.fetchone()[0])
 
+
+    def test_publication_migration_is_service_only_and_public_view_is_allowlisted(self):
+        with self.db.cursor() as cur:
+            cur.execute("SELECT to_regclass('public.public_memorial_profiles')")
+            self.assertIsNotNone(cur.fetchone()[0])
+            cur.execute("SELECT has_function_privilege('anon','public.publish_memorial_secure(uuid,uuid,text,boolean,boolean,boolean,boolean,boolean,boolean,boolean,jsonb)','EXECUTE')")
+            self.assertFalse(cur.fetchone()[0])
+            cur.execute("SELECT has_function_privilege('service_role','public.publish_memorial_secure(uuid,uuid,text,boolean,boolean,boolean,boolean,boolean,boolean,boolean,jsonb)','EXECUTE')")
+            self.assertTrue(cur.fetchone()[0])
+            cur.execute("SELECT has_table_privilege('anon','public.memorials','SELECT'),has_table_privilege('anon','public.media_items','SELECT'),has_table_privilege('anon','public.public_memorial_profiles','SELECT')")
+            self.assertEqual(cur.fetchone(),(False,False,True))
+            cur.execute("SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='public_memorial_profiles'")
+            columns={row[0] for row in cur.fetchall()}
+            self.assertTrue({"slug","full_name","photos","has_private_video","published_at"}.issubset(columns))
+            self.assertTrue({"access_pin","youtube_video_url","generated_video_url","user_id","order_id","storage_path"}.isdisjoint(columns))
+            cur.execute("SELECT public FROM storage.buckets WHERE id='memorial-public'")
+            self.assertTrue(cur.fetchone()[0])
+
+    def test_explicit_publication_is_owner_bound_and_only_exposes_selected_fields_and_photos(self):
+        _, memorial_id = self._create_render_fixture("homenaje",photos=2)
+        with self.db.cursor() as cur:
+            cur.execute(
+                """UPDATE public.memorials SET birth_date='1950-01-01',death_date='2020-01-01',
+                   epitaph='Siempre en nuestros corazones',biography_raw='Historia compartida con amor',
+                   youtube_video_privacy='private',youtube_video_url='https://www.youtube.com/watch?v=private-id'
+                   WHERE id=%s""",(str(memorial_id),)
+            )
+            cur.execute("INSERT INTO public.render_jobs(memorial_id,status,progress,current_step,youtube_upload_status) VALUES (%s,'completed',100,'Finalizado','uploaded')",(str(memorial_id),))
+            cur.execute("SELECT id FROM public.media_items WHERE memorial_id=%s AND upload_status='ready' ORDER BY sort_order",(str(memorial_id),))
+            photo_ids=[str(row[0]) for row in cur.fetchall()]
+        self.assertEqual(len(photo_ids),2)
+        public_path=f"{memorial_id}/{photo_ids[0]}.jpg"
+        cur=self.as_role("service_role",self.owner_b)
+        try:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    """SELECT public.publish_memorial_secure(%s,%s,'inmemori-publication-v1',
+                       false,false,true,true,false,true,false,%s::jsonb)""",
+                    (str(memorial_id),str(self.owner_b),json.dumps([{"media_id":photo_ids[0],"path":public_path}]))
+                )
+            cur.execute("ROLLBACK")
+        finally:
+            self.reset_role(cur)
+
+        cur=self.as_role("service_role",self.owner_a)
+        try:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            cur.execute(
+                """SELECT public.publish_memorial_secure(%s,%s,'inmemori-publication-v1',
+                   false,false,true,true,false,true,false,%s::jsonb)""",
+                (str(memorial_id),str(self.owner_a),json.dumps([{"media_id":photo_ids[0],"path":public_path}]))
+            )
+            self.assertTrue(cur.fetchone()["publish_memorial_secure"]["published"])
+        finally:
+            self.reset_role(cur)
+
+        with self.db.cursor() as cur:
+            cur.execute("SELECT is_public,is_preview_draft,published_at IS NOT NULL FROM public.memorials WHERE id=%s",(str(memorial_id),))
+            self.assertEqual(cur.fetchone(),(True,False,True))
+            cur.execute("SELECT slug,full_name,birth_date,epitaph,biography,grave_lat,has_private_video,photos FROM public.public_memorial_profiles WHERE slug=(SELECT slug FROM public.memorials WHERE id=%s)",(str(memorial_id),))
+            row=cur.fetchone()
+            self.assertEqual(row[2],None)
+            self.assertEqual(row[3],"Siempre en nuestros corazones")
+            self.assertEqual(row[4],"Historia compartida con amor")
+            self.assertEqual(row[5],None)
+            self.assertTrue(row[6])
+            self.assertEqual(row[7],[{"path":public_path,"sort_order":0}])
+            cur.execute("SELECT count(*) FROM public.media_items WHERE memorial_id=%s AND public_visible=true",(str(memorial_id),))
+            self.assertEqual(cur.fetchone()[0],1)
+            cur.execute("SELECT youtube_video_privacy,youtube_video_url FROM public.memorials WHERE id=%s",(str(memorial_id),))
+            self.assertEqual(cur.fetchone(),("private","https://www.youtube.com/watch?v=private-id"))
+
+        anon=self.as_role("anon")
+        try:
+            with self.assertRaises(psycopg2.Error):
+                anon.execute("SELECT id FROM public.memorials LIMIT 1")
+            anon.execute("ROLLBACK")
+            with self.assertRaises(psycopg2.Error):
+                anon.execute("SELECT id FROM public.media_items LIMIT 1")
+        finally:
+            self.reset_role(anon)
+
+    def test_publication_rejects_missing_consent_and_does_not_publish_on_failure(self):
+        _, memorial_id = self._create_render_fixture("esencial",photos=0)
+        cur=self.as_role("service_role",self.owner_a)
+        try:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    """SELECT public.publish_memorial_secure(%s,%s,'wrong-version',
+                       false,false,false,false,false,false,false,'[]'::jsonb)""",
+                    (str(memorial_id),str(self.owner_a))
+                )
+            cur.execute("ROLLBACK")
+        finally:
+            self.reset_role(cur)
+        with self.db.cursor() as cur:
+            cur.execute("SELECT is_public,is_preview_draft FROM public.memorials WHERE id=%s",(str(memorial_id),))
+            self.assertEqual(cur.fetchone(),(False,True))
 
     def test_biography_ai_consent_columns_and_atomic_hourly_quota(self):
         with self.db.cursor() as cur:
