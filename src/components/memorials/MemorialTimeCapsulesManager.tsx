@@ -30,7 +30,7 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
   },[memorialId]);
   useEffect(()=>{refresh().catch(e=>setError(e instanceof Error?e.message:"No se pudieron cargar las cápsulas.")).finally(()=>setLoaded(true));},[refresh]);
 
-  async function act(method:string,bodyData:unknown,success:string) {
+  async function act(method:string,bodyData:unknown,success:string):Promise<boolean> {
     setBusy(true);setError("");setMessage("");
     try{
       const response=await fetch(`/api/memorials/${memorialId}/time-capsules`,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(bodyData),cache:"no-store"});
