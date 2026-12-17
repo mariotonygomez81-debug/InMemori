@@ -133,6 +133,26 @@ class ApiAuthorizationContractTests(unittest.TestCase):
                        "grant execute on function public.claim_pending_public_storage_cleanup"):
             self.assertIn(marker, migration)
 
+    def test_csrf_guard_and_bounded_body_readers_cover_all_api_mutations(self):
+        middleware = source("middleware.ts")
+        csrf = source("src/lib/security/csrf.ts")
+        body = source("src/lib/security/request-body-limit.ts")
+        self.assertIn("isCrossSiteMutation(request)", middleware)
+        self.assertIn('pathname.startsWith("/api/") && isCrossSiteMutation(request)', middleware)
+        self.assertIn('fetchSite === "cross-site"', csrf)
+        self.assertIn('origin === "null"', csrf)
+        self.assertIn("!origin && !referer && !hasBearerCredential && !hasSignedWebhookMetadata", csrf)
+        self.assertIn("readRequestBytesLimited", body)
+        self.assertIn('new TextDecoder("utf-8", { fatal: true })', body)
+        self.assertIn("RequestBodyTooLargeError", body)
+        routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
+        self.assertEqual(len(routes), 35)
+        for route in routes:
+            route_text = route.read_text(encoding="utf-8")
+            with self.subTest(route=str(route.relative_to(ROOT))):
+                self.assertNotIn("request.json()", route_text)
+                self.assertNotIn("request.formData()", route_text)
+
     def test_api_error_payloads_do_not_echo_internal_exceptions_or_stacks(self):
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
         self.assertEqual(len(routes), 35)
