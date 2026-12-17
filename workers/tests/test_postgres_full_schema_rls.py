@@ -1173,12 +1173,6 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.execute("SELECT author_name,message,candle_lit FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
             public_message=cur.fetchone()
             self.assertEqual((public_message["author_name"],public_message["message"],public_message["candle_lit"]),("Ana","Siempre estará en nuestros recuerdos.",True))
-            anon=self.as_role("anon")
-            try:
-                anon.execute("SELECT count(*) FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
-                self.assertEqual(anon.fetchone()["count"],1)
-            finally:
-                self.reset_role(anon)
             cur.execute("SELECT public.set_memorial_condolences_consent(%s,%s,false)",(str(memorial_id),str(self.owner_a)))
             cur.execute("SELECT count(*) FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
             self.assertEqual(cur.fetchone()["count"],0)
@@ -1186,6 +1180,27 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 cur.execute("SELECT public.submit_public_condolence_secure(%s,'Ana','Otro mensaje',false)",(slug,))
         finally:
             self.reset_role(cur)
+
+    def test_anonymous_visitors_see_only_approved_condolences(self):
+        slug="condolence-anon-"+str(uuid.uuid4())[:8]
+        memorial_id=self._create_paid_legacy_memorial(self.owner_a,slug)
+        cur=self.as_role("service_role")
+        try:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            cur.execute("SELECT public.set_memorial_condolences_consent(%s,%s,true)",(str(memorial_id),str(self.owner_a)))
+            cur.execute("SELECT public.submit_public_condolence_secure(%s,'Visitante','Mensaje aprobado',false)",(slug,))
+            submission=cur.fetchone()["submit_public_condolence_secure"]
+            cur.execute("SELECT public.moderate_public_condolence(%s,%s,'approve')",(submission["id"],str(self.owner_a)))
+        finally:
+            self.reset_role(cur)
+        anon=self.as_role("anon")
+        try:
+            anon.execute("SELECT count(*) FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
+            self.assertEqual(anon.fetchone()["count"],1)
+            with self.assertRaises(psycopg2.Error):
+                anon.execute("SELECT * FROM public.condolences")
+        finally:
+            self.reset_role(anon)
 
     def test_condolence_rate_limit_and_unpublish_revoke_public_visibility(self):
         slug="condolence-limit-"+str(uuid.uuid4())[:8]
