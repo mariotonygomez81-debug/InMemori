@@ -1,0 +1,40 @@
+name: Anonymous preview application checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/app/api/preview-drafts/**"
+      - "src/app/preview/**"
+      - "src/app/preview-claim/**"
+      - "src/components/memorials/FreePreviewForm.tsx"
+      - "src/components/memorials/AnonymousPreview.tsx"
+      - "src/components/auth/AuthForm.tsx"
+      - "src/app/page.tsx"
+      - "src/app/register/page.tsx"
+      - "src/lib/preview-drafts.ts"
+      - "src/lib/supabase/admin.ts"
+      - "supabase/migrations/009_anonymous_preview_drafts.sql"
+      - "package.json"
+      - "tsconfig.json"
+      - ".github/workflows/preview-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install application dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript strict check
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
