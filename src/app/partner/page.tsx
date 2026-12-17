@@ -6,6 +6,7 @@ import { CounterOrderForm } from "@/components/partners/CounterOrderForm";
 import { PartnerOrderHistory } from "@/components/partners/PartnerOrderHistory";
 import { PartnerClaimLink } from "@/components/partners/PartnerClaimLink";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const money = (value: number) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(value);
 
@@ -17,10 +18,11 @@ export default async function PartnerPage() {
     .select("full_name,role,partner_code").eq("id", user.id).maybeSingle();
   if (!profile || profile.role !== "partner" || !profile.partner_code) redirect("/dashboard");
 
+  const admin = createAdminClient();
   const [{ data: orders }, { data: intakes }] = await Promise.all([
-    supabase.from("orders").select("id,status,amount_ars,commission_ars,created_at,plans(name)")
+    admin.from("orders").select("id,status,amount_ars,commission_ars,created_at,plans(name)")
       .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100),
-    supabase.from("partner_counter_intakes").select("id,status,amount_ars,customer_name,created_at,plans(name)")
+    admin.from("partner_counter_intakes").select("id,status,amount_ars,customer_name,created_at,plans(name)")
       .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100)
   ]);
   const allOrders = orders ?? [];
