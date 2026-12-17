@@ -1812,6 +1812,28 @@ if __name__ == "__main__":
             cur.execute("SELECT count(*) FROM storage.objects WHERE bucket_id='memorial-plates'")
             self.assertEqual(cur.fetchone()[0],before)
 
+    def test_qr_plate_database_rechecks_admin_grant_payment_and_memorial_order_binding(self):
+        order_id, memorial_id, _ = self._create_paid_gallery_fixture("esencial")
+        _, unpaid_memorial, _ = self._create_paid_gallery_fixture("esencial",paid=False)
+        values = (str(memorial_id),str(order_id),str(self.admin_id),
+                  hashlib.sha256(b'p').hexdigest(),hashlib.sha256(b's').hexdigest(),
+                  hashlib.sha256(b'v').hexdigest())
+        insert_sql = """INSERT INTO public.memorial_qr_plates(memorial_id,order_id,generated_by,stl_path,svg_path,payload_sha256,stl_sha256,svg_sha256,triangle_count,volume_mm3,qr_matrix_modules,geometry)
+          VALUES (%s,%s,%s,%s,%s,%s,%s,%s,12,12000,29,'{}')"""
+        with self.db.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(insert_sql,(str(memorial_id),str(order_id),str(self.owner_a),"not-admin/stl","not-admin/svg",*values[3:]))
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(insert_sql,(str(unpaid_memorial),str(self._paid_order_for_memorial(unpaid_memorial)),str(self.admin_id),"unpaid/stl","unpaid/svg",*values[3:]))
+            other_order, _, _ = self._create_paid_gallery_fixture("esencial")
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(insert_sql,(str(memorial_id),str(other_order),str(self.admin_id),"cross/stl","cross/svg",*values[3:]))
+
+    def _paid_order_for_memorial(self, memorial_id):
+        with self.db.cursor() as cur:
+            cur.execute("SELECT order_id FROM public.memorials WHERE id=%s",(str(memorial_id),))
+            return cur.fetchone()[0]
+
     def test_qr_plate_metadata_rejects_duplicate_memorial_and_invalid_hash_or_geometry(self):
         order_id, memorial_id, _ = self._create_paid_gallery_fixture("esencial")
         with self.db.cursor() as cur:
