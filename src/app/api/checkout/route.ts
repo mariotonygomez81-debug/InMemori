@@ -1,4 +1,4 @@
-import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
+import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { getRuntimeEnv } from "@/lib/runtime-env";
 import { cookies } from "next/headers";
@@ -7,7 +7,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCheckoutPricing, checkoutRequestSchema } from "@/lib/payments/checkout";
 import { readReferralCookieValue, REFERRAL_COOKIE_NAME } from "@/lib/referrals";
 import { createMercadoPagoPreference } from "@/lib/payments/mercadopago";
-import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 
 export async function POST(request: Request) {
   try {
