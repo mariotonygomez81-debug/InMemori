@@ -121,7 +121,8 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         self.assertEqual(migration.count("$" * 2), 18)
         self.assertEqual(migration.lower().count("create or replace function"), 9)
         self.assertNotIn(" as $;", migration)
-        self.assertNotIn("\n$;", migration)
+        self.assertNotIn("
+$;", migration)
         for marker in (
             "create table if not exists public.paid_photo_storage_cleanup",
             "references public.media_items(id)",
@@ -210,7 +211,10 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         self.assertLess(reserve_photo.index("from public.memorials where id=p_memorial_id for update"), reserve_photo.index("insert into public.media_items"))
         self.assertIn("from public.memorials where id=p_memorial_id and user_id=p_owner_id for update", reorder)
         self.assertIn("from public.memorials where id=target_memorial_id and user_id=p_owner_id for update", delete)
-        reserve_publication = publication.split("create or replace function public.reserve_memorial_publication", 1)[1]\n        trigger = publication.split("create or replace function public.guard_paid_photo_gallery_during_publication", 1)[1].split("drop trigger", 1)[0]\n        self.assertIn("from public.memorials where id = p_memorial_id and user_id = p_owner_id for update", reserve_publication)\n        self.assertNotIn("for update", trigger)
+        reserve_publication = publication.split("create or replace function public.reserve_memorial_publication", 1)[1]
+        trigger = publication.split("create or replace function public.guard_paid_photo_gallery_during_publication", 1)[1].split("drop trigger", 1)[0]
+        self.assertIn("from public.memorials where id = p_memorial_id and user_id = p_owner_id for update", reserve_publication)
+        self.assertNotIn("for update", trigger)
 
     def test_paid_gallery_plan_hash_and_state_invariants_remain_enforced(self):
         migration = (ROOT / "supabase/migrations/014_paid_memorial_photo_gallery.sql").read_text().lower()
