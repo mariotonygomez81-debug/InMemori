@@ -169,10 +169,15 @@ export async function POST(request: Request, { params }: Context) {
     mediaId = null; storagePath = null;
     if (replacedStoragePath) await admin.storage.from(BUCKET).remove([replacedStoragePath]);
     return NextResponse.json({ message: replacementId ? "Fotografía reemplazada." : "Fotografía agregada." }, { status: 201 });
-  } catch (error) {
-    if (admin && mediaId && ownerId) await admin.rpc("release_paid_memorial_photo", { p_media_id: mediaId, p_owner_id: ownerId });
-    if (admin && storagePath) await admin.storage.from(BUCKET).remove([storagePath]);
-    return NextResponse.json({ error: error instanceof Error ? error.message : "No se pudo cargar la fotografía." }, { status: 503 });
+  } catch {
+    // Cleanup is best-effort; never replace the safe response with provider details.
+    if (admin && mediaId && ownerId) {
+      try { await admin.rpc("release_paid_memorial_photo", { p_media_id: mediaId, p_owner_id: ownerId }); } catch { /* reservation expiry remains the recovery path */ }
+    }
+    if (admin && storagePath) {
+      try { await admin.storage.from(BUCKET).remove([storagePath]); } catch { /* private orphan remains eligible for cleanup */ }
+    }
+    return NextResponse.json({ error: "No se pudo cargar la fotografía. Intentá nuevamente." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
 
