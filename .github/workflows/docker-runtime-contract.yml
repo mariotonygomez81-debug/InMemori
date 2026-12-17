@@ -13,6 +13,7 @@ on:
       - "src/app/api/memorials/[id]/photos/route.ts"
       - "src/app/api/preview-drafts/[id]/photos/route.ts"
       - "src/app/api/preview-drafts/[id]/route.ts"
+      - "src/app/api/public/memorials/[slug]/status/route.ts"
       - "src/app/layout.tsx"
       - "src/lib/runtime-env.ts"
       - "src/lib/env.ts"
