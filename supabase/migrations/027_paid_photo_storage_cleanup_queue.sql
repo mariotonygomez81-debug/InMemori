@@ -36,7 +36,7 @@ grant select,insert,update,delete on public.paid_photo_storage_cleanup to servic
 
 -- A queued path is immutable until the worker removes the object and completes.
 create or replace function public.guard_paid_photo_cleanup_reference()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path=public as $$
 begin
   if exists(select 1 from public.paid_photo_storage_cleanup q where q.media_id=old.id)
      and (new.storage_path is distinct from old.storage_path
@@ -47,7 +47,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists media_items_paid_photo_cleanup_guard on public.media_items;
 create trigger media_items_paid_photo_cleanup_guard
