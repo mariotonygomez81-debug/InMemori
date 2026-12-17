@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { summarizePartnerOrders } from "@/lib/partners";
@@ -26,7 +27,7 @@ export async function GET() {
     if (ordersError || intakesError) return NextResponse.json({ error: "No se pudo cargar la actividad del aliado." }, { status: 503 });
     const safeOrders = orders ?? [];
     const metrics = summarizePartnerOrders(safeOrders);
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
+    const baseUrl = getRuntimeEnv("NEXT_PUBLIC_APP_URL")?.replace(/\/$/, "");
     return NextResponse.json({
       partnerCode: profile.partner_code,
       referralUrl: baseUrl ? `${baseUrl}/?ref=${encodeURIComponent(profile.partner_code)}` : null,
