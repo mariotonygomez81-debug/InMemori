@@ -853,7 +853,9 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn('rpc("request_delete_paid_memorial_photo"', paid)
         self.assertIn("cleanupPending: true", paid)
         self.assertIn("try { await admin.rpc(\"release_preview_photo\"", preview)
-        self.assertIn("try { await admin.storage.from(PREVIEW_BUCKET).remove([storagePath]); }", preview)
+        self.assertNotIn("admin.storage.from(PREVIEW_BUCKET).remove", preview)
+        self.assertIn("finalize_preview_photo_upload", preview)
+        self.assertIn("durable reference", preview)
 
     def test_admin_memorial_qr_plate_status_fails_closed_on_query_error(self) -> None:
         source = (ROOT / "src/app/api/admin/memorials/route.ts").read_text(encoding="utf-8")
