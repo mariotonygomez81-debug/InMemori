@@ -1,8 +1,7 @@
-import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
+import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { publicCondolenceSchema } from "@/lib/condolences";
-import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
