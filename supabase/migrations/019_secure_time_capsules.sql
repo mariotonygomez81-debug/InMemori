@@ -117,7 +117,15 @@ begin
   if p_enabled then
     if not v_memorial.is_public or v_memorial.is_preview_draft or v_memorial.published_at is null
       or not exists(select 1 from public.memorial_publications p
-        where p.memorial_id=p_memorial_id and p.owner_id=p_owner_id and p.revoked_at is null) then
+        where p.memorial_id=p_memorial_id and p.owner_id=p_owner_id and p.revoked_at is null)
+      or not exists(
+        select 1 from public.orders o join public.plans pl on pl.id=o.plan_id
+        where o.id=v_memorial.order_id and o.user_id=p_owner_id
+          and o.status in ('paid','queued_render','ready_to_print','printed','shipped')
+          and o.paid_at is not null and o.mp_payment_id is not null and o.mp_provider_status='approved'
+          and o.amount_ars=pl.price_ars and pl.slug='legado'
+          and coalesce((pl.features->>'time_capsule')::boolean,false)
+      ) then
       raise exception 'TIME_CAPSULE_PUBLICATION_REQUIRED';
     end if;
     update public.time_capsules set public_release_enabled=true,public_consent_at=now(),
