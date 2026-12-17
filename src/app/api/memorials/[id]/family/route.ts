@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { familyApproveSchema, familyConsentSchema, familyRequestSchema, familyRevokeSchema } from "@/lib/family-tree";
+import { familyApproveSchema, familyConsentSchema, familyRequestSchema, familyRevokeSchema, inverseFamilyRelationship, type FamilyRelationship } from "@/lib/family-tree";
 
 type RouteContext = { params: { id: string } };
 const uuid = z.string().uuid();
@@ -65,11 +65,34 @@ export async function GET(_request: Request, { params }: RouteContext) {
       const profile = slug ? bySlug.get(slug) : null;
       return profile ? [{ id: row.id, slug: profile.slug, full_name: profile.full_name, category: profile.category, relationship: row.relationship_type, created_at: row.created_at }] : [];
     });
+
+    const { data: approvedLinks } = await ctx.admin.from("memorial_family_links")
+      .select("id,requester_memorial_id,target_memorial_id,relationship_type")
+      .eq("status", "approved").or(`requester_memorial_id.eq.${params.id},target_memorial_id.eq.${params.id}`);
+    const otherIds = (approvedLinks ?? []).map(row => row.requester_memorial_id === params.id ? row.target_memorial_id : row.requester_memorial_id);
+    const { data: otherRows } = otherIds.length
+      ? await ctx.admin.from("memorials").select("id,slug").in("id", otherIds)
+      : { data: [] };
+    const otherSlugs = (otherRows ?? []).map(row => row.slug);
+    const { data: otherProfiles } = otherSlugs.length
+      ? await ctx.admin.from("public_memorial_profiles").select("slug,full_name,category").in("slug", otherSlugs)
+      : { data: [] };
+    const otherBySlug = new Map((otherProfiles ?? []).map(row => [row.slug, row]));
+    const otherSlugById = new Map((otherRows ?? []).map(row => [row.id, row.slug]));
+    const familyLinks = (approvedLinks ?? []).flatMap(row => {
+      const otherId = row.requester_memorial_id === params.id ? row.target_memorial_id : row.requester_memorial_id;
+      const slug = otherSlugById.get(otherId);
+      const profile = slug ? otherBySlug.get(slug) : null;
+      const relation = row.requester_memorial_id === params.id
+        ? row.relationship_type as FamilyRelationship
+        : inverseFamilyRelationship(row.relationship_type as FamilyRelationship);
+      return profile ? [{ id: row.id, slug: profile.slug, full_name: profile.full_name, category: profile.category, relationship: relation }] : [];
+    });
     return NextResponse.json({
       memorial: { id: ctx.memorial.id, slug: ctx.memorial.slug, full_name: ctx.memorial.full_name },
       published: isPublished,
       consentEnabled: ctx.publication?.show_family_tree === true && !ctx.publication?.revoked_at,
-      familyLinks: Array.isArray(publicProfile?.family_links) ? publicProfile.family_links : [],
+      familyLinks,
       incomingRequests
     }, { headers: { "Cache-Control": "no-store, private" } });
   } catch {
