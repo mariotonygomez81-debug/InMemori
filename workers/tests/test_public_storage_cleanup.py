@@ -169,14 +169,15 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertIn("PUBLICATION_RESERVATION_EXPIRED", migration)
         self.assertIn("grant execute on function public.publish_memorial_secure_reserved", migration)
         self.assertIn("revoke all on function public.publish_memorial_secure(", migration)
-        self.assertIn("from public,anon,authenticated,service_role", migration)
+        self.assertIn("from public, anon, authenticated, service_role", migration)
         self.assertNotIn("grant select, insert, update, delete on public.memorial_publication_reservations", migration)
 
     def test_abandoned_attempt_keeps_hidden_paths_for_worker_recovery(self):
         migration = (ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text()
         route = (ROOT / "src/app/api/memorials/[id]/publication/route.ts").read_text()
-        self.assertIn("public_visible=false and public_storage_path is not null", migration)
-        self.assertIn("expires_at=least(expires_at,clock_timestamp())", migration)
+        normalized = " ".join(migration.lower().split())
+        self.assertIn("public_visible = false and public_storage_path is not null", normalized)
+        self.assertIn("expires_at = least(expires_at, clock_timestamp())", normalized)
         self.assertIn("expiry is the recovery path", route)
         self.assertIn("Any staged paths remain hidden", route)
         self.assertNotIn("storage.from(PUBLIC_BUCKET).remove", route)
