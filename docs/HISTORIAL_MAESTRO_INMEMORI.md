@@ -86,7 +86,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 - Workflows ampliados para migration 017, página pública, API, componente y pruebas.
 
 **Verificaciones finales CI:**
-- Aplicación, run [#49974293523](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49974293523): TypeScript estricto PASS; pruebas de aplicación **40/40 PASS**; ESLint PASS, 0 errores y 3 advertencias preexistentes de `<img>`.
+- Aplicación, run [#49975015070](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49975015070): TypeScript estricto PASS; pruebas de aplicación **40/40 PASS**; ESLint PASS, 0 errores y 3 advertencias preexistentes de `<img>`.
 - PostgreSQL/workers, run [#49974665950](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49974665950): migraciones 001–017 aplicadas a PostgreSQL 16 efímero; esquema/RLS/publicación/revocación **45/45 PASS**; cola SQL **7/7 PASS**; workers **48/48 PASS**. Total backend **100/100 PASS**.
 - Total de CI comprobado para Hito 029: **140/140 pruebas PASS**.
 - Hubo ejecuciones intermedias fallidas durante el ajuste de fixtures/expectativas de RLS y claims de rol; se corrigieron y las ejecuciones finales citadas pasaron completas.
