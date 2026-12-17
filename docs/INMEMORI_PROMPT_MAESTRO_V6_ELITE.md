@@ -186,3 +186,11 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 
 
 - Resultado de auditoría API 2026-12-17: CI estático #50177362753 SUCCESS, 88 pruebas; commit de código/pruebas validado 4793de12961fe28692e49c1ec69116ea66679655. La matriz documenta los hallazgos corregidos. No declarar pruebas de integración ni validación real de PostgreSQL/Storage.
+
+### Auditoría de autorización por recurso y sesiones — 2026-12-17
+- Mantener comprobación estática del inventario de 35 rutas API.
+- Toda lectura/escritura privilegiada de recursos del titular debe vincular memorial/order/media/capsule/family resource con user.id y owner_id; los recursos partner deben usar partner_id de la sesión y RPC debe volver a validar propiedad.
+- La vista previa anónima requiere token aleatorio de 256 bits, hash persistido, cookie HttpOnly + Secure en producción + SameSite=Lax + path por borrador + TTL explícito, comparación de hash, expiración y rechazo de borradores reclamados.
+- Endpoints públicos deben proyectar solo campos estrictamente necesarios; escritura de condolencias únicamente por RPC segura con rate limit.
+- CI estático de esta ampliación #50177923315 SUCCESS, 92 pruebas, commit validado 300120cad926c57d43c6001c7b27b67f538089df. No se ejecutaron contenedores ni pruebas runtime.
+- Pendiente integración autorizada para confirmar comportamiento real de cookie/session refresh, expiración del proveedor, políticas RLS y bucket privado; no inferirlo de contratos estáticos.
