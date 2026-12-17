@@ -142,3 +142,14 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 - El endpoint usa `upsert: false` al copiar a `memorial-public`; las claves se componen por memorial, medio y UUID criptográfico de intento. Si una clave ya existe, la carga falla en lugar de sobrescribir contenido.
 - La suite estática exige explícitamente `upsert: false` y prohíbe `upsert: true` en el flujo de publicación.
 - **Pendiente P0:** reserva transaccional previa a las cargas para serializar POST simultáneos. La consulta de objetos pendientes no es un lock y puede ser superada por dos solicitudes concurrentes. La cobertura estática no demuestra exclusión real en PostgreSQL.
+
+### Reserva transaccional previa a la publicación (P0 — implementación versionada)
+
+- `POST /api/memorials/[id]/publication` valida sesión, titularidad, orden/pago, plan, consentimiento y selección de medios antes de reservar; no realiza operaciones Storage hasta obtener la reserva.
+- Migración 025 agrega `memorial_publication_reservations`, con `memorial_id` como PK (una reserva activa por memorial), UUID único por intento, owner, `reserved_at` y expiración limitada a 60–900 segundos.
+- `reserve_memorial_publication` bloquea la fila del memorial con `FOR UPDATE`, valida borrador/propietario, rechaza reserva vigente y bloquea la recuperación si aún hay paths ocultos pendientes de limpieza. Dos POST concurrentes no pueden reservar el mismo memorial.
+- El endpoint usa el UUID reservado como namespace de todas las claves del intento y conserva `upsert: false`. La reserva se obtiene antes de cualquier lectura/carga de Storage; cada path se registra oculto en `media_items` antes de subirlo.
+- `publish_memorial_secure_reserved` valida memorial/owner/attempt/expiry bajo locks y llama dentro de la misma transacción a la RPC ya definida en 024 (`publish_memorial_secure`). Solo consume la reserva si la publicación confirma éxito. La firma de la RPC 024 se conserva, sin duplicar su lógica de negocio.
+- Ante fallo HTTP, el endpoint intenta liberar únicamente el intento actual. Los paths ya registrados permanecen ocultos y son eliminados exclusivamente por el worker con lease; si falla la liberación o el proceso cae, la expiración permite recuperación. La reserva expirada no habilita otro intento mientras queden referencias pendientes.
+- Pruebas estáticas nuevas verifican orden reserva→Storage, exclusión por memorial, intento y expiración, wrapper/compatibilidad con 024, liberación y recuperación por worker. No prueban exclusión real de PostgreSQL ni Storage.
+- **Estado:** código y migración 025 versionados; 023/024/025 no aplicadas. Pendiente CI estático del commit final y pruebas de integración autorizadas. El límite de 15 minutos presupone que las operaciones Storage finalizan antes del vencimiento; no se afirma fencing nativo de Storage.
