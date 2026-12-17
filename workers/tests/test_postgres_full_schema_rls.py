@@ -898,16 +898,22 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 (str(memorial_id),str(self.owner_a),str(order_id),"render-memorial-"+str(memorial_id),cemetery,lat,lng)
             )
         if paid:
-            for index in range(photos):
-                reservation, _, _ = self._reserve_gallery_photo(
-                    memorial_id,self.owner_a,suffix=f"render-fixture-{memorial_id}-{index}"
-                )
-                if photo_status == "ready":
-                    with self.db.cursor() as finalize_cur:
-                        finalize_cur.execute(
-                            "SELECT public.finalize_paid_memorial_photo(%s,%s)",
-                            (str(reservation[0]),str(self.owner_a))
-                        )
+            with self.db.cursor() as role_cur:
+                role_cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            try:
+                for index in range(photos):
+                    reservation, _, _ = self._reserve_gallery_photo(
+                        memorial_id,self.owner_a,suffix=f"render-fixture-{memorial_id}-{index}"
+                    )
+                    if photo_status == "ready":
+                        with self.db.cursor() as finalize_cur:
+                            finalize_cur.execute(
+                                "SELECT public.finalize_paid_memorial_photo(%s,%s)",
+                                (str(reservation[0]),str(self.owner_a))
+                            )
+            finally:
+                with self.db.cursor() as role_cur:
+                    role_cur.execute("SELECT set_config('request.jwt.claim.role','',false)")
         return order_id, memorial_id
 
     def _enqueue_render(self, memorial_id, user_id):
