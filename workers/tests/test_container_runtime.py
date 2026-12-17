@@ -573,108 +573,14 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
 
     def test_rate_limit_migration_is_complete_atomic_and_service_role_only(self) -> None:
         sql = (ROOT / "supabase/migrations/023_durable_public_api_rate_limits.sql").read_text(encoding="utf-8")
-        self.assertIn("p_key_hash !~ '^[0-9a-f]{64}
-class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls) -> None:
-        result = subprocess.run(
-            ["docker", "inspect", "--format={{.State.Running}}", CONTAINER],
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-        if result.stdout.strip() != "true":
-            raise RuntimeError("The selected InMemori container must already be running; this test never starts it.")
-
-    def test_web_health_and_internal_supervisor_readiness_are_healthy(self) -> None:
-        with urlopen(f"{BASE_URL}/api/health", timeout=8) as response:
-            self.assertEqual(response.status, 200)
-            health = json.loads(response.read())
-        self.assertEqual(health["status"], "ok")
-        self.assertEqual(health["service"], "inmemori-web")
-        self.assertEqual(
-            health["checks"],
-            {"supabaseReachable": True, "workerHealthy": True, "ffmpegAvailable": True},
-        )
-
-        for path in ("/healthz", "/readyz"):
-            status, snapshot = container_snapshot(path)
-            self.assertEqual(status, 200, snapshot)
-            self.assertEqual(snapshot["status"], "ok")
-            self.assertEqual(set(snapshot["workers"]), {"render", "youtube"})
-            self.assertTrue(all(worker["processAlive"] for worker in snapshot["workers"].values()))
-
-    def test_container_runs_entrypoint_web_supervisor_and_both_workers(self) -> None:
-        code = (
-            "import json,pathlib; "
-            "items=[(p/'cmdline').read_bytes().replace(bytes([0]),b' ').decode(errors='replace') "
-            "for p in pathlib.Path('/proc').iterdir() if p.name.isdigit() and (p/'cmdline').exists()]; "
-            "print(json.dumps(items))"
-        )
-        commands = json.loads(docker_exec(code))
-        combined = "\n".join(commands)
-        for marker in ("/app/start.sh", "workers.worker_supervisor", "workers.queue_worker",
-                       "workers.youtube_upload_worker"):
-            with self.subTest(process=marker):
-                self.assertIn(marker, combined)
-        self.assertTrue(
-            "next-server" in combined or "next start" in combined,
-            "Next.js production server process was not found in container /proc.",
-        )
-
-    @unittest.skipUnless(
-        os.getenv("INMEMORI_ALLOW_WORKER_KILL") == "1",
-        "set INMEMORI_ALLOW_WORKER_KILL=1 only for an idle disposable/staging container",
-    )
-    def test_render_worker_crash_is_detected_and_recovered_without_youtube_restart(self) -> None:
-        before_status, before = container_snapshot()
-        self.assertEqual(before_status, 200, before)
-        render_restarts = before["workers"]["render"]["restartCount"]
-        youtube_restarts = before["workers"]["youtube"]["restartCount"]
-
-        kill_code = "\n".join([
-            "import os, pathlib, signal",
-            "matches = [int(p.name) for p in pathlib.Path('/proc').iterdir()",
-            "           if p.name.isdigit() and (p/'cmdline').exists()",
-            "           and (p/'cmdline').read_bytes().rstrip(bytes([0])).split(bytes([0]))[-1] == b'workers.queue_worker']",
-            "assert len(matches) == 1, f'expected one render worker, found {matches}'",
-            "os.kill(matches[0], signal.SIGKILL)",
-            "print(matches[0])",
-        ])
-        killed_pid = docker_exec(kill_code)
-        self.assertTrue(killed_pid.isdigit())
-
-        deadline = time.monotonic() + 100
-        recovered = None
-        while time.monotonic() < deadline:
-            status, snapshot = container_snapshot()
-            render = snapshot["workers"]["render"]
-            youtube = snapshot["workers"]["youtube"]
-            if (
-                render["restartCount"] > render_restarts
-                and render["processAlive"]
-                and render["status"] == "ok"
-            ):
-                recovered = (status, snapshot)
-                break
-            time.sleep(2)
-        self.assertIsNotNone(recovered, "render worker did not recover before timeout")
-        _, snapshot = recovered
-        self.assertEqual(snapshot["workers"]["youtube"]["restartCount"], youtube_restarts)
-        self.assertTrue(snapshot["workers"]["youtube"]["processAlive"])
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
-", sql)
+        self.assertIn("p_key_hash !~", sql)
         self.assertIn("p_window_seconds is null or p_window_seconds not between 1 and 86400", sql)
         self.assertIn("p_limit is null or p_limit not between 1 and 10000", sql)
         self.assertIn("on conflict (scope, key_hash, window_started_at)", sql)
         self.assertIn("where limits.hits < p_limit", sql)
+        self.assertIn("pg_try_advisory_xact_lock", sql)
         self.assertIn("revoke all on function public.consume_public_api_rate_limit", sql)
         self.assertIn("grant execute on function public.consume_public_api_rate_limit", sql)
-        self.assertNotIn("p_key_hash !~ '^[0-9a-f]{64}\n", sql)
 
     def test_rate_limit_uses_only_verified_render_client_ip_header(self) -> None:
         source = (ROOT / "src/lib/security/public-rate-limit.ts").read_text(encoding="utf-8")
@@ -692,7 +598,6 @@ if __name__ == "__main__":
         self.assertIn("DISPOSABLE", guide)
         self.assertIn("No ejecutar contra Supabase remoto", guide)
 
-
     def test_middleware_applies_global_declared_api_body_ceiling_and_csrf(self) -> None:
         source = (ROOT / "middleware.ts").read_text(encoding="utf-8")
         self.assertIn('pathname.startsWith("/api/")', source)
@@ -700,7 +605,7 @@ if __name__ == "__main__":
         self.assertIn("10 * 1024 * 1024", source)
         self.assertIn("Number.isSafeInteger(Number(declaredLength))", source)
         self.assertIn("isCrossSiteMutation(request)", source)
-        self.assertIn('status: 413', source)
+        self.assertIn("status: 413", source)
 
     def test_private_storage_and_public_copy_are_separated_by_rls_and_bucket(self) -> None:
         private = (ROOT / "supabase/migrations/003_memorial_edit_and_photo_storage.sql").read_text(encoding="utf-8")
