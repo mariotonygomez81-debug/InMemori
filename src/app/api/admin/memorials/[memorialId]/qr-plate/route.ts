@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import { getAdminContext } from "@/lib/admin/server";
+import { getAdminContext } from "@/lib/admin/server";\nimport { qrPlateEligibility, qrPlateStoragePaths } from "@/lib/qr-plate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,18 +24,20 @@ async function resolvePaidMemorial(context: NonNullable<Context>, memorialId: st
     .select("id,user_id,plan_id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status")
     .eq("id", memorial.order_id).maybeSingle();
   if (orderError) throw new Error("ORDER_LOOKUP_FAILED");
-  if (!order || order.user_id !== memorial.user_id) throw new Error("ORDER_OWNER_MISMATCH");
-  if (!["paid","queued_render","ready_to_print","printed","shipped"].includes(order.status) ||
-      !order.paid_at || !order.mp_payment_id || order.mp_provider_status !== "approved") {
-    throw new Error("ORDER_PAYMENT_NOT_VERIFIED");
-  }
   const { data: plan, error: planError } = await context.admin.from("plans")
     .select("slug,price_ars,plaques_count").eq("id", order.plan_id).maybeSingle();
-  if (planError || !plan || Number(plan.price_ars) !== Number(order.amount_ars) ||
-      !Number.isInteger(plan.plaques_count) || plan.plaques_count < 1) {
-    throw new Error("ORDER_PLAN_MISMATCH");
-  }
-  return { memorial, order, plan };
+  if (planError) throw new Error("ORDER_PLAN_MISMATCH");
+  const eligibility = qrPlateEligibility({
+    memorialUserId: memorial.user_id, memorialOrderId: memorial.order_id,
+    order: { id: order.id, userId: order.user_id, status: order.status,
+      amountArs: Number(order.amount_ars), paidAt: order.paid_at,
+      paymentId: order.mp_payment_id, providerStatus: order.mp_provider_status },
+    plan: plan ? { priceArs: Number(plan.price_ars), plaquesCount: Number(plan.plaques_count) } : null
+  });
+  if (eligibility === "owner_mismatch") throw new Error("ORDER_OWNER_MISMATCH");
+  if (eligibility === "payment_unverified") throw new Error("ORDER_PAYMENT_NOT_VERIFIED");
+  if (eligibility) throw new Error("ORDER_PLAN_MISMATCH");
+  return { memorial, order, plan: plan! };
 }
 
 async function signedArtifacts(context: NonNullable<Context>, row: Record<string, any>) {
@@ -113,7 +115,7 @@ export async function POST(_request: Request, { params }: { params: { memorialId
     const svgPath = order.id + "/" + memorial.id + "/v1/plate.svg";
     const storage = context.admin.storage.from("memorial-plates");
     const [stlUpload, svgUpload] = await Promise.all([
-      storage.upload(stlPath, stl, { contentType: "model/stl", upsert: true, cacheControl: "private, max-age=0" }),
+      storage.upload(stlPath, stl, { contentType: "model/stl", upsert: true, cacheControl: "0" }),
       storage.upload(svgPath, svg, { contentType: "image/svg+xml", upsert: true, cacheControl: "private, max-age=0" })
     ]);
     if (stlUpload.error || svgUpload.error) throw new Error("PRIVATE_STORAGE_UPLOAD_FAILED");
