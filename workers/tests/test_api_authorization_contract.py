@@ -244,5 +244,24 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn("intake_row.partner_id <> p_partner_id", migration)
 
 
+    def test_preview_cleanup_endpoint_and_worker_require_atomic_lease_rpcs(self):
+        route = source("src/app/api/preview-drafts/cleanup/route.ts")
+        worker = source("workers/preview_cleanup.py")
+        helper = source("src/lib/preview-drafts.ts")
+        migration = source("supabase/migrations/026_leased_preview_draft_cleanup.sql")
+        for name in ("claim_expired_preview_drafts", "complete_expired_preview_draft_cleanup",
+                     "release_expired_preview_draft_cleanup"):
+            self.assertIn(name, route)
+            self.assertIn(name, worker)
+            self.assertIn(name, migration)
+        self.assertNotIn('.from("preview_drafts").delete()', route)
+        self.assertNotIn('.from("preview_drafts").select("id")', route)
+        self.assertNotIn('.from("preview_drafts").select("id")', worker)
+        self.assertIn("data.cleanup_lease_token", helper)
+        self.assertIn("PREVIEW_DRAFT_CLEANUP_IN_PROGRESS", migration)
+        self.assertIn("for update skip locked", migration.lower())
+        self.assertIn("cleanup_lease_token = p_lease_token", migration)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
