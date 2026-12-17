@@ -1,0 +1,143 @@
+/* InMemori public memorial offline worker. Private routes are deliberately excluded. */
+const VERSION = "inmemori-public-v1";
+const PAGE_CACHE = VERSION + "-pages";
+const MEDIA_CACHE = VERSION + "-media";
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const META_PREFIX = "/__inmemori_offline_meta__/";
+const MEDIA_PREFIX = "/__inmemori_offline_media__/";
+
+function validSlug(slug) { return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 80; }
+function isPublicPhoto(raw, host) {
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" && u.host === host && !u.search && !u.hash &&
+      /^\/storage\/v1\/object\/public\/memorial-public\/[a-f0-9-]+\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(u.pathname);
+  } catch { return false; }
+}
+function mediaKey(url) { return MEDIA_PREFIX + encodeURIComponent(url); }
+async function notify(client, payload) { if (client) client.postMessage(payload); }
+async function removeProfile(slug) {
+  const pages = await caches.open(PAGE_CACHE);
+  const media = await caches.open(MEDIA_CACHE);
+  await pages.delete(new URL("/m/" + slug, self.location.origin).href);
+  const keys = await media.keys();
+  for (const key of keys) {
+    const response = await media.match(key);
+    const meta = response ? await response.json().catch(() => null) : null;
+    if (meta?.slug === slug) await media.delete(key);
+  }
+}
+async function profileStillPublic(slug) {
+  try {
+    const response = await fetch("/api/public/memorials/" + encodeURIComponent(slug) + "/status", {
+      method: "GET", credentials: "omit", cache: "no-store", headers: { "Accept": "application/json" }
+    });
+    if (!response.ok) return false;
+    const body = await response.json();
+    return body?.published === true && body?.slug === slug;
+  } catch { return null; }
+}
+async function saveProfile(slug, client) {
+  if (!validSlug(slug)) throw new Error("Perfil no válido.");
+  const status = await profileStillPublic(slug);
+  if (status !== true) throw new Error(status === false ? "El homenaje ya no está publicado." : "No se pudo verificar la publicación. Conectate e intentá nuevamente.");
+  await notify(client, { type: "SAVE_PROGRESS", slug, progress: 10, message: "Verificando homenaje público…" });
+  const response = await fetch("/m/" + slug, { credentials: "omit", cache: "no-store", redirect: "error" });
+  const type = response.headers.get("content-type") || "";
+  if (response.status !== 200 || !type.includes("text/html") || response.headers.has("set-cookie")) throw new Error("El servidor no entregó un perfil público válido.");
+  let html = await response.text();
+  if (!html.includes('name="inmemori-public-profile" content="published"')) throw new Error("La página no confirmó que el homenaje esté publicado.");
+  const hostMatch = html.match(/<meta name="inmemori-storage-host" content="([^"]+)"/i);
+  const storageHost = hostMatch?.[1];
+  if (!storageHost || !/^[a-z0-9.-]+(?::\d+)?$/i.test(storageHost)) throw new Error("No se pudo validar el origen de las fotografías.");
+  const candidates = [...html.matchAll(/(?:src|href)="(https:\/\/[^"]+)"/g)].map(match => match[1].replaceAll("&amp;", "&"));
+  const photoUrls = [...new Set(candidates)].filter(url => isPublicPhoto(url, storageHost));
+  const mediaCache = await caches.open(MEDIA_CACHE);
+  let done = 0;
+  for (const url of photoUrls) {
+    const photo = await fetch(url, { credentials: "omit", cache: "no-store", mode: "cors" });
+    const photoType = photo.headers.get("content-type") || "";
+    if (!photo.ok || !photoType.startsWith("image/") || photoType.includes("svg")) continue;
+    const local = mediaKey(url);
+    await mediaCache.put(local, photo.clone());
+    await mediaCache.put(local + "?meta=1", new Response(JSON.stringify({ slug, savedAt: Date.now(), source: url }), { headers: { "Content-Type": "application/json" } }));
+    html = html.split(url.replaceAll("&", "&amp;")).join(local);
+    html = html.split(url).join(local);
+    done++;
+    await notify(client, { type: "SAVE_PROGRESS", slug, progress: 15 + Math.round(70 * done / Math.max(photoUrls.length, 1)), message: "Guardando fotografías autorizadas…" });
+  }
+  const marker = "<meta name=\"inmemori-offline-saved-at\" content=\"" + Date.now() + "\">";
+  html = html.replace("</head>", marker + "</head>");
+  const pages = await caches.open(PAGE_CACHE);
+  await pages.put(new URL("/m/" + slug, self.location.origin), new Response(html, {
+    status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "X-InMemori-Offline": "public-profile" }
+  }));
+  await notify(client, { type: "SAVE_PROGRESS", slug, progress: 95, message: "Finalizando y verificando vigencia…" });
+  const finalStatus = await profileStillPublic(slug);
+  if (finalStatus !== true) {
+    await removeProfile(slug);
+    throw new Error("El homenaje dejó de estar publicado durante el guardado. Se eliminó la copia local.");
+  }
+  await mediaCache.put(META_PREFIX + slug, new Response(JSON.stringify({ slug, savedAt: Date.now(), expiresAt: Date.now() + MAX_AGE_MS, photos: done }), { headers: { "Content-Type": "application/json" } }));
+  await notify(client, { type: "SAVE_COMPLETE", slug, photos: done, expiresAt: Date.now() + MAX_AGE_MS });
+}
+async function listProfiles() {
+  const cache = await caches.open(MEDIA_CACHE);
+  const keys = await cache.keys();
+  const result = [];
+  for (const key of keys.filter(k => new URL(k.url).pathname.startsWith(META_PREFIX))) {
+    const item = await (await cache.match(key)).json().catch(() => null);
+    if (item?.slug) result.push(item);
+  }
+  return result;
+}
+async function cleanup() {
+  for (const name of await caches.keys()) if (name.startsWith("inmemori-public-") && name !== PAGE_CACHE && name !== MEDIA_CACHE) await caches.delete(name);
+  const profiles = await listProfiles();
+  for (const profile of profiles) {
+    if (profile.expiresAt <= Date.now()) await removeProfile(profile.slug);
+    else if (self.navigator?.onLine !== false) {
+      const valid = await profileStillPublic(profile.slug);
+      if (valid === false) await removeProfile(profile.slug);
+    }
+  }
+}
+self.addEventListener("install", event => { event.waitUntil(self.skipWaiting()); });
+self.addEventListener("activate", event => { event.waitUntil((async () => { await cleanup(); await self.clients.claim(); })()); });
+self.addEventListener("message", event => {
+  const data = event.data || {};
+  const client = event.source;
+  if (data.type === "SAVE_PROFILE") event.waitUntil(saveProfile(String(data.slug || ""), client).catch(error => notify(client, { type: "SAVE_ERROR", slug: data.slug, message: error instanceof Error ? error.message : "No se pudo guardar." })));
+  if (data.type === "DELETE_PROFILE" && validSlug(String(data.slug || ""))) event.waitUntil(removeProfile(data.slug).then(() => notify(client, { type: "DELETE_COMPLETE", slug: data.slug })));
+  if (data.type === "LIST_PROFILES") event.waitUntil(listProfiles().then(profiles => notify(client, { type: "PROFILE_LIST", profiles })));
+  if (data.type === "CLEANUP") event.waitUntil(cleanup().then(() => notify(client, { type: "CLEANUP_COMPLETE" })));
+});
+self.addEventListener("fetch", event => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== "GET") return;
+  if (url.origin === self.location.origin && url.pathname.startsWith(MEDIA_PREFIX)) {
+    event.respondWith((async () => (await caches.open(MEDIA_CACHE)).match(url.pathname) || fetch(event.request))());
+    return;
+  }
+  if (url.origin === self.location.origin && /^\/m\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(url.pathname) && !url.search) {
+    event.respondWith((async () => {
+      const cache = await caches.open(PAGE_CACHE);
+      try {
+        const response = await fetch(event.request);
+        if (response.status === 200 && (response.headers.get("content-type") || "").includes("text/html") && !response.headers.has("set-cookie")) {
+          const html = await response.clone().text();
+          if (html.includes('name="inmemori-public-profile" content="published"')) {
+            await cache.put(event.request, new Response(html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }));
+          }
+        } else if (response.status === 404) await cache.delete(event.request);
+        return response;
+      } catch {
+        const cached = await cache.match(event.request);
+        if (!cached) return new Response("Este homenaje no está guardado en este dispositivo.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+        const stamp = Number((await cached.clone().text()).match(/name="inmemori-offline-saved-at" content="(\d+)"/)?.[1] || 0);
+        if (!stamp || Date.now() - stamp > MAX_AGE_MS) { await cache.delete(event.request); return new Response("La copia sin conexión venció. Conectate para volver a guardarla.", { status: 503 }); }
+        return cached;
+      }
+    })());
+  }
+});
