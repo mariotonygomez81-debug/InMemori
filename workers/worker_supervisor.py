@@ -34,8 +34,8 @@ RESTART_STORM_LIMIT = int(os.getenv("WORKER_RESTART_STORM_LIMIT", "10"))
 RESTART_STORM_WINDOW = int(os.getenv("WORKER_RESTART_STORM_WINDOW_SECONDS", "600"))
 
 WORKERS = {
-    "render": ["-u", "workers/queue_worker.py"],
-    "youtube": ["-u", "workers/youtube_upload_worker.py"],
+    "render": ["-u", "-m", "workers.queue_worker"],
+    "youtube": ["-u", "-m", "workers.youtube_upload_worker"],
 }
 STALE_LIMITS = {"render": RENDER_STALE, "youtube": YOUTUBE_STALE}
 LOG = logging.getLogger("inmemori.supervisor")
@@ -166,7 +166,12 @@ class Supervisor:
     def run(self) -> None:
         HEARTBEAT_DIR.mkdir(parents=True, exist_ok=True)
         for state in self.states.values():
-            state.start()
+            try:
+                state.start()
+            except Exception as error:
+                state.last_error = str(error)
+                state.next_start_at = time.time() + RESTART_BASE
+                LOG.exception("Initial start failed for %s worker", state.name)
         while not self.stopping.wait(CHECK_INTERVAL):
             with self.lock:
                 for state in self.states.values():
