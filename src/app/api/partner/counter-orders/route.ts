@@ -10,9 +10,13 @@ export async function POST(request: Request) {
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Autenticación requerida." }, { status: 401 });
     const { data: profile, error: profileError } = await userClient.from("profiles")
-      .select("id,role").eq("id", user.id).maybeSingle();
+      .select("id,role,commission_rate").eq("id", user.id).maybeSingle();
     if (profileError) return NextResponse.json({ error: "No se pudo validar el perfil." }, { status: 503 });
     if (!profile || profile.role !== "partner") return NextResponse.json({ error: "Solo los aliados pueden cargar pedidos de mostrador." }, { status: 403 });
+    const commissionRate = Number(profile.commission_rate);
+    if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 1) {
+      return NextResponse.json({ error: "La tasa de comisión del aliado no es válida." }, { status: 409 });
+    }
 
     let body: unknown;
     try { body = await request.json(); } catch { return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 }); }
@@ -30,7 +34,7 @@ export async function POST(request: Request) {
     }
 
     const payload = {
-      partner_id: user.id, plan_id: dbPlan.id, amount_ars: plan.priceArs,
+      partner_id: user.id, plan_id: dbPlan.id, amount_ars: plan.priceArs, commission_rate_snapshot: commissionRate,
       customer_name: parsed.data.customerName?.trim() || null,
       customer_contact: parsed.data.customerContact?.trim() || null,
       contact_consent: parsed.data.contactConsent,
