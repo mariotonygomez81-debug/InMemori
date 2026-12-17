@@ -40,7 +40,7 @@ La integración está versionada en `workers/`. Antes de arrancarla:
 4. Configurar las variables secretas de Supabase service role y YouTube indicadas en [la guía del worker](workers/README_YOUTUBE.md).
 5. El renderizador debe subir primero el MP4 al bucket privado `memorial-videos` y marcar el trabajo con `youtube_upload_status='pending'`. El worker procesa esa cola y registra el video como privado.
 
-La integración está implementada en el repositorio, pero requiere aplicar la migración, configurar OAuth/secrets y ejecutar el proceso worker. El renderizador principal y el despliegue del worker aún no están integrados ni verificados.
+La integración de renderizador y uploader está implementada en el repositorio, pero requiere aplicar manualmente las migraciones 004 y 005 en Supabase de desarrollo, instalar Python/FFmpeg/dependencias, configurar secretos OAuth y ejecutar ambos procesos worker. La interfaz para encolar renders y mostrar progreso Realtime aún está pendiente. No se ha verificado ejecución real ni se ha desplegado.
 
 
 ## Worker de renderizado
