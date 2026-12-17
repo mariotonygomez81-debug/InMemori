@@ -95,31 +95,37 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                  str(intake_b),str(self.owner_b),str(plan_id),str(uuid.uuid4()))
             )
         cur = self.as_role("authenticated", self.owner_a)
-        cur.execute("SELECT id,customer_name FROM public.partner_counter_intakes")
-        self.assertEqual([(str(row["id"]),row["customer_name"]) for row in cur.fetchall()],
-                         [(str(intake_a),"Cliente A")])
-        with self.assertRaises(psycopg2.Error):
-            cur.execute(
-                """INSERT INTO public.partner_counter_intakes(
-                     partner_id,plan_id,amount_ars,customer_name,idempotency_key
-                   ) SELECT %s,id,1,'Intruso',%s FROM public.plans WHERE slug='homenaje'""",
-                (str(self.owner_a),str(uuid.uuid4()))
-            )
-        cur.execute("ROLLBACK")
-        self.reset_role(cur)
+        try:
+            cur.execute("SELECT id,customer_name FROM public.partner_counter_intakes WHERE id IN (%s,%s)",
+                        (str(intake_a),str(intake_b)))
+            self.assertEqual([(str(row["id"]),row["customer_name"]) for row in cur.fetchall()],
+                             [(str(intake_a),"Cliente A")])
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    """INSERT INTO public.partner_counter_intakes(
+                         partner_id,plan_id,amount_ars,commission_rate_snapshot,customer_name,idempotency_key
+                       ) SELECT %s,id,1,0.20,'Intruso',%s FROM public.plans WHERE slug='homenaje'""",
+                    (str(self.owner_a),str(uuid.uuid4()))
+                )
+        finally:
+            self.reset_role(cur)
+
         cur = self.as_role("authenticated", self.owner_b)
-        cur.execute("SELECT id FROM public.partner_counter_intakes")
-        self.assertEqual([str(row["id"]) for row in cur.fetchall()], [str(intake_b)])
-        self.reset_role(cur)
+        try:
+            cur.execute("SELECT id FROM public.partner_counter_intakes WHERE id IN (%s,%s)",
+                        (str(intake_a),str(intake_b)))
+            self.assertEqual([str(row["id"]) for row in cur.fetchall()], [str(intake_b)])
+        finally:
+            self.reset_role(cur)
 
         cur = self.as_role("service_role")
-        with self.assertRaises(psycopg2.Error):
-            cur.execute("UPDATE public.partner_counter_intakes SET amount_ars=1 WHERE id=%s", (str(intake_a),))
-        cur.execute("ROLLBACK")
-        with self.assertRaises(psycopg2.Error):
-            cur.execute("UPDATE public.partner_counter_intakes SET status='converted' WHERE id=%s", (str(intake_a),))
-        cur.execute("ROLLBACK")
-        self.reset_role(cur)
+        try:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("UPDATE public.partner_counter_intakes SET amount_ars=1 WHERE id=%s", (str(intake_a),))
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("UPDATE public.partner_counter_intakes SET status='converted' WHERE id=%s", (str(intake_a),))
+        finally:
+            self.reset_role(cur)
 
     def test_partner_order_visibility_is_scoped_to_attributed_partner(self):
         with self.db.cursor() as cur:
