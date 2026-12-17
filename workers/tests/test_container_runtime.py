@@ -255,6 +255,61 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         with patch.dict(os.environ, {"INMEMORI_TEST_PORT": "8765"}, clear=False):
             self.assertEqual(tcp_port("INMEMORI_TEST_PORT", 8000), 8765)
 
+    def test_next_public_values_are_runtime_bound_not_directly_inlined(self) -> None:
+        import re
+
+        candidates = list((ROOT / "src").rglob("*.ts")) + list((ROOT / "src").rglob("*.tsx"))
+        candidates.append(ROOT / "middleware.ts")
+        direct_accesses = []
+        for path in candidates:
+            source = path.read_text(encoding="utf-8")
+            for line_number, line in enumerate(source.splitlines(), start=1):
+                if re.search(r"process\\.env\\.NEXT_PUBLIC_[A-Z0-9_]+", line):
+                    direct_accesses.append(f"{path.relative_to(ROOT)}:{line_number}")
+        self.assertEqual(direct_accesses, [], f"Next.js would freeze public env values at build time: {direct_accesses}")
+        runtime_env = (ROOT / "src/lib/runtime-env.ts").read_text(encoding="utf-8")
+        self.assertIn("return process.env[name]", runtime_env)
+        self.assertIn("getRuntimeEnv(\"NEXT_PUBLIC_SUPABASE_URL\")", runtime_env)
+        self.assertIn("getRuntimeEnv(\"NEXT_PUBLIC_SUPABASE_ANON_KEY\")", runtime_env)
+
+    def test_browser_supabase_client_receives_only_allowlisted_runtime_public_config(self) -> None:
+        client = (ROOT / "src/lib/supabase/client.ts").read_text(encoding="utf-8")
+        layout = (ROOT / "src/app/layout.tsx").read_text(encoding="utf-8")
+        runtime_env = (ROOT / "src/lib/runtime-env.ts").read_text(encoding="utf-8")
+        self.assertIn("window.__INMEMORI_PUBLIC_CONFIG__", client)
+        self.assertNotIn("process.env.", client)
+        self.assertIn('export const dynamic = "force-dynamic"', layout)
+        self.assertIn("serializePublicRuntimeConfig()", layout)
+        self.assertIn("JSON.stringify(getPublicRuntimeConfig())", runtime_env)
+        self.assertIn("replace(/</g", runtime_env)
+        for forbidden in ("SUPABASE_SERVICE_ROLE_KEY", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"):
+            self.assertNotIn(forbidden, runtime_env)
+            self.assertNotIn(forbidden, client)
+
+    def test_server_only_supabase_and_health_paths_use_runtime_environment(self) -> None:
+        env_schema = (ROOT / "src/lib/env.ts").read_text(encoding="utf-8")
+        middleware = (ROOT / "middleware.ts").read_text(encoding="utf-8")
+        health = (ROOT / "src/app/api/health/route.ts").read_text(encoding="utf-8")
+        checkout = (ROOT / "src/app/api/checkout/route.ts").read_text(encoding="utf-8")
+        self.assertIn('import "server-only"', env_schema)
+        self.assertIn('getRuntimeEnv("SUPABASE_SERVICE_ROLE_KEY")', env_schema)
+        self.assertIn('getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL")', middleware)
+        self.assertIn('getRuntimeEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY")', middleware)
+        self.assertIn('getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL")', health)
+        self.assertIn('getRuntimeEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY")', health)
+        self.assertIn('getRuntimeEnv("NEXT_PUBLIC_APP_URL")', checkout)
+        for path in ("src/lib/supabase/server.ts", "src/lib/supabase/admin.ts", "src/lib/supabase/public.ts"):
+            self.assertIn("getRuntimeEnv(", (ROOT / path).read_text(encoding="utf-8"))
+
+    def test_render_runtime_public_variables_are_not_docker_build_args(self) -> None:
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+        render = (ROOT / "render.yaml").read_text(encoding="utf-8")
+        for name in ("NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "NEXT_PUBLIC_APP_URL"):
+            self.assertIn(f"- key: {name}", render)
+            self.assertIn("sync: false", render.split(f"- key: {name}", 1)[1].split("- key:", 1)[0])
+            self.assertNotRegex(dockerfile, rf"(?m)^ARG {name}=")
+        self.assertIn('autoDeployTrigger: "off"', render)
+
     def test_secrets_and_local_build_artifacts_are_excluded_from_docker_context(self) -> None:
         ignore = (ROOT / ".dockerignore").read_text(encoding="utf-8")
         for entry in (".env", ".env.*", "node_modules", ".next", ".git", "__pycache__"):
