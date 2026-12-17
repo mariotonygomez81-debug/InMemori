@@ -1166,10 +1166,19 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual(cur.fetchone()["count"],0)
             with self.assertRaises(psycopg2.Error):
                 cur.execute("SELECT public.moderate_public_condolence(%s,%s,'approve')",(submission["id"],str(self.owner_b)))
+            cur.execute("SELECT public.moderate_public_condolence(%s,%s,'reject')",(submission["id"],str(self.owner_a)))
+            cur.execute("SELECT count(*) FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
+            self.assertEqual(cur.fetchone()["count"],0)
             cur.execute("SELECT public.moderate_public_condolence(%s,%s,'approve')",(submission["id"],str(self.owner_a)))
             cur.execute("SELECT author_name,message,candle_lit FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
             public_message=cur.fetchone()
             self.assertEqual((public_message["author_name"],public_message["message"],public_message["candle_lit"]),("Ana","Siempre estará en nuestros recuerdos.",True))
+            anon=self.as_role("anon")
+            try:
+                anon.execute("SELECT count(*) FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
+                self.assertEqual(anon.fetchone()["count"],1)
+            finally:
+                self.reset_role(anon)
             cur.execute("SELECT public.set_memorial_condolences_consent(%s,%s,false)",(str(memorial_id),str(self.owner_a)))
             cur.execute("SELECT count(*) FROM public.public_memorial_condolences WHERE slug=%s",(slug,))
             self.assertEqual(cur.fetchone()["count"],0)
