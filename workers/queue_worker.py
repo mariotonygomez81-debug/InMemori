@@ -67,6 +67,13 @@ def progress(db: Client, job_id: str, value: int, step: str) -> None:
     write_heartbeat("render", job_id=job_id, progress=value, step=step)
 
 
+def release_due_time_capsules(db: Client) -> int:
+    """Release only capsules eligible according to PostgreSQL's clock and consent state."""
+    result = db.rpc("release_due_time_capsules", {"p_limit": 500}).execute()
+    data = result.data or {}
+    return int(data.get("released_count", 0))
+
+
 def claim_job(db: Client) -> dict[str, Any] | None:
     rows = db.rpc("claim_next_render_job", {"p_max_attempts": MAX_ATTEMPTS}).execute().data or []
     return rows[0] if rows else None
@@ -248,6 +255,7 @@ def main() -> None:
     write_heartbeat("render", state="starting")
     LOG.info("InMemori render worker started")
     next_preview_cleanup = 0.0
+    next_capsule_release = 0.0
     while not STOP_REQUESTED.is_set():
         try:
             if time.monotonic() >= next_preview_cleanup:
@@ -258,6 +266,14 @@ def main() -> None:
                 except Exception:
                     LOG.exception("Anonymous preview cleanup failed; render processing will continue")
                 next_preview_cleanup = time.monotonic() + max(60, PREVIEW_CLEANUP_INTERVAL_SECONDS)
+            if time.monotonic() >= next_capsule_release:
+                try:
+                    released = release_due_time_capsules(db)
+                    if released:
+                        LOG.info("Released %s due time capsules", released)
+                except Exception:
+                    LOG.exception("Scheduled time capsule release failed; render processing will continue")
+                next_capsule_release = time.monotonic() + max(10, CAPSULE_RELEASE_INTERVAL_SECONDS)
             write_heartbeat("render", state="polling")
             job = claim_job(db)
             if job:
