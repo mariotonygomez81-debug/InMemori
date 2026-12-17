@@ -501,7 +501,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("CONDOLENCE_RATE_LIMITED", public_condolence)
         preview = (ROOT / "src/app/api/preview-drafts/route.ts").read_text(encoding="utf-8")
         self.assertIn("schema.safeParse(body)", preview)
-        self.assertIn("readRequestBodyLimited(request, MAX_PREVIEW_REQUEST_BYTES)", preview)
+        self.assertIn("readJsonBodyLimited(request, MAX_PREVIEW_REQUEST_BYTES)", preview)
         self.assertIn("PREVIEW_TTL_SECONDS", preview)
 
     def test_browser_session_and_referral_cookies_keep_http_only_lax_and_scoped_attributes(self) -> None:
@@ -657,8 +657,8 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
             "src/app/api/partner/claim-intake/route.ts": "16384",
             "src/app/api/partner/counter-orders/route.ts": "32768",
             "src/app/api/public/memorials/[slug]/condolences/route.ts": "16384",
-            "src/app/api/preview-drafts/route.ts": "16384",
-            "src/app/api/referrals/capture/route.ts": "2048",
+            "src/app/api/preview-drafts/route.ts": "MAX_PREVIEW_REQUEST_BYTES",
+            "src/app/api/referrals/capture/route.ts": "MAX_REFERRAL_REQUEST_BYTES",
             "src/app/api/webhooks/mercadopago/route.ts": "65536",
             "src/app/api/memorials/route.ts": "16384",
         }
