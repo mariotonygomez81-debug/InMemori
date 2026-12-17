@@ -15,8 +15,8 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
-import qrcode
 from PIL import Image, ImageDraw, ImageFont
+import qrcode
 from qrcode.constants import ERROR_CORRECT_H
 
 SIZE_MM = 80.0
