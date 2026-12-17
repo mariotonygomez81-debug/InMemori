@@ -40,8 +40,11 @@ La integración está versionada en `workers/`. Antes de arrancarla:
 4. Configurar las variables secretas de Supabase service role y YouTube indicadas en [la guía del worker](workers/README_YOUTUBE.md).
 5. El renderizador debe subir primero el MP4 al bucket privado `memorial-videos` y marcar el trabajo con `youtube_upload_status='pending'`. El worker procesa esa cola y registra el video como privado.
 
-La integración de renderizador y uploader está implementada en el repositorio, pero requiere aplicar manualmente las migraciones 004 y 005 en Supabase de desarrollo, instalar Python/FFmpeg/dependencias, configurar secretos OAuth y ejecutar ambos procesos worker. La interfaz para encolar renders y mostrar progreso Realtime aún está pendiente. No se ha verificado ejecución real ni se ha desplegado.
+La integración de renderizador, uploader y panel de progreso está implementada en el repositorio, pero requiere aplicar manualmente las migraciones 004–006 en Supabase de desarrollo, instalar Python/FFmpeg/dependencias, configurar secretos OAuth y ejecutar ambos procesos worker. No se ha verificado ejecución real ni se ha desplegado.
 
 
 ## Worker de renderizado
-El renderizador independiente está en workers/queue_worker.py. Genera MP4 720p a partir de las fotografías y la historia del memorial, guarda el archivo primero en el bucket privado memorial-videos y recién entonces marca youtube_upload_status=pending. La guía está en workers/README_RENDER.md. Para activar el flujo deben ejecutarse ambos procesos worker y aplicarse manualmente las migraciones 004 y 005 en Supabase de desarrollo. No se considera operativo hasta configurar dependencias/FFmpeg, secretos y validar una ejecución real.
+El renderizador independiente está en workers/queue_worker.py. Genera MP4 720p a partir de las fotografías y la historia del memorial, guarda el archivo primero en el bucket privado memorial-videos y recién entonces marca youtube_upload_status=pending. La guía está en workers/README_RENDER.md. El editor permite encolar mediante RPC solo si el memorial pertenece al usuario, sigue privado y tiene un pedido pago con plan que incluye video. El panel se suscribe a Supabase Realtime, muestra progreso/estado y permite reintentar YouTube sin regenerar el MP4. Para activar el flujo deben ejecutarse ambos procesos worker y aplicarse manualmente las migraciones 004, 005 y 006 en Supabase de desarrollo. No se considera operativo hasta configurar dependencias/FFmpeg, secretos y validar una ejecución real.
+
+
+La guía operativa completa del renderizador está en [workers/README_RENDER.md](workers/README_RENDER.md). La migración 006 agrega el encolado autenticado y reintentos de render/YouTube; no fue aplicada a ningún proyecto Supabase.
