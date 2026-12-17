@@ -1002,5 +1002,18 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.execute("SELECT set_config('request.jwt.claim.role','',false)")
 
 
+    def test_paid_gallery_storage_objects_cannot_be_written_directly_by_authenticated_owner(self):
+        _, memorial_id, _ = self._create_paid_gallery_fixture("esencial")
+        cur = self.as_role("authenticated",self.owner_a)
+        try:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    "INSERT INTO storage.objects(bucket_id,name,owner_id) VALUES ('memorial-uploads',%s,%s)",
+                    (f"{self.owner_a}/{memorial_id}/{uuid.uuid4()}.jpg",str(self.owner_a))
+                )
+        finally:
+            self.reset_role(cur)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
