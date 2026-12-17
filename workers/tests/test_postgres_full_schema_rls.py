@@ -99,9 +99,10 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.execute("SELECT has_function_privilege('service_role','public.consume_biography_ai_quota(uuid,uuid)','EXECUTE')")
             self.assertTrue(cur.fetchone()[0])
 
-        quota_user = uuid.uuid4()
+        quota_user = self.owner_a
         cur = self.as_role("service_role")
         try:
+            cur.execute("DELETE FROM public.biography_ai_requests WHERE user_id=%s", (str(quota_user),))
             outcomes = []
             for _ in range(6):
                 cur.execute("SELECT public.consume_biography_ai_quota(%s,%s)", (str(quota_user), str(self.mem_a)))
