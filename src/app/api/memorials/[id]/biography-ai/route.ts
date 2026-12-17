@@ -1,4 +1,4 @@
-import { requestBodyErrorResponse } from "@/lib/security/request-body-limit";
+import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -6,7 +6,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isPaidOrder } from "@/lib/memorial-wizard";
 import { getCommercialPlan } from "@/lib/commercial";
 import { biographyGenerateSchema, biographySaveSchema, biographyProviderHttpStatus, extractGeminiBiography, buildBiographyPrompt, planIncludesAiBiography } from "@/lib/biography-ai";
-import { readJsonBodyLimited } from "@/lib/security/request-body-limit";
 
 const idSchema = z.string().uuid();
 type Context = { params: { id: string } };
