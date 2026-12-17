@@ -52,6 +52,7 @@ on:
       - "workers/tests/test_container_runtime.py"
       - "docs/GUIA_PRUEBAS_RUNTIME_DOCKER.md"
       - ".github/workflows/docker-runtime-contract.yml"
+      - ".github/workflows/render-queue-tests.yml"
   workflow_dispatch:
 
 permissions:
