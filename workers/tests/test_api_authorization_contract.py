@@ -187,9 +187,9 @@ class ApiAuthorizationContractTests(unittest.TestCase):
     def test_owner_scoped_routes_bind_sensitive_resources_to_authenticated_user(self):
         expectations = {
             "src/app/api/memorials/[id]/condolences/route.ts": '.eq("id", id).eq("user_id", user.id)',
-            "src/app/api/memorials/[id]/family/route.ts": '.eq("id",memorialId).eq("user_id",user.id)',
+            "src/app/api/memorials/[id]/family/route.ts": '.eq("id", memorialId).eq("user_id", user.id)',
             "src/app/api/memorials/[id]/time-capsules/route.ts": '.eq("id",memorialId).eq("user_id",user.id)',
-            "src/app/api/memorials/[id]/photos/route.ts": '.eq("id",memorialId).eq("user_id",user.id)',
+            "src/app/api/memorials/[id]/photos/route.ts": '.eq("id", memorialId).eq("user_id", user.id)',
             "src/app/api/memorials/[id]/publication/route.ts": '.eq("id", memorialId).eq("user_id", user.id)',
             "src/app/api/memorials/[id]/render/route.ts": '.eq("id", params.id).eq("user_id", user.id)',
             "src/app/api/memorials/[id]/wizard/route.ts": '.eq("id", params.id).eq("user_id", user.id)',
