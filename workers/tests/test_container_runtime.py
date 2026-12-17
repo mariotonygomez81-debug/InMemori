@@ -800,8 +800,10 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         preview = (ROOT / "src/app/api/preview-drafts/[id]/route.ts").read_text(encoding="utf-8")
         partner = (ROOT / "src/app/api/partner/overview/route.ts").read_text(encoding="utf-8")
         photos = (ROOT / "src/app/api/memorials/[id]/photos/route.ts").read_text(encoding="utf-8")
-        for source in (preview, partner, photos):
-            self.assertIn('Cache-Control": "no-store, max-age=0"', source)
+        middleware = (ROOT / "middleware.ts").read_text(encoding="utf-8")
+        self.assertIn('request.nextUrl.pathname.startsWith("/api/")', middleware)
+        self.assertIn('response.headers.set("Cache-Control", "private, no-store, max-age=0, must-revalidate")', middleware)
+        self.assertIn("Cache-Control", photos)
 
 @unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
 class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
