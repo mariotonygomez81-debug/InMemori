@@ -58,7 +58,7 @@ export default async function DashboardPage() {
                   <div>
                     <p className="font-semibold">{plan?.name ?? "Orden InMemori"}</p>
                     <p className="mt-1 text-xs text-slate/55">Orden {order.id.slice(0,8)} · {new Intl.DateTimeFormat("es-AR",{dateStyle:"medium"}).format(new Date(order.created_at))} · ${Number(order.amount_ars).toLocaleString("es-AR")} ARS</p>
-                    <p className="mt-1 text-xs font-medium ${paid ? "text-emerald-700" : "text-amber-700"}">{paid ? "Pago verificado" : "Pago pendiente de verificación"}</p>
+                    <p className={`mt-1 text-xs font-medium ${paid ? "text-emerald-700" : "text-amber-700"}`}>{paid ? "Pago verificado" : "Pago pendiente de verificación"}</p>
                   </div>
                   {paid ? <Link href={`/dashboard/create/${order.id}`} className="rounded-full bg-slate px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate/90">Crear / continuar homenaje</Link> : <span className="rounded-full bg-slate/5 px-4 py-2 text-xs text-slate-500">Asistente bloqueado</span>}
                 </li>;
