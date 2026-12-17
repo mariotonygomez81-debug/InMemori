@@ -75,8 +75,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
-                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','memorial_publications','memorial_publication_events','memorial_family_links','memorial_family_link_events')""")
-            self.assertEqual(cur.fetchone()[0], 13)
+                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','memorial_publications','memorial_publication_events','memorial_family_links','memorial_family_link_events','time_capsule_events')""")
+            self.assertEqual(cur.fetchone()[0], 14)
             cur.execute("SELECT count(*) FROM public.plans")
             self.assertEqual(cur.fetchone()[0], 3)
             cur.execute("SELECT public.claim_next_render_job(5)")
@@ -1032,6 +1032,89 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("ROLLBACK")
         self.reset_role(cur)
 
+
+    def _create_paid_legacy_memorial(self, owner_id, slug):
+        memorial_id = uuid.uuid4()
+        with self.db.cursor() as cur:
+            cur.execute("SELECT id,price_ars FROM public.plans WHERE slug='legado'")
+            plan_id, price = cur.fetchone()
+            order_id = uuid.uuid4()
+            cur.execute(
+                """INSERT INTO public.orders(id,user_id,plan_id,status,amount_ars,mp_payment_id,mp_provider_status,paid_at)
+                   VALUES (%s,%s,%s,'paid',%s,%s,'approved',now())""",
+                (str(order_id),str(owner_id),str(plan_id),price,"test-payment-"+str(order_id))
+            )
+            cur.execute(
+                """INSERT INTO public.memorials(id,user_id,order_id,slug,category,full_name,is_public,is_preview_draft,published_at)
+                   VALUES (%s,%s,%s,%s,'person',%s,true,false,now())""",
+                (str(memorial_id),str(owner_id),str(order_id),slug,"Capsule "+slug)
+            )
+            cur.execute(
+                """INSERT INTO public.memorial_publications(memorial_id,owner_id,consent_version)
+                   VALUES (%s,%s,'inmemori-publication-v1')""",
+                (str(memorial_id),str(owner_id))
+            )
+        self.addCleanup(self._cleanup_family_memorial, memorial_id)
+        return memorial_id
+
+    def test_time_capsules_are_private_and_only_release_after_server_clock_and_explicit_consent(self):
+        memorial_id=self._create_paid_legacy_memorial(self.owner_a,"capsule-"+str(uuid.uuid4())[:8])
+        capsule_id=uuid.uuid4()
+        with self.db.cursor() as cur:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            cur.execute(
+                """INSERT INTO public.time_capsules(id,memorial_id,owner_id,title,message,unlock_date,
+                     public_release_enabled,public_consent_at,release_status)
+                   VALUES (%s,%s,%s,'Mensaje futuro','Contenido confidencial',now()+interval '1 day',true,now(),'locked')""",
+                (str(capsule_id),str(memorial_id),str(self.owner_a))
+            )
+            cur.execute("SELECT public.release_due_time_capsules(100)")
+            self.assertEqual(cur.fetchone()[0]["released_count"],0)
+            cur.execute("SELECT count(*) FROM public.public_memorial_time_capsules WHERE slug=(SELECT slug FROM public.memorials WHERE id=%s)",(str(memorial_id),))
+            self.assertEqual(cur.fetchone()[0],0)
+            cur.execute("UPDATE public.time_capsules SET unlock_date=now()-interval '1 second' WHERE id=%s",(str(capsule_id),))
+            cur.execute("SELECT public.release_due_time_capsules(100)")
+            self.assertEqual(cur.fetchone()[0]["released_count"],1)
+        cur=self.as_role("anon")
+        try:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT message FROM public.time_capsules WHERE id=%s",(str(capsule_id),))
+            cur.execute("SELECT title,message FROM public.public_memorial_time_capsules WHERE slug=(SELECT slug FROM public.memorials WHERE id=%s)",(str(memorial_id),))
+            self.assertEqual(cur.fetchone(),("Mensaje futuro","Contenido confidencial"))
+        finally:
+            self.reset_role(cur)
+
+    def test_time_capsule_without_public_consent_never_releases_and_unpublish_revokes_public_copy(self):
+        memorial_id=self._create_paid_legacy_memorial(self.owner_a,"capsule-revoke-"+str(uuid.uuid4())[:8])
+        capsule_id=uuid.uuid4()
+        with self.db.cursor() as cur:
+            cur.execute("SELECT set_config('request.jwt.claim.role','service_role',false)")
+            cur.execute(
+                """INSERT INTO public.time_capsules(id,memorial_id,owner_id,title,message,unlock_date,release_status)
+                   VALUES (%s,%s,%s,'Privado','No publicar',now()-interval '1 day','locked')""",
+                (str(capsule_id),str(memorial_id),str(self.owner_a))
+            )
+            cur.execute("SELECT public.release_due_time_capsules(100)")
+            self.assertEqual(cur.fetchone()[0]["released_count"],0)
+            cur.execute("UPDATE public.time_capsules SET public_release_enabled=true,public_consent_at=now() WHERE id=%s",(str(capsule_id),))
+            cur.execute("SELECT public.release_due_time_capsules(100)")
+            self.assertEqual(cur.fetchone()[0]["released_count"],1)
+            cur.execute("SELECT public.unpublish_memorial_secure(%s,%s)",(str(memorial_id),str(self.owner_a)))
+            self.assertTrue(cur.fetchone()[0]["unpublished"])
+            cur.execute("SELECT release_status,public_release_enabled,public_consent_at FROM public.time_capsules WHERE id=%s",(str(capsule_id),))
+            status=cur.fetchone()
+            self.assertEqual(status[0],"withdrawn")
+            self.assertFalse(status[1])
+            self.assertIsNone(status[2])
+            cur.execute("SELECT count(*) FROM public.public_memorial_time_capsules WHERE slug=(SELECT slug FROM public.memorials WHERE id=%s)",(str(memorial_id),))
+            self.assertEqual(cur.fetchone()[0],0)
+
+    def test_time_capsule_table_is_not_selectable_by_anon_or_authenticated(self):
+        with self.db.cursor() as cur:
+            cur.execute("SELECT has_table_privilege('anon','public.time_capsules','SELECT'),has_table_privilege('authenticated','public.time_capsules','SELECT'),has_table_privilege('anon','public.public_memorial_time_capsules','SELECT')")
+            self.assertEqual(cur.fetchone(),(False,False,True))
+            cur.execute("SELECT has_function_privilege('anon','public.release_due_time_capsules(integer)','EXECUTE'),has_function_privilege('service_role','public.release_due_time_capsules(integer)','EXECUTE')")
+            self.assertEqual(cur.fetchone(),(False,True))
 
     def _cleanup_family_memorial(self, memorial_id):
         with self.db.cursor() as cur:
