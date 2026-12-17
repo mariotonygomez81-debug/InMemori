@@ -7,6 +7,8 @@ on:
       - "src/app/api/preview-drafts/**"
       - "src/app/api/referrals/**"
       - "src/app/api/checkout/**"
+      - "supabase/migrations/012_partner_counter_intake_claim.sql"
+      - "src/lib/partner-claims.ts"
       - "src/app/api/partner/**"
       - "src/app/partner/**"
       - "src/components/partners/**"
