@@ -710,6 +710,16 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
                 self.assertNotIn("request.json()", source)
                 self.assertNotIn("request.formData()", source)
 
+    def test_api_security_matrix_covers_all_route_handlers(self) -> None:
+        matrix = (ROOT / "docs/API_SECURITY_MATRIX_HITO_036.md").read_text(encoding="utf-8")
+        self.assertEqual(matrix.count("| /api/"), 35)
+        self.assertIn("CSRF", matrix)
+        self.assertIn("Content-Type / límite de cuerpo", matrix)
+        self.assertIn("Cache-Control", matrix)
+        middleware = (ROOT / "middleware.ts").read_text(encoding="utf-8")
+        self.assertIn('request.nextUrl.pathname.startsWith("/api/")', middleware)
+        self.assertIn('response.headers.set("CDN-Cache-Control", "no-store")', middleware)
+
     def test_publication_storage_cleanup_is_persisted_and_retryable(self) -> None:
         route = (ROOT / "src/app/api/memorials/[id]/publication/route.ts").read_text(encoding="utf-8")
         self.assertIn("cleanupPendingPublicObjects", route)
