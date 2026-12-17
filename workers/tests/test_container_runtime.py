@@ -639,6 +639,58 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         preview = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text(encoding="utf-8")
         self.assertNotIn("error instanceof Error ? error.message", preview)
 
+
+    def test_mutating_json_api_routes_use_streaming_endpoint_limits(self) -> None:
+        routes = {
+            "src/app/api/admin/access/route.ts": "8 * 1024",
+            "src/app/api/admin/orders/[id]/route.ts": "8 * 1024",
+            "src/app/api/checkout/route.ts": "32 * 1024",
+            "src/app/api/memorials/[id]/biography-ai/route.ts": "32 * 1024",
+            "src/app/api/memorials/[id]/condolences/route.ts": "16 * 1024",
+            "src/app/api/memorials/[id]/family/route.ts": "16 * 1024",
+            "src/app/api/memorials/[id]/publication/route.ts": "32 * 1024",
+            "src/app/api/memorials/[id]/route.ts": "16 * 1024",
+            "src/app/api/memorials/[id]/time-capsules/route.ts": "16 * 1024",
+            "src/app/api/orders/[orderId]/memorial/route.ts": "16 * 1024",
+            "src/app/api/partner/claim-intake/route.ts": "16 * 1024",
+            "src/app/api/partner/counter-orders/route.ts": "32 * 1024",
+            "src/app/api/public/memorials/[slug]/condolences/route.ts": "16 * 1024",
+            "src/app/api/webhooks/mercadopago/route.ts": "64 * 1024",
+            "src/app/api/memorials/route.ts": "16 * 1024",
+        }
+        for path, limit in routes.items():
+            source = (ROOT / path).read_text(encoding="utf-8")
+            with self.subTest(path=path):
+                self.assertIn("readJsonBodyLimited(request,", source)
+                self.assertIn(limit, source)
+                self.assertNotIn("request.json()", source)
+
+    def test_json_reader_rejects_oversize_chunked_and_invalid_json_bodies(self) -> None:
+        helper = (ROOT / "src/lib/security/request-body-limit.ts").read_text(encoding="utf-8")
+        self.assertIn("readRequestBodyLimited(request, maxBytes)", helper)
+        self.assertIn("RequestBodyTooLargeError", helper)
+        self.assertIn("JSON.parse(result.text)", helper)
+        self.assertIn("request.body.getReader()", helper)
+        self.assertIn("total > maxBytes", helper)
+        self.assertIn('contentType !== "application/json"', helper)
+
+    def test_publication_revocation_hides_profile_before_storage_cleanup_and_is_retryable(self) -> None:
+        migration = (ROOT / "supabase/migrations/017_explicit_memorial_publication.sql").read_text(encoding="utf-8")
+        route = (ROOT / "src/app/api/memorials/[id]/publication/route.ts").read_text(encoding="utf-8")
+        revoke = migration.split("create or replace function public.unpublish_memorial_secure", 1)[1]
+        self.assertIn("revoked_at=coalesce(revoked_at,now())", revoke)
+        self.assertIn("set is_public=false,is_preview_draft=true,published_at=null", revoke)
+        self.assertIn("set public_visible=false", revoke)
+        self.assertIn("return jsonb_build_object('unpublished',true,'paths',paths)", revoke)
+        self.assertIn('admin.storage.from(PUBLIC_BUCKET).remove(paths)', route)
+        self.assertIn("Volvé a pulsar Retirar para reintentar la limpieza", route)
+        self.assertIn("unpublish_memorial_secure", route)
+
+    def test_api_error_responses_do_not_echo_preview_claim_internal_errors(self) -> None:
+        source = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text(encoding="utf-8")
+        self.assertNotIn("error instanceof Error ? error.message", source)
+        self.assertIn("No se pudo vincular el borrador.", source)
+
 @unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
 class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
     @classmethod
