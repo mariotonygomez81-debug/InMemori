@@ -46,6 +46,7 @@ async function saveProfile(slug, client) {
   if (!validSlug(slug)) throw new Error("Perfil no válido.");
   const status = await profileStillPublic(slug);
   if (status !== true) throw new Error(status === false ? "El homenaje ya no está publicado." : "No se pudo verificar la publicación. Conectate e intentá nuevamente.");
+  await removeProfile(slug); // Reemplazo completo: no conservar fotos que ya no estén autorizadas.
   await notify(client, { type: "SAVE_PROGRESS", slug, progress: 10, message: "Verificando homenaje público…" });
   const response = await fetch("/m/" + slug, { credentials: "omit", cache: "no-store", redirect: "error" });
   const type = response.headers.get("content-type") || "";
