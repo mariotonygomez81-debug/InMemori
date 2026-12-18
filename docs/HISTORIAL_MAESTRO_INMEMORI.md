@@ -3362,3 +3362,38 @@ La siguiente acción es esperar el ZIP/directorio de migraciones 001–040. No r
 - Supabase remoto sigue confirmado como proyecto `InMemori`, ref `sxarcjyqrvxbpudgahat`, ACTIVE_HEALTHY; la consulta de migraciones remotas anterior devolvió lista vacía. No se realizaron escrituras.
 - `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 continúa abierto/draft/sin merge; Render AutoDeploy OFF.
 - HEAD de entrada de esta auditoría: `b45ed4d91a0210488ddb96f975665a08249d1985`. Esta entrada debe quedar en la rama `chore/reproducible-npm-lock`; verificar SHA final al cerrar.
+
+
+## Corrección P0 — gate del scheduler de limpieza de audio privado (2026-12-18)
+
+### Autorización y alcance
+- Autorización explícita del usuario: corregir exclusivamente `private_memorial_audio_cleanup_scheduler` para que respete `MEMORIAL_AUDIO_WORKER_RELEASED`; agregar pruebas de cero llamadas DB/Storage con latch cerrado y operación controlada con latch abierto; solo código y CI en `chore/reproducible-npm-lock`.
+- Se releen completos Prompt Maestro v6 e Historial Maestro en el HEAD de entrada `e34d91770f8b0f4dce9b1285ef1263a6cdfcea66` (Prompt: 128.470 caracteres/834 líneas; Historial: 488.511 caracteres/3.308 líneas).
+- No se amplía el alcance a los demás schedulers ni al latch de API; los dos latches reales permanecen cerrados.
+
+### Implementación
+- Se agregó `run_private_memorial_audio_cleanup_cycle(cleanup_db=None)` en `workers/queue_worker.py`.
+- La primera instrucción efectiva consulta `MEMORIAL_AUDIO_WORKER_RELEASED`; si es false devuelve sin construir cliente Supabase, sin RPC de claim/release/complete y sin acceso a Storage. Si se pasa un cliente ya existente, lo conserva sin invocarlo.
+- Solo cuando el latch está true crea (si hace falta) el cliente DB y ejecuta un ciclo acotado `cleanup_private_memorial_audio(limit=100)`.
+- `private_memorial_audio_cleanup_scheduler` ahora delega cada iteración en esa función. Con latch false queda dormido al intervalo configurado y no toca DB/Storage; si el latch se abre mediante cambio de código expresamente autorizado, puede ejecutar el ciclo y reutilizar cliente mientras está sano; ante excepción descarta cliente y reintenta en la siguiente iteración.
+- El valor hardcoded `MEMORIAL_AUDIO_WORKER_RELEASED = False` no se cambió.
+
+### Pruebas agregadas
+En `workers/tests/test_queue_worker.py`:
+1. Latch cerrado y sin cliente: afirma que no se crea el cliente DB ni se llama la rutina de cleanup.
+2. Latch cerrado con cliente cacheado: afirma que no se ejecuta cleanup ni se invocan consultas/RPC/Storage.
+3. Latch abierto: afirma que crea un cliente y ejecuta exactamente un ciclo limitado a 100 registros.
+- Las pruebas abren el latch solo mediante mock local; no modifican el latch real ni credenciales.
+
+### Commits y CI
+- Implementación inicial: `44607765007882bb0e12e48851f4b86894a5eeb9`.
+- Pruebas de latch: `f097c86688b3fcbf488df1129b71ec9e1895ae94`.
+- Normalización de context managers en tests: `8b0e5268c2641eab7252230d508b389b2ba68cbe`.
+- CI de worker/validación/PostgreSQL fue disparado para el HEAD de pruebas. Al momento de escribir esta entrada, las ejecuciones correspondientes seguían en curso; no se declara éxito hasta leer sus conclusiones definitivas.
+- Workflow principal que incluye `python -m unittest -v workers.tests.test_queue_worker`: `.github/workflows/private-memorial-audio-postgres.yml`.
+
+### Restricciones y estado
+- No se aplicaron migraciones remotas; no se modificó Storage; no se configuraron secretos; no se ejecutó Docker build ni deploy; no se abrió ningún latch; no se fusionó PR.
+- `main` permanece intacta y PR #1 debe permanecer abierto/draft/sin merge.
+- Render AutoDeploy OFF.
+- Próximo paso: esperar y revisar los CI del HEAD `8b0e5268c2641eab7252230d508b389b2ba68cbe`; corregir exclusivamente fallos atribuibles a este cambio, actualizar historial con resultados finales y verificar PR/main/latches.
