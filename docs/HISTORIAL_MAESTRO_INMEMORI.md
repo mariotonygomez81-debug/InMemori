@@ -4042,3 +4042,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Estado de validación al registrar: implementación y pruebas incorporadas; workflows automáticos del PR pendientes de confirmación. No afirmar todavía TypeScript, tests, ESLint ni contratos estáticos como aprobados para este corte.
 - No se modificaron migraciones ni se realizaron escrituras remotas en Supabase/Storage. No se cambió Render, no hubo deploy, no se modificó `main`, no se fusionó PR #1 y AutoDeploy permanece OFF. Sin recursos nuevos ni costos.
 
+### Validación CI del corte P0 de carga ambigua de fotos — 2026-12-18
+
+- Workflow de aplicación [#50409282856](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50409282856): **SUCCESS** sobre el cambio que contiene la ruta y los tests. Pasaron **TypeScript strict check**, **Application/Wizard/commercial/biography tests** (incluye los contratos de `workers/tests/test_preview_cleanup.py`) y **ESLint**.
+- Workflows automáticos adicionales del PR, todos **SUCCESS**:
+  - [#50409282840 — cadena de migraciones PostgreSQL desechable](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50409282840): migraciones 001–042 y 044–046, con 043 excluida, y aserciones de esquema/seguridad.
+  - [#50409282867 — validación de audio privado](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50409282867).
+  - [#50409282935 — workers/cola y PostgreSQL desechable](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50409282935).
+  - [#50409282909 — inventario read-only de video](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50409282909).
+- Los jobs PostgreSQL usaron bases desechables de CI. No se aplicaron migraciones ni se escribieron filas/objetos en el proyecto Supabase remoto; no se ejecutó Storage real ni se desplegó Render. Los workflows adicionales validan sus propios contratos y no sustituyen una prueba real del proveedor Storage.
+- El corte de aplicación quedó validado automáticamente. La verificación no demuestra por sí sola el comportamiento del Storage remoto ni la operación productiva del worker.
+- Estado final comprobado: PR #1 abierto/draft/sin merge; HEAD de rama antes de esta anotación documental `70913629988b0fdd2663a15640902b3b566de99d`; `main` intacta. No se realizaron cambios en Render y AutoDeploy permanece OFF.
+
