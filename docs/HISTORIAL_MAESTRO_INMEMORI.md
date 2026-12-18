@@ -4024,3 +4024,21 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - El PR #1 permanece abierto, en borrador y sin merge; HEAD documental actual: `392e78706f0797e4b1f9d0ef5c3facd943a36066`. `main` no se modificó.
 - Esta anotación es documental y no cambia el estado de aplicación. Se usa `[skip ci]` para no repetir validaciones ya completadas sobre el mismo código.
 
+## Corte P0: preservar la referencia durable ante errores ambiguos de Storage en fotos de preview — 2026-12-18
+
+- Continuación desde HEAD `59fa6547d1051fcc0dea80d305b2a0c73c239f1a`, rama `chore/reproducible-npm-lock`; PR #1 confirmado abierto, draft, base `main`, sin merge.
+- Se releyeron `src/app/api/preview-drafts/[id]/photos/route.ts`, la migración 031 de estados de carga, la migración 026 de leases de limpieza, `workers/preview_cleanup.py` y sus pruebas. Se confirmó que `preview_draft_photos.storage_path` es la referencia durable y que el worker elimina Storage por esos paths antes de completar el borrado del borrador.
+- Defecto: el catch llamaba siempre a `release_preview_photo`, incluso después de invocar Storage. La RPC conserva una fila en estado `deleting`, pero cambia la clasificación de una operación cuyo resultado puede ser ambiguo; el comentario de la ruta afirmaba conservar la referencia mientras el código ejecutaba la liberación.
+- Corrección en `src/app/api/preview-drafts/[id]/photos/route.ts`: se incorpora `storageUploadStarted`, establecido inmediatamente antes de invocar `upload(..., upsert:false)`. Si el error sucede antes de iniciar la llamada a Storage, se libera la reserva no utilizada mediante la RPC existente (sin borrado inline). Desde el momento en que se invoca Storage, cualquier error/timeout de upload o finalize conserva la fila durable en su estado `pending`/resultado actual; no se llama a `release_preview_photo`. Así un upload tardío no pierde su path de inventario.
+- La limpieza queda delegada al worker de expiración existente: consulta `storage_path`, solicita la eliminación del objeto privado y solo después completa el cleanup del borrador con su lease. No se añadieron borrados inline, retries ciegos, migraciones, RPCs ni buckets.
+- Se actualizó `workers/tests/test_preview_cleanup.py`: se reemplazó la expectativa antigua que exigía liberar la reserva en cualquier catch por dos contratos de regresión: liberación condicionada a que Storage no haya comenzado, y preservación de referencia durable más delegación de eliminación al worker cuando el resultado de Storage es ambiguo.
+- Archivos modificados:
+  - `src/app/api/preview-drafts/[id]/photos/route.ts`
+  - `workers/tests/test_preview_cleanup.py`
+  - `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada)
+- Commits:
+  - `38d183ca882af3571bee8ff9f8cf1e5c20723df1` — distinguir inicio de upload y preservar referencia durable ante resultados ambiguos.
+  - `68728c107e9151cd545fb404dfd3e2ed79572f64` — pruebas de regresión.
+- Estado de validación al registrar: implementación y pruebas incorporadas; workflows automáticos del PR pendientes de confirmación. No afirmar todavía TypeScript, tests, ESLint ni contratos estáticos como aprobados para este corte.
+- No se modificaron migraciones ni se realizaron escrituras remotas en Supabase/Storage. No se cambió Render, no hubo deploy, no se modificó `main`, no se fusionó PR #1 y AutoDeploy permanece OFF. Sin recursos nuevos ni costos.
+
