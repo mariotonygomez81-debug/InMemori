@@ -83,7 +83,9 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         checks = [
             ("public.claim_next_youtube_upload(integer)",),
             ("public.complete_youtube_upload(uuid,text)",),
-            ("public.advance_render_progress(uuid,uuid,integer,text)",),\n            ("public.complete_render_job(uuid,uuid,text)",),\n            ("public.fail_render_job(uuid,uuid,integer,text)",),
+            ("public.advance_render_progress(uuid,uuid,integer,text)",),
+            ("public.complete_render_job(uuid,uuid,text)",),
+            ("public.fail_render_job(uuid,uuid,integer,text)",),
             ("public.claim_next_render_job(integer)",),
         ]
         with self.admin.cursor() as cur:
