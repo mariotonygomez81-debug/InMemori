@@ -51,3 +51,10 @@ El Centro de Administración incorpora la pestaña **Videos YouTube**:
 
 ## Integración con el renderizador
 El worker productor ya está implementado en workers/queue_worker.py. Consume render_jobs pendientes, genera el MP4, lo guarda primero en memorial-videos privado y marca youtube_upload_status=pending únicamente tras confirmación de Storage. Ver workers/README_RENDER.md y migración 005 para el claim atómico y el cierre de progreso al completar YouTube.
+
+## Reproducción alternativa para el titular
+
+Cuando existe un MP4 privado, la página pública mantiene el aviso de que YouTube `private` no es reproducible por visitantes. El titular autenticado puede solicitar `GET /api/memorials/by-slug/:slug/private-video`; el endpoint vuelve a comprobar sesión, ownership, publicación, pago aprobado, plan con video y job completado, valida que la ruta pertenezca al memorial/job y emite una URL firmada de `memorial-videos` con TTL de 60 segundos. La ruta interna nunca se devuelve.
+
+El enlace se solicita únicamente al pulsar reproducir, viaja en una respuesta `private, no-store`, no se inserta en SSR/metadatos ni se guarda en PWA, Service Worker o almacenamiento local. El MP4 no se descarga ni se guarda offline. Esta ruta está implementada en código; no se generaron URLs firmadas ni se llamó Storage durante su desarrollo/validación.
+
