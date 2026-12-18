@@ -33,6 +33,7 @@ on:
       - "src/lib/admin/**"
       - "supabase/migrations/021_secure_admin_console.sql"
       - "supabase/migrations/045_partner_commission_settlements.sql"
+      - "supabase/migrations/046_admin_youtube_upload_retry.sql"
       - "src/app/dashboard/**"
       - "src/components/memorials/MemorialWizardForm.tsx"
       - "src/lib/memorial-wizard.ts"
