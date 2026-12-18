@@ -3044,17 +3044,17 @@ Implementación solo en chore/reproducible-npm-lock y CI. Se mantuvieron main in
 El claim heredado recuperaba trabajos `processing` por antigüedad de `updated_at` (20 minutos), pero las RPC de progreso solo verificaban `status='processing'`. El worker actualizaba completion y fallo directamente por `job_id`. Si una ejecución A se demoraba y B recuperaba el mismo trabajo, A todavía podía cambiar progreso o estado y hasta sobrescribir el MP4 de B. Un mutex local no sirve entre procesos/instancias.
 
 ### Cambios versionados en `chore/reproducible-npm-lock`
-- `supabase/migrations/043_fence_render_execution_attempts.sql`: agrega `render_claim_token`; cada claim reemplaza el token con UUID nuevo bajo el lock existente; retira la RPC antigua de progreso sin token; crea progreso, completion y failure/retry fenced; todas las RPC quedan service_role-only.
+- `supabase/migrations/043_fence_render_execution_attempts.sql`: agrega `render_claim_token`; cada claim reemplaza el token con UUID nuevo bajo el lock existente; retira la RPC antigua de progreso sin token; crea progreso, completion y failure/retry fenced; todas las RPC quedan service_role-only. Un trigger adicional impide que el worker antiguo evada el fencing mediante UPDATE directo de `render_jobs` mientras está processing.
 - `workers/queue_worker.py`: requiere el token retornado por claim, lo pasa en cada avance y usa RPC fenced para completion/failure. No hace escrituras directas del estado del render.
-- Cada intento guarda en un path privado distinto `<memorial>/<job>/<claim-token>.mp4`, con `upsert:false`. Si una carga tardía de un worker antiguo materializa un objeto, el token no permite asociarlo al job y la ruta no colisiona con otro intento. El inventario histórico sigue siendo read-only; no se agrega borrado automático.
+- Cada intento guarda en un path privado distinto `<memorial>/<job>/<claim-token>.mp4`, con `upsert:false`. Si una carga tardía de un worker antiguo materializa un objeto, el token no permite asociarlo al job y la ruta no colisiona con otro intento. El inventario histórico actual no incluye `memorial-videos`; un objeto huérfano puede permanecer allí. No se agrega borrado automático; se requiere futura reconciliación específica, inicialmente read-only.
 - `workers/tests/test_queue_worker.py`: adapta los dobles RPC y agrega contrato estático de fencing.
 - `workers/tests/test_postgres_queue_integration.py`: agrega escenario de recuperación real en PostgreSQL y rechazo de progreso, fallo y completion del token anterior; el token nuevo sí completa.
-- `.github/workflows/render-queue-tests.yml`: aplica 043 solo a PostgreSQL desechable y se ejecuta en pushes acotados a esta rama/rutas.
-- `.github/workflows/docker-runtime-contract.yml`: incluye el contrato unitario del worker en CI estático.
+- `.github/workflows/render-queue-tests.yml`: aplica 043 solo a PostgreSQL desechable y se ejecuta en actualizaciones del PR #1 con rutas acotadas.
+- `.github/workflows/private-memorial-audio-postgres.yml` y `.github/workflows/render-audio-mix-tests.yml`: ejecutan las pruebas unitarias del worker y las suites focalizadas; no se modificó el workflow estático Docker de main.
 
 ### Validación y límites
-- CI en ejecución al registrar esta entrada; no se declara aprobado hasta verificar los resultados finales.
-- Las pruebas PostgreSQL usan una base efímera de CI; Storage permanece simulado. El token cerca las escrituras SQL, no puede cancelar una petición Storage ya enviada. Los paths UUID por intento impiden sobrescritura; un objeto tardío no referenciado solo puede detectarse mediante inventario read-only/revisión, no se elimina automáticamente.
+- CI focalizado en ejecución al registrar esta entrada; no se declara aprobado hasta verificar los resultados finales.
+- Las pruebas PostgreSQL usan una base efímera de CI; Storage permanece simulado. El token cerca las escrituras SQL, no puede cancelar una petición Storage ya enviada. Los paths UUID por intento impiden sobrescritura; el inventario read-only actual no cubre memorial-videos, por lo que un objeto tardío puede quedar huérfano hasta una reconciliación específica. No se elimina automáticamente.
 - Migración 043 solo versionada; no se aplicó a Supabase remoto. No hubo Storage remoto, configuración de secretos, worker operativo, FFmpeg real, Docker build ni deploy.
-- Rama `chore/reproducible-npm-lock`; `main` sin cambios; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF. No se abrió ningún release latch de audio.
+- Rollout futuro: drenar los workers antiguos antes de aplicar 043 y arrancar la versión nueva; no mezclar versiones porque el RPC de progreso antiguo se retira y el trigger rechaza UPDATE directo. Rama `chore/reproducible-npm-lock`; `main` sin cambios; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF. No se abrió ningún release latch de audio.
 
