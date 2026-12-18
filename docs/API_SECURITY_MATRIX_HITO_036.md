@@ -566,3 +566,11 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 - Efectos: SELECT paginado únicamente. Sin Storage API, INSERT/UPDATE/DELETE, cambios de lease, cuarentena ni limpieza.
 - Respuesta: conteos por estado, generación, edad y consistencia del snapshot; omite IDs de usuario/memorial y rutas de Storage.
 - Seguridad: fallo cerrado ante error, respuesta nula, timestamp o estado inválido; máximo 10.000 transferencias por ejecución. El reporte es no destructivo y no constituye autorización para borrar.
+
+
+### Hito 036 — reconciliación de destinos de claim en cuarentena (SQL read-only)
+- Tablas de lectura permitidas: preview_claim_transfers, preview_claim_transfer_items y media_items (columna storage_path).
+- Método: SELECT paginado y consultas IN en lotes de hasta 500 destinos; máximo 10.000 transferencias y tres items por transferencia.
+- Resultado: conteos agregados de destinos con referencia SQL visible y sin referencia visible. Los paths no se devuelven.
+- Los destinos referenciados deben conservarse. Los destinos sin referencia visible quedan en revisión manual; no son candidatos autorizados para borrado.
+- Sin Storage API, escritura SQL, cambios de estado/lease, limpieza o mutación de cuarentena. Lecturas no transaccionales: el reporte no demuestra ausencia concurrente de referencias ni finalización de una carga remota.

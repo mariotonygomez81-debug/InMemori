@@ -2615,3 +2615,17 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Se agregan pruebas unitarias con dobles para resumen, snapshot incompleto, error de lectura, estado inválido y ausencia de efectos laterales. El workflow estático incorpora exclusivamente este módulo/test al conjunto Python.
 
 **Límites:** es un inventario de journal PostgreSQL, no una reconciliación del contenido real de Storage. No consulta Storage, no prueba si un upload remoto tardío terminó y no resuelve ni limpia cuarentenas. La siguiente etapa solo podrá decidir acciones cuando exista evidencia verificable de fin de request y no-referencia; hasta entonces se conserva revisión manual. No requiere migración nueva ni secretos. No se aplicó la migración 036.
+
+
+### 2026-12-18 — reconciliación SQL de referencias para cuarentena de claim
+
+**Subtramo funcional:** ampliar el inventario read-only del journal 036 para detectar destinos ya referenciados por registros persistentes, sin inspeccionar objetos Storage.
+
+**Implementación:**
+- El inventario ahora lee los destinos de cada item y los contrasta por lotes contra media_items.storage_path usando únicamente SELECT.
+- Informa por transferencia los conteos de destinos referenciados y no referenciados, además del estado de cada item y la integridad del snapshot. No devuelve los paths.
+- Los destinos referenciados quedan identificados para conservación. Los no referenciados se clasifican exclusivamente como manual_review_only; la ausencia de una fila SQL no demuestra que una carga Storage tardía haya terminado ni que el objeto no exista.
+- Rechaza destinos vacíos, duplicados, referencias inesperadas, estados inválidos y errores/nulls de lectura. El conjunto queda acotado a tres items por transferencia y consultas de referencias por lotes de 500.
+- Se agregan pruebas para referencia encontrada/no encontrada, errores de lectura, destinos inválidos/duplicados, límites y lista cerrada de tablas consultadas.
+
+**Límites:** no consulta Storage, no verifica existencia/fecha de objetos, no muta journal/leases/media_items, no borra ni libera cuarentenas y no habilita acciones automáticas. Las lecturas paginadas no son una instantánea transaccional; el resultado es una señal de revisión y no una prueba de no-referencia concurrente. No requiere migración nueva ni secretos.

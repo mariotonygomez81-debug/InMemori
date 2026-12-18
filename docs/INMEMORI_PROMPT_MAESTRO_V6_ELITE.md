@@ -494,3 +494,10 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Este inventario es solo metadata SQL: no consulta Storage, no descarga ni elimina objetos, no muta estados ni leases y no expone identificadores de usuarios/memoriales ni paths en su reporte.
 - Los items `uploading` o `ambiguous` se informan como ambiguos/en vuelo; un snapshot incompleto o lectura inválida se marca como fallo, nunca como ausencia de objetos.
 - Ningún resultado habilita borrado automático. Sin prueba fiable de fin de request Storage y ausencia de referencias, los destinos permanecen en cuarentena/revisión manual.
+
+
+### Hito 036 — reconciliación SQL read-only de destinos en cuarentena
+- El inventario de claim consulta preview_claim_transfers, preview_claim_transfer_items y media_items.storage_path exclusivamente mediante SELECT.
+- Para cada destino del journal, indica si existe una referencia persistente visible. Los referenciados se conservan; los no referenciados se etiquetan solo para revisión manual.
+- Las consultas de referencias se agrupan en lotes acotados; destinos faltantes, duplicados, referencias inesperadas o lecturas incompletas hacen fallar la reconciliación.
+- La comprobación no usa Storage ni es una instantánea transaccional: una ausencia de referencia no prueba que una operación Storage antigua haya terminado ni habilita borrado, liberación de lease o salida de cuarentena.
