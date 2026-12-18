@@ -3276,3 +3276,32 @@ La siguiente acción es esperar el ZIP/directorio de migraciones 001–040. No r
 - Las aserciones confirmaron presencia de `preview_claim_transfers`, `preview_claim_transfer_items`, `photo_restoration_requests` y triggers de inmutabilidad de 040; confirmaron ausencia de `public_api_rate_limits`, `memorial_publication_reservations`, `paid_photo_storage_cleanup` y la columna `public_storage_cleanup_lease_token` de 024.
 - Esto demuestra que la cadena candidata se aplica en el PostgreSQL desechable y conserva las exclusiones 023/024. No demuestra aún la integridad funcional de todos los flujos concurrentes ni autoriza aplicación remota.
 - No se realizó ninguna escritura sobre Supabase remoto ni Storage.
+
+
+## Auditoría de suficiencia de dependencias para migraciones 041/042 (2026-12-18)
+
+### Documentos rectores y punto de partida
+- Se recuperaron desde GitHub al HEAD de trabajo los documentos `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` y este Historial Maestro, junto con `docs/PRIVATE_MEMORIAL_AUDIO_STORAGE_DESIGN.md`, las migraciones 041–043, el baseline PostgreSQL y los workflows de audio/cola. Se respetan las reglas del Prompt Maestro: no activar infraestructura por CI, mantener los release latches cerrados y terminar cada continuidad con un botón interactivo real.
+- HEAD de entrada solicitado: `72911a3cd11a3bb05e818279dd2e866eba22a978`.
+- Se comprobó que el diseño de audio exige como dependencias directas de 042: 001, 010, 014 y 041. La migración 041 necesita la función `enqueue_memorial_render` creada por 016 y el esquema base `render_jobs` de la cadena inicial.
+
+### Auditoría estática de 041/042
+- 041 redefine `enqueue_memorial_render_with_audio(uuid,uuid,jsonb)`, valida exactamente las tres claves históricas `voice_id/include_narration/music_track`, limita las voces y los valores a `none/default_instrumental`, normaliza JSON y delega en `enqueue_memorial_render`. Revoca EXECUTE a PUBLIC/anon/authenticated y concede solo a service_role.
+- 042 crea `memorial_audio_tracks` y `memorial_audio_storage_cleanup`, añade FK restrictiva `render_jobs.music_track_id`, trigger de titular/memorial/pista ready y seleccionada, journal de tombstones y RPCs de reserva/finalización/retiro/claim/completion/release/enqueue. La reserva verifica memorial privado, titular, orden con pago aprobado y plan Homenaje/Legado con video. El path es UUID generado en SQL; MIME, tamaño (hasta 50 MiB) y SHA-256 quedan acotados.
+- 042 crea/configura `memorial-audio` privado (50 MiB, allowlist MIME) y una política restrictiva de denegación para anon/authenticated. Ese efecto solo ocurre al aplicar la migración en el entorno donde se ejecute; en esta etapa ocurrió únicamente en PostgreSQL efímero.
+- Referencias de objetos/funciones de 042: `memorials`, `orders`, `plans`, `render_jobs`, `enqueue_memorial_render`, `storage.buckets` y `storage.objects`, además de sus objetos propios. No se encontraron referencias a tablas/funciones/columnas creadas por 023 o 024.
+- 010 aporta los campos de pago verificado usados por 042 (`paid_at`, `mp_payment_id`, `mp_provider_status`); 014 aporta la galería y el contrato del plan/fotos; 016 aporta `enqueue_memorial_render`. Por lo tanto, la cadena probada 001–022 contiene las dependencias funcionales directas de 041/042.
+- 026, 031 y 035–040 no son requisitos directos de 041/042, pero se conservaron porque forman parte de la cadena candidata previamente acordada y probada. 023 y 024 continúan expresamente excluidas; 025 y otras migraciones dependientes de 024 no se incorporan.
+
+### Prueba integrada en PostgreSQL efímero
+- Se amplió `.github/workflows/migration-chain-postgres.yml` para aplicar, en una misma base PostgreSQL 16 desechable, baseline Supabase-compatible → 001–022 → 026, 031, 035–040 → 041–042.
+- Las aserciones comprueban catálogo y journal de audio, FK `music_track_id`, RPCs requeridas, configuración privada/límite/MIME del bucket y policy restrictiva; además comprueban ausencia de objetos exclusivos de 023/024 y de la columna de 024, y presencia de los guards de 040.
+- Run CI `50369297504`: **SUCCESS**. Todos los pasos de aplicación y aserción completaron correctamente en PostgreSQL 16 efímero. URL: https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50369297504
+- Una versión intermedia del workflow tuvo un error de generación en el bloque SQL de aserciones; no ejecutó jobs. Se corrigió el archivo y la ejecución final indicada arriba es la que valida la cadena.
+- Resultado: la cadena candidata 001–022, 026, 031, 035–040 es suficiente para aplicar 041/042 en el entorno PostgreSQL de prueba, sin 023/024. Esto prueba sintaxis/orden y contratos de objetos; no prueba Storage real, concurrencia externa ni cargas reales. El bucket creado en CI es solo parte de la base efímera.
+
+### Restricciones y estado
+- No se aplicó ninguna migración al proyecto Supabase remoto; no se creó ni modificó bucket remoto ni objeto Storage. No se configuraron secretos, no se ejecutó Docker build, no se desplegó Render ni se abrieron los latches.
+- Migración 043 fue inspeccionada solo para confirmar que es posterior e independiente del alcance 041/042; no se añadió a la cadena de prueba.
+- `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 permanece abierto, draft y sin merge; Render AutoDeploy OFF.
+- Próximo paso: revisión final de preparación operativa 041/042 y verificación read-only del proyecto/entorno Supabase; cualquier aplicación remota y creación/configuración del bucket requieren la autorización específica ya delimitada y no se infieren de este CI.
