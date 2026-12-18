@@ -2724,3 +2724,14 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 
 
 **Segundo ajuste de CI:** CI #50207616283 (commit intermedio `71ec89c`) ejecutó 206 pruebas y mostró dos expectativas/fixtures incompletos: una fila `quarantined` histórica sin `claim_token` en el fixture, y la prueba de conflicto generacional estaba verificando un item que seguía `ambiguous` (la regla correcta prioriza preservarlo como posible carga en vuelo). Se completó el token del fixture y se cambió la prueba para verificar el item `uploaded` no referenciado, donde corresponde `manual_review_generation_history_conflict`. La implementación conserva prioridad absoluta a `preserve_referenced` y `manual_review_upload_may_be_inflight`.
+
+
+**Verificación del primer cierre de reconciliación por destino:** CI estático #50207738698 SUCCESS sobre commit de código/documentación 330156331612509e53429327c047cbd0b079cc73, con 206 pruebas (Ran 206 tests). La suite cubrió clasificación por item, referencia SQL positiva, borrador ausente, carga uploaded no referenciada y conflicto de historial. Esta verificación precede a la ampliación adicional de abajo para incluir los preparing vencidos que nunca llegaron a cuarentena.
+
+### Hito 036 — destinos de transferencias preparing vencidas (read-only)
+- Hallazgo: el inventario preparing anterior correlacionaba lease/generación/borrador, pero no inspeccionaba los items ni las referencias media_items. Un intento abandonado podía conservar items uploading sin aparecer en el inventario específico de cuarentena.
+- El inventario de preparing vencidas ahora lee preview_claim_transfer_items y media_items.storage_path, valida identidad/snapshot y compara cada destino. Referencia SQL => conservar; uploading/ambiguous => posible request en vuelo y revisión manual; uploaded sin referencia => revisión manual sin prueba de Storage; snapshot incompleto, generación reemplazada o borrador ausente => revisión manual.
+- Items, referencias y lease/draft participan en la huella de doble lectura. Cambios entre las pasadas abortan; no se inspecciona Storage, no se cambia estado/lease y no se recupera ni borra nada.
+- Se agregan fixtures y pruebas para upload en vuelo, destino referenciado, uploaded sin referencia y cambio concurrente de item. La nueva CI debe validar esta ampliación.
+
+**Secuencia de correcciones CI de reconciliación:** #50207508468 y #50207616283 detectaron fixtures de transferencias quarantined sin claim_token; #50207667876 confirmó que el único fallo restante era una aserción que esperaba clasificar como conflicto un destino ya referenciado. La implementación prioriza correctamente preserve_referenced; se corrigió la prueba para usar un item no referenciado y uploaded. #50207738698 pasó 206/206. Las pruebas de preparing por destino añadidas después quedan pendientes de la nueva ejecución.

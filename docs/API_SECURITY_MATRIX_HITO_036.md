@@ -657,3 +657,16 @@ La protección cubre el borrado de fuentes; no cancela uploads ya enviados ni co
 | Destino no referenciado sin prueba concluyente de fin de request | `manual_review_unreferenced_no_storage_proof` | No |
 
 El inventario extendido lee `preview_drafts` además del journal/items/referencias `media_items`, y agrega esa metadata a la doble lectura. Los tokens no se exponen y los paths siguen ocultos. La referencia SQL positiva obliga a conservar. Todas las ausencias permanecen manual-review; no hay estado de cierre automático. Una futura operación de cierre necesitaría una prueba independiente y durable de terminación de cada request Storage (incluidas respuestas perdidas), fencing por generación/token y comprobación SQL transaccional de ausencia de referencias/operaciones activas. El sistema no puede cancelar una llamada Storage ya enviada y no tiene actualmente evidencia suficiente para esa garantía. Sin Storage, escrituras, leases remotos o ejecución de migraciones.
+
+
+### Hito 036 — destinos de transferencias preparing vencidas (read-only)
+
+| Evidencia por item | Disposición | Acción automática |
+|---|---|---|
+| Referencia en media_items.storage_path | preserve_referenced | Ninguna; conservar |
+| uploading / ambiguous | manual_review_upload_may_be_inflight | Ninguna; posible request tardía |
+| uploaded sin referencia SQL | manual_review_unreferenced_no_storage_proof | Ninguna; no prueba ausencia en Storage |
+| Snapshot incompleto | manual_review_incomplete_snapshot | Ninguna; revisión manual |
+| Generación reemplazada / borrador ausente | manual_review_old_generation / manual_review_draft_missing | Ninguna; conservar journal |
+
+El inventario inventory_stale_preparing_preview_claim_transfers ahora incluye items y referencias SQL para transferencias cuyo updated_at supera el umbral. Los items, referencias y metadata de lease se incorporan a la doble lectura; cambios observados entre pasadas fallan cerrado. Sigue siendo diagnóstico read-only, no una recuperación ni un snapshot transaccional. No consulta Storage, no muta leases/estados y no cierra transferencias.

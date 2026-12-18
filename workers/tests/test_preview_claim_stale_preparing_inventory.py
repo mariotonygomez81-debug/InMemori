@@ -56,7 +56,16 @@ class StalePreparingTransferInventoryTests(unittest.TestCase):
             "id": "draft-a", "claim_lease_token": "token-a", "claim_lease_generation": 4,
             "claim_lease_expires_at": "2026-12-18T11:45:00+00:00",
         }
-        self.db = Database({"preview_claim_transfers": [self.transfer], "preview_drafts": [self.draft]})
+        self.db = Database({
+            "preview_claim_transfers": [{**self.transfer, "source_photo_count": 1}],
+            "preview_drafts": [self.draft],
+            "preview_claim_transfer_items": [{
+                "transfer_id": "transfer-a", "photo_id": "photo-a",
+                "source_storage_path": "draft/a.jpg", "destination_storage_path": "private/a.jpg",
+                "mime_type": "image/jpeg", "byte_size": 100, "sort_order": 0, "status": "uploading",
+            }],
+            "media_items": [],
+        })
 
     def test_expired_matching_lease_is_reported_for_manual_review_only(self):
         self.draft["claim_lease_expires_at"] = "2026-12-18T11:45:00+00:00"
@@ -64,6 +73,8 @@ class StalePreparingTransferInventoryTests(unittest.TestCase):
         row = report["transfers"][0]
         self.assertEqual(row["lease_state"], "lease_expired")
         self.assertEqual(row["recommended_disposition"], "manual_review_before_recovery")
+        self.assertTrue(row["snapshot_complete"])
+        self.assertEqual(row["items"][0]["disposition"], "manual_review_upload_may_be_inflight")
         self.assertTrue(row["review_only"])
         self.assertFalse(report["recovery_performed"])
         self.assertFalse(report["state_mutation_performed"])
@@ -87,6 +98,34 @@ class StalePreparingTransferInventoryTests(unittest.TestCase):
         report = inventory_stale_preparing_preview_claim_transfers(self.db, now=self.now)
         self.assertEqual(report["transfers"][0]["lease_state"], "draft_missing")
         self.assertEqual(report["transfers"][0]["recommended_disposition"], "manual_review_before_recovery")
+
+    def test_sql_referenced_destination_is_preserved_even_when_lease_expired(self):
+        self.db.rows["media_items"] = [{"storage_path": "private/a.jpg"}]
+        report = inventory_stale_preparing_preview_claim_transfers(self.db, now=self.now)
+        self.assertEqual(report["transfers"][0]["items"][0]["disposition"], "preserve_referenced")
+
+    def test_uploaded_unreferenced_destination_remains_manual_review(self):
+        self.db.rows["preview_claim_transfer_items"][0]["status"] = "uploaded"
+        report = inventory_stale_preparing_preview_claim_transfers(self.db, now=self.now)
+        self.assertEqual(report["transfers"][0]["items"][0]["disposition"],
+                         "manual_review_unreferenced_no_storage_proof")
+
+    def test_item_or_reference_changes_between_passes_fail_closed(self):
+        def change_after_first_pass(db, count):
+            if count == 4:
+                db.rows["preview_claim_transfer_items"][0]["status"] = "ambiguous"
+        db = Database({
+            "preview_claim_transfers": [{**self.transfer, "source_photo_count": 1}],
+            "preview_drafts": [dict(self.draft)],
+            "preview_claim_transfer_items": [{
+                "transfer_id": "transfer-a", "photo_id": "photo-a",
+                "source_storage_path": "draft/a.jpg", "destination_storage_path": "private/a.jpg",
+                "mime_type": "image/jpeg", "byte_size": 100, "sort_order": 0, "status": "uploading",
+            }],
+            "media_items": [],
+        }, after_select=change_after_first_pass)
+        with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_STALE_TRANSFER_CONCURRENT_CHANGE"):
+            inventory_stale_preparing_preview_claim_transfers(db, now=self.now)
 
     def test_recent_preparing_transfer_is_not_in_stale_report(self):
         self.transfer["updated_at"] = "2026-12-18T11:59:00+00:00"

@@ -394,7 +394,7 @@ def _inventory_stale_preparing_preview_claim_transfers_once(
     observed_at = now.astimezone(timezone.utc)
     query = (
         db.table("preview_claim_transfers")
-        .select("id,draft_id,claim_token,generation,status,updated_at")
+        .select("id,draft_id,claim_token,generation,status,source_photo_count,updated_at")
         .eq("status", "preparing")
         .order("draft_id")
         .order("generation")
@@ -446,6 +446,47 @@ def _inventory_stale_preparing_preview_claim_transfers_once(
             _timestamp(expiry)
         by_id[draft_id] = draft
 
+    transfer_items: dict[str, list[dict[str, Any]]] = {}
+    all_paths: list[str] = []
+    for row in stale:
+        expected = row.get("source_photo_count")
+        if isinstance(expected, bool) or not isinstance(expected, int) or not 0 <= expected <= 3:
+            raise RuntimeError("PREVIEW_CLAIM_STALE_TRANSFER_INVALID")
+        items_query = (
+            db.table("preview_claim_transfer_items")
+            .select("transfer_id,photo_id,source_storage_path,destination_storage_path,mime_type,byte_size,sort_order,status")
+            .eq("transfer_id", row["id"])
+        )
+        items = _read_all(items_query, limit=3)
+        if len(items) > 3:
+            raise RuntimeError("PREVIEW_CLAIM_STALE_ITEM_LIMIT_EXCEEDED")
+        seen_photos: set[str] = set()
+        seen_orders: set[int] = set()
+        for item in items:
+            photo_id, path = item.get("photo_id"), item.get("destination_storage_path")
+            status = item.get("status")
+            order = item.get("sort_order")
+            if (
+                item.get("transfer_id") != row["id"]
+                or not isinstance(photo_id, str) or not photo_id or photo_id in seen_photos
+                or not isinstance(item.get("source_storage_path"), str) or not item["source_storage_path"]
+                or not isinstance(path, str) or not path
+                or status not in ITEM_STATUSES
+                or item.get("mime_type") not in {"image/jpeg", "image/png", "image/webp"}
+                or isinstance(item.get("byte_size"), bool) or not isinstance(item.get("byte_size"), int)
+                or not 1 <= item["byte_size"] <= 5_242_880
+                or isinstance(order, bool) or not isinstance(order, int) or not 0 <= order <= 2
+                or order in seen_orders
+            ):
+                raise RuntimeError("PREVIEW_CLAIM_STALE_ITEM_INVALID")
+            seen_photos.add(photo_id)
+            seen_orders.add(order)
+            all_paths.append(path)
+        transfer_items[row["id"]] = items
+    if len(all_paths) > MAX_ITEMS or len(set(all_paths)) != len(all_paths):
+        raise RuntimeError("PREVIEW_CLAIM_STALE_DESTINATION_CONFLICT")
+    referenced_paths = _read_referenced_destinations(db, all_paths)
+
     report_rows: list[dict[str, Any]] = []
     fingerprint_transfers: list[str] = []
     fingerprint_drafts: list[str] = []
@@ -480,8 +521,35 @@ def _inventory_stale_preparing_preview_claim_transfers_once(
                 "lease_token": lease_token, "lease_expires_at": lease_expiry_raw,
             }, sort_keys=True, separators=(",", ":")))
         fingerprint_transfers.append(json.dumps(row, sort_keys=True, separators=(",", ":")))
+        items = transfer_items[row["id"]]
+        fingerprint_items = [
+            json.dumps(item, sort_keys=True, separators=(",", ":")) for item in items
+        ]
+        destination_report = []
+        for item in items:
+            is_referenced = item["destination_storage_path"] in referenced_paths
+            if is_referenced:
+                disposition = "preserve_referenced"
+            elif item["status"] in {"uploading", "ambiguous"}:
+                disposition = "manual_review_upload_may_be_inflight"
+            elif len(items) != row["source_photo_count"]:
+                disposition = "manual_review_incomplete_snapshot"
+            elif state == "draft_missing":
+                disposition = "manual_review_draft_missing"
+            elif state in {"superseded_generation", "draft_generation_behind"}:
+                disposition = "manual_review_old_generation"
+            else:
+                disposition = "manual_review_unreferenced_no_storage_proof"
+            destination_report.append({
+                "sort_order": item["sort_order"], "item_status": item["status"],
+                "sql_referenced": is_referenced, "disposition": disposition,
+            })
         report_rows.append({
             "transfer_id": row["id"], "draft_id": row["draft_id"],
+            "expected_item_count": row["source_photo_count"],
+            "observed_item_count": len(items),
+            "snapshot_complete": len(items) == row["source_photo_count"],
+            "items": destination_report,
             "generation": row["generation"], "updated_at": updated_at.isoformat(),
             "age_minutes": round(age_seconds / 60, 2),
             "draft_generation": draft_generation, "lease_expires_at": lease_expiry.isoformat() if lease_expiry else None,
@@ -494,6 +562,14 @@ def _inventory_stale_preparing_preview_claim_transfers_once(
     fingerprint = {
         "transfers": sorted(fingerprint_transfers),
         "draft_leases": sorted(fingerprint_drafts),
+        "items": sorted(
+            json.dumps(
+                {"transfer_id": transfer_id, "item": item},
+                sort_keys=True, separators=(",", ":"),
+            )
+            for transfer_id, items in transfer_items.items() for item in items
+        ),
+        "referenced_paths": sorted(referenced_paths),
     }
     return {
         "mode": "read_only", "state_mutation_performed": False,

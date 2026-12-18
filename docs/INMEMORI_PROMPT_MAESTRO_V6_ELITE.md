@@ -558,3 +558,10 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - El estado committed sin referencia SQL es una inconsistencia que requiere revisión, no evidencia de objeto huérfano. Borrador eliminado no cancela ni invalida el journal y no prueba que el destino no exista.
 - Incluir borradores actuales y metadata de items en la huella de doble lectura. La doble lectura detecta divergencias observadas, pero no es snapshot transaccional, no evita cambios posteriores y no cerca requests Storage en vuelo.
 - Ninguna reconciliación read-only puede cerrar o borrar un destino. Para cierre futuro se exige prueba verificable de finalización de todas las requests de la generación (incluidas respuestas perdidas), fencing de generaciones antiguas y comprobación SQL transaccional de cero referencias/operaciones activas. Si esa prueba no existe, mantener revisión manual indefinida/retención.
+
+
+### Hito 036 — reconciliación de destinos preparing vencidos
+- No limitar la revisión de destinos ambiguos a transferencias ya quarantined: un proceso puede morir con journal todavía preparing y un item uploading.
+- El inventario read-only de preparing vencidas debe contrastar cada item con media_items.storage_path, validar el snapshot y agregar items/referencias a la huella de doble lectura.
+- Referencia positiva => conservar. uploading/ambiguous, uploaded no referenciado, snapshot incompleto, generación reemplazada o borrador ausente => revisión manual. Nunca inferir ausencia Storage por ausencia SQL.
+- No convertir antigüedad/lease vencido en cierre. No reintentar generaciones antiguas ni borrar objetos; no modificar lease/journal ni consultar Storage durante el inventario.
