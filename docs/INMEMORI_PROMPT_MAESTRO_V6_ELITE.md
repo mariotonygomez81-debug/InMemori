@@ -332,3 +332,5 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - Un objeto staged con referencia de DB no es huérfano. Si luego de un completion confirmado vuelve a aparecer bajo una ruta sin referencia, el inventario histórico debe detectarlo después de 24 h como candidato de revisión, nunca borrarlo.
 - Workers que sobreviven al lease pueden repetir remove, pero solo el token vigente puede completar y limpiar metadata. Un worker con token viejo no puede reportar éxito ni borrar una referencia actual. No reutilizar paths entre intentos.
 - Verificar contratos de orden reserve→stage→upload→publish, maxDuration, expiración de reserva, leases, completion falso/ambiguo y reconciliación por bucket. Solo CI estático/mocks.
+
+- CI estático #50191092172: SUCCESS (142 pruebas), commit `bde806369e0f3320847c8dcfef3745c8d09178c9`. El push activó además automáticamente #50191092133 por el filtro preexistente de rutas API; ese workflow de app-checks no forma parte de la validación estática solicitada y no fue iniciado manualmente.

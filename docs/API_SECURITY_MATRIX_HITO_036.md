@@ -382,3 +382,5 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 | Reconciliación histórica | Se agrega prueba: staged path referenciado no es candidato; si una ruta vuelve a aparecer después de completion y queda sin referencia, el inventario la vuelve a mostrar como candidata histórica (edad mínima 24 h). |
 
 **Alcance:** auditoría estática y mocks. No se ejecutó Storage real, ni se inspeccionaron reservas remotas. Migraciones 023–032 permanecen sin aplicar.
+
+**CI estático de cierre:** #50191092172 — SUCCESS, 142 pruebas. La etapa ejecutada fue `python -m unittest` de contratos estáticos; no inició Docker, contenedores, build, E2E real, pgbench ni conexiones remotas.
