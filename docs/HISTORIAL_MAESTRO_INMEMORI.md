@@ -3035,4 +3035,4 @@ Implementación solo en chore/reproducible-npm-lock y CI. Se mantuvieron main in
 - No se aplicaron migraciones remotas ni se creó memorial-audio en ningún proyecto.
 - MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false y MEMORIAL_AUDIO_WORKER_RELEASED = false.
 - La cola general de render mantiene el mecanismo heredado de recuperación por updated_at a 20 minutos sin token de fencing por ejecución; no fue parte del alcance F/G.
-- HEAD: ef918dcc30a54268404e5da225e5b96e1ed5d9e4, rama chore/reproducible-npm-lock. main: 87d1da1f2020076445e424382187ba60b87caac8. PR #1 abierto/draft/sin merge. Render AutoDeploy OFF.
+- Commit de código/CI validado: ef918dcc30a54268404e5da225e5b96e1ed5d9e4. Actualización documental de Prompt Maestro, Historial, diseño privado y README: commit 88386fef252dd67f458875c616b73a41842157b1. Rama chore/reproducible-npm-lock. main: 87d1da1f2020076445e424382187ba60b87caac8. PR #1 abierto/draft/sin merge. Render AutoDeploy OFF.
