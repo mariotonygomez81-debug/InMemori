@@ -70,7 +70,7 @@ export default function HomePage() {
             <p className="mt-4 text-4xl font-semibold tracking-tight">{money(plan.priceArs)}</p><p className="mt-1 text-xs text-slate/50">ARS · precio de referencia</p>
             <p className="mt-4 text-sm font-medium text-slate/75">{plan.plaques} placa(s) 3D · hasta {plan.maxPhotos} fotografías</p>
             <ul className="mt-5 flex-1 space-y-3 text-sm leading-6 text-slate/70">{plan.features.map((feature) => <li key={feature} className="flex gap-2"><span aria-hidden="true" className="font-bold text-gold">✓</span><span>{feature}</span></li>)}</ul>
-            <a href={`/checkout/${plan.slug}`} className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-slate px-5 py-3 text-sm font-semibold text-white hover:bg-slate/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold">Contratar plan <ArrowRight size={16} /></a>
+            <button type="button" disabled aria-disabled="true" className="mt-7 inline-flex min-h-12 cursor-not-allowed items-center justify-center gap-2 rounded-full bg-slate/55 px-5 py-3 text-sm font-semibold text-white/90">Contratación próximamente</button>
           </article>)}
         </div>
         <p className="mt-6 text-center text-xs leading-5 text-slate/50">La vista previa gratuita no activa un plan ni genera cargos. Los límites de fotos de cada paquete se aplican al homenaje contratado.</p>
