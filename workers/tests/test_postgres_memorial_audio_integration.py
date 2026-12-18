@@ -144,6 +144,11 @@ class PrivateMemorialAudioPostgreSQLTests(unittest.TestCase):
                     "SELECT track_id,storage_path,lease_token FROM public.claim_memorial_audio_storage_cleanup(1)"
                 )
                 first_claims = cursor.fetchall()
+                self.assertLessEqual(len(first_claims), 1, "p_limit=1 returned multiple cleanup claims")
+                self.assertTrue(
+                    all(str(row[0]) == track_id for row in first_claims),
+                    "claim returned a foreign tombstone; rolling back all leases",
+                )
                 matching = [row for row in first_claims if str(row[0]) == track_id]
                 # The stale-pending CTE may create the tombstone without leasing it
                 # until the following SQL statement; do not assume a first-call lease.
@@ -152,6 +157,11 @@ class PrivateMemorialAudioPostgreSQLTests(unittest.TestCase):
                         "SELECT track_id,storage_path,lease_token FROM public.claim_memorial_audio_storage_cleanup(1)"
                     )
                     second_claims = cursor.fetchall()
+                    self.assertLessEqual(len(second_claims), 1, "p_limit=1 returned multiple cleanup claims")
+                    self.assertTrue(
+                        all(str(row[0]) == track_id for row in second_claims),
+                        "claim returned a foreign tombstone; rolling back all leases",
+                    )
                     matching = [row for row in second_claims if str(row[0]) == track_id]
                 self.assertEqual(len(matching), 1, "a p_limit=1 claim must lease the new tombstone")
                 self.assertEqual(matching[0][1], storage_path)
