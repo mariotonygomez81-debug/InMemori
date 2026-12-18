@@ -30,6 +30,7 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn('.eq("owner_id", auth.user.id)', route)
         self.assertIn('photo.upload_status !== "ready"', route)
         self.assertIn("parseHuggingFaceRestorationEndpoint", route)
+        self.assertIn("!endpoint || !model || !token", route)
         self.assertIn("Cache-Control", route)
         self.assertNotIn("storage.from(PRIVATE_BUCKET).upload", route)
 

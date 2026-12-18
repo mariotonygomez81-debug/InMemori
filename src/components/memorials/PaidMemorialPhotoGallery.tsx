@@ -114,7 +114,7 @@ export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string })
 
   return <section className="mt-8 border-t border-slate/10 pt-7" aria-labelledby="paid-gallery-title">
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">Paso 2 · Recuerdos</p><h2 id="paid-gallery-title" className="mt-1 font-display text-2xl font-semibold">Galería fotográfica</h2><p className="mt-1 text-sm text-slate-600">Tus fotografías se guardan en almacenamiento privado.</p></div>
+      <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">Paso 3 · Recuerdos</p><h2 id="paid-gallery-title" className="mt-1 font-display text-2xl font-semibold">Galería fotográfica</h2><p className="mt-1 text-sm text-slate-600">Tus fotografías se guardan en almacenamiento privado.</p></div>
       {gallery && <p className="text-sm font-semibold text-slate-700">{gallery.count} de {gallery.limit} fotos · {gallery.remaining} disponibles</p>}
     </div>
     <div className="mt-4 rounded-xl border border-slate/10 bg-[#FAF9F6] p-4">
