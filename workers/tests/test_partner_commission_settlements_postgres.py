@@ -103,6 +103,11 @@ class PartnerCommissionSettlementPostgresTests(unittest.TestCase):
                 "partner.commission.settlement_recorded", "platform",
                 uuid.UUID(result["settlement_id"]), "17000",
             ))
+            cur.execute("SELECT public.get_partner_commission_summary(%s)", (str(self.partner_id),))
+            summary = cur.fetchone()[0]
+            self.assertEqual(summary["accrued_commission_ars"], 17000)
+            self.assertEqual(summary["settled_commission_ars"], 17000)
+            self.assertEqual(summary["pending_commission_ars"], 0)
 
     def test_rejects_non_admin_unverified_wrong_partner_and_already_settled_orders(self):
         order_id = self.create_order()
