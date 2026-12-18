@@ -15,6 +15,7 @@ on:
     paths:
       - "supabase/migrations/**"
       - "workers/tests/sql/postgres_queue_baseline.sql"
+      - "workers/tests/sql/public_view_security_assertions.sql"
       - ".github/workflows/migration-chain-postgres.yml"
   workflow_dispatch:
 
