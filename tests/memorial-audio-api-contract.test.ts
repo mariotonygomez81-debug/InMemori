@@ -77,7 +77,7 @@ test("middleware raises the declared body ceiling only for the exact audio POST 
 
 
 test("private audio routes fail closed until both explicit operational gates are enabled", () => {
-  assert.match(route, /isMemorialAudioFeatureEnabled\(\)/);
+  assert.match(route, /isFeatureEnabled: isMemorialAudioFeatureEnabled/);
   assert.match(route, /gestión de pistas propias todavía no está habilitada/);
 });
 
