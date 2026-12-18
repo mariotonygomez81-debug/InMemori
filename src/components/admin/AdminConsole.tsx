@@ -36,7 +36,7 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
   const [users,setUsers]=useState<User[]>([]);
   const [audit,setAudit]=useState<AuditEvent[]>([]);
   const [query,setQuery]=useState("");
-  const [tab,setTab]=useState<"overview"|"orders"|"memorials"|"commissions"|"access"|"audit">("overview");
+  const [tab,setTab]=useState<"overview"|"orders"|"memorials"|"commissions"|"videos"|"access"|"audit">("overview");
   const [selectedUser,setSelectedUser]=useState("");
   const [grantLevel,setGrantLevel]=useState<"admin"|"superadmin">("admin");
   const [busy,setBusy]=useState(false);
