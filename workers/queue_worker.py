@@ -62,10 +62,6 @@ def run(command: list[str]) -> None:
     subprocess.run(command, check=True, capture_output=True, text=True)
 
 
-def update_job(db: Client, job_id: str, **fields: Any) -> None:
-    db.table("render_jobs").update(fields).eq("id", job_id).execute()
-
-
 def progress(db: Client, job_id: str, claim_token: str, value: int, step: str) -> None:
     if not 0 <= value <= 100:
         raise ValueError("Render progress must be between 0 and 100.")
@@ -326,12 +322,6 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
 
     except Exception as error:  # noqa: BLE001 - persist failures for recovery
         attempts = int(job.get("render_attempts") or 1)
-        terminal = attempts >= MAX_ATTEMPTS
-        delay_seconds = min(30 * (2 ** max(attempts - 1, 0)), 30 * 60)
-        retry_at = (
-            None if terminal else
-            (datetime.now(timezone.utc) + timedelta(seconds=delay_seconds)).isoformat()
-        )
         try:
             db.rpc(
                 "fail_render_job",
