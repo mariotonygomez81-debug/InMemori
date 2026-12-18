@@ -1,8 +1,8 @@
 # HISTORIAL MAESTRO DE CONSTRUCCIÓN — INMEMORI
 **Documento vivo:** actualizar al cerrar cada etapa, hito, revisión o decisión.  
 **Fuente rectora:** [Prompt Maestro InMemori v6 Élite](./INMEMORI_PROMPT_MAESTRO_V6_ELITE.md).  
-**Estado general:** 🟡 Etapa 5 en construcción — Hitos 029–035 implementados y verificados; Hito 036 iniciado con hardening del supervisor, ciclo de vida de workers, contrato de health tipado y auditorías estáticas de Next.js, secretos, API, controles CSRF y rate limiting durable con límites multipart y JSON streaming por endpoint, RLS/Storage y auditoría API y matriz integral de 35 rutas (73/73 contratos estáticos PASS): publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–022 probadas en PostgreSQL efímero; migración 023 de rate limiting durable versionada y excluida de la aplicación automática; no aplicada en Supabase remoto. Una ejecución CI efímera anterior la aplicó involuntariamente y quedó documentada; ninguna aplicación en Supabase remoto ni despliegue Render.  
-**Última actualización:** 2026-12-17.
+**Estado general:** 🟡 Etapa 5 en construcción — Hitos 029–035 implementados y verificados; Hito 036 iniciado con hardening del supervisor, ciclo de vida de workers, contrato de health tipado y auditorías estáticas de Next.js, secretos, API, controles CSRF y rate limiting durable con límites multipart y JSON streaming por endpoint, RLS/Storage y matriz integral de 36 rutas; último CI estático #50201543406 SUCCESS (176 pruebas): publicación consentida, PWA offline, árbol familiar bilateral, cápsulas privadas, libro de condolencias moderado y panel administrativo con permisos efectivos. Migraciones 001–022 probadas en PostgreSQL efímero; migración 023 de rate limiting durable versionada y excluida de la aplicación automática; no aplicada en Supabase remoto. Una ejecución CI efímera anterior la aplicó involuntariamente y quedó documentada; ninguna aplicación en Supabase remoto ni despliegue Render.  
+**Última actualización:** 2026-12-18.
 
 ## Propósito y reglas de continuidad
 Este archivo es la memoria operativa del proyecto desde el inicio hasta su finalización. Antes de cada nueva tarea de construcción, revisión o corrección se debe leer este historial y contrastarlo con el estado real del repositorio. Al finalizar cada hito se agrega una entrada cronológica con:
@@ -41,7 +41,7 @@ No marcar como terminado algo que solo tenga interfaz, documentación o mocks. D
 | 0 | Incorporar prompt rector, registrar historial y relevar repositorio/infraestructura | Registrada |
 | 1 | Esquema Supabase, RLS, Auth/roles, clientes, middleware, configuración base | Implementación inicial versionada; migraciones 001–009 verificadas en PostgreSQL efímero, sin aplicación remota |
 | 2 | Landing, demo, preview gratuita, planes, checkout, webhook, portal B2B | Hitos 021–024 implementados y verificados en CI; migraciones 010–012 probadas en PostgreSQL efímero, sin aplicación remota |
-| 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA pendiente |
+| 3 | Wizard de memorial, biografía/restauración IA, galería, cola y worker de video Realtime | Hitos 025–028 implementados y verificados en CI; restauración IA de fotos incorporada en código, integración real con endpoint HF pendiente |
 | 4 | Perfil público PWA/GPS, familia/cápsulas/condolencias, panel admin y STL/SVG | Completada: Hitos 029–035 implementados y verificados en CI |
 | 5 | Docker, arranque dual, Render, health checks y pruebas E2E | En construcción: supervisor 17/17, arranque dual 2/2, backend 126/126, aplicación 88/88 y contrato estático de runtime/seguridad 73/73 PASS; runtime HTTP dentro de contenedor, workers reales, Docker build y despliegue pendientes |
 | 6 | Auditoría integral de seguridad, privacidad, accesibilidad, resiliencia y producción | Pendiente |
@@ -2533,3 +2533,24 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - No se tocó lógica de aplicación ni migraciones. No se aplicaron 023–035; no Storage/PostgreSQL remoto, Docker, build, E2E real ni Render.
 
 **Corrección CI:** el run #50199920139 falló en una aserción estática por espacios en claim_lease_token=p_claim_token (la fuente SQL no incluye espacios). Se corrigió únicamente la expectativa en workers/tests/test_preview_cleanup.py, commit 32706922e93536c6f108e4cffcbba0969a18a548. El commit está en main; CI estático #50200278428: SUCCESS, 175 pruebas. Ejecutó únicamente unittest del contrato runtime/seguridad; no inició Docker ni contenedores.
+
+
+### 2026-12-18 — Addendum funcional de Etapa 3: restauración IA de fotografías
+
+**Contraste rector:** el Prompt Maestro v6 incluye la restauración de fotografías antiguas con IA en el Paso 3. El resumen del Historial la mantenía pendiente aunque el Wizard, la galería paga y la biografía IA ya estaban implementados. Se eligió cerrar esa brecha funcional en vez de prolongar otra auditoría de Storage.
+
+**Implementación en `main`:**
+- `src/app/api/ai/restore-photo/route.ts`: POST autenticado que exige consentimiento literal, memorial privado propio, orden con pago aprobado, plan/importe vigentes y foto `ready` del mismo propietario. Lee el original desde `memorial-uploads`, verifica MIME/firma/tamaño y lo envía solo después del consentimiento al endpoint Hugging Face configurado en servidor.
+- `src/lib/photo-restoration.ts`: esquema Zod estricto; allowlist de GFPGAN/CodeFormer; endpoint HTTPS limitado a `*.endpoints.huggingface.cloud`; tipos de imagen permitidos y tope 5 MiB; clasificación segura de errores.
+- `src/components/memorials/PaidMemorialPhotoGallery.tsx`: consentimiento por sesión de edición, acción Restaurar con IA, vista previa temporal, descarga del original y confirmación explícita para reemplazar. La restauración no escribe Storage ni cambia metadata. Si el usuario confirma, reutiliza el upload/reemplazo existente; el original entra en la cola privada de limpieza reintentable. Si no confirma, la original permanece intacta.
+- `.env.example` y `render.yaml`: variables privadas para token y endpoint dedicado, con GFPGAN por defecto. Sin endpoint o token, el handler no invoca al proveedor y devuelve fallback seguro; no se guardan credenciales en Git.
+- `tests/photo-restoration.test.ts`, workflow de aplicación y matrices de seguridad: consentimiento, UUIDs, endpoint HTTPS, modelo, MIME, tamaño, body streaming y cobertura del nuevo endpoint. El inventario de API pasa de 35 a 36 rutas.
+
+**Decisión de proveedor:** la página oficial del modelo `TencentARC/GFPGANv1` indica que no está desplegado por un Inference Provider; por eso no se codificó una URL serverless ficticia. Se exige un Inference Endpoint dedicado compatible. GFPGAN es el valor predeterminado; CodeFormer solo debe configurarse si se acredita licencia para uso comercial.
+
+**Verificación:**
+- CI estático #50201543406: SUCCESS, 176 pruebas Python estáticas/mocked; no inició Docker ni contenedores.
+- CI de aplicación #50201543330: TypeScript estricto, `npm run test:preview` y ESLint en ejecución al registrar este addendum; no se declara PASS hasta su conclusión.
+- Iteraciones intermedias: #50201190791 detectó un error de tipado `BodyInit`; corregido usando un `ArrayBuffer` exacto. #50201190745 y #50201360668 detectaron que los contratos/matriz aún esperaban 35 rutas y un marcador de estado demasiado específico; inventario actualizado a 36 y prueba alineada al control real del handler.
+
+**Límites:** no se configuró token/endpoint real ni se llamó a Hugging Face; no se probó una fotografía real. La restauración queda implementada en código, pero no operativa hasta configurar un endpoint compatible y validar el resultado con consentimiento. No se modificaron ni aplicaron migraciones; no hubo Storage remoto, Docker build, E2E real, Supabase remoto ni Render.
