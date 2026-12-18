@@ -185,18 +185,31 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertEqual(db.removed, ["draft-claimed/a.jpg"])
         self.assertIn("claimed_photo_rows.delete", db.events)
 
-    def test_ambiguous_preview_upload_keeps_storage_reference_until_expiry_cleanup(self):
+    def test_preview_photo_reservation_is_released_only_before_storage_upload_starts(self):
         route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text()
-        migration = " ".join((ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower().split())
         catch = route.split("} catch {", 1)[1]
-        self.assertIn('rpc("finalize_preview_photo_upload"', route)
+        upload_start = route.index("storageUploadStarted = true;")
+        upload_call = route.index(".upload(storagePath, file")
+        release_guard = "if (admin && reservedId && !storageUploadStarted)"
+        self.assertLess(upload_start, upload_call)
+        self.assertIn(release_guard, catch)
         self.assertIn('rpc("release_preview_photo"', catch)
         self.assertNotIn(".storage.from(PREVIEW_BUCKET).remove", catch)
-        self.assertIn("upload_status='deleting'", migration)
-        self.assertIn("from public.preview_draft_photos where draft_id=p_draft_id and upload_status <> 'ready'", migration)
-        self.assertIn("upload_status='ready'", migration)
+
+    def test_ambiguous_preview_upload_keeps_durable_reference_for_expiry_cleanup(self):
+        route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text()
+        migration = " ".join((ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower().split())
+        worker = (ROOT / "workers/preview_cleanup.py").read_text()
+        catch = route.split("} catch {", 1)[1]
+        self.assertIn("storageUploadStarted = true;", route)
+        self.assertIn("provider timeout/error is ambiguous", catch)
+        self.assertIn("durable storage_path", catch)
         self.assertIn("upload_status='pending'", migration)
+        self.assertIn("upload_status='deleting'", migration)
         self.assertIn("expired-draft cleanup owns the eventual remove", migration)
+        self.assertIn('.select("storage_path")', worker)
+        self.assertIn("db.storage.from_(BUCKET).remove(paths)", worker)
+        self.assertIn("complete_expired_preview_draft_cleanup", worker)
 
 
     def test_preview_claim_registers_durable_destinations_before_storage_upload(self):
