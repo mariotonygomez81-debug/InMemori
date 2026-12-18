@@ -3701,3 +3701,52 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - El pendiente funcional siguiente es **la prueba de ciclo de vida real y controlada del audio privado sobre Supabase Storage**: reserva durable de una pista, carga de un objeto privado mediante un canal Storage autorizado, finalización/selección, lectura por el worker autorizado, retiro/tombstone y reconciliación/eliminación confirmada con lease. Debe comprobar también recuperación ante respuesta perdida y que un cliente anon/authenticated no pueda descargar directamente el objeto.
 - Esta prueba requiere operaciones Storage reales (upload/download/delete) y un worker de prueba controlado. No se ejecutó en esta continuación y no queda autorizada por la instrucción vigente, que prohíbe modificar Storage, ejecutar workers, configurar secretos, Docker o deploy. Las herramientas disponibles en esta sesión no proporcionan un flujo de Storage upload/download/delete autorizado sin cambiar esas restricciones. Mantener el trabajo en preparación/código/CI hasta una autorización operativa específica y una vía segura de prueba.
 - No abrir ninguno de los latches hasta que el ciclo real de reserva → upload → finalize → consumo → cleanup/reconciliación esté probado y revisado, con evidencias de aislamiento privado y recuperación idempotente.
+
+
+## Investigación y plan de pruebas reales del ciclo de vida de audio privado (2026-12-18)
+
+### Continuidad
+- Continuación solicitada desde HEAD `8ee5631d75bfff3b43d4a4548f1bfafe3d32dab8`. Se releyeron completos `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` (128.470 caracteres) y `docs/HISTORIAL_MAESTRO_INMEMORI.md` (547.822 caracteres al inicio de esta sesión).
+- Rama confirmada: `chore/reproducible-npm-lock`. PR #1 abierto, draft, sin merge. `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`.
+- Ambos latches se inspeccionaron en el código: `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false` en `src/lib/memorial-audio-feature.ts`; `MEMORIAL_AUDIO_WORKER_RELEASED = False` en `workers/queue_worker.py`.
+
+### Estado remoto read-only actual
+- Proyecto `sxarcjyqrvxbpudgahat`: `InMemori`, `ACTIVE_HEALTHY`, PostgreSQL 17.12, región `us-west-2`.
+- Migraciones aplicadas: 001–042 y 044; 043 sigue ausente.
+- Consulta SQL de solo lectura sobre `storage.buckets`, `pg_policies`, `storage.objects`, `public.memorial_audio_tracks` y `public.memorial_audio_storage_cleanup` confirmó:
+  - Bucket `memorial-audio` existe, `public=false`.
+  - Límite: 52.428.800 bytes (50 MiB).
+  - MIME allowlist: `audio/mpeg`, `audio/mp4`, `audio/aac`, `audio/wav`, `audio/ogg`, `audio/flac`.
+  - Policy restrictiva `memorial_audio_client_deny` para `anon` y `authenticated`, operaciones ALL, con `USING` y `WITH CHECK` que excluyen el bucket `memorial-audio`.
+  - Objetos Storage: 0; filas `memorial_audio_tracks`: 0; filas de `memorial_audio_storage_cleanup`: 0.
+- No se crearon filas ni objetos ni se modificó Storage durante esta investigación.
+
+### Código y validación existente — no repetir
+- Diseño rector: `docs/PRIVATE_MEMORIAL_AUDIO_STORAGE_DESIGN.md`. Pasos A–D y F/G ya implementados; migraciones 041/042 aplicadas remotamente; bucket privado ya provisionado. CI PostgreSQL desechable y suites de worker cubren contratos SQL, ownership, orden de locks, tombstones/leases, hash/MIME/tamaño, descargas acotadas al job, cleanup idempotente y fallos simulados.
+- La ruta `src/app/api/memorials/[id]/audio/route.ts` realiza GET/POST/DELETE bajo latch; POST reserva vía `reserve_memorial_audio_track`, carga con `upsert:false`, finaliza con `finalize_memorial_audio_track` y relee el estado ante respuesta ambigua; no borra inline. DELETE llama `request_delete_memorial_audio_track` y devuelve 202; el worker conserva el borrado.
+- Worker `workers/private_memorial_audio.py` descarga por UUID de job, revalida titular/memorial/estado/path/MIME/tamaño/firma/hash y guarda temporal con permisos 0600.
+- Worker `workers/memorial_audio_cleanup.py` reclama lotes de hasta 500 con lease/token, elimina solo path exacto y confirma mediante RPC; fallos liberan lease con códigos controlados/backoff. Tombstones/journal permanecen y el objeto ausente se trata idempotentemente. La migración 042 impone gracia de 15 minutos para reservas ambiguas/retiros y reintentos de reconciliación cada 15 minutos; no limpiar mientras un job pending/processing referencia la pista.
+- No repetir scheduler, integración F/G, migración 042 ni corrección 044. Las suites existentes no prueban el plano de datos real de Storage: usan mocks para operaciones de archivos, aunque la suite PostgreSQL sí prueba SQL real en DB efímera.
+
+### Operaciones autorizadas y límites actuales
+- En esta sesión, Supabase ofrece herramientas para SQL read-only, metadatos del proyecto, migraciones, logs, advisors y Edge Functions. No expone acciones Storage para upload/download/remove ni ejecución de worker.
+- GitHub permite leer/escribir el Historial Maestro en la rama aislada y consultar PR/CI. No se ejecutó workflow nuevo porque no hubo cambio de código que justificara un CI.
+- No se usaron claves anon/service_role, no se solicitaron secretos, no se configuraron variables ni se llamó Storage. No se ejecutaron workers, Docker, Render ni despliegues.
+- Para la prueba real será necesario un runner backend autorizado que use el cliente Supabase Storage de servidor/worker con credenciales existentes ya gestionadas fuera del chat, sin exponerlas; las políticas cliente deben seguir denegando todo acceso a este bucket. La sesión actual no dispone de ese canal operativo.
+
+### Plan técnico propuesto para una etapa operativa separadamente autorizada
+1. **Entorno y fixture aislados:** preferir proyecto Supabase de staging/no producción con las migraciones requeridas y bucket privado equivalente. Crear un usuario y memorial sintéticos, con fixture de elegibilidad de plan/pago aislado del proveedor de pagos real; no fabricar pagos en producción. Si solo se puede probar en producción, solicitar autorización específica para un fixture identificable y reversible, separado de datos de clientes, y acordar limpieza antes de crear nada.
+2. **Reserva durable:** invocar la ruta autenticada de servidor o RPC de reserva con el contexto de fixture; verificar una única fila `pending`, UUID de intento/ruta inmutable y hash/MIME/tamaño esperados. Probar doble reserva concurrente y comprobar rechazo sin segunda fila.
+3. **Upload privado real:** enviar un fixture de audio sintético pequeño desde backend con `upsert:false`; verificar respuesta de Storage, existencia por consulta autorizada y que una colisión de path falla. No emitir signed upload URL ni devolver `storage_path` al navegador.
+4. **Finalize:** ejecutar `finalize_memorial_audio_track`; verificar una fila `ready/is_selected`, selección única y que el endpoint solo devuelve metadatos permitidos. Simular respuesta RPC perdida tras commit y comprobar que la relectura autoritativa reconoce ready sin volver a subir ni borrar.
+5. **Aislamiento de clientes:** con credenciales de usuario de fixture (no service role), comprobar que anon y authenticated no pueden listar ni descargar el objeto, ni subir/sobrescribir/borrar en el bucket. No usar la ausencia de URL pública como única prueba; probar el endpoint Storage real.
+6. **Consumo worker:** ejecutar una sola invocación controlada del helper usado por el worker sobre un job de prueba que referencia ese track; verificar que solo descarga el bucket/path registrado, vuelve a validar firma/MIME/bytes/SHA-256 y crea temporal 0600. Confirmar que un ID ajeno, otro memorial o track no-ready se rechaza antes de Storage. No arrancar el daemon general ni procesar jobs de clientes.
+7. **Retiro y bloqueo por job:** solicitar retiro; verificar estado tombstone `deleting`, deselección y rechazo si existe render pending/processing que referencia la pista. El endpoint no debe ejecutar DELETE de Storage.
+8. **Cleanup con lease:** invocar una sola vez el ciclo del worker con límite pequeño; comprobar claim exclusivo `FOR UPDATE SKIP LOCKED`, token, DELETE exacto, completion condicionada por ID+path+token, tombstone conservado y objeto ausente. Repetir con objeto ya ausente para confirmar idempotencia.
+9. **Fallos/reconciliación:** inyectar pérdida de respuesta después de upload, después de DELETE y después de completion; expirar/reclamar lease y comprobar token viejo rechazado, backoff, retry y barrido recurrente de objetos materializados tardíamente. Verificar que no se elimina mientras un render activo conserva FK.
+10. **Cierre y evidencia:** registrar IDs sintéticos no personales, resultados de cada RPC/Storage operation, hash del fixture sintético, conteos antes/después y ausencia final de objetos activos. Limpiar solo el fixture bajo autorización; conservar tombstones/journal según retención. Security Advisor y lectura de políticas al cierre.
+
+### Gate de autorización
+- La etapa actual fue solo investigación/diseño. No hubo código ni CI nuevo porque pasos D/F/G y pruebas unitarias/PostgreSQL ya existen; lo que falta es Storage real y un worker one-shot controlado.
+- No ejecutar el plan hasta recibir autorización operativa específica que habilite el entorno de prueba, fixture, llamadas Storage upload/download/delete y ejecución puntual del helper/worker. No abrir los latches de aplicación ni worker en esta etapa; si se requiere probar rutas protegidas por latch, diseñar un harness de integración de test sin alterar constantes de release ni banderas de producción.
+- No modificar Storage remoto, secretos, Render, Docker, workers productivos, `main`, PR merge ni configuración de Data API. Mantener ambos release latches cerrados.
