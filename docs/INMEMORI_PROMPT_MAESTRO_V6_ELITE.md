@@ -366,3 +366,10 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - Tests nuevos: metadata de fotos nula, ruta malformada y metadata de remanentes nula; se comprueba que no se ejecute Storage remove ni completion. Se añadió cobertura de timestamp `updated_at` inválido y del carácter no-snapshot de la paginación offset.
 - Consistencia concurrente: DB range(offset) y Storage list(offset) pueden omitir/repetir filas si hay inserciones/borrados entre páginas. La API de Storage no ofrece snapshot/cursor transaccional en este worker. Se mantiene explícitamente `snapshot_consistent=false`; los candidatos son revisión manual solamente, no autorización de borrado. No se inventa una garantía de consistencia que el proveedor no ofrece.
 - Workers 024/026/027: los claims usan `SKIP LOCKED`, leases acotados y tokens nuevos; completion/release valida token vigente. Una respuesta ambigua de Storage/completion conserva referencias/cola y se recupera por lease/reintento. No se aplicaron migraciones ni se contactó Storage real.
+
+
+### Verificación CI estática — subtramo metadata de previews
+- CI GitHub Actions #50195996236: SUCCESS; `workers.tests.test_container_runtime.DockerRuntimeStaticContractTests`, `test_public_storage_cleanup`, `test_preview_cleanup`, `test_paid_photo_cleanup`, `test_storage_orphan_inventory` y `test_api_authorization_contract`; 156 pruebas, 0 fallos.
+- El run validó el commit de código `38c0b8741f768bc0d8aaf1cbc9019e7ab9c4cdcc`. El commit documental/CI posterior solo amplía el comentario del workflow estático; no modifica código de producción.
+- Único workflow disparado: `Docker runtime contract checks (no container execution)`. No se iniciaron workflows de aplicación, PostgreSQL/containers, Render ni despliegues.
+- No se aplicaron migraciones 023–033; no se ejecutó Docker, contenedores, build, E2E real, pgbench, Supabase remoto ni Storage real.
