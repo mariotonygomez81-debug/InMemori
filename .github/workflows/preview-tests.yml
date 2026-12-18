@@ -86,6 +86,20 @@ on:
       - "package.json"
       - "tsconfig.json"
       - ".github/workflows/preview-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/app/admin/**"
+      - "src/app/api/admin/**"
+      - "src/components/admin/**"
+      - "src/app/partner/**"
+      - "src/app/api/partner/**"
+      - "src/lib/partners.ts"
+      - "src/lib/partner-commissions.ts"
+      - "supabase/migrations/045_partner_commission_settlements.sql"
+      - "tests/**"
+      - "package.json"
+      - ".github/workflows/preview-tests.yml"
   workflow_dispatch:
 
 permissions:
