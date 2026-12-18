@@ -9,7 +9,7 @@ on:
       - chore/reproducible-npm-lock
     paths:
       - "src/lib/memorial-audio-validation.ts"
-      - "src/app/api/memorials/[id]/audio/route.ts"
+      - "src/app/api/memorials/**/audio/route.ts"
       - "src/app/api/memorials/[id]/render/route.ts"
       - "src/app/dashboard/create/[orderId]/page.tsx"
       - "src/components/memorials/RenderMemorialPanel.tsx"
