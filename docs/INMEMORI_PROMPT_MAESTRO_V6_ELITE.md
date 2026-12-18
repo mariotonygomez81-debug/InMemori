@@ -549,3 +549,12 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Migración versionada 037 agrega NOT EXISTS tanto al RPC de claim cleanup como al RPC de finalización/eliminación. No aplicar sin revisión/aprobación independiente.
 - No borrar destinos permanentes ni reintentar una generación anterior por antigüedad, lease vencido o respuesta Storage perdida. Estado uploading/ambiguous requiere revisión; la ausencia de referencia SQL no prueba que el objeto no pueda materializarse tarde.
 - Borrador ya eliminado: conservar journal e inventario para revisión; no reconstruir ni reutilizar destino sin una reconciliación fenced explícita.
+
+
+### Hito 036 — disposición por destino de transferencias en cuarentena (read-only)
+- El inventario debe incluir el estado actual del borrador (generación, lease y claimed_at) y cada item/destino por separado, sin devolver tokens ni paths.
+- Referencia en `media_items.storage_path` => conservar (`preserve_referenced`), incluso si el borrador falta o hay otra inconsistencia.
+- Destino no referenciado => nunca asumir ausencia en Storage ni autorizar borrado/cierre: clasificar para revisión manual. Distinguir snapshot incompleto, upload `uploading/ambiguous`, committed sin referencia, generación antigua, borrador ausente y falta de prueba de Storage.
+- El estado committed sin referencia SQL es una inconsistencia que requiere revisión, no evidencia de objeto huérfano. Borrador eliminado no cancela ni invalida el journal y no prueba que el destino no exista.
+- Incluir borradores actuales y metadata de items en la huella de doble lectura. La doble lectura detecta divergencias observadas, pero no es snapshot transaccional, no evita cambios posteriores y no cerca requests Storage en vuelo.
+- Ninguna reconciliación read-only puede cerrar o borrar un destino. Para cierre futuro se exige prueba verificable de finalización de todas las requests de la generación (incluidas respuestas perdidas), fencing de generaciones antiguas y comprobación SQL transaccional de cero referencias/operaciones activas. Si esa prueba no existe, mantener revisión manual indefinida/retención.

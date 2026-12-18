@@ -642,3 +642,18 @@ El worker `preview_cleanup` no es un reconciliador de transferencias. El nuevo i
 | Migración 037 | Versionada, no aplicada remotamente |
 
 La protección cubre el borrado de fuentes; no cancela uploads ya enviados ni confirma si un destino existe. Si el borrador ya fue eliminado, el journal debe permanecer como evidencia para revisión. La recuperación de destinos requiere un protocolo fenced separado con verificación de referencias y manejo de operaciones Storage tardías.
+
+
+### Hito 036 — decisión por destino y borradores eliminados (read-only)
+
+| Evidencia observable | Disposición | ¿Puede cerrar/borrar? |
+|---|---|---|
+| `media_items.storage_path` referencia el destino | `preserve_referenced` | No |
+| Item `uploading` o `ambiguous`, incluso con lease vencido | `manual_review_upload_may_be_inflight` | No; una request antigua puede materializarse tarde |
+| Snapshot de items incompleto | `manual_review_incomplete_snapshot` | No; inventario incompleto |
+| Journal committed sin referencia SQL | `manual_review_committed_without_reference` | No; inconsistencia, no prueba de ausencia |
+| Generación antigua/superada | `manual_review_old_generation` | No; jamás reintentar generación antigua |
+| Borrador ausente y destino no referenciado | `manual_review_draft_missing` | No; conservar journal como evidencia |
+| Destino no referenciado sin prueba concluyente de fin de request | `manual_review_unreferenced_no_storage_proof` | No |
+
+El inventario extendido lee `preview_drafts` además del journal/items/referencias `media_items`, y agrega esa metadata a la doble lectura. Los tokens no se exponen y los paths siguen ocultos. La referencia SQL positiva obliga a conservar. Todas las ausencias permanecen manual-review; no hay estado de cierre automático. Una futura operación de cierre necesitaría una prueba independiente y durable de terminación de cada request Storage (incluidas respuestas perdidas), fencing por generación/token y comprobación SQL transaccional de ausencia de referencias/operaciones activas. El sistema no puede cancelar una llamada Storage ya enviada y no tiene actualmente evidencia suficiente para esa garantía. Sin Storage, escrituras, leases remotos o ejecución de migraciones.

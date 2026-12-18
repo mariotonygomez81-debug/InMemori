@@ -158,10 +158,38 @@ def _inventory_quarantined_preview_claim_transfers_once(
     observed_at = observed_at.astimezone(timezone.utc)
     transfer_query = (
         db.table("preview_claim_transfers")
-        .select("id,draft_id,memorial_id,generation,status,source_photo_count,created_at,updated_at")
+        .select("id,draft_id,memorial_id,generation,status,claim_token,source_photo_count,created_at,updated_at")
         .eq("status", "quarantined")
     )
     transfers = _read_all(transfer_query, limit=limit)
+    draft_ids = sorted({row.get("draft_id") for row in transfers if isinstance(row.get("draft_id"), str)})
+    current_drafts: list[dict[str, Any]] = []
+    if draft_ids:
+        draft_query = (
+            db.table("preview_drafts")
+            .select("id,claim_lease_generation,claim_lease_token,claim_lease_expires_at,claimed_at")
+            .in_("id", draft_ids)
+            .order("id")
+        )
+        current_drafts = _read_all(draft_query, limit=len(draft_ids))
+    drafts_by_id: dict[str, dict[str, Any]] = {}
+    for draft in current_drafts:
+        draft_id = draft.get("id")
+        generation = draft.get("claim_lease_generation")
+        token = draft.get("claim_lease_token")
+        expiry = draft.get("claim_lease_expires_at")
+        claimed_at = draft.get("claimed_at")
+        if (
+            not isinstance(draft_id, str) or not draft_id or draft_id in drafts_by_id
+            or isinstance(generation, bool) or not isinstance(generation, int) or generation < 0
+            or (token is not None and (not isinstance(token, str) or not token))
+        ):
+            raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_DRAFT_INVALID")
+        if expiry is not None:
+            _timestamp(expiry)
+        if claimed_at is not None:
+            _timestamp(claimed_at)
+        drafts_by_id[draft_id] = draft
     report: dict[str, Any] = {
         "mode": "read_only", "deletion_performed": False,
         "storage_inspection_performed": False, "state_mutation_performed": False,
@@ -180,6 +208,7 @@ def _inventory_quarantined_preview_claim_transfers_once(
             or not isinstance(transfer.get("memorial_id"), str) or not transfer["memorial_id"]
             or isinstance(generation, bool) or not isinstance(generation, int) or generation < 1
             or isinstance(expected, bool) or not isinstance(expected, int) or not 0 <= expected <= 3
+            or not isinstance(transfer.get("claim_token"), str) or not transfer["claim_token"]
             or transfer.get("status") != "quarantined"
         ):
             raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_TRANSFER_INVALID")
@@ -237,6 +266,7 @@ def _inventory_quarantined_preview_claim_transfers_once(
         ),
         "referenced_paths": sorted(referenced_paths),
         "transfer_history": sorted(json.dumps(row, sort_keys=True, separators=(",", ":")) for row in history),
+        "current_drafts": sorted(json.dumps(row, sort_keys=True, separators=(",", ":")) for row in current_drafts),
     }
     report["snapshot_fingerprint"] = hashlib.sha256(
         json.dumps(snapshot_material, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -256,8 +286,55 @@ def _inventory_quarantined_preview_claim_transfers_once(
         report["referenced_item_count"] += referenced
         report["unreferenced_item_count"] += unreferenced
         expected = transfer["source_photo_count"]
+        draft = drafts_by_id.get(transfer["draft_id"])
+        draft_state = "draft_missing"
+        draft_generation = None
+        if draft is not None:
+            draft_generation = draft["claim_lease_generation"]
+            lease_token = draft.get("claim_lease_token")
+            lease_expiry_raw = draft.get("claim_lease_expires_at")
+            lease_expiry = _timestamp(lease_expiry_raw) if lease_expiry_raw is not None else None
+            if draft.get("claimed_at") is not None:
+                draft_state = "draft_claimed"
+            elif draft_generation > transfer["generation"]:
+                draft_state = "superseded_generation"
+            elif draft_generation < transfer["generation"]:
+                draft_state = "draft_generation_behind"
+            elif lease_token is None and lease_expiry is None:
+                draft_state = "lease_released"
+            elif lease_token != transfer.get("claim_token"):
+                draft_state = "lease_token_mismatch"
+            elif lease_expiry is None:
+                draft_state = "lease_expiry_missing"
+            elif lease_expiry <= observed_at:
+                draft_state = "lease_expired"
+            else:
+                draft_state = "lease_still_active"
+        item_report = []
+        for item in items:
+            path = item["destination_storage_path"]
+            is_referenced = path in referenced_paths
+            if is_referenced:
+                disposition = "preserve_referenced"
+            elif len(items) != expected:
+                disposition = "manual_review_incomplete_snapshot"
+            elif item["status"] in {"uploading", "ambiguous"}:
+                disposition = "manual_review_upload_may_be_inflight"
+            elif draft_state == "draft_missing":
+                disposition = "manual_review_draft_missing"
+            elif draft_state in {"superseded_generation", "draft_generation_behind"} or generation_analysis[transfer["id"]]["generation_position"] == "historical":
+                disposition = "manual_review_old_generation"
+            else:
+                disposition = "manual_review_unreferenced_no_storage_proof"
+            item_report.append({
+                "sort_order": item["sort_order"],
+                "item_status": item["status"], "sql_referenced": is_referenced,
+                "disposition": disposition,
+            })
         report["transfers"].append({
             "transfer_id": transfer["id"], "generation": transfer["generation"],
+            "draft_state": draft_state, "draft_generation": draft_generation,
+            "items": item_report,
             "created_at": _timestamp(transfer.get("created_at")).isoformat(),
             "updated_at": updated_at.isoformat(), "age_hours": round(age_seconds / 3600, 3),
             "expected_item_count": expected, "observed_item_count": len(items),

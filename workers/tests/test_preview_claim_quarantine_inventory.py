@@ -66,7 +66,7 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
         self.now = datetime(2026, 12, 18, 12, tzinfo=timezone.utc)
         self.db = Database({
             "preview_claim_transfers": [
-                {"id": "00000000-0000-0000-0000-000000000001", "draft_id": "draft-a", "memorial_id": "memorial-a", "generation": 2, "status": "quarantined",
+                {"id": "00000000-0000-0000-0000-000000000001", "draft_id": "draft-a", "memorial_id": "memorial-a", "generation": 2, "status": "quarantined", "claim_token": "claim-token-a",
                  "source_photo_count": 2, "created_at": "2026-12-18T09:00:00+00:00",
                  "updated_at": "2026-12-18T10:00:00+00:00", "committed_at": None},
                 {"id": "00000000-0000-0000-0000-000000000002", "draft_id": "draft-b", "memorial_id": "memorial-b", "generation": 1, "status": "committed",
@@ -75,7 +75,9 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
             "preview_claim_transfer_items": [
                 {"transfer_id": "00000000-0000-0000-0000-000000000001", "photo_id": "photo-a", "source_storage_path": "draft/a.jpg", "mime_type": "image/jpeg", "byte_size": 100, "sort_order": 0, "status": "ambiguous", "destination_storage_path": "private/a.jpg"},
                 {"transfer_id": "00000000-0000-0000-0000-000000000001", "photo_id": "photo-b", "source_storage_path": "draft/b.jpg", "mime_type": "image/jpeg", "byte_size": 200, "sort_order": 1, "status": "uploaded", "destination_storage_path": "private/b.jpg"}],
-            "media_items": [{"storage_path": "private/b.jpg"}]})
+            "media_items": [{"storage_path": "private/b.jpg"}],
+            "preview_drafts": [{"id": "draft-a", "claim_lease_generation": 2,
+                "claim_lease_token": None, "claim_lease_expires_at": None, "claimed_at": None}]})
 
     def test_reconciles_journal_items_against_media_references(self):
         report = inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
@@ -89,6 +91,10 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
         self.assertEqual(item["unreferenced_item_count"], 1)
         self.assertTrue(item["reference_check_complete"])
         self.assertEqual(item["unreferenced_action"], "manual_review_only")
+        self.assertEqual(item["draft_state"], "lease_released")
+        self.assertEqual(item["items"][0]["disposition"], "manual_review_upload_may_be_inflight")
+        self.assertTrue(item["items"][1]["sql_referenced"])
+        self.assertEqual(item["items"][1]["disposition"], "preserve_referenced")
         self.assertTrue(item["snapshot_complete"])
         self.assertEqual(item["snapshot_consistency"], "complete")
         self.assertEqual(item["item_identity_check"], "passed")
@@ -101,6 +107,21 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
         self.assertFalse(report["deletion_performed"])
         self.assertFalse(report["storage_inspection_performed"])
         self.assertFalse(report["state_mutation_performed"])
+
+    def test_missing_draft_never_turns_unreferenced_destinations_into_safe_cleanup(self):
+        self.db.rows["preview_drafts"] = []
+        report = inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
+        item = report["transfers"][0]
+        self.assertEqual(item["draft_state"], "draft_missing")
+        self.assertEqual(item["items"][0]["disposition"], "manual_review_upload_may_be_inflight")
+        self.assertEqual(item["items"][1]["disposition"], "preserve_referenced")
+        self.assertFalse(report["deletion_performed"])
+
+    def test_uploaded_but_unreferenced_destination_stays_manual_review_without_storage_proof(self):
+        self.db.rows["preview_claim_transfer_items"][0]["status"] = "uploaded"
+        report = inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
+        self.assertEqual(report["transfers"][0]["items"][0]["disposition"],
+                         "manual_review_unreferenced_no_storage_proof")
 
     def test_incomplete_journal_snapshot_is_explicit(self):
         self.db.rows["preview_claim_transfers"][0]["source_photo_count"] = 3
@@ -132,13 +153,13 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
     def test_reads_only_journal_and_media_reference_tables(self):
         report = inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
         self.assertEqual({table for table, op in self.db.events if op == "select"},
-                         {"preview_claim_transfers", "preview_claim_transfer_items", "media_items"})
+                         {"preview_claim_transfers", "preview_claim_transfer_items", "media_items", "preview_drafts"})
         self.assertFalse(report["storage_inspection_performed"])
         self.assertFalse(report["state_mutation_performed"])
 
     def test_concurrent_reference_change_between_reads_fails_closed(self):
         def mutate_after_first_pass(db, select_count):
-            if select_count == 4:
+            if select_count == 5:
                 db.rows["media_items"] = [
                     {"storage_path": "private/a.jpg"},
                     {"storage_path": "private/b.jpg"},

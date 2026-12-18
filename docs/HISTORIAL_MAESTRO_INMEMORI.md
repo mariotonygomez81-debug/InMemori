@@ -2701,3 +2701,20 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 
 - CI #50206759496 detectó una expectativa de formato demasiado estricta en el test SQL (espacio tras `NOT EXISTS (`); el contrato de worker pasó. Se normalizó la expectativa para validar la estructura SQL y no el espaciado. El nuevo CI determina la aceptación final.
 - El segundo CI #50206832739 encontró otra expectativa de alias en el test SQL: la subconsulta califica `draft_id` como `t.draft_id`. Se ajustó la aserción para coincidir con la consulta versionada; la suite del worker siguió pasando.
+
+
+### 2026-12-18 — reconciliación explícita por destino y borradores ausentes (Hito 036)
+
+**Hallazgo:** el inventario de cuarentena anterior solo exponía conteos agregados por transferencia. No mostraba la disposición de cada destino ni contrastaba el estado actual del borrador. Eso obligaba a inferir manualmente si una ausencia de fila en `preview_drafts` era un borrador eliminado o una lectura incompleta, y podía ocultar una inconsistencia committed sin referencia SQL detrás de un conteo agregado.
+
+**Corrección read-only implementada:**
+- El inventario ahora lee el estado actual de cada borrador afectado (`claim_lease_generation`, token/expiración del lease y `claimed_at`) en la misma doble pasada. Valida formato y timestamps; el token solo participa en el fingerprint interno y nunca se devuelve.
+- Cada destino se informa individualmente, sin revelar paths: `sql_referenced` y una disposición explícita. Referencia SQL presente => `preserve_referenced`; destino no referenciado con snapshot incompleto, upload `uploading/ambiguous`, transferencia committed inconsistente, generación antigua o borrador ausente => revisión manual diferenciada. Ninguna rama declara destino borrable o permite cerrar automáticamente.
+- El estado `draft_missing` se detecta sin asumir que el objeto desapareció: el journal permanece como evidencia y cada destino no referenciado sigue en revisión. Una referencia encontrada se conserva incluso si la fila del borrador falta.
+- Un journal `committed` cuyo destino no aparece en `media_items.storage_path` se señala como `manual_review_committed_without_reference`, no como huérfano seguro.
+- Los borradores actuales se incorporan al fingerprint SHA-256 privado de las dos pasadas; un cambio entre observaciones falla cerrado. Se mantiene explícito que dos lecturas no son snapshot transaccional ni bloquean una carga Storage tardía.
+- Pruebas locales agregadas para destino referenciado/no referenciado, borrador ausente y committed sin referencia. Sin consultas a datos remotos, Storage, escrituras ni migraciones.
+
+**Política verificable resultante:** conservar si hay referencia SQL; revisión manual para todo destino no referenciado, con razones por estado/identidad; nunca cerrar/borrar ni reintentar generación antigua con esta evidencia. Para cerrar una transferencia de forma segura se necesitaría prueba independiente de que todas las requests Storage de esa generación terminaron (incluidas respuestas perdidas) y una nueva comprobación transaccional/fenced de que ningún memorial/item/transferencia activa referencia el destino. La infraestructura actual no proporciona una señal durable que pruebe el fin de una request Storage ya enviada; por tanto, no se implementa cierre automático.
+
+**Límites:** la nueva lectura sigue siendo SQL read-only y no toca leases, Storage ni RPC. No se ha probado runtime, no se aplicó 036/037 y no se afirma existencia ni ausencia de objetos. El CI de aceptación se registra en el commit que contenga esta entrada.
