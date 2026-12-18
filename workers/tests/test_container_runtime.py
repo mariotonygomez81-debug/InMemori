@@ -649,6 +649,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
             "src/app/api/admin/orders/[id]/route.ts": "8192",
             "src/app/api/checkout/route.ts": "32768",
             "src/app/api/memorials/[id]/biography-ai/route.ts": "32768",
+            "src/app/api/ai/restore-photo/route.ts": "8192",
             "src/app/api/memorials/[id]/photos/route.ts": "8192",
             "src/app/api/memorials/[id]/wizard/route.ts": "16384",
             "src/app/api/memorials/[id]/condolences/route.ts": "16384",
@@ -707,7 +708,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
 
     def test_all_api_route_handlers_avoid_unbounded_request_json(self) -> None:
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
-        self.assertEqual(len(routes), 35)
+        self.assertEqual(len(routes), 36)
         for route in routes:
             source = route.read_text(encoding="utf-8")
             with self.subTest(route=str(route.relative_to(ROOT))):
@@ -716,7 +717,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
 
     def test_api_security_matrix_covers_all_route_handlers(self) -> None:
         matrix = (ROOT / "docs/API_SECURITY_MATRIX_HITO_036.md").read_text(encoding="utf-8")
-        self.assertEqual(matrix.count("| /api/"), 35)
+        self.assertEqual(matrix.count("| /api/"), 36)
         self.assertIn("CSRF", matrix)
         self.assertIn("Content-Type / límite de cuerpo", matrix)
         self.assertIn("Cache-Control", matrix)
@@ -776,7 +777,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         matrix = (ROOT / "docs/API_SECURITY_MATRIX_HITO036.md").read_text(encoding="utf-8")
         api_root = ROOT / "src/app/api"
         route_files = sorted(api_root.rglob("route.ts"))
-        self.assertEqual(len(route_files), 35)
+        self.assertEqual(len(route_files), 36)
         for route in route_files:
             relative = "/api/" + str(route.relative_to(api_root)).replace("/route.ts", "").replace("route.ts", "")
             with self.subTest(route=relative):
@@ -826,7 +827,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
 
     def test_api_route_responses_never_echo_raw_provider_error_messages(self) -> None:
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
-        self.assertEqual(len(routes), 35)
+        self.assertEqual(len(routes), 36)
         forbidden = (
             "error: error.message,",
             "error: error.message}",

@@ -10,14 +10,28 @@ def source(path: str) -> str:
 
 
 class ApiAuthorizationContractTests(unittest.TestCase):
-    def test_inventory_and_matrix_cover_exactly_35_api_routes(self):
+    def test_inventory_and_matrix_cover_exactly_36_api_routes(self):
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
-        self.assertEqual(len(routes), 35)
+        self.assertEqual(len(routes), 36)
         matrix = source("docs/API_SECURITY_MATRIX_HITO_036.md")
         for route in routes:
             relative = "/api/" + str(route.relative_to(ROOT / "src/app/api")).replace("/route.ts", "").replace("route.ts", "")
             with self.subTest(route=relative):
                 self.assertIn("| " + relative + " |", matrix)
+
+
+    def test_photo_restoration_requires_owner_paid_order_and_explicit_consent(self):
+        route = source("src/app/api/ai/restore-photo/route.ts")
+        self.assertIn("photoRestorationRequestSchema.safeParse(raw)", route)
+        self.assertIn("consent: z.literal(true", source("src/lib/photo-restoration.ts"))
+        self.assertIn('session.auth.getUser()', route)
+        self.assertIn('.eq("user_id", auth.user.id)', route)
+        self.assertIn('isPaidOrder(order.status', route)
+        self.assertIn('.eq("owner_id", auth.user.id)', route)
+        self.assertIn('.eq("upload_status", "ready")', route)
+        self.assertIn("parseHuggingFaceRestorationEndpoint", route)
+        self.assertIn("Cache-Control", route)
+        self.assertNotIn("storage.from(PRIVATE_BUCKET).upload", route)
 
     def test_admin_access_levels_are_enforced_per_route(self):
         admin = source("src/lib/admin/server.ts")
@@ -146,7 +160,7 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn('new TextDecoder("utf-8", { fatal: true })', body)
         self.assertIn("RequestBodyTooLargeError", body)
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
-        self.assertEqual(len(routes), 35)
+        self.assertEqual(len(routes), 36)
         for route in routes:
             route_text = route.read_text(encoding="utf-8")
             with self.subTest(route=str(route.relative_to(ROOT))):
@@ -155,7 +169,7 @@ class ApiAuthorizationContractTests(unittest.TestCase):
 
     def test_api_error_payloads_do_not_echo_internal_exceptions_or_stacks(self):
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
-        self.assertEqual(len(routes), 35)
+        self.assertEqual(len(routes), 36)
         unsafe_markers = (
             "error: error.message,", "error: error.message}", "error: error.stack", "stack: error.stack",
             "JSON.stringify(error)", "details: error",

@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-**Alcance:** inventario estático de las 35 rutas src/app/api/**/route.ts existentes en main. Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
+**Alcance:** inventario estático de las 36 rutas src/app/api/**/route.ts existentes en main. Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
 
 ## Controles transversales verificados
 
@@ -14,6 +14,7 @@
 
 | Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
 |---|---|---|---|---|---|
+| /api/ai/restore-photo | POST | Sesión propietaria; consentimiento explícito; memorial privado con orden y pago aprobados; fotografía ready del mismo propietario; solo descarga desde bucket privado | Same-origin | JSON 8 KiB | No-store global |
 | /api/admin/access | POST, DELETE | Sesión administrativa; exclusivamente superadmin; RPC valida actor, usuario objetivo y motivo, impide auto-modificación | Middleware same-origin; sesión cookie | JSON 8 KiB | No-store global |
 | /api/admin/audit | GET | Sesión superadmin global; consulta de auditoría limitada a 100 eventos | No aplica (GET) | Sin cuerpo | No-store global |
 | /api/admin/memorials/[memorialId]/qr-plate | GET, POST | Contexto administrativo y autorización del memorial/orden | POST same-origin | Sin cuerpo | No-store global |
@@ -65,7 +66,7 @@ Esta matriz deriva de lectura estática del código y contratos CI. No afirma qu
 
 ## Cotejo individual contra autorización y RLS (17-12-2026)
 
-Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funciones SQL versionadas 009–022, y consultas de propietario/partner/token en el servidor. La app usa service_role en varias rutas, por lo que RLS no sustituye la autorización HTTP: el handler debe validar sesión y recurso antes de cada lectura/escritura privilegiada.
+Se contrastaron las 36 route handlers con `getAdminContext`, políticas y funciones SQL versionadas 009–022, y consultas de propietario/partner/token en el servidor. La app usa service_role en varias rutas, por lo que RLS no sustituye la autorización HTTP: el handler debe validar sesión y recurso antes de cada lectura/escritura privilegiada.
 
 | Familia / rutas | Control efectivo cotejado | RLS / SQL relacionado | Resultado y límite |
 |---|---|---|---|
@@ -105,7 +106,7 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 - **Storage exitoso + fallo DB:** no se limpia la referencia ni se declara éxito; se conserva lease hasta expiración y reconciliación. Repetir la eliminación del mismo path es requisito de idempotencia.
 - **Límites/prioridad:** RPC limita lotes a 500, worker usa 100; ordena por antigüedad de solicitud y fecha de creación. La métrica de 24 h usa `public_storage_cleanup_requested_at`, no `media_items.created_at`.
 - **Alertas:** logs agregados por cantidad de fallos y pendientes ≥24 h; no hay integración externa de alertas ni garantía de notificación fuera de logs. No se emiten paths, IDs ni tokens.
-- **Datos personales/respuestas:** se agregó prueba estática sobre las 35 rutas para impedir reflejo directo de `error.message`, stack, objeto error o detalles internos en payloads JSON. Es un detector de patrones, no un análisis semántico exhaustivo; autorización real, RLS y no-exposición efectiva requieren staging autorizado.
+- **Datos personales/respuestas:** se agregó prueba estática sobre las 36 rutas para impedir reflejo directo de `error.message`, stack, objeto error o detalles internos en payloads JSON. Es un detector de patrones, no un análisis semántico exhaustivo; autorización real, RLS y no-exposición efectiva requieren staging autorizado.
 - **Pruebas:** suite unitaria aislada cubre claim→delete→complete, fallo Storage con liberación/backoff, Storage exitoso con fallo DB y lease sin confirmar, privacidad de métricas y límite de lote. No se ejecuta pgbench ni PostgreSQL real.
 - **Cadena de migraciones:** workflow de PostgreSQL conserva glob explícito 001–022; migraciones 023 y 024 excluidas. `render.yaml` sigue con `autoDeployTrigger: "off"`.
 - **Estado:** implementación versionada; pendiente CI estático del commit y validación real en staging (no autorizada). No afirmar que el sweeper esté operativo en producción hasta aplicar 024 y desplegar con autorización.
@@ -134,7 +135,7 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 ### Cobertura estática adicional de CSRF y cuerpos (2026-12-17)
 
 - Se añadió contrato estático que verifica que middleware aplique `isCrossSiteMutation` a todas las mutaciones API, que rechace `Sec-Fetch-Site: cross-site`, `Origin: null` y solicitudes browser sin metadatos, manteniendo excepciones solo para bearer o webhook firmado que la ruta valida.
-- El contrato recorre las 35 rutas y bloquea el uso directo de `request.json()` y `request.formData()`; deben usar lectores con límite de bytes y decodificación UTF-8 estricta.
+- El contrato recorre las 36 rutas y bloquea el uso directo de `request.json()` y `request.formData()`; deben usar lectores con límite de bytes y decodificación UTF-8 estricta.
 - Verificación estática únicamente; no sustituye pruebas de navegador, cookies, CSRF en staging o validación de autorización/RLS en Supabase.
 
 
@@ -534,3 +535,11 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 - Los paths por UUID/intento impiden que el objeto tardío sobrescriba una carga nueva o vuelva a asociarse a otro registro. El impacto residual es un huérfano; en memorial-public podría existir un objeto público no enlazado. El inventario read-only por bucket lo detecta después de >=24 h con timestamp fiable y lo deja para revisión manual.
 - No automatizar borrado de objetos ambiguos ni afirmar que un lease SQL resuelve el ciclo de vida de una request Storage en vuelo. Falta una garantía de duración máxima del proveedor y un tombstone/reconciliador duradero para intentos de carga expirados.
 - Verificación del ajuste de contrato estático: CI #50200278428 SUCCESS, 175 pruebas; solo unittest estático, sin Docker ni contenedores.
+
+
+### Addendum — restauración IA de fotografías (2026-12-18)
+- Se agrega `POST /api/ai/restore-photo` al inventario: sesión autenticada, propiedad del memorial y foto, borrador privado, pago y plan verificados, consentimiento literal `true`, origen privado y límite binario de 5 MiB.
+- La ruta solo devuelve una vista restaurada temporal en memoria HTTP; no modifica Storage ni la fila original. El usuario puede descargar el original y, si acepta el resultado, reemplazarlo usando el endpoint existente de galería, que conserva la limpieza privada reintentable.
+- El endpoint externo se configura como URL HTTPS de Hugging Face Inference Endpoint dedicado (`*.endpoints.huggingface.cloud`). El servidor no permite URLs arbitrarias; el token es opcional para endpoints públicos y permanece solo en servidor. Sin endpoint/modelo configurado, la función falla cerrada y la original permanece intacta.
+- La matriz y los contratos estáticos pasan de 35 a 36 rutas; se incorpora cobertura de body limit y autorización/consentimiento de restauración.
+- Límite: no se configuró token/endpoint ni se llamó al proveedor; la restauración real no está operativa hasta que se despliegue/configure un endpoint compatible con GFPGAN o CodeFormer y se valide su licencia para uso comercial. No se modificó ni aplicó ninguna migración.
