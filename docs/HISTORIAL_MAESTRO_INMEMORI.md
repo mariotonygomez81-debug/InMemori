@@ -3177,3 +3177,32 @@ El usuario autorizó revisar/aplicar las migraciones de audio requeridas 041/042
 
 ### Estado GitHub
 - La actualización es documental únicamente en `chore/reproducible-npm-lock`; `main` debe permanecer intacta y PR #1 abierto/draft/sin merge. El commit de esta entrada se verificará al cerrar la operación.
+
+
+
+## Bootstrap Supabase InMemori — revisión inicial y pausa por inventario incompleto de migraciones (2026-12-18)
+
+### Autorización recibida
+El usuario amplió expresamente el alcance para preparar e inicializar el esquema base del proyecto Supabase `sxarcjyqrvxbpudgahat`, revisar las migraciones y dependencias 001–040, aplicar solo la cadena base necesaria y revisada, retomar 041/042 y configurar el bucket privado `memorial-audio`. Condiciones: release latches cerrados; sin secretos Render, Docker build, deploy, merge ni borrados; `main` intacta y PR #1 abierto sin merge.
+
+### Relectura y estado confirmado
+- Se recuperó íntegramente `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` (834 líneas) y `docs/HISTORIAL_MAESTRO_INMEMORI.md` (3.180 líneas) desde `chore/reproducible-npm-lock`, incluyendo la regla obligatoria de cierre con botón interactivo.
+- Supabase confirma el proyecto exacto `InMemori`, ref `sxarcjyqrvxbpudgahat`, región `us-west-2`, estado `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.009.
+- Lecturas independientes confirman cero migraciones registradas, cero tablas en `public` y cero buckets en `storage.buckets`. No existe aún `public.memorials`, `public.orders`, `public.plans` ni `public.render_jobs`.
+- La migración 001 crea el esquema inicial y además provisiona buckets/policies de `memorial-uploads` y `memorial-public`; por tanto no es una operación trivial ni se debe aplicar sin revisar sus interacciones con toda la cadena posterior.
+- La migración 010 altera `orders` y crea el journal de webhooks; requiere la base anterior (009).
+- La migración 041 depende de la cola y RPCs de render preexistentes.
+- La migración 042 declara dependencias 001, 010, 014 y 041, y crea tablas, funciones, policies y bucket privado. La migración 043 añade el fencing durable de la cola, requerido por el worker actual.
+- La búsqueda de nombres de archivos en el historial permitió identificar parte de las migraciones versionadas, pero no entregó un inventario autoritativo y completo de todos los archivos 001–040. Faltan rutas/nombres que no aparecen citados en el historial; la búsqueda de código del conector GitHub tampoco devolvió resultados. No se pudo leer íntegramente ni verificar el orden/dependencias de cada archivo 001–040.
+
+### Decisión de seguridad
+- **No se ejecutó ninguna escritura remota.** No se aplicó ninguna migración, no se creó bucket/policy, no se cargó ni eliminó ningún objeto, no se modificaron secretos ni configuración de Render.
+- Aunque el usuario autorizó el bootstrap, no es seguro aplicar una cadena parcial o reconstruida por suposición: faltan archivos para revisar todo el conjunto 001–040, y el esquema base incluye RLS, triggers, roles, buckets y funciones sensibles. La autorización no sustituye la revisión técnica solicitada expresamente.
+- Se pausa antes del primer DDL hasta obtener el inventario completo y contenido íntegro de `supabase/migrations/001–040` desde la rama autorizada. Una vez completo, se debe construir el grafo de dependencias, identificar migraciones expresamente excluidas (incluidas las restricciones históricas sobre 023/024), probar la cadena mínima en PostgreSQL desechable/CI y solo entonces aplicar al proyecto confirmado.
+- Ambos release latches continúan cerrados. No se hicieron pruebas Storage reales porque aún no existen esquema, bucket ni policies.
+
+### Estado y continuidad
+- Rama de trabajo: `chore/reproducible-npm-lock`; `main` no se modificó. PR #1 permanece abierto, draft y sin merge.
+- No se ejecutó Docker build, deploy, merge, borrado ni cambio de Render. AutoDeploy no fue modificado.
+- Próximo paso obligatorio: recuperar el inventario completo de migraciones 001–040, leer cada archivo completo y generar una matriz de dependencias/impacto antes de cualquier escritura. No repetir las consultas de estado ya realizadas salvo verificación final posterior.
+- La siguiente respuesta debe terminar con un botón interactivo real, conforme a la regla permanente del Prompt Maestro.
