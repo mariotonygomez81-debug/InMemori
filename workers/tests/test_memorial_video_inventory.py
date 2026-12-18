@@ -31,7 +31,7 @@ class Query:
     def order(self, _column):
         return self
 
-    def range(self, start, _end):
+    def range(self, start, end):
         self.offset = start
         self.page_length = end - start + 1
         if start == 0:
