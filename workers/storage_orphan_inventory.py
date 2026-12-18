@@ -31,7 +31,7 @@ def _read_references(db: Any, table: str, column: str) -> set[str]:
         result = db.table(table).select(column).range(offset, offset + PAGE_SIZE - 1).execute()
         if getattr(result, "error", None):
             raise RuntimeError("STORAGE_INVENTORY_METADATA_READ_FAILED")
-        rows = result.data or []
+        rows = result.data
         if not isinstance(rows, list):
             raise RuntimeError("STORAGE_INVENTORY_METADATA_INVALID")
         for row in rows:
@@ -58,7 +58,7 @@ def _walk_bucket(storage: Any, bucket: str) -> list[dict[str, Any]]:
             result = storage.from_(bucket).list(prefix, {"limit": PAGE_SIZE, "offset": offset})
             if getattr(result, "error", None):
                 raise RuntimeError("STORAGE_INVENTORY_LIST_FAILED")
-            rows = result.data or []
+            rows = result.data
             if not isinstance(rows, list):
                 raise RuntimeError("STORAGE_INVENTORY_LIST_INVALID")
             for row in rows:
@@ -73,13 +73,29 @@ def _walk_bucket(storage: Any, bucket: str) -> list[dict[str, Any]]:
                         raise RuntimeError("STORAGE_INVENTORY_DEPTH_LIMIT")
                     pending.append(path)
                 else:
-                    found.append({"path": path, "created_at": row.get("created_at") or row.get("updated_at")})
+                    found.append({
+                        "path": path,
+                        "created_at": row.get("created_at"),
+                        "updated_at": row.get("updated_at"),
+                    })
                     if len(found) > MAX_OBJECTS_PER_BUCKET:
                         raise RuntimeError("STORAGE_INVENTORY_OBJECT_LIMIT")
             if len(rows) < PAGE_SIZE:
                 break
             offset += PAGE_SIZE
     return found
+
+
+def _latest_object_timestamp(item: dict[str, Any]) -> datetime | None:
+    """Use the newest valid provider timestamp so a reappearing object is not aged by creation."""
+    raw_values = [item.get("created_at"), item.get("updated_at")]
+    present = [value for value in raw_values if value is not None]
+    if not present:
+        return None
+    parsed = [_parse_timestamp(value) for value in present]
+    if any(value is None for value in parsed):
+        return None
+    return max(parsed)
 
 
 def inventory_storage_orphans(db: Any, *, now: datetime | None = None,
@@ -94,6 +110,8 @@ def inventory_storage_orphans(db: Any, *, now: datetime | None = None,
     report: dict[str, Any] = {
         "mode": "read_only", "deletion_performed": False, "quarantine_performed": False,
         "observed_at": observed_at.isoformat(),
+        "snapshot_consistent": False,
+        "consistency": "best_effort_non_snapshot_review_only",
         "minimum_age_hours": min_age.total_seconds() / 3600, "buckets": {},
     }
     for bucket, sources in BUCKET_REFERENCES.items():
@@ -105,7 +123,7 @@ def inventory_storage_orphans(db: Any, *, now: datetime | None = None,
         for item in objects:
             if item["path"] in references:
                 continue
-            created = _parse_timestamp(item.get("created_at"))
+            created = _latest_object_timestamp(item)
             if created is None:
                 unknown += 1
             elif observed_at - created < min_age:

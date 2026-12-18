@@ -400,3 +400,20 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 - **Límite:** estática/mocked no valida la semántica real de Storage ni PostgreSQL. Migraciones 023–033 sin aplicar; no se ejecutaron operaciones remotas.
 
 **CI estático de este subtramo:** #50192634621 — SUCCESS, 147 pruebas (`unittest` de contratos/mocks). Validó el escenario Storage remove ejecutado con respuesta perdida, retry idempotente, respuesta ambigua de completion y coordinación de revocación. Sin Docker/containers, build, E2E real, pgbench, migraciones aplicadas, Supabase remoto, Storage real ni Render.
+
+
+### Hito 036 — inventario histórico, timestamps y paginación (subtramo siguiente)
+- Auditoría de `workers/storage_orphan_inventory.py`: el inventario histórico recibía `created_at` o `updated_at` con prioridad fija a `created_at`. Un objeto que reapareciera/reemplazara bajo la misma clave y tuviera `created_at` antiguo pero `updated_at` reciente podía clasificarse prematuramente como candidato. Se corrige usando el timestamp más reciente válido entre ambos; si alguno de los timestamps presentes es inválido, la edad queda desconocida y no genera candidato.
+- Las respuestas de página con `data=None` se trataban como listas vacías por `or []`, ocultando una lectura incompleta. Ahora metadata DB y páginas Storage deben devolver una lista explícita; de lo contrario el inventario falla cerrado.
+- Paginación: se conserva el recorrido paginado de 500 filas/objetos y carpetas anidadas. El reporte declara expresamente `snapshot_consistent=false`: las páginas offset de DB/Storage no constituyen una instantánea transaccional frente a altas/bajas concurrentes. El resultado sigue siendo revisión manual, no autoriza borrado ni cuarentena automática.
+- Cotejo de referencias: cada bucket mantiene su propio mapa de columnas (uploads → `media_items.storage_path`; public → `media_items.public_storage_path`; preview → `preview_draft_photos.storage_path`). No se mezclan rutas entre buckets.
+- Cotejo workers/migraciones 024/026/027: cleanup público, previews temporales y fotos pagas reclaman con tokens nuevos al recuperar leases vencidos; completion/release exige el token vigente. La eliminación de Storage con respuesta perdida conserva la referencia/cola y permite retry idempotente; completion ambiguo no se contabiliza como éxito. No se detectó otro defecto de producción demostrable en esos flujos durante este subtramo.
+- Tests estáticos añadidos: objeto reaparecido con `updated_at` reciente, respuesta de página nula, declaración de consistencia no-snapshot y fencing de tokens antiguos en 024/026/027.
+- Límites: no se ejecutaron operaciones contra Storage ni PostgreSQL; los tests usan dobles. No se demuestra consistencia de listado del proveedor ni comportamiento real bajo mutación concurrente. Inventario exclusivamente read-only.
+
+
+## Hito 036 — inventario histórico y paginación (subtramo)
+- Se exige timestamp de actividad más reciente entre `created_at` y `updated_at`; timestamp inválido o página sin lista explícita => edad desconocida/error fail-closed, nunca candidato por defecto.
+- Paginación offset (500) recorre carpetas y páginas, pero no representa snapshot estable ante mutaciones concurrentes. El reporte declara `snapshot_consistent=false` y es estrictamente de revisión manual; prohibido automatizar borrado/cuarentena desde sus candidatos.
+- Referencias cruzadas aisladas por bucket: `memorial-uploads`, `memorial-public`, `memorial-preview-temp`. Workers 024/026/027 preservan fencing por token nuevo y completion con token vigente.
+- Tests estáticos añadidos para timestamp de reaparición, página nula, no-snapshot y rechazo de token antiguo. Validación limitada a mocks/contratos; sin Storage/DB real ni migraciones aplicadas.

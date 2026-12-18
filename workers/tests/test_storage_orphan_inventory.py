@@ -6,9 +6,13 @@ from workers.storage_orphan_inventory import inventory_storage_orphans
 ROOT = Path(__file__).resolve().parents[2]
 
 
+_MISSING = object()
+
+
 class Response:
-    def __init__(self, data=None, error=None):
-        self.data, self.error = data or [], error
+    def __init__(self, data=_MISSING, error=None):
+        self.data = [] if data is _MISSING else data
+        self.error = error
 
 
 class Query:
@@ -26,6 +30,8 @@ class Query:
     def execute(self):
         if self.db.metadata_error:
             return Response(error=RuntimeError("metadata unavailable"))
+        if self.db.metadata_none:
+            return Response(data=None)
         rows = self.db.references.get(self.table, [])
         return Response([{self.column: row.get(self.column)} for row in rows[self.start:self.end + 1]])
 
@@ -37,6 +43,8 @@ class Bucket:
     def list(self, prefix, options):
         if self.db.storage_error:
             return Response(error=RuntimeError("storage unavailable"))
+        if self.db.storage_none:
+            return Response(data=None)
         objects = self.db.objects.get(self.name, [])
         entries = {}
         base = prefix + "/" if prefix else ""
@@ -52,6 +60,7 @@ class Bucket:
             entries[(name, folder)] = {
                 "name": name, "id": None if folder else obj.get("id", "object-id"),
                 "created_at": None if folder else obj.get("created_at"),
+                "updated_at": None if folder else obj.get("updated_at"),
             }
         rows = [entries[key] for key in sorted(entries)]
         start = options["offset"]
@@ -67,9 +76,11 @@ class Storage:
 
 
 class Database:
-    def __init__(self, objects=None, references=None, metadata_error=False, storage_error=False):
+    def __init__(self, objects=None, references=None, metadata_error=False, storage_error=False,
+                 metadata_none=False, storage_none=False):
         self.objects, self.references = objects or {}, references or {}
         self.metadata_error, self.storage_error = metadata_error, storage_error
+        self.metadata_none, self.storage_none = metadata_none, storage_none
         self.storage = Storage(self)
 
     def table(self, name):
@@ -201,6 +212,56 @@ class StorageOrphanInventoryTests(unittest.TestCase):
         reconciled = inventory_storage_orphans(unreferenced, now=now)
         self.assertEqual(reconciled["buckets"]["memorial-public"]["candidate_count"], 1)
         self.assertEqual(reconciled["buckets"]["memorial-public"]["review_candidates"][0]["path"], path)
+
+
+    def test_reappearing_object_uses_latest_provider_timestamp(self):
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        created = (now - timedelta(days=5)).isoformat()
+        updated = (now - timedelta(hours=1)).isoformat()
+        db = Database(objects={
+            "memorial-public": [{
+                "path": "memorial/media/attempt-reappeared.jpg",
+                "created_at": created,
+                "updated_at": updated,
+            }]})
+        report = inventory_storage_orphans(db, now=now)
+        bucket = report["buckets"]["memorial-public"]
+        self.assertEqual(bucket["young_unreferenced"], 1)
+        self.assertEqual(bucket["candidate_count"], 0)
+
+    def test_missing_metadata_or_storage_page_fails_closed(self):
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        with self.assertRaisesRegex(RuntimeError, "METADATA_INVALID"):
+            inventory_storage_orphans(Database(metadata_none=True), now=now)
+        with self.assertRaisesRegex(RuntimeError, "LIST_INVALID"):
+            inventory_storage_orphans(Database(storage_none=True), now=now)
+
+    def test_report_discloses_non_snapshot_pagination_consistency(self):
+        report = inventory_storage_orphans(
+            Database(), now=datetime(2026, 12, 17, tzinfo=timezone.utc))
+        self.assertFalse(report["snapshot_consistent"])
+        self.assertEqual(report["consistency"], "best_effort_non_snapshot_review_only")
+
+    def test_expired_leases_rotate_tokens_and_old_tokens_cannot_complete(self):
+        preview = (ROOT / "supabase/migrations/026_leased_preview_draft_cleanup.sql").read_text().lower()
+        paid = (ROOT / "supabase/migrations/027_paid_photo_storage_cleanup_queue.sql").read_text().lower()
+        public = (ROOT / "supabase/migrations/024_leased_public_storage_cleanup.sql").read_text().lower()
+
+        preview_claim = preview.split("create or replace function public.claim_expired_preview_drafts", 1)[1].split("create or replace function public.complete_expired_preview_draft_cleanup", 1)[0]
+        preview_complete = preview.split("create or replace function public.complete_expired_preview_draft_cleanup", 1)[1].split("create or replace function public.release_expired_preview_draft_cleanup", 1)[0]
+        self.assertIn("cleanup_lease_expires_at <= clock_timestamp()", preview_claim)
+        self.assertIn("cleanup_lease_token = gen_random_uuid()", preview_claim)
+        self.assertIn("cleanup_lease_token = p_lease_token", preview_complete)
+
+        paid_claim = paid.split("create or replace function public.claim_paid_photo_storage_cleanup", 1)[1].split("create or replace function public.complete_paid_photo_storage_cleanup", 1)[0]
+        paid_complete = paid.split("create or replace function public.complete_paid_photo_storage_cleanup", 1)[1].split("create or replace function public.release_paid_photo_storage_cleanup", 1)[0]
+        self.assertIn("lease_expires_at <= clock_timestamp()", paid_claim)
+        self.assertIn("lease_token=gen_random_uuid()", paid_claim)
+        self.assertIn("lease_token=p_lease_token", paid_complete)
+
+        self.assertIn("public_storage_cleanup_lease_expires_at <= now()", public)
+        self.assertIn("public_storage_cleanup_lease_token = gen_random_uuid()", public)
+        self.assertIn("public_storage_cleanup_lease_token = p_lease_token", public)
 
 
 if __name__ == "__main__":
