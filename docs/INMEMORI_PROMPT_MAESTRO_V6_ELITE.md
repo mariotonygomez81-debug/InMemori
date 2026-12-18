@@ -800,3 +800,8 @@ Criterios de aceptación:
 - Las rutas Storage son únicas por intento y no se sobrescriben.
 - Un token viejo nunca puede confirmar el path de otro intento.
 - La recuperación y el máximo de intentos siguen siendo atómicos y acotados.
+
+
+### Estado de aceptación — fencing durable (2026-12-18)
+
+Los criterios de aceptación del fencing durable de la cola general de render quedaron validados por CI #50359604622 (PostgreSQL 16: 61 pruebas full-schema/RLS/enqueue, 10 pruebas de cola y concurrencia, 85 pruebas de worker/QR). CI auxiliar #50359604762, #50359592084 y #50359592074 también SUCCESS. Esto valida código y PostgreSQL desechable; no autoriza aplicar 043 remotamente ni desplegar workers. Mantener main intacta, PR #1 sin merge y Render AutoDeploy OFF.
