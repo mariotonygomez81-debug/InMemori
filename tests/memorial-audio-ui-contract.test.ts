@@ -21,6 +21,8 @@ test("custom audio feature stays closed until a separately authorized infrastruc
     process.env.INMEMORI_MEMORIAL_AUDIO_STORAGE_READY = "true";
     assert.equal(isMemorialAudioFeatureEnabled(), false);
     assert.match(featureGate, /MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false/);
+    assert.match(featureGate, /INMEMORI_MEMORIAL_AUDIO_ENABLED.*true/);
+    assert.match(featureGate, /INMEMORI_MEMORIAL_AUDIO_STORAGE_READY.*true/);
   } finally {
     if (enabled === undefined) delete process.env.INMEMORI_MEMORIAL_AUDIO_ENABLED; else process.env.INMEMORI_MEMORIAL_AUDIO_ENABLED = enabled;
     if (ready === undefined) delete process.env.INMEMORI_MEMORIAL_AUDIO_STORAGE_READY; else process.env.INMEMORI_MEMORIAL_AUDIO_STORAGE_READY = ready;
