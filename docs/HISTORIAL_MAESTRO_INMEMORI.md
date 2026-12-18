@@ -3058,3 +3058,16 @@ El claim heredado recuperaba trabajos `processing` por antigüedad de `updated_a
 - Migración 043 solo versionada; no se aplicó a Supabase remoto. No hubo Storage remoto, configuración de secretos, worker operativo, FFmpeg real, Docker build ni deploy.
 - Rollout futuro: drenar los workers antiguos antes de aplicar 043 y arrancar la versión nueva; no mezclar versiones porque el RPC de progreso antiguo se retira y el trigger rechaza UPDATE directo. Rama `chore/reproducible-npm-lock`; `main` sin cambios; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF. No se abrió ningún release latch de audio.
 
+
+
+### Validación final del fencing durable (2026-12-18)
+
+- **CI #50359604622 — SUCCESS**: PostgreSQL 16 desechable; 61 pruebas full-schema/RLS/enqueue, 10 pruebas de concurrencia y fencing de la cola, y 85 pruebas de ciclo de worker/QR. Se verificó recuperación con UUID distinto, rechazo de progreso/fallo/completion antiguos, bloqueo de UPDATE directo en estados processing y pending, reencolado legítimo y finalización YouTube posterior al render.
+- **CI #50359604762 — SUCCESS**: validación privada de audio.
+- **CI #50359592084 — SUCCESS**: contrato reproducible npm/Dockerfile (sin ejecutar Docker build).
+- **CI #50359592074 — SUCCESS**: lockfile reproducible.
+- HEAD de código probado: `92b5143593c7bb8500a16b5ecdfeac1244a29920`.
+- Rama actual: `chore/reproducible-npm-lock`. MAIN permanece en `87d1da1f2020076445e424382187ba60b87caac8`.
+- PR #1 permanece abierto, en borrador y sin merge. Render AutoDeploy continúa OFF.
+- Migración 043 únicamente versionada; no aplicada a Supabase remoto. No se ejecutaron Docker build, deploy, cambios de secretos ni cargas Storage reales.
+- Limitación residual explícita: Storage no puede cancelar una carga ya enviada. Los paths por token evitan sobrescritura y el fencing impide asociar una respuesta vieja al job, pero un objeto huérfano puede permanecer en `memorial-videos`; el inventario actual no cubre ese bucket y no hay borrado automático.
