@@ -3825,3 +3825,33 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - No se modificaron archivos de aplicación, migraciones, workflows ni latches; no se ejecutaron tests/CI porque no hubo cambio de código. No se llamó Storage remoto, no se configuraron secretos, no se ejecutaron workers, Docker, Render ni deploy.
 - Estado verificado antes de esta anotación: rama `chore/reproducible-npm-lock` en `3be4634bc5cf6849b63279b510de52622bb09ce1`; `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false` y `MEMORIAL_AUDIO_WORKER_RELEASED = False`. Ambos latches permanecen cerrados.
 - Decisión: esperar a que existan los prerequisitos operativos para la integración real de Storage, o recibir un nuevo alcance funcional explícito del roadmap. No reabrir factory, pruebas ya aprobadas, migración 043 ni auditoría de staging sin un hallazgo concreto.
+
+
+## Etapa 4 — Liquidación administrativa de comisiones B2B — 2026-12-18
+
+- Continuación desde `ad978462be78fce5edd20a845db087df6a6285a1`. Se releen completos Prompt Maestro v6 e Historial Maestro antes de seleccionar el trabajo. El blueprint, sección `ETAPA 4`, punto 2 (líneas 98–104 del Prompt Maestro), pide expresamente que el panel administrativo incluya pedidos, **liquidación de comisiones B2B** y estado/URL del video privado. La sección de Portal B2B (líneas 79–87) ya cubre referido, ventas, comisiones acumuladas y pedidos de mostrador; el panel administrativo anterior no tenía ninguna operación/ledger de liquidación. Por eso este trabajo completa una función pendiente y no duplica el portal ni el cálculo de comisión de Mercado Pago.
+- Se revisaron el checkout/webhook, `orders`, snapshots de comisión, Portal de Aliados, `AdminConsole`, APIs administrativas, auditoría, migraciones 010/011/021/044 y pruebas actuales. Se confirmó que no existía tabla de liquidaciones, referencia de pago, vínculo orden-liquidación ni control de doble liquidación.
+- Se implementó `supabase/migrations/045_partner_commission_settlements.sql`:
+  - Ledger de liquidaciones y detalle inmutable por orden, con snapshot del importe, comisión, tasa, ID del pago proveedor y fecha de pago.
+  - Restricción única por orden y por referencia dentro del aliado; las órdenes se bloquean en orden determinista durante la validación/registro para evitar doble liquidación concurrente.
+  - Solo admite órdenes en estado pagado/logístico posterior con `paid_at`, `mp_payment_id`, `mp_provider_status='approved'`, snapshot de comisión y comisión positiva; exige aliado habilitado y actor con grant administrativo vigente.
+  - RPC `admin_record_partner_commission_settlement` transaccional, expuesta únicamente a `service_role`; tablas sin acceso cliente, escrituras directas del servicio revocadas y triggers append-only.
+  - Auditoría `partner.commission.settlement_recorded` con aliado, total, cantidad y referencia.
+  - RPC `get_partner_commission_summary` server-only para totales confiables de ventas, comisión acumulada, liquidada y pendiente.
+- Se incorporó la sección **Comisiones B2B** al Centro de Administración, con consulta de aliados/órdenes elegibles, selección limitada a 200 órdenes, referencia obligatoria, notas opcionales, total calculado en servidor, historial y registro mediante API protegida `/api/admin/commissions`. La UI aclara que registra un pago externo ya realizado: **no ejecuta transferencias ni mueve fondos**.
+- Se actualizó el Portal de Aliados y su API para mostrar el saldo pendiente, las comisiones ya liquidadas y el historial de liquidaciones, usando el RPC server-only para evitar sumar solo las últimas 100 órdenes.
+- Pruebas agregadas:
+  - `tests/partner-commissions.test.ts`: esquema estricto, límites, IDs repetidos y cálculo de selección.
+  - `tests/admin-console.test.ts`: contrato de seguridad, append-only, auditoría y conexión UI/API.
+  - `workers/tests/test_partner_commission_settlements_postgres.py`: cinco pruebas PostgreSQL desechables para liquidación/snapshots/auditoría, actor no autorizado, aliado incorrecto, pagos no verificados, referencias/órdenes inválidas, inmutabilidad, permisos server-only y concurrencia sin doble liquidación.
+  - `tests/partner-portal.test.ts`: balances pendiente/liquidado.
+- CI final verificado sobre el HEAD funcional `6550942836f7ccb7521c8af3643cfbb7381dd910`:
+  - [#50382473260](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50382473260) **SUCCESS** — cadena 001–042 + 044 + 045 sobre PostgreSQL desechable; 043 explícitamente excluida; las cinco pruebas de liquidación finalizaron **OK**.
+  - [#50382473405](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50382473405) **SUCCESS** — TypeScript estricto, suite de aplicación/portal y ESLint.
+  - [#50382473276](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50382473276) **SUCCESS** — pruebas aisladas de cola/supervisor/PostgreSQL ya existentes.
+  - [#50382473241](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50382473241) **SUCCESS** — validación de audio privado ya existente.
+  - [#50382473255](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50382473255) **SUCCESS** — inventario de video en modo read-only.
+  - [#50382465646](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50382465646) y [#50382465632](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50382465632) **SUCCESS** — contrato de lock/npm/Dockerfile y preparación de lockfile. No se construyó ni ejecutó Docker.
+- La migración 045 queda **solo versionada y validada en PostgreSQL desechable**; no se aplicó al proyecto Supabase remoto. No se llamó Storage remoto ni se crearon/configuraron secretos, buckets u objetos. No se ejecutaron workers productivos ni deploys.
+- Estado al terminar el trabajo funcional: rama `chore/reproducible-npm-lock`; `main` intacta en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF. `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false` y `MEMORIAL_AUDIO_WORKER_RELEASED = False` sin cambios. Los dos release latches permanecen cerrados.
+- Siguiente paso para este subtramo: revisión funcional/UX y autorización separada antes de aplicar 045 remotamente o habilitar operaciones reales. No confundir el registro de un comprobante externo con una transferencia ejecutada por InMemori.
