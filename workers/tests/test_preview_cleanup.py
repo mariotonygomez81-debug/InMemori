@@ -254,20 +254,6 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertEqual(db.removed, [])
 
 
-    def test_ambiguous_claim_rpc_outcome_preserves_destination_objects_until_reconciliation(self):
-        route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
-        normalized = " ".join(route.split())
-        rpc_start = normalized.index('userClient.rpc("claim_preview_draft"')
-        guard = normalized.rfind("safeToCompensate = false", 0, rpc_start)
-        reconcile = normalized.index('admin.from("preview_drafts") .select("claimed_user_id,claimed_memorial_id")', rpc_start)
-        reconcile_error = normalized.index("if (reconcileError)", reconcile)
-        compensate = normalized.index('admin.storage.from("memorial-uploads").remove(destinations)', reconcile_error)
-        self.assertGreaterEqual(guard, 0)
-        self.assertLess(guard, rpc_start)
-        self.assertLess(reconcile, reconcile_error)
-        self.assertLess(reconcile_error, compensate)
-        self.assertIn("Tus archivos privados se conservaron", normalized[reconcile_error:compensate])
-
     def test_preview_claim_transfer_journal_is_integrated_and_fail_closed(self):
         migration = (ROOT / "supabase/migrations/036_durable_preview_claim_transfer_journal.sql").read_text().lower()
         route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
@@ -285,44 +271,17 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertNotIn('.storage.from("memorial-uploads").remove', route)
         self.assertLess(route.index('rpc("begin_preview_claim_transfer"'), route.index('.storage.from("memorial-uploads").upload'))
 
-    def test_existing_claim_transaction_only_creates_media_references_after_storage_copy(self):
-        migration = (ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower()
-        claim = migration.split("create or replace function public.claim_preview_draft", 1)[1]
+    def test_durable_claim_finalization_atomically_commits_media_and_transfer_journal(self):
+        migration = (ROOT / "supabase/migrations/036_durable_preview_claim_transfer_journal.sql").read_text().lower()
+        claim = migration.split("create or replace function public.finalize_preview_claim_transfer", 1)[1]
         media_insert = claim.index("insert into public.media_items")
         draft_update = claim.index("update public.preview_drafts")
+        transfer_commit = claim.index("status='committed'")
         self.assertLess(media_insert, draft_update)
-        self.assertIn("from public.preview_draft_photos where draft_id=p_draft_id and upload_status='ready'", claim)
-        self.assertNotIn("preview_claim_transfer", migration)
+        self.assertLess(draft_update, transfer_commit)
+        self.assertIn("where i.transfer_id=p_transfer_id and i.status='uploaded'", claim)
+        self.assertIn("revoke all on function public.claim_preview_draft", migration)
 
-
-    def test_claim_lease_is_a_single_expiring_token_without_durable_attempt_generation(self):
-        migration = " ".join((ROOT / "supabase/migrations/026_leased_preview_draft_cleanup.sql").read_text().lower().split())
-        self.assertIn("claim_lease_token uuid", migration)
-        self.assertIn("claim_lease_expires_at timestamptz", migration)
-        self.assertIn("claim_lease_expires_at=clock_timestamp() + interval '15 minutes'", migration)
-        self.assertIn("claim_lease_token=p_claim_token", migration)
-        self.assertNotIn("claim_lease_generation", migration)
-        self.assertNotIn("preview_claim_transfers", migration)
-
-    def test_expired_claim_attempt_has_no_durable_destination_inventory_or_storage_fence(self):
-        route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
-        migration = (ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower()
-        normalized = " ".join(route.split())
-        self.assertIn("const destinations: string[] = []", route)
-        self.assertIn("destinations.push(destination)", route)
-        self.assertIn("const memorialId = crypto.randomUUID()", route)
-        self.assertIn("safeToCompensate && !claimCommitted", route)
-        self.assertNotIn("preview_claim_transfer_items", migration)
-        self.assertNotIn("register_preview_claim_destination", normalized)
-        self.assertNotIn("finalize_preview_claim_transfer", normalized)
-
-    def test_claim_transfer_cannot_be_safely_fixed_by_migration_without_route_protocol(self):
-        workflow = (ROOT / ".github/workflows/preview-tests.yml").read_text()
-        self.assertIn('"src/app/api/preview-drafts/**"', workflow)
-        route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
-        self.assertIn('admin.rpc("reserve_preview_draft_claim"', route)
-        self.assertIn('userClient.rpc("claim_preview_draft"', route)
-        self.assertNotIn('userClient.rpc("reserve_preview_claim_transfer"', route)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
