@@ -83,9 +83,10 @@ class PreviewClaimLeaseGenerationContractTests(unittest.TestCase):
     def test_transfer_journal_survives_auth_user_deletion(self):
         # The transfer journal is evidence for late Storage writes. It must not
         # cascade away with auth.users; user_id remains an opaque historical UUID.
+        normalized_migration = " ".join(MIGRATION_038.split())
         self.assertIn(
             "alter table public.preview_claim_transfers drop constraint if exists preview_claim_transfers_user_id_fkey;",
-            MIGRATION_038,
+            normalized_migration,
         )
         self.assertNotIn("references auth.users", MIGRATION_038)
         self.assertNotIn("on delete cascade", MIGRATION_038)
