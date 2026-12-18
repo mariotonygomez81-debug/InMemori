@@ -3305,3 +3305,60 @@ La siguiente acción es esperar el ZIP/directorio de migraciones 001–040. No r
 - Migración 043 fue inspeccionada solo para confirmar que es posterior e independiente del alcance 041/042; no se añadió a la cadena de prueba.
 - `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 permanece abierto, draft y sin merge; Render AutoDeploy OFF.
 - Próximo paso: revisión final de preparación operativa 041/042 y verificación read-only del proyecto/entorno Supabase; cualquier aplicación remota y creación/configuración del bucket requieren la autorización específica ya delimitada y no se infieren de este CI.
+
+
+## Auditoría operativa previa a la activación de audio privado — preparación solamente (2026-12-18)
+
+### Documentos rectores releídos
+- Se recuperó íntegramente desde GitHub el Prompt Maestro v6: 128.470 caracteres / 834 líneas, blob `4337ac29fdc8c16de53dec3ca6034b9ef49f8880`.
+- Se recuperó íntegramente el Historial Maestro: 488.511 caracteres / 3.308 líneas, en el HEAD solicitado `b45ed4d91a0210488ddb96f975665a08249d1985`.
+- Se revisaron además el diseño de audio, helper del feature gate, ruta API, worker de render, scheduler/worker de limpieza, migraciones 041/042, pruebas TypeScript/Python y workflows de validación/PostgreSQL.
+- Se confirmó la regla permanente: cada continuidad debe terminar con un único botón interactivo real que envíe la siguiente instrucción completa.
+
+### Dos release latches — estado y cobertura
+1. Aplicación/API: `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false` en `src/lib/memorial-audio-feature.ts`. La UI/API requieren además `INMEMORI_MEMORIAL_AUDIO_ENABLED=true` y `INMEMORI_MEMORIAL_AUDIO_STORAGE_READY=true`. El latch hardcoded false mantiene GET/POST/DELETE y la opción `memorial_track` bloqueadas, incluso si las variables runtime se establecieran.
+2. Worker de render: `MEMORIAL_AUDIO_WORKER_RELEASED = False` en `workers/queue_worker.py`. El procesamiento de jobs con `music_track='memorial_track'` rechaza el trabajo mientras el latch esté cerrado.
+
+### Hallazgo bloqueante — scheduler de limpieza no respeta el latch del worker
+- `workers/queue_worker.py` inicia `private_memorial_audio_cleanup_scheduler` incondicionalmente en `main()`; el scheduler invoca `cleanup_private_memorial_audio` sin comprobar `MEMORIAL_AUDIO_WORKER_RELEASED`.
+- La rutina reclama leases mediante `claim_memorial_audio_storage_cleanup`, ejecuta Storage `remove([path])` y confirma con `complete_memorial_audio_storage_cleanup`. Por tanto, el segundo latch actualmente protege la descarga/uso de pistas en render, pero **no protege las operaciones destructivas del scheduler de limpieza**.
+- Mientras 042 no esté aplicada no existen esos RPCs y el scheduler solo registraría errores/reintentos de conexión lógica; pero después de aplicar 042, cualquier tombstone vencido que exista o se cree por una operación service_role podría ser eliminado por el worker aunque el latch de render siga cerrado. No se debe asumir que el latch bloquea toda la superficie privada.
+- Clasificación: **bloqueante P0 para cualquier arranque del worker con 042 aplicada y para la apertura operativa**. Antes de activación, el mismo latch del worker (o un latch de cleanup independiente, fail-closed) debe cubrir el scheduler entero, el claim RPC y el Storage DELETE; añadir pruebas que demuestren cero RPC/Storage cuando el latch está false. Esta corrección requiere código/CI autorizado por separado; en esta tarea no se modificó código.
+- La ruta API no hace Storage DELETE inline: reserva SQL primero, upload con `upsert:false`, finaliza por RPC y relee el estado autoritativo. Errores ambiguos mantienen la reserva durable para reconciliación; el handler no libera ni borra el objeto. DELETE solo solicita retiro mediante RPC.
+
+### Contrato de Storage privado y precondiciones
+- Bucket requerido: `memorial-audio`, `public=false`, límite exacto 52.428.800 bytes (50 MiB), allowlist exacta `audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/flac`.
+- 042 crea el bucket solo si no existe; si existe con configuración distinta, falla con `MEMORIAL_AUDIO_BUCKET_CONFIGURATION_MISMATCH` y no lo corrige silenciosamente.
+- Policy restrictiva `memorial_audio_client_deny` deniega anon/authenticated en `storage.objects`; RPCs de reserva/finalización/retiro/claim/completion/release/enqueue son service_role-only y tablas privadas tienen RLS/DML revocado a roles cliente.
+- Precondición adicional: verificar que no existan policies permisivas previas o grants no previstos que alteren el acceso efectivo; inspeccionar configuración real y acceso efectivo con anon/authenticated y service_role. El CI de PostgreSQL valida catálogo y policy declarada, pero no sustituye las pruebas de autorización reales en Supabase Storage.
+
+### Flujo y riesgos operativos
+1. Reserva: sesión + titular + memorial privado/pago aprobado/plan video se verifican en API y SQL; SQL crea UUID/path opaco y fila pending antes de Storage.
+2. Upload: un único multipart limitado a 50 MiB + 256 KiB, MIME/extensión/firma/hash validados, upload server-side a bucket privado, `upsert:false`.
+3. Finalización: RPC marca ready/selected; el handler vuelve a leer fila autoritativa para cubrir respuesta RPC perdida.
+4. Ambigüedad: timeout/error de Storage o finalización no dispara DELETE ni libera path; pending se convierte en tombstone después de 15 min. Una respuesta Storage tardía puede materializar el objeto luego de un DELETE previo.
+5. Retiro: pista no se borra si hay render pending/processing; crea tombstone durable. Limpieza usa lease token, path exacto y backoff; luego de DELETE confirmado el tombstone persiste y vuelve a comprobarse cada 15 min.
+6. Render: worker consulta por `music_track_id`, valida owner/memorial/status/selection/path/MIME/tamaño/firma/SHA-256 y usa temporal local 0600. Jobs históricos sin pista mantienen compatibilidad.
+
+### Pruebas reales pendientes antes de habilitar
+- Verificar en Supabase real bucket/configuración/policies/grants y denegación de lectura/listado/upload/delete para anon y authenticated, sin generar URLs firmadas públicas.
+- Con una cuenta de prueba y memorial/orden/plan de prueba elegibles: reserva → upload privado real → finalize → relectura ready/selected; comprobar que un usuario distinto no puede listar/leer/retirar.
+- Simular timeout de upload con respuesta tardía y pérdida de respuesta finalize; demostrar tombstone, gracia 15 min, lease, delete y reconciliación repetida sin perder el journal.
+- Probar retiro explícito, bloqueo por render activo, expiración/recuperación de lease, fallo Storage remove, respuesta perdida de completion y backoff.
+- Ejecutar un render de prueba con pista privada y verificar mezcla FFmpeg, fencing del job, archivo temporal 0600 y eliminación del temporal; jobs sin audio personalizado deben continuar igual.
+- Estas pruebas requieren bucket y datos reales de prueba, por lo que solo se realizarán después de autorizar la activación controlada y una vez resuelto el bloqueo P0 del scheduler.
+
+### Orden seguro recomendado (no ejecutado)
+1. Corregir y probar el gate del scheduler de limpieza (cero llamadas DB/Storage con latch cerrado).
+2. Mantener ambos latches cerrados; validar nuevamente CI y PR.
+3. En ventana autorizada, confirmar proyecto/entorno Supabase exacto y ausencia de esquema/migraciones incompatibles; aplicar solo la cadena aprobada 001–022, 026, 031, 035–040, 041–042 (respetando 023/024 excluidas) según el plan autorizado.
+4. Verificar bucket privado y policies/grants efectivos; no corregir silenciosamente un bucket existente incompatible.
+5. Ejecutar pruebas reales de reserva/upload/finalización/reconciliación con identidades de prueba y revisar evidencia.
+6. Preparar worker/secretos/rollout solo bajo autorización específica; comprobar versión, latches y observabilidad antes de habilitar operaciones.
+7. Abrir latches en cambios explícitamente autorizados, uno por uno, con criterio de rollback y verificación posterior. No hay autorización en esta tarea para ejecutar pasos 3–7.
+
+### Resultado y restricciones
+- Esta tarea fue exclusivamente de lectura y preparación. No se cambió código ni workflow; no se aplicaron migraciones remotas, no se modificó Storage, no se configuraron secretos, no se abrieron latches, no se ejecutó Docker build/deploy ni merge.
+- Supabase remoto sigue confirmado como proyecto `InMemori`, ref `sxarcjyqrvxbpudgahat`, ACTIVE_HEALTHY; la consulta de migraciones remotas anterior devolvió lista vacía. No se realizaron escrituras.
+- `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 continúa abierto/draft/sin merge; Render AutoDeploy OFF.
+- HEAD de entrada de esta auditoría: `b45ed4d91a0210488ddb96f975665a08249d1985`. Esta entrada debe quedar en la rama `chore/reproducible-npm-lock`; verificar SHA final al cerrar.
