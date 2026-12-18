@@ -191,7 +191,7 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
     def test_quarantined_generation_is_compared_with_older_and_newer_history(self):
         self.db.rows["preview_claim_transfers"].extend([
             {"id": "transfer-new", "draft_id": "draft-a", "memorial_id": "memorial-new", "generation": 3, "status": "preparing", "source_photo_count": 1, "created_at": "2026-12-18T11:00:00+00:00", "updated_at": "2026-12-18T11:00:00+00:00", "committed_at": None},
-            {"id": "transfer-old", "draft_id": "draft-a", "memorial_id": "memorial-old", "generation": 1, "status": "quarantined", "source_photo_count": 0, "created_at": "2026-12-18T07:00:00+00:00", "updated_at": "2026-12-18T07:30:00+00:00", "committed_at": None},
+            {"id": "transfer-old", "draft_id": "draft-a", "memorial_id": "memorial-old", "generation": 1, "status": "quarantined", "claim_token": "claim-token-old", "source_photo_count": 0, "created_at": "2026-12-18T07:00:00+00:00", "updated_at": "2026-12-18T07:30:00+00:00", "committed_at": None},
         ])
         report = inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
         row = report["transfers"][0]
