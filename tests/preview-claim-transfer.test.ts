@@ -36,3 +36,10 @@ test("idempotent committed claim responses remain bound to the same user, token 
   assert.match(claim, /t\.claim_token is distinct from p_claim_token/);
   assert.match(claim, /t\.generation is distinct from p_generation/);
 });
+
+test("returns the durable memorial ID when finalize response is lost but journal reconciliation confirms commit", () => {
+  assert.match(route, /if \(claimError \|\| !claimedId\) \{/);
+  assert.match(route, /transferState\?\.status !== "committed" \|\| transferState\.user_id !== user\.id \|\| transferState\.memorial_id !== memorialId/);
+  assert.match(route, /NextResponse\.json\(\{ memorial_id: memorialId, already_claimed: false \}\)/);
+  assert.doesNotMatch(route, /NextResponse\.json\(\{ memorial_id: claimedId, already_claimed: false \}\)/);
+});
