@@ -232,7 +232,8 @@ class StorageOrphanInventoryTests(unittest.TestCase):
             with self.subTest(bucket=bucket):
                 self.assertEqual(report["buckets"][bucket]["young_unreferenced"], 1)
                 self.assertEqual(report["buckets"][bucket]["candidate_count"], 0)
-                self.assertTrue(report["buckets"][bucket]["review_only"])
+        self.assertFalse(report["deletion_performed"])
+        self.assertEqual(report["consistency"], "best_effort_non_snapshot_review_only")
         source = (ROOT / "workers/storage_orphan_inventory.py").read_text().lower()
         self.assertNotIn("storage.from_(bucket).remove", source)
 
