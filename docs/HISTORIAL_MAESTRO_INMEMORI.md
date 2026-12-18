@@ -2981,3 +2981,58 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 **Estado:** Paso D implementado y CI verde en rama aislada. La integración per-job envía UUID y la RPC 042 contiene el control transaccional, pero no se declara verificada en runtime. Próximo trabajo: worker de render y worker de limpieza/reconciliación (pasos F/G del diseño), sujetos a autorización independiente y preparación remota autorizada.
 
 **Endurecimiento final de Paso D (commit 20ba78d4469a48ea7593f63128c28c407723a350):** se añadió un release latch de código MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false. Aunque ambas banderas runtime fueran configuradas por error, la UI, GET/POST/DELETE y la opción memorial_track siguen bloqueadas. La prueba verifica el estado cerrado y ambas banderas. CI #50348443832 SUCCESS: TypeScript, audio 6/6, API 9/9 y UI 4/4. CI #50348444061 y #50348443759 SUCCESS. El latch solo podrá abrirse en un commit posterior con autorización expresa, después de verificar migración 042, bucket y reconciliación.
+
+
+## Etapa 3 — pasos F/G: worker de render y limpieza/reconciliación de pistas privadas (2026-12-18)
+
+### Alcance autorizado
+Implementación solo en chore/reproducible-npm-lock y CI. Se mantuvieron main intacta, PR #1 en borrador, Render AutoDeploy OFF y ambos release latches cerrados. No se aplicó SQL/migración remota, no se creó bucket remoto, no hubo cargas reales, no se iniciaron workers operativos, Docker build, FFmpeg real, deploy ni manipulación de secretos.
+
+### Cambios realizados
+- supabase/migrations/042_private_memorial_audio_tracks.sql
+  - Corregidos tres delimitadores PL/pgSQL que estaban escritos como as $ en lugar de as $$. La migración ahora se aplica en PostgreSQL 16 desechable.
+  - enqueue_memorial_render_with_audio bloquea primero el memorial, luego la pista y finalmente el trabajo; coincide con la jerarquía de locks de finalize/delete y evita el ciclo track→memorial.
+  - Añadida validación explícita de tipo JSON string para voice_id y music_track, además de boolean para include_narration, evitando que valores JSON null superen validaciones tri-valuadas.
+  - El claim de limpieza usa ON CONFLICT ON CONSTRAINT memorial_audio_storage_cleanup_track_id_key, evitando ambigüedad con la variable de salida track_id.
+  - Los uploads pending que superan la gracia de 15 minutos se convierten en tombstone y quedan reclamables inmediatamente; no se les agrega una segunda gracia innecesaria. Los retiros explícitos mantienen la gracia inicial de 15 minutos.
+- workers/private_memorial_audio.py
+  - Consulta exclusivamente la pista referenciada por music_track_id, filtrando ID, titular, memorial, ready y is_selected.
+  - Verifica identidad de titular/memorial, path inmutable con forma UUID, MIME/extensión, tamaño 1–50 MiB, firma binaria y SHA-256 de los bytes descargados del bucket privado.
+  - Guarda el audio en el directorio temporal de cada render con permisos 0600; las excepciones de Storage se sustituyen por error genérico para no persistir paths privados en error_log.
+- workers/queue_worker.py
+  - Integra music_track='memorial_track' con music_track_id separado de las opciones JSON y reutiliza el mezclador existente. Las pistas históricas none/default_instrumental conservan compatibilidad.
+  - Consulta user_id del memorial para validar ownership de la pista.
+  - Añade scheduler independiente de limpieza con cliente propio, reconexión ante fallos y métricas agregadas; el render largo no bloquea la reconciliación.
+  - Añade latch de worker MEMORIAL_AUDIO_WORKER_RELEASED = false; no procesa pistas privadas hasta una autorización posterior.
+- workers/memorial_audio_cleanup.py
+  - Claim acotado 1–500, validación de ruta, DELETE idempotente en memorial-audio, completion token-fenced y release con códigos STORAGE_EXCEPTION, STORAGE_REMOVE_FAILED o COMPLETION_UNCONFIRMED.
+  - No borra filas ni tombstones; después de una eliminación confirmada el journal vuelve a quedar elegible en 15 minutos para detectar objetos materializados tardíamente.
+- Pruebas añadidas:
+  - workers/tests/test_private_memorial_audio.py: 12 pruebas de firmas/MIME/hash/size/ownership/path y errores de Storage/completion.
+  - workers/tests/test_postgres_memorial_audio_integration.py: 6 pruebas PostgreSQL reales para enqueue service_role, ownership, bloqueo por render activo, orden de locks, leases, fencing y reconciliación.
+  - workers/tests/test_queue_worker.py: 19 pruebas, incluida integración del track seleccionado y latch cerrado.
+  - .github/workflows/private-memorial-audio-postgres.yml: PostgreSQL 16 desechable; aplica migraciones 001–016 y 041–042; no usa Supabase remoto ni Storage real.
+- workers/README_RENDER.md actualizado para reflejar el flujo y sus límites.
+
+### Commits
+- e684f7ae81e5707d81562d2dc1ed4fe2c4766ad3: integración inicial de worker, limpieza, tests y migración corregida.
+- c5bacb36a520140ce43b7ec72b0943fba8148366: corrección de la suite PostgreSQL a dependencias directas de audio y ajuste de prueba del release latch.
+- ef918dcc30a54268404e5da225e5b96e1ed5d9e4: corrección del conflicto ambiguo track_id en claim SQL.
+
+### CI y correcciones detectadas
+- #50351493930 FAILURE: el primer workflow intentó aplicar todas las migraciones 001–042 y se detuvo en 024 antes de llegar a audio. Se limitó el workflow al conjunto de prerequisitos directos 001–016, 041 y 042. La migración 024 no fue modificada.
+- #50351493788 FAILURE: una prueba del camino privado no habilitaba temporalmente el latch dentro del test. Se corrigió; #50351736598 SUCCESS.
+- #50351736539 FAILURE: PostgreSQL real detectó ambigüedad de track_id en el ON CONFLICT del claim. Se reemplazó por la constraint nombrada; #50351952862 SUCCESS.
+- #50351747073 SUCCESS: helpers privados de audio.
+- #50351952862 SUCCESS: PostgreSQL 16 desechable, 6 pruebas SQL + 12 pruebas privadas + 19 pruebas del worker.
+- #50351952877 SUCCESS: contrato SQL privado.
+- #50351952907 SUCCESS: contrato npm/lockfile/Dockerfile (estático; no Docker build).
+- #50351952874 SUCCESS: generación y validación de lockfile.
+
+### Límites y estado al cierre
+- La validación PostgreSQL cubre únicamente las migraciones necesarias para este subsistema (001–016, 041, 042), no una aplicación completa de todas las migraciones 001–042.
+- No se probó el servicio Supabase Storage real, uploads/late responses reales, FFmpeg real ni render MP4 real. Las pruebas de workers simulan Storage; PostgreSQL sí ejecutó SQL real sobre una base desechable.
+- No se aplicaron migraciones remotas ni se creó memorial-audio en ningún proyecto.
+- MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false y MEMORIAL_AUDIO_WORKER_RELEASED = false.
+- La cola general de render mantiene el mecanismo heredado de recuperación por updated_at a 20 minutos sin token de fencing por ejecución; no fue parte del alcance F/G.
+- HEAD: ef918dcc30a54268404e5da225e5b96e1ed5d9e4, rama chore/reproducible-npm-lock. main: 87d1da1f2020076445e424382187ba60b87caac8. PR #1 abierto/draft/sin merge. Render AutoDeploy OFF.

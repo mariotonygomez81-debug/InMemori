@@ -99,3 +99,28 @@ El helper src/lib/memorial-audio-feature.ts mantiene MEMORIAL_AUDIO_INFRASTRUCTU
 - las opciones existentes sin pista propia siguen disponibles.
 
 No abrir el latch sin autorización separada y sin verificar migración 042 aplicada, bucket privado creado/configurado y worker de limpieza/reconciliación listo. Ninguna de esas operaciones se realizó en el paso D.
+
+
+## Estado de construcción — pasos F/G implementados en código (2026-12-18)
+
+### Paso F — uso de pista privada durante el render
+El worker resuelve render_jobs.music_track_id contra memorial_audio_tracks usando ID, titular, memorial, estado ready y selección vigente. Antes de FFmpeg vuelve a comprobar path UUID inmutable, MIME/extensión, tamaño real 1–50 MiB, firma binaria y SHA-256. Descarga exclusivamente del bucket privado memorial-audio, escribe a un archivo temporal 0600 y pasa esa ruta local al mezclador existente. El directorio temporal se destruye al finalizar el trabajo. No se registran rutas ni hashes privados.
+
+El worker conserva compatibilidad de jobs históricos none y default_instrumental. Un latch independiente MEMORIAL_AUDIO_WORKER_RELEASED = false bloquea el uso de pistas privadas. El latch de aplicación MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED también sigue en false.
+
+### Paso G — limpieza y reconciliación
+El proceso de render inicia un scheduler de limpieza independiente con su propio cliente de base de datos y reconexión automática. Reclama lotes acotados mediante claim_memorial_audio_storage_cleanup, valida la forma de la ruta UUID y elimina únicamente el objeto reclamado. La finalización exige track_id, ruta y token de lease. Los errores de Storage/completion liberan con códigos controlados y backoff; si la respuesta se pierde, la expiración del lease o el siguiente ciclo recuperan el trabajo. Los tombstones y el journal no se eliminan. Un DELETE confirmado se vuelve a comprobar cada 15 minutos para cubrir materializaciones tardías.
+
+Las reservas pending se convierten en tombstones después de 15 minutos de gracia y se reclaman inmediatamente. Los retiros explícitos esperan 15 minutos antes del primer DELETE. Ningún track se reclama mientras exista un render pending o processing que lo referencie.
+
+### Correcciones SQL
+La migración 042 ahora tiene delimitadores PL/pgSQL válidos. El enqueue bloquea memorial → pista → trabajo, coherente con finalize/delete. Se validan tipos JSON no nulos y el claim usa la constraint nombrada para evitar la ambigüedad de la variable de salida track_id.
+
+### Validación
+CI PostgreSQL 16 desechable aplicó 001–016 y 041–042. Se ejecutaron 6 pruebas SQL, 12 pruebas de audio privado y 19 pruebas del worker de render. CI #50351952862 SUCCESS; contrato SQL #50351952877 SUCCESS. Los contratos npm/lockfile/Dockerfile y generación de lockfile también quedaron verdes (#50351952907 y #50351952874).
+
+### Límites
+Código versionado y CI verde no significan infraestructura habilitada. No se aplicó ninguna migración remota, no se creó bucket remoto, no hubo cargas reales, Storage remoto, workers operativos, Docker build, FFmpeg real ni deploy. La suite PostgreSQL ejecutó SQL real en una base efímera, pero las operaciones Storage se simularon. No se aplicó la cadena completa 001–042; se aplicó el subconjunto de prerequisitos directos 001–016, 041 y 042.
+
+La cola general de render conserva el mecanismo heredado de recuperación de trabajos processing por antigüedad de updated_at (20 minutos), sin token de fencing por ejecución. Este cambio no altera ese contrato.
+

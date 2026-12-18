@@ -81,3 +81,19 @@ El flujo de borradores temporales, bucket privado, token HttpOnly, claim autenti
 - El wizard permite elegir voz argentina Elena o Tomás, activar/desactivar narración y la pista instrumental local autorizada.
 - API Zod y RPC PostgreSQL validan enums/booleanos; el navegador nunca envía rutas ni URLs.
 - La migración 041 persiste opciones en render_jobs.options dentro de la transacción de enqueue. El worker vuelve a validar y mantiene el snapshot en reintentos.
+
+
+## Etapa 3 — pistas privadas por homenaje (pasos F/G)
+
+- El job referencia la pista mediante render_jobs.music_track_id; el worker consulta la fila exacta por titular/memorial/ID, estado ready y is_selected. No acepta paths enviados por el cliente ni por el JSON de opciones.
+- Antes de mezclar, el worker valida la ruta UUID de catálogo, MIME/extensión, tamaño 1–50 MiB, firma binaria y SHA-256. Descarga solo desde memorial-audio privado y guarda en un temporal 0600.
+- MEMORIAL_AUDIO_WORKER_RELEASED permanece false. El feature latch de aplicación también permanece false; el código no habilita el flujo operativo.
+- La limpieza/reconciliación corre en un scheduler independiente con cliente propio. Usa claim_memorial_audio_storage_cleanup, DELETE idempotente, completion con lease token y backoff. No purga tombstones; los DELETE confirmados se repiten cada 15 minutos.
+- Validación PostgreSQL desechable: migraciones 001–016 + 041–042; 6 pruebas SQL, 12 pruebas privadas y 19 pruebas de worker. CI #50351952862 SUCCESS.
+- Sin Storage real, cargas, FFmpeg real, Docker build, migración remota ni deploy.
+- La cola general de render sigue recuperando trabajos abandonados por updated_at a los 20 minutos, sin fencing token por ejecución; no se modificó en F/G.
+
+Pruebas focalizadas:
+    python -m unittest -v workers.tests.test_private_memorial_audio
+    python -m unittest -v workers.tests.test_postgres_memorial_audio_integration
+    python -m unittest -v workers.tests.test_queue_worker
