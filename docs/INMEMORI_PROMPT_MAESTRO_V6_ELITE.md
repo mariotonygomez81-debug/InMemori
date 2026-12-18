@@ -341,3 +341,8 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - Esto evita reclamar rutas mientras el POST mantiene reserva vigente y agrega margen después del vencimiento. Las rutas por UUID de intento siguen siendo inmutables.
 - Límite: PostgreSQL no puede cancelar ni cercar una llamada Storage que sobreviva a la expiración y al margen adicional. El inventario histórico read-only es detección secundaria; no se afirma garantía absoluta ni prueba runtime.
 - Migración 033 requiere 024 y 025; queda versionada, NO aplicada. Sin Docker, contenedores, build, E2E real, pgbench, Supabase remoto, Storage real ni Render. CI exclusivamente estático.
+### Hito 036 — respuesta perdida en Storage remove y revocación concurrente (2026-12-18)
+- Auditoría cruzada de 024/025/029/033: la revocación bloquea primero el memorial, elimina la reserva y luego oculta las filas de media; el staging y la reserva usan el orden memorial→reserva. El claim solo procesa rutas ocultas elegibles y excluye reservas aún vigentes.
+- El worker público conserva metadata hasta completion confirmado por token. Si Storage elimina el objeto pero la respuesta se pierde, el worker libera el lease con backoff; el siguiente intento repite remove idempotentemente sobre la misma ruta inmutable. Si la respuesta de completion es ambigua, el worker no informa éxito.
+- Se añaden contratos mock para el efecto remoto seguido de respuesta perdida, retry idempotente, metadata conservada y orden de revocación/staging/cleanup.
+- Límite: los mocks prueban el contrato del cliente y la secuencia; no demuestran semántica real del proveedor Storage, cancelación de requests ni aislamiento transaccional PostgreSQL. Migraciones 023–033 permanecen sin aplicar.

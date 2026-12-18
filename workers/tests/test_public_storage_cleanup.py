@@ -42,6 +42,7 @@ class Database:
             "requested_at": (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat(),
         }]
         self.removed, self.calls = [], []
+        self.reference_present = True
         self.storage = Storage(self)
 
     def rpc(self, name, args):
@@ -53,7 +54,11 @@ class Database:
                 return Result(data=True)
             if name == "complete_public_storage_cleanup":
                 if self.complete_error: raise RuntimeError("database update failed")
-                return Result(data=False if self.complete_false else True, error=RuntimeError("completion failed") if self.complete_response_error else None)
+                if self.complete_false or self.complete_response_error:
+                    return Result(data=False if self.complete_false else True, error=RuntimeError("completion response lost") if self.complete_response_error else None)
+                self.reference_present = False
+                self.rows = []
+                return Result(data=True)
             raise AssertionError("Unexpected RPC")
         return RpcCall(execute)
 
@@ -295,6 +300,45 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertIn("p_lease_seconds not between 60 and 900", reservation)
         self.assertIn("reservation.expires_at+interval '15 minutes'", recovery)
         self.assertIn("public.memorial_publication_reservations r", recovery)
+
+    def test_lost_storage_remove_response_keeps_reference_and_retry_is_idempotent(self):
+        # The fake provider performs the delete, then loses the response.
+        db = Database(storage_error=True)
+        first = cleanup_pending_public_storage(db)
+        self.assertEqual(first["failed"], 1)
+        self.assertEqual(db.removed, ["private/path-not-for-logs.jpg"])
+        self.assertTrue(db.reference_present)
+        self.assertEqual(db.calls[-1][0], "release_public_storage_cleanup")
+        self.assertFalse(any(call[0] == "complete_public_storage_cleanup" for call in db.calls))
+
+        # A retry may safely repeat remove; metadata is cleared only after token-fenced completion.
+        db.storage_error = False
+        second = cleanup_pending_public_storage(db)
+        self.assertEqual(second["removed"], 1)
+        self.assertEqual(db.removed, ["private/path-not-for-logs.jpg", "private/path-not-for-logs.jpg"])
+        self.assertFalse(db.reference_present)
+        self.assertEqual(db.rows, [])
+        self.assertEqual(db.calls[-1][0], "complete_public_storage_cleanup")
+
+    def test_lost_completion_response_never_reports_success_or_drops_retry_evidence(self):
+        db = Database(complete_response_error=True)
+        metrics = cleanup_pending_public_storage(db)
+        self.assertEqual(metrics["removed"], 0)
+        self.assertEqual(metrics["failed"], 1)
+        self.assertTrue(db.reference_present)
+        self.assertEqual(db.calls[-1][0], "complete_public_storage_cleanup")
+
+    def test_unpublish_revocation_and_staged_cleanup_use_compatible_lock_and_visibility_order(self):
+        revoke = (ROOT / "supabase/migrations/029_revoke_inflight_memorial_publication.sql").read_text().lower()
+        recovery = (ROOT / "supabase/migrations/033_publication_upload_recovery_grace.sql").read_text().lower()
+        normalized_revoke = " ".join(revoke.split())
+        normalized_recovery = " ".join(recovery.split())
+        self.assertLess(normalized_revoke.index("for update"), normalized_revoke.index("delete from public.memorial_publication_reservations"))
+        self.assertLess(normalized_revoke.index("delete from public.memorial_publication_reservations"), normalized_revoke.index("update public.media_items"))
+        self.assertIn("reservation.expires_at+interval '15 minutes'", normalized_recovery)
+        self.assertIn("not exists(select 1 from public.memorial_publication_reservations r", normalized_recovery)
+        self.assertIn("r.expires_at > clock_timestamp()", normalized_recovery)
+        self.assertNotIn("storage.from", revoke)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
