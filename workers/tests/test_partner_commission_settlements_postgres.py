@@ -66,7 +66,7 @@ class PartnerCommissionSettlementPostgresTests(unittest.TestCase):
     def record(self, partner_id, order_ids, reference="BANK-TRANSFER-001", actor_id=None, notes=None):
         with self.db.cursor() as cur:
             cur.execute(
-                """SELECT public.admin_record_partner_commission_settlement(%s,%s,%s,%s,%s)""",
+                """SELECT public.admin_record_partner_commission_settlement(%s,%s,%s::uuid[],%s,%s)""",
                 (
                     str(actor_id or self.admin_id), str(partner_id),
                     [str(value) for value in order_ids], reference, notes,
@@ -169,7 +169,7 @@ class PartnerCommissionSettlementPostgresTests(unittest.TestCase):
                 barrier.wait(timeout=10)
                 with connection.cursor() as cur:
                     cur.execute(
-                        """SELECT public.admin_record_partner_commission_settlement(%s,%s,%s,%s,NULL)""",
+                        """SELECT public.admin_record_partner_commission_settlement(%s,%s,%s::uuid[],%s,NULL)""",
                         (str(self.admin_id), str(self.partner_id), [str(order_id)], reference),
                     )
                     return "recorded"
