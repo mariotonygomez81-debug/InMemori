@@ -261,5 +261,42 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         self.assertEqual(metrics["failed"], 1)
 
 
+    def test_free_preview_photo_reserves_before_storage_and_never_removes_inline(self):
+        route = (ROOT / "src/app/api/memorials/[id]/photos/route.ts").read_text()
+        free = route.split("async function postFreePreviewPhoto", 1)[1].split("\nexport async function POST", 1)[0]
+        self.assertLess(free.index('rpc("reserve_free_memorial_photo"'), free.index('.upload(storagePath, file'))
+        self.assertLess(free.index('.upload(storagePath, file'), free.index('rpc("finalize_free_memorial_photo"'))
+        self.assertIn('rpc("release_free_memorial_photo"', free)
+        self.assertIn('eq("upload_status", "ready")', free)
+        self.assertNotIn('.from("media_items").insert', free)
+        self.assertNotIn('.storage.from(BUCKET).remove', free)
+
+    def test_free_photo_reservation_is_owner_scoped_and_uses_private_cleanup_queue(self):
+        migration = (ROOT / "supabase/migrations/032_free_photo_upload_reservations.sql").read_text()
+        normalized = " ".join(migration.lower().split())
+        reserve = migration.split("create or replace function public.reserve_free_memorial_photo", 1)[1].split("create or replace function public.finalize_free_memorial_photo", 1)[0]
+        finalize = migration.split("create or replace function public.finalize_free_memorial_photo", 1)[1].split("create or replace function public.release_free_memorial_photo", 1)[0]
+        release = migration.split("create or replace function public.release_free_memorial_photo", 1)[1].split("revoke all on function", 1)[0]
+        self.assertIn("auth.uid() is distinct from p_owner_id", normalized)
+        self.assertIn("for update", reserve.lower())
+        self.assertIn("order_id is not null", reserve.lower())
+        self.assertIn("is_preview_draft is not true", reserve.lower())
+        self.assertIn("upload_status in ('ready','pending')", reserve.lower())
+        self.assertIn("photo_count >= 3", reserve.lower())
+        self.assertIn("'pending'", reserve)
+        self.assertIn("upload_status='ready'", finalize)
+        self.assertIn("upload_status='deleting'", release)
+        self.assertIn("enqueue_paid_photo_storage_cleanup", release)
+        self.assertIn("to authenticated", normalized)
+
+    def test_free_pending_uploads_are_recovered_by_bounded_expired_pending_sweep(self):
+        queue = (ROOT / "supabase/migrations/027_paid_photo_storage_cleanup_queue.sql").read_text().lower()
+        self.assertIn("upload_status='pending' and media_type='photo'", queue)
+        self.assertIn("created_at <= clock_timestamp() - interval '15 minutes'", queue)
+        self.assertIn("for update skip locked", queue)
+        self.assertIn("limit p_limit", queue)
+        self.assertIn("insert into public.paid_photo_storage_cleanup", queue)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

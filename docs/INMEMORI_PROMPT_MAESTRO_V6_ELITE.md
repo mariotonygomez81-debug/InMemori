@@ -287,3 +287,14 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - Contratos estáticos agregados en workers/tests/test_preview_cleanup.py y workers/tests/test_container_runtime.py; workflow incorpora migración 031. CI estático #50187780755 SUCCESS: 127 pruebas, commit validado e3e59986740b4b9341de67790af6185af968a954.
 - Migración 031 solo versionada. No se aplicaron 023–031. No Docker/containers, npm build, E2E real, pgbench, Supabase remoto ni Render. No se probó Storage/PostgreSQL real.
 - Tradeoff explícito: una foto con carga ambigua queda marcada deleting/pending y consume su cupo hasta que expire y se limpie el borrador; evita perder la referencia y no se expone para claim, aunque puede requerir crear una nueva vista previa para reintentar antes del vencimiento.
+
+
+## HITO 036 — regla adicional: fotografías gratuitas/pagas y respuestas ambiguas (2026-12-17)
+
+1. Toda carga de fotografía debe persistir una referencia durable pending antes de iniciar Storage. Está prohibido Storage upload → INSERT metadata y borrar metadata o ejecutar Storage.remove inline como compensación de una carga cuyo resultado pueda seguir en vuelo.
+2. Una carga confirmada pasa a ready únicamente después de respuesta positiva de Storage y finalización transaccional. Los consumidores/galerías solo exponen filas ready.
+3. Ante fallo o respuesta perdida, conservar la ruta y cambiar a deleting/cola cuando sea posible. Si release también falla, pending debe seguir siendo recuperable por sweep acotado y FOR UPDATE SKIP LOCKED.
+4. El borrado exige claim con lease/token, Storage remove y completion condicionado por media_id + storage_path + token vigente. Lease vencido puede reclamarse con token nuevo; un worker antiguo nunca completa un lease nuevo.
+5. Una respuesta ambigua de finalización debe reconciliarse por ID, propietario, memorial, path y estado antes de liberar; nunca marcar éxito basándose solo en ausencia de excepción ni presentar pending/deleting como listo.
+6. No usar listados globales de Storage para borrar objetos sin metadata sin protocolo de cuarentena/edad y prueba de propiedad. El camino normal evita huérfanos al reservar metadata primero; futura reconciliación de objetos verdaderamente huérfanos debe ser acotada, auditable y separada por bucket.
+7. Las migraciones 023–032 permanecen versionadas pero no aplicadas salvo autorización explícita. CI de este subtramo será exclusivamente estático; no Docker, contenedores, build, E2E real, pgbench, Supabase remoto ni Render.

@@ -318,3 +318,21 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 | Recuperación | La limpieza de borradores vencidos conserva la espera de 15 minutos posterior a expires_at, elimina paths aún referenciados y después confirma por lease. La ruta de upload tiene maxDuration=300 s. |
 
 **Migración 031:** solo versionada, requiere 009/026; NO aplicada. Contratos estáticos agregados. CI #50187780755 SUCCESS, 127 pruebas, commit e3e59986740b4b9341de67790af6185af968a954. No se aplicaron 023–031. El tiempo máximo real de Storage y el comportamiento de uploads que sobreviven al cierre HTTP no se verificaron en runtime; requiere staging autorizado. Una reserva ambigua ocupa el cupo hasta expiración/cleanup para priorizar integridad sobre reutilización prematura.
+
+
+### Hito 036 — cargas gratuitas/pagas y recuperación de referencias Storage (2026-12-17)
+
+| Superficie | Control / resultado |
+|---|---|
+| Preview anónimo (preview_draft_photos) | 031 reserva pending antes de Storage; finalización valida lock/leases; fallo deja tombstone deleting y cleanup de borrador vencido elimina paths referenciados. |
+| Galería gratuita (media_items, order_id NULL) | Hallazgo corregido: antes subía a Storage y luego insertaba metadata, con remove best-effort en fallo; ahora 032 reserva pending antes de Storage, finaliza a ready y release pasa a deleting + cola. |
+| Galería paga (media_items, orden aprobada) | Reserva transaccional 014, hash SHA-256, reemplazo y finalización; 027 conserva metadata/cola hasta Storage remove y completion token-fenced. |
+| Respuesta perdida en reserva | La fila pending precede al upload; si la respuesta de reserva se pierde, no comienza Storage y el barrido stale-pending la recupera. |
+| Respuesta perdida durante upload | La referencia pending ya existe; nunca se hace remove inline. El worker espera 15 min desde created_at, reclama con SKIP LOCKED y lease, y elimina el path antes de completion. |
+| Respuesta perdida al finalizar | El handler consulta la fila ready por ID, owner, memorial, path y estado antes de decidir que falló; release solo afecta pending, no revierte una confirmación persistida. |
+| Metadata sin objeto / objeto sin metadata | El camino normal no sube sin metadata previa. Si Storage falla, el tombstone conserva la ruta para cleanup; si release falla, el barrido pending recupera la reserva. No se añade un borrado por listado ciego de bucket. |
+| Lease vencido / worker antiguo | Claim 027 vuelve a reclamar solo leases expirados y genera token nuevo; completion exige token vigente, path y media_id. Un worker obsoleto no puede borrar la referencia DB de un lease nuevo. |
+
+**Migración 032:** supabase/migrations/032_free_photo_upload_reservations.sql, versionada únicamente; requiere 014 y 027. La cola compartida apunta a memorial-uploads y usa el worker existente. Los tests nuevos comprueban estáticamente reserva→upload→finalización, autorización por owner, tombstone y sweep bounded de pending >15 min.
+
+**Límites:** CI estático/mocks no prueba Storage real, latencia/timeout del proveedor, semántica de remove para paths inexistentes ni fencing físico de una llamada Storage que sobreviva al lease. No aplicar migraciones 023–032 sin autorización explícita y validación de dependencias en staging.

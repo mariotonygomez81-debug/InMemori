@@ -2317,3 +2317,21 @@ El endpoint POST de fotografías de vistas previas insertaba metadata antes del 
 - No se aplicaron migraciones 023/024/025/026/027/028/029/030/031. Sin Docker, contenedores, npm build, E2E real, pgbench, Supabase remoto ni Render.
 - Tradeoff: una reserva ambigua ocupa uno de los tres cupos de la vista previa hasta que venza y se ejecute la limpieza; no se puede reusar prematuramente su ruta ni descartar la referencia.
 - La garantía es estática/mocked. Timeout real, upload tardío y limpieza Storage deben validarse en staging autorizado.
+
+
+### 2026-12-17 — Hito 036 (subtramo): reserva durable de fotografías gratuitas y reconciliación de cargas ambiguas
+
+**Objetivo:** auditar fotografías gratuitas y pagas, respuestas perdidas, archivos sin metadata y recuperación de leases vencidos; corregir únicamente el defecto demostrado en el orden de carga gratuita y ampliar contratos estáticos.
+
+**Hallazgo demostrado:** postFreePreviewPhoto subía a memorial-uploads antes de insertar media_items. Si el insert devolvía error o la respuesta se perdía después del commit, el handler intentaba Storage.remove best-effort y luego descartaba storagePath; si remove fallaba o la carga seguía en vuelo, el objeto podía quedar sin referencia durable. La galería paga ya reservaba metadata pending antes del upload y la cola 027 conservaba rutas para retry.
+
+**Corrección versionada:**
+- src/app/api/memorials/[id]/photos/route.ts: la carga gratuita usa reserve_free_memorial_photo antes de Storage; confirma con finalize_free_memorial_photo; ante fallo/ambigüedad llama release_free_memorial_photo, sin Storage.remove inline. Si la respuesta de finalización es ambigua, consulta por ID, owner, memorial, path y estado ready antes de liberar.
+- supabase/migrations/032_free_photo_upload_reservations.sql: añade RPCs de reserva/finalización/liberación owner-scoped. La reserva bloquea memorial, valida borrador gratuito, ruta/MIME/tamaño y cupo de 3; crea pending. Release conserva tombstone deleting y encola usando la cola privada 027. El worker ya recupera pending abandonados tras 15 minutos mediante FOR UPDATE SKIP LOCKED, límite y lease con token.
+- workers/tests/test_paid_photo_cleanup.py: contratos estáticos para reserva-before-upload, ausencia de insert/remove inline, autorización owner, tombstone/cola y sweep de pendientes vencidos.
+- .github/workflows/docker-runtime-contract.yml: incluye migration 032 en el filtro de CI estático. El workflow ejecuta solo Python unittest; no inicia Docker ni contenedores.
+- docs/API_SECURITY_MATRIX_HITO_036.md: matriz extendida con rutas gratuita, paga, preview anónima y reconciliación de respuesta perdida/leases.
+
+**Verificación:** pendiente CI estático del commit final. No se ejecuta build, E2E, pgbench, Docker, contenedores, PostgreSQL real, migraciones, Supabase remoto ni Render.
+
+**Dependencias y límites:** 032 requiere 014 y 027 (y la coordinación pública 030 si se aplica la cadena completa); 032 queda versionada, no aplicada. La limpieza depende de la ejecución autorizada del worker. No se afirma que objetos Storage reales o leases se hayan probado en runtime.

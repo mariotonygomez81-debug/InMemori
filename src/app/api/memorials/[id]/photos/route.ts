@@ -80,7 +80,7 @@ export async function GET(_request: Request, { params }: Context) {
 }
 
 async function postFreePreviewPhoto(request: Request, memorialId: string, userId: string, userClient: Awaited<ReturnType<typeof createClient>>) {
-  let storagePath: string | null = null;
+  let reservedPhotoId: string | null = null;
   try {
     const form = await readBoundedPhotoForm(request);
     if (!form) return NextResponse.json({ error: "La solicitud supera el tamaño permitido o el formulario es inválido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
@@ -89,28 +89,59 @@ async function postFreePreviewPhoto(request: Request, memorialId: string, userId
     const extension = paidPhotoExtension(file.type);
     if (!extension) return NextResponse.json({ error: "Solo se permiten JPG, PNG o WebP." }, { status: 415 });
     if (file.size < 1 || file.size > PAID_PHOTO_MAX_BYTES) return NextResponse.json({ error: "Cada fotografía debe pesar como máximo 5 MB." }, { status: 413 });
-    const header = new Uint8Array(await file.slice(0,12).arrayBuffer());
-    if (!validPaidPhotoHeader(file.type,header)) return NextResponse.json({ error: "La firma binaria no coincide con la imagen." }, { status: 415 });
-    const { count, error: countError } = await userClient.from("media_items").select("id",{count:"exact",head:true})
-      .eq("memorial_id",memorialId).eq("owner_id",userId).eq("media_type","photo");
-    if (countError) return NextResponse.json({ error: "No se pudo comprobar el límite gratuito." },{status:500});
-    if ((count ?? 0)>=3) return NextResponse.json({ error: "La vista previa gratuita admite hasta 3 fotografías." },{status:409});
-    storagePath = `${userId}/${memorialId}/${crypto.randomUUID()}.${extension}`;
-    const { error: uploadError } = await userClient.storage.from(BUCKET).upload(storagePath,file,{contentType:file.type,cacheControl:"3600",upsert:false});
-    if (uploadError) return NextResponse.json({ error: "No se pudo cargar la fotografía privada." },{status:500});
-    const { data: media,error: mediaError } = await userClient.from("media_items").insert({
-      memorial_id:memorialId,owner_id:userId,media_type:"photo",storage_path:storagePath,sort_order:count ?? 0
-    }).select("id,storage_path,media_type,created_at").single();
-    if (mediaError) {
-      await userClient.storage.from(BUCKET).remove([storagePath]); storagePath=null;
-      return NextResponse.json({ error: mediaError.message.includes("MEMORIAL_PHOTO_LIMIT") ? "La vista previa gratuita admite hasta 3 fotografías." : "No se pudo asociar la fotografía." },
-        {status:mediaError.message.includes("MEMORIAL_PHOTO_LIMIT") ? 409 : 500});
+    const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    if (!validPaidPhotoHeader(file.type, header)) return NextResponse.json({ error: "La firma binaria no coincide con la imagen." }, { status: 415 });
+
+    // Persist a pending reference before Storage. Ambiguous responses remain recoverable.
+    const storagePath = userId + "/" + memorialId + "/" + crypto.randomUUID() + "." + extension;
+    const { data: reservation, error: reserveError } = await userClient.rpc("reserve_free_memorial_photo", {
+      p_memorial_id: memorialId, p_owner_id: userId, p_storage_path: storagePath,
+      p_mime_type: file.type, p_byte_size: file.size
+    }).single();
+    if (reserveError || !reservation) {
+      const limited = /MEMORIAL_PHOTO_LIMIT/.test(reserveError?.message ?? "");
+      return NextResponse.json({ error: limited ? "La vista previa gratuita admite hasta 3 fotografías." : "No se pudo reservar la fotografía." },
+        { status: limited ? 409 : 503, headers: { "Cache-Control": "no-store" } });
     }
-    storagePath=null;
-    return NextResponse.json({media},{status:201});
+    reservedPhotoId = (reservation as { media_id: string }).media_id;
+    const { error: uploadError } = await userClient.storage.from(BUCKET).upload(storagePath, file, {
+      contentType: file.type, cacheControl: "3600", upsert: false
+    });
+    if (uploadError) throw new Error("FREE_PHOTO_UPLOAD_FAILED");
+
+    const { data: finalized, error: finalizeError } = await userClient.rpc("finalize_free_memorial_photo", {
+      p_media_id: reservedPhotoId, p_owner_id: userId
+    });
+    if (finalizeError || finalized !== true) {
+      // A lost RPC response may hide a committed finalization. Reconcile before release.
+      const { data: reconciled, error: reconcileError } = await userClient.from("media_items")
+        .select("id,storage_path,media_type,created_at,upload_status")
+        .eq("id", reservedPhotoId).eq("owner_id", userId).eq("memorial_id", memorialId)
+        .eq("upload_status", "ready").maybeSingle();
+      if (!reconcileError && reconciled?.storage_path === storagePath) {
+        reservedPhotoId = null;
+        const { upload_status: _uploadStatus, ...media } = reconciled;
+        return NextResponse.json({ media }, { status: 201, headers: { "Cache-Control": "no-store" } });
+      }
+      throw new Error("FREE_PHOTO_FINALIZATION_UNCONFIRMED");
+    }
+
+    const { data: media, error: mediaError } = await userClient.from("media_items")
+      .select("id,storage_path,media_type,created_at")
+      .eq("id", reservedPhotoId).eq("owner_id", userId).eq("memorial_id", memorialId)
+      .eq("upload_status", "ready").single();
+    if (mediaError || !media) throw new Error("FREE_PHOTO_METADATA_READ_UNCONFIRMED");
+    reservedPhotoId = null;
+    return NextResponse.json({ media }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch {
-    if (storagePath) await userClient.storage.from(BUCKET).remove([storagePath]);
-    return NextResponse.json({error:"No se pudo cargar la fotografía."},{status:503});
+    // Never remove Storage inline: an upload may finish after this response.
+    // If release fails, pending remains for the bounded 15-minute stale sweep.
+    if (reservedPhotoId) {
+      try { await userClient.rpc("release_free_memorial_photo", { p_media_id: reservedPhotoId, p_owner_id: userId }); }
+      catch { /* durable pending reservation remains the recovery reference */ }
+    }
+    return NextResponse.json({ error: "No se pudo cargar la fotografía. Intentá nuevamente." },
+      { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
 
