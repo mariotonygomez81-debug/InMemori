@@ -29,3 +29,10 @@ test("claim attempts use monotonic generations and expiring lease fencing", () =
   assert.match(migration, /d.claim_lease_generation is distinct from p_generation/);
   assert.match(migration, /d.claim_lease_expires_at<=clock_timestamp\(\)/);
 });
+
+test("idempotent committed claim responses remain bound to the same user, token and generation", () => {
+  const claim = migration.split("create or replace function public.finalize_preview_claim_transfer", 2)[1];
+  assert.match(claim, /d\.claimed_user_id is distinct from auth\.uid\(\)/);
+  assert.match(claim, /t\.claim_token is distinct from p_claim_token/);
+  assert.match(claim, /t\.generation is distinct from p_generation/);
+});

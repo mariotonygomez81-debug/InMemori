@@ -281,6 +281,8 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertLess(draft_update, transfer_commit)
         self.assertIn("where i.transfer_id=p_transfer_id and i.status='uploaded'", claim)
         self.assertIn("revoke all on function public.claim_preview_draft", migration)
+        self.assertIn("d.claimed_user_id is distinct from auth.uid()", claim)
+        self.assertIn("t.claim_token is distinct from p_claim_token", claim)
 
 
 if __name__ == "__main__":

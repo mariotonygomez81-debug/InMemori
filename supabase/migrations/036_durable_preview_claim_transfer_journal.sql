@@ -147,12 +147,27 @@ begin
  if auth.uid() is null then raise exception 'AUTHENTICATION_REQUIRED'; end if;
  select * into t from public.preview_claim_transfers where id=p_transfer_id;
  if not found or t.user_id<>auth.uid() then raise exception 'PREVIEW_CLAIM_TRANSFER_NOT_FOUND'; end if;
- if t.status='committed' then return t.memorial_id; end if;
+ if t.status='committed' then
+  select * into d from public.preview_drafts where id=t.draft_id;
+  if not found or d.token_hash is distinct from p_token_hash or d.claimed_user_id is distinct from auth.uid()
+    or d.claimed_memorial_id is distinct from t.memorial_id
+    or t.claim_token is distinct from p_claim_token or t.generation is distinct from p_generation then
+    raise exception 'PREVIEW_CLAIM_TRANSFER_NOT_FOUND';
+  end if;
+  return t.memorial_id;
+ end if;
  select * into d from public.preview_drafts where id=t.draft_id for update;
  if not found then raise exception 'PREVIEW_DRAFT_CLAIM_LEASE_INVALID'; end if;
  select * into t from public.preview_claim_transfers where id=p_transfer_id for update;
  if not found or t.user_id<>auth.uid() then raise exception 'PREVIEW_CLAIM_TRANSFER_NOT_FOUND'; end if;
- if t.status='committed' then return t.memorial_id; end if;
+ if t.status='committed' then
+  if d.token_hash is distinct from p_token_hash or d.claimed_user_id is distinct from auth.uid()
+    or d.claimed_memorial_id is distinct from t.memorial_id
+    or t.claim_token is distinct from p_claim_token or t.generation is distinct from p_generation then
+    raise exception 'PREVIEW_CLAIM_TRANSFER_NOT_FOUND';
+  end if;
+  return t.memorial_id;
+ end if;
  if t.status<>'preparing' or t.claim_token is distinct from p_claim_token or t.generation is distinct from p_generation then raise exception 'PREVIEW_CLAIM_TRANSFER_NOT_ACTIVE'; end if;
  if d.token_hash is distinct from p_token_hash or d.claimed_at is not null or d.cleanup_lease_token is not null
   or d.claim_lease_token is distinct from p_claim_token or d.claim_lease_generation is distinct from p_generation
