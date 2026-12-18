@@ -111,6 +111,20 @@ class StalePreparingTransferInventoryTests(unittest.TestCase):
         self.assertEqual(report["transfers"][0]["items"][0]["disposition"],
                          "manual_review_unreferenced_no_storage_proof")
 
+    def test_claimed_draft_is_explicitly_manual_review_not_a_recoverable_lease(self):
+        self.draft["claimed_at"] = "2026-12-18T11:50:00+00:00"
+        report = inventory_stale_preparing_preview_claim_transfers(self.db, now=self.now)
+        row = report["transfers"][0]
+        self.assertEqual(row["lease_state"], "draft_claimed")
+        self.assertEqual(row["recommended_disposition"], "manual_review_before_recovery")
+        self.assertEqual(row["items"][0]["disposition"], "manual_review_upload_may_be_inflight")
+        self.assertFalse(report["recovery_performed"])
+
+    def test_invalid_claimed_at_fails_closed(self):
+        self.draft["claimed_at"] = "not-a-timestamp"
+        with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_TIMESTAMP_INVALID"):
+            inventory_stale_preparing_preview_claim_transfers(self.db, now=self.now)
+
     def test_item_or_reference_changes_between_passes_fail_closed(self):
         def change_after_first_pass(db, count):
             if count == 4:

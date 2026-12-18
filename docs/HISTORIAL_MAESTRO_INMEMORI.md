@@ -2741,3 +2741,6 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 
 
 **Verificación final de la ampliación de destinos preparing:** CI estático #50208031509 SUCCESS sobre el commit funcional/documental eedacdd72c899aefe9a85a3fce564cd81945e861. Ejecutó 209 pruebas unittest (Ran 209 tests; OK), incluyendo `uploading/ambiguous`, `uploaded` sin referencia, referencia SQL positiva, borrador ausente y cambio de item entre las dos lecturas. Workflow estático sin Docker ni contenedores. Las migraciones 036/037 siguen solo versionadas y no aplicadas; no se consultaron leases, Storage ni SQL remoto; no se hicieron escrituras, secretos, build, Render ni deploy.
+
+
+**Ajuste de inventario preparing: borrador ya reclamado.** La auditoría detectó que el inventario read-only de transferencias `preparing` observaba generación/token/expiración pero omitía `preview_drafts.claimed_at`. Aunque sus disposiciones por destino ya eran conservadoras, el diagnóstico podía presentar un borrador reclamado como lease liberado/vencido. Se incorporó `claimed_at` a la lectura, validación temporal y huella de doble lectura; ahora se informa `draft_claimed` y sigue en `manual_review_before_recovery`. Se agregaron pruebas estáticas para estado reclamado y timestamp inválido. Sin SQL/Storage/leases remotos, escrituras, recuperación ni migraciones aplicadas.

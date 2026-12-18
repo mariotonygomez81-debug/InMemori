@@ -670,3 +670,9 @@ El inventario extendido lee `preview_drafts` además del journal/items/referenci
 | Generación reemplazada / borrador ausente | manual_review_old_generation / manual_review_draft_missing | Ninguna; conservar journal |
 
 El inventario inventory_stale_preparing_preview_claim_transfers ahora incluye items y referencias SQL para transferencias cuyo updated_at supera el umbral. Los items, referencias y metadata de lease se incorporan a la doble lectura; cambios observados entre pasadas fallan cerrado. Sigue siendo diagnóstico read-only, no una recuperación ni un snapshot transaccional. No consulta Storage, no muta leases/estados y no cierra transferencias.
+
+
+### Hito 036 — borrador preparing ya reclamado
+- El inventario de transferencias `preparing` lee `preview_drafts.claimed_at`, valida el timestamp y lo incluye en la huella de doble lectura.
+- Si `claimed_at` existe, la lease se clasifica `draft_claimed`; el diagnóstico permanece `manual_review_before_recovery`. No se recupera ni cierra el journal.
+- Timestamp inválido o lectura inconsistente => fail-closed. La señal de claim no prueba por sí sola la ausencia/presencia de objetos Storage.

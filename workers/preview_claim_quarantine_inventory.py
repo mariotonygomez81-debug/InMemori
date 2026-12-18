@@ -423,7 +423,7 @@ def _inventory_stale_preparing_preview_claim_transfers_once(
         batch = draft_ids[start:start + STALE_PREPARING_DRAFT_BATCH_SIZE]
         draft_query = (
             db.table("preview_drafts")
-            .select("id,claim_lease_token,claim_lease_generation,claim_lease_expires_at")
+            .select("id,claim_lease_token,claim_lease_generation,claim_lease_expires_at,claimed_at")
             .in_("id", batch)
             .order("id")
         )
@@ -444,6 +444,9 @@ def _inventory_stale_preparing_preview_claim_transfers_once(
             raise RuntimeError("PREVIEW_CLAIM_STALE_DRAFT_INVALID")
         if expiry is not None:
             _timestamp(expiry)
+        claimed_at = draft.get("claimed_at")
+        if claimed_at is not None:
+            _timestamp(claimed_at)
         by_id[draft_id] = draft
 
     transfer_items: dict[str, list[dict[str, Any]]] = {}
@@ -502,7 +505,9 @@ def _inventory_stale_preparing_preview_claim_transfers_once(
             lease_token = draft.get("claim_lease_token")
             lease_expiry_raw = draft.get("claim_lease_expires_at")
             lease_expiry = _timestamp(lease_expiry_raw) if lease_expiry_raw is not None else None
-            if draft_generation > row["generation"]:
+            if draft.get("claimed_at") is not None:
+                state = "draft_claimed"
+            elif draft_generation > row["generation"]:
                 state = "superseded_generation"
             elif draft_generation < row["generation"]:
                 state = "draft_generation_behind"
@@ -519,6 +524,7 @@ def _inventory_stale_preparing_preview_claim_transfers_once(
             fingerprint_drafts.append(json.dumps({
                 "id": draft["id"], "generation": draft_generation,
                 "lease_token": lease_token, "lease_expires_at": lease_expiry_raw,
+                "claimed_at": claimed_at,
             }, sort_keys=True, separators=(",", ":")))
         fingerprint_transfers.append(json.dumps(row, sort_keys=True, separators=(",", ":")))
         items = transfer_items[row["id"]]

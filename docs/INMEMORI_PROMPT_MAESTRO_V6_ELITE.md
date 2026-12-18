@@ -565,3 +565,4 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - El inventario read-only de preparing vencidas debe contrastar cada item con media_items.storage_path, validar el snapshot y agregar items/referencias a la huella de doble lectura.
 - Referencia positiva => conservar. uploading/ambiguous, uploaded no referenciado, snapshot incompleto, generación reemplazada o borrador ausente => revisión manual. Nunca inferir ausencia Storage por ausencia SQL.
 - No convertir antigüedad/lease vencido en cierre. No reintentar generaciones antiguas ni borrar objetos; no modificar lease/journal ni consultar Storage durante el inventario.
+- El inventario `preparing` debe leer y validar `claimed_at`; un borrador ya reclamado se clasifica `draft_claimed` y permanece en revisión manual, nunca como lease recuperable. `claimed_at` integra la huella de doble lectura.
