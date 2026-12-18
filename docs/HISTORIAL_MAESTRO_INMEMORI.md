@@ -2721,3 +2721,6 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 
 
 **Ajuste de CI de esta subtranche:** CI estático #50207508468 ejecutó 206 pruebas y detectó un fixture histórico `quarantined` sin `claim_token` después de endurecer la validación de identidad. Se corrigió el fixture para reflejar el NOT NULL del journal 036. No fue un fallo de lógica de reconciliación; la suite debe volver a pasar en el CI del commit correctivo.
+
+
+**Segundo ajuste de CI:** CI #50207616283 (commit intermedio `71ec89c`) ejecutó 206 pruebas y mostró dos expectativas/fixtures incompletos: una fila `quarantined` histórica sin `claim_token` en el fixture, y la prueba de conflicto generacional estaba verificando un item que seguía `ambiguous` (la regla correcta prioriza preservarlo como posible carga en vuelo). Se completó el token del fixture y se cambió la prueba para verificar el item `uploaded` no referenciado, donde corresponde `manual_review_generation_history_conflict`. La implementación conserva prioridad absoluta a `preserve_referenced` y `manual_review_upload_may_be_inflight`.
