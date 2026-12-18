@@ -17,7 +17,7 @@ export async function GET() {
         .select("id,partner_id,amount_ars,commission_ars,commission_rate_snapshot,paid_at,created_at,plans(name,slug)")
         .in("status", ["paid", "queued_render", "ready_to_print", "printed", "shipped"])
         .not("partner_id", "is", null).not("paid_at", "is", null)
-        .not("mp_payment_id", "is", null).eq("mp_provider_status", "approved")
+        .not("mp_payment_id", "is", null).not("commission_rate_snapshot", "is", null).eq("mp_provider_status", "approved")
         .gt("commission_ars", 0).order("paid_at", { ascending: true }).limit(2000),
       context.admin.from("partner_commission_settlement_items").select("order_id").limit(10000),
       context.admin.from("partner_commission_settlements")
