@@ -31,12 +31,12 @@ El script abre el consentimiento Google y muestra una única vez el refresh toke
 Instalar las dependencias compartidas con `pip install -r workers/requirements-render.txt` y arrancar ambos procesos mediante `python -m workers.worker_supervisor` desde la raíz. Para diagnóstico aislado puede ejecutarse `python -m workers.youtube_upload_worker`.
 
 ## Idempotencia y privacidad
-Cada video lleva un marcador único basado en el UUID de `render_jobs`. Antes de una nueva inserción, el worker busca ese marcador en el canal autorizado y reutiliza el ID encontrado. La API de subida especifica siempre privacidad `private`. El reconciliador vuelve a establecer `private` si encuentra el mismo marcador con otra privacidad. No hay fallback público/no listado.
+Cada video lleva un marcador único basado en el UUID de `render_jobs`. Antes de una nueva inserción, el worker busca ese marcador en el canal autorizado y reutiliza el ID encontrado. La API de subida especifica siempre privacidad `private`. Si el reconciliador encuentra el mismo marcador con privacidad distinta de `private`, rechaza el trabajo para revisión manual; nunca llama a `videos.update` ni cambia la privacidad. No hay fallback público/no listado.
 
 La subida de YouTube no equivale a que cualquier visitante de la página del homenaje pueda ver el video: un video privado solo es visible al propietario del canal y a las cuentas que este autorice.
 
 ## Límites conocidos
-- La migración 004 debe aplicarse manualmente en Supabase antes de arrancar el worker.
+- Las migraciones 004–008 deben estar aplicadas en el entorno autorizado antes de arrancar los workers; 008 fija el máximo de intentos. No aplicar desde el contenedor ni inferir que CI las aplicó en Supabase.
 - El productor de render está implementado en `workers/queue_worker.py`; el supervisor `python -m workers.worker_supervisor` inicia este worker junto con el uploader, reinicia procesos caídos y expone health checks. Consultar `workers/README_RENDER.md` para el arranque coordinado.
 - YouTube Data API aplica cuotas. Los errores transitorios se reintentan; errores persistentes requieren corregir OAuth/cuota y reencolar el trabajo.
 
