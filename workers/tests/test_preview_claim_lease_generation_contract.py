@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = (ROOT / "supabase/migrations/036_durable_preview_claim_transfer_journal.sql").read_text().lower()
 ROUTE = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
+MIGRATION_038 = (ROOT / "supabase/migrations/038_preserve_preview_claim_journal_after_user_deletion.sql").read_text().lower()
 
 
 def function_body(name: str) -> str:
@@ -77,6 +78,18 @@ class PreviewClaimLeaseGenerationContractTests(unittest.TestCase):
         self.assertLess(ROUTE.index('rpc("begin_preview_claim_transfer"'), ROUTE.index('.storage.from("memorial-uploads").upload(destination, blob'))
         self.assertGreaterEqual(ROUTE.count("p_generation: transferGeneration"), 4)
         self.assertIn("Number.isSafeInteger(Number(transfer.generation))", ROUTE)
+
+
+    def test_transfer_journal_survives_auth_user_deletion(self):
+        # The transfer journal is evidence for late Storage writes. It must not
+        # cascade away with auth.users; user_id remains an opaque historical UUID.
+        self.assertIn(
+            "alter table public.preview_claim_transfers drop constraint if exists preview_claim_transfers_user_id_fkey;",
+            MIGRATION_038,
+        )
+        self.assertNotRegex(MIGRATION_038, r"user_id\\s+uuid[^,]*references\\s+auth\\.users")
+        self.assertNotIn("on delete cascade", MIGRATION_038)
+        self.assertIn("historical actor identifier", MIGRATION_038)
 
     def test_journal_state_machine_is_limited_to_preparing_committed_quarantined(self):
         self.assertRegex(MIGRATION, r"status text not null check\(status in \('preparing','committed','quarantined'\)\)")

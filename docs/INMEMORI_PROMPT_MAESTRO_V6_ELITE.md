@@ -590,3 +590,9 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - La lectura completa de generaciones incluye `claim_token`, campo UUID NOT NULL del journal.
 - Toda generación histórica debe contener token no vacío; la fila observada debe coincidir con el token de su registro histórico.
 - El token forma parte del fingerprint de doble lectura. Falta o divergencia => fail-closed; nunca se expone el token en el reporte.
+
+
+### Hito 036 — retención del journal tras eliminación de cuenta
+- Hallazgo: `preview_claim_transfers.user_id` referenciaba `auth.users(id) ON DELETE CASCADE`; borrar una cuenta eliminaba el journal y sus items por cascada, aunque pudiera existir una carga Storage tardía.
+- Migración versionada 038 elimina únicamente esa FK. `user_id` permanece como UUID opaco histórico; no se convierte en identidad autenticable ni concede permisos.
+- El journal y sus items sobreviven a la eliminación de la cuenta para mantener evidencia de reconciliación. No se habilita recuperación ni borrado automático. Migración NO aplicada remotamente.

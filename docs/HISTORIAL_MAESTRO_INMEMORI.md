@@ -2773,3 +2773,11 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Corrección: incluir `claim_token` en la lectura histórica; validar que todas las generaciones tengan token no vacío; comparar el token de cada transferencia observada con su registro histórico; la huella ya incorpora el campo porque serializa la fila histórica completa.
 - Pruebas estáticas: historial sin token y token de fila observada distinto del histórico deben fallar cerrado. El token nunca se devuelve en el informe.
 - Sin acceso a leases, Storage o SQL remoto; sin recuperación, mutación ni despliegue.
+
+
+### Hito 036 — preservar evidencia ante eliminación de usuario (2026-12-18)
+- Inspección de migración 036: `preview_claim_transfers.user_id` usa FK a `auth.users(id) ON DELETE CASCADE`; la eliminación de la cuenta cascada al journal y luego a `preview_claim_transfer_items` por su FK `ON DELETE CASCADE`.
+- Riesgo demostrado: una request Storage ya enviada puede materializar un destino después de que el journal desaparezca; el inventario ya no podría identificarlo como transferencia pendiente/ambigua.
+- Corrección versionada 038: quitar solo la FK de `user_id`, mantener el UUID como identificador histórico opaco y documentar su semántica. No cambiar el estado, permisos ni políticas de los journals.
+- Prueba estática del contrato: exige el DROP de la FK y prohíbe reintroducir referencia a `auth.users` o cascada en la migración.
+- No se consultó ni modificó Auth, SQL remoto, leases o Storage; no se aplicó la migración.

@@ -702,3 +702,10 @@ El inventario inventory_stale_preparing_preview_claim_transfers ahora incluye it
 - Rechazar token ausente/no-string/vacío y divergencia entre la fila candidata y su registro histórico.
 - Incluir el token en fingerprint; no exponerlo en respuesta ni logs.
 - La verificación estática de identidad no prueba vigencia runtime del lease ni cancela requests Storage.
+
+
+### Hito 036 — retención del journal y ciclo de vida de Auth
+- `preview_claim_transfers.user_id` es un UUID histórico opaco, no una FK a `auth.users`.
+- Migración 038 elimina la FK con `ON DELETE CASCADE` para impedir que borrar una cuenta elimine evidencia de uploads ambiguos/tardíos y sus items.
+- Esta retención no autoriza finalización por usuarios eliminados ni concede acceso al journal; las RPC mantienen sus controles actuales.
+- Migración versionada, no aplicada. Validación estática solamente.
