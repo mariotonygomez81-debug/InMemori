@@ -817,12 +817,12 @@ Los criterios de aceptación del fencing durable de la cola general de render qu
 - La función de inventario es manual y no se integra a un scheduler/worker operativo. No se habilita acceso remoto, no se aplica migración 043 ni se ejecuta Storage real sin autorización separada.
 
 
-## REGLA OBLIGATORIA DE CIERRE INTERACTIVO — BOTÓN DE CONTINUACIÓN
+## PRIORIDAD P0 TRANSVERSAL — BOTÓN INTERACTIVO OBLIGATORIO AL FINAL DE CADA AVANCE
 
-Esta regla aplica a todas las sesiones y respuestas de continuidad de INMEMORI, sin excepción:
+Esta regla es una prioridad P0 transversal, de cumplimiento obligatorio y no negociable en todas las sesiones y respuestas de continuidad de INMEMORI. Tiene que respetarse incluso cuando el avance sea exclusivamente documental, una auditoría, una validación fallida o un bloqueo. Ninguna respuesta de cierre de un avance se considera completa si no termina con el botón interactivo real:
 
 1. Al terminar cada avance, tarea, auditoría, corrección, validación o bloqueo, incluir siempre al final de la respuesta un botón interactivo visible para continuar. No alcanza con ofrecer continuar en texto ni con preguntar si el usuario quiere seguir.
-2. El botón debe ejecutar una acción real de continuación mediante el control interactivo de ChatGPT (por ejemplo, enviar el siguiente mensaje con la instrucción completa). No mostrar botones decorativos o sin acción.
+2. El botón debe ejecutar una acción real de continuación mediante el control interactivo de ChatGPT (por ejemplo, enviar el siguiente mensaje con la instrucción completa usando una acción interactiva real como issueNewTurn). No mostrar botones decorativos o sin acción; no reemplazarlo por un enlace, una pregunta textual ni una promesa de continuar.
 3. Si existe un siguiente paso que ya está dentro de las autorizaciones vigentes, el botón debe decir claramente “Continuar con el siguiente paso” y enviar una instrucción concreta que conserve el último HEAD, rama, restricciones, documentos rectores y pendientes ya completados.
 4. Si el siguiente paso exige una autorización nueva (por ejemplo, migraciones remotas, Storage real, secretos, Docker build, deploy, apertura de release latches o merge), el botón debe identificar explícitamente la acción que requiere autorización y enviar una solicitud clara de autorización. Nunca interpretar el clic como autorización más amplia que la expresamente descrita.
 5. Si el paso bloqueado no está autorizado, no detener la continuidad innecesariamente: cuando exista trabajo útil dentro del alcance actual, ofrecer el botón para continuar con ese trabajo permitido. Si no existe, ofrecer el botón de autorización del bloqueo real.
