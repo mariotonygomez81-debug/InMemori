@@ -2948,7 +2948,7 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - CI usa fixtures y contratos estáticos; no prueba PostgreSQL/Storage reales, no carga objetos ni ejecuta FFmpeg/Docker.
 
 **Revisión y límites:**
-- PR #1 creado en borrador para revisión/CI; base main en 87d1da1f2020076445e424382187ba60b87caac8, head corregido 9ee0c8bcc4132eda7bb5ffcfbbbb7a8bb4a543f9; no fusionado.
+- PR #1 creado en borrador para revisión/CI; base main en 87d1da1f2020076445e424382187ba60b87caac8, commit funcional corregido 9ee0c8bcc4132eda7bb5ffcfbbbb7a8bb4a543f9; no fusionado.
 - Migración 042 permanece versionada y no aplicada; no se creó bucket remoto ni se realizaron cargas reales. Sin UI, worker, Docker build, FFmpeg real, deploy, secretos ni escrituras Supabase remotas. Render Auto-Deploy OFF y branch configurada main.
 - La matriz Hito 036 recibe addendum para la nueva ruta; el inventario de 36 rutas de main se conserva como fotografía histórica.
 - **Estado:** Paso C implementado y CI verde en rama aislada. Paso D (UI) requiere autorización separada y no se inicia automáticamente.
