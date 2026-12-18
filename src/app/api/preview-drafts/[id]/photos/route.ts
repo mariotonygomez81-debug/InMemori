@@ -35,6 +35,7 @@ export async function POST(request: Request, { params }: Context) {
   let admin: ReturnType<typeof createAdminClient> | null = null;
   let reservedId: string | null = null;
   let storagePath: string | null = null;
+  let storageUploadStarted = false;
   try {
     const draft = await getOwnedPreviewDraft(params.id);
     if (!draft) return NextResponse.json({ error: "La vista previa no existe, venció o no te pertenece." }, { status: 404 });
@@ -59,6 +60,10 @@ export async function POST(request: Request, { params }: Context) {
       return NextResponse.json({ error: status === 409 ? "La vista previa admite hasta 3 fotografías." : "La vista previa venció o no está disponible." }, { status });
     }
     reservedId = reservation.photo_id;
+    // From this point onward, Storage may materialize the object even if the
+    // request fails or its response is lost. Keep the pending row as its durable
+    // cleanup reference; never release it based on an ambiguous provider result.
+    storageUploadStarted = true;
     const { error: uploadError } = await admin.storage.from(PREVIEW_BUCKET)
       .upload(storagePath, file, { contentType: file.type, cacheControl: "600", upsert: false });
     if (uploadError) throw new Error("No se pudo guardar la fotografía en el almacenamiento privado.");
@@ -67,11 +72,14 @@ export async function POST(request: Request, { params }: Context) {
     return NextResponse.json({ photo_id: reservedId, sort_order: reservation.sort_order }, { status: 201 });
   } catch {
     // Cleanup must never mask the generic response or expose provider errors.
-    if (admin && reservedId) {
-      try { await admin.rpc("release_preview_photo", { p_photo_id: reservedId }); } catch { /* reservation expiry is the fallback */ }
+    if (admin && reservedId && !storageUploadStarted) {
+      // The provider was never called, so releasing this unused reservation is safe.
+      // The RPC keeps a deleting tombstone for the expiry worker; it does not delete inline.
+      try { await admin.rpc("release_preview_photo", { p_photo_id: reservedId }); } catch { /* expiry cleanup is the fallback */ }
     }
-    // Keep the reservation row as a durable reference: a timed-out Storage upload
-    // may still finish after this handler returns. The expiry worker removes it later.
+    // Once upload invocation began, preserve the pending/ready metadata row. A
+    // provider timeout/error is ambiguous: the object may still be written later.
+    // The expired-draft worker owns removal using this durable storage_path.
     return NextResponse.json({ error: "No se pudo cargar la fotografía." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
