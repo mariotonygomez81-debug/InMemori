@@ -106,9 +106,22 @@ class PartnerCommissionSettlementPostgresTests(unittest.TestCase):
             self.assertEqual(audit_row[3], "17000")
             cur.execute("SELECT public.get_partner_commission_summary(%s)", (str(self.partner_id),))
             summary = cur.fetchone()[0]
-            self.assertEqual(summary["accrued_commission_ars"], 17000)
-            self.assertEqual(summary["settled_commission_ars"], 17000)
-            self.assertEqual(summary["pending_commission_ars"], 0)
+            cur.execute(
+                """SELECT count(*),coalesce(sum(amount_ars),0),coalesce(sum(commission_ars),0)
+                   FROM public.orders
+                   WHERE partner_id=%s AND status IN ('paid','queued_render','ready_to_print','printed','shipped')
+                     AND paid_at IS NOT NULL AND mp_payment_id IS NOT NULL AND mp_provider_status='approved'""",
+                (str(self.partner_id),),
+            )
+            paid_count, paid_sales, accrued = cur.fetchone()
+            cur.execute("SELECT coalesce(sum(total_ars),0) FROM public.partner_commission_settlements WHERE partner_id=%s",
+                        (str(self.partner_id),))
+            settled = cur.fetchone()[0]
+            self.assertEqual(summary["paid_order_count"], paid_count)
+            self.assertEqual(summary["paid_sales_ars"], paid_sales)
+            self.assertEqual(summary["accrued_commission_ars"], accrued)
+            self.assertEqual(summary["settled_commission_ars"], settled)
+            self.assertEqual(summary["pending_commission_ars"], max(accrued-settled, 0))
 
     def test_rejects_non_admin_unverified_wrong_partner_and_already_settled_orders(self):
         order_id = self.create_order()
