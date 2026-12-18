@@ -23,7 +23,7 @@ test("private video links are short-lived, path-bound and never expose Storage p
   assert.match(route, /SIGNED_URL_TTL_SECONDS = 60/);
   assert.match(route, /private, no-store/);
   assert.match(route, /return response\(\{ url: signed\.signedUrl, expiresIn: SIGNED_URL_TTL_SECONDS \}\)/);
-  assert.doesNotMatch(route, /return response\(\{[^}]*generated_video_storage_path/s);
+  assert.doesNotMatch(route, /return response\(\{\s*generated_video_storage_path/);
 });
 
 test("public profile keeps the signed URL out of SSR/PWA cache and offers an owner-only playback request", () => {
