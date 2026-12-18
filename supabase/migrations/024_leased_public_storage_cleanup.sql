@@ -228,7 +228,7 @@ begin
   if media_count > 0 then
     for item in select x.media_id,x.path from jsonb_to_recordset(p_public_media) as x(media_id uuid,path text)
     loop
-      if item.path !~ ('^'||p_memorial_id::text||'/'||item.media_id::text||'/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.](jpg|png|webp)
+      if item.path !~ ('^'||p_memorial_id::text||'/'||item.media_id::text||'/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.](jpg|png|webp)$') then
         raise exception 'INVALID_PUBLIC_STORAGE_PATH';
       end if;
       if not exists(select 1 from public.media_items mi
