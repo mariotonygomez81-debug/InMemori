@@ -66,7 +66,7 @@ def update_job(db: Client, job_id: str, **fields: Any) -> None:
     db.table("render_jobs").update(fields).eq("id", job_id).execute()
 
 
-def progress(db: Client, job_id: str, value: int, step: str) -> None:
+def progress(db: Client, job_id: str, claim_token: str, value: int, step: str) -> None:
     if not 0 <= value <= 100:
         raise ValueError("Render progress must be between 0 and 100.")
     if not step.strip():
@@ -75,7 +75,7 @@ def progress(db: Client, job_id: str, value: int, step: str) -> None:
     # under one row lock, so concurrent updates and retries cannot move progress back.
     db.rpc(
         "advance_render_progress",
-        {"p_job_id": job_id, "p_progress": value, "p_step": step},
+        {"p_job_id": job_id, "p_claim_token": claim_token, "p_progress": value, "p_step": step},
     ).execute()
     write_heartbeat("render", job_id=job_id, progress=value, step=step)
 
@@ -267,11 +267,14 @@ def render_audio_options(job: dict[str, Any]) -> dict[str, Any]:
 def process_job(db: Client, job: dict[str, Any]) -> None:
     job_id = str(job["id"])
     memorial_id = str(job["memorial_id"])
+    claim_token = str(job.get("render_claim_token") or "")
+    if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", claim_token):
+        raise RuntimeError("El trabajo no contiene un token de ejecución vigente.")
     try:
         write_heartbeat("render", job_id=job_id, state="processing")
         with tempfile.TemporaryDirectory(prefix="inmemori-render-") as temp:
             folder = Path(temp)
-            progress(db, job_id, 10, "Preparando fotografías")
+            progress(db, job_id, claim_token, 10, "Preparando fotografías")
             photos = download_photos(db, memorial_id, folder)
 
             data = (
@@ -284,7 +287,7 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
             )
 
             audio_options = render_audio_options(job)
-            progress(db, job_id, 35, "Preparando narración")
+            progress(db, job_id, claim_token, 35, "Preparando narración")
             narration = folder / "narration.mp3"
             narration_text = "\n".join(filter(None, [
                 data.get("full_name"),
@@ -293,7 +296,7 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
             ]))
             has_audio = audio_options["include_narration"] and asyncio.run(synthesize_narration(narration_text, narration, audio_options["voice_id"]))
 
-            progress(db, job_id, 55, "Renderizando video HD")
+            progress(db, job_id, claim_token, 55, "Renderizando video HD")
             output = folder / "memorial.mp4"
             if audio_options["music_track"] == "default_instrumental":
                 music = resolve_music_track(MUSIC_PATH)
@@ -305,27 +308,19 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
             if not output.exists() or output.stat().st_size < 1024:
                 raise RuntimeError("FFmpeg no produjo un MP4 válido.")
 
-            progress(db, job_id, 82, "Guardando MP4 privado")
-            storage_path = f"{memorial_id}/{job_id}.mp4"
+            progress(db, job_id, claim_token, 82, "Guardando MP4 privado")
+            storage_path = f"{memorial_id}/{job_id}/{claim_token}.mp4"
             db.storage.from_(VIDEO_BUCKET).upload(
                 storage_path,
                 output.read_bytes(),
-                file_options={"content-type": "video/mp4", "upsert": "true"},
+                file_options={"content-type": "video/mp4", "upsert": "false"},
             )
 
             # Storage confirma primero; solo entonces se activa la cola YouTube.
-            update_job(
-                db,
-                job_id,
-                status="completed",
-                progress=85,
-                current_step="MP4 privado guardado; esperando subida privada a YouTube",
-                generated_video_storage_path=storage_path,
-                youtube_upload_status="pending",
-                youtube_upload_error=None,
-                error_log=None,
-                render_next_attempt_at=None,
-            )
+            db.rpc(
+                "complete_render_job",
+                {"p_job_id": job_id, "p_claim_token": claim_token, "p_storage_path": storage_path},
+            ).execute()
             write_heartbeat("render", job_id=job_id, state="idle", progress=85, step="MP4 privado guardado")
             LOG.info("Render %s stored and queued for private YouTube upload", job_id)
 
@@ -337,17 +332,16 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
             None if terminal else
             (datetime.now(timezone.utc) + timedelta(seconds=delay_seconds)).isoformat()
         )
-        update_job(
-            db,
-            job_id,
-            status="failed" if terminal else "pending",
-            current_step=(
-                "Render detenido: máximo de intentos alcanzado"
-                if terminal else "Error de render; reintento programado"
-            ),
-            error_log=str(error)[:4000],
-            render_next_attempt_at=retry_at,
-        )
+        try:
+            db.rpc(
+                "fail_render_job",
+                {"p_job_id": job_id, "p_claim_token": claim_token,
+                 "p_max_attempts": MAX_ATTEMPTS, "p_error_message": str(error)[:4000]},
+            ).execute()
+        except Exception as fencing_error:
+            LOG.warning("Render job %s attempt lost its claim; stale result discarded (%s)",
+                        job_id, type(fencing_error).__name__)
+            return
         write_heartbeat("render", job_id=job_id, state="error", error=str(error)[:500])
         LOG.exception("Render job %s failed (attempt %s/%s)", job_id, attempts, MAX_ATTEMPTS)
 
