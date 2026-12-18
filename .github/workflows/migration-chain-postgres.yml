@@ -130,6 +130,23 @@ jobs:
               and cmd='INSERT' and array_position(roles,'authenticated'::name) is not null) then
               raise exception 'MEMORIAL_UPLOADS_OWNER_INSERT_POLICY_MISSING';
             end if;
+            if not exists (select 1 from pg_policies where schemaname='storage'
+              and tablename='objects' and policyname='memorial_uploads_free_preview_owner_delete'
+              and cmd='DELETE' and array_position(roles,'authenticated'::name) is not null
+              and position('order_id' in coalesce(qual,'')) > 0) then
+              raise exception 'MEMORIAL_UPLOADS_FREE_DELETE_POLICY_MISSING';
+            end if;
+            if not exists (select 1 from pg_policies where schemaname='storage'
+              and tablename='objects' and policyname='memorial_uploads_free_preview_owner_insert'
+              and position('order_id' in coalesce(with_check,'')) > 0) then
+              raise exception 'MEMORIAL_UPLOADS_INSERT_NOT_RESTRICTED_TO_FREE_DRAFTS';
+            end if;
+            if exists (select 1 from pg_policies
+              where schemaname='storage' and tablename='objects'
+                and cmd in ('UPDATE','ALL')
+                and position('memorial-uploads' in coalesce(qual,'') || ' ' || coalesce(with_check,'')) > 0) then
+              raise exception 'MEMORIAL_UPLOADS_CLIENT_UPDATE_POLICY_PRESENT';
+            end if;
 
             -- Public bucket exposes reads, never direct client writes.
             if not exists (select 1 from pg_policies where schemaname='storage'
