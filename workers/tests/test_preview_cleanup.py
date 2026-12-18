@@ -189,7 +189,7 @@ class PreviewCleanupTests(unittest.TestCase):
         route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text()
         catch = route.split("} catch {", 1)[1]
         upload_start = route.index("storageUploadStarted = true;")
-        upload_call = route.index(".upload(storagePath, file")
+        upload_call = route.index(".upload(activeStoragePath, file")
         release_guard = "if (admin && reservedId && !storageUploadStarted && !reusedPendingReservation)"
         self.assertLess(upload_start, upload_call)
         self.assertIn(release_guard, catch)
@@ -222,7 +222,8 @@ class PreviewCleanupTests(unittest.TestCase):
 
     def test_pending_preview_photo_retry_reuses_path_and_verifies_exact_storage_bytes(self):
         route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text()
-        self.assertIn('upload_status").eq("draft_id", params.id)', route)
+        self.assertIn('.select("id,storage_path,mime_type,byte_size,sort_order,upload_status")', route)
+        self.assertIn('.eq("draft_id", params.id).order("sort_order")', route)
         self.assertIn("const pending = nonReadyRows[0]", route)
         self.assertIn("reusedPendingReservation = true", route)
         self.assertIn(".download(storagePath)", route)
