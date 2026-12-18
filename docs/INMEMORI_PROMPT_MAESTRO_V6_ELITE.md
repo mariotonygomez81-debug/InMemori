@@ -710,7 +710,7 @@ Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus r
 - FK restrictiva `render_jobs.music_track_id` y trigger garantizan que el track sea ready/seleccionado y corresponda al mismo memorial/titular. El enqueue admite `memorial_track` con UUID, sin romper opciones históricas none/default_instrumental.
 - Prueba focalizada: 5 contratos estáticos SQL/Storage; CI #50338514105 SUCCESS. Contrato npm/Docker #50338514120 SUCCESS y bootstrap lockfile #50338514144 SUCCESS, todos sobre commit `16bfd7b338b8d98e22692440fdcc65cf44fd0993`. El CI previo #50338295829 falló por una aserción obsoleta del test que esperaba la expresión UUID anterior; se corrigió el fixture para verificar que attempt_uuid sea la misma clave usada en el path, y la ejecución final quedó verde.
 - Estas pruebas no ejecutan PostgreSQL/Storage real. Migración 042 solo versionada; bucket no creado remotamente. Migración 041 tampoco aplicada. No API, UI, upload ni worker de pistas todavía. No Docker build, FFmpeg, secretos, escrituras Supabase ni deploy. `main` sigue en `87d1da1f2020076445e424382187ba60b87caac8`; Render Auto-Deploy OFF. Matriz Hito 036 sin cambios porque no se añadieron rutas.
-- Próximo paso: B — helpers puros para MIME, extensión, firma binaria, tamaño y SHA-256, con pruebas de fixtures válidos/maliciosos. Mantener API/UI/upload deshabilitados hasta cerrar contrato.
+- Próximo paso: C — diseñar e implementar la API privada solo con autorización separada; mantener UI/upload/Storage deshabilitados hasta completar controles y pruebas.
 
 
 ## Etapa 3 — validación pura de pistas privadas de audio (paso B, 2026-12-18)

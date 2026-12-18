@@ -1,6 +1,6 @@
 # Diseño de carga privada de pistas musicales por homenaje
 
-**Estado:** diseño aprobado para implementación incremental; no habilita cargas ni modifica infraestructura remota.  
+**Estado:** pasos A y B implementados/versionados en rama aislada; diseño aprobado para implementación incremental. No habilita cargas ni modifica infraestructura remota.  
 **Fecha:** 2026-12-18  
 **Etapa:** 3 — Wizard y worker asíncrono.
 
