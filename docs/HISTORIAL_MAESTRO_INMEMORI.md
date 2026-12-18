@@ -3091,3 +3091,17 @@ Inventariar objetos MP4 privados potencialmente huérfanos sin borrar, mover, de
 - La función depende de `render_claim_token` (migración 043). Si la migración no está aplicada, la consulta falla cerrada; no hay fallback a una lectura parcial.
 - Esta implementación no consulta Storage real ni SQL remoto; CI usa dobles y no inicia PostgreSQL, Docker, workers ni Render. Migración 043 sigue solo versionada/no aplicada. No se configuran secretos ni se ejecuta deploy.
 - La matriz de rutas API no cambia: no se agrega endpoint HTTP ni ruta pública/administrativa.
+
+
+### Validación final del inventario read-only (2026-12-18)
+
+- Commit funcional inicial: `15a7df87e65ca535338c1b28384dd60ddd259b56`; se corrigió el fake de Storage para representar carpetas y paginación anidada (`3c47049c05db193ac62cb5304937495756671119`) y el parámetro del fixture de paginación (`dc9136851f50e074100bc9343df8c7ebb3760345`).
+- **CI #50361980614 — SUCCESS:** 10/10 pruebas del inventario read-only, incluidas doble lectura, SQL/Storage inestables, referencias, intento activo, token anterior, job desconocido, ruta malformada, errores, límites y paginación.
+- **CI #50361980447 — SUCCESS:** suite PostgreSQL 16 desechable, RLS/esquema completo, concurrencia/fencing y ciclo de worker/QR.
+- **CI #50361980606 — SUCCESS:** typecheck estricto y contratos/tests de audio/API/UI.
+- **CI #50361969821 y #50361969681 — SUCCESS:** lockfile reproducible y contrato npm/Dockerfile estático; no se ejecutó Docker build.
+- Un primer run del workflow nuevo (#50361948155) falló por un NameError en el fixture de paginación; el defecto estaba en la prueba, se corrigió y el run final #50361980614 quedó SUCCESS. El run PostgreSQL anterior #50361948179 y el de audio #50361948154 también finalizaron SUCCESS.
+- HEAD de código y CI: `dc9136851f50e074100bc9343df8c7ebb3760345`. La actualización documental de cierre se registra en el commit siguiente.
+- No se ejecutó la función contra Storage real ni SQL remoto; el CI del inventario usa dobles, sin contenedor PostgreSQL. El workflow preexistente de cola sí usa PostgreSQL 16 desechable de GitHub Actions. No hubo descarga, URL firmada, upload, RPC, update, remove, delete, migración remota, secretos, Docker build, deploy ni worker operativo.
+- `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 sigue abierto/draft/sin merge; Render AutoDeploy no fue modificado y permanece OFF según el estado operativo registrado.
+- **Conclusión:** inventario read-only implementado y CI verde. Los objetos sin referencia SQL se entregan exclusivamente para revisión manual; no se consideran seguros para borrar. La doble lectura no prueba que una carga Storage ya enviada haya terminado.
