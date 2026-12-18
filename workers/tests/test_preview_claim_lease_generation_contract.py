@@ -87,7 +87,7 @@ class PreviewClaimLeaseGenerationContractTests(unittest.TestCase):
             "alter table public.preview_claim_transfers drop constraint if exists preview_claim_transfers_user_id_fkey;",
             MIGRATION_038,
         )
-        self.assertNotRegex(MIGRATION_038, r"user_id\\s+uuid[^,]*references\\s+auth\\.users")
+        self.assertNotIn("references auth.users", MIGRATION_038)
         self.assertNotIn("on delete cascade", MIGRATION_038)
         self.assertIn("historical actor identifier", MIGRATION_038)
 
