@@ -1,7 +1,22 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { countUploadedPreviewPhotos, pendingPreviewPhotos } from "@/lib/preview-upload-progress";
+
+const DRAFT_SESSION_KEY = "inmemori:pending-preview-draft";
+
+type PreviewDraftResponse = {
+  draft: {
+    category: "person" | "pet";
+    full_name: string;
+    birth_date: string | null;
+    death_date: string | null;
+    epitaph: string | null;
+    biography_raw: string | null;
+    photos: { id: string; url: string | null; sort_order: number }[];
+  };
+};
 
 export function FreePreviewForm() {
   const router = useRouter();
@@ -12,54 +27,125 @@ export function FreePreviewForm() {
   const [epitaph, setEpitaph] = useState("");
   const [story, setStory] = useState("");
   const [photos, setPhotos] = useState<FileList | null>(null);
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [uploadedPhotoCount, setUploadedPhotoCount] = useState(0);
+  const [recovering, setRecovering] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    let savedId: string | null = null;
+    try {
+      savedId = window.sessionStorage.getItem(DRAFT_SESSION_KEY);
+    } catch {
+      savedId = null;
+    }
+    if (!savedId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(savedId)) {
+      try { window.sessionStorage.removeItem(DRAFT_SESSION_KEY); } catch { /* storage may be unavailable */ }
+      setRecovering(false);
+      return () => { active = false; };
+    }
+
+    fetch(`/api/preview-drafts/${savedId}`, { cache: "no-store" })
+      .then(async response => {
+        const result = await response.json() as PreviewDraftResponse & { error?: string };
+        if (!response.ok) throw new Error(result.error || "No se pudo recuperar el borrador.");
+        if (!active) return;
+        setDraftId(savedId);
+        setCategory(result.draft.category);
+        setName(result.draft.full_name);
+        setBirth(result.draft.birth_date ?? "");
+        setDeath(result.draft.death_date ?? "");
+        setEpitaph(result.draft.epitaph ?? "");
+        setStory(result.draft.biography_raw ?? "");
+        setUploadedPhotoCount(countUploadedPreviewPhotos(result.draft.photos ?? []));
+      })
+      .catch(cause => {
+        if (!active) return;
+        setError(cause instanceof Error ? cause.message : "No se pudo recuperar el borrador.");
+      })
+      .finally(() => { if (active) setRecovering(false); });
+
+    return () => { active = false; };
+  }, []);
+
+  async function refreshUploadedPhotoCount(id: string) {
+    try {
+      const response = await fetch(`/api/preview-drafts/${id}`, { cache: "no-store" });
+      if (!response.ok) return;
+      const result = await response.json() as PreviewDraftResponse;
+      setUploadedPhotoCount(countUploadedPreviewPhotos(result.draft.photos ?? []));
+    } catch {
+      // Keep the last acknowledged count; the draft remains available for retry.
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     if (photos && photos.length > 3) { setError("Podés cargar hasta 3 fotografías."); return; }
-    if (birth && death && birth > death) { setError("La fecha de fallecimiento no puede ser anterior al nacimiento."); return; }
+    if (!draftId && birth && death && birth > death) { setError("La fecha de fallecimiento no puede ser anterior al nacimiento."); return; }
+    if (draftId && uploadedPhotoCount > (photos?.length ?? 0)) {
+      setError("Volvé a seleccionar las mismas fotografías, en el mismo orden, para continuar la carga.");
+      return;
+    }
     setBusy(true);
+    let activeDraftId = draftId;
+    let completedPhotoCount = uploadedPhotoCount;
     try {
-      const response = await fetch("/api/preview-drafts", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ category, full_name: name, birth_date: birth || null, death_date: death || null, epitaph: epitaph || null, biography_raw: story || null })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "No se pudo crear el borrador.");
-      for (const photo of Array.from(photos ?? [])) {
+      if (!activeDraftId) {
+        const response = await fetch("/api/preview-drafts", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ category, full_name: name, birth_date: birth || null, death_date: death || null, epitaph: epitaph || null, biography_raw: story || null })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "No se pudo crear el borrador.");
+        activeDraftId = result.id as string;
+        setDraftId(activeDraftId);
+        try { window.sessionStorage.setItem(DRAFT_SESSION_KEY, activeDraftId); } catch { /* in-memory retry remains available */ }
+      }
+
+      const selectedPhotos = Array.from(photos ?? []);
+      const remainingPhotos = pendingPreviewPhotos(selectedPhotos, completedPhotoCount);
+      for (const photo of remainingPhotos) {
         const form = new FormData(); form.append("file", photo);
-        const upload = await fetch(`/api/preview-drafts/${result.id}/photos`, { method: "POST", body: form });
+        const upload = await fetch(`/api/preview-drafts/${activeDraftId}/photos`, { method: "POST", body: form });
         const uploaded = await upload.json();
         if (!upload.ok) throw new Error(uploaded.error || "No se pudo cargar una fotografía.");
+        completedPhotoCount += 1;
+        setUploadedPhotoCount(completedPhotoCount);
       }
-      router.push(`/preview/${result.id}`);
+      try { window.sessionStorage.removeItem(DRAFT_SESSION_KEY); } catch { /* no persistent session state */ }
+      router.push(`/preview/${activeDraftId}`);
     } catch (cause) {
+      if (activeDraftId) await refreshUploadedPhotoCount(activeDraftId);
       setError(cause instanceof Error ? cause.message : "No se pudo crear la vista previa.");
     } finally { setBusy(false); }
   }
 
+  const draftStarted = Boolean(draftId);
   return <form onSubmit={submit} className="space-y-4 rounded-3xl border border-slate/10 bg-white p-6 shadow-sm sm:p-8">
     <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Sin registro ni tarjeta</p><h2 className="mt-2 font-display text-2xl font-semibold">Crear vista previa gratis</h2><p className="mt-2 text-sm text-slate/60">Prepará un homenaje privado y mirá cómo quedaría antes de decidir.</p></div>
+    {draftStarted && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Tu borrador está guardado. Podés continuar sin crear otro; los datos originales quedan protegidos mientras terminás de cargar las fotografías.</p>}
     <label className="block text-sm font-medium">¿A quién recordamos?
-      <select value={category} onChange={e => setCategory(e.target.value as "person" | "pet")} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3"><option value="person">Persona</option><option value="pet">Mascota</option></select>
+      <select disabled={draftStarted || recovering} value={category} onChange={e => setCategory(e.target.value as "person" | "pet")} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"><option value="person">Persona</option><option value="pet">Mascota</option></select>
     </label>
     <label className="block text-sm font-medium">Nombre
-      <input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3" placeholder="Nombre de la persona o mascota"/>
+      <input disabled={draftStarted || recovering} required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Nombre de la persona o mascota"/>
     </label>
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="block text-sm font-medium">Nacimiento (opcional)<input type="date" value={birth} onChange={e => setBirth(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3"/></label>
-      <label className="block text-sm font-medium">Fallecimiento (opcional)<input type="date" value={death} onChange={e => setDeath(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3"/></label>
+      <label className="block text-sm font-medium">Nacimiento (opcional)<input disabled={draftStarted || recovering} type="date" value={birth} onChange={e => setBirth(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"/></label>
+      <label className="block text-sm font-medium">Fallecimiento (opcional)<input disabled={draftStarted || recovering} type="date" value={death} onChange={e => setDeath(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"/></label>
     </div>
-    <label className="block text-sm font-medium">Epitafio (opcional)<input maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3" placeholder="Una frase que lo/la represente"/></label>
-    <label className="block text-sm font-medium">Su historia (opcional)<textarea rows={4} maxLength={10000} value={story} onChange={e => setStory(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3" placeholder="Compartí recuerdos y momentos importantes..."/></label>
+    <label className="block text-sm font-medium">Epitafio (opcional)<input disabled={draftStarted || recovering} maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Una frase que lo/la represente"/></label>
+    <label className="block text-sm font-medium">Su historia (opcional)<textarea disabled={draftStarted || recovering} rows={4} maxLength={10000} value={story} onChange={e => setStory(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Compartí recuerdos y momentos importantes..."/></label>
     <label className="block text-sm font-medium">Fotografías (hasta 3, JPG/PNG/WebP, 5 MB cada una)
       <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => setPhotos(e.target.files)} className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-amber-50 file:px-4 file:py-2 file:font-semibold file:text-amber-900"/>
     </label>
-    {photos && <p className="text-xs text-slate/55">{photos.length} fotografía(s) seleccionada(s).</p>}
+    {photos && <p className="text-xs text-slate/55">{photos.length} fotografía(s) seleccionada(s).{draftStarted ? ` ${uploadedPhotoCount} ya guardada(s); seleccioná nuevamente las mismas fotos y en el mismo orden para omitirlas.` : ""}</p>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-    <button disabled={busy || name.trim().length < 2} className="w-full rounded-full bg-slate px-5 py-3.5 font-semibold text-white disabled:opacity-50">{busy ? "Preparando tu homenaje..." : "Crear mi vista previa gratis"}</button>
+    <button disabled={busy || recovering || name.trim().length < 2} className="w-full rounded-full bg-slate px-5 py-3.5 font-semibold text-white disabled:opacity-50">{busy ? "Preparando tu homenaje..." : recovering ? "Recuperando borrador..." : draftStarted ? "Reintentar y abrir vista previa" : "Crear mi vista previa gratis"}</button>
     <p className="text-xs leading-5 text-slate/50">El borrador y sus fotos son privados y se eliminan automáticamente después de 48 horas si no los vinculás a una cuenta.</p>
   </form>;
 }
