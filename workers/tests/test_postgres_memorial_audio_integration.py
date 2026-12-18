@@ -96,6 +96,89 @@ class PrivateMemorialAudioPostgreSQLTests(unittest.TestCase):
             return cursor.fetchone()
 
     def test_service_role_enqueue_persists_track_reference_and_audio_snapshot(self):
+    def test_00_stale_pending_reservation_becomes_durable_cleanup_tombstone(self):
+        # This opt-in is an operator assertion that DATABASE_URL targets a disposable,
+        # exclusively reserved PostgreSQL database. It is not a database-level mutex.
+        if os.environ.get("INMEMORI_PG_DISPOSABLE_EXCLUSIVE") != "1":
+            self.skipTest("requires an exclusively reserved disposable PostgreSQL database")
+
+        # Check every pending reservation and every tombstone, without age/lease filters.
+        with self.admin.cursor() as cursor:
+            cursor.execute(
+                "SELECT count(*) FROM public.memorial_audio_tracks WHERE status='pending'"
+            )
+            self.assertEqual(cursor.fetchone()[0], 0, "foreign pending reservations exist")
+            cursor.execute("SELECT count(*) FROM public.memorial_audio_storage_cleanup")
+            self.assertEqual(cursor.fetchone()[0], 0, "foreign cleanup tombstones exist")
+
+        owner, _order, memorial, _unused_track, _unused_path = self.fixture(with_track=False)
+        # Keep reservation, age adjustment, claims and assertions in one transaction.
+        # Any interference/assertion failure rolls back the reservation and every lease.
+        with self.admin.cursor() as cursor:
+            cursor.execute("BEGIN")
+            try:
+                cursor.execute(
+                    "SELECT set_config('request.jwt.claim.role','service_role',true)"
+                )
+                cursor.execute(
+                    """SELECT track_id,attempt_id,storage_path
+                       FROM public.reserve_memorial_audio_track(%s,%s,%s,%s,%s)""",
+                    (memorial, owner, "audio/mpeg", 1048576, "a" * 64),
+                )
+                reservation = cursor.fetchone()
+                self.assertIsNotNone(reservation)
+                track_id, _attempt_id, storage_path = map(str, reservation)
+
+                # The admin connection is autocommit=True; SET LOCAL is scoped to this
+                # explicit transaction and disabled triggers only for the timestamp edit.
+                cursor.execute("SET LOCAL session_replication_role = replica")
+                cursor.execute(
+                    """UPDATE public.memorial_audio_tracks
+                       SET created_at=clock_timestamp()-interval '16 minutes'
+                       WHERE id=%s AND status='pending'""",
+                    (track_id,),
+                )
+                self.assertEqual(cursor.rowcount, 1)
+                cursor.execute("SET LOCAL session_replication_role = origin")
+
+                cursor.execute(
+                    "SELECT track_id,storage_path,lease_token FROM public.claim_memorial_audio_storage_cleanup(1)"
+                )
+                first_claims = cursor.fetchall()
+                matching = [row for row in first_claims if str(row[0]) == track_id]
+                # The stale-pending CTE may create the tombstone without leasing it
+                # until the following SQL statement; do not assume a first-call lease.
+                if not matching:
+                    cursor.execute(
+                        "SELECT track_id,storage_path,lease_token FROM public.claim_memorial_audio_storage_cleanup(1)"
+                    )
+                    second_claims = cursor.fetchall()
+                    matching = [row for row in second_claims if str(row[0]) == track_id]
+                self.assertEqual(len(matching), 1, "a p_limit=1 claim must lease the new tombstone")
+                self.assertEqual(matching[0][1], storage_path)
+                self.assertIsNotNone(matching[0][2])
+
+                cursor.execute(
+                    """SELECT t.status,t.is_selected,q.storage_path,q.attempts,
+                              q.lease_token,q.requested_at
+                       FROM public.memorial_audio_tracks t
+                       JOIN public.memorial_audio_storage_cleanup q ON q.track_id=t.id
+                       WHERE t.id=%s""",
+                    (track_id,),
+                )
+                status, selected, journal_path, attempts, lease_token, requested_at = cursor.fetchone()
+                self.assertEqual(status, "deleting")
+                self.assertFalse(selected)
+                self.assertEqual(journal_path, storage_path)
+                self.assertEqual(attempts, 1)
+                self.assertEqual(str(lease_token), str(matching[0][2]))
+                self.assertIsNotNone(requested_at)
+                cursor.execute("COMMIT")
+            except BaseException:
+                cursor.execute("ROLLBACK")
+                raise
+
+
         owner, _order, memorial, track, _path = self.fixture()
         connection = self.connect_service()
         try:
