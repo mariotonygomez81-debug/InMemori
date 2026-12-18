@@ -21,7 +21,7 @@ test("all methods require a cookie-authenticated user and strict memorial owners
   assert.match(route, /isPaidOrder\(/);
   assert.match(route, /planIncludesVideo\(plan\.slug\)/);
   assert.match(route, /Number\(planRow\.max_photos\) !== plan\.maxPhotos/);
-  assert.match(route, /isCrossSiteMutation\(request\)/);
+  assert.match(route, /deps\\.isCrossSiteMutation\\(request\\)/);
 });
 
 test("POST strictly bounds one multipart file and validates actual bytes before reservation", () => {
