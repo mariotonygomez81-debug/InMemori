@@ -61,6 +61,7 @@ jobs:
       - name: Verify private audio SQL, ownership, lock order and tombstone leases
         env:
           INMEMORI_PG_MIGRATIONS_APPLIED: "1"
+          INMEMORI_PG_DISPOSABLE_EXCLUSIVE: "1"
         run: python -m unittest -v workers.tests.test_postgres_memorial_audio_integration
       - name: Verify private audio worker validation and cleanup recovery
         run: python -m unittest -v workers.tests.test_private_memorial_audio
