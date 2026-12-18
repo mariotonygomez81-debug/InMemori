@@ -43,7 +43,8 @@ export async function GET() {
       referralUrl: baseUrl ? `${baseUrl}/?ref=${encodeURIComponent(profile.partner_code)}` : null,
       metrics,
       orders: safeOrders,
-      counterIntakes: intakes ?? [],\n      settlements: settlements ?? [],\n      commissionSummary: summary
+      counterIntakes: intakes ?? [],
+      settlements: settlements ?? [],\n      commissionSummary: summary
     }, { headers: { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" } });
   } catch {
     return NextResponse.json({ error: "No se pudo cargar el portal de aliados." }, { status: 503 });
