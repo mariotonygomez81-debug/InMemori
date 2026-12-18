@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = (ROOT / "supabase/migrations/036_durable_preview_claim_transfer_journal.sql").read_text().lower()
 ROUTE = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
 MIGRATION_038 = (ROOT / "supabase/migrations/038_preserve_preview_claim_journal_after_user_deletion.sql").read_text().lower()
+MIGRATION_039 = (ROOT / "supabase/migrations/039_preserve_preview_claim_journal_items.sql").read_text().lower()
 
 
 def function_body(name: str) -> str:
@@ -91,6 +92,23 @@ class PreviewClaimLeaseGenerationContractTests(unittest.TestCase):
         self.assertNotIn("references auth.users", MIGRATION_038)
         self.assertNotIn("on delete cascade", MIGRATION_038)
         self.assertIn("historical actor identifier", MIGRATION_038)
+
+
+    def test_transfer_and_item_journal_rows_cannot_be_deleted_or_cascaded(self):
+        normalized = " ".join(MIGRATION_039.split())
+        self.assertIn(
+            "alter table public.preview_claim_transfer_items add constraint preview_claim_transfer_items_transfer_id_fkey foreign key (transfer_id) references public.preview_claim_transfers(id) on delete restrict;",
+            normalized,
+        )
+        self.assertIn("before delete on public.preview_claim_transfers", normalized)
+        self.assertIn("before delete on public.preview_claim_transfer_items", normalized)
+        self.assertIn("raise exception 'preview_claim_journal_delete_forbidden'", normalized)
+
+    def test_draft_and_source_photo_deletion_do_not_cascade_to_journal_snapshot(self):
+        transfer_table = MIGRATION.split("create table if not exists public.preview_claim_transfers (", 1)[1].split("\n);", 1)[0]
+        item_table = MIGRATION.split("create table if not exists public.preview_claim_transfer_items (", 1)[1].split("\n);", 1)[0]
+        self.assertNotRegex(transfer_table, r"draft_id[^,]*references\\s+public\\.preview_drafts")
+        self.assertNotRegex(item_table, r"photo_id[^,]*references\\s+public\\.preview_draft_photos")
 
     def test_journal_state_machine_is_limited_to_preparing_committed_quarantined(self):
         self.assertRegex(MIGRATION, r"status text not null check\(status in \('preparing','committed','quarantined'\)\)")

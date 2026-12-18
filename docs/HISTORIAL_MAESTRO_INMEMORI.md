@@ -2781,3 +2781,11 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Corrección versionada 038: quitar solo la FK de `user_id`, mantener el UUID como identificador histórico opaco y documentar su semántica. No cambiar el estado, permisos ni políticas de los journals.
 - Prueba estática del contrato: exige el DROP de la FK y prohíbe reintroducir referencia a `auth.users` o cascada en la migración.
 - No se consultó ni modificó Auth, SQL remoto, leases o Storage; no se aplicó la migración.
+
+
+### Hito 036 — integridad de items frente a cascadas (2026-12-18)
+- Hallazgo: la FK de `preview_claim_transfer_items.transfer_id` a `preview_claim_transfers.id` usaba `ON DELETE CASCADE`; un borrado de la fila padre eliminaba el snapshot completo de items. Esto contradice la retención de evidencia de destinos potencialmente subidos.
+- Verificación de borradores: `preview_claim_transfers.draft_id` no tiene FK a `preview_drafts`, y `preview_claim_transfer_items.photo_id` no tiene FK a `preview_draft_photos`. Las cascadas de borrado de borrador/foto fuente no alcanzan al journal ni a sus items.
+- Corrección versionada 039: reemplazar cascada por `ON DELETE RESTRICT` y bloquear DELETE directo en ambas tablas mediante triggers. Se preservan updates de estado por RPC; no se cambia el modelo de lease ni la reconciliación.
+- Pruebas estáticas: exigen restricción y triggers de retención; confirman que draft_id/photo_id siguen siendo referencias históricas sin FK en cascada.
+- No se consultó SQL remoto, Storage ni leases; migración no aplicada.

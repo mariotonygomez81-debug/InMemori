@@ -709,3 +709,10 @@ El inventario inventory_stale_preparing_preview_claim_transfers ahora incluye it
 - Migración 038 elimina la FK con `ON DELETE CASCADE` para impedir que borrar una cuenta elimine evidencia de uploads ambiguos/tardíos y sus items.
 - Esta retención no autoriza finalización por usuarios eliminados ni concede acceso al journal; las RPC mantienen sus controles actuales.
 - Migración versionada, no aplicada. Validación estática solamente.
+
+
+### Hito 036 — retención e integridad del snapshot de items
+- `preview_claim_transfer_items.transfer_id` debe usar `ON DELETE RESTRICT`, nunca `CASCADE`.
+- DELETE directo de `preview_claim_transfers` o `preview_claim_transfer_items` está bloqueado por triggers. Los updates de estado permitidos por RPC continúan habilitados.
+- `draft_id` y `photo_id` son identificadores históricos sin FK a `preview_drafts`/`preview_draft_photos`; las cascadas de fuentes no deben alcanzar el journal.
+- Migración 039 versionada, no aplicada. Validación estática; no se inspecciona runtime.

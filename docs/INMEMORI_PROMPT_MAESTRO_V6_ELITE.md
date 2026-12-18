@@ -596,3 +596,10 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Hallazgo: `preview_claim_transfers.user_id` referenciaba `auth.users(id) ON DELETE CASCADE`; borrar una cuenta eliminaba el journal y sus items por cascada, aunque pudiera existir una carga Storage tardía.
 - Migración versionada 038 elimina únicamente esa FK. `user_id` permanece como UUID opaco histórico; no se convierte en identidad autenticable ni concede permisos.
 - El journal y sus items sobreviven a la eliminación de la cuenta para mantener evidencia de reconciliación. No se habilita recuperación ni borrado automático. Migración NO aplicada remotamente.
+
+
+### Hito 036 — retención de items del journal ante cascadas
+- Hallazgo: `preview_claim_transfer_items.transfer_id` tenía FK `ON DELETE CASCADE`. Borrar una transferencia podía borrar todos sus items, aunque son el snapshot durable de destinos potencialmente escritos en Storage.
+- Migración versionada 039 cambia esa FK a `ON DELETE RESTRICT` y agrega triggers `BEFORE DELETE` sobre transferencias e items para bloquear borrado directo o cascado.
+- `draft_id` y `photo_id` permanecen como identificadores históricos sin FK hacia `preview_drafts` ni `preview_draft_photos`; borrar un borrador/foto fuente no elimina la evidencia del journal.
+- No se bloquean las transiciones de estado existentes. Migración NO aplicada remotamente; prueba estática solamente.
