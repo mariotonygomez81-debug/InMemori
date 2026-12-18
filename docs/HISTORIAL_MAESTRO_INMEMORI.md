@@ -3520,3 +3520,43 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - No se aplicó SQL/migración remota, no se crearon ni alteraron buckets/policies/objetos, no se configuraron secretos, no se iniciaron workers, no se ejecutó Docker/deploy ni se abrió ningún latch.
 - **Se requiere confirmar si la autorización de “todos los buckets memorial” se amplía también a los dos buckets adicionales descubiertos: `memorial-preview-temp` (privado, 5 MiB, JPEG/PNG/WebP) y `memorial-plates` (privado, 5 MiB, STL/SVG).** Sin esa confirmación no se puede presentar una cadena completa que aplique 009/022 sin exceder el alcance expresamente enumerado.
 - En paralelo, antes de proponer cualquier cadena final debe resolverse la exclusión previa de 023/024 y el resto de migraciones omitidas por el workflow. El usuario autorizó preparar y probar, no ejecutar remoto; el plan final separará explícitamente la cadena PostgreSQL de las operaciones de Storage.
+
+
+## Cadena completa de migraciones 001–042 y auditoría de seis buckets Storage (2026-12-18)
+
+### Alcance autorizado y límites
+- El usuario confirmó incluir los seis buckets detectados: `memorial-uploads`, `memorial-public`, `memorial-videos`, `memorial-preview-temp`, `memorial-plates` y `memorial-audio`; `memorial-public` está autorizado expresamente como público y los otros cinco deben permanecer privados.
+- Alcance actual: auditoría, corrección de migraciones/workflow y validación en PostgreSQL desechable. No ejecutar SQL ni migraciones en Supabase remoto, no crear/modificar Storage remoto, no abrir release latches, no configurar secretos, no iniciar workers productivos, no ejecutar Docker build/deploy ni merge.
+
+### Contratos de buckets revisados en migraciones
+1. `memorial-uploads`: privado; 5 MiB; JPEG/PNG/WebP. 003 reemplaza policies iniciales con lectura/inserción del propietario del memorial borrador y borrado por propietario.
+2. `memorial-public`: público; 5 MiB; JPEG/PNG/WebP. 001 instala lectura de objetos para anon/authenticated; 017 elimina la policy de inserción cliente y usa publicación server-side con service_role. 017 revoca lectura anon de tablas base `memorials` y `media_items`, y concede lectura a la vista whitelist `public_memorial_profiles` con security_barrier.
+3. `memorial-videos`: privado, creado por 004; operaciones de Storage no se exponen mediante policies cliente específicas en la migración de creación.
+4. `memorial-preview-temp`: privado; 5 MiB; JPEG/PNG/WebP; creado por 009, sin policies Storage cliente específicas.
+5. `memorial-plates`: privado; 5 MiB; STL/SVG; creado por 022, sin policies Storage cliente específicas; los comentarios de migración indican acceso por service_role y URLs firmadas tras autorización.
+6. `memorial-audio`: privado; 50 MiB; allowlist audio; creado por 042, con policy restrictiva de denegación para anon/authenticated y RPC service_role-only.
+
+### Dependencias y orden
+- La cadena de aplicación es secuencial: 001–042. 023–025 no son migraciones prescindibles: 023 añade límites durables de API pública; 024 coordina limpieza leased de objetos públicos; 025 serializa publicación mediante reservas transaccionales.
+- 026 y 031 endurecen limpieza/fencing de borradores; 027–030 implementan cola y serialización de limpieza de fotos pagas/publicadas; 032–034 añaden reservas y ventanas de recuperación para cargas free/paid y publicación. 035–040 cubren consentimiento/cuota de restauración, journal durable de transferencias y guards de inmutabilidad. 041–042 añaden opciones de audio y pistas privadas.
+- 043 (`fence_render_execution_attempts`) permanece excluida: no fue solicitada en este alcance y no debe aplicarse ni validarse como parte de 001–042.
+
+### Correcciones P0 en migración 024
+- La cadena completa reveló que 024 tenía un literal de regex sin comilla de cierre en la validación de la ruta pública `memorial_id/media_id/uuid.ext`, causando `unterminated quoted string` al crear `publish_memorial_secure`.
+- También contenía un bloque duplicado huérfano después del GRANT final de la función, comenzando con `) then`; ese fragmento producía un error de sintaxis independiente.
+- Ambos defectos fueron corregidos en la rama aislada. La regex queda cerrada como literal SQL y el bloque huérfano se eliminó. Se preservó la función válida y sus grants; no se alteró el contrato funcional de la migración.
+- Las primeras ejecuciones del workflow completo fallaron sobre commits intermedios que aún contenían uno o ambos defectos. No se consideran validación aprobada.
+
+### Workflow de PostgreSQL desechable
+- Se corrigió `.github/workflows/migration-chain-postgres.yml`: ahora itera explícitamente las versiones 001 a 042 en orden, exige exactamente un archivo SQL por versión y aplica cada archivo con `ON_ERROR_STOP=1` a PostgreSQL 16 desechable.
+- Se eliminó la exclusión previa de 023/024/025/027–030/032–034, que impedía afirmar que se probaba la cadena completa.
+- Las aserciones verifican la existencia/configuración de los seis buckets, policies de uploads/public/audio, ausencia de policies cliente para videos/preview-temp/plates, separación de tablas privadas frente a la vista pública y grants service_role para RPC de limpieza pública y audio. También comprueban objetos de esquema clave de la cadena y que no aparezca el efecto de 043.
+- El workflow no ejecuta operaciones contra Supabase remoto ni requiere secretos de proveedor; el contenedor PostgreSQL de GitHub Actions es desechable.
+
+### Estado de validación y restricciones
+- Último commit de código/migración a validar al momento de esta entrada: `c58e36c1701491130387cc2750bb03115d6176bc`. La versión corregida de 024 fue revisada directamente en GitHub: regex completa, cero fragmentos huérfanos.
+- CI full-chain posterior a esa corrección está pendiente/en ejecución; no declarar SUCCESS hasta observar conclusión y revisar que ambos pasos (aplicar 001–042 y aserciones de seis buckets/privilegios) terminen correctamente. Runs fallidos de commits intermedios no cuentan.
+- Los demás checks de worker/audio e inventario read-only en el commit de corrección previo reportaron SUCCESS; no sustituyen la cadena completa.
+- Supabase remoto permanece sin inicializar según preflight read-only previo (proyecto `sxarcjyqrvxbpudgahat`, ACTIVE_HEALTHY; cero migraciones, tablas de aplicación y buckets). Esta continuidad no realizó escrituras remotas.
+- Ambos release latches permanecen cerrados; `main` permanece intacta; PR #1 continúa abierto/draft/sin merge; Render AutoDeploy OFF.
+- Siguiente paso permitido: esperar y revisar el CI full-chain de HEAD corregido; corregir cualquier fallo real descubierto en PostgreSQL desechable y repetir. Tras SUCCESS, presentar plan final de inicialización remota y solicitar autorización específica antes de cualquier escritura.
