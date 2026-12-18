@@ -334,3 +334,10 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - Verificar contratos de orden reserve→stage→upload→publish, maxDuration, expiración de reserva, leases, completion falso/ambiguo y reconciliación por bucket. Solo CI estático/mocks.
 
 - CI estático #50191092172: SUCCESS (142 pruebas), commit `bde806369e0f3320847c8dcfef3745c8d09178c9`. El push activó además automáticamente #50191092133 por el filtro preexistente de rutas API; ese workflow de app-checks no forma parte de la validación estática solicitada y no fue iniciado manualmente.
+
+### Hito 036 — margen de recuperación posterior a reserva de publicación (2026-12-17)
+- La migración versionada 033 fija public_storage_cleanup_next_attempt_at como mínimo en reservation.expires_at + 15 minutos.
+- La RPC de claim excluye memoriales con reserva vigente y conserva SKIP LOCKED, límite 1–500, lease y token nuevos.
+- Esto evita reclamar rutas mientras el POST mantiene reserva vigente y agrega margen después del vencimiento. Las rutas por UUID de intento siguen siendo inmutables.
+- Límite: PostgreSQL no puede cancelar ni cercar una llamada Storage que sobreviva a la expiración y al margen adicional. El inventario histórico read-only es detección secundaria; no se afirma garantía absoluta ni prueba runtime.
+- Migración 033 requiere 024 y 025; queda versionada, NO aplicada. Sin Docker, contenedores, build, E2E real, pgbench, Supabase remoto, Storage real ni Render. CI exclusivamente estático.

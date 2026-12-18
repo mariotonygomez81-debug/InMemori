@@ -2383,3 +2383,13 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 **Restricciones:** exclusivamente CI estático/unittest. No se aplicaron migraciones 023–032; no Docker, contenedores, build, E2E real, pgbench, Supabase remoto ni Render. Sin upload/remove real ni inventario remoto.
 
 **Cierre CI estático:** #50191092172 — SUCCESS, 142 pruebas, commit `bde806369e0f3320847c8dcfef3745c8d09178c9`. El test confirmó maxDuration 300 s, orden stage→upload, rutas por intento, referencias staged y reconciliación histórica. El push también disparó automáticamente el workflow #50191092133 por su filtro de rutas API; ese workflow contiene npm install/typecheck/test:preview/lint y no fue solicitado ni iniciado manualmente. No se ejecutaron migraciones, Docker, build explícito, E2E real, pgbench, Supabase remoto ni Render desde esta tarea.
+
+### 2026-12-17 — Hito 036: margen de recuperación para uploads staged tras respuesta perdida
+**Hallazgo:** la RPC de claim de 024 no consultaba las reservas creadas por 025. La gracia inicial de 15 minutos podía vencer al mismo tiempo que la reserva de publicación de 900 segundos, sin margen posterior.
+**Corrección versionada — migración 033_publication_upload_recovery_grace.sql:**
+- stage_memorial_publication_media_path conserva validaciones owner-scoped, lock order memorial→reservation e intento UUID. Después de registrar la ruta, fija cleanup_next_attempt_at al menos en reservation.expires_at + 15 minutos.
+- claim_pending_public_storage_cleanup excluye memoriales con reserva vigente y conserva FOR UPDATE OF mi SKIP LOCKED, límite 1–500 y token nuevo por lease.
+- Rutas únicas por intento y completion condicionado por token mantienen aislados workers antiguos y nuevos.
+**Contratos:** dos pruebas estáticas adicionales verifican margen post-reserva, exclusión de reservas activas, límite/lock y grants service_role. El workflow estático incluye migración 033.
+**Límite residual:** Storage no ofrece fencing/cancelación desde PostgreSQL. Una carga externa que sobreviva al margen de 15 minutos aún podría terminar tarde; el inventario read-only permite detectar un objeto sin referencia una vez que supere su edad mínima. Se requiere staging autorizado para comprobar comportamiento real.
+**Restricciones:** migración 033 solo versionada, NO aplicada. No se aplican 023–033; no Docker, contenedores, build, E2E real, pgbench, PostgreSQL/Supabase remoto, Storage real ni Render. Solo CI estático.

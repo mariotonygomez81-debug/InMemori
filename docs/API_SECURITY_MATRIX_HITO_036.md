@@ -384,3 +384,11 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 **Alcance:** auditoría estática y mocks. No se ejecutó Storage real, ni se inspeccionaron reservas remotas. Migraciones 023–032 permanecen sin aplicar.
 
 **CI estático de cierre:** #50191092172 — SUCCESS, 142 pruebas. La etapa ejecutada fue `python -m unittest` de contratos estáticos; no inició Docker, contenedores, build, E2E real, pgbench ni conexiones remotas.
+
+## Hito 036 — recuperación de uploads staged después del vencimiento de reserva (2026-12-17)
+- **Riesgo corregido en código versionado:** 024 podía reclamar una ruta staged al vencer su gracia inicial, coincidente con la reserva de 025; el claim no excluía reservas activas.
+- **Migración 033 (NO aplicada):** el claim excluye memoriales con reserva vigente. El staging fija cleanup_next_attempt_at al menos a reservation.expires_at + 15 minutos.
+- **Fencing:** las rutas usan UUID por intento y completion exige el token actual. Workers con token antiguo no pueden completar un lease recuperado ni afectar la ruta de otro intento.
+- **Respuesta perdida durante remove:** si Storage elimina pero falla la confirmación DB, la referencia/lease se conservan; al expirar se reclama con token nuevo y se repite remove antes de limpiar metadata.
+- **Límite no resuelto:** PostgreSQL no puede cancelar/cercar una llamada Storage iniciada. Una carga que sobreviva al margen podría reaparecer; el inventario histórico read-only es detección secundaria. Prueba definitiva requiere staging autorizado.
+- Validación exclusivamente estática/mocked. Migración 033 requiere 024 y 025, no aplicada; sin Supabase remoto, Storage real, Render, build, E2E ni pgbench.

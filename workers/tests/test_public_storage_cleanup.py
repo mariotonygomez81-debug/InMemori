@@ -276,6 +276,25 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertIn("public_storage_path = p_storage_path", reservation)
         self.assertIn("public_storage_path is null", reservation)
 
+    def test_public_cleanup_waits_until_after_reservation_expiry(self):
+        migration = (ROOT / "supabase/migrations/033_publication_upload_recovery_grace.sql").read_text()
+        normalized = " ".join(migration.lower().split())
+        stage = normalized.split("create or replace function public.stage_memorial_publication_media_path(", 1)[1].split("create or replace function public.claim_pending_public_storage_cleanup(", 1)[0]
+        claim = normalized.split("create or replace function public.claim_pending_public_storage_cleanup(", 1)[1]
+        self.assertIn("reservation.expires_at+interval '15 minutes'", stage)
+        self.assertIn("greatest(", stage)
+        self.assertIn("and not exists(select 1 from public.memorial_publication_reservations r", claim)
+        self.assertIn("r.expires_at > clock_timestamp()", claim)
+        self.assertIn("for update of mi skip locked", claim)
+        self.assertIn("p_limit is null or p_limit not between 1 and 500", claim)
+        self.assertIn("grant execute on function public.claim_pending_public_storage_cleanup(integer) to service_role", normalized)
+
+    def test_post_reservation_grace_is_distinct_from_initial_staging_grace(self):
+        reservation = (ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text()
+        recovery = (ROOT / "supabase/migrations/033_publication_upload_recovery_grace.sql").read_text()
+        self.assertIn("p_lease_seconds not between 60 and 900", reservation)
+        self.assertIn("reservation.expires_at+interval '15 minutes'", recovery)
+        self.assertIn("public.memorial_publication_reservations r", recovery)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
