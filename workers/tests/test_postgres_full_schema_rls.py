@@ -1584,7 +1584,15 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual(cur.fetchone()[0],"pending")
             cur.execute("SELECT status FROM public.orders WHERE id=%s",(str(order_id),))
             self.assertEqual(cur.fetchone()[0],"queued_render")
-            cur.execute("UPDATE public.render_jobs SET status='failed',error_log='simulated failure' WHERE id=%s",(str(first),))
+            cur.execute("SELECT id,render_claim_token FROM public.claim_next_render_job(5)")
+            claimed_id, claim_token = cur.fetchone()
+            self.assertEqual(str(claimed_id), str(first))
+            cur.execute("SELECT public.fail_render_job(%s,%s,1,'simulated failure')",
+                        (str(first), str(claim_token)))
+            cur.execute("SELECT status,render_claim_token FROM public.render_jobs WHERE id=%s",(str(first),))
+            failed_status, retained_token = cur.fetchone()
+            self.assertEqual(failed_status, "failed")
+            self.assertEqual(str(retained_token), str(claim_token))
         retried = self._enqueue_render(memorial_id,self.owner_a)
         self.assertEqual(first,retried)
         with self.db.cursor() as cur:
