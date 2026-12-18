@@ -56,7 +56,8 @@ function fixture(mime: string): { fileName: string; bytes: Uint8Array } {
       bytes.set(Buffer.from("OpusHead"), 28);
       return { fileName: "memory.ogg", bytes };
     case "audio/flac":
-      bytes.set([0x66, 0x4c, 0x61, 0x43, 0x80, 0, 0, 34], 0);
+      bytes.set([0x66, 0x4c, 0x61, 0x43, 0, 0, 0, 34], 0);
+      bytes.set([0x81, 0, 0, 0, 0xff, 0xf8, 0x69, 0x18, 0, 0], 42);
       return { fileName: "memory.flac", bytes };
     default:
       throw new Error("Unknown test fixture");

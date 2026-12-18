@@ -137,7 +137,7 @@ function hasWavSignature(bytes: Uint8Array): boolean {
 }
 
 function hasOggAudioSignature(bytes: Uint8Array): boolean {
-  if (bytes.length < 37 || ascii(bytes, 0, 4) !== "OggS" || bytes[4] !== 0) return false;
+  if (bytes.length < 36 || ascii(bytes, 0, 4) !== "OggS" || bytes[4] !== 0) return false;
   const headerType = bytes[5];
   if ((headerType & 0x02) === 0 || (headerType & 0x01) !== 0) return false;
   const segmentCount = bytes[26];
@@ -163,12 +163,27 @@ function hasOggAudioSignature(bytes: Uint8Array): boolean {
 }
 
 function hasFlacSignature(bytes: Uint8Array): boolean {
-  return bytes.length >= 42
-    && ascii(bytes, 0, 4) === "fLaC"
-    && (bytes[4] & 0x7f) === 0
-    && bytes[5] === 0
-    && bytes[6] === 0
-    && bytes[7] === 34;
+  if (bytes.length < 48 || ascii(bytes, 0, 4) !== "fLaC") return false;
+  let offset = 4;
+  let firstBlock = true;
+  let lastBlock = false;
+  while (!lastBlock) {
+    if (offset + 4 > bytes.length) return false;
+    const header = bytes[offset];
+    const blockType = header & 0x7f;
+    const blockLength = (bytes[offset + 1] << 16)
+      | (bytes[offset + 2] << 8)
+      | bytes[offset + 3];
+    if (firstBlock && (blockType !== 0 || blockLength !== 34)) return false;
+    if (blockType === 0 && !firstBlock) return false;
+    offset += 4 + blockLength;
+    if (offset > bytes.length) return false;
+    lastBlock = (header & 0x80) !== 0;
+    firstBlock = false;
+  }
+  return offset + 6 <= bytes.length
+    && bytes[offset] === 0xff
+    && (bytes[offset + 1] & 0xfe) === 0xf8;
 }
 
 export function validMemorialAudioSignature(mime: string, bytes: Uint8Array): boolean {
