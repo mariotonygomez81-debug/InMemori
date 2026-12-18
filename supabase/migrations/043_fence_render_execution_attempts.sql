@@ -15,6 +15,7 @@ set search_path = public
 as $$
 declare
   claimed public.render_jobs;
+  new_claim_token uuid;
 begin
   if p_max_attempts < 1 or p_max_attempts > 20 then
     raise exception 'INVALID_RENDER_MAX_ATTEMPTS';
@@ -52,10 +53,14 @@ begin
     return;
   end if;
 
+  new_claim_token := gen_random_uuid();
+  perform set_config('inmemori.render_claim_operation', 'claim', true);
+  perform set_config('inmemori.render_claim_token', new_claim_token::text, true);
+
   update public.render_jobs
   set status = 'processing',
       render_attempts = render_attempts + 1,
-      render_claim_token = gen_random_uuid(),
+      render_claim_token = new_claim_token,
       render_next_attempt_at = null,
       progress = greatest(coalesce(progress, 0), 1),
       current_step = 'Iniciando render',
@@ -86,6 +91,9 @@ begin
   if p_step is null or length(trim(p_step)) = 0 then
     raise exception 'RENDER_STEP_REQUIRED';
   end if;
+
+  perform set_config('inmemori.render_claim_operation', 'write', true);
+  perform set_config('inmemori.render_claim_token', p_claim_token::text, true);
 
   update public.render_jobs
   set progress = greatest(coalesce(progress, 0), p_progress),
@@ -131,6 +139,9 @@ begin
   if p_storage_path is distinct from expected_path then
     raise exception 'RENDER_STORAGE_PATH_INVALID';
   end if;
+
+  perform set_config('inmemori.render_claim_operation', 'write', true);
+  perform set_config('inmemori.render_claim_token', p_claim_token::text, true);
 
   update public.render_jobs
   set status = 'completed',
@@ -187,6 +198,9 @@ begin
   terminal := current_attempt >= p_max_attempts;
   next_status := case when terminal then 'failed' else 'pending' end;
 
+  perform set_config('inmemori.render_claim_operation', 'write', true);
+  perform set_config('inmemori.render_claim_token', p_claim_token::text, true);
+
   update public.render_jobs
   set status = next_status,
       render_claim_token = null,
@@ -210,6 +224,57 @@ begin
   return next_status;
 end;
 $$;
+
+
+-- Prevent legacy/service-role direct REST updates from bypassing the fenced RPCs.
+-- Only claim/recovery and token-owning mutation RPCs set these transaction-local markers.
+create or replace function public.guard_render_job_execution_writes()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+declare
+  operation text;
+  provided_token uuid;
+begin
+  if old.status = 'processing' and (
+    new.status is distinct from old.status
+    or new.progress is distinct from old.progress
+    or new.current_step is distinct from old.current_step
+    or new.error_log is distinct from old.error_log
+    or new.render_attempts is distinct from old.render_attempts
+    or new.render_next_attempt_at is distinct from old.render_next_attempt_at
+    or new.render_claim_token is distinct from old.render_claim_token
+    or new.generated_video_storage_path is distinct from old.generated_video_storage_path
+  ) then
+    operation := current_setting('inmemori.render_claim_operation', true);
+    provided_token := nullif(current_setting('inmemori.render_claim_token', true), '')::uuid;
+
+    if operation = 'claim'
+       and new.status = 'processing'
+       and new.render_attempts = old.render_attempts + 1
+       and new.render_claim_token is not null
+       and provided_token = new.render_claim_token then
+      return new;
+    end if;
+
+    if operation = 'write'
+       and old.render_claim_token is not null
+       and provided_token = old.render_claim_token then
+      return new;
+    end if;
+
+    raise exception 'RENDER_CLAIM_REQUIRED';
+  end if;
+
+  return new;
+end;
+$;
+
+drop trigger if exists render_jobs_guard_execution_writes on public.render_jobs;
+create trigger render_jobs_guard_execution_writes
+before update on public.render_jobs
+for each row execute function public.guard_render_job_execution_writes();
 
 revoke all on function public.claim_next_render_job(integer) from public, anon, authenticated;
 revoke all on function public.advance_render_progress(uuid, uuid, integer, text) from public, anon, authenticated;
