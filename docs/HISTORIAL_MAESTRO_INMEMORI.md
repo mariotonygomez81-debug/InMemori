@@ -2735,3 +2735,6 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Se agregan fixtures y pruebas para upload en vuelo, destino referenciado, uploaded sin referencia y cambio concurrente de item. La nueva CI debe validar esta ampliación.
 
 **Secuencia de correcciones CI de reconciliación:** #50207508468 y #50207616283 detectaron fixtures de transferencias quarantined sin claim_token; #50207667876 confirmó que el único fallo restante era una aserción que esperaba clasificar como conflicto un destino ya referenciado. La implementación prioriza correctamente preserve_referenced; se corrigió la prueba para usar un item no referenciado y uploaded. #50207738698 pasó 206/206. Las pruebas de preparing por destino añadidas después quedan pendientes de la nueva ejecución.
+
+
+**Ajuste de CI para preparing por destino:** CI #50207953295 ejecutó 209 pruebas y detectó dos fixtures que habían quedado desacoplados al añadir el snapshot de items: el objeto de transferencia de prueba no contenía source_photo_count, y una prueba mutaba el objeto original después de que el fake DB recibiera una copia. Se corrigió el fixture para mantener una única fila compartida con el conteo esperado, de modo que la prueba de cambio entre lecturas cambie la observación realmente consultada. No se modificó el comportamiento productivo a partir de esos fallos de fixture.

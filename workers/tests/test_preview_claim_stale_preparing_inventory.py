@@ -50,14 +50,15 @@ class StalePreparingTransferInventoryTests(unittest.TestCase):
         self.now = datetime(2026, 12, 18, 12, tzinfo=timezone.utc)
         self.transfer = {
             "id": "transfer-a", "draft_id": "draft-a", "claim_token": "token-a",
-            "generation": 4, "status": "preparing", "updated_at": "2026-12-18T11:30:00+00:00",
+            "generation": 4, "status": "preparing", "source_photo_count": 1,
+            "updated_at": "2026-12-18T11:30:00+00:00",
         }
         self.draft = {
             "id": "draft-a", "claim_lease_token": "token-a", "claim_lease_generation": 4,
             "claim_lease_expires_at": "2026-12-18T11:45:00+00:00",
         }
         self.db = Database({
-            "preview_claim_transfers": [{**self.transfer, "source_photo_count": 1}],
+            "preview_claim_transfers": [self.transfer],
             "preview_drafts": [self.draft],
             "preview_claim_transfer_items": [{
                 "transfer_id": "transfer-a", "photo_id": "photo-a",
