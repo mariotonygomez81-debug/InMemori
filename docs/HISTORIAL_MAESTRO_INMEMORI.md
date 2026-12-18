@@ -3949,3 +3949,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se conservaron la precondición de base PostgreSQL desechable de uso exclusivo, la comprobación inicial completa de registros `pending` y tombstones, `p_limit=1`, `fetchall()`, la búsqueda por `track_id` y `SET LOCAL` dentro de la transacción.
 - Commit de código: `ff32a4e85019d06afbe03ecf9f8873cc9ca82967`. El contenido remoto del archivo se volvió a leer desde ese commit y coincidió exactamente con el contenido aplicado. No se modificó ningún otro archivo en este commit.
 - No se ejecutaron tests, CI ni contenedores. No se modificó el workflow PostgreSQL; permanece pendiente documentar/verificar su opt-in `INMEMORI_PG_DISPOSABLE_EXCLUSIVE=1` antes de decidir si corresponde habilitar esa prueba en CI. No se tocaron main, PR #1, Supabase, Storage, Render, secretos ni release latches. La integración PostgreSQL real continúa bloqueada hasta confirmación del entorno aislado existente.
+
+## Activación del guard de exclusividad PostgreSQL efímero en CI — 2026-12-18
+
+- Se agregó exclusivamente `INMEMORI_PG_DISPOSABLE_EXCLUSIVE: "1"` al entorno del paso `Verify private audio SQL, ownership, lock order and tombstone leases` de `.github/workflows/private-memorial-audio-postgres.yml`.
+- El cambio se aplicó en la rama `chore/reproducible-npm-lock`, partiendo del HEAD autorizado `a22a3db4f7a9ea55f991faf41fca481df311cb56`.
+- Commit del workflow: `af0992fa0f96b51bcd24ed04dfbb4e013bfc9d7d`. Blob resultante: `b4dff2c0b19c488901d6c867f9fd96dd98885b92`.
+- Diff verificado: una única línea añadida en el paso indicado; no se modificaron otros archivos en ese commit.
+- El commit disparó el workflow automáticamente conforme a la autorización expresa del usuario. No se ejecutaron tests, CI ni contenedores manualmente.
+- Esta habilitación corresponde únicamente al PostgreSQL efímero y exclusivo del job de CI. No certifica integración real con Supabase ni Storage.
+- No se modificaron `main`, PR #1, Supabase, Storage, Render, secretos ni release latches. La integración PostgreSQL real permanece bloqueada hasta confirmación del entorno aislado existente.
