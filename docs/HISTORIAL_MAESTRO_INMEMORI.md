@@ -3959,3 +3959,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - El commit disparó el workflow automáticamente conforme a la autorización expresa del usuario. No se ejecutaron tests, CI ni contenedores manualmente.
 - Esta habilitación corresponde únicamente al PostgreSQL efímero y exclusivo del job de CI. No certifica integración real con Supabase ni Storage.
 - No se modificaron `main`, PR #1, Supabase, Storage, Render, secretos ni release latches. La integración PostgreSQL real permanece bloqueada hasta confirmación del entorno aislado existente.
+
+
+## Ajuste de presentación de planes para la primera demostración — 2026-12-18
+
+- Se verificó que la rama `chore/reproducible-npm-lock` partía del HEAD autorizado `754a0adf0f7f67e38ae0d80511994a13528b0450` antes de editar `src/app/page.tsx`.
+- Se reemplazó únicamente el enlace de contratación `/checkout/{plan.slug}` por un botón HTML deshabilitado con el texto «Contratación próximamente». Se conservaron las tarjetas, nombres, precios informativos, características y el resto del recorrido Inicio → Crear homenaje → Vista previa privada.
+- Commit de código: `ab0a43d94939bb6967b1ad08e3775bba620a2f23`. Diff del commit verificado: exclusivamente `src/app/page.tsx`, una línea añadida y una eliminada. No queda enlace de checkout en ese botón.
+- Después del cambio de código se actualizó este Historial Maestro en un commit separado para respetar el alcance de un solo archivo en el commit de aplicación.
+- No se ejecutaron tests, builds ni CI. No se modificaron Supabase, Render, Docker, workflows, `main`, PR #1 ni release latches. No hubo despliegue ni activación de AutoDeploy. Se mantienen las condiciones de costo cero.
