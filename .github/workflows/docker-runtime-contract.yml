@@ -4,7 +4,7 @@ name: Docker runtime contract checks (no container execution)
 
 on:
   push:
-    branches: [main]
+    branches: [main, chore/reproducible-npm-lock]
     paths:
       - "Dockerfile"
       - ".dockerignore"
