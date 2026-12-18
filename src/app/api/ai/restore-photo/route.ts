@@ -120,7 +120,8 @@ export async function POST(request: Request) {
 
     const endpoint = parseHuggingFaceRestorationEndpoint(process.env.HUGGINGFACE_RESTORATION_ENDPOINT);
     const model = parseRestorationModel(process.env.HUGGINGFACE_RESTORATION_MODEL || "GFPGAN");
-    if (!endpoint || !model) {
+    const token = process.env.HUGGINGFACE_API_TOKEN;
+    if (!endpoint || !model || !token) {
       return NextResponse.json({
         error: "La restauración IA no está configurada en este entorno. Tu fotografía original permanece intacta."
       }, { status: 503, headers: { "Cache-Control": "no-store" } });
@@ -136,7 +137,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "La fotografía original no superó la validación de integridad." }, { status: 415, headers: { "Cache-Control": "no-store" } });
     }
 
-    const token = process.env.HUGGINGFACE_API_TOKEN;
     let providerResponse: Response;
     try {
       providerResponse = await fetch(endpoint.toString(), {
@@ -144,7 +144,7 @@ export async function POST(request: Request) {
         headers: {
           "Content-Type": photo.mime_type,
           "Accept": "image/jpeg, image/png, image/webp",
-          ...(token ? { "Authorization": "Bearer " + token } : {})
+          "Authorization": "Bearer " + token
         },
         body: sourceBytes,
         signal: AbortSignal.timeout(120000),
