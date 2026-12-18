@@ -641,3 +641,12 @@ Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus r
 - CI de generación de lockfile #50330695242: SUCCESS; validó lockfile v3 y publicó artefacto. El primer intento #50324782877 falló porque `setup-node` configuró caché npm antes de existir lockfile; se quitó ese prerrequisito.
 - La rama de trabajo aislada conserva los cambios hasta su validación. No fusionar a `main` hasta revisar el contrato y confirmar que Render continúa con Auto-Deploy OFF.
 - La matriz API Hito 036 permanece sin cambios en este trabajo porque no se modifican rutas API ni controles de seguridad.
+
+
+
+### Estado de implementación del contrato npm/Docker (2026-12-18)
+- Lockfile real versionado en la rama aislada: `package-lock.json`, npm `lockfileVersion: 3`, identidad `inmemori@0.1.0`. Generado por npm en GitHub Actions, no fabricado manualmente.
+- Docker builder ya usa `COPY package.json package-lock.json ./` y `RUN npm ci --no-audit --no-fund`; se conserva el stage runtime existente.
+- CI #50331266271 SUCCESS: regeneración, validación y persistencia del lockfile.
+- CI #50331266198 SUCCESS: comprobación de lockfile v3, identidad y dependencias raíz contra package.json, contrato Dockerfile y `npm ci --dry-run --ignore-scripts`.
+- Resultado validado solo en la rama `chore/reproducible-npm-lock`. No se ejecutó Docker build, `npm run build`, despliegue ni migración. No fusionar a `main` hasta revisión/autorización.

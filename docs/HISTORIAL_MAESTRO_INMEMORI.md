@@ -2810,3 +2810,17 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Agregar una comprobación estática focalizada para confirmar lockfile v3, sincronía de dependencias raíz, presencia de ambos archivos en el builder y uso de `npm ci`. La verificación npm puede usar `npm ci --dry-run --ignore-scripts`; no ejecutar Docker.
 - La matriz `API_SECURITY_MATRIX_HITO_036.md` no cambia: este trabajo no modifica rutas ni controles API. Migraciones 036–040 siguen versionadas y no aplicadas. Ninguna prueba estática demuestra runtime PostgreSQL/Storage.
 - Próximo paso: verificar el commit del lockfile generado; incorporar Dockerfile y test de contrato en esta rama; actualizar Prompt Maestro e Historial con SHA/CI final; mantener `main` y Render sin deploy.
+
+
+
+### Hito — lockfile npm reproducible y contrato Docker del builder (2026-12-18)
+- CI #50331058625 SUCCESS: el workflow bootstrap, ahora sin caché npm prematura, generó lockfile v3 y lo persistió mediante commit automatizado en la rama aislada.
+- Archivo `package-lock.json` confirmado en GitHub; identidad `inmemori@0.1.0`, lockfileVersion 3. La generación se hizo con npm y `--ignore-scripts`; no se editó manualmente.
+- Dockerfile del builder actualizado: copia conjunta `package.json package-lock.json` antes de instalar y utiliza `npm ci --no-audit --no-fund`. Stage runtime sin cambios funcionales.
+- Nuevo workflow `.github/workflows/npm-lockfile-contract.yml`: verifica lockfile v3, nombre/versión y dependencias raíz frente a package.json; exige el contrato de copia e instalación del Docker builder; ejecuta `npm ci --dry-run --ignore-scripts --no-audit --no-fund` sin instalar ni ejecutar scripts.
+- CI #50331266271 SUCCESS: regeneración/validación/persistencia del lockfile.
+- CI #50331266198 SUCCESS: contrato estático y resolución npm dry-run.
+- Commit de implementación/documentación: `da0678d722a526965f4a877e8b430019c9d340b0`.
+- Estado: trabajo aislado en `chore/reproducible-npm-lock`; `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`. No PR/merge, no Docker build, no build Next.js, no deploy, no migraciones remotas ni escrituras Supabase.
+- Render confirmado: Auto-Deploy `off`; Health Check Path `/api/health`; branch configurada `main`. No se inició deploy. La matriz API Hito 036 no se modificó porque no hubo cambios de rutas/control API.
+- Próximo foco: dejar cerrado el paquete reproducible con revisión funcional de dependencias/build y retomar el siguiente pendiente del roadmap definido por Prompt Maestro, evitando reauditar Hito 036 ya documentado.
