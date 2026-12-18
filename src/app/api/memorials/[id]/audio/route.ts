@@ -161,7 +161,7 @@ async function GET(_request: Request, { params }: Context, deps: MemorialAudioHa
 }
 
 async function POST(request: Request, { params }: Context, deps: MemorialAudioHandlerDeps) {
-  if (!isMemorialAudioFeatureEnabled()) return json({ error: "La gestión de pistas propias todavía no está habilitada." }, 503);
+  if (!deps.isFeatureEnabled()) return json({ error: "La gestión de pistas propias todavía no está habilitada." }, 503);
   if (!uuidSchema.safeParse(params.id).success) return json({ error: "Identificador de homenaje inválido." }, 400);
   if (deps.isCrossSiteMutation(request)) return json({ error: "Origen de solicitud no permitido." }, 403);
 
@@ -242,9 +242,9 @@ async function POST(request: Request, { params }: Context, deps: MemorialAudioHa
 }
 
 async function DELETE(request: Request, { params }: Context, deps: MemorialAudioHandlerDeps) {
-  if (!isMemorialAudioFeatureEnabled()) return json({ error: "La gestión de pistas propias todavía no está habilitada." }, 503);
+  if (!deps.isFeatureEnabled()) return json({ error: "La gestión de pistas propias todavía no está habilitada." }, 503);
   if (!uuidSchema.safeParse(params.id).success) return json({ error: "Identificador de homenaje inválido." }, 400);
-  if (isCrossSiteMutation(request)) return json({ error: "Origen de solicitud no permitido." }, 403);
+  if (deps.isCrossSiteMutation(request)) return json({ error: "Origen de solicitud no permitido." }, 403);
 
   const url = new URL(request.url);
   const trackIds = url.searchParams.getAll("trackId");
