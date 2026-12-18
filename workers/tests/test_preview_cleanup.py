@@ -31,7 +31,8 @@ class Query:
     def execute(self):
         if self.table == "preview_claim_transfers" and self.operation == "select":
             self.db.events.append("claim_journal.select")
-            return Response([row for row in self.db.transfer_rows if row.get("draft_id") == dict(self.filters).get("draft_id")])
+            draft_filter = next((args[1] for op, args in self.filters if op == "eq" and args[0] == "draft_id"), None)
+            return Response([row for row in self.db.transfer_rows if row.get("draft_id") == draft_filter])
         if self.table == "preview_draft_photos" and self.operation == "select":
             if self.db.photo_metadata_none:
                 return Response(data=None)
