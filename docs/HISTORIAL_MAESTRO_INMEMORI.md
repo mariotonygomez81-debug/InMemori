@@ -3049,7 +3049,7 @@ El claim heredado recuperaba trabajos `processing` por antigüedad de `updated_a
 - Cada intento guarda en un path privado distinto `<memorial>/<job>/<claim-token>.mp4`, con `upsert:false`. Si una carga tardía de un worker antiguo materializa un objeto, el token no permite asociarlo al job y la ruta no colisiona con otro intento. El inventario histórico actual no incluye `memorial-videos`; un objeto huérfano puede permanecer allí. No se agrega borrado automático; se requiere futura reconciliación específica, inicialmente read-only.
 - `workers/tests/test_queue_worker.py`: adapta los dobles RPC y agrega contrato estático de fencing.
 - `workers/tests/test_postgres_queue_integration.py`: agrega escenario de recuperación real en PostgreSQL y rechazo de progreso, fallo y completion del token anterior; el token nuevo sí completa.
-`.github/workflows/render-queue-tests.yml`: aplica 043 solo a PostgreSQL desechable y se ejecuta en actualizaciones del PR #1 con rutas acotadas.
+- `.github/workflows/render-queue-tests.yml`: aplica 043 solo a PostgreSQL desechable y se ejecuta en actualizaciones del PR #1 con rutas acotadas.
 - `.github/workflows/private-memorial-audio-postgres.yml` y `.github/workflows/render-audio-mix-tests.yml`: ejecutan las pruebas unitarias del worker y las suites focalizadas; no se modificó el workflow estático Docker de main.
 
 ### Validación y límites
