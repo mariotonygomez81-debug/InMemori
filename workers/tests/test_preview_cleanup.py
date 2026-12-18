@@ -249,5 +249,31 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertEqual(db.removed, [])
 
 
+    def test_ambiguous_claim_rpc_outcome_preserves_destination_objects_until_reconciliation(self):
+        route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
+        normalized = " ".join(route.split())
+        rpc_start = normalized.index('userClient.rpc("claim_preview_draft"')
+        guard = normalized.rfind("safeToCompensate = false", 0, rpc_start)
+        reconcile = normalized.index('admin.from("preview_drafts").select("claimed_user_id,claimed_memorial_id")', rpc_start)
+        reconcile_error = normalized.index("if (reconcileError)", reconcile)
+        compensate = normalized.index('admin.storage.from("memorial-uploads").remove(destinations)', reconcile_error)
+        self.assertGreaterEqual(guard, 0)
+        self.assertLess(guard, rpc_start)
+        self.assertLess(reconcile, reconcile_error)
+        self.assertLess(reconcile_error, compensate)
+        self.assertIn("Tus archivos privados se conservaron", normalized[reconcile_error:compensate])
+
+    def test_preview_claim_has_no_durable_transfer_journal_before_storage_copy(self):
+        route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
+        migration = (ROOT / "supabase/migrations/026_leased_preview_draft_cleanup.sql").read_text().lower()
+        upload = route.index('.storage.from("memorial-uploads").upload(destination, blob')
+        claim_rpc = route.index('userClient.rpc("claim_preview_draft"')
+        self.assertLess(upload, claim_rpc)
+        self.assertNotIn("preview_claim_transfers", migration)
+        self.assertIn("destinations.push(destination)", route)
+        # Explicit known limitation: attempted paths are process-memory state until
+        # claim_preview_draft commits media_items; this test prevents claiming a
+        # durable transfer journal exists in the current schema.
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
