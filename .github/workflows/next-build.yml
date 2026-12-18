@@ -1,0 +1,38 @@
+name: InMemori Next.js production build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  next-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Verify authorized branch HEAD
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          expected="68d90163bce8f310fe61e65c1abc6d1e0bc6cd46"
+          actual="$(git ls-remote \
+            "https://github.com/${GITHUB_REPOSITORY}.git" \
+            "refs/heads/chore/reproducible-npm-lock" | cut -f1)"
+          test "$actual" = "$expected"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: 68d90163bce8f310fe61e65c1abc6d1e0bc6cd46
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build Next.js
+        run: npm run build
