@@ -3105,3 +3105,16 @@ Inventariar objetos MP4 privados potencialmente huérfanos sin borrar, mover, de
 - No se ejecutó la función contra Storage real ni SQL remoto; el CI del inventario usa dobles, sin contenedor PostgreSQL. El workflow preexistente de cola sí usa PostgreSQL 16 desechable de GitHub Actions. No hubo descarga, URL firmada, upload, RPC, update, remove, delete, migración remota, secretos, Docker build, deploy ni worker operativo.
 - `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 sigue abierto/draft/sin merge; Render AutoDeploy no fue modificado y permanece OFF según el estado operativo registrado.
 - **Conclusión:** inventario read-only implementado y CI verde. Los objetos sin referencia SQL se entregan exclusivamente para revisión manual; no se consideran seguros para borrar. La doble lectura no prueba que una carga Storage ya enviada haya terminado.
+
+
+### Continuidad de construcción — decisión de siguiente paso (2026-12-18)
+
+- Relectura completa de `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` (818 líneas) y `docs/HISTORIAL_MAESTRO_INMEMORI.md` (3.108 líneas), contrastadas con el HEAD real de `chore/reproducible-npm-lock`.
+- No se repiten el inventario read-only de `memorial-videos`, el fencing durable de `render_jobs` ni los pasos F/G de audio privado: están implementados y sus verificaciones finales constan en las entradas anteriores.
+- El estado de producto no permite declarar operativo el catálogo de pistas privadas: migración 042 y dependencias 041/043 siguen versionadas, el bucket `memorial-audio` no fue creado remotamente y los release latches de aplicación/worker permanecen cerrados. La API/UI/worker están implementados en código, pero no se ejecutaron contra Storage real.
+- **Siguiente hito funcional real identificado:** activación controlada del subsistema de pistas privadas de audio por homenaje. Requiere una autorización separada para revisar/aplicar las migraciones requeridas en el entorno elegido, crear/configurar el bucket privado, verificar reserva/upload/finalización/reconciliación contra Storage real y solo entonces evaluar la apertura explícita de los release latches. No se deben abrir los latches por configuración accidental ni antes de completar esas verificaciones.
+- Ese hito queda fuera de la autorización vigente de solo código/pruebas/CI, que prohíbe migraciones remotas y Storage real. Por ello, en esta continuación no se inventa otro subtramo de auditoría ni se modifica código funcional sin una brecha demostrable. Se conserva el bloqueo como dependencia explícita para evitar ciclos redundantes.
+- La validación de Docker build, runtime en contenedor, workers reales y despliegue de Etapa 5 también continúa fuera de alcance; no se ejecutaron.
+- Estado Git verificado antes de esta nota: rama `chore/reproducible-npm-lock` en `e2637aa66ef66b83db2fe706a43d5558797f49cb`; `main` en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 abierto, draft y sin merge. CI asociados al HEAD consultado: #50362188780, #50362188768 y #50362188758, todos SUCCESS. No se modificó Render ni se inició deploy.
+- **Resultado de esta continuación:** no se alteró funcionalidad ni infraestructura; se documentó el próximo hito y su bloqueo real. La siguiente sesión debe comenzar por este punto, no repetir el inventario ni reabrir F/G.
+
