@@ -214,6 +214,28 @@ class StorageOrphanInventoryTests(unittest.TestCase):
         self.assertEqual(reconciled["buckets"]["memorial-public"]["review_candidates"][0]["path"], path)
 
 
+
+    def test_late_objects_after_reference_completion_remain_manual_review_only(self):
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        recent = (now - timedelta(hours=1)).isoformat()
+        objects = {
+            "memorial-uploads": [{"path": "owner/memorial/late-upload.jpg", "created_at": recent}],
+            "memorial-public": [{"path": "memorial/media/attempt-late.jpg", "created_at": recent}],
+            "memorial-preview-temp": [{"path": "draft/photo-late.png", "created_at": recent}],
+        }
+        db = Database(objects=objects, references={
+            "media_items": [{"storage_path": None, "public_storage_path": None}],
+            "preview_draft_photos": [],
+        })
+        report = inventory_storage_orphans(db, now=now)
+        for bucket in objects:
+            with self.subTest(bucket=bucket):
+                self.assertEqual(report["buckets"][bucket]["young_unreferenced"], 1)
+                self.assertEqual(report["buckets"][bucket]["candidate_count"], 0)
+                self.assertTrue(report["buckets"][bucket]["review_only"])
+        source = (ROOT / "workers/storage_orphan_inventory.py").read_text().lower()
+        self.assertNotIn("storage.from_(bucket).remove", source)
+
     def test_reappearing_object_uses_latest_provider_timestamp(self):
         now = datetime(2026, 12, 17, tzinfo=timezone.utc)
         created = (now - timedelta(days=5)).isoformat()

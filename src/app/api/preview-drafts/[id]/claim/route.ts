@@ -56,11 +56,13 @@ export async function POST(_request: Request, { params }: Context) {
       const destination = `${user.id}/${memorialId}/${photo.id}.${extension}`;
       const { data: blob, error: downloadError } = await admin.storage.from(PREVIEW_BUCKET).download(photo.storage_path);
       if (downloadError || !blob) throw new Error("No se pudo recuperar una fotografía temporal.");
+      // Track the attempt before the remote call: an error response may hide a committed upload.
+      // Compensation can then remove every attempted immutable destination path.
+      destinations.push(destination);
       const { error: uploadError } = await admin.storage.from("memorial-uploads").upload(destination, blob, {
         contentType: photo.mime_type, cacheControl: "3600", upsert: false
       });
       if (uploadError) throw new Error("No se pudo transferir una fotografía al espacio privado de tu cuenta.");
-      destinations.push(destination);
     }
 
     // Once the RPC starts, a transport failure may hide a committed transaction.

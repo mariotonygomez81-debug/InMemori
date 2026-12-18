@@ -48,6 +48,7 @@ on:
       - "supabase/migrations/031_preview_photo_upload_fencing.sql"
       - "supabase/migrations/032_free_photo_upload_reservations.sql"
       - "supabase/migrations/033_publication_upload_recovery_grace.sql"
+      - "supabase/migrations/034_upload_cleanup_recovery_grace.sql"
       - "supabase/migrations/003_memorial_edit_and_photo_storage.sql"
       - "supabase/migrations/014_paid_memorial_photo_gallery.sql"
       - "supabase/migrations/017_explicit_memorial_publication.sql"

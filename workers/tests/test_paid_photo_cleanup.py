@@ -279,6 +279,24 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         self.assertEqual(metrics["failed"], 1)
 
 
+
+    def test_failed_upload_cleanup_observes_post_request_grace_before_worker_claim(self):
+        recovery = (ROOT / "supabase/migrations/034_upload_cleanup_recovery_grace.sql").read_text()
+        paid = recovery.split("create or replace function public.release_paid_memorial_photo", 1)[1].split("create or replace function public.release_free_memorial_photo", 1)[0]
+        free = recovery.split("create or replace function public.release_free_memorial_photo", 1)[1].split("revoke all on function", 1)[0]
+        delay = "next_attempt_at=greatest(next_attempt_at,clock_timestamp()+interval '15 minutes')"
+        self.assertIn("perform public.enqueue_paid_photo_storage_cleanup(changed_id,p_owner_id)", paid.lower())
+        self.assertIn(delay, " ".join(paid.lower().split()))
+        self.assertIn("perform public.enqueue_paid_photo_storage_cleanup(p_media_id,p_owner_id)", free.lower())
+        self.assertIn(delay, " ".join(free.lower().split()))
+        queue = (ROOT / "supabase/migrations/027_paid_photo_storage_cleanup_queue.sql").read_text().lower()
+        claim = queue.split("create or replace function public.claim_paid_photo_storage_cleanup", 1)[1].split("create or replace function public.complete_paid_photo_storage_cleanup", 1)[0]
+        self.assertIn("q.next_attempt_at <= clock_timestamp()", claim)
+        route = (ROOT / "src/app/api/memorials/[id]/photos/route.ts").read_text()
+        self.assertIn("export const maxDuration = 300", route)
+        self.assertIn('rpc("release_paid_memorial_photo"', route)
+        self.assertIn('rpc("release_free_memorial_photo"', route)
+
     def test_free_preview_photo_reserves_before_storage_and_never_removes_inline(self):
         route = (ROOT / "src/app/api/memorials/[id]/photos/route.ts").read_text()
         free = route.split("async function postFreePreviewPhoto", 1)[1].split("\nexport async function POST", 1)[0]

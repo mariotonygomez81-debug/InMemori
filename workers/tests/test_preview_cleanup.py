@@ -192,6 +192,18 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertIn("upload_status='pending'", migration)
         self.assertIn("expired-draft cleanup owns the eventual remove", migration)
 
+
+    def test_preview_claim_tracks_destination_before_ambiguous_storage_upload(self):
+        route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
+        upload = route.index('.storage.from("memorial-uploads").upload(destination, blob')
+        track = route.index("destinations.push(destination)")
+        self.assertLess(track, upload)
+        catch = route.split("} catch (error) {", 1)[1]
+        self.assertIn('admin.storage.from("memorial-uploads").remove(destinations)', catch)
+        self.assertIn("safeToCompensate && !claimCommitted", catch)
+        self.assertIn('const memorialId = crypto.randomUUID()', route)
+        self.assertIn('`${user.id}/${memorialId}/${photo.id}.${extension}`', route)
+
     def test_preview_claim_and_upload_finalization_share_draft_lock(self):
         migration = (ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower()
         finalize = migration.split("create or replace function public.finalize_preview_photo_upload", 1)[1].split("create or replace function public.release_preview_photo", 1)[0]
