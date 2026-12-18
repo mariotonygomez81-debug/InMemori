@@ -100,3 +100,16 @@ Pruebas focalizadas:
     python -m unittest -v workers.tests.test_private_memorial_audio
     python -m unittest -v workers.tests.test_postgres_memorial_audio_integration
     python -m unittest -v workers.tests.test_queue_worker
+
+
+## Inventario read-only de MP4 privados
+
+`workers/memorial_video_inventory.py` ofrece una función manual para listar MP4 en `memorial-videos` y cruzarlos con `render_jobs.generated_video_storage_path`. Pagina y compara dos recorridos completos de SQL y Storage; si cambia cualquiera, falla cerrado sin candidatos. Los intentos `processing` con token coincidente se protegen como activos. Los objetos no referenciados se clasifican para revisión manual, nunca como borrables.
+
+La función solo usa SELECT y Storage list. No se integra al scheduler y no realiza download, signed URL, upload, update, RPC, remove ni delete. Requiere que la migración 043 esté aplicada para leer el token de claim; si no existe la columna, falla cerrado. La doble lectura no prueba que un upload tardío haya terminado. Ejecutar las pruebas aisladas con:
+
+```bash
+python -m unittest -v workers.tests.test_memorial_video_inventory
+```
+
+Las pruebas usan dobles; no inspeccionan el bucket ni la base remota.

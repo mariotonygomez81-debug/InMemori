@@ -3071,3 +3071,23 @@ El claim heredado recuperaba trabajos `processing` por antigüedad de `updated_a
 - PR #1 permanece abierto, en borrador y sin merge. Render AutoDeploy continúa OFF.
 - Migración 043 únicamente versionada; no aplicada a Supabase remoto. No se ejecutaron Docker build, deploy, cambios de secretos ni cargas Storage reales.
 - Limitación residual explícita: Storage no puede cancelar una carga ya enviada. Los paths por token evitan sobrescritura y el fencing impide asociar una respuesta vieja al job, pero un objeto huérfano puede permanecer en `memorial-videos`; el inventario actual no cubre ese bucket y no hay borrado automático.
+
+
+## 2026-12-18 — Inventario exclusivamente read-only de MP4 en memorial-videos
+
+### Alcance autorizado
+Inventariar objetos MP4 privados potencialmente huérfanos sin borrar, mover, descargar, sobrescribir ni modificar objetos. Solo código, pruebas y CI en `chore/reproducible-npm-lock`; main intacta, PR #1 abierto/draft/sin merge y Render AutoDeploy OFF.
+
+### Implementación
+- Se agrega `workers/memorial_video_inventory.py`, una función manual de solo lectura que pagina `render_jobs` y lista recursivamente `memorial-videos` (sin descargar objetos ni generar URLs).
+- SQL y Storage se observan dos veces. Si cambia cualquiera de las huellas, el reporte queda `complete=false` y no devuelve elementos/candidatos.
+- Se validan IDs, estados, token UUID, rutas, metadatos, duplicados y límites de paginación/filas/entradas/profundidad. Cualquier error o límite excedido falla cerrado.
+- Los objetos se clasifican como `referenced`, `active_attempt_unreferenced`, `unreferenced_attempt_manual_review`, `unknown_job_manual_review` o `malformed_path_manual_review`. Ninguna clase es borrable.
+- La función no se conecta a scheduler ni se invoca desde el worker. El reporte marca expresamente `deletion_performed=false` y `automatic_cleanup_authorized=false`.
+- Se agregan pruebas con dobles de SQL/Storage para referencias, intentos activos, tokens anteriores, jobs desconocidos, rutas malformadas, doble lectura inestable, errores, paginación y límites. El contrato estático prohíbe métodos de mutación, descarga y RPC.
+
+### Límites y seguridad
+- La doble lectura no es snapshot transaccional y no puede probar que una petición Storage ya enviada haya terminado. Por tanto, todo objeto no referenciado queda en revisión manual; no existe borrado automático ni recomendación de borrar a partir de este reporte.
+- La función depende de `render_claim_token` (migración 043). Si la migración no está aplicada, la consulta falla cerrada; no hay fallback a una lectura parcial.
+- Esta implementación no consulta Storage real ni SQL remoto; CI usa dobles y no inicia PostgreSQL, Docker, workers ni Render. Migración 043 sigue solo versionada/no aplicada. No se configuran secretos ni se ejecuta deploy.
+- La matriz de rutas API no cambia: no se agrega endpoint HTTP ni ruta pública/administrativa.

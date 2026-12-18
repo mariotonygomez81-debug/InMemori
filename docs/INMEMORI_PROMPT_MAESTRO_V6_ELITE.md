@@ -805,3 +805,13 @@ Criterios de aceptación:
 ### Estado de aceptación — fencing durable (2026-12-18)
 
 Los criterios de aceptación del fencing durable de la cola general de render quedaron validados por CI #50359604622 (PostgreSQL 16: 61 pruebas full-schema/RLS/enqueue, 10 pruebas de cola y concurrencia, 85 pruebas de worker/QR). CI auxiliar #50359604762, #50359592084 y #50359592074 también SUCCESS. Esto valida código y PostgreSQL desechable; no autoriza aplicar 043 remotamente ni desplegar workers. Mantener main intacta, PR #1 sin merge y Render AutoDeploy OFF.
+
+
+## Inventario read-only de MP4 privados (2026-12-18)
+
+- El bucket privado `memorial-videos` se puede inspeccionar únicamente mediante listado paginado de Storage y lectura paginada de `render_jobs`; no descargar contenido, generar URL firmada, cargar, actualizar, eliminar ni invocar RPC.
+- Comparar dos recorridos completos de SQL y Storage. Si cualquiera cambia entre recorridos, el inventario queda incompleto y no presenta candidatos.
+- Respetar límites explícitos de páginas, filas, entradas y profundidad; ante error, esquema ausente, paginación incompleta o límite excedido, fallar cerrado.
+- Una ruta referenciada por `render_jobs.generated_video_storage_path` siempre se conserva. Un objeto que coincide con el token del intento actualmente `processing` se clasifica como intento activo, nunca como huérfano.
+- Objetos no referenciados, intentos anteriores, jobs desconocidos o rutas malformadas se presentan únicamente como revisión manual. Storage no permite probar que una petición de carga ya enviada haya terminado; por eso ningún inventario, por estable que sea, autoriza borrado ni cuarentena automática.
+- La función de inventario es manual y no se integra a un scheduler/worker operativo. No se habilita acceso remoto, no se aplica migración 043 ni se ejecuta Storage real sin autorización separada.
