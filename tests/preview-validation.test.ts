@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { anonymousPreviewSchema, validImageHeader } from "../src/lib/preview-validation";
 import { safeAuthNextPath } from "../src/lib/auth-safe-next-path";
+import { countUploadedPreviewPhotos, pendingPreviewPhotos } from "../src/lib/preview-upload-progress";
 
 test("accepts a minimal person or pet preview", () => {
   assert.equal(anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana" }).success, true);
@@ -48,4 +49,22 @@ test("keeps only existing safe continuation routes and blocks external redirects
   assert.equal(safeAuthNextPath("//attacker.example/path"), "/dashboard");
   assert.equal(safeAuthNextPath("/\\\\attacker.example/path"), "/dashboard");
   assert.equal(safeAuthNextPath("https://attacker.example"), "/dashboard");
+});
+
+
+test("resumes anonymous preview uploads without re-sending acknowledged photos", () => {
+  const selected = ["first.jpg", "second.jpg", "third.jpg"];
+  assert.deepEqual(pendingPreviewPhotos(selected, 1), ["second.jpg", "third.jpg"]);
+  assert.deepEqual(pendingPreviewPhotos(selected, 2), ["third.jpg"]);
+  assert.deepEqual(pendingPreviewPhotos(selected, 3), []);
+  assert.deepEqual(pendingPreviewPhotos(selected, -2), selected);
+  assert.deepEqual(pendingPreviewPhotos(selected, Number.NaN), selected);
+});
+
+test("counts only preview photos whose private signed URLs are available", () => {
+  assert.equal(countUploadedPreviewPhotos([
+    { url: "https://storage.example/one" },
+    { url: null },
+    { url: "https://storage.example/three" }
+  ]), 2);
 });
