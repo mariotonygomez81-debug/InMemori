@@ -124,7 +124,11 @@ class FakeRpc:
             if self.db.job["status"] != "processing" or self.args["p_claim_token"] != self.db.job["render_claim_token"]:
                 raise RuntimeError("RENDER_CLAIM_STALE")
             self.db.job.update({"status":"completed", "progress":85, "generated_video_storage_path":self.args["p_storage_path"], "youtube_upload_status":"pending", "render_claim_token":None})
-            self.db.updates.append(dict(self.db.job))
+            self.db.updates.append({
+                "status": "completed", "progress": 85,
+                "generated_video_storage_path": self.args["p_storage_path"],
+                "youtube_upload_status": "pending",
+            })
             return FakeResponse(None)
         if self.name == "fail_render_job":
             if self.db.job["status"] != "processing" or self.args["p_claim_token"] != self.db.job["render_claim_token"]:
@@ -138,8 +142,13 @@ class FakeRpc:
                 "current_step": "Render detenido: máximo de intentos alcanzado" if terminal else "Error de render; reintento programado",
                 "render_next_attempt_at": None if terminal else "retry-at",
             })
-            self.db.updates.append(dict(self.db.job))
-            return FakeResponse("pending")
+            self.db.updates.append({
+                "status": self.db.job["status"],
+                "current_step": self.db.job["current_step"],
+                "error_log": self.db.job["error_log"],
+                "render_next_attempt_at": self.db.job["render_next_attempt_at"],
+            })
+            return FakeResponse(self.db.job["status"])
         raise AssertionError(f"Unexpected RPC: {self.name}")
 
 
