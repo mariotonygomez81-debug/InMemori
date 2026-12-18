@@ -282,7 +282,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertEqual(worker.render_audio_options({})["include_narration"], True)
         self.assertEqual(worker.render_audio_options({"options": {
             "voice_id": "es-AR-TomasNeural", "include_narration": False, "music_track": "none",
-        }), {"voice_id": "es-AR-TomasNeural", "include_narration": False, "music_track": "none"})
+        }}), {"voice_id": "es-AR-TomasNeural", "include_narration": False, "music_track": "none"})
         for invalid in [{"voice_id": "untrusted"}, {"include_narration": "false"}, {"music_track": "https://example.invalid/a.mp3"}]:
             with self.assertRaises(RuntimeError):
                 worker.render_audio_options({"options": invalid})
