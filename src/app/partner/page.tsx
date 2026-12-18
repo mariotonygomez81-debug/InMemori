@@ -30,7 +30,8 @@ export default async function PartnerPage() {
       .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100)
   ]);
   const allOrders = orders ?? [];
-  const paidSales = Number(summaryData?.paid_sales_ars ?? 0);\n  const paidOrderCount = Number(summaryData?.paid_order_count ?? 0);
+  const paidSales = Number(summaryData?.paid_sales_ars ?? 0);
+  const paidOrderCount = Number(summaryData?.paid_order_count ?? 0);
   const commission = Number(summaryData?.pending_commission_ars ?? 0);
   const settledCommission = Number(summaryData?.settled_commission_ars ?? 0);
   const referralUrl = `${getRuntimeEnv("NEXT_PUBLIC_APP_URL")?.replace(/\/$/, "") || ""}/?ref=${encodeURIComponent(profile.partner_code)}`;
