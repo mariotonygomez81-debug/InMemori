@@ -674,3 +674,12 @@ Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus r
 - API Zod valida el contrato estricto; el cliente nunca envía rutas ni URLs. La opción instrumental se rechaza si no está configurada localmente.
 - La RPC versionada enqueue_memorial_render_with_audio valida whitelist/tipos y persiste voice_id, include_narration y music_track en render_jobs.options dentro de la transacción de enqueue. No cambia jobs ya reclamados.
 - El worker revalida las opciones; trabajos históricos reciben defaults compatibles y los reintentos conservan su snapshot. Migración 041 solo versionada, no aplicada remotamente.
+
+
+### Verificación CI — opciones de audio por trabajo (2026-12-18)
+- CI #50334688540 SUCCESS: TypeScript strict check y pruebas focalizadas de esquema Zod y contrato SQL.
+- CI #50334688540 job render-audio-mix SUCCESS: suite workers.tests.test_queue_worker, incluida whitelist de opciones persistidas y compatibilidad de jobs históricos.
+- CI #50334688587 SUCCESS: contrato npm/lockfile/Dockerfile; CI #50334688451 SUCCESS: generación y validación de lockfile.
+- Un primer intento #50334557851 detectó un error de sintaxis en el fixture Python antes de ejecutar la suite. Se corrigió y el CI #50334688540 confirmó el resultado verde; no era un fallo del worker.
+- Migración 041 sigue versionada/no aplicada. No se ejecutó PostgreSQL real, FFmpeg, Docker build, deploy ni proveedor externo. La prueba SQL es estática.
+- Rama aislada chore/reproducible-npm-lock; commit funcional validado 1aaac96480f7f0f408cc668c2dab75c8b7ec99fd; main permanece en 87d1da1f2020076445e424382187ba60b87caac8.

@@ -2855,3 +2855,15 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - API valida JSON/Zod y devuelve 409 si se solicita música sin pista local configurada. La RPC 041 valida opciones en PostgreSQL, reutiliza el enqueue seguro y persiste opciones en render_jobs.options antes de que el worker reclame el trabajo; solo service_role.
 - Worker consume y revalida snapshot; defaults compatibles para jobs históricos y conservación en reintentos. Pruebas unitarias de esquema, contrato SQL y whitelist worker agregadas; CI pendiente.
 - Sin Docker build, FFmpeg real, proveedores externos, SQL/Storage remoto, secretos ni deploy. Migración 041 versionada/no aplicada; matriz API sin cambios.
+
+
+### Verificación final — opciones de audio por trabajo (2026-12-18)
+- Commit funcional y pruebas: 1aaac96480f7f0f408cc668c2dab75c8b7ec99fd.
+- CI #50334688540 SUCCESS: job app-audio-options completó npm ci, npm run typecheck y pruebas focalizadas tests/render-audio-options.test.ts + tests/render-audio-options-migration.test.ts. Job render-audio-mix ejecutó python -m unittest -v workers.tests.test_queue_worker y pasó.
+- CI #50334688587 SUCCESS: contrato lockfile/npm ci/Dockerfile (sin Docker build). CI #50334688451 SUCCESS: generación/validación/persistencia lockfile.
+- CI #50334557851 falló inicialmente por un paréntesis/llave faltante en el fixture Python; corregido en commit siguiente. La suite pasó en #50334688540.
+- Opciones guardadas en render_jobs.options: voces Elena/Tomás, narración sí/no y pista none/default_instrumental. Endpoint valida Zod y body de 4 KiB; RPC SQL valida whitelist y persiste en la misma transacción del enqueue. Worker revalida el snapshot por job; no recibe rutas ni URLs del navegador.
+- UI: panel muestra opciones editables antes de generar/reintentar y recupera valores guardados del job. La opción instrumental devuelve 409 si RENDER_MUSIC_PATH no está configurada. La pista debe ser propia/licenciada.
+- Migración 041 solo versionada, no aplicada. CI SQL es estático; no valida runtime PostgreSQL. Sin FFmpeg real, Docker build, migraciones remotas, Storage/DB remotos, secretos, proveedores externos ni deploy.
+- Matriz API Hito 036 sin cambios estructurales; el endpoint existente conserva autenticación, ownership, pago, plan, fotos y no-store. main sigue en 87d1da1f2020076445e424382187ba60b87caac8; trabajo aislado en chore/reproducible-npm-lock.
+- Próximo paso funcional: diseñar selección/provisión de pistas propias/licenciadas con subida privada controlada y vínculo seguro por ID, nunca ruta del cliente. No habilitar upload ni aplicar 041 hasta diseñar permisos, límites, retención y Storage path fencing.
