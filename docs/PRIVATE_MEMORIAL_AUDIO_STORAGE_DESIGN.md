@@ -1,6 +1,6 @@
 # Diseño de carga privada de pistas musicales por homenaje
 
-**Estado:** pasos A, B y C implementados/versionados en rama aislada; PR en borrador no fusionado. No habilita cargas operativas ni modifica infraestructura remota.  
+**Estado:** pasos A–D implementados/versionados en rama aislada; PR en borrador no fusionado. La UI y API de audio están protegidas por dos banderas fail-closed; no hay cargas operativas ni infraestructura remota modificada.  
 **Fecha:** 2026-12-18  
 **Etapa:** 3 — Wizard y worker asíncrono.
 
@@ -55,7 +55,7 @@ La migración candidata `042_private_memorial_audio_tracks.sql` y su suite focal
 
 ## Próximo paso
 
-Pasos B y C implementados y verificados por CI. Próximo paso D (UI) requiere autorización separada. Migración 042 no aplicada y bucket remoto no creado; no realizar cargas hasta habilitación remota autorizada.
+Pasos B, C y D implementados y verificados por CI. La integración de enqueue por UUID está definida en la migración 042 y el endpoint de render; no está validada en runtime. Próximo trabajo: worker de render y worker de limpieza/reconciliación (F/G), con autorización independiente. Migración 042 no aplicada y bucket remoto no creado.
 
 ## Estado de implementación — paso B (2026-12-18)
 
@@ -66,3 +66,26 @@ Los helpers de `src/lib/memorial-audio-validation.ts` implementan la allowlist S
 La API privada está versionada en src/app/api/memorials/[id]/audio/route.ts con GET/POST/DELETE. El POST limita multipart a 50 MiB + 256 KiB, valida bytes reales con Paso B, reserva primero por RPC, sube a memorial-audio con upsert:false y finaliza mediante RPC. Los fallos ambiguos conservan la reserva pending; el handler no borra Storage. DELETE delega en RPC y el SQL impide retirar pistas usadas por jobs activos. GET no expone rutas ni hashes. CSRF y no-store están aplicados.
 
 CI #50346593848 SUCCESS: TypeScript estricto, validación audio 6/6 y contrato API 8/8. CI #50346593797 SUCCESS: contrato npm/lockfile. El PR #1 está en borrador, no fusionado. Validación estática únicamente: no se aplicó 042 ni se creó bucket remoto, no hubo uploads reales ni PostgreSQL/Storage runtime. Sin UI, workers ni deploy. Próximo paso D requiere autorización separada.
+
+## Estado de implementación — paso D: UI y opciones por trabajo (2026-12-18)
+
+La UI se integra en src/components/memorials/RenderMemorialPanel.tsx y se muestra en el wizard de creación. Permite listar metadatos ready, cargar una pista propia/licenciada, confirmar su retiro y visualizar la pista seleccionada. No muestra rutas, hashes, URLs de Storage ni nombres originales. La carga selecciona la nueva pista mediante finalize; no existe endpoint separado de selección. La UI bloquea cambios de pista mientras hay render activo.
+
+El esquema estricto de opciones por trabajo acepta:
+- none
+- default_instrumental
+- memorial_track con music_track_id UUID
+
+El navegador envía solo el UUID. El endpoint existente /api/memorials/[id]/render valida el contrato y, cuando se solicita memorial_track, requiere el feature gate. La RPC de migración 042 vuelve a validar que la pista sea ready/selected, pertenezca al memorial y titular del trabajo, y persiste render_jobs.music_track_id de forma transaccional.
+
+**Feature gate:** deben ser true simultáneamente INMEMORI_MEMORIAL_AUDIO_ENABLED e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY. Por defecto la funcionalidad está apagada. Sin ambos valores:
+- la UI no consulta el catálogo y no envía GET/POST/DELETE;
+- la API de pistas devuelve 503;
+- la API de render rechaza memorial_track;
+- las opciones anteriores (sin música/instrumental de InMemori) mantienen su flujo actual.
+
+No se configuraron estas banderas en Render y no deben habilitarse hasta autorizar/aplicar la migración 042, crear/verificar el bucket privado y contar con la reconciliación necesaria.
+
+CI #50348050497 SUCCESS: TypeScript estricto, helpers 6/6, API 9/9, UI/opciones 4/4. CI #50348050507 y #50348050506 SUCCESS para npm/lockfile. CI #50348005442 y #50348005362 SUCCESS para render audio mix y suites focalizadas.
+
+La validación es de código, tipos y contratos estáticos; no prueba PostgreSQL/Storage real, ni carga real ni worker. Migración 042 no aplicada, bucket no creado. Sin worker, Docker build, FFmpeg real ni deploy. Próximo paso según el diseño: workers de render y limpieza/reconciliación, con autorización separada.

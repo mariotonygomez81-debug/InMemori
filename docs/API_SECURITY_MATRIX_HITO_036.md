@@ -742,3 +742,16 @@ Este addendum documenta la nueva ruta que existe únicamente en la rama aislada/
 - Las respuestas usan no-store y errores genéricos. El middleware solo amplía el límite de Content-Length para el POST de la ruta exacta; las demás APIs mantienen el límite global anterior.
 - Tests contractuales estáticos: 8/8; TypeScript estricto PASS; helpers de audio 6/6 en CI #50346593848. No sustituye validación PostgreSQL/Storage real.
 - PR #1 en borrador, sin merge; migración 042 no aplicada y bucket remoto no creado. No hay deploy ni cargas reales.
+
+## Addendum — evolución de UI y contrato de render por pista privada (rama aislada, 2026-12-18)
+
+No se agregan rutas API. El inventario de rutas de main se conserva como fotografía histórica. En la rama chore/reproducible-npm-lock, la ruta existente /api/memorials/[id]/render recibe ahora JSON limitado a 4 KiB con voice_id e include_narration y uno de estos modos:
+- music_track=none;
+- music_track=default_instrumental;
+- music_track=memorial_track + music_track_id UUID.
+
+Para memorial_track, el endpoint exige las dos banderas INMEMORI_MEMORIAL_AUDIO_ENABLED e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY. La RPC de migración 042 valida owner, memorial, pista ready/selected y vínculo de trabajo; persiste music_track_id en render_jobs. No se aceptan rutas ni URLs del cliente. La funcionalidad se mantiene deshabilitada por defecto.
+
+La ruta /api/memorials/[id]/audio mantiene GET/POST/DELETE y su contrato anterior; los tres métodos ahora fallan cerrados con 503 si no están activas ambas banderas. No se añadió ruta ni se cambió la política de autenticación/CSRF.
+
+La UI de wizard lista/carga/retira pistas únicamente con el gate activo; sin gate no consulta el catálogo ni emite requests. Las mutaciones se deshabilitan durante render activo. CI #50348050497 verificó TypeScript, helpers 6/6, API 9/9 y UI/opciones 4/4. No hay validación runtime PostgreSQL/Storage. Migración 042 y bucket siguen sin aplicar/crear; no hay cargas reales ni deploy.

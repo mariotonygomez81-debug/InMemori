@@ -2952,3 +2952,30 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Migración 042 permanece versionada y no aplicada; no se creó bucket remoto ni se realizaron cargas reales. Sin UI, worker, Docker build, FFmpeg real, deploy, secretos ni escrituras Supabase remotas. Render Auto-Deploy OFF y branch configurada main.
 - La matriz Hito 036 recibe addendum para la nueva ruta; el inventario de 36 rutas de main se conserva como fotografía histórica.
 - **Estado:** Paso C implementado y CI verde en rama aislada. Paso D (UI) requiere autorización separada y no se inicia automáticamente.
+
+### 2026-12-18 — Etapa 3, paso D: UI de pistas privadas y opciones por trabajo
+
+**Base y límites:** continuidad desde HEAD a916f78972c28868c74f2634ca3202b766a999a7, rama chore/reproducible-npm-lock. Se releen completos Prompt Maestro v6, Historial Maestro y diseño privado de audio. Se conserva main intacta y Render Auto-Deploy OFF. Autorización limitada a código/CI; no habilita migración remota, bucket, cargas reales, workers ni deploy.
+
+**Implementación:**
+- src/components/memorials/RenderMemorialPanel.tsx incorpora panel para listar metadatos de pistas privadas, cargar un archivo, confirmar retiro y mostrar pista seleccionada. El panel no muestra nombre original, path, hash, URL Storage ni credenciales.
+- La UI solo consulta GET cuando el feature gate está activo. POST usa FormData con campo file; DELETE pasa trackId UUID por query. La carga nueva queda seleccionada por la RPC finalize; no se creó endpoint PATCH/selección. La sustitución usa la lógica transaccional de 042 y no sobrescribe objetos.
+- Carga/retiro quedan deshabilitados durante trabajos de render activos; el SQL conserva el control final ante carreras y rechaza retiro de tracks usados.
+- El wizard de creación pasa audioFeatureEnabled desde servidor. RenderMemorialPanel usa false por defecto para mantener compatible el editor existente.
+- Nuevo src/lib/memorial-audio-feature.ts: se requieren ambas banderas runtime INMEMORI_MEMORIAL_AUDIO_ENABLED=true e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY=true. Por defecto quedan apagadas. GET/POST/DELETE de /api/memorials/[id]/audio devuelven 503 si falta cualquiera; /api/memorials/[id]/render rechaza memorial_track mientras el gate esté cerrado. No se configuraron banderas en Render.
+- src/lib/render-audio-options.ts y endpoint de render aceptan tres modos estrictos: none, default_instrumental y memorial_track con music_track_id UUID. El cliente envía solo el ID; la RPC de 042 verifica owner, memorial, status ready y is_selected y guarda el FK render_jobs.music_track_id. La ruta/URL nunca se acepta desde el navegador.
+- No se añadió endpoint ni se modificó la matriz de autorización estructuralmente; solo cambia el contrato JSON de la ruta render existente.
+
+**CI y correcciones:**
+- Commit UI inicial: 0acbf5a12ee42afe47eeabbd6de3a0c929c1d5b4. Primer TypeScript encontró que EditMemorialForm invocaba RenderMemorialPanel sin audioFeatureEnabled. Se corrigió con prop opcional y default false.
+- Commit de compatibilidad: adb167dafd371a24cb89be57680bf5e3b5c797aa.
+- Se bloqueó también el cambio de pistas mientras hay un render activo: 0b24e504e36d3708b80220247208b7aa4dc533e4.
+- Commit verificado de workflow/UI: 68622282952ce63d77716238b3334362e1ca42d1.
+- CI #50348050497 SUCCESS: TypeScript estricto; helpers audio 6/6; contratos API 9/9; UI/opciones por trabajo 4/4.
+- CI #50348050507 SUCCESS: reproducibilidad npm/lockfile. CI #50348050506 SUCCESS: bootstrap lockfile.
+- CI #50348005442 SUCCESS: render audio mix y opciones de aplicación. CI #50348005362 SUCCESS: typecheck + suites de audio/API/UI. Los dos últimos verifican 0b24e504e36d3708b80220247208b7aa4dc533e4; el workflow focalizado #50348050497 verifica HEAD 68622282952ce63d77716238b3334362e1ca42d1.
+- Los tests son estáticos/contratos y helpers; no prueban runtime PostgreSQL/Storage, carga de audio real ni procesamiento FFmpeg.
+
+**Protección operativa:** migración 042 sigue versionada/no aplicada; no SQL remoto, bucket remoto, cargas reales, workers, Docker build, FFmpeg real, deploy ni secretos. Render Auto-Deploy OFF y rama main. PR #1 continúa en borrador sin merge. La interfaz queda bloqueada mientras no se habiliten ambas banderas, que no fueron configuradas.
+
+**Estado:** Paso D implementado y CI verde en rama aislada. La integración per-job envía UUID y la RPC 042 contiene el control transaccional, pero no se declara verificada en runtime. Próximo trabajo: worker de render y worker de limpieza/reconciliación (pasos F/G del diseño), sujetos a autorización independiente y preparación remota autorizada.
