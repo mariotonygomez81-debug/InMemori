@@ -95,7 +95,6 @@ class PrivateMemorialAudioPostgreSQLTests(unittest.TestCase):
             )
             return cursor.fetchone()
 
-    def test_service_role_enqueue_persists_track_reference_and_audio_snapshot(self):
     def test_00_stale_pending_reservation_becomes_durable_cleanup_tombstone(self):
         # This opt-in is an operator assertion that DATABASE_URL targets a disposable,
         # exclusively reserved PostgreSQL database. It is not a database-level mutex.
@@ -178,6 +177,8 @@ class PrivateMemorialAudioPostgreSQLTests(unittest.TestCase):
                 cursor.execute("ROLLBACK")
                 raise
 
+
+    def test_service_role_enqueue_persists_track_reference_and_audio_snapshot(self):
 
         owner, _order, memorial, track, _path = self.fixture()
         connection = self.connect_service()
