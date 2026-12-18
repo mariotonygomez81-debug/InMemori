@@ -79,6 +79,14 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             )
             cur.execute("ALTER TABLE public.render_jobs ENABLE TRIGGER render_jobs_set_updated_at")
 
+    def set_render_due_for_fixture(self, job_id):
+        with self.admin.cursor() as cur:
+            cur.execute("ALTER TABLE public.render_jobs DISABLE TRIGGER render_jobs_guard_execution_writes")
+            try:
+                cur.execute("UPDATE public.render_jobs SET render_next_attempt_at=now()-interval '1 second' WHERE id=%s", (job_id,))
+            finally:
+                cur.execute("ALTER TABLE public.render_jobs ENABLE TRIGGER render_jobs_guard_execution_writes")
+
     def test_real_migrations_install_expected_service_role_only_functions(self):
         checks = [
             ("public.claim_next_youtube_upload(integer)",),
@@ -138,7 +146,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         _, future_id = self.add_job(render_due="future")
         self.assertIsNone(self.call_one("SELECT id FROM public.claim_next_render_job(3)"))
         with self.admin.cursor() as cur:
-            cur.execute("UPDATE public.render_jobs SET render_next_attempt_at=now()-interval '1 second' WHERE id=%s", (future_id,))
+            self.set_render_due_for_fixture(future_id)
         self.assertEqual(str(self.call_one("SELECT id FROM public.claim_next_render_job(3)")["id"]), future_id)
 
         _, stale_id = self.add_job(render_status="processing", render_attempts=1, progress=72)
