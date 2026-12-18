@@ -3268,3 +3268,11 @@ La siguiente acción es esperar el ZIP/directorio de migraciones 001–040. No r
 - No se creó/alteró bucket ni se modificó Storage remoto; no se ejecutó Docker build ni deploy.
 - No se modificó `main`; PR #1 permanece abierto, draft y sin merge. La rama de trabajo continúa `chore/reproducible-npm-lock`.
 - Release latches permanecen cerrados.
+
+
+### Resultado final de CI — cadena PostgreSQL desechable
+- Run `50368888906` del workflow `migration-chain-postgres.yml`: **SUCCESS**.
+- PostgreSQL 16 efímero inicializó el baseline, aplicó 001–022, luego 026, 031 y 035–040; todos los pasos terminaron SUCCESS.
+- Las aserciones confirmaron presencia de `preview_claim_transfers`, `preview_claim_transfer_items`, `photo_restoration_requests` y triggers de inmutabilidad de 040; confirmaron ausencia de `public_api_rate_limits`, `memorial_publication_reservations`, `paid_photo_storage_cleanup` y la columna `public_storage_cleanup_lease_token` de 024.
+- Esto demuestra que la cadena candidata se aplica en el PostgreSQL desechable y conserva las exclusiones 023/024. No demuestra aún la integridad funcional de todos los flujos concurrentes ni autoriza aplicación remota.
+- No se realizó ninguna escritura sobre Supabase remoto ni Storage.
