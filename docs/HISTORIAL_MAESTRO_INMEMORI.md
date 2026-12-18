@@ -2601,3 +2601,17 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - CI aplicación [#50203874688](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50203874688): SUCCESS, TypeScript estricto, 97/97 pruebas Node y ESLint PASS.
 - La ejecución estática inspecciona fuentes y contratos; no inicia Docker ni contenedores. La aplicación de migración 036 y cualquier prueba real de PostgreSQL/Storage quedan fuera del alcance de esta ejecución.
 - El commit documental actualiza Prompt Maestro, Historial y matriz; la evidencia de CI corresponde al commit funcional indicado.
+
+
+### 2026-12-18 — inventario read-only de cuarentena del claim de previews
+
+**Pendiente funcional abordado:** el journal 036 ya preservaba transferencias ambiguas en cuarentena, pero no existía una lectura operativa específica para resumirlas sin tocar Storage.
+
+**Implementación:**
+- Se agrega `workers/preview_claim_quarantine_inventory.py`, que consulta únicamente `preview_claim_transfers` con estado `quarantined` y sus filas `preview_claim_transfer_items`.
+- El informe resume generación, antigüedad, cantidad esperada/observada, estados de items y cantidad ambigua/en vuelo; señala snapshots incompletos para revisión.
+- Paginación acotada, validación estricta de filas/estados/timestamps y fallo cerrado ante lecturas nulas o errores.
+- No expone user IDs, memorial IDs, source paths ni destination paths. No lista, descarga ni elimina objetos Storage; no modifica filas, estados, leases ni journal. No declara ningún objeto seguro para borrar.
+- Se agregan pruebas unitarias con dobles para resumen, snapshot incompleto, error de lectura, estado inválido y ausencia de efectos laterales. El workflow estático incorpora exclusivamente este módulo/test al conjunto Python.
+
+**Límites:** es un inventario de journal PostgreSQL, no una reconciliación del contenido real de Storage. No consulta Storage, no prueba si un upload remoto tardío terminó y no resuelve ni limpia cuarentenas. La siguiente etapa solo podrá decidir acciones cuando exista evidencia verificable de fin de request y no-referencia; hasta entonces se conserva revisión manual. No requiere migración nueva ni secretos. No se aplicó la migración 036.

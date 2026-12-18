@@ -558,3 +558,11 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 - La ruta ya no elimina destinos de `memorial-uploads` por compensación. Fallos o respuestas ambiguas se preservan como `quarantined`; una generación nueva cerca las confirmaciones anteriores. No se promete cancelación de una petición Storage ya enviada ni se borran objetos por una lectura de ausencia.
 - La tabla no expone acceso directo; las RPC de preparación/ack/cuarentena son service_role-only; la finalización es authenticated y verifica `auth.uid()`. La RPC legacy `claim_preview_draft` queda revocada para evitar omitir el journal.
 - Migración 036 versionada y NO aplicada remotamente.
+
+
+### Hito 036 — inventario de cuarentena del claim (solo lectura)
+- Fuente: `preview_claim_transfers` filtrada por estado `quarantined`; detalle agregado desde `preview_claim_transfer_items`.
+- Permisos: requiere cliente DB con capacidad de lectura de las tablas privadas (service_role en el worker); el inventario no concede ni modifica permisos.
+- Efectos: SELECT paginado únicamente. Sin Storage API, INSERT/UPDATE/DELETE, cambios de lease, cuarentena ni limpieza.
+- Respuesta: conteos por estado, generación, edad y consistencia del snapshot; omite IDs de usuario/memorial y rutas de Storage.
+- Seguridad: fallo cerrado ante error, respuesta nula, timestamp o estado inválido; máximo 10.000 transferencias por ejecución. El reporte es no destructivo y no constituye autorización para borrar.

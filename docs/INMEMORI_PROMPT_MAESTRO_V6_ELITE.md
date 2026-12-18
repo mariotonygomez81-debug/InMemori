@@ -487,3 +487,10 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 
 
 **Verificación CI del journal de claim:** commit funcional `33b2bdcc199233ed1a073d226c56791df36a794a`; CI estático #50203874529 SUCCESS (172 pruebas unittest) y CI aplicación #50203874688 SUCCESS (97/97 pruebas, TypeScript estricto y ESLint). No se ejecutó Docker/containers, build de producción, migración remota, PostgreSQL/Storage real ni Render.
+
+
+### Hito 036 — inventario read-only de cuarentena del claim de previews
+- Antes de cualquier acción destructiva, el worker puede resumir journals `preview_claim_transfers.status='quarantined'` y sus items desde PostgreSQL.
+- Este inventario es solo metadata SQL: no consulta Storage, no descarga ni elimina objetos, no muta estados ni leases y no expone identificadores de usuarios/memoriales ni paths en su reporte.
+- Los items `uploading` o `ambiguous` se informan como ambiguos/en vuelo; un snapshot incompleto o lectura inválida se marca como fallo, nunca como ausencia de objetos.
+- Ningún resultado habilita borrado automático. Sin prueba fiable de fin de request Storage y ausencia de referencias, los destinos permanecen en cuarentena/revisión manual.
