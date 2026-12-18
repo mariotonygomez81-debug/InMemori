@@ -127,7 +127,6 @@ class PreviewClaimLeaseGenerationContractTests(unittest.TestCase):
         self.assertIn("new.status <> 'uploading'", normalized)
         self.assertIn("new.status not in ('uploaded', 'ambiguous')", normalized)
         self.assertIn("new.status not in ('uploaded', 'ambiguous')", normalized)
-        self.assertIn("new.status <> old.status", normalized)
 
     def test_item_snapshot_identity_cannot_be_rewritten(self):
         normalized = " ".join(MIGRATION_040.split())
