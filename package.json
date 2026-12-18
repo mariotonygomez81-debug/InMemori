@@ -12,7 +12,7 @@
     "test:memorial-audio": "tsx --test tests/memorial-audio-validation.test.ts",
     "test:memorial-audio-api": "tsx --test tests/memorial-audio-api-contract.test.ts",
     "test:memorial-audio-ui": "tsx --test tests/memorial-audio-ui-contract.test.ts",
-    "test:memorial-audio-api-handlers": "NODE_OPTIONS=--conditions=react-server tsx --test tests/memorial-audio-api-handlers.test.ts"
+    "test:memorial-audio-api-handlers": "NODE_PATH=tests/mocks NODE_OPTIONS=--conditions=react-server tsx --test tests/memorial-audio-api-handlers.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
