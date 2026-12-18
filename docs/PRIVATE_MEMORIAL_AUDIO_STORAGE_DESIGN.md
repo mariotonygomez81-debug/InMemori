@@ -1,0 +1,54 @@
+# Diseño de carga privada de pistas musicales por homenaje
+
+**Estado:** diseño aprobado para implementación incremental; no habilita cargas ni modifica infraestructura remota.  
+**Fecha:** 2026-12-18  
+**Etapa:** 3 — Wizard y worker asíncrono.
+
+## Objetivo
+
+Permitir que el titular de un homenaje pago incorpore una pista instrumental propia o licenciada, la seleccione para un trabajo de render y conserve la privacidad del archivo. La selección debe integrarse con las opciones por trabajo ya persistidas en `render_jobs.options`. El navegador nunca determina una ruta de Storage ni puede seleccionar un archivo de otro homenaje.
+
+## Decisiones de arquitectura
+
+1. **Bucket separado y privado:** crear `memorial-audio` con acceso privado, límites de tamaño y MIME permitidos. No reutilizar `memorial-uploads`, `memorial-public` ni `memorial-videos`; las pistas musicales no son fotografías ni contenido público.
+2. **Backend como único escritor:** la carga, finalización, reemplazo y eliminación se realizan desde rutas autenticadas del servidor con `service_role`. No conceder INSERT/UPDATE/DELETE directos a `anon` ni `authenticated` sobre Storage ni sobre el catálogo de pistas. No emitir signed upload URLs al navegador.
+3. **Autorización por titular y elegibilidad:** toda operación vuelve a comprobar sesión Auth, propiedad del memorial, memorial privado/editable, orden propia con pago aprobado y plan que incluye video (Homenaje o Legado). No confiar en `owner_id`, `order_id`, plan ni estado enviados por el cliente.
+4. **Límites iniciales:** máximo 50 MiB por pista y una pista seleccionada activa por homenaje. Formatos admitidos: MP3, M4A/MP4 audio, AAC, WAV, OGG y FLAC. La extensión se deriva de un MIME allowlist; nunca del nombre original. Validar firma binaria real, tamaño declarado y tamaño leído, y SHA-256 del contenido. Rechazar MIME genérico, archivos vacíos, formatos desconocidos y discrepancias.
+5. **Identidad y ruta inmutables:** generar UUID de intento en servidor y ruta opaca única bajo `<owner_uuid>/<memorial_uuid>/audio/<attempt_uuid>.<ext>`. No incluir nombre, email, título ni slug; no reutilizar ni sobrescribir rutas. Storage upload siempre `upsert:false`. El cliente recibe solo ID, metadatos permitidos y estado, nunca `storage_path`.
+6. **Reserva durable antes de Storage:** RPC transaccional reserva una fila `memorial_audio_tracks` en estado `pending`, valida ownership/pago/plan, bloquea el memorial y limita la concurrencia a una carga/reemplazo activo. La reserva registra UUID de intento, hash/MIME/tamaño esperados, timestamps y ruta generada en servidor. El objeto no se considera disponible hasta que la RPC de finalización confirma el mismo ID, propietario, memorial, intento, ruta y estado.
+7. **Fencing y respuestas ambiguas:** una ruta jamás se reutiliza. Una carga fallida o de resultado incierto se convierte en tombstone `deleting`; no se borra la fila ni se libera su ruta. La limpieza espera al menos 15 minutos desde la tombstone (el handler debe tener timeout máximo de 300 s), reclama leases mediante `FOR UPDATE SKIP LOCKED` y token DB, borra solo la ruta exacta registrada y confirma con RPC que compara ID + ruta + token. Ningún endpoint hace Storage DELETE inline. El tombstone conserva la ruta opaca y se vuelve a reconciliar periódicamente: una respuesta Storage tardía puede materializar el objeto después de una eliminación previa. Un único DELETE exitoso no demuestra ausencia permanente.
+8. **Reemplazo y trabajos encolados:** reemplazar no sobrescribe el objeto anterior; crea una nueva identidad y solo cambia la pista seleccionada después de confirmar la nueva carga. Un track referenciado por un job pending/processing no se elimina ni se limpia. El snapshot del job referencia `music_track_id` (UUID) y no contiene ruta. Los jobs históricos sin ID mantienen su comportamiento actual `none/default_instrumental`.
+9. **Contrato del render:** ampliar el esquema estricto de audio para aceptar `none`, `default_instrumental` o `memorial_track`. En este último caso se exige `music_track_id` UUID; la RPC valida que pertenezca al mismo memorial/titular, esté `ready` y tenga archivo confirmado. Persistir ID + opciones en la misma transacción del enqueue. No aceptar ruta, URL, bucket, MIME ni owner del cliente.
+10. **Worker:** resuelve el UUID contra el catálogo con service role, revalida memorial/owner/estado, descarga exclusivamente desde el bucket privado y verifica tamaño/hash antes de pasar el archivo al pipeline FFmpeg. Nunca concatena valores de usuario en rutas locales ni URLs. Los temporales se guardan en directorio por job con permisos restrictivos y se eliminan al terminar; no se registra ruta privada ni contenido personal.
+11. **Retención:** el titular puede retirar una pista; se deselecciona para futuros jobs, pero la fila tombstone se conserva. No eliminar el objeto mientras existan jobs activos que la referencien. Después, la limpieza usa leases y reconciliación. Los metadatos mínimos de tombstone se conservan para evitar que una carga tardía quede huérfana sin referencia. La política final de retención de tombstones debe ser explícita antes de producción; por defecto no purgar rutas de tombstone automáticamente.
+12. **Errores y privacidad:** respuestas JSON genéricas, `Cache-Control: no-store`, sin devolver errores de Storage, rutas, hashes, tokens ni stack. No publicar audio en el perfil QR/PWA ni incluirlo en buckets públicos/offline. El audio solo se usa para render privado.
+13. **Compatibilidad y despliegue:** migración candidata 042, versionada únicamente. No aplicar migraciones remotas, crear buckets remotos, configurar variables, subir pistas ni desplegar sin autorización específica. Render Auto-Deploy permanece OFF.
+
+## Secuencia de implementación
+
+A. Migración 042: catálogo/tombstones, constraints, RPCs de reserva/finalización/retiro/lease/completion, FK de referencia del job y políticas Storage cerradas.  
+B. Helpers puros: MIME/extensión/firma binaria/límite/hash y contrato Zod estricto.  
+C. API GET/POST/DELETE por memorial: sesión, ownership, pago/plan, body multipart limitado, reserva → upload privado → finalización; errores ambiguos conservan tombstone.  
+D. UI: cargar, ver estado, seleccionar/reemplazar/retirar pista; no mostrar rutas ni URLs permanentes.  
+E. Enqueue: snapshot atómico del track seleccionado y bloqueo de retiro mientras el job está activo.  
+F. Worker: descarga privada por ID, validación SHA/MIME/tamaño, uso temporal y cleanup.  
+G. Worker de limpieza/reconciliación con leases, backoff y tombstones durables.  
+H. CI focalizado: MIME/header/tamaño, autorización/ownership, plan, UUID/path no reutilizable, carreras reserva-finalización-retiro, uploads ambiguos/tardíos, jobs activos, compatibilidad histórica y ausencia de rutas en payload/respuesta/logs.
+
+## Criterios de aceptación
+
+- Un usuario no puede cargar, listar, seleccionar ni retirar pistas de otro titular/memorial.
+- Un memorial gratuito, público, ajeno o una orden no aprobada no puede usar el endpoint.
+- No hay escrituras Storage directas desde navegador ni signed upload URLs.
+- No se sobrescribe ni reutiliza una ruta; todo intento posee UUID nuevo.
+- Un upload ambiguo nunca se elimina inmediatamente ni pierde su tombstone.
+- Una pista no se elimina mientras un job activo la necesita.
+- El job persiste el UUID de la pista, no una ruta manipulable.
+- El worker vuelve a validar el archivo antes de procesarlo.
+- Los tombstones siguen reconciliables ante respuestas tardías.
+- Los jobs anteriores continúan funcionando sin cambios.
+- CI estático/mocks no se presenta como validación real de PostgreSQL/Storage.
+
+## Próximo paso
+
+Implementar A (migración 042) y pruebas de contrato SQL/Storage en la rama aislada. Antes de construir el endpoint de carga, revisar únicamente los contratos concretos de RPC y las rutas existentes de fotos/limpieza para evitar duplicar o debilitar el fencing de Hito 036.

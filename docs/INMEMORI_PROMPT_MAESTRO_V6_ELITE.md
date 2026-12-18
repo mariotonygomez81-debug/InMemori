@@ -683,3 +683,11 @@ Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus r
 - Un primer intento #50334557851 detectó un error de sintaxis en el fixture Python antes de ejecutar la suite. Se corrigió y el CI #50334688540 confirmó el resultado verde; no era un fallo del worker.
 - Migración 041 sigue versionada/no aplicada. No se ejecutó PostgreSQL real, FFmpeg, Docker build, deploy ni proveedor externo. La prueba SQL es estática.
 - Rama aislada chore/reproducible-npm-lock; commit funcional validado 1aaac96480f7f0f408cc668c2dab75c8b7ec99fd; main permanece en 87d1da1f2020076445e424382187ba60b87caac8.
+
+
+### Etapa 3 — diseño de pistas instrumentales privadas por homenaje (2026-12-18)
+- Diseño durable: `docs/PRIVATE_MEMORIAL_AUDIO_STORAGE_DESIGN.md`. Define bucket separado `memorial-audio` privado, escrituras exclusivamente backend, autorización titular/pago/plan Homenaje o Legado, límite 50 MiB, allowlist MIME + firma binaria + SHA-256, ruta UUID inmutable, reserva durable, tombstones y limpieza por leases/reconciliación.
+- El cliente nunca envía ni recibe rutas de Storage; los jobs guardarán `music_track_id` UUID y opciones, no paths. El worker resolverá el ID y volverá a validar titular, memorial, estado, tamaño y hash.
+- Los uploads ambiguos conservan tombstone y ruta opaca. No se considera definitiva una eliminación Storage única: se requiere reconciliación periódica ante respuestas tardías. No purgar tombstones automáticamente hasta definir retención segura.
+- Reemplazo crea un nuevo objeto/ruta; no sobrescribe. Una pista referenciada por jobs pending/processing no se elimina. Los jobs históricos conservan compatibilidad.
+- Estado de esta sesión: solo diseño versionado. No se habilitó upload, no se creó bucket, no se aplicó migración 042 ni 041, no se modificó Storage remoto, no se subió audio ni se contactó proveedor. Próximo paso de construcción: migración 042 y pruebas estáticas de sus RPC/constraints/policies; después API, UI y worker en incrementos.

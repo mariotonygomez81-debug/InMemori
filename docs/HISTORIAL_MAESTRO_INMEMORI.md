@@ -2867,3 +2867,16 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Migración 041 solo versionada, no aplicada. CI SQL es estático; no valida runtime PostgreSQL. Sin FFmpeg real, Docker build, migraciones remotas, Storage/DB remotos, secretos, proveedores externos ni deploy.
 - Matriz API Hito 036 sin cambios estructurales; el endpoint existente conserva autenticación, ownership, pago, plan, fotos y no-store. main sigue en 87d1da1f2020076445e424382187ba60b87caac8; trabajo aislado en chore/reproducible-npm-lock.
 - Próximo paso funcional: diseñar selección/provisión de pistas propias/licenciadas con subida privada controlada y vínculo seguro por ID, nunca ruta del cliente. No habilitar upload ni aplicar 041 hasta diseñar permisos, límites, retención y Storage path fencing.
+
+
+### 2026-12-18 — Etapa 3: diseño de provisión privada de pistas musicales por homenaje
+
+**Continuidad verificada antes de construir:** se leyó el Prompt Maestro v6 (686 líneas) y el Historial Maestro (2.870 líneas) en la rama `chore/reproducible-npm-lock`. HEAD verificado: `6c79870494a5a91869c1a8957ab2c0e3226b1fc3`; `main` sigue en `87d1da1f2020076445e424382187ba60b87caac8`. El CI de bootstrap #50334963968 terminó SUCCESS y completó generación/validación/persistencia del lockfile. Render consultado en el servicio `srv-dcia3jec6qcc73b60s00`: Auto-Deploy `no/off`, branch `main`, Health Check `/api/health`; no se inició deploy.
+
+**Pendiente funcional elegido:** habilitar que el titular aporte una pista instrumental propia/licenciada y la seleccione por homenaje. La configuración actual solo acepta `none/default_instrumental` y la pista predeterminada se resuelve por variable local `RENDER_MUSIC_PATH`; no existe catálogo privado por homenaje.
+
+**Trabajo realizado:** se creó `docs/PRIVATE_MEMORIAL_AUDIO_STORAGE_DESIGN.md` con el contrato completo de seguridad y la secuencia A–H. El diseño define bucket privado separado `memorial-audio`, backend como único escritor, validación de pago/plan/ownership, límite 50 MiB, MIME + firma binaria + SHA-256, UUID de intento y ruta inmutable, reserva antes de Storage, tombstones para resultados ambiguos, leases `SKIP LOCKED`, reconciliación repetida ante respuestas Storage tardías, bloqueo de eliminación mientras existan jobs activos y snapshot `music_track_id` (nunca ruta) en el render job.
+
+**Límite explícito:** esta entrega es diseño, no una carga funcional. No se habilitaron endpoints ni UI, no se creó bucket, no se añadió/aplicó migración 042, no se aplicó 041, no se tocó Supabase remoto, no se subieron archivos ni se configuraron secretos. El diseño preserva los controles de Hito 036 y evita declarar que un DELETE único resuelve una carga tardía.
+
+**Próximo paso:** construir la migración 042 y pruebas estáticas del contrato SQL/Storage; luego implementar API, UI, enqueue y worker de manera incremental. No repetir la auditoría general de Hito 036; revisar solo contratos afectados por esta función.
