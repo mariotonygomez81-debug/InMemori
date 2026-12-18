@@ -66,6 +66,9 @@ test("render enqueue accepts legacy options and binds custom track by UUID, owne
   assert.match(enqueue, /id=track_id and memorial_id=p_memorial_id and owner_id=p_user_id/);
   assert.match(enqueue, /status='ready' and is_selected/);
   assert.match(enqueue, /music_track_id=track_id/);
+  assert.match(sql, /create trigger render_job_memorial_audio_track_guard/);
+  assert.match(sql, /render_audio_track_memorial_mismatch/);
+  assert.match(sql, /render_audio_track_owner_mismatch/);
   assert.match(enqueue, /grant execute on function public\.enqueue_memorial_render_with_audio\(uuid,uuid,jsonb\) to service_role/);
   assert.doesNotMatch(enqueue, /grant execute .* to authenticated/);
 });

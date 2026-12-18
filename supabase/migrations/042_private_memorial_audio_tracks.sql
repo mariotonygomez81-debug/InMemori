@@ -72,6 +72,32 @@ alter table public.render_jobs
 create index render_jobs_music_track_active_idx
   on public.render_jobs(music_track_id,status) where music_track_id is not null;
 
+create or replace function public.guard_render_job_memorial_audio_track()
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $
+declare track_row public.memorial_audio_tracks; memorial_owner uuid;
+begin
+  if new.music_track_id is null then return new; end if;
+  if tg_op='UPDATE' and new.music_track_id is not distinct from old.music_track_id
+    and new.memorial_id is not distinct from old.memorial_id then
+    return new;
+  end if;
+  select * into track_row from public.memorial_audio_tracks
+    where id=new.music_track_id and status='ready' and is_selected;
+  if not found or track_row.memorial_id is distinct from new.memorial_id then
+    raise exception 'RENDER_AUDIO_TRACK_MEMORIAL_MISMATCH';
+  end if;
+  select user_id into memorial_owner from public.memorials where id=new.memorial_id;
+  if memorial_owner is null or memorial_owner is distinct from track_row.owner_id then
+    raise exception 'RENDER_AUDIO_TRACK_OWNER_MISMATCH';
+  end if;
+  return new;
+end;
+$;
+create trigger render_job_memorial_audio_track_guard
+  before insert or update of music_track_id,memorial_id on public.render_jobs
+  for each row execute function public.guard_render_job_memorial_audio_track();
+revoke all on function public.guard_render_job_memorial_audio_track() from public,anon,authenticated,service_role;
+
 -- Storage bucket is private and capped. Do not silently change an existing bucket.
 do $$
 begin
