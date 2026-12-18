@@ -9,6 +9,7 @@ export const photoRestorationRequestSchema = z.object({
 }).strict();
 
 export const RESTORATION_MAX_BYTES = 5 * 1024 * 1024;
+export const PHOTO_RESTORATION_CONSENT_VERSION = "photo-restoration-v1";
 export const RESTORATION_MODELS = ["GFPGAN", "CodeFormer"] as const;
 export type RestorationModel = (typeof RESTORATION_MODELS)[number];
 

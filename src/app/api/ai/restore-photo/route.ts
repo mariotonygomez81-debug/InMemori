@@ -137,6 +137,37 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "La fotografía original no superó la validación de integridad." }, { status: 415, headers: { "Cache-Control": "no-store" } });
     }
 
+    const { data: quotaData, error: quotaError } = await admin.rpc("begin_photo_restoration_request", {
+      p_user_id: auth.user.id,
+      p_memorial_id: memorial.id,
+      p_media_id: photo.id,
+      p_provider_model: model,
+      p_consent: parsed.data.consent,
+      p_consent_version: PHOTO_RESTORATION_CONSENT_VERSION
+    });
+    const quotaRows = Array.isArray(quotaData) ? quotaData : quotaData ? [quotaData] : [];
+    const quota = quotaRows[0] as {
+      request_id?: string; allowed?: boolean; retry_after_seconds?: number; remaining?: number;
+    } | undefined;
+    if (quotaError || !quota?.request_id || typeof quota.allowed !== "boolean") {
+      return NextResponse.json({ error: "No se pudo registrar el consentimiento de restauración." }, {
+        status: 503, headers: { "Cache-Control": "no-store" }
+      });
+    }
+    if (!quota.allowed) {
+      return NextResponse.json({ error: "Alcanzaste el límite de restauraciones IA. Intentá nuevamente más tarde." }, {
+        status: 429,
+        headers: { "Cache-Control": "no-store", "Retry-After": String(Math.max(1, quota.retry_after_seconds ?? 3600)) }
+      });
+    }
+    const finishAudit = async (status: "completed" | "failed", failureCode: string | null) => {
+      const { data: finished, error: finishError } = await admin.rpc("finish_photo_restoration_request", {
+        p_request_id: quota.request_id, p_user_id: auth.user.id,
+        p_status: status, p_failure_code: failureCode
+      });
+      if (finishError || finished !== true) throw new Error("PHOTO_RESTORATION_AUDIT_FINALIZATION_FAILED");
+    };
+
     let providerResponse: Response;
     try {
       providerResponse = await fetch(endpoint.toString(), {
@@ -151,9 +182,11 @@ export async function POST(request: Request) {
         cache: "no-store"
       });
     } catch {
+      await finishAudit("failed", "provider_unavailable");
       return NextResponse.json({ error: "El servicio de restauración no respondió. La fotografía original sigue intacta." }, { status: 503, headers: { "Cache-Control": "no-store" } });
     }
     if (!providerResponse.ok) {
+      await finishAudit("failed", providerResponse.status === 429 ? "provider_rate_limited" : "provider_rejected");
       return NextResponse.json(
         { error: providerResponse.status === 429
           ? "El servicio de restauración alcanzó su cuota temporal. La fotografía original sigue intacta."
@@ -164,14 +197,17 @@ export async function POST(request: Request) {
 
     const outputMime = providerResponse.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? null;
     if (!isRestorableImageMime(outputMime)) {
+      await finishAudit("failed", "invalid_provider_output");
       return NextResponse.json({ error: "El servicio de restauración devolvió un formato no admitido." }, { status: 502, headers: { "Cache-Control": "no-store" } });
     }
     const restoredBytes = await readResponseBytes(providerResponse, RESTORATION_MAX_BYTES);
     if (!restoredBytes || restoredBytes.byteLength < 1 ||
         !validPaidPhotoHeader(outputMime, restoredBytes.subarray(0, 12))) {
+      await finishAudit("failed", "invalid_provider_output");
       return NextResponse.json({ error: "La imagen restaurada no superó la validación de integridad o tamaño." }, { status: 502, headers: { "Cache-Control": "no-store" } });
     }
 
+    await finishAudit("completed", null);
     const responseBody = new ArrayBuffer(restoredBytes.byteLength);
     new Uint8Array(responseBody).set(restoredBytes);
     return new NextResponse(responseBody, {
