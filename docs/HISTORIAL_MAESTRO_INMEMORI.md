@@ -3968,3 +3968,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Commit de código: `ab0a43d94939bb6967b1ad08e3775bba620a2f23`. Diff del commit verificado: exclusivamente `src/app/page.tsx`, una línea añadida y una eliminada. No queda enlace de checkout en ese botón.
 - Después del cambio de código se actualizó este Historial Maestro en un commit separado para respetar el alcance de un solo archivo en el commit de aplicación.
 - No se ejecutaron tests, builds ni CI. No se modificaron Supabase, Render, Docker, workflows, `main`, PR #1 ni release latches. No hubo despliegue ni activación de AutoDeploy. Se mantienen las condiciones de costo cero.
+
+## Prioridad rectora: construcción de una versión funcional y completa — 2026-12-18
+
+- Por instrucción expresa del usuario, se establece como prioridad principal construir y entregar una versión integral, funcional, estable y demostrable de InMemori que pueda abrirse y probarse sobre el repositorio GitHub, proyecto Supabase y servicio Render principales existentes.
+- Se actualizó docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md con la sección **PRIORIDAD RECTORA P0 — CONSTRUCCIÓN DE UNA VERSIÓN FUNCIONAL Y COMPLETA DE INMEMORI**. La prioridad ordena el trabajo por recorridos reales del usuario, persistencia, autenticación/privacidad, funciones de negocio integradas, estabilidad operativa, validación proporcional y, después, pulido visual.
+- Se incorporaron reglas explícitas contra la dispersión: no repetir auditorías sin evidencia nueva; no permitir que un bloqueo externo detenga tareas independientes; no sustituir la implementación autorizada por parches descargables; priorizar cortes verticales integrados y resultados observables; mantener el historial append-only.
+- El recorrido inicial de demostración sigue siendo **Inicio → Crear homenaje → Vista previa privada**, sin registro ni pago. La meta posterior es completar los recorridos autenticados y comerciales hasta la gestión y consulta del homenaje.
+- Se mantienen sin cambios las condiciones rectoras: costo cero absoluto; uso exclusivo de los repositorios, proyectos y servicios principales existentes; no crear infraestructura paralela; no debilitar privacidad/RLS/seguridad; no realizar migraciones o escrituras remotas ni desplegar sin autorización específica; main protegida, PR #1 sin merge y Render AutoDeploy OFF.
+- Commit documental del Prompt Maestro: 64b3c876e0cc73d9464086274bfdb3493f9b30cf, rama chore/reproducible-npm-lock. Este commit modifica únicamente docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md.
+- Esta actualización es documental. No modifica código de aplicación, migraciones, workflows, Supabase ni Render; no despliega ni habilita AutoDeploy. No se ejecutaron tests ni builds y no se afirma validación funcional nueva.
+- El Historial Maestro se actualiza en este commit separado para conservar la trazabilidad de ambos documentos.
+
