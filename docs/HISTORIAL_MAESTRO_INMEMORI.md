@@ -4147,3 +4147,27 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Estado al registrar: HEAD de código `b71b4e47bb86d44e6d8c747d64238714573da8d9`; PR #1 abierto/draft/base `main`, sin merge. `main` intacta. Se mantiene costo cero.
 - Siguiente prioridad funcional: seguir con la gestión del homenaje ya vinculado y detectar una falla concreta del guardado/recuperación de datos o galería, sin reabrir los contratos de estados de fotos ya corregidos salvo nueva evidencia.
 
+## Corte funcional: edición persistente de cementerio y coordenadas GPS en homenaje vinculado — 2026-12-18
+
+- Continuación desde HEAD 9e339047f6ed853c21279bd75ac3e627b6ef9186 en chore/reproducible-npm-lock. Se consultaron el Prompt Maestro V6 Élite y el Historial Maestro antes de intervenir. La rama coincidía exactamente con el HEAD solicitado; PR #1 seguía abierto, draft, base main, sin merge.
+- Defecto concreto: el editor del homenaje gratuito vinculado (/dashboard/memorials/[id]) recuperaba y permitía modificar identidad, fechas, epitafio e historia, pero omitía cemetery_name, grave_lat, grave_lng y grave_sector_notes. Esos campos ya existían en memorials y eran parte del contrato de creación (MemorialWizardForm), pero la página de edición no los consultaba, el formulario no los mostraba y /api/memorials/[id] los excluía de su esquema PATCH. El titular no podía corregir o completar la ubicación de un homenaje ya vinculado ni conservar esos cambios al volver a entrar.
+- Corrección:
+  - src/app/dashboard/memorials/[id]/page.tsx recupera los cuatro campos desde la fila propia del memorial.
+  - src/components/memorials/EditMemorialForm.tsx inicializa los controles con los datos persistidos y permite editar cementerio, latitud, longitud y referencias de sector. El PATCH envía los cuatro campos junto con el resto de los datos del homenaje.
+  - src/lib/memorial-wizard.ts centraliza memorialEditSchema, con límites de texto, coordenadas finitas dentro de rangos geográficos, validación de fechas y regla de latitud/longitud en pareja.
+  - src/app/api/memorials/[id]/route.ts usa el esquema compartido para validar y persistir la actualización bajo las comprobaciones de sesión, ownership y borrador privado ya existentes.
+- No se creó migración: las cuatro columnas ya existen en el esquema versionado. No se cambió RLS, Storage, claim, estados de fotografías ni lógica de publicación.
+- Regresión incorporada en tests/memorial-wizard.test.ts: valida una edición con ubicación completa, rechaza coordenadas parciales, latitud fuera de rango y notas demasiado largas, permite limpiar ambas coordenadas y comprueba el enlace entre consulta de página, controles, payload PATCH y esquema API. La prueba se ejecuta mediante npm run test:preview.
+- Archivos de código y prueba: src/lib/memorial-wizard.ts; src/app/api/memorials/[id]/route.ts; src/app/dashboard/memorials/[id]/page.tsx; src/components/memorials/EditMemorialForm.tsx; tests/memorial-wizard.test.ts.
+- Commit de implementación: 5cc7301bcd6157cef2b09131fc6a3215c69c938a — fix(memorial): persist cemetery and GPS edits.
+- Workflows automáticos sobre el commit de implementación, todos SUCCESS:
+  - #50411566793 — Anonymous preview / app checks: TypeScript strict, suite npm run test:preview (incluye la nueva regresión) y ESLint. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411566793
+  - #50411566807 — Cadena de migraciones PostgreSQL: migraciones 001–042 y 044–046 sobre PostgreSQL desechable; 043 excluida según contrato. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411566807
+  - #50411566826 — Render queue, supervisor y PostgreSQL integration tests: suite de integración y worker sobre entorno PostgreSQL efímero. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411566826
+  - #50411566834 — Private memorial audio validation helpers. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411566834
+  - #50411566815 — Read-only memorial video inventory. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411566815
+  - #50411562545 — Prepare reproducible npm lockfile. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411562545
+  - #50411562635 — Reproducible npm and Dockerfile contract. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411562635
+- La validación automática confirma los contratos y pruebas ejecutados por CI; no demuestra una sesión real contra Supabase/Storage productivos. No se hicieron escrituras remotas, no se aplicaron migraciones remotas, no se tocaron secretos ni se modificó/desplegó Render. No se crearon recursos ni se incurrió en costos.
+- Estado de rama antes de esta anotación: HEAD de código 5cc7301bcd6157cef2b09131fc6a3215c69c938a; PR #1 abierto/draft/base main, sin merge; main intacta. AutoDeploy permanece OFF.
+- Siguiente prioridad funcional: continuar con la gestión integral del homenaje vinculado, buscando una discontinuidad nueva de lectura/guardado y reingreso, sin repetir el corte de ubicación GPS ni los filtros de estados de galería ya cerrados.
