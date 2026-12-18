@@ -25,3 +25,28 @@ test("checks real JPEG, PNG and WebP signatures, not only MIME labels", () => {
   assert.equal(validImageHeader("image/jpeg", new Uint8Array([0x89,0x50,0x4e,0x47])), false);
   assert.equal(validImageHeader("image/gif", new Uint8Array([0x47,0x49,0x46])), false);
 });
+
+
+import { safeAuthNextPath } from "../src/lib/auth-safe-next-path";
+
+test("preserves a valid preview claim after email confirmation", () => {
+  const id = "a1b2c3d4-e5f6-4789-8abc-0123456789ab";
+  assert.equal(safeAuthNextPath("/preview-claim?id=" + id), "/preview-claim?id=" + id);
+  assert.equal(safeAuthNextPath("/preview-claim?id=A1B2C3D4-E5F6-4789-8ABC-0123456789AB"), "/preview-claim?id=A1B2C3D4-E5F6-4789-8ABC-0123456789AB");
+});
+
+test("rejects malformed preview claim identifiers and extra query parameters", () => {
+  assert.equal(safeAuthNextPath("/preview-claim?id=not-a-uuid"), "/dashboard");
+  assert.equal(safeAuthNextPath("/preview-claim?id=a1b2c3d4-e5f6-4789-8abc-0123456789ab&next=/admin"), "/dashboard");
+  assert.equal(safeAuthNextPath("/preview-claim?id="), "/dashboard");
+});
+
+test("keeps only existing safe continuation routes and blocks external redirects", () => {
+  assert.equal(safeAuthNextPath("/dashboard"), "/dashboard");
+  assert.equal(safeAuthNextPath("/admin"), "/admin");
+  assert.equal(safeAuthNextPath("/checkout/homenaje"), "/checkout/homenaje");
+  assert.equal(safeAuthNextPath("/partner/claim?token=" + "a".repeat(64)), "/partner/claim?token=" + "a".repeat(64));
+  assert.equal(safeAuthNextPath("//attacker.example/path"), "/dashboard");
+  assert.equal(safeAuthNextPath("/\\\\attacker.example/path"), "/dashboard");
+  assert.equal(safeAuthNextPath("https://attacker.example"), "/dashboard");
+});
