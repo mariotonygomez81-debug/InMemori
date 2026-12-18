@@ -452,7 +452,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertIn("render_claim_token = new_claim_token", migration)
         self.assertIn("and render_claim_token = p_claim_token", migration)
         self.assertIn("guard_render_job_execution_writes", migration)
-        self.assertIn("RENDER_CLAIM_REQUIRED", migration)
+        self.assertIn("render_claim_required", migration)
         self.assertIn("set_config('inmemori.render_claim_operation'", migration)
         self.assertIn("create or replace function public.complete_render_job", migration)
         self.assertIn("create or replace function public.fail_render_job", migration)
