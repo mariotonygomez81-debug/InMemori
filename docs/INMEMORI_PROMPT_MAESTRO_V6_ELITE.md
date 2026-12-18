@@ -609,3 +609,35 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Hallazgo: aunque el journal documenta items como snapshot inmutable, no había triggers que impidieran reescribir identidad/rutas/metadatos o revertir estados terminales mediante UPDATE privilegiado.
 - Migración versionada 040 agrega guards BEFORE UPDATE. Transferencias: identidad y conteo inmutables; solo preparing→committed/quarantined; committed y quarantined quedan terminales. Items: transfer_id, photo_id, rutas, MIME, tamaño, orden e identidad temporal inmutables; solo reserved→uploading y uploading→uploaded/ambiguous.
 - Se conservan las transiciones que usan las RPC actuales. Migración NO aplicada remotamente; CI estático no prueba ejecución PostgreSQL real.
+
+
+
+---
+
+## Addendum operativo — continuidad de construcción (2026-12-18)
+
+Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus requisitos funcionales, comerciales o de producto.
+
+### Fuente de verdad y continuidad
+- Antes de iniciar cualquier sesión de construcción, leer el Prompt Maestro v6 y el Historial Maestro. Consultar la matriz de seguridad solo cuando el cambio toque rutas API, autorización, CSRF, caché, límites de cuerpo o controles transversales.
+- El Historial Maestro registra cada hito real: objetivo, archivos/commits, decisiones, pruebas y límites de validación. El Prompt Maestro conserva requisitos rectores y agrega únicamente decisiones operativas duraderas que no contradigan el blueprint.
+- No reiniciar auditorías ya cerradas ni repetir inventarios completos sin un hallazgo concreto o cambio que los invalide. Prioridad: construir la siguiente funcionalidad pendiente del roadmap y verificarla con pruebas acotadas al cambio.
+- Al retomar, comprobar SHA de la rama y CI más reciente; continuar desde el último estado registrado, no desde un resumen antiguo. No declarar completado un hito sin evidencia verificable.
+
+### Estado de infraestructura y límites de ejecución
+- Repositorio activo: `mariotonygomez81-debug/InMemori`, rama de producción `main`; rama aislada de trabajo `chore/reproducible-npm-lock`.
+- Servicio Render independiente InMemori: Auto-Deploy OFF y Health Check Path `/api/health`, confirmados visualmente por el usuario el 2026-12-18. No iniciar despliegues manuales ni automáticos sin autorización expresa.
+- No ejecutar Docker build, contenedores, migraciones remotas, escrituras en Supabase ni llamadas a proveedores externos sin autorización expresa y específica. No pedir ni exponer secretos por chat.
+- Las migraciones 036–040 están versionadas en Git y no aplicadas remotamente. Los contratos estáticos no equivalen a validación runtime de PostgreSQL/Storage.
+
+### Reproducibilidad de dependencias Node/Docker
+- El proyecto usa Node 20 y npm; `package-lock.json` debe estar versionado con `lockfileVersion: 3`.
+- El Dockerfile del builder debe copiar `package.json` y `package-lock.json` antes de instalar y usar `npm ci`, nunca `npm install` sin lockfile. No fabricar ni editar manualmente el lockfile: generarlo con npm y validar su correspondencia con `package.json`.
+- El lockfile se genera en CI aislado, sin ejecutar scripts de instalación durante la generación. La instalación normal del builder puede ejecutar scripts requeridos por dependencias.
+- El runtime conserva el árbol de dependencias producido por el builder; no necesita copiar el lockfile para ejecutar la aplicación.
+- La validación de este cambio es estática y de contrato npm; no autoriza ni implica construir la imagen Docker o desplegar Render.
+
+### Estado conocido al 2026-12-18
+- CI de generación de lockfile #50330695242: SUCCESS; validó lockfile v3 y publicó artefacto. El primer intento #50324782877 falló porque `setup-node` configuró caché npm antes de existir lockfile; se quitó ese prerrequisito.
+- La rama de trabajo aislada conserva los cambios hasta su validación. No fusionar a `main` hasta revisar el contrato y confirmar que Render continúa con Auto-Deploy OFF.
+- La matriz API Hito 036 permanece sin cambios en este trabajo porque no se modifican rutas API ni controles de seguridad.

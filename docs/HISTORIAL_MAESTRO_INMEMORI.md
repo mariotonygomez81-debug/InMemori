@@ -2796,3 +2796,17 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Corrección versionada 040: triggers BEFORE UPDATE protegen los campos de identidad y limitan transferencias a preparing→committed/quarantined e items a reserved→uploading→uploaded/ambiguous. Los estados committed, quarantined, uploaded y ambiguous no admiten nuevas mutaciones.
 - Se mantienen los caminos de actualización observados en las RPC: begin/quarantine, mark uploading, ack uploaded y finalize committed. No se agregan operaciones de recuperación ni borrado.
 - Pruebas estáticas fijan triggers, campos protegidos y transiciones. No se consultó SQL remoto, leases ni Storage; migración no aplicada.
+
+
+
+### Continuidad operativa y lockfile reproducible (2026-12-18)
+- El usuario prioriza continuidad de construcción y trazabilidad durable: Prompt Maestro v6 e Historial Maestro son la primera lectura obligatoria al retomar. Limitar auditorías: no repetir inventarios/cierres previos salvo cambio o hallazgo concreto; elegir el siguiente pendiente funcional del roadmap y pruebas acotadas al cambio.
+- Confirmación del usuario en Render: servicio InMemori independiente con Auto-Deploy en Off y Health Check Path `/api/health`. No se inició despliegue. Mantener despliegues manuales/automáticos, Docker build, migraciones remotas, escrituras Supabase y proveedores externos sujetos a autorización específica.
+- Rama aislada `chore/reproducible-npm-lock`, base de `main` SHA `87d1da1f2020076445e424382187ba60b87caac8`. No se modificó `main`.
+- CI #50324782877 falló en `setup-node`: la opción `cache: npm` requería un lockfile inexistente, antes de ejecutar la generación. Se eliminó la caché del workflow bootstrap.
+- CI #50330695242 SUCCESS: `npm install --package-lock-only --ignore-scripts --no-audit --no-fund` generó lockfile npm v3, validado con nombre `inmemori`; artefacto `inmemori-package-lock` publicado. Digest del ZIP del artefacto: `sha256:39745e73edd27be24774ccb6685efd1cd116d3273b33640dfb2cd88ef5590d9b`.
+- Se amplió el workflow de generación para persistir el lockfile generado en la misma rama aislada mediante commit de GitHub Actions; la ejecución correspondiente debe verificarse antes de depender del archivo en commits posteriores.
+- Decisión Docker: reemplazar `COPY package.json ./` + `RUN npm install` del builder por copia conjunta de `package.json package-lock.json` y `RUN npm ci --no-audit --no-fund`. El runtime conserva su copia de `package.json` y los artefactos/node_modules del builder.
+- Agregar una comprobación estática focalizada para confirmar lockfile v3, sincronía de dependencias raíz, presencia de ambos archivos en el builder y uso de `npm ci`. La verificación npm puede usar `npm ci --dry-run --ignore-scripts`; no ejecutar Docker.
+- La matriz `API_SECURITY_MATRIX_HITO_036.md` no cambia: este trabajo no modifica rutas ni controles API. Migraciones 036–040 siguen versionadas y no aplicadas. Ninguna prueba estática demuestra runtime PostgreSQL/Storage.
+- Próximo paso: verificar el commit del lockfile generado; incorporar Dockerfile y test de contrato en esta rama; actualizar Prompt Maestro e Historial con SHA/CI final; mantener `main` y Render sin deploy.
