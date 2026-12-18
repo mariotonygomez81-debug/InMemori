@@ -62,6 +62,10 @@ begin
  if v_count>3 then raise exception 'PREVIEW_PHOTO_SNAPSHOT_INVALID'; end if;
  update public.preview_claim_transfers set status='quarantined',updated_at=clock_timestamp()
   where draft_id=p_draft_id and status='preparing' and generation<v_generation;
+ update public.preview_claim_transfer_items i set status='ambiguous',updated_at=clock_timestamp()
+  from public.preview_claim_transfers t
+  where i.transfer_id=t.id and t.draft_id=p_draft_id and t.status='quarantined'
+    and t.generation<v_generation and i.status='uploading';
  insert into public.preview_claim_transfers(draft_id,user_id,memorial_id,claim_token,generation,status,source_photo_count)
   values(p_draft_id,p_user_id,p_memorial_id,p_claim_token,v_generation,'preparing',v_count) returning id into v_transfer;
  insert into public.preview_claim_transfer_items(transfer_id,photo_id,source_storage_path,destination_storage_path,mime_type,byte_size,sort_order,status)
@@ -84,9 +88,13 @@ begin
   and d.claim_lease_token=p_claim_token and d.claim_lease_generation=p_generation
   and d.claim_lease_expires_at>clock_timestamp() and i.status='reserved';
  v:=found; if v then return true; end if;
- return exists(select 1 from public.preview_claim_transfer_items i join public.preview_claim_transfers t on t.id=i.transfer_id
+ return exists(select 1 from public.preview_claim_transfer_items i
+  join public.preview_claim_transfers t on t.id=i.transfer_id
+  join public.preview_drafts d on d.id=t.draft_id
   where i.transfer_id=p_transfer_id and i.photo_id=p_photo_id and i.status in ('uploading','uploaded')
-  and t.status='preparing' and t.claim_token=p_claim_token and t.generation=p_generation);
+  and t.status='preparing' and t.claim_token=p_claim_token and t.generation=p_generation
+  and d.claim_lease_token=p_claim_token and d.claim_lease_generation=p_generation
+  and d.claim_lease_expires_at>clock_timestamp());
 end; $$;
 
 create or replace function public.ack_preview_claim_item_upload(p_transfer_id uuid,p_photo_id uuid,p_claim_token uuid,p_generation bigint)
@@ -101,9 +109,13 @@ begin
   and d.claim_lease_token=p_claim_token and d.claim_lease_generation=p_generation
   and d.claim_lease_expires_at>clock_timestamp() and i.status='uploading';
  v:=found; if v then return true; end if;
- return exists(select 1 from public.preview_claim_transfer_items i join public.preview_claim_transfers t on t.id=i.transfer_id
+ return exists(select 1 from public.preview_claim_transfer_items i
+  join public.preview_claim_transfers t on t.id=i.transfer_id
+  join public.preview_drafts d on d.id=t.draft_id
   where i.transfer_id=p_transfer_id and i.photo_id=p_photo_id and i.status='uploaded'
-  and t.status='preparing' and t.claim_token=p_claim_token and t.generation=p_generation);
+  and t.status='preparing' and t.claim_token=p_claim_token and t.generation=p_generation
+  and d.claim_lease_token=p_claim_token and d.claim_lease_generation=p_generation
+  and d.claim_lease_expires_at>clock_timestamp());
 end; $$;
 
 create or replace function public.quarantine_preview_claim_transfer(p_transfer_id uuid,p_claim_token uuid,p_generation bigint)
@@ -111,8 +123,13 @@ returns boolean language plpgsql security definer set search_path=public,pg_temp
 declare v_draft uuid;
 begin
  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
- select draft_id into v_draft from public.preview_claim_transfers where id=p_transfer_id
-  and claim_token=p_claim_token and generation=p_generation and status in ('preparing','quarantined') for update;
+ select draft_id into v_draft from public.preview_claim_transfers
+  where id=p_transfer_id and claim_token=p_claim_token and generation=p_generation;
+ if not found then return false; end if;
+ perform 1 from public.preview_drafts where id=v_draft for update;
+ select draft_id into v_draft from public.preview_claim_transfers
+  where id=p_transfer_id and claim_token=p_claim_token and generation=p_generation
+    and status in ('preparing','quarantined') for update;
  if not found then return false; end if;
  update public.preview_claim_transfers set status='quarantined',updated_at=clock_timestamp()
   where id=p_transfer_id and claim_token=p_claim_token and generation=p_generation and status='preparing';
@@ -128,12 +145,16 @@ returns uuid language plpgsql security definer set search_path=public,pg_temp as
 declare t public.preview_claim_transfers; d public.preview_drafts; v_count integer;
 begin
  if auth.uid() is null then raise exception 'AUTHENTICATION_REQUIRED'; end if;
+ select * into t from public.preview_claim_transfers where id=p_transfer_id;
+ if not found or t.user_id<>auth.uid() then raise exception 'PREVIEW_CLAIM_TRANSFER_NOT_FOUND'; end if;
+ if t.status='committed' then return t.memorial_id; end if;
+ select * into d from public.preview_drafts where id=t.draft_id for update;
+ if not found then raise exception 'PREVIEW_DRAFT_CLAIM_LEASE_INVALID'; end if;
  select * into t from public.preview_claim_transfers where id=p_transfer_id for update;
  if not found or t.user_id<>auth.uid() then raise exception 'PREVIEW_CLAIM_TRANSFER_NOT_FOUND'; end if;
  if t.status='committed' then return t.memorial_id; end if;
  if t.status<>'preparing' or t.claim_token is distinct from p_claim_token or t.generation is distinct from p_generation then raise exception 'PREVIEW_CLAIM_TRANSFER_NOT_ACTIVE'; end if;
- select * into d from public.preview_drafts where id=t.draft_id for update;
- if not found or d.token_hash is distinct from p_token_hash or d.claimed_at is not null or d.cleanup_lease_token is not null
+ if d.token_hash is distinct from p_token_hash or d.claimed_at is not null or d.cleanup_lease_token is not null
   or d.claim_lease_token is distinct from p_claim_token or d.claim_lease_generation is distinct from p_generation
   or d.claim_lease_expires_at is null or d.claim_lease_expires_at<=clock_timestamp() or d.expires_at<=clock_timestamp() then
   raise exception 'PREVIEW_DRAFT_CLAIM_LEASE_INVALID'; end if;

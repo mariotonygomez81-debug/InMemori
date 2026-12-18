@@ -276,7 +276,7 @@ class PreviewCleanupTests(unittest.TestCase):
         claim = migration.split("create or replace function public.finalize_preview_claim_transfer", 1)[1]
         media_insert = claim.index("insert into public.media_items")
         draft_update = claim.index("update public.preview_drafts")
-        transfer_commit = claim.index("status='committed'")
+        transfer_commit = claim.index("update public.preview_claim_transfers set status='committed'")
         self.assertLess(media_insert, draft_update)
         self.assertLess(draft_update, transfer_commit)
         self.assertIn("where i.transfer_id=p_transfer_id and i.status='uploaded'", claim)
