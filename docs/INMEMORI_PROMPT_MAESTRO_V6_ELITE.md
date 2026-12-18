@@ -891,3 +891,12 @@ Cerrar en este orden, manteniendo cada gate explícito:
 2. El Historial Maestro se actualiza después de cada corte de trabajo; no reescribir entradas anteriores. Registrar decisiones nuevas y corregir explícitamente estados que hayan quedado obsoletos.
 3. Al finalizar, dejar un único siguiente paso concreto y un botón funcional que envíe la instrucción completa, conservando HEAD, rama, documentos rectores, restricciones y requisitos ya completados.
 4. Si el siguiente paso está permitido, el botón continúa la construcción; si requiere una autorización externa, el botón debe pedir solo esa autorización concreta. Nunca detener el avance independiente por un bloqueo parcial.
+
+### Aclaración funcional V6.1 — reproducción privada alternativa para el titular (2026-12-18)
+
+Cuando un homenaje tenga un MP4 generado en `memorial-videos` y YouTube esté privado, pendiente o no disponible:
+1. La página pública nunca debe reproducir el video para visitantes ni revelar el ID, URL, ruta de Storage o enlace firmado.
+2. El titular autenticado puede solicitar una URL firmada de vida corta (60 segundos) mediante una API server-side. Revalidar sesión, ownership actual, publicación, orden y pago aprobado, plan con video, job completado y ruta exacta ligada a memorial/job.
+3. La API no devuelve rutas internas; responde `private, no-store` y `Vary: Cookie`. No insertar URLs firmadas en SSR, HTML, metadatos sociales, caché PWA, localStorage ni Service Worker.
+4. El cliente solo solicita el enlace al pulsar reproducir, mantiene el enlace en memoria y permite renovarlo al vencer. No descargar ni guardar el MP4 offline.
+5. Este fallback no cambia la privacidad de YouTube, no convierte el video en público/no listado y no concede acceso a terceros. La reproducción requiere sesión del titular; una URL temporal compartida puede funcionar hasta su expiración y por eso su TTL debe permanecer mínimo.
