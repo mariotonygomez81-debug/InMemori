@@ -4123,3 +4123,27 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Estado al registrar: HEAD de código `c9116395fca74b0cfc9b1f8a5bca35cec427cb7c`; PR #1 abierto, draft, base `main`, sin merge. `main` permanece intacta. No se alteró AutoDeploy ni se crearon recursos. Se mantiene costo cero.
 - Siguiente prioridad funcional: continuar con la experiencia del titular después del claim, priorizando que la edición y gestión del homenaje privado mantengan coherencia entre datos y galería al guardar, recargar y volver a entrar. No repetir la reconciliación de claim ya corregida ni los contratos de transferencias durables salvo evidencia nueva.
 
+## Corte funcional: coherencia de galería en el editor privado tras vincular un homenaje — 2026-12-18
+
+- Continuación desde HEAD `120c626ee07a4c9c0284d0d456b3905e2745a20b`, rama `chore/reproducible-npm-lock`. Se verificó PR #1 abierto/draft/base `main`, sin merge, y se consultaron el Historial Maestro y el Prompt Maestro V6.1 antes de editar.
+- Alcance elegido: editor del homenaje gratuito ya vinculado a una cuenta, ruta `/dashboard/memorials/[id]`. No se repitieron los contratos de borradores anónimos, recuperación de fotografías previas al claim ni reconciliación de claim.
+- Defecto concreto: la página recuperaba `media_items` sin filtrar `upload_status` y firmaba todas las rutas. Por eso reservas `pending` y fotos `deleting` podían presentarse como fotografías ya cargadas; el contador de tres elementos podía quedar inflado y el titular veía una galería incoherente después de volver a entrar. Además, un error de lectura se convertía silenciosamente en lista vacía (`media ?? []`) y un error al firmar se convertía en imagen nula, ocultando la falla como si la galería estuviera vacía o parcialmente disponible.
+- Corrección en `src/app/dashboard/memorials/[id]/page.tsx`: se consulta el estado; solo filas `ready` se firman y entregan como fotos visibles. Las filas `pending` se cuentan por separado. Los errores de consulta o de firma fallan de forma explícita en lugar de producir una galería engañosa. Las filas `deleting` quedan fuera de las fotos visibles y del contador de pendientes.
+- Corrección en `src/components/memorials/EditMemorialForm.tsx`: el titular ve el número de fotos confirmadas y, cuando corresponde, un aviso separado de cargas pendientes. El formulario no ofrece nuevos espacios si fotos listas más reservas pendientes alcanzan el límite gratuito de tres. La galería visual no considera listas las reservas cuyo almacenamiento todavía no fue confirmado.
+- Regresión añadida a `tests/memorial-wizard.test.ts`: verifica filtro ready-only, separación de pending, fallos cerrados en lectura/firma, paso del contador a la UI y cálculo de cupo. El test forma parte de `npm run test:preview`.
+- Archivos de código y pruebas:
+  - `src/app/dashboard/memorials/[id]/page.tsx`
+  - `src/components/memorials/EditMemorialForm.tsx`
+  - `tests/memorial-wizard.test.ts`
+- Commits:
+  - `5a8e7198dbafcd323f87a73712fdebd69521e516` — recuperar solo fotos ready y separar pendientes.
+  - `f5c1db0c86059cebbe4a420c50c14ae7bfa443d8` — mostrar estado pending y respetar cupo en UI.
+  - `b71b4e47bb86d44e6d8c747d64238714573da8d9` — agregar regresión de recarga del editor.
+- CI automático sobre el commit de código `b71b4e47bb86d44e6d8c747d64238714573da8d9`:
+  - [#50411090901 — Anonymous preview / app checks](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411090901): **SUCCESS**; TypeScript strict, suite completa `npm run test:preview` (incluye la nueva regresión) y ESLint.
+  - [#50411090829 — Cadena de migraciones](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411090829): **SUCCESS**; migraciones 001–042 y 044–046 en PostgreSQL desechable; 043 excluida por diseño del workflow.
+  - [#50411090838 — Inventario read-only de video](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411090838): **SUCCESS**.
+- La validación no demuestra una sesión real con Storage remoto. No se ejecutaron escrituras Supabase/Storage remotas, migraciones remotas, Render, deploy ni cambios de AutoDeploy. PostgreSQL fue desechable de CI. No se crearon recursos nuevos.
+- Estado al registrar: HEAD de código `b71b4e47bb86d44e6d8c747d64238714573da8d9`; PR #1 abierto/draft/base `main`, sin merge. `main` intacta. Se mantiene costo cero.
+- Siguiente prioridad funcional: seguir con la gestión del homenaje ya vinculado y detectar una falla concreta del guardado/recuperación de datos o galería, sin reabrir los contratos de estados de fotos ya corregidos salvo nueva evidencia.
+
