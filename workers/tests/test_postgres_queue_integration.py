@@ -198,7 +198,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             cur.execute("ROLLBACK")
 
     def test_recovered_execution_fences_old_worker_progress_failure_and_completion(self):
-        _, job_id = self.add_job()
+        memorial_id, job_id = self.add_job()
         first = self.call_one("SELECT id, render_claim_token FROM public.claim_next_render_job(5)")
         old_token = str(first["render_claim_token"])
         self.age_job(job_id, 21)
@@ -214,11 +214,11 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
                 cur.execute("SELECT public.fail_render_job(%s, %s, 5, 'stale failure')", (job_id, old_token))
             cur.execute("ROLLBACK")
             with self.assertRaises(psycopg2.Error):
-                cur.execute("SELECT public.complete_render_job(%s, %s, %s)", (job_id, old_token, f"{first['id']}/{job_id}/{old_token}.mp4"))
+                cur.execute("SELECT public.complete_render_job(%s, %s, %s)", (job_id, old_token, f"{memorial_id}/{job_id}/{old_token}.mp4"))
             cur.execute("ROLLBACK")
 
             cur.execute("SELECT public.advance_render_progress(%s, %s, 75, 'vigente')", (job_id, new_token))
-            cur.execute("SELECT public.complete_render_job(%s, %s, %s)", (job_id, new_token, f"{second['id']}/{job_id}/{new_token}.mp4"))
+            cur.execute("SELECT public.complete_render_job(%s, %s, %s)", (job_id, new_token, f"{memorial_id}/{job_id}/{new_token}.mp4"))
             cur.execute("SELECT status, progress, render_claim_token, youtube_upload_status FROM public.render_jobs WHERE id=%s", (job_id,))
             self.assertEqual(cur.fetchone(), ("completed", 85, None, "pending"))
 
