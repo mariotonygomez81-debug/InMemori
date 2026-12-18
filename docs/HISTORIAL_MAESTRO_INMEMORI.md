@@ -497,7 +497,8 @@ Se mantienen las pruebas previas para Dockerfile, arranque dual/señales, Render
 **Pruebas y verificaciones CI finales:**
 - Aplicación run [#49981542782](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49981542782), commit `52b5c6d93e08df56831d13f62912a1212816dd65`: TypeScript estricto PASS; pruebas de aplicación **67/67 PASS**; ESLint PASS, cero errores.
 - PostgreSQL/workers run [#49981381472](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/49981381472), commit `578ffef2aba91eb82eb49048f6bdb29786d9a313`: migraciones 001–020 aplicadas en PostgreSQL 16 efímero; esquema/RLS/publicación **56/56 PASS**; cola SQL **7/7 PASS**; workers **50/50 PASS**. Backend total **113/113 PASS**.
-- Total combinado Hito033: **180/180 pruebas PASS**.- Pruebas PostgreSQL incluyen tabla base no seleccionable por anon/authenticated, vista pública accesible solo con mensajes aprobados, estado pending por defecto, rechazo y aprobación, aislamiento entre propietarios, consentimiento independiente, rate limit, vela persistida, eliminación, revocación al retirar consentimiento y despublicar.
+- Total combinado Hito033: **180/180 pruebas PASS**.
+- Pruebas PostgreSQL incluyen tabla base no seleccionable por anon/authenticated, vista pública accesible solo con mensajes aprobados, estado pending por defecto, rechazo y aprobación, aislamiento entre propietarios, consentimiento independiente, rate limit, vela persistida, eliminación, revocación al retirar consentimiento y despublicar.
 - Pruebas de aplicación verifican límites, honeypot, rutas autenticadas, RPC, SSR allowlist y reconciliación de caché PWA.
 
 **Pendientes y límites:**
@@ -996,7 +997,8 @@ Se mantienen las pruebas previas para Dockerfile, arranque dual/señales, Render
 1. Revisar/ejecutar la migración 004 en Supabase de desarrollo y probar las dos RPC, bucket privado y permisos service role.
 2. Configurar proyecto Google Cloud, habilitar YouTube Data API v3, completar OAuth desde estación confiable y cargar refresh token/client credentials como secretos del worker.
 3. Conectar el renderizador cuando se construya para guardar el MP4 privado y marcar la cola pendiente.
-4. Ejecutar pruebas con un canal de prueba: subida privada, expiración/revocación OAuth, error/cuota, reintento y recuperación después de caída.5. Desplegar el worker como servicio de fondo solo después de configurar secretos y validar el entorno; no se hizo despliegue en este hito.
+4. Ejecutar pruebas con un canal de prueba: subida privada, expiración/revocación OAuth, error/cuota, reintento y recuperación después de caída.
+5. Desplegar el worker como servicio de fondo solo después de configurar secretos y validar el entorno; no se hizo despliegue en este hito.
 
 
 **Ajuste posterior de OAuth:** la reconciliación idempotente usa `search.list` del canal propio, por lo que el consentimiento solicita tanto `youtube.upload` como `youtube.readonly`. Se actualizaron `workers/youtube_upload_worker.py`, `workers/youtube_oauth_setup.py` y la guía. Commits: worker `815ba0dd7d414cc88a2fe9dac04d99bf0c8c5c5e`, OAuth `d907606dde3056491a581aa338d991843cad2457`, guía `4fad423a138dad8b4f7c6f381d6d1cfb6ef096b9`. GitHub volvió a confirmar los archivos principales y el Hito 007. Este ajuste es estático; no se ejecutó un consentimiento real.
@@ -1495,7 +1497,8 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 **Revisión rectora:** se releen `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` y este Historial Maestro; se inspeccionan `workers/youtube_upload_worker.py`, las migraciones 004/007/008, las suites Python, el workflow y la documentación de workers. La regla de privacidad sigue siendo `private`; OAuth y secretos no forman parte de estas pruebas.
 
-**Implementación:**- `workers/tests/sql/postgres_queue_baseline.sql`: baseline desechable mínimo con roles `anon`, `authenticated`, `service_role`, esquema `storage`, bucket table, `memorials` y `render_jobs`. Solo proporciona las estructuras previas que requieren las migraciones seleccionadas; no pretende reproducir el esquema completo de Supabase.
+**Implementación:**
+- `workers/tests/sql/postgres_queue_baseline.sql`: baseline desechable mínimo con roles `anon`, `authenticated`, `service_role`, esquema `storage`, bucket table, `memorials` y `render_jobs`. Solo proporciona las estructuras previas que requieren las migraciones seleccionadas; no pretende reproducir el esquema completo de Supabase.
 - `workers/tests/test_postgres_queue_integration.py`: pruebas de integración con psycopg2 contra PostgreSQL real:
   1. Ejecutabilidad y privilegios de las cuatro funciones protegidas; `service_role` autorizado y roles cliente denegados.
   2. Dos transacciones concurrentes mantienen locks abiertos y verifican que la segunda reclamación no recibe la misma fila mediante `FOR UPDATE SKIP LOCKED`, tanto para render como YouTube.
@@ -1994,6 +1997,7 @@ El supervisor arranca ambos procesos como módulos Python. Los health checks loc
 
 
 ### 2026-12-17 — Hito 036 (subtramo): cotejo API/RLS de 35 rutas y barrido programado de Storage público
+
 **Objetivo:** contrastar las 35 rutas API con autorización efectiva en handlers/RPC y políticas RLS versionadas; asegurar admin/superadmin, aliados, tokens de reclamación, previews, órdenes, memoriales, pagos y webhook; incorporar limpieza periódica reintentable de objetos públicos ocultos; ampliar pruebas estáticas y documentar retención/recuperación.
 
 **Relectura rectora:** se releyeron `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` y este Historial Maestro desde `main` antes de editar.
@@ -2493,7 +2497,8 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
   3. RPC de reserva bloquea `preview_drafts FOR UPDATE`, valida token_hash, claim lease vigente y ausencia de cleanup lease, crea intento y snapshot de fotos `ready`. RPC por destino registra durablemente el path ANTES de llamar Storage; repetición con misma clave/datos es idempotente y cualquier cambio de path/owner/metadata se rechaza. Upload usa `upsert:false`.
   4. RPC de confirmación de cada destino exige attempt ID + lease token + generation vigentes y transición monotónica. Una respuesta Storage ambigua no se marca `uploaded`: queda `ambiguous` y se reconcilia consultando el objeto exacto y validando owner/path/metadata. Si la evidencia es insuficiente, conservar en cuarentena; no borrar por inferencia.
   5. RPC final de claim ejecuta en una transacción: lock de draft e intento; valida usuario, memorial reservado, fencing/lease, que cada item esté confirmado y el snapshot íntegro; inserta memorial y `media_items` desde journal; actualiza draft claimed y journal `committed`; limpia lease. Todo o nada. La repetición devuelve el mismo memorial solo al mismo usuario/attempt; otros usuarios reciben conflicto.
-  6. Reconciliador reclama intentos vencidos con `FOR UPDATE SKIP LOCKED` y nuevo lease/generation; token viejo no puede marcar, finalizar, liberar ni borrar. Comprueba primero si el claim está committed y si el path está referenciado por `media_items` o por otro intento activo. Nunca borra referencias committed/activas.  7. Para abortar, primero transición durable a `aborting` y fencing de workers antiguos. Los destinos ambiguos se conservan en `quarantined` hasta poder probar que no hay upload tardío pendiente y que el objeto exacto no es referenciado. Storage y PostgreSQL no comparten transacción: una lectura "no existe" antes de que una petición upload en vuelo termine no es prueba suficiente para borrar/reconciliar; se requiere ventana de seguridad, re-verificación y, si no hay garantía de finalización del request, retención/manual review. No se promete atomicidad distribuida inexistente.
+  6. Reconciliador reclama intentos vencidos con `FOR UPDATE SKIP LOCKED` y nuevo lease/generation; token viejo no puede marcar, finalizar, liberar ni borrar. Comprueba primero si el claim está committed y si el path está referenciado por `media_items` o por otro intento activo. Nunca borra referencias committed/activas.
+  7. Para abortar, primero transición durable a `aborting` y fencing de workers antiguos. Los destinos ambiguos se conservan en `quarantined` hasta poder probar que no hay upload tardío pendiente y que el objeto exacto no es referenciado. Storage y PostgreSQL no comparten transacción: una lectura "no existe" antes de que una petición upload en vuelo termine no es prueba suficiente para borrar/reconciliar; se requiere ventana de seguridad, re-verificación y, si no hay garantía de finalización del request, retención/manual review. No se promete atomicidad distribuida inexistente.
 - Hallazgo de arquitectura: un journal SQL solo no resuelve por sí mismo la carrera entre un request Storage en vuelo y una limpieza posterior. Para no borrar objetos válidos, los intentos ambiguos no pueden tratarse como huérfanos automáticos; la política inicial debe ser fail-closed/quarantine.
 - Decisión en este turno: no crear migration 035 ni modificar rutas. El diseño solo es seguro cuando la ruta registra el intento/destinos antes de cada upload y finaliza por el nuevo RPC; sin esa integración el journal no observaría los objetos reales. Se añadieron tests estáticos que bloquean una migración aislada sin integración y fijan el orden actual de referencias.
 - Cambios limitados a `workers/tests/test_preview_cleanup.py` y los tres documentos. Esos paths disparan solo `docker-runtime-contract.yml`; `preview-tests.yml` no incluye tests Python ni docs. Ningún workflow no estático fue habilitado ni ejecutado.
@@ -2901,23 +2906,22 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 
 ### 2026-12-18 — Etapa 3, paso B: helpers puros de validación de audio privado
 
-**Objetivo:** implementar validación local/servidor reutilizable de pistas propias/licenciadas sin habilitar API, interfaz ni carga, siguiendo la secuencia B del diseño privado de audio.
+**Objetivo:** implementar validación reutilizable de pistas propias/licenciadas sin habilitar API, interfaz ni carga.
 
-**Implementación en la rama aislada:**
-- Nuevo `src/lib/memorial-audio-validation.ts`: MIME allowlist alineada con SQL 042; extensión derivada de MIME y cotejada con el nombre; validadores de firmas binarias para MP3, M4A/MP4 audio, AAC ADTS, WAV RIFF/WAVE con chunks `fmt `/`data`, OGG Opus/Vorbis y FLAC STREAMINFO + sync de frame.
-- Límites exactos sobre bytes reales: 1 MiB mínimo y 50 MiB máximo, ambos inclusive. Si llega tamaño declarado, debe coincidir con `Uint8Array.byteLength`.
-- SHA-256 se calcula con `node:crypto` sobre el buffer exacto y devuelve hex lowercase de 64 caracteres. No modifica el buffer.
-- Nuevo `tests/memorial-audio-validation.test.ts`, script `test:memorial-audio` y workflow aislado `.github/workflows/private-memorial-audio-validation.yml`, que instala desde lockfile sin lifecycle scripts, ejecuta TypeScript estricto y seis pruebas focalizadas.
+**Implementación:**
+- Nuevo `src/lib/memorial-audio-validation.ts`: allowlist MIME alineada con SQL 042; extensión derivada del MIME y cotejada con el nombre; firmas binarias para MP3, M4A/MP4 audio, AAC ADTS, WAV RIFF/WAVE con chunks `fmt `/`data`, OGG Opus/Vorbis y FLAC STREAMINFO + sync de frame.
+- Límites exactos sobre bytes reales: 1 MiB mínimo y 50 MiB máximo, inclusivos. El tamaño declarado, si se aporta, debe coincidir con `Uint8Array.byteLength`.
+- SHA-256 mediante `node:crypto` sobre los bytes exactos, en hexadecimal lowercase. El buffer original no se modifica.
+- Nuevo `tests/memorial-audio-validation.test.ts`, script `test:memorial-audio` y workflow `.github/workflows/private-memorial-audio-validation.yml`. El workflow instala desde lockfile sin lifecycle scripts, ejecuta TypeScript estricto y seis pruebas focalizadas.
 
-**Cobertura:** los seis MIME/extensiones permitidos; MP3 con frame sync y con ID3 seguido de frame; archivos vacíos/submínimos/sobredimensionados; tamaño declarado distinto del real; MIME/extensión incongruentes; MIME y formatos rechazados; firmas manipuladas; digest SHA-256 del contenido exacto e inmutabilidad del buffer.
+**Cobertura:** seis MIME/extensiones permitidos; MP3 frame sync e ID3 seguido de frame; archivos vacíos/submínimos/sobredimensionados; tamaño declarado discrepante; MIME/extensión incongruentes; MIME y formatos rechazados; firmas manipuladas; digest SHA-256 e inmutabilidad del buffer.
 
 **Verificación CI:**
-- Commit funcional final: `5f6ff5e6c646d37d220eb87ab0282862e749e60d`.
-- CI #50340481992 SUCCESS: instalación locked con scripts deshabilitados, TypeScript estricto PASS y suite de audio **6/6 PASS**. Log: https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50340481992.
-- CI #50340481994 SUCCESS: contrato lockfile v3, sincronía package.json/package-lock.json, builder Docker con `npm ci` y resolución `npm ci --dry-run`; no ejecutó Docker build. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50340481994.
-- En el commit padre `0583c4939d6687689cdac815afe73fd033f0b315`, la suite SQL/Storage 042 #50340355783 y el contrato de mezcla de audio #50340355641 terminaron SUCCESS. El cambio final solo ajusta validación de cabeceras y tests; no modifica SQL 042 ni el worker de mezcla.
-- Los fixtures son binarios sintéticos para verificar contratos de cabecera/contenedor; no se ejecutó decodificación FFmpeg ni se probó una pista real. Las pruebas no demuestran que cualquier archivo que pase la firma esté íntegramente decodificable.
+- Commit funcional: `5f6ff5e6c646d37d220eb87ab0282862e749e60d`.
+- CI [#50340481992](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50340481992) SUCCESS: instalación locked, TypeScript estricto PASS y audio **6/6 PASS**.
+- CI [#50340481994](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50340481994) SUCCESS: contrato npm/lockfile; no ejecutó Docker build.
+- Fixtures binarios sintéticos: prueban contratos de cabecera/contenedor, no decodificación real. No se ejecutó FFmpeg ni se probó audio de usuario.
 
-**Límites respetados:** no API GET/POST/DELETE, UI, formulario, multipart ni upload; no Storage, bucket remoto, migración 042 remota, SQL remoto, secretos, proveedor externo, FFmpeg real, Docker build ni deploy. Render se consultó y mantiene `autoDeployTrigger=off`, `autoDeploy=no`, rama `main` y health path `/api/health`. `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; rama de trabajo final `chore/reproducible-npm-lock`.
+**Límites:** sin API GET/POST/DELETE, UI, multipart/upload, Storage, bucket remoto, migración 042 remota, SQL remoto, secretos, proveedor externo, FFmpeg real, Docker build ni deploy. Render Auto-Deploy OFF; `main` intacta en `87d1da1f2020076445e424382187ba60b87caac8`. Matriz Hito 036 sin cambios porque no se agregaron rutas.
 
-**Estado:** paso B implementado y verificado por CI. La matriz API Hito 036 no cambia. El paso C (API privada) no se inicia en esta entrega; requiere instrucción/autorización posterior y debe mantener reserva 042 antes de Storage, respuestas genéricas y tombstones para resultados ambiguos.
+**Estado:** paso B implementado y verificado por CI. Paso C (API privada) no se inicia sin autorización separada.

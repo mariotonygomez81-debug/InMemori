@@ -1,6 +1,6 @@
 # Diseño de carga privada de pistas musicales por homenaje
 
-**Estado:** pasos A y B implementados/versionados en rama aislada; diseño aprobado para implementación incremental. No habilita cargas ni modifica infraestructura remota.  
+**Estado:** diseño aprobado para implementación incremental; no habilita cargas ni modifica infraestructura remota.  
 **Fecha:** 2026-12-18  
 **Etapa:** 3 — Wizard y worker asíncrono.
 
@@ -55,9 +55,8 @@ La migración candidata `042_private_memorial_audio_tracks.sql` y su suite focal
 
 ## Próximo paso
 
-Implementar B: helpers puros para MIME/extensión, firma binaria, tamaño y SHA-256 con pruebas de contenido válido y malicioso. API/UI/upload/worker permanecen deshabilitados hasta cerrar los siguientes pasos y contar con autorización.
-
+Paso B implementado y verificado. El siguiente paso de construcción es C (API privada), sujeto a autorización separada; API/UI/upload/worker de pistas permanecen deshabilitados hasta entonces.
 
 ## Estado de implementación — paso B (2026-12-18)
 
-Los helpers de `src/lib/memorial-audio-validation.ts` implementan la allowlist SQL, extensiones, firmas binarias, tamaño real 1–50 MiB y SHA-256. La suite `tests/memorial-audio-validation.test.ts` pasó 6/6 y TypeScript estricto pasó en CI #50340481992 sobre commit `5f6ff5e6c646d37d220eb87ab0282862e749e60d`. El contrato npm/lockfile #50340481994 también pasó. La prueba cubre cabeceras/contenedores, no decodificación completa. No hay API/UI/upload ni Storage habilitado; la migración 042 sigue sin aplicar. Próximo paso C requiere autorización separada.
+Los helpers de `src/lib/memorial-audio-validation.ts` implementan la allowlist SQL, extensiones, firmas binarias, tamaño real 1–50 MiB y SHA-256. La suite `tests/memorial-audio-validation.test.ts` pasó 6/6 y TypeScript estricto pasó en CI #50340481992 sobre commit `5f6ff5e6c646d37d220eb87ab0282862e749e60d`. El contrato npm/lockfile #50340481994 también pasó. Los fixtures cubren cabeceras/contenedores, no decodificación completa. No hay API/UI/upload ni Storage habilitado; la migración 042 sigue sin aplicar. Próximo paso C requiere autorización separada.
