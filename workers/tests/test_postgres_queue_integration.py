@@ -225,6 +225,22 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             cur.execute("SELECT status, progress, render_claim_token, youtube_upload_status FROM public.render_jobs WHERE id=%s", (job_id,))
             self.assertEqual(cur.fetchone(), ("completed", 85, None, "pending"))
 
+    def test_legacy_direct_update_cannot_bypass_render_claim_fencing(self):
+        _, job_id = self.add_job()
+        claim = self.call_one("SELECT id, render_claim_token FROM public.claim_next_render_job(5)")
+        token = str(claim["render_claim_token"])
+        with self.admin.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    "UPDATE public.render_jobs SET status='completed', generated_video_storage_path='legacy.mp4' WHERE id=%s",
+                    (job_id,),
+                )
+            cur.execute("ROLLBACK")
+            cur.execute("SELECT status, render_claim_token FROM public.render_jobs WHERE id=%s", (job_id,))
+            status, stored_token = cur.fetchone()
+            self.assertEqual(status, "processing")
+            self.assertEqual(str(stored_token), token)
+
     def test_youtube_completion_persists_job_and_memorial_in_one_transaction(self):
         memorial_id, job_id = self.add_job(youtube_status="processing")
         with self.admin.cursor() as cur:
