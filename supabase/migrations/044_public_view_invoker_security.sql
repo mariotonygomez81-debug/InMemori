@@ -9,7 +9,7 @@ comment on schema inmemori_private is
 revoke all on schema inmemori_private from public, anon, authenticated;
 grant usage on schema inmemori_private to anon, authenticated, service_role;
 
-create view inmemori_private.public_memorial_profiles
+create or replace view inmemori_private.public_memorial_profiles
 with (security_barrier=true) as
 select
   m.slug,
