@@ -1,0 +1,99 @@
+name: InMemori migration chain 001-040 disposable PostgreSQL
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/migrations/**"
+      - "workers/tests/sql/postgres_queue_baseline.sql"
+      - ".github/workflows/migration-chain-postgres.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migration-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: inmemori_migration_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d inmemori_migration_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inmemori_migration_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply Supabase-compatible disposable baseline
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f workers/tests/sql/postgres_queue_baseline.sql
+      - name: Apply reviewed base chain 001-022 (023/024 intentionally excluded)
+        run: |
+          set -euo pipefail
+          for migration in supabase/migrations/0[0-1][0-9]_*.sql supabase/migrations/02[0-2]_*.sql; do
+            echo "Applying $migration to disposable PostgreSQL"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Apply independent claim-journal and consent chain
+        run: |
+          set -euo pipefail
+          for migration in \
+            supabase/migrations/026_leased_preview_draft_cleanup.sql \
+            supabase/migrations/031_preview_photo_upload_fencing.sql \
+            supabase/migrations/035_photo_restoration_consent_quota.sql \
+            supabase/migrations/036_durable_preview_claim_transfer_journal.sql \
+            supabase/migrations/037_guard_preview_cleanup_against_claim_journal.sql \
+            supabase/migrations/038_preserve_preview_claim_journal_after_user_deletion.sql \
+            supabase/migrations/039_preserve_preview_claim_journal_items.sql \
+            supabase/migrations/040_enforce_preview_claim_snapshot_immutability.sql; do
+            echo "Applying $migration to disposable PostgreSQL"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Assert included schema and excluded migration effects
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $$
+          begin
+            if to_regclass('public.preview_claim_transfers') is null
+              or to_regclass('public.preview_claim_transfer_items') is null
+              or to_regclass('public.photo_restoration_requests') is null then
+              raise exception 'MIGRATION_CHAIN_REQUIRED_TABLE_MISSING';
+            end if;
+            if to_regclass('public.public_api_rate_limits') is not null
+              or to_regclass('public.memorial_publication_reservations') is not null
+              or to_regclass('public.paid_photo_storage_cleanup') is not null then
+              raise exception 'EXCLUDED_MIGRATION_OBJECT_PRESENT';
+            end if;
+            if exists (
+              select 1 from information_schema.columns
+              where table_schema='public' and table_name='media_items'
+                and column_name='public_storage_cleanup_lease_token'
+            ) then
+              raise exception 'EXCLUDED_024_COLUMN_PRESENT';
+            end if;
+            if not exists (
+              select 1 from pg_trigger
+              where tgrelid='public.preview_claim_transfers'::regclass
+                and tgname='preview_claim_transfer_snapshot_guard'
+                and not tgisinternal
+            ) or not exists (
+              select 1 from pg_trigger
+              where tgrelid='public.preview_claim_transfer_items'::regclass
+                and tgname='preview_claim_transfer_item_snapshot_guard'
+                and not tgisinternal
+            ) then
+              raise exception 'MIGRATION_040_SNAPSHOT_GUARDS_MISSING';
+            end if;
+          end $$;
+          select 'InMemori migration chain: OK; 023/024 excluded' as result;
+          SQL
