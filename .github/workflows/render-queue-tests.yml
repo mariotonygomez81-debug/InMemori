@@ -1,9 +1,9 @@
 name: Render queue, supervisor and PostgreSQL integration tests
 
 on:
-  push:
+  pull_request:
     branches:
-      - chore/reproducible-npm-lock
+      - main
     paths:
       - "workers/queue_worker.py"
       - "workers/tests/test_queue_worker.py"
