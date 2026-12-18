@@ -659,3 +659,11 @@ Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus r
 - Solo música: la mezcla instrumental se mantiene al 18%. Sin pista configurada: conserva el comportamiento previo de voz sola o video sin audio.
 - La pista debe ser propia o contar con licencia de uso; no se descarga ni incorpora música de terceros automáticamente. En Render se configura una ruta local disponible en la imagen o disco montado; no se subió audio ni se modificaron secretos.
 - La función queda inactiva hasta que el propietario suministre y configure una pista autorizada. Pruebas unitarias mock verifican el grafo FFmpeg y validación de rutas; no se ejecutó render real ni FFmpeg sobre contenido de usuario.
+
+
+
+### Verificación CI — mezcla instrumental de Etapa 3 (2026-12-18)
+- CI focalizado #50332337184 SUCCESS: 16 pruebas de `workers.tests.test_queue_worker`, incluyendo validación de pista local, rechazo de URL/ruta ausente/formato inválido, mezcla con sidechain ducking, música sin narración y compatibilidad de voz sola.
+- CI npm/Docker contract #50332336961 SUCCESS; CI de generación/persistencia lockfile #50332336885 SUCCESS.
+- La función de música permanece opcional hasta que el titular incorpore una pista propia/licenciada y configure `RENDER_MUSIC_PATH`. La prueba mock verifica argumentos/grafo FFmpeg, no decodificación ni render real.
+- Sin Docker build, FFmpeg real sobre un video, configuración de secretos, Supabase, migraciones ni deploy.

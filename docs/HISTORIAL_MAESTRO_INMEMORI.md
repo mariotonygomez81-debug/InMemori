@@ -2835,3 +2835,14 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Pruebas focalizadas nuevas: validación de ruta/formatos, rechazo URL, mezcla voz+música con ducking, música sin voz y compatibilidad de voz sin música. CI focalizado pendiente.
 - No se ejecutó FFmpeg real, render, Docker build, Next build, migraciones, escrituras Supabase ni deploy. La matriz API no cambia: sin cambios en rutas ni autorización.
 - Próximo paso: ejecutar únicamente la suite `workers.tests.test_queue_worker` en CI; corregir cualquier fallo de implementación/fixture y registrar el SHA y resultado. Luego seguir la siguiente brecha funcional del Prompt Maestro, sin reauditar Hito 036.
+
+
+
+### Verificación del hito de música instrumental (2026-12-18)
+- Commit funcional: `ff921285e1b36b1ec836770f446b4a05c4d0298d`.
+- CI #50332337184 SUCCESS, ejecutó 16 tests unitarios focalizados de `workers.tests.test_queue_worker`; quedaron verdes validación de pista local y límites, rechazo de URL remota, mezcla voz+música con sidechain ducking, música sin voz, fallback sin música y ciclo de vida de render.
+- CI #50332336961 SUCCESS: contrato lockfile npm/Docker. CI #50332336885 SUCCESS: generación/validación/persistencia de lockfile.
+- CI comprueba comandos/grafo FFmpeg con mocks; no ejecutó FFmpeg real ni renderizó un video. La música no está activa en producción hasta que se aporte una pista propia/licenciada y se configure su ruta local en Render.
+- Prompt Maestro e Historial Maestro actualizados con esta verificación. Matriz API sin cambios.
+- Estado de protección revalidado: rama aislada `chore/reproducible-npm-lock`; `main` sigue en `87d1da1f2020076445e424382187ba60b87caac8`; Render Auto-Deploy `no/off`, Health Check `/api/health`, rama de servicio `main`. Sin despliegues ni migraciones.
+- Próximo paso funcional: continuar Etapa 3 con selección/gestión de audio de homenaje desde el flujo del usuario y revisión de opciones del trabajo, o avanzar al siguiente entregable de producto del Prompt Maestro. Mantener las pistas locales bajo control de derechos y no activar servicios externos.
