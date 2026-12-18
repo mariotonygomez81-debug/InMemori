@@ -17,7 +17,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          expected="68d90163bce8f310fe61e65c1abc6d1e0bc6cd46"
+          expected="753c2d4cf6df7054b40cbff2d6a872c4a1d9a2d4"
           actual="$(git ls-remote \
             "https://github.com/${GITHUB_REPOSITORY}.git" \
             "refs/heads/chore/reproducible-npm-lock" | cut -f1)"
@@ -25,7 +25,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          ref: 68d90163bce8f310fe61e65c1abc6d1e0bc6cd46
+          ref: 753c2d4cf6df7054b40cbff2d6a872c4a1d9a2d4
 
       - uses: actions/setup-node@v4
         with:
