@@ -63,6 +63,7 @@ on:
       - "workers/preview_cleanup.py"
       - "workers/public_storage_cleanup.py"
       - "workers/paid_photo_cleanup.py"
+      - "workers/storage_orphan_inventory.py"
       - "workers/queue_worker.py"
       - "workers/requirements-render.txt"
       - "workers/requirements-youtube.txt"
@@ -70,6 +71,7 @@ on:
       - "workers/tests/test_public_storage_cleanup.py"
       - "workers/tests/test_preview_cleanup.py"
       - "workers/tests/test_paid_photo_cleanup.py"
+      - "workers/tests/test_storage_orphan_inventory.py"
       - "workers/tests/test_api_authorization_contract.py"
       - "docs/API_SECURITY_MATRIX_HITO_036.md"
       - "docs/GUIA_PRUEBAS_RUNTIME_DOCKER.md"
@@ -92,4 +94,4 @@ jobs:
         with:
           python-version: "3.11"
       - name: Run static Docker runtime contract tests (live tests remain opt-in)
-        run: python -m unittest -v workers.tests.test_container_runtime.DockerRuntimeStaticContractTests workers.tests.test_public_storage_cleanup workers.tests.test_preview_cleanup workers.tests.test_paid_photo_cleanup workers.tests.test_api_authorization_contract
+        run: python -m unittest -v workers.tests.test_container_runtime.DockerRuntimeStaticContractTests workers.tests.test_public_storage_cleanup workers.tests.test_preview_cleanup workers.tests.test_paid_photo_cleanup workers.tests.test_storage_orphan_inventory workers.tests.test_api_authorization_contract

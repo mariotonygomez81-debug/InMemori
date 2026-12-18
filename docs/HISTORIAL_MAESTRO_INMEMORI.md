@@ -2335,3 +2335,16 @@ El endpoint POST de fotografías de vistas previas insertaba metadata antes del 
 **Verificación:** pendiente CI estático del commit final. No se ejecuta build, E2E, pgbench, Docker, contenedores, PostgreSQL real, migraciones, Supabase remoto ni Render.
 
 **Dependencias y límites:** 032 requiere 014 y 027 (y la coordinación pública 030 si se aplica la cadena completa); 032 queda versionada, no aplicada. La limpieza depende de la ejecución autorizada del worker. No se afirma que objetos Storage reales o leases se hayan probado en runtime.
+
+
+### 2026-12-17 — Hito 036: inventario seguro de objetos históricos sin metadata
+
+**Investigación:** las colas existentes 024/026/027 recuperan leases vencidos con token nuevo y completan solo con el token vigente. Las rutas repiten remove tras respuesta perdida conservando la referencia hasta completion. Preview cleanup conserva metadata hasta confirmar borrado; restos de previews reclamadas se procesan idempotentemente porque el claim ya quedó confirmado.
+
+**Riesgo:** no existía reconciliador histórico que cruce el listado real de cada bucket contra su columna de metadata correspondiente. No se puede asumir que media_items.storage_path referencia memorial-public, ni que un path sin coincidencia inmediata sea huérfano: uploads jóvenes, timestamps desconocidos o snapshots incompletos deben excluirse.
+
+**Corrección segura:** se agrega workers/storage_orphan_inventory.py, herramienta read-only con paginación por prefijo, límites de profundidad/cantidad, referencias exactas por bucket y edad mínima de 24 h. Solo informa candidatos para revisión; no llama Storage remove ni realiza escrituras. Cualquier error de metadata o Storage aborta. Tests mock cubren separación de buckets, referencias, edad, timestamps desconocidos, fail-closed y fencing de leases 024/026/027.
+
+**CI estático:** workflow docker-runtime-contract.yml incorpora el módulo y workers.tests.test_storage_orphan_inventory; solo unittest de contratos/mocks, sin contenedores. CI pendiente del commit de esta continuación.
+
+**Restricciones:** no se aplicaron migraciones 023–032. Sin Docker, contenedores, build, E2E real, pgbench, Supabase remoto ni Render. El inventario real de Storage no fue ejecutado; la herramienta queda preparada para ejecución read-only autorizada. No se borró ni movió ningún objeto.

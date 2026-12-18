@@ -336,3 +336,18 @@ Se contrastaron las 35 route handlers con `getAdminContext`, políticas y funcio
 **Migración 032:** supabase/migrations/032_free_photo_upload_reservations.sql, versionada únicamente; requiere 014 y 027. La cola compartida apunta a memorial-uploads y usa el worker existente. Los tests nuevos comprueban estáticamente reserva→upload→finalización, autorización por owner, tombstone y sweep bounded de pending >15 min.
 
 **Límites:** CI estático/mocks no prueba Storage real, latencia/timeout del proveedor, semántica de remove para paths inexistentes ni fencing físico de una llamada Storage que sobreviva al lease. No aplicar migraciones 023–032 sin autorización explícita y validación de dependencias en staging.
+
+
+### Inventario histórico Storage sin metadata — Hito 036 (2026-12-17)
+
+| Bucket | Referencias autoritativas | Regla |
+|---|---|---|
+| memorial-uploads | media_items.storage_path | No mezclar con public_storage_path ni preview_draft_photos. |
+| memorial-public | media_items.public_storage_path | Una referencia privada no acredita una copia pública. |
+| memorial-preview-temp | preview_draft_photos.storage_path | Borradores reclamados/expirados conservan referencias hasta completar su flujo. |
+
+Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucket, paginado y acotado, cruza paths exactos contra sus columnas fuente, exige edad mínima de 24 h y clasifica por separado objetos recientes o sin timestamp. Un error de consulta/listado aborta el inventario; no produce candidatos. El resultado es una lista de revisión, no una orden de borrado. El módulo no contiene remove/upload/delete.
+
+**Leases:** 024 (público), 026 (preview) y 027 (privado) reclaman con SKIP LOCKED, renuevan token al recuperar lease expirado y condicionan completion al token vigente. La repetición de Storage remove tras respuesta perdida es idempotente; metadata/cola se conservan hasta completion confirmado. Contratos estáticos inspeccionan estas condiciones.
+
+**Límite:** la clasificación no prueba propiedad física del objeto ni elimina objetos. Objetos sin timestamp, inventarios incompletos, paths inesperados y referencias no consultables quedan fuera de candidatos. Cualquier borrado histórico requiere revisión humana, evidencia y procedimiento de cuarentena separado por bucket. Ninguna operación remota se ejecutó.

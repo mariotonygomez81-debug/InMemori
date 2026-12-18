@@ -298,3 +298,13 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 5. Una respuesta ambigua de finalización debe reconciliarse por ID, propietario, memorial, path y estado antes de liberar; nunca marcar éxito basándose solo en ausencia de excepción ni presentar pending/deleting como listo.
 6. No usar listados globales de Storage para borrar objetos sin metadata sin protocolo de cuarentena/edad y prueba de propiedad. El camino normal evita huérfanos al reservar metadata primero; futura reconciliación de objetos verdaderamente huérfanos debe ser acotada, auditable y separada por bucket.
 7. Las migraciones 023–032 permanecen versionadas pero no aplicadas salvo autorización explícita. CI de este subtramo será exclusivamente estático; no Docker, contenedores, build, E2E real, pgbench, Supabase remoto ni Render.
+
+
+## HITO 036 — reconciliación histórica no destructiva (2026-12-17)
+
+- Inventariar cada bucket con su propia fuente DB: memorial-uploads -> media_items.storage_path; memorial-public -> media_items.public_storage_path; memorial-preview-temp -> preview_draft_photos.storage_path.
+- No mezclar namespaces ni inferir que un path existe en otro bucket. Paginar Storage y metadata; si hay error, truncamiento, límite alcanzado o estructura inesperada, abortar y no declarar huérfanos.
+- Solo clasificar para revisión los objetos sin referencia exacta y con timestamp fiable de al menos 24 h. Sin timestamp, recientes o referencias incompletas quedan indeterminados.
+- Inventario histórico es read-only. No usar listados para borrar automáticamente. Cuarentena/borrado requiere evidencia, aprobación y flujo independiente por bucket.
+- Leases 024/026/027: expiración permite nuevo claim con token distinto; completion debe comparar ID/path/token. Respuestas perdidas se reconcilian repitiendo operaciones idempotentes sin eliminar metadata/cola antes de completion confirmado.
+- No aplicar migraciones 023–032 ni ejecutar escrituras remotas. CI de esta fase es solo unittest estático/mocks; no Docker, contenedores, build, E2E real, pgbench ni Render.
