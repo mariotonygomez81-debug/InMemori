@@ -16,13 +16,17 @@ export default async function EditMemorialPage({ params }: { params: { id: strin
   if (error || !memorial) notFound();
   if (memorial.order_id) redirect(`/dashboard/create/${memorial.order_id}`);
 
-  const { data: media } = await supabase.from("media_items")
-    .select("id,storage_path").eq("memorial_id", memorial.id)
+  const { data: media, error: mediaError } = await supabase.from("media_items")
+    .select("id,storage_path,upload_status").eq("memorial_id", memorial.id)
     .eq("owner_id", user.id).eq("media_type", "photo").order("sort_order");
+  if (mediaError || !media) throw new Error("No se pudo recuperar la galería privada del homenaje.");
 
-  const initialPhotos = await Promise.all((media ?? []).map(async item => {
-    const { data } = await supabase.storage.from("memorial-uploads").createSignedUrl(item.storage_path, 3600);
-    return { id: item.id, storage_path: item.storage_path, signedUrl: data?.signedUrl ?? null };
+  const readyPhotos = media.filter(item => item.upload_status === "ready");
+  const pendingPhotoCount = media.filter(item => item.upload_status === "pending").length;
+  const initialPhotos = await Promise.all(readyPhotos.map(async item => {
+    const { data, error: signedError } = await supabase.storage.from("memorial-uploads").createSignedUrl(item.storage_path, 3600);
+    if (signedError || !data?.signedUrl) throw new Error("No se pudo preparar la galería privada del homenaje.");
+    return { id: item.id, storage_path: item.storage_path, signedUrl: data.signedUrl };
   }));
 
   return (
@@ -33,7 +37,7 @@ export default async function EditMemorialPage({ params }: { params: { id: strin
         <h1 className="mt-2 font-display text-4xl font-semibold">Editar homenaje</h1>
         <p className="mb-8 mt-3 text-sm text-slate/60">Los cambios y fotografías se guardan de forma privada en tu cuenta.</p>
         <div className="rounded-2xl border border-slate/10 bg-white p-6">
-          <EditMemorialForm memorial={memorial} initialPhotos={initialPhotos} />
+          <EditMemorialForm memorial={memorial} initialPhotos={initialPhotos} initialPendingPhotoCount={pendingPhotoCount} />
         </div>
       </section>
     </main>
