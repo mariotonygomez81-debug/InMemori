@@ -35,6 +35,7 @@ class Query:
         rows = [row for row in rows if all(
             (row.get(k) in v if isinstance(v, set) else row.get(k) == v)
             for k, v in self.filters.items()
+            if not (self.db.ignore_transfer_filter and k == "transfer_id")
         )]
         response = Response(rows[self.start:self.end + 1])
         self.db.select_count += 1
@@ -47,6 +48,7 @@ class Database:
     def __init__(self, rows=None, read_error=False, after_select=None):
         self.rows, self.read_error, self.events = rows or {}, read_error, []
         self.after_select, self.select_count = after_select, 0
+        self.ignore_transfer_filter = False
 
     def table(self, name):
         return Query(self, name)
@@ -136,6 +138,7 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
             inventory_quarantined_preview_claim_transfers(db, now=self.now)
 
     def test_item_transfer_identity_mismatch_fails_closed(self):
+        self.db.ignore_transfer_filter = True
         self.db.rows["preview_claim_transfer_items"][0]["transfer_id"] = "unexpected-transfer"
         with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_ITEM_IDENTITY_INVALID"):
             inventory_quarantined_preview_claim_transfers(self.db, now=self.now)

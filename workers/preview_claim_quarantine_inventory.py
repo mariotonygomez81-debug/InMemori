@@ -115,6 +115,8 @@ def _inventory_quarantined_preview_claim_transfers_once(
         for item in items:
             status, path = item.get("status"), item.get("destination_storage_path")
             photo_id = item.get("photo_id")
+            if status not in ITEM_STATUSES:
+                raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_ITEM_INVALID")
             if (
                 item.get("transfer_id") != transfer_id
                 or not isinstance(photo_id, str) or not photo_id or photo_id in photo_ids
@@ -124,7 +126,6 @@ def _inventory_quarantined_preview_claim_transfers_once(
                 or not 1 <= item["byte_size"] <= 5_242_880
                 or isinstance(item.get("sort_order"), bool) or not isinstance(item.get("sort_order"), int)
                 or not 0 <= item["sort_order"] <= 2 or item["sort_order"] in sort_orders
-                or status not in ITEM_STATUSES
             ):
                 raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_ITEM_IDENTITY_INVALID")
             photo_ids.add(photo_id)
