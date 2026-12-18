@@ -915,3 +915,13 @@ Esta condición es obligatoria y prevalece sobre cualquier etapa, hito, requisit
 8. Esta condición no autoriza a degradar seguridad, privacidad, integridad, backups requeridos ni controles de acceso. Si no es posible cumplir simultáneamente costo cero y seguridad, mantener el sistema en estado seguro/no activado y explicar el bloqueo.
 
 **Regla de decisión:** ante cualquier duda entre avanzar con una función y preservar el costo cero, prevalece costo cero. No se incurre en cargos ni se activa un plan pago para completar InMemori sin una nueva instrucción expresa del usuario que reemplace esta condición fundamental.
+
+
+## REGLA P0 DE INFRAESTRUCTURA REAL Y REPOSITORIOS PRINCIPALES — 2026-12-18
+
+1. Todo el desarrollo, historial, pruebas y evolución de InMemori se realiza exclusivamente sobre los repositorios, proyectos y servicios reales y principales ya existentes: el repositorio GitHub oficial InMemori, el proyecto Supabase InMemori y el servicio Render InMemori.
+2. Queda prohibido crear repositorios alternativos, forks, repositorios de prueba, proyectos Supabase adicionales, servicios/proyectos Render paralelos o infraestructura sustituta. No duplicar ni trasladar el proyecto a otro destino.
+3. No reemplazar las integraciones reales por simulaciones, entornos ficticios o pruebas que se presenten como validación real. Las pruebas unitarias, mocks y PostgreSQL efímero de CI pueden utilizarse únicamente como pruebas automatizadas de código/contratos y deben identificarse claramente como tales; nunca equivalen a una validación del proveedor real.
+4. La falta de staging no autoriza a crear un proyecto, repositorio o servicio nuevo. Continuar todo trabajo de código, revisión focalizada y CI gratuito que sea seguro dentro del repositorio principal y la rama de trabajo existente. Mantener bloqueada únicamente la operación real que requiera aislamiento y autorización específica.
+5. No crear entornos paralelos dentro de los proveedores si ello implica recursos nuevos o potencialmente facturables. Cualquier uso de recursos ya existentes debe preservar separación de producción, seguridad, costo cero y autorizaciones vigentes. Si no se puede demostrar que una operación es segura y gratuita dentro de la infraestructura actual, no ejecutarla.
+6. Esta regla prevalece sobre propuestas anteriores de staging aislado, repositorios auxiliares o simulaciones. No modifica la obligación de mantener main intacta, PR sin merge, Render AutoDeploy OFF y release latches cerrados.
