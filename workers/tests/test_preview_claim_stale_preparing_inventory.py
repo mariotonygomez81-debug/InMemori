@@ -155,6 +155,25 @@ class StalePreparingTransferInventoryTests(unittest.TestCase):
         self.assertEqual(row["generation_status_consistency"], "incompatible")
         self.assertIn("superseded_preparing_generation", row["generation_status_issues"])
 
+    def test_invalid_history_timestamp_fails_closed(self):
+        self.db.rows["preview_claim_transfers"][0]["updated_at"] = "not-a-timestamp"
+        with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_TIMESTAMP_INVALID"):
+            inventory_stale_preparing_preview_claim_transfers(self.db, now=self.now)
+
+    def test_history_updated_before_created_fails_closed(self):
+        self.db.rows["preview_claim_transfers"][0]["created_at"] = "2026-12-18T11:45:00+00:00"
+        self.db.rows["preview_claim_transfers"][0]["updated_at"] = "2026-12-18T11:30:00+00:00"
+        with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_HISTORY_CHRONOLOGY_INVALID"):
+            inventory_stale_preparing_preview_claim_transfers(self.db, now=self.now)
+
+    def test_committed_at_outside_transfer_lifetime_fails_closed(self):
+        row = self.db.rows["preview_claim_transfers"][0]
+        row["status"] = "committed"
+        row["committed_at"] = "2026-12-18T11:35:00+00:00"
+        row["updated_at"] = "2026-12-18T11:30:00+00:00"
+        with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_HISTORY_CHRONOLOGY_INVALID"):
+            inventory_stale_preparing_preview_claim_transfers(self.db, now=self.now)
+
     def test_item_or_reference_changes_between_passes_fail_closed(self):
         def change_after_first_pass(db, count):
             if count == 4:

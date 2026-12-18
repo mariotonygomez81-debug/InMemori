@@ -683,3 +683,9 @@ El inventario inventory_stale_preparing_preview_claim_transfers ahora incluye it
 - Valida unicidad de transferencia, memorial y generación, estados y consistencia `committed_at`; límite/paginación de historial compartidos con el inventario de cuarentena.
 - Una generación histórica/superada o cronología incompatible se etiqueta como revisión manual. La clasificación `uploading/ambiguous` mantiene precedencia por riesgo de request en vuelo.
 - El historial entra en el fingerprint de dos lecturas; errores, límite excedido o cambios abortan el reporte. Sin cierre ni mutación.
+
+
+### Hito 036 — guard cronológico del journal
+- El inventario valida `created_at`, `updated_at` y `committed_at` de todas las generaciones leídas.
+- `updated_at >= created_at`; para `committed`, `created_at <= committed_at <= updated_at`; otros estados requieren `committed_at IS NULL`.
+- Violaciones temporales o timestamps sin zona horaria => fail-closed, sin recomendación de cierre ni recuperación.

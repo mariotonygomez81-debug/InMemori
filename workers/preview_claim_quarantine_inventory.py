@@ -103,9 +103,17 @@ def _analyze_generation_history(history: list[dict[str, Any]], quarantined: list
             or status not in TRANSFER_STATUSES
         ):
             raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_HISTORY_INVALID")
+        created_at = _timestamp(row.get("created_at"))
+        updated_at = _timestamp(row.get("updated_at"))
         committed_at = row.get("committed_at")
+        if updated_at < created_at:
+            raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_HISTORY_CHRONOLOGY_INVALID")
         if (status == "committed") != (committed_at is not None):
             raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_HISTORY_STATE_INVALID")
+        if committed_at is not None:
+            committed_time = _timestamp(committed_at)
+            if committed_time < created_at or committed_time > updated_at:
+                raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_HISTORY_CHRONOLOGY_INVALID")
         key = (draft_id, generation)
         if transfer_id in seen_ids or memorial_id in seen_memorials or key in seen_generations:
             raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_HISTORY_IDENTITY_CONFLICT")

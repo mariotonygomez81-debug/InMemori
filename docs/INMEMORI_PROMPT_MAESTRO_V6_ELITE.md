@@ -572,3 +572,9 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - El inventario read-only de transferencias `preparing` debe contrastar todas las generaciones del mismo borrador, no solo `claim_lease_generation` actual.
 - Transferencias `preparing` históricas/superadas o cronologías incompatibles se clasifican para revisión manual; no se reactivan ni se cierran.
 - El historial completo forma parte de la huella de doble lectura. Un borrador ausente no elimina la evidencia histórica del journal.
+
+
+### Hito 036 — validación temporal del historial de transferencias
+- Toda fila histórica debe tener `created_at` y `updated_at` con zona horaria válida y `updated_at >= created_at`.
+- Para estado `committed`, `committed_at` debe existir y quedar entre creación y última actualización; para los demás estados debe ser NULL.
+- Una cronología inválida detiene el inventario en fail-closed; no se infieren destinos borrables ni recuperables a partir de timestamps inconsistentes.

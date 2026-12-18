@@ -2752,3 +2752,10 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Prioridad de seguridad: items `uploading/ambiguous` continúan en revisión manual por posible request en vuelo; para los demás no referenciados, historial incompatible o generación histórica también fuerza revisión manual. Ningún caso autoriza cierre, borrado o reintento.
 - Pruebas estáticas: generación posterior con borrador presente y ausente; confirma que la transferencia antigua se reconoce como histórica y que no se realiza recuperación.
 - No se consultaron datos remotos ni Storage; no se ejecutaron escrituras ni migraciones.
+
+
+### Hito 036 — integridad temporal del historial (2026-12-18)
+- Nueva brecha: el análisis de generaciones comprobaba la coherencia de presencia de `committed_at` según estado, pero no validaba timestamps ni su orden cronológico.
+- Corrección: validar `created_at` y `updated_at` en cada registro histórico; exigir actualización no anterior a creación. En `committed`, validar `committed_at` dentro del intervalo [created_at, updated_at]. Los estados no committed deben mantener `committed_at=NULL`.
+- Pruebas estáticas: timestamp inválido, actualización anterior a creación y commit fuera de la vida de la transferencia. Cualquier incoherencia aborta el reporte fail-closed.
+- Sin llamadas a SQL remoto/Storage/leases, sin escrituras ni recuperación.
