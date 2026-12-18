@@ -1,6 +1,9 @@
 import unittest
 from datetime import datetime, timezone
-from workers.preview_claim_quarantine_inventory import inventory_quarantined_preview_claim_transfers
+from workers.preview_claim_quarantine_inventory import (
+    _analyze_generation_history,
+    inventory_quarantined_preview_claim_transfers,
+)
 
 
 class Response:
@@ -71,7 +74,7 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
                 {"id": "00000000-0000-0000-0000-000000000001", "draft_id": "draft-a", "memorial_id": "memorial-a", "generation": 2, "status": "quarantined", "claim_token": "claim-token-a",
                  "source_photo_count": 2, "created_at": "2026-12-18T09:00:00+00:00",
                  "updated_at": "2026-12-18T10:00:00+00:00", "committed_at": None},
-                {"id": "00000000-0000-0000-0000-000000000002", "draft_id": "draft-b", "memorial_id": "memorial-b", "generation": 1, "status": "committed",
+                {"id": "00000000-0000-0000-0000-000000000002", "draft_id": "draft-b", "memorial_id": "memorial-b", "claim_token": "claim-token-b", "generation": 1, "status": "committed",
                  "source_photo_count": 1, "created_at": "2026-12-18T08:00:00+00:00",
                  "updated_at": "2026-12-18T08:30:00+00:00", "committed_at": "2026-12-18T08:30:00+00:00"}],
             "preview_claim_transfer_items": [
@@ -192,6 +195,18 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
         self.assertIn(("media_items", "storage_path"), orders)
         self.assertIn(("preview_drafts", "id"), orders)
 
+    def test_history_requires_fencing_token(self):
+        row = dict(self.db.rows["preview_claim_transfers"][0])
+        row.pop("claim_token")
+        with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_HISTORY_INVALID"):
+            _analyze_generation_history([row], [row])
+
+    def test_observed_transfer_token_must_match_historical_fence(self):
+        historical = dict(self.db.rows["preview_claim_transfers"][0])
+        observed = dict(historical, claim_token="different-token")
+        with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_HISTORY_FENCE_IDENTITY_INVALID"):
+            _analyze_generation_history([historical], [observed])
+
     def test_duplicate_draft_generation_fails_closed(self):
         duplicate = dict(self.db.rows["preview_claim_transfers"][0])
         duplicate["id"] = "00000000-0000-0000-0000-000000000003"
@@ -203,7 +218,7 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
 
     def test_quarantined_generation_is_compared_with_older_and_newer_history(self):
         self.db.rows["preview_claim_transfers"].extend([
-            {"id": "transfer-new", "draft_id": "draft-a", "memorial_id": "memorial-new", "generation": 3, "status": "preparing", "source_photo_count": 1, "created_at": "2026-12-18T11:00:00+00:00", "updated_at": "2026-12-18T11:00:00+00:00", "committed_at": None},
+            {"id": "transfer-new", "draft_id": "draft-a", "memorial_id": "memorial-new", "claim_token": "claim-token-new", "generation": 3, "status": "preparing", "source_photo_count": 1, "created_at": "2026-12-18T11:00:00+00:00", "updated_at": "2026-12-18T11:00:00+00:00", "committed_at": None},
             {"id": "transfer-old", "draft_id": "draft-a", "memorial_id": "memorial-old", "generation": 1, "status": "quarantined", "claim_token": "claim-token-old", "source_photo_count": 0, "created_at": "2026-12-18T07:00:00+00:00", "updated_at": "2026-12-18T07:30:00+00:00", "committed_at": None},
         ])
         report = inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
@@ -218,7 +233,7 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
 
     def test_incompatible_committed_before_quarantine_is_reported_without_action(self):
         self.db.rows["preview_claim_transfers"].append(
-            {"id": "transfer-committed-old", "draft_id": "draft-a", "memorial_id": "memorial-old", "generation": 1, "status": "committed", "source_photo_count": 0, "created_at": "2026-12-18T07:00:00+00:00", "updated_at": "2026-12-18T07:30:00+00:00", "committed_at": "2026-12-18T07:30:00+00:00"}
+            {"id": "transfer-committed-old", "draft_id": "draft-a", "memorial_id": "memorial-old", "claim_token": "claim-token-old", "generation": 1, "status": "committed", "source_photo_count": 0, "created_at": "2026-12-18T07:00:00+00:00", "updated_at": "2026-12-18T07:30:00+00:00", "committed_at": "2026-12-18T07:30:00+00:00"}
         )
         report = inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
         row = report["transfers"][0]

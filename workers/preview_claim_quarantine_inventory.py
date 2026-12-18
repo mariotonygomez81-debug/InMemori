@@ -76,7 +76,7 @@ def _read_transfer_history(db: Any, quarantined: list[dict[str, Any]]) -> list[d
         batch = draft_ids[start:start + HISTORY_DRAFT_BATCH_SIZE]
         query = (
             db.table("preview_claim_transfers")
-            .select("id,draft_id,memorial_id,generation,status,source_photo_count,created_at,updated_at,committed_at")
+            .select("id,draft_id,memorial_id,claim_token,generation,status,source_photo_count,created_at,updated_at,committed_at")
             .in_("draft_id", batch)
             .order("draft_id")
             .order("generation")
@@ -95,11 +95,13 @@ def _analyze_generation_history(history: list[dict[str, Any]], quarantined: list
     seen_generations: set[tuple[str, int]] = set()
     for row in history:
         transfer_id, draft_id = row.get("id"), row.get("draft_id")
-        memorial_id, generation, status = row.get("memorial_id"), row.get("generation"), row.get("status")
+        memorial_id, claim_token = row.get("memorial_id"), row.get("claim_token")
+        generation, status = row.get("generation"), row.get("status")
         if (
             not isinstance(transfer_id, str) or not transfer_id
             or not isinstance(draft_id, str) or not draft_id
             or not isinstance(memorial_id, str) or not memorial_id
+            or not isinstance(claim_token, str) or not claim_token
             or isinstance(generation, bool) or not isinstance(generation, int) or generation < 1
             or status not in TRANSFER_STATUSES
         ):
@@ -149,9 +151,13 @@ def _analyze_generation_history(history: list[dict[str, Any]], quarantined: list
                 "older_status_counts": {status: sum(candidate["status"] == status for candidate in older) for status in TRANSFER_STATUSES},
                 "newer_status_counts": {status: sum(candidate["status"] == status for candidate in newer) for status in TRANSFER_STATUSES},
             }
+    history_by_id = {row["id"]: row for row in history}
     for row in quarantined:
-        if row["id"] not in result:
+        historical = history_by_id.get(row["id"])
+        if historical is None:
             raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_HISTORY_MISSING")
+        if historical.get("claim_token") != row.get("claim_token"):
+            raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_HISTORY_FENCE_IDENTITY_INVALID")
     return result
 
 

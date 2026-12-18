@@ -584,3 +584,9 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Todas las lecturas paginadas de transferencias e historial incorporan claves de orden total con identificador único como desempate: (draft_id, generation, id) o id.
 - Items ordenados por (sort_order, photo_id); referencias SQL por storage_path y borradores por id.
 - La huella de doble lectura detecta cambios observables, pero no compensa una paginación offset sin orden estable. El reporte continúa siendo read-only y no constituye snapshot transaccional.
+
+
+### Hito 036 — identidad de fencing en el historial
+- La lectura completa de generaciones incluye `claim_token`, campo UUID NOT NULL del journal.
+- Toda generación histórica debe contener token no vacío; la fila observada debe coincidir con el token de su registro histórico.
+- El token forma parte del fingerprint de doble lectura. Falta o divergencia => fail-closed; nunca se expone el token en el reporte.

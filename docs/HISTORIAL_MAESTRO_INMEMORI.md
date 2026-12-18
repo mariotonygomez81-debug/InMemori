@@ -2766,3 +2766,10 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Corrección: ordenar transferencias por id; historial por draft_id/generation/id; transferencias preparing por draft_id/generation/id; items por sort_order/photo_id; referencias por storage_path; borradores por id.
 - Se agregó una prueba estática que exige las claves de orden en las consultas del inventario. No se ejecutó localmente; CI estático pendiente.
 - Sin consultas remotas ni cambios de datos. El fingerprint de dos pasadas no reemplaza un snapshot transaccional.
+
+
+### Hito 036 — token de fencing omitido del historial (2026-12-18)
+- Hallazgo: la consulta histórica seleccionaba identidad de transferencia, draft, memorial y generación, pero omitía `claim_token`. El inventario no podía verificar que la transferencia observada conservaba el mismo fence token en el registro histórico, ni incluía tokens históricos en el fingerprint.
+- Corrección: incluir `claim_token` en la lectura histórica; validar que todas las generaciones tengan token no vacío; comparar el token de cada transferencia observada con su registro histórico; la huella ya incorpora el campo porque serializa la fila histórica completa.
+- Pruebas estáticas: historial sin token y token de fila observada distinto del histórico deben fallar cerrado. El token nunca se devuelve en el informe.
+- Sin acceso a leases, Storage o SQL remoto; sin recuperación, mutación ni despliegue.

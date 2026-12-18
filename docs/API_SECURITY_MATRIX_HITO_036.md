@@ -695,3 +695,10 @@ El inventario inventory_stale_preparing_preview_claim_transfers ahora incluye it
 - Las consultas paginadas deben imponer orden estable; claves: transferencias id, historial (draft_id,generation,id), items (sort_order,photo_id), media_items.storage_path, drafts.id.
 - Toda nueva consulta con .range/.in_ que pueda exceder PAGE_SIZE debe tener orden explícito y desempate único cuando la clave no sea única.
 - La doble lectura/fingerprint no garantiza consistencia si la paginación carece de orden; cambios o límites ambiguos deben fallar cerrado. Solo SELECT; sin Storage ni mutación.
+
+
+### Hito 036 — integridad del fence token histórico
+- `claim_token` es parte de la identidad durable de cada transferencia y debe leerse en todas las generaciones afectadas.
+- Rechazar token ausente/no-string/vacío y divergencia entre la fila candidata y su registro histórico.
+- Incluir el token en fingerprint; no exponerlo en respuesta ni logs.
+- La verificación estática de identidad no prueba vigencia runtime del lease ni cancela requests Storage.
