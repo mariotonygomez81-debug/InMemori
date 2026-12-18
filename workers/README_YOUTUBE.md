@@ -41,5 +41,13 @@ La subida de YouTube no equivale a que cualquier visitante de la página del hom
 - YouTube Data API aplica cuotas. Los errores transitorios se reintentan; errores persistentes requieren corregir OAuth/cuota y reencolar el trabajo.
 
 
+## Operación administrativa de subidas
+
+El Centro de Administración incorpora la pestaña **Videos YouTube**:
+- `GET /api/admin/videos` consulta hasta 100 trabajos con MP4 privado y proyecta estado, intentos, error saneado, homenaje y URL únicamente después de confirmar `uploaded`. Nunca devuelve la ruta interna de Storage.
+- `POST /api/admin/videos` recibe `jobId` y llama a `admin_retry_youtube_upload`. La migración 046 agrega la autorización por grant administrativo vigente y la auditoría append-only del reintento.
+- El reintento conserva el MP4, la ruta y cualquier `youtube_video_id` ya persistido. El worker existente finaliza ese ID sin insertar otro video; si falta el ID, busca el marcador único del trabajo antes de subir. El endpoint no llama a YouTube ni modifica credenciales.
+- Un error OAuth terminal requiere corregir/reautorizar el canal en el entorno seguro antes de que el reintento pueda prosperar. El panel no muestra ni modifica secretos.
+
 ## Integración con el renderizador
 El worker productor ya está implementado en workers/queue_worker.py. Consume render_jobs pendientes, genera el MP4, lo guarda primero en memorial-videos privado y marca youtube_upload_status=pending únicamente tras confirmación de Storage. Ver workers/README_RENDER.md y migración 005 para el claim atómico y el cierre de progreso al completar YouTube.
