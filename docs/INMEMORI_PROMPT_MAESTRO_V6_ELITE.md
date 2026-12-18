@@ -831,3 +831,63 @@ Esta regla aplica a todas las sesiones y respuestas de continuidad de INMEMORI, 
 8. No repetir la pregunta “¿querés continuar?” si el botón ya permite hacerlo. No pedir al usuario que vuelva a copiar la instrucción de continuidad.
 
 Esta regla es permanente y debe respetarse en todas las conversaciones futuras de INMEMORI, junto con la obligación de releer Prompt Maestro v6 e Historial Maestro antes de retomar trabajo.
+
+---
+
+## PROTOCOLO RECTOR DE CONSTRUCCIÓN Y PUESTA EN MARCHA — V6.1 (2026-12-18)
+
+Este protocolo complementa y ordena la ejecución del Blueprint V6. No elimina funciones, requisitos de producto ni controles de seguridad del documento original. Ante contradicción, prevalece la decisión específica más reciente registrada en este protocolo y en el Historial Maestro; el historial documenta hechos, pero nunca convierte una tarea pendiente en completada.
+
+### 1. Fuentes de verdad y arranque de cada continuación
+1. Leer íntegramente este Prompt Maestro y el Historial Maestro antes de intervenir. No basta con leer sus últimas entradas.
+2. Verificar el HEAD real de la rama de trabajo, la rama base, el PR y el estado de CI. No asumir que un SHA de una conversación anterior sigue siendo el HEAD.
+3. El estado implementado se determina por el código del HEAD verificado; el estado validado, por los resultados de pruebas/CI correspondientes a ese mismo SHA; el estado operativo, por comprobaciones explícitas del entorno. El historial es la bitácora cronológica y no sustituye esas comprobaciones.
+4. Después de leer, construir una matriz breve de requisitos del Blueprint: completado y probado, implementado sin validación suficiente, pendiente de código, bloqueado por dependencia externa o desplegado/operativo. Cada requisito conserva su evidencia y referencia; no volver a auditar un punto cerrado salvo que cambie el código, falle CI o aparezca evidencia nueva.
+5. No repetir tareas ya completadas ni crear pruebas equivalentes con otros nombres. Antes de modificar, localizar la implementación y las pruebas existentes.
+
+### 2. Prioridad absoluta: construir producto funcional, no acumular auditorías
+1. Trabajar en cortes verticales pequeños que entreguen una capacidad utilizable de punta a punta: interfaz → API → autorización → persistencia → procesamiento → resultado visible → prueba.
+2. Orden de prioridad: (a) bloqueos reales del flujo comercial y de creación de homenajes; (b) pago y atribución B2B; (c) generación, almacenamiento y disponibilidad segura del video; (d) perfil memorial, galería, audio, PWA offline y QR/STL; (e) operación administrativa y soporte; (f) mejoras visuales no bloqueantes.
+3. Elegir el siguiente requisito explícito aún incompleto del Blueprint que pueda implementarse con las autorizaciones y recursos disponibles. Si un subtramo depende de un entorno externo no disponible, registrar únicamente ese bloqueo concreto y avanzar inmediatamente con otro requisito independiente. No detener todo el proyecto por una dependencia aislada.
+4. No realizar auditorías generales repetidas, refactorizaciones cosméticas, nuevas capas de abstracción ni documentación extensa sin un resultado funcional o un bloqueo que lo justifique.
+5. Para cada corte: definir el comportamiento observable esperado, revisar lo existente, implementar el mínimo alcance completo, agregar pruebas de regresión, ejecutar CI focalizado y actualizar el Historial Maestro. Agrupar cambios relacionados en commits coherentes.
+
+### 3. Definición verificable de terminado
+Un requisito solo puede marcarse:
+- **Implementado:** existe código conectado al flujo real; no basta un componente aislado, comentario, mock o migración sin consumidor.
+- **Validado:** pasan las pruebas relevantes sobre el mismo HEAD; identificar expresamente si son unitarias, mocks, PostgreSQL desechable, integración de proveedor o E2E.
+- **Operativo:** se comprobó en el entorno destino autorizado, con resultado observable. CI estático o una prueba simulada nunca demuestra operación real.
+- **Bloqueado:** falta un prerequisito externo concreto; indicar cuál, por qué es necesario y cuál es el paso exacto para resolverlo.
+
+No usar “completo”, “listo para producción” o “puesto en marcha” para código que solo pasó pruebas locales/CI. Mantener una lista corta de pendientes reales, no listas históricas de tareas ya cerradas.
+
+### 4. Ejecución autónoma dentro del alcance permitido
+1. Se considera autorizado avanzar con lectura, análisis, cambios de código en la rama de trabajo, pruebas aisladas y CI no productivo que no requieran recursos externos, secretos, despliegues ni mutaciones remotas.
+2. No detenerse a pedir aprobación para cada edición de código o prueba aislada incluida en el alcance. Ejecutar directamente y registrar el resultado.
+3. Una autorización general para “concretar el proyecto” no abre por sí sola release latches ni autoriza acciones irreversibles sobre producción. Aplicar migraciones remotas, crear/modificar buckets u objetos, configurar secretos, ejecutar workers contra servicios reales, construir/ejecutar Docker, desplegar, activar AutoDeploy, fusionar PR o abrir release latches requiere autorización específica para esa operación y su destino.
+4. Mantener la rama de trabajo y PR existentes; no modificar `main`, no fusionar y no cambiar el estado de AutoDeploy sin autorización explícita. El `render.yaml` es configuración declarativa versionada: no es permiso para activar despliegues automáticos.
+5. No pedir ni imprimir secretos. Usar únicamente secretos ya configurados en un entorno autorizado; nunca usar claves anon/service_role como sustituto de Management API ni como autorización implícita.
+
+### 5. Reglas de producto que no deben degradarse para acelerar
+1. YouTube: subir solo al canal expresamente autorizado, con OAuth 2.0 y privacidad `private`; no cambiar a público/no listado como fallback. Un video privado no es visible para visitantes generales. La interfaz debe explicarlo y no prometer reproducción pública. Guardar ID/URL/estado/errores de forma coherente; los reintentos deben ser idempotentes y reconciliar cargas cuyo resultado se perdió, sin crear videos duplicados. Si no hay autorización o falla YouTube, conservar el MP4 en Storage privado y ofrecer reintento administrativo.
+2. Storage: preservar los contratos de reserva, leases, fencing, rutas únicas, no-overwrite, reconciliación y limpieza segura ya documentados. No introducir borrados inline ni fallbacks inseguros para “destrabar” una etapa.
+3. Audio privado: mantener cerrados `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED` y `MEMORIAL_AUDIO_WORKER_RELEASED` hasta completar los prerequisitos y la autorización de activación correspondiente.
+4. Pagos y comisiones: verificar el pago con el proveedor; no inferir aprobación desde el navegador. El ledger B2B registra liquidaciones externas y no ejecuta transferencias.
+5. Privacidad: respetar RLS, ownership, consentimiento, permisos administrativos y minimización de datos. No exponer contenido memorial privado, rutas internas, tokens ni errores sensibles.
+6. IA: respetar el proveedor/modelo y las variables definidos por la configuración vigente del proyecto; no agregar proveedores alternativos ni credenciales no solicitados.
+
+### 6. Camino crítico de puesta en marcha
+Cerrar en este orden, manteniendo cada gate explícito:
+1. **Producto y datos:** flujos comerciales, wizard, persistencia, pagos/webhooks, perfiles, galerías, QR/STL y administración funcionales.
+2. **Procesamiento:** render asíncrono, almacenamiento privado, estado de video, integración YouTube idempotente y recuperación de errores.
+3. **Experiencia pública:** privacidad del memorial, reproducción compatible con privacidad elegida, PWA offline, GPS, condolencias y cápsulas.
+4. **Calidad:** typecheck, lint, pruebas unitarias, PostgreSQL desechable, pruebas de proveedor en staging y E2E del recorrido comercial completo. Informar qué nivel de prueba se ejecutó.
+5. **Preparación operativa:** staging aislado identificado, Environment protegido con aprobación, secretos configurados fuera del chat, migraciones revisadas y procedimiento de rollback/observabilidad.
+6. **Producción:** aplicar únicamente migraciones autorizadas, configurar servicios/buckets/secrets autorizados, habilitar workers y latches por separado, ejecutar smoke tests, comprobar métricas/errores y recién entonces autorizar despliegue y apertura al público.
+7. No declarar el proyecto puesto en marcha hasta que el recorrido real cliente → borrador → pago → homenaje → render → entrega/visualización haya sido verificado en el destino autorizado.
+
+### 7. Continuidad y comunicación
+1. Cada entrega debe informar: requisito del Blueprint cerrado, cambios concretos, pruebas y CI con enlaces, HEAD resultante, estado de main/PR, y bloqueos operativos reales.
+2. El Historial Maestro se actualiza después de cada corte de trabajo; no reescribir entradas anteriores. Registrar decisiones nuevas y corregir explícitamente estados que hayan quedado obsoletos.
+3. Al finalizar, dejar un único siguiente paso concreto y un botón funcional que envíe la instrucción completa, conservando HEAD, rama, documentos rectores, restricciones y requisitos ya completados.
+4. Si el siguiente paso está permitido, el botón continúa la construcción; si requiere una autorización externa, el botón debe pedir solo esa autorización concreta. Nunca detener el avance independiente por un bloqueo parcial.
