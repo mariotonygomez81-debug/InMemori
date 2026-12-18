@@ -167,10 +167,12 @@ class StalePreparingTransferInventoryTests(unittest.TestCase):
             inventory_stale_preparing_preview_claim_transfers(self.db, now=self.now)
 
     def test_committed_at_outside_transfer_lifetime_fails_closed(self):
-        row = self.db.rows["preview_claim_transfers"][0]
-        row["status"] = "committed"
-        row["committed_at"] = "2026-12-18T11:35:00+00:00"
-        row["updated_at"] = "2026-12-18T11:30:00+00:00"
+        self.db.rows["preview_claim_transfers"].append({
+            "id": "transfer-b", "draft_id": "draft-a", "claim_token": "token-b",
+            "generation": 5, "status": "committed", "source_photo_count": 1,
+            "memorial_id": "memorial-b", "created_at": "2026-12-18T11:40:00+00:00",
+            "committed_at": "2026-12-18T11:45:00+00:00", "updated_at": "2026-12-18T11:41:00+00:00",
+        })
         with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_HISTORY_CHRONOLOGY_INVALID"):
             inventory_stale_preparing_preview_claim_transfers(self.db, now=self.now)
 
