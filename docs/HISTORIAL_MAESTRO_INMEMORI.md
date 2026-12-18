@@ -3206,3 +3206,26 @@ El usuario amplió expresamente el alcance para preparar e inicializar el esquem
 - No se ejecutó Docker build, deploy, merge, borrado ni cambio de Render. AutoDeploy no fue modificado.
 - Próximo paso obligatorio: recuperar el inventario completo de migraciones 001–040, leer cada archivo completo y generar una matriz de dependencias/impacto antes de cualquier escritura. No repetir las consultas de estado ya realizadas salvo verificación final posterior.
 - La siguiente respuesta debe terminar con un botón interactivo real, conforme a la regla permanente del Prompt Maestro.
+
+
+## Continuación — inventario 001–040 no recuperable mediante el conector GitHub (2026-12-18)
+
+### Solicitud y alcance vigente
+El usuario solicitó continuar desde `bba75db2485c60feec2f4cdc9b137e1453df07b3`, recuperar íntegramente `supabase/migrations/001–040`, leer cada SQL, construir matriz de dependencias/impacto, respetar exclusiones 023/024 y probar la cadena mínima en PostgreSQL desechable/CI. Prohibido aplicar migraciones remotas o modificar Storage. Release latches cerrados; `main` intacta; PR #1 abierto sin merge.
+
+### Verificaciones realizadas
+- Se recuperaron los documentos rectores completos desde `chore/reproducible-npm-lock`: Prompt Maestro v6 (contenido íntegro) e Historial Maestro (3.209 líneas antes de esta entrada).
+- Se verificó PR #1: abierto, draft, no merged; base `main`, cuyo SHA reportado continúa `87d1da1f2020076445e424382187ba60b87caac8`; head reportado `bba75db2485c60feec2f4cdc9b137e1453df07b3`.
+- Se intentó recuperar el inventario por búsqueda de código GitHub usando `path:supabase/migrations` y nombres/prefijos de migraciones 001–010. El índice de búsqueda no devolvió archivos.
+- La búsqueda de nombres no equivale a listar el árbol del repositorio. Las acciones GitHub disponibles en esta sesión permiten leer rutas conocidas, pero no expusieron una operación de enumeración de directorio/árbol para recuperar todas las rutas bajo `supabase/migrations`.
+- Se confirmó que no se dispone de contenido suficiente para leer y verificar todos los SQL 001–040. No se reconstruye el conjunto por conjetura ni se asumen nombres secuenciales.
+
+### Resultado y decisión
+- No se leyó íntegramente la cadena 001–040; por tanto no se puede declarar una matriz completa de dependencias/impacto ni definir con seguridad una cadena mínima.
+- No se ejecutaron pruebas PostgreSQL de esa cadena, porque no se obtuvo el conjunto completo de SQL.
+- No hubo escrituras remotas, migraciones, cambios de Storage, creación de buckets, borrados, Docker build, deploy, merge ni configuración de secretos.
+- Para continuar con evidencia completa, el usuario debe adjuntar un ZIP de `supabase/migrations` de la rama `chore/reproducible-npm-lock` que contenga todos los archivos 001–040. Alternativamente, puede adjuntar los SQL individuales preservando sus nombres originales. Al recibirlos, verificar inventario y hashes, leer todos los archivos, construir el grafo/matriz, marcar explícitamente 023/024 como excluidas conforme al historial, y probar solo la cadena permitida en PostgreSQL desechable/CI antes de solicitar autorización de aplicación remota.
+- Release latches permanecen cerrados. No se modifica el estado del proyecto Supabase ni Storage.
+
+### Continuidad
+La siguiente acción es esperar el ZIP/directorio de migraciones 001–040. No repetir búsquedas idénticas del índice GitHub salvo que cambie la capacidad de acceso. Al cerrar esta revisión, actualizar nuevamente el Historial Maestro. La respuesta debe terminar con botón interactivo real, según la regla obligatoria del Prompt Maestro.
