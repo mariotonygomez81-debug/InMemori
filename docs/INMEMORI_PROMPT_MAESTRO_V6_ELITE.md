@@ -741,7 +741,7 @@ Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus r
 - PR #1 quedó en borrador para ejecutar CI/revisión; base main SHA 87d1da1f2020076445e424382187ba60b87caac8, contiene el commit funcional 9ee0c8bcc4132eda7bb5ffcfbbbb7a8bb4a543f9. No está fusionado.
 - No migración 042 remota ni SQL remoto; bucket remoto no creado; sin cargas reales ni pruebas PostgreSQL/Storage. Sin UI, workers, Docker build, FFmpeg real, deploy, secretos ni cambios de Render. La ruta solo existe en la rama/PR no fusionado. main intacta; Auto-Deploy OFF.
 - La matriz API se amplía con un addendum de esta ruta; el inventario histórico de 36 rutas en main se conserva como fotografía de main.
-- Paso D implementado y versionado: UI de gestión privada dentro del panel de video, integrada con opciones de audio por trabajo y protegida por dos banderas runtime fail-closed. No habilita operaciones mientras migración 042/bucket no estén preparados y expresamente habilitados.
+- Paso D implementado y versionado: UI de gestión privada dentro del panel de video, integrada con opciones de audio por trabajo y protegida por un release latch de código permanentemente cerrado en esta etapa y dos banderas runtime. No habilita operaciones aunque las variables se configuren: el latch solo podrá abrirse en una autorización posterior tras verificar migración 042 y bucket.
 - Próximo paso: worker de render y worker de limpieza/reconciliación (diseño pasos F/G), sujeto a autorización separada y a que la migración 042 y bucket privado estén autorizados y disponibles.
 
 ## Etapa 3 — Paso D: UI de pistas privadas y opciones por trabajo (2026-12-18)
@@ -757,3 +757,9 @@ Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus r
 - No se aplicó 042 ni SQL remoto; bucket no creado; sin cargas reales, worker, Docker build, FFmpeg real, deploy, secretos ni cambios Render. Las banderas operativas siguen sin configurar; UI/API permanecen bloqueadas. main intacta.
 - No se agregaron rutas. La matriz Hito 036 mantiene su inventario histórico y recibe addendum sobre la evolución del body del endpoint render y las banderas de la UI.
 - Estado: Paso D implementado a nivel de código y CI; no validado contra PostgreSQL/Storage real. Próximo trabajo: workers/reconciliación según autorización independiente.
+
+### Endurecimiento de no activación operativa — Etapa 3 Paso D
+- El helper src/lib/memorial-audio-feature.ts mantiene MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false. La UI y GET/POST/DELETE de audio permanecen bloqueados aunque INMEMORI_MEMORIAL_AUDIO_ENABLED e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY estuvieran en true.
+- El endpoint existente de render rechaza music_track=memorial_track mientras el release latch siga cerrado. No se configuraron variables en Render ni se intentó comprobar infraestructura remota.
+- Para habilitar en el futuro se requerirá una autorización nueva, verificar/aplicar migración 042, crear/verificar bucket privado, preparar worker de reconciliación y luego modificar el latch en un commit explícitamente autorizado. No alcanza con configurar variables.
+- CI #50348443832 SUCCESS sobre commit 20ba78d4469a48ea7593f63128c28c407723a350: TypeScript PASS, audio 6/6, API 9/9, UI 4/4. CI #50348444061 y #50348443759 SUCCESS para npm/lockfile.

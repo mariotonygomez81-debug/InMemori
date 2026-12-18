@@ -1,6 +1,6 @@
 # Diseño de carga privada de pistas musicales por homenaje
 
-**Estado:** pasos A–D implementados/versionados en rama aislada; PR en borrador no fusionado. La UI y API de audio están protegidas por dos banderas fail-closed; no hay cargas operativas ni infraestructura remota modificada.  
+**Estado:** pasos A–D implementados/versionados en rama aislada; PR en borrador no fusionado. UI/API protegidas por un release latch de código cerrado y dos banderas runtime; no hay cargas operativas ni infraestructura remota modificada.  
 **Fecha:** 2026-12-18  
 **Etapa:** 3 — Wizard y worker asíncrono.
 
@@ -78,14 +78,24 @@ El esquema estricto de opciones por trabajo acepta:
 
 El navegador envía solo el UUID. El endpoint existente /api/memorials/[id]/render valida el contrato y, cuando se solicita memorial_track, requiere el feature gate. La RPC de migración 042 vuelve a validar que la pista sea ready/selected, pertenezca al memorial y titular del trabajo, y persiste render_jobs.music_track_id de forma transaccional.
 
-**Feature gate:** deben ser true simultáneamente INMEMORI_MEMORIAL_AUDIO_ENABLED e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY. Por defecto la funcionalidad está apagada. Sin ambos valores:
+**Feature gate:** además debe abrirse el release latch MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED (actualmente false), y deben ser true simultáneamente INMEMORI_MEMORIAL_AUDIO_ENABLED e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY. El latch permanece cerrado aunque las dos variables se configuren. Sin ambos valores:
 - la UI no consulta el catálogo y no envía GET/POST/DELETE;
 - la API de pistas devuelve 503;
 - la API de render rechaza memorial_track;
 - las opciones anteriores (sin música/instrumental de InMemori) mantienen su flujo actual.
 
-No se configuraron estas banderas en Render y no deben habilitarse hasta autorizar/aplicar la migración 042, crear/verificar el bucket privado y contar con la reconciliación necesaria.
+No se configuraron estas banderas en Render. El release latch impide toda operación incluso si se configuraran. Solo se podrá cambiar en un commit autorizado después de aplicar/verificar migración 042, crear/verificar el bucket privado y contar con la reconciliación necesaria.
 
 CI #50348050497 SUCCESS: TypeScript estricto, helpers 6/6, API 9/9, UI/opciones 4/4. CI #50348050507 y #50348050506 SUCCESS para npm/lockfile. CI #50348005442 y #50348005362 SUCCESS para render audio mix y suites focalizadas.
 
 La validación es de código, tipos y contratos estáticos; no prueba PostgreSQL/Storage real, ni carga real ni worker. Migración 042 no aplicada, bucket no creado. Sin worker, Docker build, FFmpeg real ni deploy. Próximo paso según el diseño: workers de render y limpieza/reconciliación, con autorización separada.
+
+## Bloqueo operativo final del paso D
+
+El helper src/lib/memorial-audio-feature.ts mantiene MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false. Esta condición es obligatoria y no depende de las variables de entorno. Las variables INMEMORI_MEMORIAL_AUDIO_ENABLED y INMEMORI_MEMORIAL_AUDIO_STORAGE_READY son controles adicionales, no suficientes para activar la función. Mientras el latch siga cerrado:
+- el wizard no consulta ni modifica el catálogo;
+- GET/POST/DELETE de la API de audio devuelven 503;
+- la API de render rechaza memorial_track;
+- las opciones existentes sin pista propia siguen disponibles.
+
+No abrir el latch sin autorización separada y sin verificar migración 042 aplicada, bucket privado creado/configurado y worker de limpieza/reconciliación listo. Ninguna de esas operaciones se realizó en el paso D.

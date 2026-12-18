@@ -750,8 +750,10 @@ No se agregan rutas API. El inventario de rutas de main se conserva como fotogra
 - music_track=default_instrumental;
 - music_track=memorial_track + music_track_id UUID.
 
-Para memorial_track, el endpoint exige las dos banderas INMEMORI_MEMORIAL_AUDIO_ENABLED e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY. La RPC de migración 042 valida owner, memorial, pista ready/selected y vínculo de trabajo; persiste music_track_id en render_jobs. No se aceptan rutas ni URLs del cliente. La funcionalidad se mantiene deshabilitada por defecto.
+Para memorial_track, el endpoint exige las dos banderas INMEMORI_MEMORIAL_AUDIO_ENABLED e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY. La RPC de migración 042 valida owner, memorial, pista ready/selected y vínculo de trabajo; persiste music_track_id en render_jobs. No se aceptan rutas ni URLs del cliente. La funcionalidad se mantiene deshabilitada por un release latch de código MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED=false y dos banderas runtime adicionales; las variables por sí solas no pueden activarla.
 
 La ruta /api/memorials/[id]/audio mantiene GET/POST/DELETE y su contrato anterior; los tres métodos ahora fallan cerrados con 503 si no están activas ambas banderas. No se añadió ruta ni se cambió la política de autenticación/CSRF.
 
 La UI de wizard lista/carga/retira pistas únicamente con el gate activo; sin gate no consulta el catálogo ni emite requests. Las mutaciones se deshabilitan durante render activo. CI #50348050497 verificó TypeScript, helpers 6/6, API 9/9 y UI/opciones 4/4. No hay validación runtime PostgreSQL/Storage. Migración 042 y bucket siguen sin aplicar/crear; no hay cargas reales ni deploy.
+
+El release latch de código MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED permanece en false; por ello, incluso si ambas variables runtime estuvieran presentes, la UI/API no realizan operaciones. No se configuraron variables ni se verificó infraestructura remota.
