@@ -334,5 +334,42 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         self.assertIn("insert into public.paid_photo_storage_cleanup", queue)
 
 
+    def test_recovery_grace_never_clears_or_overwrites_an_active_lease(self):
+        migration = (ROOT / "supabase/migrations/034_upload_cleanup_recovery_grace.sql").read_text().lower()
+        paid = migration.split("create or replace function public.release_paid_memorial_photo", 1)[1].split("create or replace function public.release_free_memorial_photo", 1)[0]
+        free = migration.split("create or replace function public.release_free_memorial_photo", 1)[1].split("revoke all on function", 1)[0]
+        normalized_paid = " ".join(paid.split())
+        normalized_free = " ".join(free.split())
+        self.assertIn("where media_id=changed_id and lease_token is null", normalized_paid)
+        self.assertIn("where media_id=p_media_id and lease_token is null", normalized_free)
+        self.assertIn("greatest(next_attempt_at,clock_timestamp()+interval '15 minutes')", normalized_paid)
+        self.assertIn("greatest(next_attempt_at,clock_timestamp()+interval '15 minutes')", normalized_free)
+        self.assertNotIn("set lease_token=null", migration)
+        self.assertNotIn("set lease_expires_at=null", migration)
+
+    def test_repeated_release_does_not_requeue_or_retime_a_deleting_free_photo(self):
+        migration = (ROOT / "supabase/migrations/034_upload_cleanup_recovery_grace.sql").read_text().lower()
+        free = migration.split("create or replace function public.release_free_memorial_photo", 1)[1].split("revoke all on function", 1)[0]
+        normalized = " ".join(free.split())
+        self.assertIn("if changed then", normalized)
+        self.assertIn("perform public.enqueue_paid_photo_storage_cleanup(p_media_id,p_owner_id)", normalized)
+        self.assertLess(normalized.index("if changed then"), normalized.index("perform public.enqueue_paid_photo_storage_cleanup"))
+        self.assertIn("return exists(select 1 from public.media_items", normalized)
+        self.assertNotIn("else perform public.enqueue_paid_photo_storage_cleanup", normalized)
+
+    def test_release_and_claim_contracts_preserve_due_time_and_token_fencing(self):
+        queue = (ROOT / "supabase/migrations/027_paid_photo_storage_cleanup_queue.sql").read_text().lower()
+        recovery = (ROOT / "supabase/migrations/034_upload_cleanup_recovery_grace.sql").read_text().lower()
+        claim = queue.split("create or replace function public.claim_paid_photo_storage_cleanup", 1)[1].split("create or replace function public.complete_paid_photo_storage_cleanup", 1)[0]
+        release = queue.split("create or replace function public.release_paid_photo_storage_cleanup", 1)[1].split("revoke all on function", 1)[0]
+        self.assertIn("q.next_attempt_at <= clock_timestamp()", claim)
+        self.assertIn("q.lease_token is null or q.lease_expires_at <= clock_timestamp()", claim)
+        self.assertIn("lease_token=gen_random_uuid()", claim)
+        self.assertIn("where media_id=p_media_id and lease_token=p_lease_token", release)
+        self.assertIn("lease_token=null,lease_expires_at=null", release)
+        self.assertIn("where media_id=changed_id and lease_token is null", recovery)
+        # The release RPC is fenced by the old token; the upload-release RPCs
+        # only defer rows without a currently active worker lease.
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
