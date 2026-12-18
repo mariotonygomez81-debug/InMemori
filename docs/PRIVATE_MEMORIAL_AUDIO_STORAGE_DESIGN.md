@@ -49,6 +49,10 @@ H. CI focalizado: MIME/header/tamaño, autorización/ownership, plan, UUID/path 
 - Los jobs anteriores continúan funcionando sin cambios.
 - CI estático/mocks no se presenta como validación real de PostgreSQL/Storage.
 
+## Estado de implementación — paso A versionado (2026-12-18)
+
+La migración candidata `042_private_memorial_audio_tracks.sql` y su suite focalizada quedaron versionadas en la rama aislada. CI #50338514105 SUCCESS ejecutó cinco pruebas estáticas de contrato. Incluye catálogo, RPCs service_role-only, bucket privado declarado, policies restrictivas, leases y tombstones reconciliables, FK/trigger de jobs. No fue aplicada y no creó el bucket remoto. La validación estática no sustituye runtime PostgreSQL/Storage.
+
 ## Próximo paso
 
-Implementar A (migración 042) y pruebas de contrato SQL/Storage en la rama aislada. Antes de construir el endpoint de carga, revisar únicamente los contratos concretos de RPC y las rutas existentes de fotos/limpieza para evitar duplicar o debilitar el fencing de Hito 036.
+Implementar B: helpers puros para MIME/extensión, firma binaria, tamaño y SHA-256 con pruebas de contenido válido y malicioso. API/UI/upload/worker permanecen deshabilitados hasta cerrar los siguientes pasos y contar con autorización.
