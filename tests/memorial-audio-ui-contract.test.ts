@@ -45,3 +45,4 @@ test("render request binds per-job custom music to the selected track UUID and s
   assert.match(renderRoute, /audioOptions\.music_track === "memorial_track" && !isMemorialAudioFeatureEnabled\(\)/);
   assert.equal(renderAudioOptionsSchema.safeParse({voice_id:"es-AR-ElenaNeural",include_narration:true,music_track:"memorial_track",music_track_id:"123e4567-e89b-42d3-a456-426614174000"}).success,true);
 });
+
