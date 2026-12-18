@@ -6,6 +6,7 @@ import test from "node:test";
 const route = readFileSync(join(process.cwd(), "src/app/api/memorials/[id]/audio/route.ts"), "utf8");
 const middleware = readFileSync(join(process.cwd(), "middleware.ts"), "utf8");
 const migration = readFileSync(join(process.cwd(), "supabase/migrations/042_private_memorial_audio_tracks.sql"), "utf8");
+const feature = readFileSync(join(process.cwd(), "src/lib/memorial-audio-feature.ts"), "utf8");
 
 test("private audio API exposes only GET, POST and DELETE on the memorial-scoped route", () => {
   for (const method of ["GET", "POST", "DELETE"]) assert.match(route, new RegExp(`export async function ${method}\\(`));
@@ -84,6 +85,6 @@ test("production route wrappers use the factory with the unchanged closed infras
   assert.match(route, /export function createMemorialAudioHandlers\(deps: MemorialAudioHandlerDeps\)/);
   assert.match(route, /const productionHandlers = createMemorialAudioHandlers\(productionDeps\)/);
   assert.match(route, /isFeatureEnabled: isMemorialAudioFeatureEnabled/);
-  assert.match(route, /MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false/);
+  assert.match(feature, /MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false/);
   assert.match(route, /export async function (GET|POST|DELETE)\(/);
 });
