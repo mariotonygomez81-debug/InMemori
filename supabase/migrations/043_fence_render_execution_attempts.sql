@@ -25,7 +25,6 @@ begin
 
   update public.render_jobs
   set status = 'failed',
-      render_claim_token = null,
       current_step = 'Render agotó los intentos tras interrupciones',
       error_log = coalesce(error_log, '') ||
         E'\nSe alcanzó el máximo de intentos configurado.',
@@ -154,7 +153,6 @@ begin
       youtube_upload_error = null,
       error_log = null,
       render_next_attempt_at = null,
-      render_claim_token = null,
       updated_at = now()
   where id = p_job_id
     and status = 'processing'
@@ -205,7 +203,6 @@ begin
 
   update public.render_jobs
   set status = next_status,
-      render_claim_token = null,
       current_step = case
         when terminal then 'Render detenido: máximo de intentos alcanzado'
         else 'Error de render; reintento programado'
@@ -239,7 +236,7 @@ declare
   operation text;
   provided_token uuid;
 begin
-  if old.status = 'processing' and (
+  if (
     new.status is distinct from old.status
     or new.progress is distinct from old.progress
     or new.current_step is distinct from old.current_step
@@ -254,7 +251,7 @@ begin
 
     if operation = 'claim_terminal'
        and new.status = 'failed'
-       and new.render_claim_token is null
+       and new.render_claim_token is not distinct from old.render_claim_token
        and new.render_attempts = old.render_attempts then
       return new;
     end if;
@@ -270,6 +267,31 @@ begin
     if operation = 'write'
        and old.render_claim_token is not null
        and provided_token = old.render_claim_token then
+      return new;
+    end if;
+
+
+    if old.status = 'failed'
+       and new.status = 'pending'
+       and new.render_attempts = 0
+       and new.render_claim_token is not distinct from old.render_claim_token
+       and new.current_step = 'Reintento solicitado; esperando worker'
+       and new.error_log is null
+       and new.render_next_attempt_at is null then
+      return new;
+    end if;
+
+    if old.status = 'completed'
+       and new.status = 'completed'
+       and old.render_claim_token is not null
+       and new.render_claim_token is not distinct from old.render_claim_token
+       and new.render_attempts = old.render_attempts
+       and new.render_next_attempt_at is not distinct from old.render_next_attempt_at
+       and new.generated_video_storage_path is not distinct from old.generated_video_storage_path
+       and new.error_log is not distinct from old.error_log
+       and new.progress = 100
+       and new.current_step = 'Homenaje renderizado y sincronizado en YouTube (privado)'
+       and new.youtube_upload_status = 'uploaded' then
       return new;
     end if;
 
