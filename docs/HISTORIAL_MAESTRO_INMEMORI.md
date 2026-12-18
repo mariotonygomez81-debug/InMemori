@@ -3472,3 +3472,16 @@ En `workers/tests/test_queue_worker.py`:
 - La cadena CI 001–042 desechable y la corrección P0 del scheduler siguen siendo validaciones de código/DB efímera; no prueban Storage remoto ni equivalen a activar el proyecto.
 - Ambos release latches permanecen cerrados; Render AutoDeploy OFF; `main` intacta; PR #1 abierto/draft/sin merge.
 - Próximo paso real: obtener autorización explícita para aplicar la cadena remota y configurar el bucket privado siguiendo exactamente el plan anterior. Hasta entonces no realizar escrituras.
+
+
+## Inicialización Supabase — preflight detenido por conflicto de alcance (2026-12-18)
+
+- Autorización recibida desde HEAD `0cab82c951871912fc5012db0e6186ea91a9c998` para aplicar `001–022, 026, 031, 035–040, 041–042`, excluyendo `023/024`, crear/configurar exclusivamente `memorial-audio` y ejecutar pruebas controladas. Se mantienen ambos release latches cerrados y quedan prohibidos secretos, workers productivos, Docker, deploy y merge.
+- Se confirmó el proyecto destino mediante `get_project`: InMemori, ref `sxarcjyqrvxbpudgahat`, `ACTIVE_HEALTHY`, PostgreSQL `17.12.0.009`.
+- Preflight read-only: `list_migrations` devuelve cero migraciones; `list_tables(public)` devuelve cero tablas de aplicación.
+- Se recuperó desde GitHub el árbol completo de `supabase/migrations` fijado al commit autorizado `0cab82c951871912fc5012db0e6186ea91a9c998`: 43 archivos, 001–043. El commit contiene además 043, que no forma parte de la autorización actual.
+- Hallazgo de alcance P0: el SQL de `001_inmemori_elite_schema.sql` crea, además de tablas/RLS, dos buckets Storage adicionales (`memorial-uploads` privado y `memorial-public` público) y policies sobre `storage.objects`. La autorización limita las escrituras de Storage a crear/configurar exclusivamente `memorial-audio`. Por tanto, ejecutar 001 tal cual violaría esa limitación; además, 003 y 004 tienen cambios de Storage que requieren inspección de impacto completa antes de ejecutar.
+- Se inspeccionaron directamente desde el commit autorizado los SQL completos de 001, 010, 014, 041 y 042. 001 confirma el conflicto descrito. 042 también define tablas, funciones y policies de audio y el bucket privado memorial-audio.
+- **No se aplicó ninguna migración ni SQL de escritura. No se creó/modificó ningún bucket, policy u objeto. No se ejecutaron pruebas de Storage ni de flujo porque la base aún no existe.** No se abrió ningún latch ni se tocaron secretos, workers, Docker, deploy o PR.
+- Decisión de seguridad: detener antes de la primera escritura. No es seguro aplicar la cadena completa bajo la frase "exclusivamente memorial-audio" sin aclarar si se autoriza que las migraciones 001/003/004 creen/configuren los buckets/policies heredados adicionales, o si se requiere una variante revisada que elimine/aisle esos efectos sin romper contratos.
+- Próximo paso: resolver expresamente ese conflicto de alcance y completar la auditoría de todas las migraciones autorizadas y sus efectos secundarios. Solo después continuar con la secuencia remota y pruebas.
