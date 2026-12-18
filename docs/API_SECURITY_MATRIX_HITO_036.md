@@ -367,3 +367,5 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 
 
 **Seguimiento CI:** #50189534337 ejecutó 139 pruebas; única falla por nombre esperado distinto al error constante real del worker pago. Se corrige la aserción; el flujo de producción ya conserva la cola y deja que expire el lease.
+
+- **CI estático final #50189644160: SUCCESS — 139 pruebas; commit de código/contratos validado 4e16e7b4b58729568f9bfd70ee0c3db259f13401.** Suite unittest de mocks/contratos; sin runtime, contenedores ni operaciones remotas.

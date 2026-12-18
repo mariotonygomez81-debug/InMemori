@@ -2366,3 +2366,5 @@ El endpoint POST de fotografías de vistas previas insertaba metadata antes del 
 
 
 **Seguimiento CI:** #50189534337 — 139 pruebas, una falla de aserción textual en el test de worker legacy (constante real PAID_PHOTO_CLEANUP_LEASE_NOT_CONFIRMED). Corregida la expectativa; no se modifica el worker.
+
+**Cierre CI de la continuación:** #50189644160 — SUCCESS, 139 pruebas, commit validado `4e16e7b4b58729568f9bfd70ee0c3db259f13401`. Incluye recorrido simulado de carpetas/paginación, separación de referencias privadas/públicas, metadata inválida fail-closed y contratos de workers legacy. Ejecución exclusivamente estática.

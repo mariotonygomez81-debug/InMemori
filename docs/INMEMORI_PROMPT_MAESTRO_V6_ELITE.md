@@ -321,3 +321,5 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 
 
 - La suite debe comprobar el código de error real del worker paid_photo_cleanup: PAID_PHOTO_CLEANUP_LEASE_NOT_CONFIRMED. No inventar alias para los contratos estáticos.
+
+- Cierre validado: CI estático #50189644160 SUCCESS (139 pruebas), commit `4e16e7b4b58729568f9bfd70ee0c3db259f13401`. Registrar el resultado final en Historial Maestro y matriz; no confundir esta suite de contratos con una prueba de Storage/PostgreSQL real.
