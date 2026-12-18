@@ -3229,3 +3229,42 @@ El usuario solicitó continuar desde `bba75db2485c60feec2f4cdc9b137e1453df07b3`,
 
 ### Continuidad
 La siguiente acción es esperar el ZIP/directorio de migraciones 001–040. No repetir búsquedas idénticas del índice GitHub salvo que cambie la capacidad de acceso. Al cerrar esta revisión, actualizar nuevamente el Historial Maestro. La respuesta debe terminar con botón interactivo real, según la regla obligatoria del Prompt Maestro.
+
+
+## Auditoría online de migraciones Supabase 001–040 (2026-12-18)
+
+### Fuente e integridad
+- Se recuperó el árbol completo de `supabase/migrations` mediante GitHub Contents API fijado al commit base solicitado `bf76acf063f2581d282df1bf17abfaa4d8408630`; no fue necesario ZIP ni acceso al Supabase remoto.
+- El directorio contiene 43 SQL numerados 001–043. El alcance de esta auditoría leyó íntegramente los SQL 001–040. Los hashes Git blob de cada archivo quedaron verificados en la respuesta de inventario del API.
+- Archivos 023 y 024 fueron leídos para evaluar sus dependencias, pero permanecen explícitamente excluidos y no se incorporan a la cadena de prueba.
+- 041–043 quedan fuera del alcance de esta auditoría de 001–040; sus dependencias se revisan separadamente antes de cualquier aplicación remota.
+
+### Dependencias y exclusiones (resultado estático)
+- Base 001–022: cadena secuencial; 001 crea el esquema base, RLS, triggers, funciones y buckets iniciales de Storage; 002–003 endurecen borradores/fotos y políticas de Storage; 004–008 evolucionan colas/render/YouTube; 009 crea previews anónimos y bucket temporal; 010 checkout/pagos; 011–012 intake de aliados y reclamación; 013–016 memorial pago/galería/consentimiento IA/encolado seguro; 017 publicación explícita y bucket público; 018 árbol familiar consentido; 019 cápsulas; 020 condolencias moderadas; 021 acceso administrativo explícito/auditoría; 022 placas QR privadas y bucket.
+- 023 crea `public_api_rate_limits` y su RPC durable. Excluida por instrucción del usuario.
+- 024 agrega leases/cola de limpieza de Storage público, backfill de rutas ocultas y RPCs de claim/complete/release. Excluida por instrucción del usuario; tiene impacto operacional directo en Storage y no puede asumirse presente.
+- 025 depende explícitamente de 024; no puede aplicarse sin romper su precondición.
+- 026 depende de 009 y es independiente de 023/024/025; amplía leases de preview/claim y reemplaza RPCs de claim/cleanup.
+- 027 depende de 014 y añade cola privada de limpieza de fotos pagas; el propio archivo declara no aplicar 023–027 en esta tarea.
+- 028 depende de 025 y 027; 029 depende de 024/025/017; 030 depende de 024/027; 032 depende de 014/027; 033 depende de 024/025; 034 depende de 027/032. Por tanto, no pertenecen a la cadena mínima compatible con la exclusión 023/024.
+- 031 depende de 009/026 y agrega fencing de cargas de fotos de preview.
+- 035 depende del esquema de 014 y agrega consentimiento/cuota durable para restauración IA.
+- 036 depende de 009/026/031 y agrega journal durable de transferencias de previews.
+- 037 depende de 026/036 y evita limpiar drafts con journal de transferencia.
+- 038 depende de 036 y elimina el FK a auth.users para conservar evidencia histórica.
+- 039 depende de 036 y endurece la retención del journal/items.
+- 040 depende de 036 y protege snapshots/transiciones terminales mediante triggers.
+- Cadena candidata aislada para probar hasta 040 sin 023/024 ni sus dependientes: 001–022, 026, 031, 035–040. 025, 027–030 y 032–034 quedan fuera por dependencias declaradas o restricciones explícitas de sus propios archivos. Esto es una selección para prueba desechable, no autorización de aplicación remota.
+
+### Prueba PostgreSQL desechable
+- Se añadió `.github/workflows/migration-chain-postgres.yml` en la rama aislada para aplicar la cadena candidata sobre PostgreSQL 16 efímero, usando únicamente el baseline Supabase-compatible existente.
+- El workflow verifica objetos esperados de 026/031/035–040, guards de snapshot de 040 y ausencia de objetos/columnas exclusivos de 023/024 y migraciones dependientes excluidas.
+- Commit de workflow: `0346ff6fbee2794d2455dae1a4e3123c7349aeb9`.
+- Run de CI: `50368888906`, inicialmente queued/in_progress al registrar esta entrada; resultado final pendiente de consultar. No afirmar éxito hasta que concluya.
+- El CI existente `render-queue-tests.yml` aplica 001–022 en PostgreSQL desechable; en este nuevo run también se activa por PR para la validación ampliada.
+
+### Restricciones operativas
+- No se aplicó ninguna migración al proyecto Supabase remoto.
+- No se creó/alteró bucket ni se modificó Storage remoto; no se ejecutó Docker build ni deploy.
+- No se modificó `main`; PR #1 permanece abierto, draft y sin merge. La rama de trabajo continúa `chore/reproducible-npm-lock`.
+- Release latches permanecen cerrados.
