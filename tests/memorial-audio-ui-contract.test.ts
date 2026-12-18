@@ -7,8 +7,9 @@ import { renderAudioOptionsSchema } from "../src/lib/render-audio-options";
 
 const component = readFileSync(join(process.cwd(), "src/components/memorials/RenderMemorialPanel.tsx"), "utf8");
 const renderRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/[id]/render/route.ts"), "utf8");
+const featureGate = readFileSync(join(process.cwd(), "src/lib/memorial-audio-feature.ts"), "utf8");
 
-test("custom audio feature requires both runtime gates and defaults off", () => {
+test("custom audio feature stays closed until a separately authorized infrastructure release", () => {
   const enabled = process.env.INMEMORI_MEMORIAL_AUDIO_ENABLED;
   const ready = process.env.INMEMORI_MEMORIAL_AUDIO_STORAGE_READY;
   try {
@@ -18,7 +19,8 @@ test("custom audio feature requires both runtime gates and defaults off", () => 
     process.env.INMEMORI_MEMORIAL_AUDIO_ENABLED = "true";
     assert.equal(isMemorialAudioFeatureEnabled(), false);
     process.env.INMEMORI_MEMORIAL_AUDIO_STORAGE_READY = "true";
-    assert.equal(isMemorialAudioFeatureEnabled(), true);
+    assert.equal(isMemorialAudioFeatureEnabled(), false);
+    assert.match(featureGate, /MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false/);
   } finally {
     if (enabled === undefined) delete process.env.INMEMORI_MEMORIAL_AUDIO_ENABLED; else process.env.INMEMORI_MEMORIAL_AUDIO_ENABLED = enabled;
     if (ready === undefined) delete process.env.INMEMORI_MEMORIAL_AUDIO_STORAGE_READY; else process.env.INMEMORI_MEMORIAL_AUDIO_STORAGE_READY = ready;
