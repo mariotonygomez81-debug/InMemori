@@ -39,7 +39,7 @@ create index partner_commission_settlement_items_partner_idx
 alter table public.partner_commission_settlements enable row level security;
 alter table public.partner_commission_settlement_items enable row level security;
 revoke all on public.partner_commission_settlements, public.partner_commission_settlement_items from public, anon, authenticated;
-grant select, insert on public.partner_commission_settlements, public.partner_commission_settlement_items to service_role;
+grant select on public.partner_commission_settlements, public.partner_commission_settlement_items to service_role;
 
 create or replace function public.reject_partner_commission_settlement_mutation()
 returns trigger language plpgsql set search_path=public as $$
