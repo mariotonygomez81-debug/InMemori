@@ -595,3 +595,6 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 - Comprueba estados, committed_at, unicidad de transfer ID/memorial ID/(draft_id,generation) y orden lógico de estados.
 - Las incompatibilidades se exponen como códigos de revisión, sin mutación ni conclusión de seguridad de borrado. El historial forma parte de la doble lectura/hash.
 - No consulta Storage ni tablas de fotos de origen; solo SELECT sobre journal, items y referencias SQL.
+
+
+- Orden determinista por draft_id/generation antes de paginar el historial.

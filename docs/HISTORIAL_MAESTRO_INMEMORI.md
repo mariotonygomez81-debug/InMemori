@@ -2666,3 +2666,6 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - El reporte incorpora generaciones históricas anteriores/posteriores, última generación, conteos por estado y alertas de cronología incompatible.
 - Se reportan sin mutación generaciones preparing ya superadas, más de un committed y una generación committed anterior a otra quarantined.
 - El historial observado se incorpora a la huella privada de doble lectura. No se infieren borrados, recuperación ni transiciones de estado.
+
+
+- Las consultas históricas ordenan explícitamente por draft_id y generation antes de aplicar paginación por offset; el doble recorrido conserva la detección de cambios entre lecturas.

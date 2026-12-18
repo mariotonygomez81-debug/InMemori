@@ -522,3 +522,6 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Verifica identidad/estado/committed_at y unicidad de transfer ID, memorial ID y (draft_id,generation).
 - Informa generaciones anteriores/posteriores, última generación, conteos por estado y cronologías incompatibles.
 - Las alertas son review-only; no recomiendan ni ejecutan borrados, reintentos o cambios de estado. El historial participa en la doble lectura.
+
+
+- La paginación histórica usa orden explícito draft_id/generation para estabilizar los lotes y páginas.

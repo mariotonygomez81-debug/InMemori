@@ -11,6 +11,7 @@ class Response:
 class Query:
     def __init__(self, db, table):
         self.db, self.table, self.filters = db, table, {}
+        self.orders = []
 
     def select(self, _columns):
         self.db.events.append((self.table, "select"))
@@ -22,6 +23,10 @@ class Query:
 
     def in_(self, key, values):
         self.filters[key] = set(values)
+        return self
+
+    def order(self, key):
+        self.orders.append(key)
         return self
 
     def range(self, start, end):
@@ -37,6 +42,8 @@ class Query:
             for k, v in self.filters.items()
             if not (self.db.ignore_transfer_filter and k == "transfer_id")
         )]
+        for key in reversed(self.orders):
+            rows = sorted(rows, key=lambda row: row.get(key))
         response = Response(rows[self.start:self.end + 1])
         self.db.select_count += 1
         if self.db.after_select:

@@ -78,6 +78,8 @@ def _read_transfer_history(db: Any, quarantined: list[dict[str, Any]]) -> list[d
             db.table("preview_claim_transfers")
             .select("id,draft_id,memorial_id,generation,status,source_photo_count,created_at,updated_at,committed_at")
             .in_("draft_id", batch)
+            .order("draft_id")
+            .order("generation")
         )
         history.extend(_read_all(query, limit=MAX_HISTORY_TRANSFERS - len(history)))
         if len(history) > MAX_HISTORY_TRANSFERS:
