@@ -33,6 +33,7 @@ class Query:
 
     def range(self, start, _end):
         self.offset = start
+        self.page_length = end - start + 1
         if start == 0:
             self.snapshot = self.db.next_job_snapshot()
         return self
@@ -40,7 +41,7 @@ class Query:
     def execute(self):
         if self.db.job_read_error:
             return Result(error=RuntimeError("db unavailable"))
-        return Result(data=deepcopy(self.snapshot[self.offset:self.offset + self.db.page_size]))
+        return Result(data=deepcopy(self.snapshot[self.offset:self.offset + self.page_length]))
 
 
 class Bucket:
@@ -52,14 +53,21 @@ class Bucket:
             return Result(error=RuntimeError("storage unavailable"))
         if options["offset"] == 0 and prefix == "":
             self.snapshot = self.db.next_storage_snapshot()
-        rows = []
+        children = {}
         for path, metadata in self.snapshot.items():
-            parent, _, name = path.rpartition("/")
-            if parent != prefix:
+            if prefix and not path.startswith(prefix + "/"):
                 continue
+            remainder = path[len(prefix) + 1:] if prefix else path
+            if not remainder:
+                continue
+            name, separator, _tail = remainder.partition("/")
+            is_folder = bool(separator)
+            children.setdefault(name, None if is_folder else metadata)
+        rows = []
+        for name, metadata in children.items():
             rows.append({
                 "name": name,
-                "id": "object-id" if metadata is not None else None,
+                "id": None if metadata is None else "object-id",
                 "metadata": deepcopy(metadata),
                 "created_at": "2026-12-18T00:00:00Z",
                 "updated_at": "2026-12-18T00:00:00Z",
