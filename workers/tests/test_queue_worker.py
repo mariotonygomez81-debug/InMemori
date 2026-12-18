@@ -123,7 +123,7 @@ class FakeRpc:
         if self.name == "complete_render_job":
             if self.db.job["status"] != "processing" or self.args["p_claim_token"] != self.db.job["render_claim_token"]:
                 raise RuntimeError("RENDER_CLAIM_STALE")
-            self.db.job.update({"status":"completed", "progress":85, "generated_video_storage_path":self.args["p_storage_path"], "youtube_upload_status":"pending", "render_claim_token":None})
+            self.db.job.update({"status":"completed", "progress":85, "generated_video_storage_path":self.args["p_storage_path"], "youtube_upload_status":"pending", "render_claim_token":self.db.job["render_claim_token"]})
             self.db.updates.append({
                 "status": "completed", "progress": 85,
                 "generated_video_storage_path": self.args["p_storage_path"],
@@ -137,7 +137,7 @@ class FakeRpc:
             terminal = attempts >= self.args["p_max_attempts"]
             self.db.job.update({
                 "status": "failed" if terminal else "pending",
-                "render_claim_token": None,
+                "render_claim_token": self.db.job["render_claim_token"],
                 "error_log": self.args["p_error_message"],
                 "current_step": "Render detenido: máximo de intentos alcanzado" if terminal else "Error de render; reintento programado",
                 "render_next_attempt_at": None if terminal else "retry-at",
@@ -456,7 +456,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertIn("set_config('inmemori.render_claim_operation'", migration)
         self.assertIn("create or replace function public.complete_render_job", migration)
         self.assertIn("create or replace function public.fail_render_job", migration)
-        self.assertIn("render_claim_token = null", migration)
+        self.assertIn("new.render_claim_token is not distinct from old.render_claim_token", migration)
         self.assertIn("upsert", Path(__file__).resolve().parents[1].joinpath("queue_worker.py").read_text(encoding="utf-8").lower())
         self.assertIn("to service_role", migration)
         self.assertIn("revoke all on function public.advance_render_progress(uuid, uuid, integer, text)", migration)
