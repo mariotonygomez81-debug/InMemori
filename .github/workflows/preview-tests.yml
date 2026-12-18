@@ -35,6 +35,7 @@ on:
       - "src/app/dashboard/**"
       - "src/components/memorials/MemorialWizardForm.tsx"
       - "src/lib/memorial-wizard.ts"
+      - "src/lib/render-audio-options.ts"
       - "supabase/migrations/013_paid_order_memorial_wizard.sql"
       - "supabase/migrations/014_paid_memorial_photo_gallery.sql"
       - "supabase/migrations/015_biography_ai_consent_and_quota.sql"

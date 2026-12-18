@@ -131,11 +131,11 @@ def download_photos(db: Client, memorial_id: str, folder: Path) -> list[Path]:
     return photos
 
 
-async def synthesize_narration(text: str, destination: Path) -> bool:
+async def synthesize_narration(text: str, destination: Path, voice: str = VOICE) -> bool:
     text = " ".join(text.split()).strip()
     if not text:
         return False
-    await edge_tts.Communicate(text[:12000], VOICE).save(str(destination))
+    await edge_tts.Communicate(text[:12000], voice).save(str(destination))
     return destination.exists() and destination.stat().st_size > 0
 
 
@@ -232,6 +232,23 @@ def render_slideshow(
         ])
 
 
+def render_audio_options(job: dict[str, Any]) -> dict[str, Any]:
+    """Validate persisted per-job options; legacy jobs receive safe defaults."""
+    raw = job.get("options") or {}
+    if not isinstance(raw, dict):
+        raise RuntimeError("La configuración de audio del trabajo no es válida.")
+    voice = raw.get("voice_id", VOICE)
+    if voice not in {"es-AR-ElenaNeural", "es-AR-TomasNeural"}:
+        raise RuntimeError("La voz configurada para el trabajo no está permitida.")
+    narration = raw.get("include_narration", True)
+    if not isinstance(narration, bool):
+        raise RuntimeError("La opción de narración del trabajo no es válida.")
+    music_track = raw.get("music_track", "default_instrumental" if MUSIC_PATH else "none")
+    if music_track not in {"none", "default_instrumental"}:
+        raise RuntimeError("La pista musical configurada para el trabajo no está permitida.")
+    return {"voice_id": voice, "include_narration": narration, "music_track": music_track}
+
+
 def process_job(db: Client, job: dict[str, Any]) -> None:
     job_id = str(job["id"])
     memorial_id = str(job["memorial_id"])
@@ -251,6 +268,7 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
                 .data or {}
             )
 
+            audio_options = render_audio_options(job)
             progress(db, job_id, 35, "Preparando narración")
             narration = folder / "narration.mp3"
             narration_text = "\n".join(filter(None, [
@@ -258,11 +276,11 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
                 data.get("epitaph"),
                 data.get("biography_ai_enhanced") or data.get("biography_raw"),
             ]))
-            has_audio = asyncio.run(synthesize_narration(narration_text, narration))
+            has_audio = audio_options["include_narration"] and asyncio.run(synthesize_narration(narration_text, narration, audio_options["voice_id"]))
 
             progress(db, job_id, 55, "Renderizando video HD")
             output = folder / "memorial.mp4"
-            music = resolve_music_track(MUSIC_PATH)
+            music = resolve_music_track(MUSIC_PATH if audio_options["music_track"] == "default_instrumental" else None)
             render_slideshow(photos, output, narration if has_audio else None, folder, music)
             if not output.exists() or output.stat().st_size < 1024:
                 raise RuntimeError("FFmpeg no produjo un MP4 válido.")

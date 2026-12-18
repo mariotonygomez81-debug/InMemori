@@ -75,3 +75,9 @@ Docker Engine no está disponible en el entorno de trabajo: Docker build, arranq
 
 ## Vista previa gratuita anónima
 El flujo de borradores temporales, bucket privado, token HttpOnly, claim autenticado y limpieza por worker está documentado en [`docs/GUIA_VISTA_PREVIA_GRATUITA.md`](../docs/GUIA_VISTA_PREVIA_GRATUITA.md). La limpieza corre cada `PREVIEW_CLEANUP_INTERVAL_SECONDS` (predeterminado 3600) desde el worker de render. La migración 009 no se ha aplicado en Supabase remoto.
+
+
+### Opciones de audio por trabajo
+- El wizard permite elegir voz argentina Elena o Tomás, activar/desactivar narración y la pista instrumental local autorizada.
+- API Zod y RPC PostgreSQL validan enums/booleanos; el navegador nunca envía rutas ni URLs.
+- La migración 041 persiste opciones en render_jobs.options dentro de la transacción de enqueue. El worker vuelve a validar y mantiene el snapshot en reintentos.

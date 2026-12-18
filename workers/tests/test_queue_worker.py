@@ -278,6 +278,15 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertEqual(db.uploads[0][0], db.uploads[1][0])
         self.assertEqual(db.uploads[0][2], {"content-type": "video/mp4", "upsert": "true"})
 
+    def test_per_job_audio_options_apply_safe_defaults_and_reject_tampering(self):
+        self.assertEqual(worker.render_audio_options({})["include_narration"], True)
+        self.assertEqual(worker.render_audio_options({"options": {
+            "voice_id": "es-AR-TomasNeural", "include_narration": False, "music_track": "none",
+        }), {"voice_id": "es-AR-TomasNeural", "include_narration": False, "music_track": "none"})
+        for invalid in [{"voice_id": "untrusted"}, {"include_narration": "false"}, {"music_track": "https://example.invalid/a.mp3"}]:
+            with self.assertRaises(RuntimeError):
+                worker.render_audio_options({"options": invalid})
+
     def test_music_track_requires_an_existing_absolute_local_audio_file(self):
         with tempfile.TemporaryDirectory() as temp:
             track = Path(temp) / "instrumental.mp3"

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCommercialPlan, planIncludesVideo } from "@/lib/commercial";
 import { isPaidOrder } from "@/lib/memorial-wizard";
+import { renderAudioOptionsSchema } from "@/lib/render-audio-options";
 
 const idSchema = z.string().uuid();
 type Context = { params: { id: string } };
@@ -17,9 +18,18 @@ function renderError(message: string) {
   return NextResponse.json({ error: "No se pudo reservar el trabajo de render." }, { status: 503 });
 }
 
-export async function POST(_request: Request, { params }: Context) {
+export async function POST(request: Request, { params }: Context) {
   if (!idSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador de homenaje inválido." }, { status: 400 });
   try {
+    let body: unknown;
+    try { body = await request.json(); }
+    catch { return NextResponse.json({ error: "La configuración de audio debe enviarse como JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
+    const parsedOptions = renderAudioOptionsSchema.safeParse(body);
+    if (!parsedOptions.success) return NextResponse.json({ error: "Revisá las opciones de audio.", fields: parsedOptions.error.flatten().fieldErrors }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    const audioOptions = parsedOptions.data;
+    if (audioOptions.music_track === "default_instrumental" && !process.env.RENDER_MUSIC_PATH?.trim()) {
+      return NextResponse.json({ error: "La pista instrumental todavía no está configurada. Podés generar el video sin música o intentarlo más adelante." }, { status: 409, headers: { "Cache-Control": "no-store" } });
+    }
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para generar el video." }, { status: 401 });
@@ -58,9 +68,8 @@ export async function POST(_request: Request, { params }: Context) {
     if (photoError) return NextResponse.json({ error: "No se pudo comprobar la galería." }, { status: 503 });
     if (!count) return NextResponse.json({ error: "Agregá al menos una fotografía lista en la galería." }, { status: 409 });
 
-    const { data: job, error: enqueueError } = await admin.rpc("enqueue_memorial_render", {
-      p_memorial_id: memorial.id,
-      p_user_id: user.id
+    const { data: job, error: enqueueError } = await admin.rpc("enqueue_memorial_render_with_audio", {
+      p_memorial_id: memorial.id, p_user_id: user.id, p_audio_options: audioOptions
     });
     if (enqueueError || !job) return renderError(enqueueError?.message ?? "RENDER_ENQUEUE_FAILED");
     return NextResponse.json({ job, idempotent: true }, {

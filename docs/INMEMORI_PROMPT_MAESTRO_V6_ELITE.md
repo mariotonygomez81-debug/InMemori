@@ -667,3 +667,10 @@ Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus r
 - CI npm/Docker contract #50332336961 SUCCESS; CI de generación/persistencia lockfile #50332336885 SUCCESS.
 - La función de música permanece opcional hasta que el titular incorpore una pista propia/licenciada y configure `RENDER_MUSIC_PATH`. La prueba mock verifica argumentos/grafo FFmpeg, no decodificación ni render real.
 - Sin Docker build, FFmpeg real sobre un video, configuración de secretos, Supabase, migraciones ni deploy.
+
+
+### Etapa 3 — configuración de audio por trabajo (2026-12-18)
+- El wizard permite elegir voz argentina Elena o Tomás, activar/desactivar narración y activar/desactivar la pista instrumental predeterminada propia/licenciada.
+- API Zod valida el contrato estricto; el cliente nunca envía rutas ni URLs. La opción instrumental se rechaza si no está configurada localmente.
+- La RPC versionada enqueue_memorial_render_with_audio valida whitelist/tipos y persiste voice_id, include_narration y music_track en render_jobs.options dentro de la transacción de enqueue. No cambia jobs ya reclamados.
+- El worker revalida las opciones; trabajos históricos reciben defaults compatibles y los reintentos conservan su snapshot. Migración 041 solo versionada, no aplicada remotamente.

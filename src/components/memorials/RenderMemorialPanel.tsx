@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { DEFAULT_RENDER_AUDIO_OPTIONS, type RenderAudioOptions } from "@/lib/render-audio-options";
 
 type RenderJob = {
   id: string;
@@ -12,6 +13,7 @@ type RenderJob = {
   youtube_upload_status: "not_required" | "pending" | "processing" | "retry" | "uploaded" | "error";
   youtube_video_url: string | null;
   created_at: string;
+  options: Record<string, unknown> | null;
 };
 
 const statusLabels: Record<RenderJob["status"], string> = {
@@ -37,11 +39,12 @@ export function RenderMemorialPanel({ memorialId }: { memorialId: string }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [audioOptions, setAudioOptions] = useState<RenderAudioOptions>(DEFAULT_RENDER_AUDIO_OPTIONS);
 
   const loadLatest = useCallback(async () => {
     const { data, error: queryError } = await supabase
       .from("render_jobs")
-      .select("id,status,progress,current_step,error_log,youtube_upload_status,youtube_video_url,created_at")
+      .select("id,status,progress,current_step,error_log,youtube_upload_status,youtube_video_url,created_at,options")
       .eq("memorial_id", memorialId)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -50,7 +53,16 @@ export function RenderMemorialPanel({ memorialId }: { memorialId: string }) {
       setError("No se pudo consultar el estado del video.");
       return;
     }
-    setJob(data as RenderJob | null);
+    const nextJob = data as RenderJob | null;
+    setJob(nextJob);
+    if (nextJob?.options) {
+      const stored = nextJob.options;
+      setAudioOptions({
+        voice_id: stored.voice_id === "es-AR-TomasNeural" ? "es-AR-TomasNeural" : "es-AR-ElenaNeural",
+        include_narration: stored.include_narration !== false,
+        music_track: stored.music_track === "default_instrumental" ? "default_instrumental" : "none",
+      });
+    }
   }, [memorialId, supabase]);
 
   useEffect(() => {
@@ -93,7 +105,7 @@ export function RenderMemorialPanel({ memorialId }: { memorialId: string }) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`/api/memorials/${memorialId}/render`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const response = await fetch(`/api/memorials/${memorialId}/render`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(audioOptions) });
       const result = await response.json();
       if (!response.ok) setError(result.error || "No se pudo enviar la solicitud de render.");
       else if (result.job) setJob(result.job as RenderJob);
@@ -135,6 +147,19 @@ export function RenderMemorialPanel({ memorialId }: { memorialId: string }) {
         </p>
       </div>
 
+      {!active && job?.status !== "completed" && (
+        <fieldset disabled={busy} className="space-y-3 rounded-xl border border-slate/10 bg-white p-4">
+          <legend className="px-1 text-sm font-semibold">Opciones de audio del homenaje</legend>
+          <label className="block text-sm">Voz de narración
+            <select value={audioOptions.voice_id} onChange={event => setAudioOptions(current => ({ ...current, voice_id: event.target.value as RenderAudioOptions["voice_id"] }))} className="mt-1 w-full rounded-lg border border-slate/20 bg-white px-3 py-2">
+              <option value="es-AR-ElenaNeural">Elena · Español argentino</option>
+              <option value="es-AR-TomasNeural">Tomás · Español argentino</option>
+            </select>
+          </label>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={audioOptions.include_narration} onChange={event => setAudioOptions(current => ({ ...current, include_narration: event.target.checked }))} className="mt-1" /><span><strong>Incluir narración</strong><span className="block text-xs text-slate-500">Lee el nombre, epitafio y biografía.</span></span></label>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={audioOptions.music_track === "default_instrumental"} onChange={event => setAudioOptions(current => ({ ...current, music_track: event.target.checked ? "default_instrumental" : "none" }))} className="mt-1" /><span><strong>Agregar música instrumental</strong><span className="block text-xs text-slate-500">Usa la pista propia/licenciada configurada por InMemori; baja automáticamente durante la voz.</span></span></label>
+        </fieldset>
+      )}
       {loading ? (
         <p className="text-sm text-slate-500">Consultando estado…</p>
       ) : job ? (
@@ -175,7 +200,7 @@ export function RenderMemorialPanel({ memorialId }: { memorialId: string }) {
       </button>
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
       <p className="text-xs leading-5 text-slate-500">
-        La subida de YouTube queda privada: solo el propietario del canal y las cuentas que autorice podrán reproducirla. Si falla, el MP4 permanece en el bucket privado para permitir reintentos.
+        Las opciones se guardan en el trabajo y se conservan en sus reintentos. La subida de YouTube queda privada: solo el propietario del canal y las cuentas que autorice podrán reproducirla. Si falla, el MP4 permanece en el bucket privado para permitir reintentos.
       </p>
     </section>
   );

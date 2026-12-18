@@ -2846,3 +2846,12 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Prompt Maestro e Historial Maestro actualizados con esta verificación. Matriz API sin cambios.
 - Estado de protección revalidado: rama aislada `chore/reproducible-npm-lock`; `main` sigue en `87d1da1f2020076445e424382187ba60b87caac8`; Render Auto-Deploy `no/off`, Health Check `/api/health`, rama de servicio `main`. Sin despliegues ni migraciones.
 - Próximo paso funcional: continuar Etapa 3 con selección/gestión de audio de homenaje desde el flujo del usuario y revisión de opciones del trabajo, o avanzar al siguiente entregable de producto del Prompt Maestro. Mantener las pistas locales bajo control de derechos y no activar servicios externos.
+
+
+### 2026-12-18 — Etapa 3: opciones de audio por trabajo desde el wizard
+- Brecha funcional: la música opcional solo podía activarse globalmente; no existía selección por homenaje ni persistencia de preferencias.
+- Nuevo contrato Zod: voces Elena/Tomás, narración booleana y música none/default_instrumental; rechaza propiedades extra, valores arbitrarios y URLs.
+- Panel de video con controles por trabajo; recupera opciones persistidas del último job y envía solo enums/booleanos, nunca rutas.
+- API valida JSON/Zod y devuelve 409 si se solicita música sin pista local configurada. La RPC 041 valida opciones en PostgreSQL, reutiliza el enqueue seguro y persiste opciones en render_jobs.options antes de que el worker reclame el trabajo; solo service_role.
+- Worker consume y revalida snapshot; defaults compatibles para jobs históricos y conservación en reintentos. Pruebas unitarias de esquema, contrato SQL y whitelist worker agregadas; CI pendiente.
+- Sin Docker build, FFmpeg real, proveedores externos, SQL/Storage remoto, secretos ni deploy. Migración 041 versionada/no aplicada; matriz API sin cambios.
