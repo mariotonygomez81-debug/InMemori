@@ -626,3 +626,19 @@ La suite `workers.tests.test_preview_claim_lease_generation_contract` comprueba 
 | Borrador inexistente | `draft_missing` | Reconciliar journal y referencias por separado |
 
 El worker `preview_cleanup` no es un reconciliador de transferencias. El nuevo inventario `inventory_stale_preparing_preview_claim_transfers` hace dos lecturas completas y falla cerrado ante cambios; no consulta Storage ni muta estado. No hay recuperación automática periódica en el contrato versionado actual. La futura recuperación debe ser fenced por id/token/generación y tener una política explícita para destinos posiblemente subidos; no se debe reintentar una generación antigua ni borrar destinos por antigüedad.
+
+
+### Hito 036 — guard de cleanup contra transferencias durablemente registradas
+
+| Control | Contrato |
+|---|---|
+| Candidato cleanup | Excluye cualquier `preview_claim_transfers.draft_id` coincidente |
+| Última barrera de borrado | `complete_expired_preview_draft_cleanup` repite `NOT EXISTS` |
+| Worker | Consulta journal antes de leer fotos fuente o llamar Storage |
+| Journal presente | Libera cleanup lease con token actual; conserva borrador y fotos fuente |
+| Error/nulo/formato inválido | Fail-closed; no Storage ni completion |
+| Estados protegidos | `preparing`, `quarantined`, `committed` |
+| Destinos ambiguous/uploading | Nunca reintentar ni borrar por antigüedad; revisión separada |
+| Migración 037 | Versionada, no aplicada remotamente |
+
+La protección cubre el borrado de fuentes; no cancela uploads ya enviados ni confirma si un destino existe. Si el borrador ya fue eliminado, el journal debe permanecer como evidencia para revisión. La recuperación de destinos requiere un protocolo fenced separado con verificación de referencias y manejo de operaciones Storage tardías.

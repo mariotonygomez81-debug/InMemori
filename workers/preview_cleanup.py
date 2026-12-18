@@ -21,6 +21,30 @@ def _rpc(db: Any, name: str, args: dict[str, Any]) -> Any:
     return result.data
 
 
+
+def _draft_has_claim_transfer_journal(db: Any, draft_id: str) -> bool:
+    """Any durable claim attempt blocks expiry deletion pending reconciliation."""
+    result = (
+        db.table("preview_claim_transfers")
+        .select("id,status")
+        .eq("draft_id", draft_id)
+        .execute()
+    )
+    if getattr(result, "error", None):
+        raise RuntimeError("PREVIEW_CLAIM_JOURNAL_READ_FAILED")
+    rows = getattr(result, "data", None)
+    if not isinstance(rows, list):
+        raise RuntimeError("PREVIEW_CLAIM_JOURNAL_DATA_INVALID")
+    for row in rows:
+        if (
+            not isinstance(row, dict)
+            or not isinstance(row.get("id"), str) or not row["id"]
+            or row.get("status") not in {"preparing", "committed", "quarantined"}
+        ):
+            raise RuntimeError("PREVIEW_CLAIM_JOURNAL_DATA_INVALID")
+    return bool(rows)
+
+
 def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
     """Claim rows transactionally, remove private objects, then acknowledge by lease token."""
     if not 1 <= limit <= 500:
@@ -38,6 +62,17 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
         if not isinstance(draft_id, str) or not draft_id or not isinstance(lease_token, str) or not lease_token:
             continue
         try:
+            # The cleanup lease fences new claims, but an older durable transfer
+            # may still have an in-flight/ambiguous Storage destination. Preserve
+            # every journal-linked draft for reconciliation before touching source photos.
+            if _draft_has_claim_transfer_journal(db, draft_id):
+                released = _rpc(db, "release_expired_preview_draft_cleanup", {
+                    "p_draft_id": draft_id, "p_lease_token": lease_token,
+                })
+                if released is not True:
+                    raise RuntimeError("PREVIEW_CLEANUP_LEASE_NOT_CONFIRMED")
+                LOG.info("Preview cleanup deferred stage=claim_journal_review")
+                continue
             photo_result = (
                 db.table("preview_draft_photos")
                 .select("storage_path")

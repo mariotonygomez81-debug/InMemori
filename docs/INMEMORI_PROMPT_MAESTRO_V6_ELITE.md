@@ -541,3 +541,11 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Usar `inventory_stale_preparing_preview_claim_transfers` como diagnóstico read-only de doble lectura: correlaciona generación, token y expiración del lease del borrador, sin exponer tokens, tocar Storage ni modificar filas.
 - No inferir que una transferencia es segura para reintento o eliminación solo por antigüedad. Lease activo: esperar; lease vencido/superseded/liberado, lease inconsistente o borrador ausente: revisión manual.
 - La recuperación automática requiere una operación fenced diseñada y autorizada por separado. La suite CI solo valida contratos estáticos y fixtures locales.
+
+
+### Hito 036 — preservación de borradores con journal de claim
+- No permitir cleanup de un borrador si existe cualquier fila en `preview_claim_transfers`, sin importar si está `preparing`, `quarantined` o `committed`. La presencia del journal implica evidencia de una transferencia o finalización que debe reconciliarse.
+- La limpieza debe comprobar journal antes de leer o borrar fotos fuente; error o respuesta inválida del journal => fail-closed. Si hay fila, liberar el cleanup lease con su mismo token y aplazar.
+- Migración versionada 037 agrega NOT EXISTS tanto al RPC de claim cleanup como al RPC de finalización/eliminación. No aplicar sin revisión/aprobación independiente.
+- No borrar destinos permanentes ni reintentar una generación anterior por antigüedad, lease vencido o respuesta Storage perdida. Estado uploading/ambiguous requiere revisión; la ausencia de referencia SQL no prueba que el objeto no pueda materializarse tarde.
+- Borrador ya eliminado: conservar journal e inventario para revisión; no reconstruir ni reutilizar destino sin una reconciliación fenced explícita.

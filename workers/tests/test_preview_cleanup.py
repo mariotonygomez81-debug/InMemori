@@ -29,6 +29,9 @@ class Query:
     def limit(self, value): return self
     def delete(self): self.operation = "delete"; return self
     def execute(self):
+        if self.table == "preview_claim_transfers" and self.operation == "select":
+            self.db.events.append("claim_journal.select")
+            return Response([row for row in self.db.transfer_rows if row.get("draft_id") == dict(self.filters).get("draft_id")])
         if self.table == "preview_draft_photos" and self.operation == "select":
             if self.db.photo_metadata_none:
                 return Response(data=None)
@@ -76,7 +79,8 @@ class Storage:
 class Database:
     def __init__(self, storage_error=False, complete_error=False, complete_result=True, claim_error=None,
                  claimed_rows=None, remnant_rows=None, remnant_select_error=None, remnant_delete_error=None,
-                 photo_metadata_none=False, photo_metadata_malformed=False, remnant_metadata_none=False, storage_none=False):
+                 photo_metadata_none=False, photo_metadata_malformed=False, remnant_metadata_none=False, storage_none=False,
+                 transfer_rows=None):
         self.storage_error, self.complete_error = storage_error, complete_error
         self.complete_result, self.claim_error = complete_result, claim_error
         self.claimed_rows = [{"draft_id": "draft-1", "lease_token": "lease-1"}] if claimed_rows is None else claimed_rows
@@ -86,6 +90,7 @@ class Database:
         self.photo_metadata_malformed = photo_metadata_malformed
         self.remnant_metadata_none = remnant_metadata_none
         self.storage_none = storage_none
+        self.transfer_rows = [] if transfer_rows is None else transfer_rows
         self.removed, self.calls, self.events = [], [], []
         self.storage, self.bucket_name = Storage(self), None
     def table(self, name): return Query(self, name)
@@ -283,6 +288,38 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertIn("revoke all on function public.claim_preview_draft", migration)
         self.assertIn("d.claimed_user_id is distinct from auth.uid()", claim)
         self.assertIn("t.claim_token is distinct from p_claim_token", claim)
+
+    def test_durable_claim_journal_preserves_source_photos_and_releases_cleanup_lease(self):
+        for status in ("preparing", "quarantined", "committed"):
+            with self.subTest(status=status):
+                db = Database(transfer_rows=[{"id": "transfer-1", "draft_id": "draft-1", "status": status}])
+                self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+                self.assertEqual(db.removed, [])
+                self.assertNotIn("storage.remove", db.events)
+                self.assertIn("claim_journal.select", db.events)
+                self.assertEqual(db.calls[-1][0], "release_expired_preview_draft_cleanup")
+                self.assertNotIn("lease.complete", db.events)
+
+    def test_claim_journal_read_error_fails_closed_before_source_metadata_or_storage(self):
+        db = Database(transfer_rows=None)
+        original_table = db.table
+        class BrokenJournalQuery:
+            def select(self, *args): return self
+            def eq(self, *args): return self
+            def execute(self): return Response(data=None, error=RuntimeError("read failed"))
+        db.table = lambda name: BrokenJournalQuery() if name == "preview_claim_transfers" else original_table(name)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        self.assertEqual(db.removed, [])
+        self.assertNotIn("storage.remove", db.events)
+        self.assertNotIn("lease.complete", db.events)
+
+    def test_cleanup_v037_guards_both_claim_and_completion_against_any_journal(self):
+        migration = " ".join((ROOT / "supabase/migrations/037_guard_preview_cleanup_against_claim_journal.sql").read_text().lower().split())
+        self.assertGreaterEqual(migration.count("not exists (select 1 from public.preview_claim_transfers"), 2)
+        self.assertIn("where draft_id = d.id", migration)
+        self.assertIn("where draft_id = p_draft_id", migration)
+        self.assertIn("revoke all on function public.claim_expired_preview_drafts", migration)
+        self.assertIn("grant execute on function public.claim_expired_preview_drafts", migration)
 
 
 if __name__ == "__main__":

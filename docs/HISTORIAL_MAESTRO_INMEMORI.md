@@ -2690,3 +2690,11 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 
 
 - CI #50206210114 detectó una falla en la prueba de cambio entre lecturas: el fake DB devolvía referencias compartidas y la mutación del segundo pase alteraba retroactivamente el resultado del primero. Se corrigió el fixture para devolver copias profundas independientes; la prueba ahora representa snapshots de respuesta separados. El primer CI queda registrado como fallido y el nuevo CI debe aprobar antes de cerrar el avance.
+
+
+### Hito 036 — protección del cleanup frente al journal durable (2026-12-18)
+- Hallazgo: 026 permitía reclamar para cleanup un borrador expirado si el claim lease ya venció, sin comprobar si 036 había creado una transferencia `preparing` o `quarantined`. El worker podía borrar fotos fuente aunque un destino permanente hubiera subido o quedado ambiguo.
+- Corrección defensiva en worker: antes de leer/eliminar fotos fuente, consulta el journal por `draft_id`. Cualquier fila válida (`preparing`, `quarantined` o `committed`) bloquea cleanup; libera el cleanup lease con el mismo token y conserva el borrador. Error/nulo/forma inválida del journal falla cerrado sin tocar Storage.
+- Nueva migración versionada 037: `claim_expired_preview_drafts` excluye cualquier draft con fila en `preview_claim_transfers`; `complete_expired_preview_draft_cleanup` repite la condición como última barrera. Así el RPC de claim y el de borrado comparten el invariante. Migración creada para revisión, NO aplicada.
+- Pruebas estáticas cubren estados preparing/quarantined/committed, error de lectura, ausencia de eliminación de Storage y guards SQL en ambas RPC. No se inspeccionó Storage ni SQL remoto. Esto preserva evidencia; no reconcilia ni elimina destinos ambiguos.
+- Política mínima: cualquier journal requiere reconciliación explícita. Un lease vencido no autoriza reintento, borrado de destino ni borrado de fuente. Una respuesta Storage perdida se considera ambigua; una generación antigua no se reactiva.
