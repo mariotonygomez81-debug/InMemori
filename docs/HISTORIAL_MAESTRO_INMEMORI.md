@@ -3575,3 +3575,51 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 permanece abierto/draft/sin merge. Ambos release latches continúan en false en el código de aplicación y worker.
 - No se aplicó ninguna migración ni SQL al proyecto Supabase remoto; no se crearon ni modificaron buckets, policies u objetos remotos. No se configuraron secretos, no se iniciaron workers productivos, no se ejecutó Docker build ni deploy, no se abrió ningún latch y no hubo merge.
 - Próximo hito requiere autorización específica nueva: preflight read-only final del proyecto `sxarcjyqrvxbpudgahat`, y después aplicar 001–042 en secuencia y configurar los seis buckets/policies exactamente como quedaron validados. La aplicación remota debe detenerse en el primer error y conservar ambos latches cerrados. Las pruebas de Storage real y de publicación/revocación/cleanup deben ejecutarse con identidades y objetos de prueba antes de cualquier apertura de latch.
+
+
+## Inicialización remota Supabase — migraciones 001–042 aplicadas y parada por hallazgo de seguridad (2026-12-18)
+
+### Autorización y preflight
+- El usuario autorizó expresamente inicializar el proyecto Supabase `InMemori`, ref `sxarcjyqrvxbpudgahat`, aplicando 001–042, excluyendo 043, creando/configurando los seis buckets memorial y ejecutando pruebas reales controladas. Restricciones: parar ante primer error/divergencia; mantener los dos release latches cerrados; no configurar secretos, iniciar workers productivos, ejecutar Docker build/deploy, modificar `main` ni fusionar PR #1.
+- Se releyeron las reglas operativas relevantes de Prompt Maestro v6 y las entradas recientes de Historial Maestro. Se consultó changelog y skill oficial Supabase. La entrada Storage más reciente relevante indica que desde Storage v1.104.1 los tokens de signed URL requieren claim de expiración; no se generaron tokens propios ni se ejecutó esa ruta durante esta etapa.
+- Preflight read-only: proyecto correcto `InMemori`, ref `sxarcjyqrvxbpudgahat`, región `us-west-2`, estado `ACTIVE_HEALTHY`, PostgreSQL `17.12.0.009`. `list_migrations` devolvió cero migraciones de aplicación; `public` no tenía tablas/vistas de aplicación; `storage.buckets` tenía cero filas y `storage.objects` cero filas/policies de objetos. Las tablas y 84 entradas internas de `storage.migrations` son del servicio Storage de Supabase, no migraciones de aplicación.
+- Se verificó en el árbol GitHub del HEAD `b5a15eb718757ad81f1fafcd4c2cff4eebb3412d` que existen 43 SQL y que los blobs de las migraciones 001–042 coinciden exactamente con los blobs validados en CI #50373429546 (`b2031208189545e67551d863089b41185912046f`). 043 está presente en el repo, pero no se aplicó.
+
+### Aplicación remota
+- Se aplicaron secuencialmente las migraciones 001–042 mediante Supabase `apply_migration`, cada una con respuesta `success:true`; 043 quedó excluida. El límite de llamadas por ejecución del orquestador obligó a continuar en lotes, pero la secuencia se verificó en `list_migrations`: están presentes las 42 y en orden, sin huecos.
+- Migraciones remotas registradas: 001–042; la última es `042_private_memorial_audio_tracks`. No hubo errores SQL de aplicación.
+- Buckets verificados directamente en `storage.buckets`, exactamente seis:
+  1. `memorial-uploads`: privado; 5 MiB; JPEG/PNG/WebP.
+  2. `memorial-public`: público; 5 MiB; JPEG/PNG/WebP.
+  3. `memorial-videos`: privado; límite y MIME sin restricción adicional (`NULL`) en la migración.
+  4. `memorial-preview-temp`: privado; 5 MiB; JPEG/PNG/WebP.
+  5. `memorial-plates`: privado; 5 MiB; STL/SVG.
+  6. `memorial-audio`: privado; 50 MiB; MP3/MP4/AAC/WAV/OGG/FLAC.
+- No se encontraron buckets adicionales. `storage.objects` permanece vacío: cero objetos cargados.
+- Policies efectivas en `storage.objects`: cinco:
+  - `memorial_audio_client_deny`: ALL, roles anon/authenticated, bloquea acceso directo a `memorial-audio`.
+  - `memorial_public_read`: SELECT anon/authenticated limitado a `memorial-public`; no hay policy cliente de escritura para ese bucket.
+  - `memorial_uploads_draft_owner_read`: SELECT authenticated, exige carpeta del usuario y memorial borrador privado.
+  - `memorial_uploads_free_preview_owner_insert`: INSERT authenticated, exige propietario, borrador privado y `order_id IS NULL`.
+  - `memorial_uploads_free_preview_owner_delete`: DELETE authenticated, exige propietario y `order_id IS NULL`.
+  - No hay policies cliente para `memorial-videos`, `memorial-preview-temp` ni `memorial-plates`.
+- Catálogo public: 30 tablas con RLS habilitado, cero tablas públicas con RLS deshabilitado; 16 policies public. La tabla de planes contiene los tres registros seed esperados. Las tablas de datos de usuarios permanecen sin registros de prueba/productivos.
+- RPCs críticas inspeccionadas: funciones de reserva/finalización/limpieza de audio y cleanup/publicación pública tienen grants service_role-only donde corresponde; anon/authenticated no pueden ejecutar las RPCs privadas de audio/cleanup. `reserve_free_memorial_photo` conserva EXECUTE para authenticated como parte del flujo gratuito. `publish_memorial_secure_reserved` es service_role-only; la función legacy `publish_memorial_secure` no concede EXECUTE a anon/authenticated/service_role.
+
+### Hallazgo de seguridad P0 — detener pruebas y no seguir con escrituras
+- Supabase Security Advisor devolvió cuatro hallazgos **CRITICAL** `security_definer_view`:
+  - `public.public_memorial_condolence_settings`
+  - `public.public_memorial_condolences`
+  - `public.public_memorial_profiles`
+  - `public.public_memorial_time_capsules`
+- Las cuatro vistas están configuradas con `security_barrier=true`, pero no con `security_invoker=true`. En PostgreSQL 17 las vistas usan permisos/RLS del propietario por defecto; por tanto, el security barrier no convierte esas vistas en security-invoker. Supabase Advisor advierte que pueden aplicar RLS del creador y no del usuario consultante. Aunque las definiciones incluyen filtros explícitos de consentimiento/publicación y proyección de campos, no corresponde descartar cuatro findings CRITICAL sin una revisión y prueba de seguridad dedicada.
+- Advisor también reportó warnings sobre funciones SECURITY DEFINER ejecutables por anon/authenticated (entre ellas funciones trigger como `handle_new_user`, `enforce_memorial_photo_limit` y `prevent_client_memorial_publication`, además de funciones de flujo autenticado). Requieren revisión de invocabilidad efectiva, finalidad, grants y si son funciones trigger-only.
+- Por instrucción expresa de detenerse ante una divergencia, **no se continuó con creación de usuarios de prueba, inserts de datos, uploads/descargas Storage ni pruebas de publicación/revocación/cleanup**. No se intentó corregir vistas o grants directamente en remoto.
+- Limitación operativa adicional: las herramientas Supabase disponibles en esta sesión no exponen operaciones Storage upload/download/delete ni administración de buckets; no se dispone de credenciales de servicio, y la autorización prohíbe configurar secretos. Por tanto, no es posible ejecutar una carga real desde esta sesión sin cambiar esas restricciones. No se simuló un objeto Storage mediante INSERT en `storage.objects`.
+
+### Estado final y siguiente paso
+- Proyecto Supabase quedó con 001–042 aplicadas y seis buckets creados/configurados. No se aplicó 043.
+- Ambos latches siguen cerrados: `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false` y `MEMORIAL_AUDIO_WORKER_RELEASED = False` verificados en el código de la rama.
+- `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 permanece abierto/draft/sin merge; rama de trabajo `chore/reproducible-npm-lock` en `b5a15eb718757ad81f1fafcd4c2cff4eebb3412d`.
+- No se configuraron secretos, no se iniciaron workers productivos, no se ejecutó Docker build/deploy y no se abrió ningún latch.
+- **Estado: inicialización SQL completada, etapa de verificación bloqueada por cuatro hallazgos CRITICAL de vistas SECURITY DEFINER.** Próximo trabajo permitido: diseñar y probar en PostgreSQL desechable una corrección segura de vistas (evaluar SECURITY INVOKER y políticas RLS subyacentes sin ampliar datos expuestos), revisar warnings de funciones SECURITY DEFINER, validar CI y presentar la migración correctiva antes de solicitar autorización para aplicarla remotamente. Después se necesitará un canal autorizado de Storage real para las pruebas de archivos; no crear credenciales ni abrir latches en esta etapa.
