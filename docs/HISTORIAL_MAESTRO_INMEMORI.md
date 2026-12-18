@@ -4085,3 +4085,16 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Estado de validación al registrar: código y pruebas incorporados; workflows automáticos pendientes. No afirmar todavía TypeScript, tests o ESLint aprobados para este corte.
 - No se modificaron `main`, PR #1, Supabase remoto, Storage remoto, Render, secretos, despliegues ni AutoDeploy. No se crearon recursos ni se incurrió en costos.
 
+### Resultado final de validación del corte de recuperación de fotos pendientes — 2026-12-18
+
+- La primera ejecución del CI detectó tres errores de narrowing TypeScript en el path nullable y dos expectativas estáticas de tests que aún nombraban la variable previa. Se corrigió el narrowing mediante precondición explícita y aliases locales no nulos; se alinearon los contratos estáticos con los nombres finales. No se ocultaron ni ignoraron errores.
+- El CI final se ejecutó sobre el PR actualizado y quedó en **SUCCESS** en todos los workflows:
+  - [#50410309347 — Anonymous preview / app checks](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410309347): TypeScript strict check, suite de aplicación (incluye `tests/preview-validation.test.ts`) y ESLint.
+  - [#50410309350 — Render queue / worker lifecycle](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410309350): PostgreSQL desechable, integración RLS/Storage, cola y suite de workers (incluye `workers/tests/test_preview_cleanup.py` y las regresiones nuevas).
+  - [#50410309399 — Private memorial audio](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410309399): TypeScript y contratos/pruebas de audio.
+  - [#50410309579 — Cadena de migraciones](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410309579): PostgreSQL desechable, migraciones 001–042 y 044–046; 043 excluida en este workflow.
+  - [#50410309383 — Inventario read-only de video](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410309383).
+- Los workflows adicionales validan sus propios contratos y usan runners/servicios efímeros de CI; no son escrituras ni pruebas de Storage remoto real. La ruta corregida aún requiere una prueba E2E productiva autorizada para certificar el comportamiento con el proveedor Storage.
+- HEAD final verificado antes de esta anotación documental: `725aeee6d6cdae671faca79bc963a1c7ab76298a`. PR #1 continúa abierto, draft, base `main`, sin merge. `main` no fue modificada.
+- No hubo escrituras remotas en Supabase/Storage, cambios ni despliegues en Render, cambios de AutoDeploy, nuevas migraciones, buckets, RPCs, recursos paralelos ni costos.
+
