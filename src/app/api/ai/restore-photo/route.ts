@@ -172,7 +172,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "La imagen restaurada no superó la validación de integridad o tamaño." }, { status: 502, headers: { "Cache-Control": "no-store" } });
     }
 
-    return new NextResponse(restoredBytes, {
+    const responseBody = new ArrayBuffer(restoredBytes.byteLength);
+    new Uint8Array(responseBody).set(restoredBytes);
+    return new NextResponse(responseBody, {
       status: 200,
       headers: {
         "Content-Type": outputMime,
