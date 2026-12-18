@@ -3440,3 +3440,35 @@ En `workers/tests/test_queue_worker.py`:
 - No se aplicaron migraciones remotas, no se modificó Storage, no se configuraron secretos, no se abrieron latches, no se ejecutó Docker build/deploy ni merge.
 - Los dos release latches siguen cerrados; `main` debe permanecer intacta; PR #1 sigue abierto/draft/sin merge; Render AutoDeploy OFF.
 - HEAD de entrada: `bee0c604af5e72c4a69e599ad005817666ddcd24`. Esta entrada documental se añade a `chore/reproducible-npm-lock`; verificar SHA final, PR y main después de escribir.
+
+
+## Continuidad — preparación de inicialización controlada Supabase (2026-12-18)
+
+### Relectura y punto de partida
+- Se releyeron íntegramente Prompt Maestro v6 (128.470 caracteres) e Historial Maestro (505.087 caracteres) desde el estado vigente de la rama.
+- HEAD solicitado de entrada: `bee0c604af5e72c4a69e599ad005817666ddcd24`.
+- La referencia real `chore/reproducible-npm-lock` apunta a `43b03f521a56dfe9a973ddd152f8ff4f9c1b89e0`, cuyo padre directo es el HEAD solicitado `bee0...`; por tanto, no se reescribió ni retrocedió la rama.
+- PR #1: abierto, draft, base `main`, head `chore/reproducible-npm-lock`, sin merge. `main` observada en `87d1da1f2020076445e424382187ba60b87caac8`.
+
+### Verificación remota exclusivamente read-only
+- Proyecto Supabase confirmado por `get_project`: InMemori, ref `sxarcjyqrvxbpudgahat`, región `us-west-2`, estado `ACTIVE_HEALTHY`, PostgreSQL `17.12.0.009`.
+- `list_migrations`: `migrations: []`.
+- `list_tables` sobre `public`: `tables: []`.
+- Consulta de solo lectura a `storage.buckets`: no hay buckets registrados (resultado vacío).
+- Consulta de solo lectura a `pg_policies` para el esquema `storage`: no hay policies registradas (resultado vacío).
+- En particular, no existe `memorial-audio`; el proyecto no tiene todavía la cadena de aplicación ni el bucket privado. No se hizo ninguna escritura.
+
+### Plan exacto propuesto — pendiente de autorización explícita
+1. Preflight final: confirmar ref/estado del proyecto, ausencia de migraciones y tablas de aplicación, revisar la cadena SQL y los hashes del commit de trabajo; detener si el estado difiere del inventario aprobado.
+2. Aplicar secuencialmente solo la cadena ya validada en CI PostgreSQL desechable: `001–022, 026, 031, 035–040, 041–042`. Mantener `023/024` excluidas y no intentar migraciones dependientes de ellas. Registrar resultado por migración; ante primer error, detener y no continuar parcialmente a ciegas.
+3. Verificar catálogo final, extensiones, funciones/RPC, grants, RLS y policies de todas las tablas; comprobar que el esquema de Storage y las funciones de audio no concedan acceso directo a `anon`/ `authenticated`.
+4. Crear/configurar únicamente el bucket `memorial-audio` privado con límites y MIME definidos por la migración 042; verificar configuración efectiva, policies y grants después de la operación. No crear buckets adicionales ni modificar objetos existentes.
+5. Ejecutar pruebas de integración reales con identidades y archivos de prueba: reserva, upload no-upsert, validación de firma/hash, finalización, autorización cruzada denegada, retiro/tombstone, gracia/lease, reconciliación idempotente y recuperación ante timeout/respuesta perdida. No usar datos de usuarios reales.
+6. Mantener ambos release latches cerrados durante todas las pruebas. No habilitar render de pistas privadas ni workers productivos en esta etapa.
+7. Emitir informe de verificación y solicitar autorización separada antes de configurar secretos, arrancar workers operativos, hacer Docker build/deploy o abrir cualquiera de los latches.
+
+### Restricciones y resultado
+- Esta continuidad solo preparó el plan y realizó consultas de lectura. No aplicó migraciones, no creó ni modificó buckets/policies/objetos, no configuró secretos, no abrió latches, no ejecutó Docker build/deploy y no fusionó PR.
+- La cadena CI 001–042 desechable y la corrección P0 del scheduler siguen siendo validaciones de código/DB efímera; no prueban Storage remoto ni equivalen a activar el proyecto.
+- Ambos release latches permanecen cerrados; Render AutoDeploy OFF; `main` intacta; PR #1 abierto/draft/sin merge.
+- Próximo paso real: obtener autorización explícita para aplicar la cadena remota y configurar el bucket privado siguiendo exactamente el plan anterior. Hasta entonces no realizar escrituras.
