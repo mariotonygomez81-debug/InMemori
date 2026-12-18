@@ -228,7 +228,55 @@ begin
   if media_count > 0 then
     for item in select x.media_id,x.path from jsonb_to_recordset(p_public_media) as x(media_id uuid,path text)
     loop
-      if item.path !~ ('^'||p_memorial_id::text||'/'||item.media_id::text||'/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.](jpg|png|webp)$) then
+      if item.path !~ ('^'||p_memorial_id::text||'/'||item.media_id::text||'/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.](jpg|png|webp)
+        raise exception 'INVALID_PUBLIC_STORAGE_PATH';
+      end if;
+      if not exists(select 1 from public.media_items mi
+        where mi.id=item.media_id and mi.memorial_id=p_memorial_id and mi.owner_id=p_owner_id
+          and mi.media_type='photo' and mi.upload_status='ready') then
+        raise exception 'PUBLIC_PHOTO_NOT_OWNED';
+      end if;
+      selected_ids:=array_append(selected_ids,item.media_id);
+      update public.media_items set public_storage_path=item.path,public_visible=true
+        where id=item.media_id and memorial_id=p_memorial_id and owner_id=p_owner_id;
+    end loop;
+  end if;
+
+  update public.media_items set public_storage_path=null,public_visible=false
+  where memorial_id=p_memorial_id and owner_id=p_owner_id and media_type='photo'
+    and not (id=any(selected_ids));
+
+  insert into public.memorial_publications(
+    memorial_id,owner_id,consent_version,consent_at,show_birth_date,show_death_date,
+    show_epitaph,show_biography,show_cemetery,show_gps,show_sector_notes,public_photo_ids
+  ) values (
+    p_memorial_id,p_owner_id,p_consent_version,now(),p_show_birth_date,p_show_death_date,
+    p_show_epitaph,p_show_biography,p_show_cemetery,p_show_gps,p_show_sector_notes,selected_ids
+  )
+  on conflict (memorial_id) do update set
+    owner_id=excluded.owner_id,consent_version=excluded.consent_version,consent_at=now(),revoked_at=null,
+    show_birth_date=excluded.show_birth_date,show_death_date=excluded.show_death_date,
+    show_epitaph=excluded.show_epitaph,show_biography=excluded.show_biography,
+    show_cemetery=excluded.show_cemetery,show_gps=excluded.show_gps,
+    show_sector_notes=excluded.show_sector_notes,public_photo_ids=excluded.public_photo_ids;
+  insert into public.memorial_publication_events(memorial_id,owner_id,event_type,consent_version,event_data)
+  values(p_memorial_id,p_owner_id,'published',p_consent_version,
+    jsonb_build_object('show_birth_date',p_show_birth_date,'show_death_date',p_show_death_date,
+      'show_epitaph',p_show_epitaph,'show_biography',p_show_biography,'show_cemetery',p_show_cemetery,
+      'show_gps',p_show_gps,'show_sector_notes',p_show_sector_notes,'public_photo_ids',selected_ids));
+  update public.memorials set is_public=true,is_preview_draft=false,published_at=now()
+  where id=p_memorial_id and user_id=p_owner_id;
+
+  return jsonb_build_object('published',true,'already_published',false);
+end;
+$$;
+revoke all on function public.publish_memorial_secure(uuid,uuid,text,boolean,boolean,boolean,boolean,boolean,boolean,boolean,jsonb)
+  from public,anon,authenticated;
+grant execute on function public.publish_memorial_secure(uuid,uuid,text,boolean,boolean,boolean,boolean,boolean,boolean,boolean,jsonb)
+  to service_role;
+
+
+) then
         raise exception 'INVALID_PUBLIC_STORAGE_PATH';
       end if;
       if not exists(select 1 from public.media_items mi
