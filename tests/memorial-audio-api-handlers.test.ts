@@ -142,6 +142,8 @@ test("factory conserva feature gate y validación de identificador antes de acce
   const response = await disabled.handlers.GET(new Request("https://inmemori.test"), context());
   assert.equal(response.status, 503);
   assert.equal(disabled.calls.length, 0);
-  const invalid = await disabled.handlers.GET(new Request("https://inmemori.test"), { params: { id: "invalid" } });
-  assert.equal(invalid.status, 503);
+  const enabled = fixture();
+  const invalid = await enabled.handlers.GET(new Request("https://inmemori.test"), { params: { id: "invalid" } });
+  assert.equal(invalid.status, 400);
+  assert.equal(enabled.calls.length, 0);
 });
