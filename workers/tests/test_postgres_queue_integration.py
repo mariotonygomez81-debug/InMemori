@@ -24,6 +24,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
                     "004_youtube_private_uploads.sql",
                     "007_render_progress_monotonic.sql",
                     "008_youtube_upload_retry_ceiling.sql",
+                    "043_fence_render_execution_attempts.sql",
                 ):
                     cur.execute((ROOT / "supabase/migrations" / migration).read_text())
 
