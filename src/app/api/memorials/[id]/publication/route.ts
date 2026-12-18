@@ -21,6 +21,9 @@ const PRIVATE_BUCKET = "memorial-uploads";
 const PUBLIC_BUCKET = "memorial-public";
 type Context = { params: { id: string } };
 
+// Keep the request shorter than the 15-minute publication reservation and cleanup grace.
+export const maxDuration = 300;
+
 async function ownerContext(memorialId: string) {
   const session = await createClient();
   const { data: { user }, error: authError } = await session.auth.getUser();

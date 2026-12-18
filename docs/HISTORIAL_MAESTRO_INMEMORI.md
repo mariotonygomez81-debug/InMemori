@@ -2368,3 +2368,16 @@ El endpoint POST de fotografías de vistas previas insertaba metadata antes del 
 **Seguimiento CI:** #50189534337 — 139 pruebas, una falla de aserción textual en el test de worker legacy (constante real PAID_PHOTO_CLEANUP_LEASE_NOT_CONFIRMED). Corregida la expectativa; no se modifica el worker.
 
 **Cierre CI de la continuación:** #50189644160 — SUCCESS, 139 pruebas, commit validado `4e16e7b4b58729568f9bfd70ee0c3db259f13401`. Incluye recorrido simulado de carpetas/paginación, separación de referencias privadas/públicas, metadata inválida fail-closed y contratos de workers legacy. Ejecución exclusivamente estática.
+
+
+### 2026-12-18 — Hito 036: consistencia de reservas, objetos staged y uploads tardíos
+
+Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167acad3a5b9ef5cfc01682bcae5cd7`.
+
+**Hallazgo corregido:** `src/app/api/memorials/[id]/publication/route.ts` no declaraba límite de duración, aunque las rutas de upload privado y preview sí fijan 300 segundos. La reserva de publicación y el período de gracia/lease del cleanup son de 900 segundos. Se agregó `export const maxDuration = 300` para mantener la solicitud acotada por debajo de la reserva y de la elegibilidad de cleanup.
+
+**Consistencia staged/inventario:** la ruta staged se registra en `media_items.public_storage_path` antes de llamar Storage; el inventario público usa esa misma columna. Los UUID de intento hacen inmutable el namespace entre publicaciones y `upsert:false` impide sobrescritura. Se agrega cobertura que verifica que un objeto staged referenciado no se marque huérfano y que una ruta reaparecida sin referencia vuelva a figurar en el inventario histórico después de su umbral.
+
+**Workers que sobreviven al lease:** revisión de workers público, privado y preview. Los workers solo cuentan éxito después de completion confirmado; SQL exige token vigente, por lo que un worker antiguo no puede completar tras la recuperación por otro token. La repetición de remove se mantiene idempotente sobre rutas inmutables. Se amplían contratos estáticos para duración, orden stage→upload, intento único y reconciliación.
+
+**Restricciones:** exclusivamente CI estático/unittest. No se aplicaron migraciones 023–032; no Docker, contenedores, build, E2E real, pgbench, Supabase remoto ni Render. Sin upload/remove real ni inventario remoto.

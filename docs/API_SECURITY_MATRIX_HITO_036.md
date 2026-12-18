@@ -369,3 +369,16 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 **Seguimiento CI:** #50189534337 ejecutó 139 pruebas; única falla por nombre esperado distinto al error constante real del worker pago. Se corrige la aserción; el flujo de producción ya conserva la cola y deja que expire el lease.
 
 - **CI estático final #50189644160: SUCCESS — 139 pruebas; commit de código/contratos validado 4e16e7b4b58729568f9bfd70ee0c3db259f13401.** Suite unittest de mocks/contratos; sin runtime, contenedores ni operaciones remotas.
+
+
+### Hito 036 — reservas activas, objetos staged y duración máxima (2026-12-18)
+
+| Control | Hallazgo / cierre |
+|---|---|
+| Publicación staged | `stage_memorial_publication_media_path` persiste la ruta oculta en `media_items.public_storage_path` antes del upload público. El inventario de `memorial-public` usa esa columna, por lo que no clasifica el objeto staged como huérfano mientras la referencia siga vigente. |
+| Aislamiento de intentos | La ruta incluye memorial, media y UUID de intento; upload usa `upsert:false`. Un worker antiguo no puede borrar la ruta de un intento posterior. |
+| Duración de solicitud | Hallazgo: la ruta de publicación no declaraba `maxDuration`, a diferencia de los endpoints de fotos. Se agrega límite explícito de 300 s, inferior a la reserva de 900 s y al período de gracia/lease de 15 min de cleanup. |
+| Workers más lentos que el lease | La finalización SQL exige el token vigente. Si el lease fue recuperado, el token viejo no puede limpiar metadata; el worker no informa éxito cuando completion devuelve false/error. La ruta por intento evita colisión con una publicación nueva. |
+| Reconciliación histórica | Se agrega prueba: staged path referenciado no es candidato; si una ruta vuelve a aparecer después de completion y queda sin referencia, el inventario la vuelve a mostrar como candidata histórica (edad mínima 24 h). |
+
+**Alcance:** auditoría estática y mocks. No se ejecutó Storage real, ni se inspeccionaron reservas remotas. Migraciones 023–032 permanecen sin aplicar.

@@ -250,6 +250,32 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertIn('rpc("unpublish_memorial_secure"', route)
         self.assertNotIn("storage.from(PUBLIC_BUCKET).remove", route)
 
+    def test_publication_upload_is_bounded_below_reservation_and_cleanup_grace(self):
+        route = (ROOT / "src/app/api/memorials/[id]/publication/route.ts").read_text()
+        reservation = (ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text()
+        cleanup = (ROOT / "supabase/migrations/024_leased_public_storage_cleanup.sql").read_text()
+        self.assertIn("export const maxDuration = 300;", route)
+        self.assertIn("p_lease_seconds: 900", route)
+        self.assertIn("p_lease_seconds not between 60 and 900", reservation)
+        self.assertIn("interval '15 minutes'", cleanup)
+        post = route[route.index("export async function POST"):route.index("export async function DELETE")]
+        stage_at = post.index('admin.rpc("stage_memorial_publication_media_path"')
+        upload_at = post.index(".storage.from(PUBLIC_BUCKET).upload")
+        self.assertLess(stage_at, upload_at)
+        self.assertIn("upsert: false", post)
+
+    def test_staged_path_and_reservation_are_attempt_scoped(self):
+        route = (ROOT / "src/app/api/memorials/[id]/publication/route.ts").read_text()
+        helper = (ROOT / "src/lib/memorial-publication.ts").read_text()
+        reservation = (ROOT / "supabase/migrations/025_transactional_memorial_publication_reservations.sql").read_text()
+        normalized = " ".join(reservation.lower().split())
+        self.assertIn("memorial_id uuid primary key", normalized)
+        self.assertIn("attempt_id uuid not null unique", normalized)
+        self.assertIn("p_attempt_id", helper + route)
+        self.assertIn("${memorialId}/${mediaId}/${publicationAttemptId}.${extension}", helper)
+        self.assertIn("public_storage_path = p_storage_path", reservation)
+        self.assertIn("public_storage_path is null", reservation)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

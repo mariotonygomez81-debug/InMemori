@@ -323,3 +323,12 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - La suite debe comprobar el código de error real del worker paid_photo_cleanup: PAID_PHOTO_CLEANUP_LEASE_NOT_CONFIRMED. No inventar alias para los contratos estáticos.
 
 - Cierre validado: CI estático #50189644160 SUCCESS (139 pruebas), commit `4e16e7b4b58729568f9bfd70ee0c3db259f13401`. Registrar el resultado final en Historial Maestro y matriz; no confundir esta suite de contratos con una prueba de Storage/PostgreSQL real.
+
+
+## HITO 036 — reservas activas, objetos staged y uploads tardíos (2026-12-18)
+
+- Mantener `maxDuration = 300` en la ruta de publicación. La reserva de publicación y el cleanup de rutas staged trabajan con horizonte de 900 segundos; no retirar el límite sin rediseñar el período de gracia.
+- Las rutas staged deben persistirse en `media_items.public_storage_path` antes del upload público; el inventario del bucket público consulta esa columna exacta. Las rutas son inmutables por UUID de intento y Storage upload usa `upsert:false`.
+- Un objeto staged con referencia de DB no es huérfano. Si luego de un completion confirmado vuelve a aparecer bajo una ruta sin referencia, el inventario histórico debe detectarlo después de 24 h como candidato de revisión, nunca borrarlo.
+- Workers que sobreviven al lease pueden repetir remove, pero solo el token vigente puede completar y limpiar metadata. Un worker con token viejo no puede reportar éxito ni borrar una referencia actual. No reutilizar paths entre intentos.
+- Verificar contratos de orden reserve→stage→upload→publish, maxDuration, expiración de reserva, leases, completion falso/ambiguo y reconciliación por bucket. Solo CI estático/mocks.

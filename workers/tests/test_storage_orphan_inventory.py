@@ -180,6 +180,28 @@ class StorageOrphanInventoryTests(unittest.TestCase):
         self.assertIn("cleanup_lease_expires_at <= clock_timestamp()", preview)
         self.assertIn("cleanup_lease_token = p_lease_token", preview)
 
+    def test_staged_publication_path_is_not_reported_orphan_while_db_reference_exists(self):
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        old = (now - timedelta(days=3)).isoformat()
+        path = "memorial-id/media-id/attempt-id.jpg"
+        referenced = Database(
+            objects={"memorial-public": [{"path": path, "created_at": old}]},
+            references={"media_items": [{"public_storage_path": path}]})
+        report = inventory_storage_orphans(referenced, now=now)
+        bucket = report["buckets"]["memorial-public"]
+        self.assertEqual(bucket["referenced"], 1)
+        self.assertEqual(bucket["candidate_count"], 0)
+
+        # After token-fenced cleanup confirms removal, metadata may be cleared;
+        # a late object reappearing under the immutable attempt path is visible
+        # to the historical inventory rather than silently forgotten.
+        unreferenced = Database(
+            objects={"memorial-public": [{"path": path, "created_at": old}]},
+            references={"media_items": [{"public_storage_path": None}]})
+        reconciled = inventory_storage_orphans(unreferenced, now=now)
+        self.assertEqual(reconciled["buckets"]["memorial-public"]["candidate_count"], 1)
+        self.assertEqual(reconciled["buckets"]["memorial-public"]["review_candidates"][0]["path"], path)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
