@@ -3940,3 +3940,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Commit de actualización del Prompt Maestro: `253371aab4f2ae6efa24974cdb3445d466a89922`.
 - Este hito es documental: no modifica código de aplicación, migraciones, workflows, ramas de infraestructura, secretos, Storage, YouTube, Supabase remoto ni Render. No crea recursos nuevos ni ejecuta pruebas adicionales.
 - Se mantienen las restricciones vigentes: costo cero; repositorio principal únicamente; `main` intacta; PR #1 sin merge; Render AutoDeploy OFF; ambos release latches de audio cerrados. Las integraciones reales siguen sin certificación mientras no exista una vía segura y autorizada dentro de los servicios existentes.
+
+
+## Corrección P0 — claims ajenos en prueba PostgreSQL de audio privado — 2026-12-18
+
+- Continuación desde `572b4f667b34e97a1505218f251baab1c039305e` en `chore/reproducible-npm-lock`. Se verificaron inmediatamente antes de aplicar el cambio el HEAD de la rama y el blob `fda54742422071afa12d93fd2bd887adfa9ba169` del archivo objetivo; ambos coincidieron con las precondiciones autorizadas.
+- Se aplicó exclusivamente a `workers/tests/test_postgres_memorial_audio_integration.py` la corrección del parche v6. En ambos intentos de `claim_memorial_audio_storage_cleanup(1)`, la prueba comprueba que no se devuelvan más de un registro y que cualquier fila reclamada corresponda al `track_id` propio. Una fila ajena provoca una aserción inmediata y el bloque de excepción ejecuta `ROLLBACK`, evitando confirmar leases ajenos.
+- Se conservaron la precondición de base PostgreSQL desechable de uso exclusivo, la comprobación inicial completa de registros `pending` y tombstones, `p_limit=1`, `fetchall()`, la búsqueda por `track_id` y `SET LOCAL` dentro de la transacción.
+- Commit de código: `ff32a4e85019d06afbe03ecf9f8873cc9ca82967`. El contenido remoto del archivo se volvió a leer desde ese commit y coincidió exactamente con el contenido aplicado. No se modificó ningún otro archivo en este commit.
+- No se ejecutaron tests, CI ni contenedores. No se modificó el workflow PostgreSQL; permanece pendiente documentar/verificar su opt-in `INMEMORI_PG_DISPOSABLE_EXCLUSIVE=1` antes de decidir si corresponde habilitar esa prueba en CI. No se tocaron main, PR #1, Supabase, Storage, Render, secretos ni release latches. La integración PostgreSQL real continúa bloqueada hasta confirmación del entorno aislado existente.
