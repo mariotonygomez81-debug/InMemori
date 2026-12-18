@@ -64,6 +64,7 @@ class FakeQuery:
     def execute(self):
         if self.table_name == "memorials" and not self.fields:
             return FakeResponse({
+                "user_id": "owner-123",
                 "full_name": "Memoria de prueba",
                 "epitaph": "Siempre presente",
                 "biography_ai_enhanced": "Una historia",
@@ -286,6 +287,60 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         for invalid in [{"voice_id": "untrusted"}, {"include_narration": "false"}, {"music_track": "https://example.invalid/a.mp3"}]:
             with self.assertRaises(RuntimeError):
                 worker.render_audio_options({"options": invalid})
+        track_id = "12345678-1234-1234-1234-123456789abc"
+        memorial_track = {
+            "options": {
+                "voice_id": "es-AR-ElenaNeural",
+                "include_narration": False,
+                "music_track": "memorial_track",
+            },
+            "music_track_id": track_id,
+        }
+        with self.assertRaises(RuntimeError):
+            worker.render_audio_options(memorial_track)
+        with mock.patch.object(worker, "MEMORIAL_AUDIO_WORKER_RELEASED", True):
+            self.assertEqual(worker.render_audio_options(memorial_track)["music_track"], "memorial_track")
+            with self.assertRaises(RuntimeError):
+                worker.render_audio_options({"options": memorial_track["options"]})
+        with self.assertRaises(RuntimeError):
+            worker.render_audio_options({"options": {"music_track": "none"}, "music_track_id": track_id})
+
+    def test_private_memorial_track_is_downloaded_into_the_job_temp_folder_and_mixed(self):
+        db = FakeDatabase()
+        track_id = "12345678-1234-1234-1234-123456789abc"
+        job = dict(db.job)
+        job["music_track_id"] = track_id
+        job["options"] = {
+            "voice_id": "es-AR-TomasNeural",
+            "include_narration": False,
+            "music_track": "memorial_track",
+        }
+        private_track = Path("private-track.mp3")
+        with mock.patch.object(
+            worker, "download_photos", return_value=[Path("photo.jpg")]
+        ), mock.patch.object(
+            worker, "download_memorial_audio_track", return_value=private_track
+        ) as download_track, mock.patch.object(
+            worker, "render_slideshow",
+            side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"x" * 2048),
+        ) as render, mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, job)
+
+        download_track.assert_called_once()
+        self.assertEqual(download_track.call_args.args[0], db)
+        self.assertEqual(download_track.call_args.args[1]["music_track_id"], track_id)
+        self.assertEqual(download_track.call_args.args[2], "owner-123")
+        self.assertIs(render.call_args.args[4], private_track)
+        self.assertIsNone(render.call_args.args[2])
+        self.assertEqual(db.updates[-1]["status"], "completed")
+
+    def test_private_memorial_audio_worker_release_latch_stays_closed_by_default(self):
+        self.assertFalse(worker.MEMORIAL_AUDIO_WORKER_RELEASED)
+        with self.assertRaises(RuntimeError):
+            worker.render_audio_options({
+                "options": {"music_track": "memorial_track"},
+                "music_track_id": "12345678-1234-1234-1234-123456789abc",
+            })
 
     def test_music_track_requires_an_existing_absolute_local_audio_file(self):
         with tempfile.TemporaryDirectory() as temp:

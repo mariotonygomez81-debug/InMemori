@@ -73,7 +73,7 @@ create index render_jobs_music_track_active_idx
   on public.render_jobs(music_track_id,status) where music_track_id is not null;
 
 create or replace function public.guard_render_job_memorial_audio_track()
-returns trigger language plpgsql security definer set search_path=public,pg_temp as $
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 declare track_row public.memorial_audio_tracks; memorial_owner uuid;
 begin
   if new.music_track_id is null then return new; end if;
@@ -92,7 +92,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 create trigger render_job_memorial_audio_track_guard
   before insert or update of music_track_id,memorial_id on public.render_jobs
   for each row execute function public.guard_render_job_memorial_audio_track();
@@ -123,7 +123,7 @@ create policy memorial_audio_client_deny on storage.objects
   with check (bucket_id <> 'memorial-audio');
 
 create or replace function public.guard_memorial_audio_cleanup_journal()
-returns trigger language plpgsql security definer set search_path=public,pg_temp as $
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 begin
   if tg_op='DELETE' then raise exception 'MEMORIAL_AUDIO_CLEANUP_JOURNAL_IMMUTABLE'; end if;
   if new.id is distinct from old.id or new.track_id is distinct from old.track_id
@@ -133,14 +133,14 @@ begin
   new.updated_at:=clock_timestamp();
   return new;
 end;
-$;
+$$;
 create trigger memorial_audio_cleanup_journal_guard
   before update or delete on public.memorial_audio_storage_cleanup
   for each row execute function public.guard_memorial_audio_cleanup_journal();
 revoke all on function public.guard_memorial_audio_cleanup_journal() from public,anon,authenticated,service_role;
 
 create or replace function public.guard_memorial_audio_track()
-returns trigger language plpgsql security definer set search_path=public,pg_temp as $
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 begin
   if tg_op='DELETE' then raise exception 'MEMORIAL_AUDIO_TRACK_TOMBSTONE_REQUIRED'; end if;
   if new.id is distinct from old.id
@@ -344,8 +344,9 @@ begin
     set status='deleting',is_selected=false,deleting_at=clock_timestamp()
     from stale s where t.id=s.id returning t.id
   )
-  insert into public.memorial_audio_storage_cleanup(track_id,storage_path)
-  select t.id,t.storage_path from public.memorial_audio_tracks t
+  insert into public.memorial_audio_storage_cleanup(track_id,storage_path,next_attempt_at)
+  select t.id,t.storage_path,clock_timestamp()
+  from public.memorial_audio_tracks t
   join tombstoned x on x.id=t.id on conflict(track_id) do nothing;
 
   return query
@@ -415,17 +416,33 @@ $$;
 create or replace function public.enqueue_memorial_render_with_audio(
   p_memorial_id uuid,p_user_id uuid,p_audio_options jsonb
 ) returns public.render_jobs language plpgsql security definer set search_path=public as $$
-declare job_row public.render_jobs; normalized jsonb; track_id uuid; track_row public.memorial_audio_tracks;
+declare
+  job_row public.render_jobs;
+  normalized jsonb;
+  track_id uuid;
+  track_row public.memorial_audio_tracks;
+  locked_memorial_id uuid;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
   if p_audio_options is null or jsonb_typeof(p_audio_options)<>'object'
+    or jsonb_typeof(p_audio_options->'voice_id')<>'string'
     or p_audio_options->>'voice_id' not in ('es-AR-ElenaNeural','es-AR-TomasNeural')
     or jsonb_typeof(p_audio_options->'include_narration')<>'boolean'
+    or jsonb_typeof(p_audio_options->'music_track')<>'string'
     or p_audio_options->>'music_track' not in ('none','default_instrumental','memorial_track')
     or (select count(*) from jsonb_object_keys(p_audio_options)) not in (3,4)
     or not (p_audio_options ?& array['voice_id','include_narration','music_track']) then
     raise exception 'INVALID_RENDER_AUDIO_OPTIONS';
   end if;
+
+  -- Lock order is memorial -> track -> render job, matching reserve/finalize/delete.
+  select id into locked_memorial_id
+  from public.memorials
+  where id=p_memorial_id and user_id=p_user_id
+    and is_preview_draft=true and is_public=false
+  for update;
+  if not found then raise exception 'PRIVATE_MEMORIAL_NOT_FOUND'; end if;
+
   if p_audio_options->>'music_track'='memorial_track' then
     if (select count(*) from jsonb_object_keys(p_audio_options))<>4
       or coalesce(p_audio_options->>'music_track_id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
@@ -440,6 +457,7 @@ begin
     if (select count(*) from jsonb_object_keys(p_audio_options))<>3
       or p_audio_options ? 'music_track_id' then raise exception 'INVALID_RENDER_AUDIO_OPTIONS'; end if;
   end if;
+
   normalized:=jsonb_build_object(
     'voice_id',p_audio_options->>'voice_id',
     'include_narration',(p_audio_options->>'include_narration')::boolean,

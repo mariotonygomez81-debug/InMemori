@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
 import signal
 import subprocess
 import tempfile
@@ -20,6 +21,8 @@ from workers.worker_runtime import write_heartbeat
 from workers.preview_cleanup import cleanup_expired_preview_drafts
 from workers.public_storage_cleanup import cleanup_pending_public_storage
 from workers.paid_photo_cleanup import cleanup_paid_photo_storage
+from workers.private_memorial_audio import download_memorial_audio_track
+from workers.memorial_audio_cleanup import cleanup_private_memorial_audio
 from workers.runtime_config import positive_int
 
 LOG = logging.getLogger("inmemori.renderer")
@@ -29,11 +32,13 @@ POLL_SECONDS = positive_int("RENDER_POLL_SECONDS", 5)
 PREVIEW_CLEANUP_INTERVAL_SECONDS = positive_int("PREVIEW_CLEANUP_INTERVAL_SECONDS", 3600)
 PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS = positive_int("PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS", 900)
 PAID_PHOTO_CLEANUP_INTERVAL_SECONDS = positive_int("PAID_PHOTO_CLEANUP_INTERVAL_SECONDS", 900)
+PRIVATE_AUDIO_CLEANUP_INTERVAL_SECONDS = positive_int("PRIVATE_AUDIO_CLEANUP_INTERVAL_SECONDS", 900)
 CAPSULE_RELEASE_INTERVAL_SECONDS = positive_int("CAPSULE_RELEASE_INTERVAL_SECONDS", 60)
 MAX_ATTEMPTS = positive_int("RENDER_MAX_ATTEMPTS", 5)
 CONCURRENCY = positive_int("RENDER_CONCURRENCY", 1)
 VOICE = os.getenv("RENDER_VOICE", "es-AR-ElenaNeural")
 MUSIC_PATH = os.getenv("RENDER_MUSIC_PATH", "").strip()
+MEMORIAL_AUDIO_WORKER_RELEASED = False  # Independent fail-closed release latch.
 MUSIC_MAX_BYTES = 50 * 1024 * 1024
 MUSIC_SUFFIXES = {".mp3", ".m4a", ".aac", ".wav", ".ogg", ".flac"}
 STOP_REQUESTED = threading.Event()
@@ -244,8 +249,18 @@ def render_audio_options(job: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(narration, bool):
         raise RuntimeError("La opción de narración del trabajo no es válida.")
     music_track = raw.get("music_track", "default_instrumental" if MUSIC_PATH else "none")
-    if music_track not in {"none", "default_instrumental"}:
+    if music_track not in {"none", "default_instrumental", "memorial_track"}:
         raise RuntimeError("La pista musical configurada para el trabajo no está permitida.")
+    track_id = job.get("music_track_id")
+    if music_track == "memorial_track":
+        if not MEMORIAL_AUDIO_WORKER_RELEASED:
+            raise RuntimeError("La integración de pistas privadas permanece bloqueada por el release latch.")
+        if not isinstance(track_id, str) or not re.fullmatch(
+            r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", track_id
+        ):
+            raise RuntimeError("El trabajo no referencia una pista privada válida.")
+    elif track_id is not None:
+        raise RuntimeError("El trabajo contiene una referencia de audio inesperada.")
     return {"voice_id": voice, "include_narration": narration, "music_track": music_track}
 
 
@@ -261,7 +276,7 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
 
             data = (
                 db.table("memorials")
-                .select("full_name,epitaph,biography_ai_enhanced,biography_raw")
+                .select("user_id,full_name,epitaph,biography_ai_enhanced,biography_raw")
                 .eq("id", memorial_id)
                 .single()
                 .execute()
@@ -280,7 +295,12 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
 
             progress(db, job_id, 55, "Renderizando video HD")
             output = folder / "memorial.mp4"
-            music = resolve_music_track(MUSIC_PATH if audio_options["music_track"] == "default_instrumental" else None)
+            if audio_options["music_track"] == "default_instrumental":
+                music = resolve_music_track(MUSIC_PATH)
+            elif audio_options["music_track"] == "memorial_track":
+                music = download_memorial_audio_track(db, job, str(data.get("user_id") or ""), folder)
+            else:
+                music = None
             render_slideshow(photos, output, narration if has_audio else None, folder, music)
             if not output.exists() or output.stat().st_size < 1024:
                 raise RuntimeError("FFmpeg no produjo un MP4 válido.")
@@ -354,6 +374,30 @@ def paid_photo_cleanup_scheduler() -> None:
         STOP_REQUESTED.wait(interval)
 
 
+
+def private_memorial_audio_cleanup_scheduler() -> None:
+    """Independent scheduler; retries DB connection and never blocks FFmpeg."""
+    cleanup_db = None
+    interval = max(60, PRIVATE_AUDIO_CLEANUP_INTERVAL_SECONDS)
+    while not STOP_REQUESTED.is_set():
+        try:
+            if cleanup_db is None:
+                cleanup_db = db_client()
+            metrics = cleanup_private_memorial_audio(cleanup_db, limit=100)
+            LOG.info(
+                "Private memorial audio cleanup checked=%s removed=%s failed=%s oldest_pending_hours=%s",
+                metrics["checked"], metrics["removed"], metrics["failed"], metrics["oldest_pending_hours"],
+            )
+            if metrics["failed"]:
+                LOG.error("Private memorial audio cleanup alert: tombstones remain leased for retry")
+            if metrics["oldest_pending_hours"] is not None and metrics["oldest_pending_hours"] >= 24:
+                LOG.error("Private memorial audio cleanup alert: oldest tombstone exceeds 24h target")
+        except Exception as error:
+            cleanup_db = None
+            LOG.error("Private memorial audio cleanup cycle failed error_type=%s", type(error).__name__)
+        STOP_REQUESTED.wait(interval)
+
+
 def main() -> None:
     logging.basicConfig(
         level=os.getenv("LOG_LEVEL", "INFO"),
@@ -375,6 +419,12 @@ def main() -> None:
     capsule_scheduler.start()
     paid_photo_scheduler = threading.Thread(target=paid_photo_cleanup_scheduler, name="paid-photo-storage-cleanup", daemon=True)
     paid_photo_scheduler.start()
+    private_audio_scheduler = threading.Thread(
+        target=private_memorial_audio_cleanup_scheduler,
+        name="private-memorial-audio-cleanup",
+        daemon=True,
+    )
+    private_audio_scheduler.start()
     while not STOP_REQUESTED.is_set():
         try:
             if time.monotonic() >= next_preview_cleanup:
@@ -409,6 +459,7 @@ def main() -> None:
             STOP_REQUESTED.wait(POLL_SECONDS)
     capsule_scheduler.join(timeout=5)
     paid_photo_scheduler.join(timeout=5)
+    private_audio_scheduler.join(timeout=5)
     write_heartbeat("render", state="stopped")
     LOG.info("Render worker stopped after current job")
 

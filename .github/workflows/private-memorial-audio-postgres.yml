@@ -1,0 +1,64 @@
+name: Private memorial audio PostgreSQL and worker integration
+
+on:
+  push:
+    branches:
+      - chore/reproducible-npm-lock
+    paths:
+      - "supabase/migrations/**"
+      - "workers/private_memorial_audio.py"
+      - "workers/memorial_audio_cleanup.py"
+      - "workers/queue_worker.py"
+      - "workers/tests/test_postgres_memorial_audio_integration.py"
+      - "workers/tests/test_private_memorial_audio.py"
+      - "workers/tests/test_queue_worker.py"
+      - "workers/tests/sql/postgres_queue_baseline.sql"
+      - ".github/workflows/private-memorial-audio-postgres.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  private-audio-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: inmemori_audio_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d inmemori_audio_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inmemori_audio_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install disposable PostgreSQL test driver
+        run: python -m pip install "psycopg2-binary==2.9.10"
+      - name: Apply all versioned migrations to disposable PostgreSQL only
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f workers/tests/sql/postgres_queue_baseline.sql
+          for migration in supabase/migrations/[0-9][0-9][0-9]_*.sql; do
+            echo "Applying $migration to disposable CI database"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Verify private audio SQL, ownership, lock order and tombstone leases
+        env:
+          INMEMORI_PG_MIGRATIONS_APPLIED: "1"
+        run: python -m unittest -v workers.tests.test_postgres_memorial_audio_integration
+      - name: Verify private audio worker validation and cleanup recovery
+        run: python -m unittest -v workers.tests.test_private_memorial_audio
+      - name: Verify render worker uses selected private track per job
+        run: python -m unittest -v workers.tests.test_queue_worker
