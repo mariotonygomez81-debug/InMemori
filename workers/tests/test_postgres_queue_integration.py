@@ -273,7 +273,14 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             self.assertEqual(str(stored_token), token)
 
     def test_youtube_completion_persists_job_and_memorial_in_one_transaction(self):
-        memorial_id, job_id = self.add_job(youtube_status="processing")
+        memorial_id, job_id = self.add_job()
+        claim = self.call_one("SELECT id, render_claim_token FROM public.claim_next_render_job(5)")
+        token = str(claim["render_claim_token"])
+        with self.admin.cursor() as cur:
+            cur.execute("SELECT public.complete_render_job(%s,%s,%s)",
+                        (job_id, token, f"{memorial_id}/{job_id}/{token}.mp4"))
+        youtube_claim = self.call_one("SELECT id FROM public.claim_next_youtube_upload(5)")
+        self.assertEqual(str(youtube_claim["id"]), job_id)
         with self.admin.cursor() as cur:
             cur.execute("SELECT public.complete_youtube_upload(%s, 'yt-private-123')", (job_id,))
             cur.execute("SELECT youtube_upload_status, youtube_video_id, youtube_video_url FROM public.render_jobs WHERE id=%s", (job_id,))
