@@ -4054,3 +4054,34 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - El corte de aplicación quedó validado automáticamente. La verificación no demuestra por sí sola el comportamiento del Storage remoto ni la operación productiva del worker.
 - Estado final comprobado: PR #1 abierto/draft/sin merge; HEAD de rama antes de esta anotación documental `70913629988b0fdd2663a15640902b3b566de99d`; `main` intacta. No se realizaron cambios en Render y AutoDeploy permanece OFF.
 
+## Corte funcional: recuperar fotografías pendientes de una vista previa sin duplicar reservas — 2026-12-18
+
+- Continuación desde HEAD documental `29984e0979e8f143f8d7c22b244150d8d9579ea2`, rama `chore/reproducible-npm-lock`; PR #1 verificado abierto, draft, base `main`, sin merge.
+- Se detectó una falla de continuidad en el corte anterior: el GET del borrador creaba URLs firmadas para filas `pending` y la interfaz contaba cualquier URL firmada como fotografía cargada. Una URL firmada no demuestra que el objeto exista ni que `finalize_preview_photo_upload` haya confirmado la reserva. La reserva pendiente también consume un slot y el retry anterior intentaba crear una reserva adicional.
+- Se modificó `src/app/api/preview-drafts/[id]/route.ts`: ahora solo firma y devuelve fotografías con `upload_status='ready'`; informa por separado `pending_photo_count`. Los errores al firmar una foto lista fallan de forma cerrada y no presentan una galería parcial como completa.
+- Se modificó `src/app/api/preview-drafts/[id]/photos/route.ts`: consulta las reservas existentes antes de crear una nueva. Si hay exactamente una reserva `pending` compatible por MIME y tamaño, reutiliza su mismo `photo_id` y `storage_path`; no crea una segunda reserva. Primero intenta descargar el objeto existente y, si está presente, compara byte por byte con el archivo reenviado antes de finalizarlo. Si no aparece, reintenta sobre el mismo path con `upsert:false`; ante un conflicto de carrera, vuelve a descargar y solo confirma si los bytes coinciden. Los resultados ambiguos siguen conservando la fila durable. Las filas `deleting` o múltiples reservas pendientes fallan cerradas, sin borrar ni reasignar referencias.
+- Se agregó `samePhotoBytes` en `src/lib/preview-upload-progress.ts` y prueba de igualdad/diferencia de buffers en `tests/preview-validation.test.ts`.
+- Se actualizó `src/components/memorials/FreePreviewForm.tsx`: recupera y muestra el número de fotografías pendientes, exige volver a seleccionar las fotografías originales en el mismo orden cuando existe una carga pendiente y continúa desde el primer elemento no confirmado. Actualiza el contador después de cada intento.
+- Se agregaron contratos de regresión a `workers/tests/test_preview_cleanup.py` para verificar que GET solo firme filas listas, que POST reutilice el path pendiente y compare bytes, y que una reserva pendiente reutilizada nunca sea liberada en el catch.
+- No se modificó ninguna migración, RPC, bucket, política RLS ni worker. La recuperación utiliza las funciones y el inventario existentes; no se hicieron escrituras remotas ni pruebas contra Storage real.
+- Archivos modificados:
+  - `src/lib/preview-upload-progress.ts`
+  - `src/app/api/preview-drafts/[id]/route.ts`
+  - `src/app/api/preview-drafts/[id]/photos/route.ts`
+  - `src/components/memorials/FreePreviewForm.tsx`
+  - `tests/preview-validation.test.ts`
+  - `workers/tests/test_preview_cleanup.py`
+  - `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada)
+- Commits de código:
+  - `79381f1e65cf4df2b216005f962a806a2db96281` — comparación exacta de bytes.
+  - `a640817bc3950da6731297436c96ceb083b56b65` — GET solo expone fotos finalizadas.
+  - `9b351f793f152d8191db540f652a709e30dd80c1` — reanudar reserva pendiente.
+  - `b20ae77c591dbec9f7040800718a8c80aefe9d8e` — estado pendiente visible.
+  - `e252c91c9d7acbae0d305a6a932ef6b3001dc7e8` — refrescar contador tras error.
+  - `6ff6061a833d2bf1c17d62e8f3e9d7e52688384c` — pruebas de bytes.
+  - `903d7fb8d689ba5fdf8fcc7bec7b342e20cae58d` — pruebas de contratos GET/POST.
+  - `d4c8a86572a71956f3bae9007eb7d990a5dfa51e` — exigir selección de fotos originales.
+  - `1b9bac7aa1f29a61c1f2919efafb06fc6f311de7` — ajustar contrato de liberación.
+- Estado de validación al registrar: código y pruebas incorporados; workflows automáticos pendientes. No afirmar todavía TypeScript, tests o ESLint aprobados para este corte.
+- No se modificaron `main`, PR #1, Supabase remoto, Storage remoto, Render, secretos, despliegues ni AutoDeploy. No se crearon recursos ni se incurrió en costos.
+
