@@ -94,6 +94,10 @@ export function FreePreviewForm() {
       setError("Volvé a seleccionar las mismas fotografías, en el mismo orden, para continuar la carga.");
       return;
     }
+    if (draftId && pendingPhotoCount > 0 && (photos?.length ?? 0) <= uploadedPhotoCount) {
+      setError("Hay una fotografía pendiente. Volvé a seleccionar todas las fotografías originales y en el mismo orden para reanudarla.");
+      return;
+    }
     setBusy(true);
     let activeDraftId = draftId;
     let completedPhotoCount = uploadedPhotoCount;
