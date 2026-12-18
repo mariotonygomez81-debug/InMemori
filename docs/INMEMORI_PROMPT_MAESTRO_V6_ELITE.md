@@ -346,3 +346,5 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - El worker público conserva metadata hasta completion confirmado por token. Si Storage elimina el objeto pero la respuesta se pierde, el worker libera el lease con backoff; el siguiente intento repite remove idempotentemente sobre la misma ruta inmutable. Si la respuesta de completion es ambigua, el worker no informa éxito.
 - Se añaden contratos mock para el efecto remoto seguido de respuesta perdida, retry idempotente, metadata conservada y orden de revocación/staging/cleanup.
 - Límite: los mocks prueban el contrato del cliente y la secuencia; no demuestran semántica real del proveedor Storage, cancelación de requests ni aislamiento transaccional PostgreSQL. Migraciones 023–033 permanecen sin aplicar.
+
+**CI estático de este subtramo:** #50192634621 — SUCCESS, 147 pruebas (`unittest` de contratos/mocks). Validó el escenario Storage remove ejecutado con respuesta perdida, retry idempotente, respuesta ambigua de completion y coordinación de revocación. Sin Docker/containers, build, E2E real, pgbench, migraciones aplicadas, Supabase remoto, Storage real ni Render.

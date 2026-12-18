@@ -2401,3 +2401,5 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 **Resultado de auditoría:** no se detectó otro defecto de producción demostrable en el worker. Los objetos tienen rutas por intento no reutilizables, por lo que un remove tardío de un intento antiguo no puede borrar una ruta de publicación posterior.
 **Límite residual:** un mock no prueba la semántica de Storage ni la duración real de llamadas externas. PostgreSQL no puede cancelar una operación ya iniciada en Storage. La validación definitiva requiere staging autorizado con proveedor real y pruebas de concurrencia/timeout.
 **Restricciones:** solo CI estático. Migraciones 023–033 no aplicadas; sin Docker, contenedores, build, E2E real, pgbench, Supabase remoto, Storage real ni Render.
+
+**CI estático de este subtramo:** #50192634621 — SUCCESS, 147 pruebas (`unittest` de contratos/mocks). Validó el escenario Storage remove ejecutado con respuesta perdida, retry idempotente, respuesta ambigua de completion y coordinación de revocación. Sin Docker/containers, build, E2E real, pgbench, migraciones aplicadas, Supabase remoto, Storage real ni Render.

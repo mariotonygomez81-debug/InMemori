@@ -398,3 +398,5 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 - **Completion con respuesta perdida/false:** no se reporta removed; el worker mantiene evidencia de retry. Si completion sí se confirmó en DB pero la respuesta se perdió, el estado persistido puede ya estar limpio; si no se confirmó, el lease expira y la ruta se vuelve a reclamar. El inventario histórico detecta reapariciones sin referencia al superar edad mínima.
 - **Tests nuevos:** mock de side-effect remoto seguido de respuesta perdida y retry; mock de completion ambiguo; contrato de orden revocación→ocultamiento y exclusión de reserva activa.
 - **Límite:** estática/mocked no valida la semántica real de Storage ni PostgreSQL. Migraciones 023–033 sin aplicar; no se ejecutaron operaciones remotas.
+
+**CI estático de este subtramo:** #50192634621 — SUCCESS, 147 pruebas (`unittest` de contratos/mocks). Validó el escenario Storage remove ejecutado con respuesta perdida, retry idempotente, respuesta ambigua de completion y coordinación de revocación. Sin Docker/containers, build, E2E real, pgbench, migraciones aplicadas, Supabase remoto, Storage real ni Render.
