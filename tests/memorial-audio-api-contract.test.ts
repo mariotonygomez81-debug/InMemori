@@ -79,3 +79,11 @@ test("private audio routes fail closed until both explicit operational gates are
   assert.match(route, /isMemorialAudioFeatureEnabled\(\)/);
   assert.match(route, /gestión de pistas propias todavía no está habilitada/);
 });
+
+test("production route wrappers use the factory with the unchanged closed infrastructure latch", () => {
+  assert.match(route, /export function createMemorialAudioHandlers\(deps: MemorialAudioHandlerDeps\)/);
+  assert.match(route, /const productionHandlers = createMemorialAudioHandlers\(productionDeps\)/);
+  assert.match(route, /isFeatureEnabled: isMemorialAudioFeatureEnabled/);
+  assert.match(route, /MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false/);
+  assert.match(route, /export async function (GET|POST|DELETE)\(/);
+});
