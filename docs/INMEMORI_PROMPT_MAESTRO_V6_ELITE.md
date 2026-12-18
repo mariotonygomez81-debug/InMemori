@@ -318,3 +318,6 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - No implementar cuarentena dentro del inventario. Una cuarentena futura debe ser un proceso independiente con aprobación explícita, journal append-only, bucket/path exactos, retención y verificación de referencias antes y después del movimiento. No borrar el origen hasta verificar destino y reconciliar DB.
 - Workers 024/026/027 deben mantener claim bounded, fencing por token renovado al recuperar lease, y completion explícito. Si Storage remove o completion produce error/respuesta ambigua, conservar metadata/cola y permitir retry idempotente; no tratar ausencia de excepción como éxito.
 - Contratos estáticos deben simular carpetas reales, paginación, namespaces privados/públicos, timestamps ausentes y errores de lectura. Sin llamadas reales de Storage.
+
+
+- La suite debe comprobar el código de error real del worker paid_photo_cleanup: PAID_PHOTO_CLEANUP_LEASE_NOT_CONFIRMED. No inventar alias para los contratos estáticos.

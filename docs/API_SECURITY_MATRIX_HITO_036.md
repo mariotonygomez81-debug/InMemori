@@ -364,3 +364,6 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 | Workers anteriores | 024/026/027 conservan claim por lote, token nuevo al recuperar lease vencido y completion condicionado por token. Mantienen referencia/cola ante error o respuesta de completion ambigua; el retry repite remove. |
 
 **Verificación:** se corrige el mock de listado (antes omitía carpetas intermedias y provocaba un IndexError artificial). Se agregan contratos para carpetas anidadas, paginación >500, aislamiento privado/público, metadata malformada y workers legacy. CI estático de este commit pendiente. Sin inventario real ni llamadas remotas.
+
+
+**Seguimiento CI:** #50189534337 ejecutó 139 pruebas; única falla por nombre esperado distinto al error constante real del worker pago. Se corrige la aserción; el flujo de producción ya conserva la cola y deja que expire el lease.

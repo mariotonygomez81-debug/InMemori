@@ -164,7 +164,7 @@ class StorageOrphanInventoryTests(unittest.TestCase):
             self.assertIn("is not true", source)
         self.assertIn("preview_photo_metadata_read_failed", preview)
         self.assertIn("claimed_photo_metadata_delete_failed", preview)
-        self.assertIn("completion_unconfirmed", paid)
+        self.assertIn("paid_photo_cleanup_lease_not_confirmed", paid)
         self.assertIn("storage_cleanup_lease_not_confirmed", public)
 
     def test_worker_lease_recovery_is_token_fenced_and_bounded(self):

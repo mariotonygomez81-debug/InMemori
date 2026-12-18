@@ -2363,3 +2363,6 @@ El endpoint POST de fotografías de vistas previas insertaba metadata antes del 
 **Workers antiguos:** revisión estática de public_storage_cleanup.py, preview_cleanup.py y paid_photo_cleanup.py; se agregan aserciones sobre claim/lease token, completion explícito y conservación de metadata/cola ante fallos de metadata, Storage o respuesta ambigua. No se detectó un defecto adicional demostrable en esos workers; el proveedor Storage puede ejecutar una operación que sobreviva al lease PostgreSQL.
 
 **Restricciones:** CI exclusivamente estático/unittest con mocks. No se aplican migraciones 023–032; no Docker, contenedores, build, E2E real, pgbench, Supabase remoto ni Render. No se ejecuta inventario remoto, cuarentena, movimiento ni borrado de objetos.
+
+
+**Seguimiento CI:** #50189534337 — 139 pruebas, una falla de aserción textual en el test de worker legacy (constante real PAID_PHOTO_CLEANUP_LEASE_NOT_CONFIRMED). Corregida la expectativa; no se modifica el worker.
