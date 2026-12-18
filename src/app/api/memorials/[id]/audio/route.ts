@@ -102,7 +102,7 @@ async function readSingleAudioFile(request: Request): Promise<
     return { ok: false, status: 400, message: "El formulario de audio no es válido." };
   }
 
-  const entries = [...form.entries()];
+  const entries = Array.from(form.entries());
   if (entries.length !== 1 || entries[0]?.[0] !== "file" || !(entries[0][1] instanceof File)) {
     return { ok: false, status: 400, message: "La solicitud debe incluir únicamente un archivo." };
   }

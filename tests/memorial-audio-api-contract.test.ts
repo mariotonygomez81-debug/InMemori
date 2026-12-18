@@ -9,7 +9,7 @@ const migration = readFileSync(join(process.cwd(), "supabase/migrations/042_priv
 
 test("private audio API exposes only GET, POST and DELETE on the memorial-scoped route", () => {
   for (const method of ["GET", "POST", "DELETE"]) assert.match(route, new RegExp(`export async function ${method}\\(`));
-  assert.doesNotMatch(route, /export async function (PUT|PATCH)\\(/);
+  assert.doesNotMatch(route, /export async function (PUT|PATCH)\(/);
   assert.match(route, /uuidSchema\.safeParse\(params\.id\)/);
 });
 
