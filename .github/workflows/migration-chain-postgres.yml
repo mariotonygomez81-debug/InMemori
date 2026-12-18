@@ -1,6 +1,13 @@
 name: InMemori migration chain 001-042 disposable PostgreSQL
 
 on:
+  push:
+    branches:
+      - chore/reproducible-npm-lock
+    paths:
+      - "supabase/migrations/**"
+      - "workers/tests/sql/postgres_queue_baseline.sql"
+      - ".github/workflows/migration-chain-postgres.yml"
   pull_request:
     branches:
       - main
