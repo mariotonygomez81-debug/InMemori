@@ -211,6 +211,27 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertIn("db.storage.from_(BUCKET).remove(paths)", worker)
         self.assertIn("complete_expired_preview_draft_cleanup", worker)
 
+    def test_preview_draft_get_signs_only_finalized_photos_and_reports_pending_count(self):
+        route = (ROOT / "src/app/api/preview-drafts/[id]/route.ts").read_text()
+        self.assertIn('upload_status").eq("draft_id", params.id)', route)
+        self.assertIn('photo.upload_status === "ready"', route)
+        self.assertIn('photo.upload_status === "pending"', route)
+        self.assertIn("pending_photo_count: pendingPhotoCount", route)
+        self.assertIn("readyPhotos.map(async photo", route)
+        self.assertNotIn("photoRows.map(async photo", route)
+
+    def test_pending_preview_photo_retry_reuses_path_and_verifies_exact_storage_bytes(self):
+        route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text()
+        self.assertIn('upload_status").eq("draft_id", params.id)', route)
+        self.assertIn("const pending = nonReadyRows[0]", route)
+        self.assertIn("reusedPendingReservation = true", route)
+        self.assertIn(".download(storagePath)", route)
+        self.assertIn("samePhotoBytes(storedBytes, submittedBytes)", route)
+        self.assertIn("upsert: false", route)
+        self.assertIn("!storageUploadStarted && !reusedPendingReservation", route)
+        self.assertIn('rpc("finalize_preview_photo_upload"', route)
+
+
 
     def test_preview_claim_registers_durable_destinations_before_storage_upload(self):
         route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
