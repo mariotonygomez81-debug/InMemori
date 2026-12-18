@@ -358,23 +358,32 @@ def paid_photo_cleanup_scheduler() -> None:
 
 
 
+def run_private_memorial_audio_cleanup_cycle(cleanup_db: Any | None = None) -> tuple[dict[str, int | float | None] | None, Any | None]:
+    """Run one cleanup cycle only after the independent worker release latch opens."""
+    if not MEMORIAL_AUDIO_WORKER_RELEASED:
+        return None, cleanup_db
+    if cleanup_db is None:
+        cleanup_db = db_client()
+    metrics = cleanup_private_memorial_audio(cleanup_db, limit=100)
+    return metrics, cleanup_db
+
+
 def private_memorial_audio_cleanup_scheduler() -> None:
-    """Independent scheduler; retries DB connection and never blocks FFmpeg."""
+    """Independent scheduler; no DB or Storage access is allowed while its latch is closed."""
     cleanup_db = None
     interval = max(60, PRIVATE_AUDIO_CLEANUP_INTERVAL_SECONDS)
     while not STOP_REQUESTED.is_set():
         try:
-            if cleanup_db is None:
-                cleanup_db = db_client()
-            metrics = cleanup_private_memorial_audio(cleanup_db, limit=100)
-            LOG.info(
-                "Private memorial audio cleanup checked=%s removed=%s failed=%s oldest_pending_hours=%s",
-                metrics["checked"], metrics["removed"], metrics["failed"], metrics["oldest_pending_hours"],
-            )
-            if metrics["failed"]:
-                LOG.error("Private memorial audio cleanup alert: tombstones remain leased for retry")
-            if metrics["oldest_pending_hours"] is not None and metrics["oldest_pending_hours"] >= 24:
-                LOG.error("Private memorial audio cleanup alert: oldest tombstone exceeds 24h target")
+            metrics, cleanup_db = run_private_memorial_audio_cleanup_cycle(cleanup_db)
+            if metrics is not None:
+                LOG.info(
+                    "Private memorial audio cleanup checked=%s removed=%s failed=%s oldest_pending_hours=%s",
+                    metrics["checked"], metrics["removed"], metrics["failed"], metrics["oldest_pending_hours"],
+                )
+                if metrics["failed"]:
+                    LOG.error("Private memorial audio cleanup alert: tombstones remain leased for retry")
+                if metrics["oldest_pending_hours"] is not None and metrics["oldest_pending_hours"] >= 24:
+                    LOG.error("Private memorial audio cleanup alert: oldest tombstone exceeds 24h target")
         except Exception as error:
             cleanup_db = None
             LOG.error("Private memorial audio cleanup cycle failed error_type=%s", type(error).__name__)
