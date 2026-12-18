@@ -3153,3 +3153,27 @@ Inventariar objetos MP4 privados potencialmente huérfanos sin borrar, mover, de
 - No se modificó código de aplicación, SQL versionado, configuración, secretos, Supabase, Storage ni Render. No hubo borrados, Docker build, deploy ni merge.
 - `main` queda intacta y PR #1 continúa abierto/draft/sin merge. Render no se modificó; AutoDeploy se conserva bajo la restricción vigente y no se intentó iniciar ningún deploy.
 - Resultado: la rama queda con CI verde y el próximo trabajo real queda bloqueado por autorización operativa específica, no por falta de implementación de código. La continuación siguiente debe ofrecer un botón que solicite exactamente esa autorización, sin interpretarla como permiso para desplegar, borrar o abrir release latches automáticamente.
+
+
+## Activación controlada de audio privado — inspección Supabase y bloqueo por entorno sin esquema (2026-12-18)
+
+### Autorización recibida
+El usuario autorizó revisar/aplicar las migraciones de audio requeridas 041/042, identificar y confirmar el proyecto Supabase InMemori y el entorno antes de cambios, crear/configurar el bucket privado `memorial-audio` y probar reserva/upload/finalización/reconciliación con Storage real. Condiciones expresas: ambos release latches cerrados; sin secretos de Render, Docker build, deploy, merge ni borrados; main intacta y PR #1 abierto sin merge.
+
+### Identificación y comprobaciones exclusivamente de lectura
+- La lista de proyectos Supabase devolvió un único proyecto llamado exactamente `InMemori`: ref/ID `sxarcjyqrvxbpudgahat`, organización `qexywjhzjmrkqurdmewl`, región `us-west-2`, estado `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.009.
+- El proyecto no tiene ramas Supabase registradas. Por tanto se identificó el proyecto principal, pero no hay evidencia que permita etiquetarlo como staging o producción; esa clasificación operativa queda pendiente de confirmación.
+- `list_migrations` devolvió cero migraciones. Consulta de `pg_tables` para `public` devolvió cero tablas. Las comprobaciones de existencia devolvieron NULL para `public.render_jobs`, `public.memorials`, `public.orders`, `public.plans`, `public.enqueue_memorial_render(uuid,uuid)` y `public.claim_render_job()`.
+- `storage.buckets` no contiene buckets. Tampoco hay policies de Storage con el nombre del subsistema de audio.
+- La migración versionada `041_render_audio_options.sql` crea/reemplaza `enqueue_memorial_render_with_audio` sobre la cola preexistente; no es aplicable sin el esquema y RPC base.
+- La migración `042_private_memorial_audio_tracks.sql` declara expresamente que requiere 001, 010, 014 y 041. Crea catálogo/tombstones/RPCs, referencia `memorials`, `orders`, `plans`, `render_jobs` y configura el bucket privado/policies. No debe ejecutarse sobre una base vacía.
+- El proyecto exacto por nombre fue identificado, pero la ausencia de esquema y la falta de clasificación staging/producción impiden tratarlo como destino confirmado para una activación de audio aislada.
+
+### Decisión de seguridad — no ejecutar escrituras
+- Se detuvo la activación antes de cualquier DDL o cambio de Storage. No se aplicaron migraciones, no se creó bucket ni policy, no se subió/listó/descargó ningún objeto de audio y no se realizaron pruebas de upload reales.
+- Para llegar a 041/042 en este proyecto habría que resolver primero el bootstrap de la base con la cadena base (al menos las dependencias 001–040 que generan el esquema, tablas, funciones, roles y políticas). Eso excede la autorización específica recibida para revisar/aplicar solo las migraciones de audio 041/042 y podría modificar una gran parte del entorno. No se infiere permiso para aplicar toda la cadena.
+- Se requiere confirmación explícita del usuario sobre si `sxarcjyqrvxbpudgahat` es el entorno de destino que desea inicializar y si autoriza evaluar/aplicar el bootstrap completo del esquema antes de retomar 041/042. Si ese proyecto no es el destino, el usuario debe identificar el proyecto/entorno correcto. No pedir ni compartir claves o secretos.
+- Ambos release latches permanecen cerrados. No se configuraron secretos, no hubo deploy, Docker build, merge, borrados ni cambios en Render.
+
+### Estado GitHub
+- La actualización es documental únicamente en `chore/reproducible-npm-lock`; `main` debe permanecer intacta y PR #1 abierto/draft/sin merge. El commit de esta entrada se verificará al cerrar la operación.
