@@ -598,3 +598,18 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 
 
 - Orden determinista por draft_id/generation antes de paginar el historial.
+
+
+### Hito 036 — lease_generation y máquina de estados del journal (auditoría estática)
+
+| Invariante versionado | Evidencia esperada |
+|---|---|
+| Generación monotónica | bigint no negativo; incremento en reserva aceptada |
+| Inicio de transferencia | captura generación/token del lease vigente; cuarentena generaciones previas `preparing` |
+| Upload / ACK | token y generación coinciden en journal y draft; lease no vencido |
+| Cuarentena antigua | solo libera lease con coincidencia exacta de token y generación |
+| Finalización | requiere `preparing`, token/generación vigentes; committed_at coherente |
+| Idempotencia | usuario, memorial, token y generación ligados al commit |
+| Ruta heredada | RPC `claim_preview_draft` revocada; ruta invoca journal |
+
+La suite `workers.tests.test_preview_claim_lease_generation_contract` comprueba el contrato estático de migración y ruta en CI. No accede a leases remotos, Storage ni base de datos; no acredita estado operativo ni ausencia de carreras runtime.

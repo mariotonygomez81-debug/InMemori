@@ -2669,3 +2669,12 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 
 
 - Las consultas históricas ordenan explícitamente por draft_id y generation antes de aplicar paginación por offset; el doble recorrido conserva la detección de cambios entre lecturas.
+
+
+### 2026-12-18 — contrato estático de generaciones de lease y estados del journal
+
+- Auditoría de código versionado de migraciones 026, 031 y 036 y de la ruta de claim. La generación nace en 0 como bigint no negativo y cada reserva aceptada la incrementa junto con el token y la expiración del lease.
+- `begin_preview_claim_transfer` captura la generación vigente, rechaza token/lease vencidos y pone en cuarentena las transferencias anteriores que sigan en `preparing`; los items `uploading` de esas generaciones pasan a `ambiguous`.
+- Las operaciones de inicio/ack/finalización exigen coincidencia entre token y generación del journal y del lease, además de lease vigente. La cuarentena de un intento antiguo solo libera el lease si todavía coincide exactamente con su token/generación; no puede borrar el lease nuevo.
+- La finalización comprometida es idempotente y vuelve a verificar usuario, memorial, token y generación. La RPC heredada `claim_preview_draft` queda revocada en 036 y la ruta usa el journal.
+- Se incorpora una suite Python de contratos estáticos al workflow CI para verificar estos invariantes sin conexión a Supabase. No se inspeccionan filas reales ni se prueba concurrencia viva; la validación runtime queda pendiente de una ventana autorizada.

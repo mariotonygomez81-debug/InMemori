@@ -525,3 +525,11 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 
 
 - La paginación histórica usa orden explícito draft_id/generation para estabilizar los lotes y páginas.
+
+
+### Hito 036 — auditoría estática lease_generation / journal
+- Mantener `claim_lease_generation` como bigint no negativo e incrementarlo únicamente al reservar un lease válido.
+- El journal activo debe coincidir con token y generación del lease y su expiración; inicio, ack y finalización quedan cercados por ambas identidades.
+- Al iniciar una generación nueva, los `preparing` anteriores se ponen en cuarentena y sus items `uploading` pasan a `ambiguous`. Una cuarentena antigua solo libera el lease si token y generación siguen coincidiendo.
+- La finalización committed conserva idempotencia ligada al usuario, memorial, token y generación. No permitir el RPC heredado sin journal.
+- Ejecutar contratos estáticos de migración/ruta en CI; no consultar leases remotos ni inferir estado runtime a partir del código.
