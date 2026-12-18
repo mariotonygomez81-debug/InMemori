@@ -2,21 +2,8 @@ import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/re
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { memorialEditSchema } from "@/lib/memorial-wizard";
 
-const dateSchema = z.string().date().nullable();
-const updateSchema = z.object({
-  slug: z.string().trim().min(3).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  category: z.enum(["person", "pet", "historical"]),
-  full_name: z.string().trim().min(2).max(120),
-  birth_date: dateSchema,
-  death_date: dateSchema,
-  epitaph: z.string().trim().max(180).nullable(),
-  biography_raw: z.string().trim().max(10000).nullable()
-}).strict().superRefine((value, context) => {
-  if (value.birth_date && value.death_date && value.birth_date > value.death_date) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["death_date"], message: "La fecha de fallecimiento no puede ser anterior al nacimiento." });
-  }
-});
 
 type RouteContext = { params: { id: string } };
 
@@ -34,7 +21,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     try { payload = await readJsonBodyLimited(request, 16384); }
     catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "El cuerpo de la solicitud no es JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
 
-    const parsed = updateSchema.safeParse(payload);
+    const parsed = memorialEditSchema.safeParse(payload);
     if (!parsed.success) {
       return NextResponse.json({ error: "Revisá los datos ingresados.", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
     }

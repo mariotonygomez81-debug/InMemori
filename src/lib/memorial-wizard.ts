@@ -34,3 +34,25 @@ export function isPaidOrder(status: string, paidAt: string | null, paymentId: st
   return (PAID_ORDER_STATUSES as readonly string[]).includes(status)
     && Boolean(paidAt && paymentId && providerStatus === "approved");
 }
+
+
+export const memorialEditSchema = z.object({
+  slug: z.string().trim().min(3).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  category: z.enum(["person", "pet", "historical"]),
+  full_name: z.string().trim().min(2).max(120),
+  birth_date: dateField,
+  death_date: dateField,
+  epitaph: nullableText(180),
+  biography_raw: nullableText(10000),
+  cemetery_name: nullableText(180),
+  grave_lat: z.number().finite().min(-90).max(90).nullable(),
+  grave_lng: z.number().finite().min(-180).max(180).nullable(),
+  grave_sector_notes: nullableText(1000)
+}).strict().superRefine((value, context) => {
+  if (value.birth_date && value.death_date && value.birth_date > value.death_date) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["death_date"], message: "La fecha de fallecimiento no puede ser anterior al nacimiento." });
+  }
+  if ((value.grave_lat === null) !== (value.grave_lng === null)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["grave_lng"], message: "Ingresá ambas coordenadas GPS o dejá ambas vacías." });
+  }
+});
