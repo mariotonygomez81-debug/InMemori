@@ -3485,3 +3485,38 @@ En `workers/tests/test_queue_worker.py`:
 - **No se aplicó ninguna migración ni SQL de escritura. No se creó/modificó ningún bucket, policy u objeto. No se ejecutaron pruebas de Storage ni de flujo porque la base aún no existe.** No se abrió ningún latch ni se tocaron secretos, workers, Docker, deploy o PR.
 - Decisión de seguridad: detener antes de la primera escritura. No es seguro aplicar la cadena completa bajo la frase "exclusivamente memorial-audio" sin aclarar si se autoriza que las migraciones 001/003/004 creen/configuren los buckets/policies heredados adicionales, o si se requiere una variante revisada que elimine/aisle esos efectos sin romper contratos.
 - Próximo paso: resolver expresamente ese conflicto de alcance y completar la auditoría de todas las migraciones autorizadas y sus efectos secundarios. Solo después continuar con la secuencia remota y pruebas.
+
+
+## Auditoría de alcance Storage — buckets memorial y cadena de migraciones (2026-12-18)
+
+### Confirmación de alcance recibida
+- El usuario autorizó preparar la cadena para los buckets memorial mencionados expresamente: `memorial-audio` (privado), `memorial-uploads` (privado), `memorial-public` (público) y `memorial-videos` (privado), incluyendo la exposición pública intencional de `memorial-public`.
+- La autorización vigente es de preparación, auditoría y pruebas CI/PostgreSQL desechable. No autoriza escrituras en Supabase remoto; se debe presentar plan final y solicitar autorización específica antes de aplicarlo.
+
+### Hallazgo nuevo: existen seis buckets en la cadena, no cuatro
+La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825579ca8f6f4f5a5ff5e` identificó seis IDs de bucket:
+1. `memorial-uploads`: creado en 001 como privado; 003 limita tamaño a 5 MiB y MIME JPEG/PNG/WebP, y reemplaza policies para acceso autenticado ligado al usuario/memorial borrador.
+2. `memorial-public`: creado en 001 y configurado explícitamente público en 017, 5 MiB, JPEG/PNG/WebP. Lectura pública de objetos es inherente al bucket público; 017 elimina la policy de inserción administrativa y documenta que escrituras/cambios se realizan por endpoints de servidor con service_role. Las tablas `memorials` y `media_items` dejan de exponerse a anon; se usa la vista `public_memorial_profiles` para campos aprobados.
+3. `memorial-videos`: creado en 004 como privado. No se detectaron policies de cliente en `storage.objects` en esa migración; el flujo depende del servidor/worker.
+4. `memorial-preview-temp`: creado en 009 como privado, límite 5 MiB, MIME JPEG/PNG/WebP. No se detectaron policies de cliente específicas para este bucket; el acceso previsto es backend.
+5. `memorial-plates`: creado en 022 como privado, límite 5 MiB, MIME `model/stl` y `image/svg+xml`. La propia migración documenta que no se crean policies de Storage para clientes y que solo el cliente de servidor service_role escribe y emite URLs firmadas tras comprobar autorización.
+6. `memorial-audio`: creado/configurado en 042 como privado, límite 50 MiB, MIME audio allowlist. La migración agrega policy restrictiva que niega acceso a anon/authenticated para ese bucket; RPC de audio son service_role-only.
+
+### Efectos y riesgos de seguridad observados
+- `memorial-public` no es equivalente a un bucket privado con URL firmada: cualquier objeto que llegue a ese bucket queda públicamente legible por URL. Su uso debe limitarse a copias efectivamente publicadas y consentidas. La cadena de publicación/despublicación y limpieza debe probarse integralmente antes de la inicialización remota.
+- `memorial-uploads` contiene policies RLS de cliente vinculadas al propietario y al memorial. 003 reemplaza las policies iniciales; la política de lectura/inserción exige borrador privado, mientras la política de borrado verifica propietario del memorial. Debe conservarse el contrato de rutas y probar acceso cruzado.
+- `memorial-videos`, `memorial-preview-temp` y `memorial-plates` son privados y no presentan policies de Storage para anon/authenticated en las migraciones de creación inspeccionadas; las operaciones quedan en el backend/service_role. Verificar grants y signed URL issuance en el plan de pruebas.
+- `memorial-audio` mantiene deny restrictivo para roles cliente y RPC privadas. No abrir los dos release latches durante pruebas.
+- No se debe suprimir la creación de `memorial-preview-temp` ni `memorial-plates` como arreglo cosmético: 009/022 implementan features que dependen de esos buckets. Excluirlos sin desactivar o rediseñar sus flujos rompería funcionalidad.
+
+### Inconsistencia detectada en la validación CI llamada “001-042”
+- El workflow vigente `.github/workflows/migration-chain-postgres.yml` tiene nombre “001-042”, pero su cadena no aplica todas las migraciones 001–042. Aplica 001–022; omite 023–025; luego aplica 026 y 031; omite 027–030 y 032–034; luego 035–042. También excluye explícitamente 023/024 en comentarios y aserciones.
+- CI #50370002297 terminó SUCCESS sobre el código probado `8b0e5268c2641eab7252230d508b389b2ba68cbe`, pero no demuestra ejecución de todas las migraciones 001–042 ni valida todos los ciclos de Storage de publicación/fotos/preview. El nombre del workflow puede inducir a error; no presentar ese CI como prueba de la cadena completa.
+- Migración 043 existe en el HEAD actual pero queda fuera del alcance de audio y no debe incluirse ni aplicarse sin autorización separada.
+
+### Estado y bloqueo de alcance
+- HEAD de rama al iniciar esta auditoría: `acd347231a21fbfd6b8825579ca8f6f4f5a5ff5e`; PR #1 sigue abierto/draft. `main` conserva SHA `87d1da1f2020076445e424382187ba60b87caac8`.
+- Preflight remoto previo permanece read-only: proyecto InMemori `sxarcjyqrvxbpudgahat`, ACTIVE_HEALTHY; cero migraciones, cero tablas de aplicación públicas y cero buckets Storage.
+- No se aplicó SQL/migración remota, no se crearon ni alteraron buckets/policies/objetos, no se configuraron secretos, no se iniciaron workers, no se ejecutó Docker/deploy ni se abrió ningún latch.
+- **Se requiere confirmar si la autorización de “todos los buckets memorial” se amplía también a los dos buckets adicionales descubiertos: `memorial-preview-temp` (privado, 5 MiB, JPEG/PNG/WebP) y `memorial-plates` (privado, 5 MiB, STL/SVG).** Sin esa confirmación no se puede presentar una cadena completa que aplique 009/022 sin exceder el alcance expresamente enumerado.
+- En paralelo, antes de proponer cualquier cadena final debe resolverse la exclusión previa de 023/024 y el resto de migraciones omitidas por el workflow. El usuario autorizó preparar y probar, no ejecutar remoto; el plan final separará explícitamente la cadena PostgreSQL de las operaciones de Storage.
