@@ -17,9 +17,11 @@ declare
   claimed public.render_jobs;
   new_claim_token uuid;
 begin
-  if p_max_attempts < 1 or p_max_attempts > 20 then
+  if p_max_attempts is null or p_max_attempts < 1 or p_max_attempts > 20 then
     raise exception 'INVALID_RENDER_MAX_ATTEMPTS';
   end if;
+
+  perform set_config('inmemori.render_claim_operation', 'claim_terminal', true);
 
   update public.render_jobs
   set status = 'failed',
@@ -249,6 +251,13 @@ begin
   ) then
     operation := current_setting('inmemori.render_claim_operation', true);
     provided_token := nullif(current_setting('inmemori.render_claim_token', true), '')::uuid;
+
+    if operation = 'claim_terminal'
+       and new.status = 'failed'
+       and new.render_claim_token is null
+       and new.render_attempts = old.render_attempts then
+      return new;
+    end if;
 
     if operation = 'claim'
        and new.status = 'processing'
