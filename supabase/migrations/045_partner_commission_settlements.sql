@@ -178,3 +178,48 @@ end;
 $$;
 revoke all on function public.admin_record_partner_commission_settlement(uuid,uuid,uuid[],text,text) from public, anon, authenticated;
 grant execute on function public.admin_record_partner_commission_settlement(uuid,uuid,uuid[],text,text) to service_role;
+
+
+create or replace function public.get_partner_commission_summary(p_partner_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path=public
+as $$
+declare
+  accrued bigint;
+  settled bigint;
+  paid_sales bigint;
+  paid_orders bigint;
+begin
+  if p_partner_id is null or not exists (
+    select 1 from public.profiles p
+    where p.id=p_partner_id and p.role='partner'
+  ) then
+    raise exception 'PARTNER_COMMISSION_SUMMARY_PARTNER_INVALID';
+  end if;
+
+  select count(*),coalesce(sum(o.amount_ars),0),coalesce(sum(o.commission_ars),0)
+    into paid_orders,paid_sales,accrued
+  from public.orders o
+  where o.partner_id=p_partner_id
+    and o.status in ('paid','queued_render','ready_to_print','printed','shipped')
+    and o.paid_at is not null and o.mp_payment_id is not null
+    and o.mp_provider_status='approved';
+
+  select coalesce(sum(s.total_ars),0) into settled
+  from public.partner_commission_settlements s
+  where s.partner_id=p_partner_id;
+
+  return jsonb_build_object(
+    'paid_order_count',paid_orders,
+    'paid_sales_ars',paid_sales,
+    'accrued_commission_ars',accrued,
+    'settled_commission_ars',settled,
+    'pending_commission_ars',greatest(accrued-settled,0)
+  );
+end;
+$$;
+revoke all on function public.get_partner_commission_summary(uuid) from public, anon, authenticated;
+grant execute on function public.get_partner_commission_summary(uuid) to service_role;
