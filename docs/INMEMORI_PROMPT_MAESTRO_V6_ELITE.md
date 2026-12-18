@@ -815,3 +815,19 @@ Los criterios de aceptación del fencing durable de la cola general de render qu
 - Una ruta referenciada por `render_jobs.generated_video_storage_path` siempre se conserva. Un objeto que coincide con el token del intento actualmente `processing` se clasifica como intento activo, nunca como huérfano.
 - Objetos no referenciados, intentos anteriores, jobs desconocidos o rutas malformadas se presentan únicamente como revisión manual. Storage no permite probar que una petición de carga ya enviada haya terminado; por eso ningún inventario, por estable que sea, autoriza borrado ni cuarentena automática.
 - La función de inventario es manual y no se integra a un scheduler/worker operativo. No se habilita acceso remoto, no se aplica migración 043 ni se ejecuta Storage real sin autorización separada.
+
+
+## REGLA OBLIGATORIA DE CIERRE INTERACTIVO — BOTÓN DE CONTINUACIÓN
+
+Esta regla aplica a todas las sesiones y respuestas de continuidad de INMEMORI, sin excepción:
+
+1. Al terminar cada avance, tarea, auditoría, corrección, validación o bloqueo, incluir siempre al final de la respuesta un botón interactivo visible para continuar. No alcanza con ofrecer continuar en texto ni con preguntar si el usuario quiere seguir.
+2. El botón debe ejecutar una acción real de continuación mediante el control interactivo de ChatGPT (por ejemplo, enviar el siguiente mensaje con la instrucción completa). No mostrar botones decorativos o sin acción.
+3. Si existe un siguiente paso que ya está dentro de las autorizaciones vigentes, el botón debe decir claramente “Continuar con el siguiente paso” y enviar una instrucción concreta que conserve el último HEAD, rama, restricciones, documentos rectores y pendientes ya completados.
+4. Si el siguiente paso exige una autorización nueva (por ejemplo, migraciones remotas, Storage real, secretos, Docker build, deploy, apertura de release latches o merge), el botón debe identificar explícitamente la acción que requiere autorización y enviar una solicitud clara de autorización. Nunca interpretar el clic como autorización más amplia que la expresamente descrita.
+5. Si el paso bloqueado no está autorizado, no detener la continuidad innecesariamente: cuando exista trabajo útil dentro del alcance actual, ofrecer el botón para continuar con ese trabajo permitido. Si no existe, ofrecer el botón de autorización del bloqueo real.
+6. Mantener un único botón principal al cierre, salvo que haya dos caminos genuinamente distintos y útiles. El texto del botón debe describir el siguiente paso real, no una promesa genérica.
+7. El botón va después del resumen, resultados, enlaces y advertencias, como último elemento de la respuesta. No omitirlo por haber actualizado solo documentación, por una ejecución fallida, por un bloqueo o por no haber cambios de código.
+8. No repetir la pregunta “¿querés continuar?” si el botón ya permite hacerlo. No pedir al usuario que vuelva a copiar la instrucción de continuidad.
+
+Esta regla es permanente y debe respetarse en todas las conversaciones futuras de INMEMORI, junto con la obligación de releer Prompt Maestro v6 e Historial Maestro antes de retomar trabajo.
