@@ -146,6 +146,32 @@ jobs:
               raise exception 'PRIVATE_AUDIO_STORAGE_DENY_POLICY_MISSING';
             end if;
 
+            -- Server-only buckets have no client-facing Storage policies.
+            if exists (select 1 from pg_policies
+              where schemaname='storage' and tablename='objects'
+                and roles && array['public','anon','authenticated']::name[]
+                and (
+                  position('memorial-videos' in coalesce(qual,'') || ' ' || coalesce(with_check,'')) > 0
+                  or position('memorial-preview-temp' in coalesce(qual,'') || ' ' || coalesce(with_check,'')) > 0
+                  or position('memorial-plates' in coalesce(qual,'') || ' ' || coalesce(with_check,'')) > 0
+                )) then
+              raise exception 'PRIVATE_SERVER_BUCKET_CLIENT_POLICY_PRESENT';
+            end if;
+
+            -- The public bucket is not permission to expose source tables.
+            if has_table_privilege('anon','public.memorials','SELECT')
+              or has_table_privilege('anon','public.media_items','SELECT')
+              or not has_table_privilege('anon','public.public_memorial_profiles','SELECT') then
+              raise exception 'PUBLIC_MEMORIAL_DATA_ACCESS_CONTRACT_MISMATCH';
+            end if;
+
+            if has_function_privilege('anon','public.claim_pending_public_storage_cleanup(integer)','EXECUTE')
+              or not has_function_privilege('service_role','public.claim_pending_public_storage_cleanup(integer)','EXECUTE')
+              or has_function_privilege('anon','public.reserve_memorial_audio_track(uuid,uuid,text,bigint,text)','EXECUTE')
+              or not has_function_privilege('service_role','public.reserve_memorial_audio_track(uuid,uuid,text,bigint,text)','EXECUTE') then
+              raise exception 'STORAGE_WORKER_RPC_GRANTS_MISMATCH';
+            end if;
+
             if to_regclass('public.public_api_rate_limits') is null
               or to_regclass('public.memorial_publication_reservations') is null
               or to_regclass('public.paid_photo_storage_cleanup') is null
