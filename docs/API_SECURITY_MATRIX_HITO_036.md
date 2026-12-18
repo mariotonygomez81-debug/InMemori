@@ -581,3 +581,10 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 - Se calcula una huella SHA-256 interna y no expuesta al usuario; huellas distintas abortan con `PREVIEW_CLAIM_QUARANTINE_CONCURRENT_CHANGE`.
 - Se declara explícitamente que no es snapshot transaccional ni bloqueo: cambios posteriores o cambios ocurridos y revertidos entre lecturas no quedan cubiertos.
 - Sin Storage API ni mutaciones SQL. Los destinos sin referencia visible siguen en revisión manual, no en cola de borrado.
+
+
+### Hito 036 — controles de identidad y snapshot
+- Campos de transferencia: id, draft_id, memorial_id, generation, status y source_photo_count. Campos de item: transfer_id, photo_id, source_storage_path, destination_storage_path, mime_type, byte_size, sort_order y status.
+- Rechaza items de otro transfer, photo_id/sort_order duplicados, valores fuera de constraints y colisiones (draft_id,generation) dentro del conjunto observado.
+- Un número de items distinto del esperado se marca como snapshot incompleto y desactiva reference_check_complete.
+- La validación generacional cubre filas en cuarentena observadas, no el historial completo. Solo SELECT; sin Storage ni limpieza.

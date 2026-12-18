@@ -507,3 +507,11 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - La reconciliación read-only ejecuta dos pasadas completas sobre transferencias, items y referencias SQL. Compara huellas SHA-256 internas y falla cerrado si las observaciones difieren.
 - El reporte solo indica dos lecturas coincidentes; no presenta la huella ni rutas. Esto detecta cambios observados entre pasadas, pero no es una transacción, no bloquea escrituras y no garantiza estabilidad posterior ni ausencia de cambios revertidos.
 - La doble lectura no autoriza borrado, liberación de lease ni cambio de estado de cuarentena.
+
+
+### Hito 036 — identidad y completitud del snapshot
+- El inventario valida draft_id/memorial_id, generación positiva y pertenencia de cada item al transfer.
+- Valida photo_id y sort_order únicos, MIME/tamaño/rutas conforme a las restricciones de la migración 036.
+- Detecta colisiones (draft_id,generation) entre las filas en cuarentena observadas.
+- Cuando source_photo_count no coincide con items observados, marca snapshot incomplete y reference_check_complete=false; los conteos son parciales.
+- La consulta parcial no prueba unicidad histórica global ni reemplaza constraints transaccionales. Solo SELECT; sin Storage ni mutaciones.

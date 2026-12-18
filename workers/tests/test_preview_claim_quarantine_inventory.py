@@ -57,15 +57,15 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
         self.now = datetime(2026, 12, 18, 12, tzinfo=timezone.utc)
         self.db = Database({
             "preview_claim_transfers": [
-                {"id": "transfer-a", "generation": 2, "status": "quarantined",
+                {"id": "00000000-0000-0000-0000-000000000001", "draft_id": "draft-a", "memorial_id": "memorial-a", "generation": 2, "status": "quarantined",
                  "source_photo_count": 2, "created_at": "2026-12-18T09:00:00+00:00",
                  "updated_at": "2026-12-18T10:00:00+00:00"},
-                {"id": "transfer-committed", "generation": 1, "status": "committed",
+                {"id": "00000000-0000-0000-0000-000000000002", "draft_id": "draft-b", "memorial_id": "memorial-b", "generation": 1, "status": "committed",
                  "source_photo_count": 1, "created_at": "2026-12-18T08:00:00+00:00",
                  "updated_at": "2026-12-18T08:30:00+00:00"}],
             "preview_claim_transfer_items": [
-                {"transfer_id": "transfer-a", "status": "ambiguous", "destination_storage_path": "private/a.jpg"},
-                {"transfer_id": "transfer-a", "status": "uploaded", "destination_storage_path": "private/b.jpg"}],
+                {"transfer_id": "00000000-0000-0000-0000-000000000001", "photo_id": "photo-a", "source_storage_path": "draft/a.jpg", "mime_type": "image/jpeg", "byte_size": 100, "sort_order": 0, "status": "ambiguous", "destination_storage_path": "private/a.jpg"},
+                {"transfer_id": "00000000-0000-0000-0000-000000000001", "photo_id": "photo-b", "source_storage_path": "draft/b.jpg", "mime_type": "image/jpeg", "byte_size": 200, "sort_order": 1, "status": "uploaded", "destination_storage_path": "private/b.jpg"}],
             "media_items": [{"storage_path": "private/b.jpg"}]})
 
     def test_reconciles_journal_items_against_media_references(self):
@@ -81,6 +81,10 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
         self.assertTrue(item["reference_check_complete"])
         self.assertEqual(item["unreferenced_action"], "manual_review_only")
         self.assertTrue(item["snapshot_complete"])
+        self.assertEqual(item["snapshot_consistency"], "complete")
+        self.assertEqual(item["item_identity_check"], "passed")
+        self.assertEqual(item["generation_identity_check"], "passed")
+        self.assertTrue(item["reference_check_complete"])
         self.assertEqual(item["age_hours"], 2.0)
         self.assertFalse(report["deletion_performed"])
         self.assertFalse(report["storage_inspection_performed"])
@@ -90,6 +94,8 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
         self.db.rows["preview_claim_transfers"][0]["source_photo_count"] = 3
         report = inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
         self.assertFalse(report["transfers"][0]["snapshot_complete"])
+        self.assertEqual(report["transfers"][0]["snapshot_consistency"], "incomplete")
+        self.assertFalse(report["transfers"][0]["reference_check_complete"])
 
     def test_read_failure_in_any_table_fails_closed(self):
         with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_READ_FAILED"):
@@ -128,6 +134,24 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
         db = Database(self.db.rows, after_select=mutate_after_first_pass)
         with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_CONCURRENT_CHANGE"):
             inventory_quarantined_preview_claim_transfers(db, now=self.now)
+
+    def test_item_transfer_identity_mismatch_fails_closed(self):
+        self.db.rows["preview_claim_transfer_items"][0]["transfer_id"] = "unexpected-transfer"
+        with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_ITEM_IDENTITY_INVALID"):
+            inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
+
+    def test_duplicate_photo_identity_or_sort_order_fails_closed(self):
+        self.db.rows["preview_claim_transfer_items"][1]["photo_id"] = self.db.rows["preview_claim_transfer_items"][0]["photo_id"]
+        with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_ITEM_IDENTITY_INVALID"):
+            inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
+
+    def test_duplicate_draft_generation_fails_closed(self):
+        duplicate = dict(self.db.rows["preview_claim_transfers"][0])
+        duplicate["id"] = "00000000-0000-0000-0000-000000000003"
+        duplicate["memorial_id"] = "memorial-c"
+        self.db.rows["preview_claim_transfers"].append(duplicate)
+        with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_GENERATION_CONFLICT"):
+            inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
 
     def test_duplicate_journal_destinations_fail_closed(self):
         self.db.rows["preview_claim_transfer_items"][1]["destination_storage_path"] = "private/a.jpg"

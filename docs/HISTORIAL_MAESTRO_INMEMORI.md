@@ -2643,3 +2643,16 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Se incorpora prueba que modifica referencias entre las dos pasadas y verifica rechazo de la lectura inconsistente.
 
 **Límite explícito:** doble lectura no equivale a snapshot transaccional ni bloquea escrituras; no garantiza estabilidad después de la segunda pasada ni detecta un cambio que ocurra y se revierta entre observaciones. El resultado continúa siendo solo informativo, no habilita borrado ni salida de cuarentena. Sin Storage, escrituras, migraciones, secretos ni infraestructura.
+
+
+### 2026-12-18 — validación de identidad, generación y snapshot de items
+
+**Subtramo funcional:** detectar inconsistencias entre transferencias en cuarentena y sus items sin Storage ni escrituras.
+
+- Se leen draft_id y memorial_id además de la identidad/generación del transfer; se valida identidad no vacía, generación positiva y conteo esperado entre cero y tres.
+- Cada item se valida contra el transfer consultado y debe tener photo_id único, sort_order único dentro de 0..2, ruta fuente/destino, MIME y tamaño dentro de las restricciones de migración 036.
+- Se rechazan IDs de transferencia repetidos y colisiones de (draft_id,generation) dentro del conjunto observado.
+- Si source_photo_count difiere de los items observados, el snapshot queda marcado incomplete y reference_check_complete=false. Los conteos no se presentan como reconciliación completa.
+- Se agregan pruebas para item-transfer mismatch, photo_id/orden duplicados, colisión de generación y snapshot incompleto.
+
+**Límite:** la unicidad generacional se comprueba solo entre las transferencias en cuarentena observadas, no reconstruye todo el historial ni reemplaza constraints transaccionales. Doble lectura y revisión manual permanecen. Sin Storage, escrituras SQL, migraciones ni infraestructura.

@@ -77,7 +77,7 @@ def _inventory_quarantined_preview_claim_transfers_once(
     observed_at = observed_at.astimezone(timezone.utc)
     transfer_query = (
         db.table("preview_claim_transfers")
-        .select("id,generation,status,source_photo_count,created_at,updated_at")
+        .select("id,draft_id,memorial_id,generation,status,source_photo_count,created_at,updated_at")
         .eq("status", "quarantined")
     )
     transfers = _read_all(transfer_query, limit=limit)
@@ -95,27 +95,48 @@ def _inventory_quarantined_preview_claim_transfers_once(
         expected = transfer.get("source_photo_count")
         if (
             not isinstance(transfer_id, str) or not transfer_id
+            or not isinstance(transfer.get("draft_id"), str) or not transfer["draft_id"]
+            or not isinstance(transfer.get("memorial_id"), str) or not transfer["memorial_id"]
             or isinstance(generation, bool) or not isinstance(generation, int) or generation < 1
-            or isinstance(expected, bool) or not isinstance(expected, int) or expected < 0
+            or isinstance(expected, bool) or not isinstance(expected, int) or not 0 <= expected <= 3
             or transfer.get("status") != "quarantined"
         ):
             raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_TRANSFER_INVALID")
         items_query = (
             db.table("preview_claim_transfer_items")
-            .select("status,destination_storage_path")
+            .select("transfer_id,photo_id,source_storage_path,destination_storage_path,mime_type,byte_size,sort_order,status")
             .eq("transfer_id", transfer_id)
         )
         items = _read_all(items_query, limit=3)
         if len(items) > 3:
             raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_ITEM_LIMIT_EXCEEDED")
+        photo_ids: set[str] = set()
+        sort_orders: set[int] = set()
         for item in items:
             status, path = item.get("status"), item.get("destination_storage_path")
-            if status not in ITEM_STATUSES:
-                raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_ITEM_INVALID")
+            photo_id = item.get("photo_id")
+            if (
+                item.get("transfer_id") != transfer_id
+                or not isinstance(photo_id, str) or not photo_id or photo_id in photo_ids
+                or not isinstance(item.get("source_storage_path"), str) or not item["source_storage_path"]
+                or item.get("mime_type") not in {"image/jpeg", "image/png", "image/webp"}
+                or isinstance(item.get("byte_size"), bool) or not isinstance(item.get("byte_size"), int)
+                or not 1 <= item["byte_size"] <= 5_242_880
+                or isinstance(item.get("sort_order"), bool) or not isinstance(item.get("sort_order"), int)
+                or not 0 <= item["sort_order"] <= 2 or item["sort_order"] in sort_orders
+                or status not in ITEM_STATUSES
+            ):
+                raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_ITEM_IDENTITY_INVALID")
+            photo_ids.add(photo_id)
+            sort_orders.add(item["sort_order"])
             if not isinstance(path, str) or not path:
                 raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_DESTINATION_INVALID")
             all_paths.append(path)
         transfer_items.append((transfer, items))
+    transfer_ids = [transfer["id"] for transfer in transfers]
+    generation_keys = [(transfer["draft_id"], transfer["generation"]) for transfer in transfers]
+    if len(set(transfer_ids)) != len(transfer_ids) or len(set(generation_keys)) != len(generation_keys):
+        raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_GENERATION_CONFLICT")
     if len(all_paths) > MAX_ITEMS or len(set(all_paths)) != len(all_paths):
         raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_DESTINATION_CONFLICT")
     referenced_paths = _read_referenced_destinations(db, all_paths)
@@ -155,10 +176,13 @@ def _inventory_quarantined_preview_claim_transfers_once(
             "created_at": _timestamp(transfer.get("created_at")).isoformat(),
             "updated_at": updated_at.isoformat(), "age_hours": round(age_seconds / 3600, 3),
             "expected_item_count": expected, "observed_item_count": len(items),
-            "snapshot_complete": len(items) == expected, "item_counts": counts,
-            "ambiguous_or_inflight_count": ambiguous,
+            "snapshot_complete": len(items) == expected,
+            "snapshot_consistency": "complete" if len(items) == expected else "incomplete",
+            "item_identity_check": "passed", "generation_identity_check": "passed",
+            "item_counts": counts, "ambiguous_or_inflight_count": ambiguous,
             "referenced_item_count": referenced, "unreferenced_item_count": unreferenced,
-            "reference_check_complete": True, "unreferenced_action": "manual_review_only",
+            "reference_check_complete": len(items) == expected,
+            "unreferenced_action": "manual_review_only",
             "review_only": True,
         })
     return report
