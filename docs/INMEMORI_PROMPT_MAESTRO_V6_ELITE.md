@@ -925,3 +925,41 @@ Esta condición es obligatoria y prevalece sobre cualquier etapa, hito, requisit
 4. La falta de staging no autoriza a crear un proyecto, repositorio o servicio nuevo. Continuar todo trabajo de código, revisión focalizada y CI gratuito que sea seguro dentro del repositorio principal y la rama de trabajo existente. Mantener bloqueada únicamente la operación real que requiera aislamiento y autorización específica.
 5. No crear entornos paralelos dentro de los proveedores si ello implica recursos nuevos o potencialmente facturables. Cualquier uso de recursos ya existentes debe preservar separación de producción, seguridad, costo cero y autorizaciones vigentes. Si no se puede demostrar que una operación es segura y gratuita dentro de la infraestructura actual, no ejecutarla.
 6. Esta regla prevalece sobre propuestas anteriores de staging aislado, repositorios auxiliares o simulaciones. No modifica la obligación de mantener main intacta, PR sin merge, Render AutoDeploy OFF y release latches cerrados.
+
+## PRIORIDAD RECTORA P0 — CONSTRUCCIÓN DE UNA VERSIÓN FUNCIONAL Y COMPLETA DE INMEMORI (2026-12-18)
+
+**Objetivo principal e invariable:** priorizar la construcción y entrega de una versión integral, funcional, estable y demostrable de InMemori que el usuario pueda abrir y probar sobre el repositorio, proyecto Supabase y servicio Render principales existentes. El trabajo debe producir capacidades reales conectadas entre sí y resultados utilizables; no debe quedar atrapado en auditorías, revisiones de parches, refactorizaciones o documentación que no acerquen la plataforma a ese objetivo.
+
+### Orden obligatorio de ejecución
+
+1. **Recorrido principal del usuario y producto:** cerrar el camino Inicio → Crear homenaje → Vista previa privada → registro/autenticación cuando corresponda → contratación/pago → edición y gestión del homenaje → publicación/consulta conforme a privacidad. Priorizar primero el recorrido gratuito de demostración que no exige registro ni pago.
+2. **Persistencia real:** completar la creación, carga, almacenamiento, recuperación y actualización de borradores, fotos, datos del homenaje y estados asociados. Verificar que la experiencia sobreviva a la recarga y a una nueva sesión cuando el contrato lo requiera.
+3. **Autenticación, autorización y privacidad:** conectar los flujos de identidad, ownership, permisos, RLS y acceso privado necesarios para los recorridos. No debilitar controles para acelerar.
+4. **Funciones de negocio integradas:** completar pagos/webhooks, planes, pedidos, generación y disponibilidad de video, YouTube privado, administración, QR/STL y demás módulos del Blueprint según dependencias y valor del recorrido.
+5. **Estabilidad y operación:** resolver arranque web/worker, configuración, health checks, errores recuperables, observabilidad y compatibilidad con el servicio principal. Mantener Render AutoDeploy OFF y no desplegar sin autorización específica.
+6. **Validación proporcional:** ejecutar pruebas focalizadas y CI gratuito para el corte funcional; después, verificar integraciones reales únicamente dentro de los servicios principales existentes, con seguridad, costo cero y autorizaciones vigentes. Diferenciar siempre pruebas automatizadas de operación real.
+7. **Pulido visual y documentación:** atender mejoras visuales y documentación después de asegurar el comportamiento funcional, salvo que una deficiencia visual impida completar el recorrido.
+
+### Reglas anti-dispersión y anti-repetición
+
+- Antes de comenzar un nuevo trabajo, consultar el estado vigente del código y el Historial Maestro para identificar qué ya está implementado, probado, operativo o bloqueado. No volver a auditar desde cero ni repetir comprobaciones ya registradas si no existe un cambio de HEAD, una evidencia nueva o una razón técnica concreta.
+- Elegir el siguiente corte vertical que más acerque a una experiencia demostrable de extremo a extremo. Cada corte debe integrar interfaz, API, persistencia y permisos necesarios; no acumular componentes aislados.
+- Un bloqueo externo afecta únicamente al subtramo que realmente depende de él. Continuar inmediatamente con tareas independientes que puedan realizarse de forma segura y gratuita en la rama y servicios principales existentes.
+- No convertir cada hallazgo secundario en una nueva etapa P0. Resolver primero defectos que impidan usar, guardar, recuperar, autenticar, pagar, generar o visualizar los homenajes. Registrar los riesgos secundarios sin permitir que desplacen el camino crítico.
+- No crear parches descargables como sustituto habitual de la implementación. Si existe autorización para modificar código en la rama de trabajo, implementar el cambio en el repositorio principal y validarlo dentro del alcance permitido. Los parches solo se usarán cuando el usuario los solicite o exista una limitación concreta de escritura que deba explicarse.
+- No cerrar un avance con una lista de auditorías futuras si ya existe una tarea de construcción autorizada y ejecutable. La continuación debe proponer y ejecutar el siguiente cambio funcional concreto.
+- Mantener el Historial Maestro append-only: agregar resultados reales, corregir explícitamente conclusiones erróneas y evitar reabrir asuntos ya resueltos sin evidencia nueva.
+
+### Criterio de entrega
+
+La meta no es declarar que el código está completo, sino entregar una plataforma que pueda abrirse y probarse. Para cada recorrido, informar de manera breve:
+- qué puede hacer el usuario de punta a punta;
+- qué datos y archivos persisten realmente;
+- qué roles y controles protegen el acceso;
+- qué pruebas pasaron y en qué entorno;
+- qué partes están operativas en los servicios principales;
+- qué bloqueo concreto permanece y qué función afecta.
+
+No declarar una función operativa por tener solamente código, mocks, pruebas unitarias o CI. No declarar la plataforma completa mientras falte un recorrido esencial del Blueprint. La condición de costo cero, el uso exclusivo de repositorios/servicios principales, la privacidad, la seguridad, las autorizaciones específicas, main protegida, PR sin merge y Render AutoDeploy OFF permanecen vigentes y no se relajan por esta prioridad.
+
+**Regla de decisión:** ante tareas concurrentes, elegir primero la que más contribuya a una versión funcional y demostrable de InMemori, siempre que pueda ejecutarse dentro de las restricciones vigentes.
