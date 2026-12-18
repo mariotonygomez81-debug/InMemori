@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-Base revisada: main, 2026-12-17. Matriz estática de 35 route handlers. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
+Base revisada: main, 2026-12-17. Matriz estática de 36 route handlers. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
 
 ## Convenciones
 - CSRF M: middleware aplica a métodos mutadores. Rechaza Sec-Fetch-Site cross-site, Origin distinto y Referer distinto. Sin Origin/Referer exige Bearer o x-signature + x-request-id (firma verificada por el webhook). GET/HEAD/OPTIONS no requieren CSRF.
@@ -10,6 +10,7 @@ Base revisada: main, 2026-12-17. Matriz estática de 35 route handlers. La autor
 
 | Ruta | Método(s) | Autenticación | Autorización / alcance | CSRF | Content-Type / límite | Cache-Control |
 |---|---|---|---|---|---|---|
+| /api/ai/restore-photo | POST | Sesión Supabase | Titular del memorial y foto; borrador privado, orden paga y plan verificados; consentimiento literal; origen privado | M | JSON 8 KiB | no-store |
 | /api/admin/access | POST, DELETE | Sesión Supabase | Superadmin; RPC audita grants/revocaciones y bloquea auto-modificación | M | JSON 8 KiB | no-store |
 | /api/admin/audit | GET | Sesión + contexto admin | Solo superadmin; últimos eventos auditados | — | — | no-store |
 | /api/admin/memorials/[memorialId]/qr-plate | GET, POST | Sesión + contexto admin | Admin autorizado; memorial y orden pagada/plan/placas verificados | M en POST | — (POST sin body) | no-store |
