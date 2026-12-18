@@ -2698,3 +2698,5 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Nueva migración versionada 037: `claim_expired_preview_drafts` excluye cualquier draft con fila en `preview_claim_transfers`; `complete_expired_preview_draft_cleanup` repite la condición como última barrera. Así el RPC de claim y el de borrado comparten el invariante. Migración creada para revisión, NO aplicada.
 - Pruebas estáticas cubren estados preparing/quarantined/committed, error de lectura, ausencia de eliminación de Storage y guards SQL en ambas RPC. No se inspeccionó Storage ni SQL remoto. Esto preserva evidencia; no reconcilia ni elimina destinos ambiguos.
 - Política mínima: cualquier journal requiere reconciliación explícita. Un lease vencido no autoriza reintento, borrado de destino ni borrado de fuente. Una respuesta Storage perdida se considera ambigua; una generación antigua no se reactiva.
+
+- CI #50206759496 detectó una expectativa de formato demasiado estricta en el test SQL (espacio tras `NOT EXISTS (`); el contrato de worker pasó. Se normalizó la expectativa para validar la estructura SQL y no el espaciado. El nuevo CI determina la aceptación final.

@@ -316,7 +316,7 @@ class PreviewCleanupTests(unittest.TestCase):
 
     def test_cleanup_v037_guards_both_claim_and_completion_against_any_journal(self):
         migration = " ".join((ROOT / "supabase/migrations/037_guard_preview_cleanup_against_claim_journal.sql").read_text().lower().split())
-        self.assertGreaterEqual(migration.count("not exists (select 1 from public.preview_claim_transfers"), 2)
+        self.assertGreaterEqual(migration.count("not exists ( select 1 from public.preview_claim_transfers"), 2)
         self.assertIn("where draft_id = d.id", migration)
         self.assertIn("where draft_id = p_draft_id", migration)
         self.assertIn("revoke all on function public.claim_expired_preview_drafts", migration)
