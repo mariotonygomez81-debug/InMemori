@@ -23,7 +23,7 @@ function fixture(options: {
   };
   const admin = {
     from(table: string) {
-      const query: Record<string, (...args: unknown[]) => unknown> = {};
+      const query: any = {};
       query.select = () => query;
       query.eq = () => query;
       query.order = async () => ({ data: [], error: null });
