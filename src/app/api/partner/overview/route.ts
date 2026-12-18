@@ -29,7 +29,14 @@ export async function GET() {
     ]);
     if (ordersError || intakesError || summaryError || settlementsError) return NextResponse.json({ error: "No se pudo cargar la actividad del aliado." }, { status: 503 });
     const safeOrders = orders ?? [];
-    const metrics = summarizePartnerOrders(safeOrders, Number(summary?.settled_commission_ars ?? 0));
+    const metrics = {
+      ...summarizePartnerOrders(safeOrders, Number(summary?.settled_commission_ars ?? 0)),
+      paidOrderCount: Number(summary?.paid_order_count ?? 0),
+      paidSalesArs: Number(summary?.paid_sales_ars ?? 0),
+      accruedCommissionArs: Number(summary?.accrued_commission_ars ?? 0),
+      settledCommissionArs: Number(summary?.settled_commission_ars ?? 0),
+      pendingCommissionArs: Number(summary?.pending_commission_ars ?? 0)
+    };
     const baseUrl = getRuntimeEnv("NEXT_PUBLIC_APP_URL")?.replace(/\/$/, "");
     return NextResponse.json({
       partnerCode: profile.partner_code,
