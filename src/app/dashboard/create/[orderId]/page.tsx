@@ -7,6 +7,7 @@ import { RenderMemorialPanel } from "@/components/memorials/RenderMemorialPanel"
 import { MemorialPublicationPanel } from "@/components/memorials/MemorialPublicationPanel";
 import { createClient } from "@/lib/supabase/server";
 import { isPaidOrder } from "@/lib/memorial-wizard";
+import { isMemorialAudioFeatureEnabled } from "@/lib/memorial-audio-feature";
 
 type WizardMemorial = {
   id: string; slug: string; category: "person" | "pet"; full_name: string;
@@ -49,7 +50,7 @@ export default async function CreateMemorialWizardPage({ params }: { params: { o
           <MemorialWizardForm orderId={order.id} initialMemorial={(memorial as WizardMemorial | null) ?? null} />
           {memorial && <BiographyAiEditor memorialId={memorial.id} initialSource={memorial.biography_ai_source ?? memorial.biography_raw} initialBiography={memorial.biography_ai_enhanced} consentAt={memorial.biography_ai_consent_at} />}
           {memorial && <PaidMemorialPhotoGallery memorialId={memorial.id} />}
-          {memorial && (plan?.slug === "homenaje" || plan?.slug === "legado") && <RenderMemorialPanel memorialId={memorial.id} />}
+          {memorial && (plan?.slug === "homenaje" || plan?.slug === "legado") && <RenderMemorialPanel memorialId={memorial.id} audioFeatureEnabled={isMemorialAudioFeatureEnabled()} />}
           {memorial && <MemorialPublicationPanel memorialId={memorial.id} />}
         </div>
       </section>

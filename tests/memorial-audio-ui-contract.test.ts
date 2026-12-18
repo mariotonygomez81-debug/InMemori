@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { isMemorialAudioFeatureEnabled } from "../src/lib/memorial-audio-feature";
+import { renderAudioOptionsSchema } from "../src/lib/render-audio-options";
+
+const component = readFileSync(join(process.cwd(), "src/components/memorials/RenderMemorialPanel.tsx"), "utf8");
+const renderRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/[id]/render/route.ts"), "utf8");
+
+test("custom audio feature requires both runtime gates and defaults off", () => {
+  const enabled = process.env.INMEMORI_MEMORIAL_AUDIO_ENABLED;
+  const ready = process.env.INMEMORI_MEMORIAL_AUDIO_STORAGE_READY;
+  try {
+    delete process.env.INMEMORI_MEMORIAL_AUDIO_ENABLED;
+    delete process.env.INMEMORI_MEMORIAL_AUDIO_STORAGE_READY;
+    assert.equal(isMemorialAudioFeatureEnabled(), false);
+    process.env.INMEMORI_MEMORIAL_AUDIO_ENABLED = "true";
+    assert.equal(isMemorialAudioFeatureEnabled(), false);
+    process.env.INMEMORI_MEMORIAL_AUDIO_STORAGE_READY = "true";
+    assert.equal(isMemorialAudioFeatureEnabled(), true);
+  } finally {
+    if (enabled === undefined) delete process.env.INMEMORI_MEMORIAL_AUDIO_ENABLED; else process.env.INMEMORI_MEMORIAL_AUDIO_ENABLED = enabled;
+    if (ready === undefined) delete process.env.INMEMORI_MEMORIAL_AUDIO_STORAGE_READY; else process.env.INMEMORI_MEMORIAL_AUDIO_STORAGE_READY = ready;
+  }
+});
+
+test("UI performs no audio catalog request while the server gate is disabled", () => {
+  assert.match(component, /if \(!audioFeatureEnabled\) \{/);
+  assert.match(component, /No se enviarán solicitudes de carga, listado ni retiro/);
+});
+
+test("enabled UI uploads, lists and retires private tracks without exposing storage details", () => {
+  assert.match(component, /form\.append\("file", file\)/);
+  assert.match(component, /method: "POST", body: form/);
+  assert.match(component, /method: "DELETE"/);
+  assert.match(component, /trackId=\$\{encodeURIComponent\(trackId\)\}/);
+  assert.match(component, /track\.is_selected/);
+  assert.doesNotMatch(component, /storage_path|content_sha256|createSignedUrl/);
+});
+
+test("render request binds per-job custom music to the selected track UUID and stays gated off", () => {
+  assert.match(component, /JSON\.stringify\(audioOptions\)/);
+  assert.match(component, /music_track_id: track\.id/);
+  assert.match(renderRoute, /audioOptions\.music_track === "memorial_track" && !isMemorialAudioFeatureEnabled\(\)/);
+  assert.equal(renderAudioOptionsSchema.safeParse({voice_id:"es-AR-ElenaNeural",include_narration:true,music_track:"memorial_track",music_track_id:"123e4567-e89b-42d3-a456-426614174000"}).success,true);
+});

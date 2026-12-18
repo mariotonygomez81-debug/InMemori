@@ -7,6 +7,7 @@ import { isPaidOrder } from "@/lib/memorial-wizard";
 import { isCrossSiteMutation } from "@/lib/security/csrf";
 import { readRequestBytesLimited } from "@/lib/security/request-body-limit";
 import { validateMemorialAudioFile, MEMORIAL_AUDIO_MAX_BYTES } from "@/lib/memorial-audio-validation";
+import { isMemorialAudioFeatureEnabled } from "@/lib/memorial-audio-feature";
 
 const BUCKET = "memorial-audio";
 const uuidSchema = z.string().uuid();
@@ -123,6 +124,7 @@ function reservationStatus(message: string): number {
 }
 
 export async function GET(_request: Request, { params }: Context) {
+  if (!isMemorialAudioFeatureEnabled()) return json({ error: "La gestión de pistas propias todavía no está habilitada." }, 503);
   if (!uuidSchema.safeParse(params.id).success) return json({ error: "Identificador de homenaje inválido." }, 400);
   try {
     const context = await getOwnerContext(params.id);
@@ -141,6 +143,7 @@ export async function GET(_request: Request, { params }: Context) {
 }
 
 export async function POST(request: Request, { params }: Context) {
+  if (!isMemorialAudioFeatureEnabled()) return json({ error: "La gestión de pistas propias todavía no está habilitada." }, 503);
   if (!uuidSchema.safeParse(params.id).success) return json({ error: "Identificador de homenaje inválido." }, 400);
   if (isCrossSiteMutation(request)) return json({ error: "Origen de solicitud no permitido." }, 403);
 
@@ -221,6 +224,7 @@ export async function POST(request: Request, { params }: Context) {
 }
 
 export async function DELETE(request: Request, { params }: Context) {
+  if (!isMemorialAudioFeatureEnabled()) return json({ error: "La gestión de pistas propias todavía no está habilitada." }, 503);
   if (!uuidSchema.safeParse(params.id).success) return json({ error: "Identificador de homenaje inválido." }, 400);
   if (isCrossSiteMutation(request)) return json({ error: "Origen de solicitud no permitido." }, 403);
 

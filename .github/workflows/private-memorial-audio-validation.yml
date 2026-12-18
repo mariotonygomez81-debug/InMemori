@@ -10,9 +10,16 @@ on:
     paths:
       - "src/lib/memorial-audio-validation.ts"
       - "src/app/api/memorials/[id]/audio/route.ts"
+      - "src/app/api/memorials/[id]/render/route.ts"
+      - "src/app/dashboard/create/[orderId]/page.tsx"
+      - "src/components/memorials/RenderMemorialPanel.tsx"
+      - "src/lib/memorial-audio-feature.ts"
+      - "src/lib/render-audio-options.ts"
       - "middleware.ts"
       - "tests/memorial-audio-api-contract.test.ts"
       - "tests/memorial-audio-validation.test.ts"
+      - "tests/memorial-audio-ui-contract.test.ts"
+      - "tests/render-audio-options.test.ts"
       - "package.json"
       - "package-lock.json"
       - "tsconfig.json"
@@ -39,3 +46,5 @@ jobs:
         run: npm run test:memorial-audio
       - name: Run private audio API contract tests
         run: npm run test:memorial-audio-api
+      - name: Run private audio UI and per-job option contracts
+        run: npm run test:memorial-audio-ui

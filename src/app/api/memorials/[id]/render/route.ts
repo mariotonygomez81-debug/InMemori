@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCommercialPlan, planIncludesVideo } from "@/lib/commercial";
 import { isPaidOrder } from "@/lib/memorial-wizard";
 import { renderAudioOptionsSchema } from "@/lib/render-audio-options";
+import { isMemorialAudioFeatureEnabled } from "@/lib/memorial-audio-feature";
 import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 
 const idSchema = z.string().uuid();
@@ -28,6 +29,9 @@ export async function POST(request: Request, { params }: Context) {
     const parsedOptions = renderAudioOptionsSchema.safeParse(body);
     if (!parsedOptions.success) return NextResponse.json({ error: "Revisá las opciones de audio.", fields: parsedOptions.error.flatten().fieldErrors }, { status: 400, headers: { "Cache-Control": "no-store" } });
     const audioOptions = parsedOptions.data;
+    if (audioOptions.music_track === "memorial_track" && !isMemorialAudioFeatureEnabled()) {
+      return NextResponse.json({ error: "La pista propia todavía no está habilitada para este homenaje." }, { status: 409, headers: { "Cache-Control": "no-store" } });
+    }
     if (audioOptions.music_track === "default_instrumental" && !process.env.RENDER_MUSIC_PATH?.trim()) {
       return NextResponse.json({ error: "La pista instrumental todavía no está configurada. Podés generar el video sin música o intentarlo más adelante." }, { status: 409, headers: { "Cache-Control": "no-store" } });
     }
