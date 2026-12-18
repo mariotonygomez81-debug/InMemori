@@ -30,7 +30,7 @@ export default async function PartnerPage() {
       .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100)
   ]);
   const allOrders = orders ?? [];
-  const paidSales = Number(summaryData?.paid_sales_ars ?? 0);
+  const paidSales = Number(summaryData?.paid_sales_ars ?? 0);\n  const paidOrderCount = Number(summaryData?.paid_order_count ?? 0);
   const commission = Number(summaryData?.pending_commission_ars ?? 0);
   const settledCommission = Number(summaryData?.settled_commission_ars ?? 0);
   const referralUrl = `${getRuntimeEnv("NEXT_PUBLIC_APP_URL")?.replace(/\/$/, "") || ""}/?ref=${encodeURIComponent(profile.partner_code)}`;
@@ -44,7 +44,7 @@ export default async function PartnerPage() {
         <p className="mt-2 text-slate/65">{profile.full_name || "Aliado InMemori"} · Marmolerías y funerarias</p>
         <div className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-2xl border border-slate/10 bg-white p-5"><p className="text-sm text-slate/55">Órdenes atribuidas</p><p className="mt-2 text-3xl font-semibold">{allOrders.length}</p></article>
-          <article className="rounded-2xl border border-slate/10 bg-white p-5"><p className="text-sm text-slate/55">Ventas con pago confirmado</p><p className="mt-2 text-3xl font-semibold">{money(paidSales)}</p><p className="mt-1 text-xs text-slate/50">{paid.length} órdenes pagadas</p></article>
+          <article className="rounded-2xl border border-slate/10 bg-white p-5"><p className="text-sm text-slate/55">Ventas con pago confirmado</p><p className="mt-2 text-3xl font-semibold">{money(paidSales)}</p><p className="mt-1 text-xs text-slate/50">{paidOrderCount} órdenes pagadas</p></article>
           <article className="rounded-2xl border border-slate/10 bg-white p-5"><p className="text-sm text-slate/55">Comisión pendiente de liquidación</p><p className="mt-2 text-3xl font-semibold">{money(commission)}</p></article>\n          <article className="rounded-2xl border border-slate/10 bg-white p-5"><p className="text-sm text-slate/55">Comisiones ya liquidadas</p><p className="mt-2 text-3xl font-semibold">{money(settledCommission)}</p></article>
         </div>
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
