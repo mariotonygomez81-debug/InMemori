@@ -62,7 +62,6 @@ export function FreePreviewForm() {
         setEpitaph(result.draft.epitaph ?? "");
         setStory(result.draft.biography_raw ?? "");
         setUploadedPhotoCount(countUploadedPreviewPhotos(result.draft.photos ?? []));
-      setPendingPhotoCount(result.draft.pending_photo_count ?? 0);
         setPendingPhotoCount(result.draft.pending_photo_count ?? 0);
       })
       .catch(cause => {
@@ -80,6 +79,7 @@ export function FreePreviewForm() {
       if (!response.ok) return;
       const result = await response.json() as PreviewDraftResponse;
       setUploadedPhotoCount(countUploadedPreviewPhotos(result.draft.photos ?? []));
+      setPendingPhotoCount(result.draft.pending_photo_count ?? 0);
     } catch {
       // Keep the last acknowledged count; the draft remains available for retry.
     }
