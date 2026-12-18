@@ -76,8 +76,10 @@ create index render_jobs_music_track_active_idx
 do $$
 begin
   if exists(select 1 from storage.buckets where id='memorial-audio') then
-    if exists(select 1 from storage.buckets where id='memorial-audio' and public is true) then
-      raise exception 'MEMORIAL_AUDIO_BUCKET_MUST_BE_PRIVATE';
+    if exists(select 1 from storage.buckets where id='memorial-audio' and
+      (public is true or file_size_limit is distinct from 52428800 or
+       allowed_mime_types is distinct from array['audio/mpeg','audio/mp4','audio/aac','audio/wav','audio/ogg','audio/flac'])) then
+      raise exception 'MEMORIAL_AUDIO_BUCKET_CONFIGURATION_MISMATCH';
     end if;
   else
     insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
@@ -94,8 +96,25 @@ create policy memorial_audio_client_deny on storage.objects
   using (bucket_id <> 'memorial-audio')
   with check (bucket_id <> 'memorial-audio');
 
+create or replace function public.guard_memorial_audio_cleanup_journal()
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $
+begin
+  if tg_op='DELETE' then raise exception 'MEMORIAL_AUDIO_CLEANUP_JOURNAL_IMMUTABLE'; end if;
+  if new.id is distinct from old.id or new.track_id is distinct from old.track_id
+    or new.storage_path is distinct from old.storage_path or new.requested_at is distinct from old.requested_at then
+    raise exception 'MEMORIAL_AUDIO_CLEANUP_IDENTITY_IMMUTABLE';
+  end if;
+  new.updated_at:=clock_timestamp();
+  return new;
+end;
+$;
+create trigger memorial_audio_cleanup_journal_guard
+  before update or delete on public.memorial_audio_storage_cleanup
+  for each row execute function public.guard_memorial_audio_cleanup_journal();
+revoke all on function public.guard_memorial_audio_cleanup_journal() from public,anon,authenticated,service_role;
+
 create or replace function public.guard_memorial_audio_track()
-returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $
 begin
   if tg_op='DELETE' then raise exception 'MEMORIAL_AUDIO_TRACK_TOMBSTONE_REQUIRED'; end if;
   if new.id is distinct from old.id
@@ -121,6 +140,12 @@ begin
     if new.status<>'deleting' then
       raise exception 'MEMORIAL_AUDIO_TRACK_TOMBSTONE_IMMUTABLE';
     end if;
+  end if;
+  if old.ready_at is not null and new.ready_at is distinct from old.ready_at then
+    raise exception 'MEMORIAL_AUDIO_TRACK_READY_TIME_IMMUTABLE';
+  end if;
+  if old.deleting_at is not null and new.deleting_at is distinct from old.deleting_at then
+    raise exception 'MEMORIAL_AUDIO_TRACK_DELETING_TIME_IMMUTABLE';
   end if;
   if new.status='ready' and new.ready_at is null then
     raise exception 'MEMORIAL_AUDIO_TRACK_READY_TIME_REQUIRED';
@@ -162,7 +187,7 @@ create or replace function public.reserve_memorial_audio_track(
   p_memorial_id uuid,p_owner_id uuid,p_mime_type text,p_byte_size bigint,p_content_sha256 text
 ) returns table(track_id uuid,attempt_id uuid,storage_path text)
 language plpgsql security definer set search_path=public as $$
-declare m public.memorials; o public.orders; p public.plans; new_track public.memorial_audio_tracks; ext text;
+declare m public.memorials; o public.orders; p public.plans; new_track public.memorial_audio_tracks; ext text; attempt_uuid uuid;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
   if p_memorial_id is null or p_owner_id is null
@@ -195,11 +220,12 @@ begin
     when 'audio/mpeg' then 'mp3' when 'audio/mp4' then 'm4a'
     when 'audio/aac' then 'aac' when 'audio/wav' then 'wav'
     when 'audio/ogg' then 'ogg' when 'audio/flac' then 'flac' end;
+  attempt_uuid:=gen_random_uuid();
   insert into public.memorial_audio_tracks(
-    owner_id,memorial_id,storage_path,mime_type,byte_size,content_sha256,status,is_selected
+    attempt_id,owner_id,memorial_id,storage_path,mime_type,byte_size,content_sha256,status,is_selected
   ) values (
-    p_owner_id,p_memorial_id,
-    p_owner_id::text||'/'||p_memorial_id::text||'/audio/'||gen_random_uuid()::text||'.'||ext,
+    attempt_uuid,p_owner_id,p_memorial_id,
+    p_owner_id::text||'/'||p_memorial_id::text||'/audio/'||attempt_uuid::text||'.'||ext,
     p_mime_type,p_byte_size,p_content_sha256,'pending',false
   ) returning * into new_track;
   return query select new_track.id,new_track.attempt_id,new_track.storage_path;
@@ -211,10 +237,10 @@ returns boolean language plpgsql security definer set search_path=public as $$
 declare track_row public.memorial_audio_tracks; m public.memorials; o public.orders; p public.plans; previous public.memorial_audio_tracks;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
-  select memorial_id into track_row.memorial_id from public.memorial_audio_tracks
+  select memorial_id into m.id from public.memorial_audio_tracks
     where id=p_track_id and owner_id=p_owner_id and status='pending';
-  if track_row.memorial_id is null then return false; end if;
-  select * into m from public.memorials where id=track_row.memorial_id and user_id=p_owner_id for update;
+  if m.id is null then return false; end if;
+  select * into m from public.memorials where id=m.id and user_id=p_owner_id for update;
   if not found or m.order_id is null or not m.is_preview_draft or m.is_public then
     raise exception 'PAID_PRIVATE_MEMORIAL_REQUIRED';
   end if;
@@ -252,10 +278,10 @@ returns uuid language plpgsql security definer set search_path=public as $$
 declare track_row public.memorial_audio_tracks; m public.memorials; o public.orders; queue_id uuid;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
-  select memorial_id into track_row.memorial_id from public.memorial_audio_tracks
+  select memorial_id into m.id from public.memorial_audio_tracks
     where id=p_track_id and owner_id=p_owner_id and status='ready';
-  if track_row.memorial_id is null then raise exception 'MEMORIAL_AUDIO_TRACK_NOT_FOUND'; end if;
-  select * into m from public.memorials where id=track_row.memorial_id and user_id=p_owner_id for update;
+  if m.id is null then raise exception 'MEMORIAL_AUDIO_TRACK_NOT_FOUND'; end if;
+  select * into m from public.memorials where id=m.id and user_id=p_owner_id for update;
   if not found or m.order_id is null then raise exception 'PAID_PRIVATE_MEMORIAL_REQUIRED'; end if;
   select * into track_row from public.memorial_audio_tracks
     where id=p_track_id and owner_id=p_owner_id and status='ready' for update;
