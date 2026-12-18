@@ -3407,3 +3407,36 @@ En `workers/tests/test_queue_worker.py`:
 - CI `50369993600` y `50369993578` — **SUCCESS**: contrato npm/Dockerfile y lockfile reproducible. No se ejecutó Docker build.
 - Otras ejecuciones generales de queue/validation todavía podían continuar por separado; no son necesarias para declarar exitoso el workflow dedicado que ejecuta el archivo de tests modificado.
 - El cambio probado es el commit `8b0e5268c2641eab7252230d508b389b2ba68cbe`; esta actualización del Historial Maestro es documental posterior y no modifica el código probado.
+
+
+## Continuidad — identificación del siguiente pendiente operativo de audio privado (2026-12-18)
+
+### Relectura y alcance
+- Se recuperó íntegramente Prompt Maestro v6 desde el HEAD solicitado: 128.470 caracteres / 834 líneas, SHA/blob `4337ac29fdc8c16de53dec3ca6034b9ef49f8880`.
+- Se recuperó íntegramente este Historial Maestro desde el HEAD solicitado: 488.511 caracteres / 3.308 líneas, incluyendo las entradas de la auditoría operativa y corrección P0.
+- Se volvió a revisar el diseño `docs/PRIVATE_MEMORIAL_AUDIO_STORAGE_DESIGN.md`, helper de feature gate, API de pistas, workers de render y limpieza, suites focalizadas y migraciones 041/042.
+
+### Estado funcional del código
+- Los pasos A–H del subsistema de pistas privadas están versionados: SQL de catálogo/RPC/tombstones; validación de MIME/firma/tamaño/hash; API GET/POST/DELETE; UI y opciones por trabajo; enqueue con UUID; worker de render; worker de limpieza/reconciliación; CI focalizado.
+- El gate del scheduler P0 se corrigió y sus pruebas dedicadas pasaron en CI #50369993594. La cadena 001–042 pasó PostgreSQL efímero en CI #50370002297. No se identificó en el diseño otro pendiente de código local que deba anteponerse a la preparación de activación.
+- La política de retención de tombstones continúa siendo una decisión explícita de producto/operaciones: el diseño establece conservar el journal y no purgar automáticamente. No se cambia en esta tarea.
+
+### Verificación remota read-only
+- Proyecto confirmado: Supabase `InMemori`, ref `sxarcjyqrvxbpudgahat`, región `us-west-2`, estado `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.009.
+- `list_migrations` devolvió `migrations: []`.
+- `list_tables` mostró el esquema Storage del proveedor, pero no tablas de aplicación públicas; consulta read-only de `information_schema.tables` para `public` devolvió lista vacía.
+- Consulta de `storage.buckets` para `memorial-audio` no encontró bucket; catálogo de buckets devolvió lista vacía. Consulta de policies específicas de audio no encontró filas.
+- Esto confirma que el proyecto remoto sigue sin inicializar con la cadena de aplicación y sin bucket de audio. No es un fallo del código; es el siguiente hito de activación de infraestructura.
+- Estas comprobaciones fueron de solo lectura. No se aplicó SQL ni migración, no se creó/alteró bucket, no se modificaron policies ni objetos Storage.
+
+### Siguiente pendiente real y límite de autorización
+- El siguiente hito funcional es la **inicialización controlada del entorno Supabase real**: aplicar la cadena aprobada `001–022, 026, 031, 035–040, 041–042` respetando las exclusiones permanentes 023/024, verificar la configuración efectiva del bucket privado y policies/grants, y luego ejecutar las pruebas reales de reserva/upload/finalización/reconciliación con identidades de prueba.
+- No se puede completar ese hito en esta continuidad: el usuario prohibió expresamente aplicar migraciones remotas y modificar Storage. No se debe reemplazar por trabajo de código redundante ni abrir latches. La cadena CI no equivale a inicialización del proyecto remoto.
+- Después de inicializar y validar Supabase, todavía se requiere preparación controlada de secretos/worker/entorno y pruebas de render real antes de cualquier apertura de latches; cada acción debe respetar autorización específica.
+- No se propone otro cambio de código especulativo: los pasos A–H están construidos y el bloqueo actual es la infraestructura remota no inicializada.
+
+### Restricciones y estado
+- No se cambió código de aplicación ni workflow en esta continuidad.
+- No se aplicaron migraciones remotas, no se modificó Storage, no se configuraron secretos, no se abrieron latches, no se ejecutó Docker build/deploy ni merge.
+- Los dos release latches siguen cerrados; `main` debe permanecer intacta; PR #1 sigue abierto/draft/sin merge; Render AutoDeploy OFF.
+- HEAD de entrada: `bee0c604af5e72c4a69e599ad005817666ddcd24`. Esta entrada documental se añade a `chore/reproducible-npm-lock`; verificar SHA final, PR y main después de escribir.
