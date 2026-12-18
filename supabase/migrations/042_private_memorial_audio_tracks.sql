@@ -234,13 +234,13 @@ $$;
 
 create or replace function public.finalize_memorial_audio_track(p_track_id uuid,p_owner_id uuid)
 returns boolean language plpgsql security definer set search_path=public as $$
-declare track_row public.memorial_audio_tracks; m public.memorials; o public.orders; p public.plans; previous public.memorial_audio_tracks;
+declare track_row public.memorial_audio_tracks; m public.memorials; o public.orders; p public.plans; previous public.memorial_audio_tracks; target_memorial_id uuid;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
-  select memorial_id into m.id from public.memorial_audio_tracks
+  select memorial_id into target_memorial_id from public.memorial_audio_tracks
     where id=p_track_id and owner_id=p_owner_id and status='pending';
-  if m.id is null then return false; end if;
-  select * into m from public.memorials where id=m.id and user_id=p_owner_id for update;
+  if target_memorial_id is null then return false; end if;
+  select * into m from public.memorials where id=target_memorial_id and user_id=p_owner_id for update;
   if not found or m.order_id is null or not m.is_preview_draft or m.is_public then
     raise exception 'PAID_PRIVATE_MEMORIAL_REQUIRED';
   end if;
@@ -275,13 +275,13 @@ $$;
 
 create or replace function public.request_delete_memorial_audio_track(p_track_id uuid,p_owner_id uuid)
 returns uuid language plpgsql security definer set search_path=public as $$
-declare track_row public.memorial_audio_tracks; m public.memorials; o public.orders; queue_id uuid;
+declare track_row public.memorial_audio_tracks; m public.memorials; o public.orders; queue_id uuid; target_memorial_id uuid;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
-  select memorial_id into m.id from public.memorial_audio_tracks
+  select memorial_id into target_memorial_id from public.memorial_audio_tracks
     where id=p_track_id and owner_id=p_owner_id and status='ready';
-  if m.id is null then raise exception 'MEMORIAL_AUDIO_TRACK_NOT_FOUND'; end if;
-  select * into m from public.memorials where id=m.id and user_id=p_owner_id for update;
+  if target_memorial_id is null then raise exception 'MEMORIAL_AUDIO_TRACK_NOT_FOUND'; end if;
+  select * into m from public.memorials where id=target_memorial_id and user_id=p_owner_id for update;
   if not found or m.order_id is null then raise exception 'PAID_PRIVATE_MEMORIAL_REQUIRED'; end if;
   select * into track_row from public.memorial_audio_tracks
     where id=p_track_id and owner_id=p_owner_id and status='ready' for update;

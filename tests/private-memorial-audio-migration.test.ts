@@ -32,7 +32,8 @@ test("reservation derives a fresh opaque path server-side and verifies paid vide
     "o.mp_provider_status is distinct from 'approved'",
     "p.slug not in ('homenaje','legado')",
     "p.includes_ai_video is distinct from true",
-    "gen_random_uuid()::text||'.'||ext",
+    "attempt_uuid:=gen_random_uuid()",
+    "attempt_uuid::text||'.'||ext",
     "p_byte_size is null or p_byte_size not between 1 and 52428800",
   ]) assert.ok(body.includes(term), term);
   assert.doesNotMatch(body, /p_storage_path|p_storage_url|p_bucket/);
@@ -46,6 +47,8 @@ test("cleanup retains tombstones and reconciles late Storage writes under fenced
   assert.match(claim, /not exists\(select 1 from public.render_jobs/);
   assert.match(complete, /next_attempt_at=clock_timestamp\(\)\+interval '15 minutes'/);
   assert.match(complete, /last_delete_confirmed_at=clock_timestamp\(\)/);
+  assert.match(sql, /create trigger memorial_audio_cleanup_journal_guard/);
+  assert.match(sql, /memorial_audio_cleanup_identity_immutable/);
   assert.doesNotMatch(complete, /delete from public\.memorial_audio_(tracks|storage_cleanup)/);
 });
 
