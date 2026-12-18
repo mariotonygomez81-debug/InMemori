@@ -73,7 +73,7 @@ test("private linked memorial edit persists cemetery and GPS fields with paired-
     birth_date: "1940-02-10",
     death_date: "2020-04-15",
     epitaph: "Siempre en nuestros corazones",
-    biography_raw: "Su historia familiar.",
+    biography: "Su historia familiar.",
     cemetery_name: "Cementerio del Norte",
     grave_lat: -26.8241,
     grave_lng: -65.2226,
@@ -88,7 +88,7 @@ test("private linked memorial edit persists cemetery and GPS fields with paired-
   const page = readFileSync("src/app/dashboard/memorials/[id]/page.tsx", "utf8");
   const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
   const route = readFileSync("src/app/api/memorials/[id]/route.ts", "utf8");
-  assert.match(page, /biography_raw,cemetery_name,grave_lat,grave_lng,grave_sector_notes/);
+  assert.match(page, /biography_raw,biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes/);
   assert.ok(editor.includes("cemetery_name: string | null"));
   assert.ok(editor.includes("cemetery_name: cemeteryName.trim() || null"));
   assert.ok(editor.includes("grave_lat: latitude.trim() ? Number(latitude) : null"));
