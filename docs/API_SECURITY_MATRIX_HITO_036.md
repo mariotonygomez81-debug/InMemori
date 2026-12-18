@@ -676,3 +676,10 @@ El inventario inventory_stale_preparing_preview_claim_transfers ahora incluye it
 - El inventario de transferencias `preparing` lee `preview_drafts.claimed_at`, valida el timestamp y lo incluye en la huella de doble lectura.
 - Si `claimed_at` existe, la lease se clasifica `draft_claimed`; el diagnóstico permanece `manual_review_before_recovery`. No se recupera ni cierra el journal.
 - Timestamp inválido o lectura inconsistente => fail-closed. La señal de claim no prueba por sí sola la ausencia/presencia de objetos Storage.
+
+
+### Hito 036 — preparing vencidas: integridad del historial generacional
+- El inventario de transferencias `preparing` no se limita a la generación/token del borrador: cruza todo el journal del mismo `draft_id`.
+- Valida unicidad de transferencia, memorial y generación, estados y consistencia `committed_at`; límite/paginación de historial compartidos con el inventario de cuarentena.
+- Una generación histórica/superada o cronología incompatible se etiqueta como revisión manual. La clasificación `uploading/ambiguous` mantiene precedencia por riesgo de request en vuelo.
+- El historial entra en el fingerprint de dos lecturas; errores, límite excedido o cambios abortan el reporte. Sin cierre ni mutación.

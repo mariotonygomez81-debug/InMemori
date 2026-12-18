@@ -566,3 +566,9 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Referencia positiva => conservar. uploading/ambiguous, uploaded no referenciado, snapshot incompleto, generación reemplazada o borrador ausente => revisión manual. Nunca inferir ausencia Storage por ausencia SQL.
 - No convertir antigüedad/lease vencido en cierre. No reintentar generaciones antiguas ni borrar objetos; no modificar lease/journal ni consultar Storage durante el inventario.
 - El inventario `preparing` debe leer y validar `claimed_at`; un borrador ya reclamado se clasifica `draft_claimed` y permanece en revisión manual, nunca como lease recuperable. `claimed_at` integra la huella de doble lectura.
+
+
+### Hito 036 — historial generacional también en preparing vencidas
+- El inventario read-only de transferencias `preparing` debe contrastar todas las generaciones del mismo borrador, no solo `claim_lease_generation` actual.
+- Transferencias `preparing` históricas/superadas o cronologías incompatibles se clasifican para revisión manual; no se reactivan ni se cierran.
+- El historial completo forma parte de la huella de doble lectura. Un borrador ausente no elimina la evidencia histórica del journal.

@@ -51,7 +51,8 @@ class StalePreparingTransferInventoryTests(unittest.TestCase):
         self.transfer = {
             "id": "transfer-a", "draft_id": "draft-a", "claim_token": "token-a",
             "generation": 4, "status": "preparing", "source_photo_count": 1,
-            "updated_at": "2026-12-18T11:30:00+00:00",
+            "memorial_id": "memorial-a", "created_at": "2026-12-18T11:20:00+00:00",
+            "committed_at": None, "updated_at": "2026-12-18T11:30:00+00:00",
         }
         self.draft = {
             "id": "draft-a", "claim_lease_token": "token-a", "claim_lease_generation": 4,
@@ -124,6 +125,35 @@ class StalePreparingTransferInventoryTests(unittest.TestCase):
         self.draft["claimed_at"] = "not-a-timestamp"
         with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_TIMESTAMP_INVALID"):
             inventory_stale_preparing_preview_claim_transfers(self.db, now=self.now)
+
+    def test_missing_draft_with_newer_journal_generation_is_historical_manual_review(self):
+        self.db.rows["preview_drafts"] = []
+        self.db.rows["preview_claim_transfers"].append({
+            "id": "transfer-b", "draft_id": "draft-a", "claim_token": "token-b",
+            "generation": 5, "status": "quarantined", "source_photo_count": 1,
+            "memorial_id": "memorial-b", "created_at": "2026-12-18T11:40:00+00:00",
+            "committed_at": None, "updated_at": "2026-12-18T11:41:00+00:00",
+        })
+        report = inventory_stale_preparing_preview_claim_transfers(self.db, now=self.now)
+        row = report["transfers"][0]
+        self.assertEqual(row["lease_state"], "draft_missing")
+        self.assertEqual(row["generation_position"], "historical")
+        self.assertEqual(row["generation_status_consistency"], "incompatible")
+        self.assertEqual(row["items"][0]["disposition"], "manual_review_upload_may_be_inflight")
+        self.assertFalse(report["recovery_performed"])
+
+    def test_newer_transfer_history_is_in_fingerprint_and_report(self):
+        self.db.rows["preview_claim_transfers"].append({
+            "id": "transfer-b", "draft_id": "draft-a", "claim_token": "token-b",
+            "generation": 5, "status": "quarantined", "source_photo_count": 1,
+            "memorial_id": "memorial-b", "created_at": "2026-12-18T11:40:00+00:00",
+            "committed_at": None, "updated_at": "2026-12-18T11:41:00+00:00",
+        })
+        report = inventory_stale_preparing_preview_claim_transfers(self.db, now=self.now)
+        row = report["transfers"][0]
+        self.assertEqual(row["generation_position"], "historical")
+        self.assertEqual(row["generation_status_consistency"], "incompatible")
+        self.assertIn("superseded_preparing_generation", row["generation_status_issues"])
 
     def test_item_or_reference_changes_between_passes_fail_closed(self):
         def change_after_first_pass(db, count):

@@ -489,6 +489,8 @@ def _inventory_stale_preparing_preview_claim_transfers_once(
     if len(all_paths) > MAX_ITEMS or len(set(all_paths)) != len(all_paths):
         raise RuntimeError("PREVIEW_CLAIM_STALE_DESTINATION_CONFLICT")
     referenced_paths = _read_referenced_destinations(db, all_paths)
+    history = _read_transfer_history(db, stale)
+    generation_analysis = _analyze_generation_history(history, stale)
 
     report_rows: list[dict[str, Any]] = []
     fingerprint_transfers: list[str] = []
@@ -542,6 +544,11 @@ def _inventory_stale_preparing_preview_claim_transfers_once(
                 disposition = "manual_review_incomplete_snapshot"
             elif state == "draft_missing":
                 disposition = "manual_review_draft_missing"
+            elif (
+                generation_analysis[row["id"]]["generation_status_consistency"] == "incompatible"
+                or generation_analysis[row["id"]]["generation_position"] == "historical"
+            ):
+                disposition = "manual_review_generation_history_conflict"
             elif state in {"superseded_generation", "draft_generation_behind"}:
                 disposition = "manual_review_old_generation"
             else:
@@ -559,7 +566,9 @@ def _inventory_stale_preparing_preview_claim_transfers_once(
             "generation": row["generation"], "updated_at": updated_at.isoformat(),
             "age_minutes": round(age_seconds / 60, 2),
             "draft_generation": draft_generation, "lease_expires_at": lease_expiry.isoformat() if lease_expiry else None,
-            "lease_state": state, "recommended_disposition": (
+            "lease_state": state,
+            **generation_analysis[row["id"]],
+            "recommended_disposition": (
                 "wait_for_lease_expiry" if state == "lease_still_active"
                 else "manual_review_before_recovery"
             ),
@@ -576,6 +585,9 @@ def _inventory_stale_preparing_preview_claim_transfers_once(
             for transfer_id, items in transfer_items.items() for item in items
         ),
         "referenced_paths": sorted(referenced_paths),
+        "transfer_history": sorted(
+            json.dumps(row, sort_keys=True, separators=(",", ":")) for row in history
+        ),
     }
     return {
         "mode": "read_only", "state_mutation_performed": False,

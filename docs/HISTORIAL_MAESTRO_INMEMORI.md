@@ -2744,3 +2744,11 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 
 
 **Ajuste de inventario preparing: borrador ya reclamado.** La auditoría detectó que el inventario read-only de transferencias `preparing` observaba generación/token/expiración pero omitía `preview_drafts.claimed_at`. Aunque sus disposiciones por destino ya eran conservadoras, el diagnóstico podía presentar un borrador reclamado como lease liberado/vencido. Se incorporó `claimed_at` a la lectura, validación temporal y huella de doble lectura; ahora se informa `draft_claimed` y sigue en `manual_review_before_recovery`. Se agregaron pruebas estáticas para estado reclamado y timestamp inválido. Sin SQL/Storage/leases remotos, escrituras, recuperación ni migraciones aplicadas.
+
+
+### Hito 036 — cruce del historial completo en preparing vencidas (2026-12-18)
+- Hallazgo: el inventario de `preparing` vencidas comparaba la generación actual del borrador, pero no consultaba el resto del journal por `draft_id`. Si el borrador había sido eliminado, no podía identificar por sí solo que el intento era histórico/superado por una generación posterior ya registrada.
+- Corrección: reutiliza el lector y validador de historial completo de cuarentena (paginación, límite global, unicidad de IDs/memoriales/generaciones y coherencia committed_at). Añade posición generacional, conteos y conflictos al reporte; el historial se incluye en el fingerprint de dos pasadas.
+- Prioridad de seguridad: items `uploading/ambiguous` continúan en revisión manual por posible request en vuelo; para los demás no referenciados, historial incompatible o generación histórica también fuerza revisión manual. Ningún caso autoriza cierre, borrado o reintento.
+- Pruebas estáticas: generación posterior con borrador presente y ausente; confirma que la transferencia antigua se reconoce como histórica y que no se realiza recuperación.
+- No se consultaron datos remotos ni Storage; no se ejecutaron escrituras ni migraciones.
