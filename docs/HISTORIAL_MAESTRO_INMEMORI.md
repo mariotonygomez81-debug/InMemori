@@ -2789,3 +2789,10 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Corrección versionada 039: reemplazar cascada por `ON DELETE RESTRICT` y bloquear DELETE directo en ambas tablas mediante triggers. Se preservan updates de estado por RPC; no se cambia el modelo de lease ni la reconciliación.
 - Pruebas estáticas: exigen restricción y triggers de retención; confirman que draft_id/photo_id siguen siendo referencias históricas sin FK en cascada.
 - No se consultó SQL remoto, Storage ni leases; migración no aplicada.
+
+
+### Hito 036 — protección de identidad inmutable y estados terminales (2026-12-18)
+- Hallazgo: la migración 036 declaraba el snapshot como inmutable, pero no impedía UPDATE privilegiado sobre transfer_id/photo_id, rutas, MIME, tamaño, orden, generación o identidad de transferencia. Tampoco bloqueaba regresar committed/quarantined a preparing o mutar filas terminales.
+- Corrección versionada 040: triggers BEFORE UPDATE protegen los campos de identidad y limitan transferencias a preparing→committed/quarantined e items a reserved→uploading→uploaded/ambiguous. Los estados committed, quarantined, uploaded y ambiguous no admiten nuevas mutaciones.
+- Se mantienen los caminos de actualización observados en las RPC: begin/quarantine, mark uploading, ack uploaded y finalize committed. No se agregan operaciones de recuperación ni borrado.
+- Pruebas estáticas fijan triggers, campos protegidos y transiciones. No se consultó SQL remoto, leases ni Storage; migración no aplicada.

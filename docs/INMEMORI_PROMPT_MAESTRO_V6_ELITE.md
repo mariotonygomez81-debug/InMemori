@@ -603,3 +603,9 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Migración versionada 039 cambia esa FK a `ON DELETE RESTRICT` y agrega triggers `BEFORE DELETE` sobre transferencias e items para bloquear borrado directo o cascado.
 - `draft_id` y `photo_id` permanecen como identificadores históricos sin FK hacia `preview_drafts` ni `preview_draft_photos`; borrar un borrador/foto fuente no elimina la evidencia del journal.
 - No se bloquean las transiciones de estado existentes. Migración NO aplicada remotamente; prueba estática solamente.
+
+
+### Hito 036 — inmutabilidad del snapshot y estados terminales
+- Hallazgo: aunque el journal documenta items como snapshot inmutable, no había triggers que impidieran reescribir identidad/rutas/metadatos o revertir estados terminales mediante UPDATE privilegiado.
+- Migración versionada 040 agrega guards BEFORE UPDATE. Transferencias: identidad y conteo inmutables; solo preparing→committed/quarantined; committed y quarantined quedan terminales. Items: transfer_id, photo_id, rutas, MIME, tamaño, orden e identidad temporal inmutables; solo reserved→uploading y uploading→uploaded/ambiguous.
+- Se conservan las transiciones que usan las RPC actuales. Migración NO aplicada remotamente; CI estático no prueba ejecución PostgreSQL real.

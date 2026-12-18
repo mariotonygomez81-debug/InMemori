@@ -716,3 +716,11 @@ El inventario inventory_stale_preparing_preview_claim_transfers ahora incluye it
 - DELETE directo de `preview_claim_transfers` o `preview_claim_transfer_items` está bloqueado por triggers. Los updates de estado permitidos por RPC continúan habilitados.
 - `draft_id` y `photo_id` son identificadores históricos sin FK a `preview_drafts`/`preview_draft_photos`; las cascadas de fuentes no deben alcanzar el journal.
 - Migración 039 versionada, no aplicada. Validación estática; no se inspecciona runtime.
+
+
+### Hito 036 — identidad del snapshot y máquina de estados
+- Transferencias: draft_id, user_id histórico, memorial_id, claim_token, generation, source_photo_count, id y created_at son inmutables tras INSERT.
+- Solo se permite preparing→committed o preparing→quarantined; committed/quarantined son terminales. committed_at debe concordar con committed y quedar dentro de la vida temporal de la fila.
+- Items: transfer_id, photo_id, source/destination paths, MIME, byte_size, sort_order, id y created_at son inmutables.
+- Transiciones de items: reserved→uploading; uploading→uploaded/ambiguous. uploaded/ambiguous son terminales.
+- Migración 040 versionada y no aplicada. Pruebas estáticas solamente; la validación real de triggers requiere staging autorizado.

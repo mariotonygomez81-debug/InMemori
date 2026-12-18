@@ -12,6 +12,7 @@ MIGRATION = (ROOT / "supabase/migrations/036_durable_preview_claim_transfer_jour
 ROUTE = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
 MIGRATION_038 = (ROOT / "supabase/migrations/038_preserve_preview_claim_journal_after_user_deletion.sql").read_text().lower()
 MIGRATION_039 = (ROOT / "supabase/migrations/039_preserve_preview_claim_journal_items.sql").read_text().lower()
+MIGRATION_040 = (ROOT / "supabase/migrations/040_enforce_preview_claim_snapshot_immutability.sql").read_text().lower()
 
 
 def function_body(name: str) -> str:
@@ -109,6 +110,27 @@ class PreviewClaimLeaseGenerationContractTests(unittest.TestCase):
         item_table = MIGRATION.split("create table if not exists public.preview_claim_transfer_items (", 1)[1].split("\n);", 1)[0]
         self.assertNotRegex(transfer_table, r"draft_id[^,]*references\s+public\.preview_drafts")
         self.assertNotRegex(item_table, r"photo_id[^,]*references\s+public\.preview_draft_photos")
+
+
+    def test_transfer_snapshot_identity_and_terminal_states_are_immutable(self):
+        normalized = " ".join(MIGRATION_040.split())
+        self.assertIn("before update on public.preview_claim_transfers", normalized)
+        self.assertIn("before update on public.preview_claim_transfer_items", normalized)
+        self.assertIn("preview_claim_transfer_snapshot_guard", normalized)
+        self.assertIn("preview_claim_transfer_item_snapshot_guard", normalized)
+        for field in ("draft_id", "user_id", "memorial_id", "claim_token", "generation", "source_photo_count", "created_at"):
+            self.assertIn(f"new.{field} is distinct from old.{field}", normalized)
+        self.assertIn("old.status <> 'preparing'", normalized)
+        self.assertIn("new.status not in ('committed', 'quarantined')", normalized)
+        self.assertIn("old.status = 'committed'", normalized)
+        self.assertIn("new.status not in ('uploading', 'ambiguous')", normalized)
+        self.assertIn("new.status not in ('uploaded', 'ambiguous')", normalized)
+        self.assertIn("new.status <> old.status", normalized)
+
+    def test_item_snapshot_identity_cannot_be_rewritten(self):
+        normalized = " ".join(MIGRATION_040.split())
+        for field in ("transfer_id", "photo_id", "source_storage_path", "destination_storage_path", "mime_type", "byte_size", "sort_order", "created_at"):
+            self.assertIn(f"new.{field} is distinct from old.{field}", normalized)
 
     def test_journal_state_machine_is_limited_to_preparing_committed_quarantined(self):
         self.assertRegex(MIGRATION, r"status text not null check\(status in \('preparing','committed','quarantined'\)\)")
