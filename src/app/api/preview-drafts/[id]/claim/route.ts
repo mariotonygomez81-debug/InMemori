@@ -99,7 +99,7 @@ export async function POST(_request: Request, { params }: Context) {
       const { error: tempRemovalError } = await admin.storage.from(PREVIEW_BUCKET).remove(oldPaths);
       if (!tempRemovalError) await admin.from("preview_draft_photos").delete().eq("draft_id", params.id);
     }
-    const response = NextResponse.json({ memorial_id: claimedId, already_claimed: false });
+    const response = NextResponse.json({ memorial_id: memorialId, already_claimed: false });
     response.cookies.set(previewCookieName(params.id), "", { path: `/api/preview-drafts/${params.id}`, maxAge: 0 });
     return response;
   } catch {
