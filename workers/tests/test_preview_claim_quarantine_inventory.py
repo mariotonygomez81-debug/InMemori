@@ -27,6 +27,7 @@ class Query:
 
     def order(self, key):
         self.orders.append(key)
+        self.db.order_events.append((self.table, key))
         return self
 
     def range(self, start, end):
@@ -55,6 +56,7 @@ class Database:
     def __init__(self, rows=None, read_error=False, after_select=None):
         self.rows, self.read_error, self.events = rows or {}, read_error, []
         self.after_select, self.select_count = after_select, 0
+        self.order_events = []
         self.ignore_transfer_filter = False
 
     def table(self, name):
@@ -178,6 +180,17 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
         self.db.rows["preview_claim_transfer_items"][1]["photo_id"] = self.db.rows["preview_claim_transfer_items"][0]["photo_id"]
         with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_ITEM_IDENTITY_INVALID"):
             inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
+
+    def test_every_paginated_inventory_query_has_stable_ordering(self):
+        inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
+        orders = self.db.order_events
+        self.assertIn(("preview_claim_transfers", "id"), orders)
+        self.assertIn(("preview_claim_transfers", "draft_id"), orders)
+        self.assertIn(("preview_claim_transfers", "generation"), orders)
+        self.assertIn(("preview_claim_transfer_items", "sort_order"), orders)
+        self.assertIn(("preview_claim_transfer_items", "photo_id"), orders)
+        self.assertIn(("media_items", "storage_path"), orders)
+        self.assertIn(("preview_drafts", "id"), orders)
 
     def test_duplicate_draft_generation_fails_closed(self):
         duplicate = dict(self.db.rows["preview_claim_transfers"][0])

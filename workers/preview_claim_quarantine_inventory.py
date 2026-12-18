@@ -58,7 +58,7 @@ def _read_referenced_destinations(db: Any, paths: list[str]) -> set[str]:
     referenced: set[str] = set()
     for start in range(0, len(paths), REFERENCE_BATCH_SIZE):
         batch = paths[start:start + REFERENCE_BATCH_SIZE]
-        query = db.table("media_items").select("storage_path").in_("storage_path", batch)
+        query = db.table("media_items").select("storage_path").in_("storage_path", batch).order("storage_path")
         rows = _read_all(query, limit=len(batch))
         for row in rows:
             path = row.get("storage_path")
@@ -80,6 +80,7 @@ def _read_transfer_history(db: Any, quarantined: list[dict[str, Any]]) -> list[d
             .in_("draft_id", batch)
             .order("draft_id")
             .order("generation")
+            .order("id")
         )
         history.extend(_read_all(query, limit=MAX_HISTORY_TRANSFERS - len(history)))
         if len(history) > MAX_HISTORY_TRANSFERS:
@@ -168,6 +169,7 @@ def _inventory_quarantined_preview_claim_transfers_once(
         db.table("preview_claim_transfers")
         .select("id,draft_id,memorial_id,generation,status,claim_token,source_photo_count,created_at,updated_at")
         .eq("status", "quarantined")
+        .order("id")
     )
     transfers = _read_all(transfer_query, limit=limit)
     draft_ids = sorted({row.get("draft_id") for row in transfers if isinstance(row.get("draft_id"), str)})
@@ -224,6 +226,8 @@ def _inventory_quarantined_preview_claim_transfers_once(
             db.table("preview_claim_transfer_items")
             .select("transfer_id,photo_id,source_storage_path,destination_storage_path,mime_type,byte_size,sort_order,status")
             .eq("transfer_id", transfer_id)
+            .order("sort_order")
+            .order("photo_id")
         )
         items = _read_all(items_query, limit=3)
         if len(items) > 3:
@@ -406,6 +410,7 @@ def _inventory_stale_preparing_preview_claim_transfers_once(
         .eq("status", "preparing")
         .order("draft_id")
         .order("generation")
+        .order("id")
     )
     candidates = _read_all(query, limit=limit)
     stale: list[dict[str, Any]] = []
@@ -467,6 +472,8 @@ def _inventory_stale_preparing_preview_claim_transfers_once(
             db.table("preview_claim_transfer_items")
             .select("transfer_id,photo_id,source_storage_path,destination_storage_path,mime_type,byte_size,sort_order,status")
             .eq("transfer_id", row["id"])
+            .order("sort_order")
+            .order("photo_id")
         )
         items = _read_all(items_query, limit=3)
         if len(items) > 3:

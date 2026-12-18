@@ -689,3 +689,9 @@ El inventario inventory_stale_preparing_preview_claim_transfers ahora incluye it
 - El inventario valida `created_at`, `updated_at` y `committed_at` de todas las generaciones leídas.
 - `updated_at >= created_at`; para `committed`, `created_at <= committed_at <= updated_at`; otros estados requieren `committed_at IS NULL`.
 - Violaciones temporales o timestamps sin zona horaria => fail-closed, sin recomendación de cierre ni recuperación.
+
+
+### Hito 036 — estabilidad de paginación
+- Las consultas paginadas deben imponer orden estable; claves: transferencias id, historial (draft_id,generation,id), items (sort_order,photo_id), media_items.storage_path, drafts.id.
+- Toda nueva consulta con .range/.in_ que pueda exceder PAGE_SIZE debe tener orden explícito y desempate único cuando la clave no sea única.
+- La doble lectura/fingerprint no garantiza consistencia si la paginación carece de orden; cambios o límites ambiguos deben fallar cerrado. Solo SELECT; sin Storage ni mutación.

@@ -2759,3 +2759,10 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Corrección: validar `created_at` y `updated_at` en cada registro histórico; exigir actualización no anterior a creación. En `committed`, validar `committed_at` dentro del intervalo [created_at, updated_at]. Los estados no committed deben mantener `committed_at=NULL`.
 - Pruebas estáticas: timestamp inválido, actualización anterior a creación y commit fuera de la vida de la transferencia. Cualquier incoherencia aborta el reporte fail-closed.
 - Sin llamadas a SQL remoto/Storage/leases, sin escrituras ni recuperación.
+
+
+### Hito 036 — orden estable para paginación (2026-12-18)
+- Hallazgo: la consulta principal de transferencias en cuarentena y la consulta de referencias SQL usaban paginación offset sin orden explícito; el historial no incluía un desempate único para generaciones repetidas/defectuosas. En una lectura paginada, el motor no garantiza el mismo reparto de filas entre páginas sin orden total.
+- Corrección: ordenar transferencias por id; historial por draft_id/generation/id; transferencias preparing por draft_id/generation/id; items por sort_order/photo_id; referencias por storage_path; borradores por id.
+- Se agregó una prueba estática que exige las claves de orden en las consultas del inventario. No se ejecutó localmente; CI estático pendiente.
+- Sin consultas remotas ni cambios de datos. El fingerprint de dos pasadas no reemplaza un snapshot transaccional.

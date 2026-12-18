@@ -578,3 +578,9 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Toda fila histórica debe tener `created_at` y `updated_at` con zona horaria válida y `updated_at >= created_at`.
 - Para estado `committed`, `committed_at` debe existir y quedar entre creación y última actualización; para los demás estados debe ser NULL.
 - Una cronología inválida detiene el inventario en fail-closed; no se infieren destinos borrables ni recuperables a partir de timestamps inconsistentes.
+
+
+### Hito 036 — paginación determinista del inventario fenced
+- Todas las lecturas paginadas de transferencias e historial incorporan claves de orden total con identificador único como desempate: (draft_id, generation, id) o id.
+- Items ordenados por (sort_order, photo_id); referencias SQL por storage_path y borradores por id.
+- La huella de doble lectura detecta cambios observables, pero no compensa una paginación offset sin orden estable. El reporte continúa siendo read-only y no constituye snapshot transaccional.
