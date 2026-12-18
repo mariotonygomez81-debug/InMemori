@@ -475,5 +475,43 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertIn("render_next_attempt_at <= now()", migration)
 
 
+    def test_private_audio_cleanup_latch_closed_performs_zero_database_or_storage_work(self):
+        db = FakeDatabase()
+        with mock.patch.object(worker, "MEMORIAL_AUDIO_WORKER_RELEASED", False), \\
+             mock.patch.object(worker, "db_client", side_effect=AssertionError("DB client must not be created")) as create_db, \\
+             mock.patch.object(worker, "cleanup_private_memorial_audio") as cleanup:
+            metrics, retained_db = worker.run_private_memorial_audio_cleanup_cycle()
+        self.assertIsNone(metrics)
+        self.assertIsNone(retained_db)
+        create_db.assert_not_called()
+        cleanup.assert_not_called()
+        self.assertEqual(db.uploads, [])
+        self.assertEqual(db.capsule_release_calls, [])
+
+    def test_private_audio_cleanup_latch_closed_skips_rpc_and_storage_even_with_cached_db(self):
+        db = FakeDatabase()
+        with mock.patch.object(worker, "MEMORIAL_AUDIO_WORKER_RELEASED", False), \\
+             mock.patch.object(worker, "cleanup_private_memorial_audio") as cleanup:
+            metrics, retained_db = worker.run_private_memorial_audio_cleanup_cycle(db)
+        self.assertIsNone(metrics)
+        self.assertIs(retained_db, db)
+        cleanup.assert_not_called()
+        self.assertEqual(db.queries, [])
+        self.assertEqual(db.uploads, [])
+        self.assertEqual(db.capsule_release_calls, [])
+
+    def test_private_audio_cleanup_latch_open_runs_one_bounded_cleanup_cycle(self):
+        db = FakeDatabase()
+        expected = {"checked": 1, "removed": 1, "failed": 0, "oldest_pending_hours": 0.5}
+        with mock.patch.object(worker, "MEMORIAL_AUDIO_WORKER_RELEASED", True), \\
+             mock.patch.object(worker, "db_client", return_value=db) as create_db, \\
+             mock.patch.object(worker, "cleanup_private_memorial_audio", return_value=expected) as cleanup:
+            metrics, retained_db = worker.run_private_memorial_audio_cleanup_cycle()
+        self.assertEqual(metrics, expected)
+        self.assertIs(retained_db, db)
+        create_db.assert_called_once_with()
+        cleanup.assert_called_once_with(db, limit=100)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
