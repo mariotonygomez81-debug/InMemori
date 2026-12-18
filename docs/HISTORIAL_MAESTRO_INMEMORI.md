@@ -3997,3 +3997,20 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - No se modificaron migraciones, Supabase remoto, Storage, Render, secretos, Docker, `main` ni el estado del PR #1. No hubo despliegue ni cambios de AutoDeploy. No se creó infraestructura ni se incurrió en costos.
 - Siguiente foco funcional: seguir cerrando el recorrido de creación y conservación del homenaje, priorizando los fallos que impidan al usuario completar el flujo real y sin repetir auditorías ya registradas.
 
+## Corte funcional: reanudar la creación de vista previa sin duplicar borradores — 2026-12-18
+
+- Se continuó desde el HEAD confirmado `8155e4ea0d617e95d878e5676d3f67f9b00dfa88` en la rama `chore/reproducible-npm-lock`; PR #1 estaba abierto, en borrador y apuntaba a ese HEAD.
+- Se confirmó que el repositorio GitHub es público. El workflow existente `.github/workflows/preview-tests.yml` usa el runner estándar `ubuntu-latest`; GitHub documenta que el uso de runners estándar en repositorios públicos es gratuito y no consume cuota de cómputo facturable de Actions.
+- Antes de este corte, el commit `8155e4ea0d617e95d878e5676d3f67f9b00dfa88` ya tenía SUCCESS en el workflow #50408552584: TypeScript estricto, `npm run test:preview` y ESLint completados. Esa validación corresponde al corte anterior de autenticación.
+- Se detectó que un error durante la carga secuencial de fotos dejaba creado el borrador temporal, pero el formulario perdía su ID al fallar; reintentar creaba un borrador distinto y podía dejar el anterior hasta su expiración.
+- Se agregó `src/lib/preview-upload-progress.ts` para calcular fotografías pendientes y contar las fotografías con URL firmada disponible.
+- Se modificó `src/components/memorials/FreePreviewForm.tsx` para conservar el ID del borrador en estado y `sessionStorage`, recuperar los datos y el progreso de fotos al volver a la página, bloquear cambios a los datos originales una vez creado el borrador y reintentar únicamente las fotos pendientes. Ante una respuesta ambigua, consulta nuevamente el GET privado del borrador antes de calcular el progreso.
+- Se añadieron pruebas a `tests/preview-validation.test.ts` para el cálculo de fotografías pendientes, límites del contador y recuperación del progreso mediante URLs firmadas.
+- Para reanudar después de una recarga, el usuario debe volver a seleccionar las mismas fotografías y en el mismo orden. La interfaz lo informa; el identificador en `sessionStorage` no concede acceso por sí mismo. La recuperación depende del cookie HttpOnly existente y del endpoint privado con control de propiedad.
+- Commits de implementación y pruebas:
+  - `f5a89b65334d1fa5f0f1b4095b7eaa0b36d1c492` — helpers de progreso de carga.
+  - `83e9bc4cf50868d124782cd91debfcbfa9f75d96` — reanudación del formulario.
+  - `ac56720fda2c5961aca9b8fb3c89a1e0c3ceaa65` — pruebas de regresión.
+- Estado al registrar: implementación y pruebas incorporadas a la rama; la validación automática de este nuevo corte queda pendiente de los workflows disparados por los cambios. No se afirma aún que este corte haya pasado TypeScript, tests o ESLint.
+- No se modificaron APIs, RPCs, migraciones, buckets, RLS ni Storage remoto. No se realizaron escrituras en Supabase, cambios en Render, despliegues, modificaciones de `main` ni merge del PR. AutoDeploy permanece OFF. No se crearon recursos adicionales ni se incurrió en costos.
+
