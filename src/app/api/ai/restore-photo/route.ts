@@ -10,6 +10,7 @@ import {
   parseRestorationModel,
   photoRestorationRequestSchema,
   RESTORATION_MAX_BYTES,
+  PHOTO_RESTORATION_CONSENT_VERSION,
   restorationProviderHttpStatus
 } from "@/lib/photo-restoration";
 import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";

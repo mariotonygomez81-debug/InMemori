@@ -6,7 +6,8 @@ import {
   parseRestorationModel,
   photoRestorationRequestSchema,
   restorationProviderHttpStatus,
-  RESTORATION_MAX_BYTES
+  RESTORATION_MAX_BYTES,
+  PHOTO_RESTORATION_CONSENT_VERSION
 } from "../src/lib/photo-restoration";
 
 test("restoration requires explicit consent and exact owner-scoped identifiers", () => {
@@ -43,4 +44,8 @@ test("restoration model and output formats are allowlisted and bounded", () => {
   assert.equal(restorationProviderHttpStatus(429), 429);
   assert.equal(restorationProviderHttpStatus(503), 503);
   assert.equal(restorationProviderHttpStatus(400), 502);
+});
+
+test("photo restoration consent has an explicit immutable audit version", () => {
+  assert.equal(PHOTO_RESTORATION_CONSENT_VERSION, "photo-restoration-v1");
 });

@@ -34,6 +34,28 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn("Cache-Control", route)
         self.assertNotIn("storage.from(PRIVATE_BUCKET).upload", route)
 
+
+    def test_photo_restoration_has_durable_auditable_consent_and_user_quota(self):
+        migration = source("supabase/migrations/035_photo_restoration_consent_quota.sql")
+        route = source("src/app/api/ai/restore-photo/route.ts")
+        for marker in ("photo_restoration_requests", "enable row level security",
+                       "pg_advisory_xact_lock", "interval '1 hour'", "v_count < 5",
+                       "rejected_quota", "consent_version", "consented_at",
+                       "begin_photo_restoration_request", "finish_photo_restoration_request",
+                       "revoke all on function public.begin_photo_restoration_request",
+                       "grant execute on function public.begin_photo_restoration_request"):
+            self.assertIn(marker, migration)
+        self.assertIn("revoke all on public.photo_restoration_requests from public, anon, authenticated, service_role", migration)
+        self.assertIn("p_consent is distinct from true", migration)
+        self.assertIn("m.user_id=p_user_id", migration)
+        self.assertIn("mi.owner_id=p_user_id", migration)
+        self.assertIn("mi.upload_status='ready'", migration)
+        self.assertIn("PHOTO_RESTORATION_CONSENT_VERSION", route)
+        self.assertIn('"begin_photo_restoration_request"', route)
+        self.assertIn('"finish_photo_restoration_request"', route)
+        self.assertIn('finishAudit("completed", null)', route)
+        self.assertLess(route.index('"begin_photo_restoration_request"'), route.index('fetch(endpoint.toString()'))
+
     def test_admin_access_levels_are_enforced_per_route(self):
         admin = source("src/lib/admin/server.ts")
         self.assertIn('session.auth.getUser()', admin)
