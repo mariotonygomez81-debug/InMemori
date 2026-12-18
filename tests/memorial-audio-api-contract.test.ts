@@ -69,7 +69,7 @@ test("DELETE delegates retirement to the ownership-checked RPC and returns no qu
 });
 
 test("middleware raises the declared body ceiling only for the exact audio POST route", () => {
-  assert.match(middleware, /isMemorialAudioUpload = \/\^\\\/api\\\/memorials\\\/\[\^\/\]\+\\\/audio\$\//);
+  assert.ok(middleware.includes('const isMemorialAudioUpload = /^\\/api\\/memorials\\/[^/]+\\/audio$/.test(pathname) && request.method === "POST";'));
   assert.match(middleware, /50 \* 1024 \* 1024 \+ 256 \* 1024/);
   assert.match(middleware, /: 10 \* 1024 \* 1024/);
 });

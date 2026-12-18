@@ -188,7 +188,7 @@ export async function POST(request: Request, { params }: Context) {
     const { error: uploadError } = await context.admin.storage.from(BUCKET).upload(
       reserved.storage_path,
       Buffer.from(parsedFile.bytes),
-      { contentType: validation.mimeType, cacheControl: "private, no-store", upsert: false }
+      { contentType: validation.mimeType, cacheControl: "0", upsert: false }
     );
     if (uploadError) {
       return json({ error: "No se pudo confirmar la carga. La operación quedó pendiente de reconciliación." }, 503);
