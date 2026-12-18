@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createPublicClient } from "@/lib/supabase/public";
 import PublicMemorialOffline from "@/components/memorials/PublicMemorialOffline";
+import PrivateMemorialVideoPlayback from "@/components/memorials/PrivateMemorialVideoPlayback";
 import PublicCondolenceBook, { type PublicCondolence } from "@/components/memorials/PublicCondolenceBook";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRuntimeEnv } from "@/lib/runtime-env";
@@ -152,9 +153,12 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
       
             <PublicMemorialOffline slug={memorial.slug} />
 
-      {memorial.has_private_video && <aside className="mx-auto mt-10 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-        El video homenaje se conserva en modo privado. Por respeto a la privacidad configurada en YouTube, no está disponible para reproducción pública desde esta página.
-      </aside>}
+      {memorial.has_private_video && <>
+        <aside className="mx-auto mt-10 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+          El video homenaje se conserva en modo privado. Por respeto a la privacidad configurada en YouTube, no está disponible para reproducción pública desde esta página.
+        </aside>
+        <PrivateMemorialVideoPlayback slug={memorial.slug} />
+      </>}
 
       <footer className="mt-16 border-t border-slate-200 pt-6 text-center">
         <p className="font-display text-lg">Sus historias viven para siempre.</p>
