@@ -3930,3 +3930,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Debe ser el último elemento de la respuesta y no puede omitirse en avances documentales, auditorías, validaciones fallidas o bloqueos. Evitar preguntar “¿querés continuar?” cuando el botón ya lo resuelve.
 - La acción debe enviar realmente la instrucción de continuación mediante un control interactivo compatible; no basta con representarlo visualmente.
 - Cambio del Prompt Maestro registrado en commit `b9819bb914cd05923a631a5054cc9f0b9b202153`, rama `chore/reproducible-npm-lock`.
+
+
+## Corrección P0: trabajo exclusivo sobre infraestructura real y repositorios principales — 2026-12-18
+
+- El usuario reiteró que InMemori debe trabajarse únicamente sobre sus repositorios, proyectos y servicios reales y principales existentes. No autoriza repositorios alternativos, forks, repositorios de prueba, proyectos Supabase adicionales, servicios Render paralelos ni simulaciones.
+- Se verificó el commit previo de la rama `chore/reproducible-npm-lock`: `c510e9a30bc8c09528a79f5b15bd0307e47d60eb`. En ese commit, los workflows #50393801073 (Prepare reproducible npm lockfile) y #50393800882 (Reproducible npm and Dockerfile contract) constan SUCCESS. Estos workflows validan el contrato npm/Dockerfile; no son pruebas de integración real de Storage/YouTube.
+- Se añadió al final de `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` la regla P0 **INFRAESTRUCTURA REAL Y REPOSITORIOS PRINCIPALES**: uso exclusivo del repositorio oficial InMemori, proyecto Supabase InMemori y servicio Render InMemori; prohibición de forks/repositorios/proyectos/servicios paralelos; prohibición de presentar mocks o pruebas efímeras como validación real; continuidad de código y CI gratuito en la rama existente; bloqueo exclusivo de operaciones reales que requieran aislamiento/autorización y no puedan realizarse de forma segura y gratuita en infraestructura existente.
+- Commit de actualización del Prompt Maestro: `253371aab4f2ae6efa24974cdb3445d466a89922`.
+- Este hito es documental: no modifica código de aplicación, migraciones, workflows, ramas de infraestructura, secretos, Storage, YouTube, Supabase remoto ni Render. No crea recursos nuevos ni ejecuta pruebas adicionales.
+- Se mantienen las restricciones vigentes: costo cero; repositorio principal únicamente; `main` intacta; PR #1 sin merge; Render AutoDeploy OFF; ambos release latches de audio cerrados. Las integraciones reales siguen sin certificación mientras no exista una vía segura y autorizada dentro de los servicios existentes.
