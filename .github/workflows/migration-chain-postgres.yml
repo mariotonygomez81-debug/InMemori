@@ -66,7 +66,7 @@ jobs:
           from pg_policies
           where schemaname='storage' and tablename='objects'
           order by policyname;
-          do $
+          do $$
           declare
             bucket storage.buckets;
           begin
@@ -126,7 +126,7 @@ jobs:
               raise exception 'MEMORIAL_UPLOADS_OWNER_READ_POLICY_MISSING';
             end if;
             if not exists (select 1 from pg_policies where schemaname='storage'
-              and tablename='objects' and policyname='memorial_uploads_draft_owner_insert'
+              and tablename='objects' and policyname='memorial_uploads_free_preview_owner_insert'
               and cmd='INSERT' and array_position(roles,'authenticated'::name) is not null) then
               raise exception 'MEMORIAL_UPLOADS_OWNER_INSERT_POLICY_MISSING';
             end if;
