@@ -28,7 +28,7 @@ begin
       render_claim_token = null,
       current_step = 'Render agotó los intentos tras interrupciones',
       error_log = coalesce(error_log, '') ||
-        E'\\nSe alcanzó el máximo de intentos configurado.',
+        E'\nSe alcanzó el máximo de intentos configurado.',
       updated_at = now()
   where render_attempts >= p_max_attempts
     and (
@@ -234,7 +234,7 @@ create or replace function public.guard_render_job_execution_writes()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $$
 declare
   operation text;
   provided_token uuid;
@@ -278,7 +278,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists render_jobs_guard_execution_writes on public.render_jobs;
 create trigger render_jobs_guard_execution_writes
