@@ -2700,3 +2700,4 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Política mínima: cualquier journal requiere reconciliación explícita. Un lease vencido no autoriza reintento, borrado de destino ni borrado de fuente. Una respuesta Storage perdida se considera ambigua; una generación antigua no se reactiva.
 
 - CI #50206759496 detectó una expectativa de formato demasiado estricta en el test SQL (espacio tras `NOT EXISTS (`); el contrato de worker pasó. Se normalizó la expectativa para validar la estructura SQL y no el espaciado. El nuevo CI determina la aceptación final.
+- El segundo CI #50206832739 encontró otra expectativa de alias en el test SQL: la subconsulta califica `draft_id` como `t.draft_id`. Se ajustó la aserción para coincidir con la consulta versionada; la suite del worker siguió pasando.
