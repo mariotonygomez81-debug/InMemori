@@ -2925,3 +2925,30 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 **Límites:** sin API GET/POST/DELETE, UI, multipart/upload, Storage, bucket remoto, migración 042 remota, SQL remoto, secretos, proveedor externo, FFmpeg real, Docker build ni deploy. Render Auto-Deploy OFF; `main` intacta en `87d1da1f2020076445e424382187ba60b87caac8`. Matriz Hito 036 sin cambios porque no se agregaron rutas.
 
 **Estado:** paso B implementado y verificado por CI. Paso C (API privada) no se inicia sin autorización separada.
+
+### 2026-12-18 — Etapa 3, paso C: API privada de pistas de audio
+
+**Autorización:** el usuario autorizó expresamente solo código y CI para GET/POST/DELETE en /api/memorials/[id]/audio; no habilitó infraestructura remota, UI, workers ni despliegue.
+
+**Cambios implementados:**
+- src/app/api/memorials/[id]/audio/route.ts: GET lista metadatos ready; POST carga una pista; DELETE solicita retiro. Solo expone id, MIME, tamaño, selección y timestamps. No expone path, hash, URL permanente, queue ID ni tokens.
+- Sesión SSR validada con auth.getUser(); owner derivado de sesión. El servidor coteja memorial propio privado/editable, orden propia con pago aprobado, status/paid_at/payment id/provider status, precio y plan exacto Homenaje/Legado con video y cupo consistente. SQL vuelve a verificar los invariantes mediante RPC service_role-only.
+- POST acepta un solo campo multipart file, cuerpo streaming máximo 50 MiB + 256 KiB de overhead; el middleware solo amplía Content-Length para POST de la ruta exacta y conserva 10 MiB para el resto de APIs. Ejecuta validación Paso B sobre bytes reales.
+- Secuencia confirmada en código: reserva durable por RPC → upload privado con ruta SQL y upsert:false → RPC finalize → lectura autoritativa del track ready/selected.
+- Respuesta ambigua de Storage/finalize no provoca borrado inline ni release inseguro. La reserva pending permanece para que el claim SQL la convierta a tombstone luego de 15 minutos. El handler no llama RPC de limpieza ni Storage remove.
+- DELETE usa request_delete_memorial_audio_track, deriva owner desde sesión, no entrega ID de cola ni ruta y no elimina Storage. SQL bloquea el retiro si un render job está pending/processing.
+- CSRF same-origin validado en middleware y defensa adicional en POST/DELETE; respuestas no-store y errores genéricos.
+- Tests tests/memorial-audio-api-contract.test.ts: 8 contratos estáticos. Workflow amplía paths y ejecuta npm ci --ignore-scripts, typecheck, 6 tests de validación de audio y 8 tests de API.
+
+**CI y correcciones:**
+- Primer commit ccaa6db1b944db7fe6d832c6fa8efeecbed41dc6 tuvo typecheck rojo: iterador FormData incompatible con el target y expresión regex mal escapada en test. Se corrigió usando Array.from(form.entries()) y regex válida.
+- Commit corregido: 9ee0c8bcc4132eda7bb5ffcfbbbb7a8bb4a543f9.
+- CI #50346593848 SUCCESS: TypeScript estricto PASS; validación de audio 6/6 PASS; contrato API 8/8 PASS.
+- CI #50346593797 SUCCESS: contrato npm/lockfile. CI #50346593819 SUCCESS: bootstrap lockfile sin modificar la rama.
+- CI usa fixtures y contratos estáticos; no prueba PostgreSQL/Storage reales, no carga objetos ni ejecuta FFmpeg/Docker.
+
+**Revisión y límites:**
+- PR #1 creado en borrador para revisión/CI; base main en 87d1da1f2020076445e424382187ba60b87caac8, head corregido 9ee0c8bcc4132eda7bb5ffcfbbbb7a8bb4a543f9; no fusionado.
+- Migración 042 permanece versionada y no aplicada; no se creó bucket remoto ni se realizaron cargas reales. Sin UI, worker, Docker build, FFmpeg real, deploy, secretos ni escrituras Supabase remotas. Render Auto-Deploy OFF y branch configurada main.
+- La matriz Hito 036 recibe addendum para la nueva ruta; el inventario de 36 rutas de main se conserva como fotografía histórica.
+- **Estado:** Paso C implementado y CI verde en rama aislada. Paso D (UI) requiere autorización separada y no se inicia automáticamente.

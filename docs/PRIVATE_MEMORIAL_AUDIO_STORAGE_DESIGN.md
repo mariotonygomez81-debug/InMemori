@@ -1,6 +1,6 @@
 # Diseño de carga privada de pistas musicales por homenaje
 
-**Estado:** pasos A y B implementados/versionados en rama aislada; diseño aprobado para implementación incremental. No habilita cargas ni modifica infraestructura remota.  
+**Estado:** pasos A, B y C implementados/versionados en rama aislada; PR en borrador no fusionado. No habilita cargas operativas ni modifica infraestructura remota.  
 **Fecha:** 2026-12-18  
 **Etapa:** 3 — Wizard y worker asíncrono.
 
@@ -55,8 +55,14 @@ La migración candidata `042_private_memorial_audio_tracks.sql` y su suite focal
 
 ## Próximo paso
 
-Paso B implementado y verificado. El siguiente paso de construcción es C (API privada), sujeto a autorización separada; API/UI/upload/worker de pistas permanecen deshabilitados hasta entonces.
+Pasos B y C implementados y verificados por CI. Próximo paso D (UI) requiere autorización separada. Migración 042 no aplicada y bucket remoto no creado; no realizar cargas hasta habilitación remota autorizada.
 
 ## Estado de implementación — paso B (2026-12-18)
 
 Los helpers de `src/lib/memorial-audio-validation.ts` implementan la allowlist SQL, extensiones, firmas binarias, tamaño real 1–50 MiB y SHA-256. La suite `tests/memorial-audio-validation.test.ts` pasó 6/6 y TypeScript estricto pasó en CI #50340481992 sobre commit `5f6ff5e6c646d37d220eb87ab0282862e749e60d`. El contrato npm/lockfile #50340481994 también pasó. Los fixtures cubren cabeceras/contenedores, no decodificación completa. No hay API/UI/upload ni Storage habilitado; la migración 042 sigue sin aplicar. Próximo paso C requiere autorización separada.
+
+## Estado de implementación — paso C (2026-12-18)
+
+La API privada está versionada en src/app/api/memorials/[id]/audio/route.ts con GET/POST/DELETE. El POST limita multipart a 50 MiB + 256 KiB, valida bytes reales con Paso B, reserva primero por RPC, sube a memorial-audio con upsert:false y finaliza mediante RPC. Los fallos ambiguos conservan la reserva pending; el handler no borra Storage. DELETE delega en RPC y el SQL impide retirar pistas usadas por jobs activos. GET no expone rutas ni hashes. CSRF y no-store están aplicados.
+
+CI #50346593848 SUCCESS: TypeScript estricto, validación audio 6/6 y contrato API 8/8. CI #50346593797 SUCCESS: contrato npm/lockfile. El PR #1 está en borrador, no fusionado. Validación estática únicamente: no se aplicó 042 ni se creó bucket remoto, no hubo uploads reales ni PostgreSQL/Storage runtime. Sin UI, workers ni deploy. Próximo paso D requiere autorización separada.
