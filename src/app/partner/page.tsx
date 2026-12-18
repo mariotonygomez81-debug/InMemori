@@ -20,7 +20,7 @@ export default async function PartnerPage() {
   if (!profile || profile.role !== "partner" || !profile.partner_code) redirect("/dashboard");
 
   const admin = createAdminClient();
-  const [{ data: orders }, { data: intakes }, { data: summaryData }, { data: settlements }] = await Promise.all([
+  const [{ data: orders, error: ordersError }, { data: intakes, error: intakesError }, { data: summaryData, error: summaryError }, { data: settlements, error: settlementsError }] = await Promise.all([
     admin.from("orders").select("id,status,amount_ars,commission_ars,created_at,plans(name)")
       .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100),
     admin.from("partner_counter_intakes").select("id,status,amount_ars,customer_name,created_at,plans(name)")
@@ -29,6 +29,7 @@ export default async function PartnerPage() {
     admin.from("partner_commission_settlements").select("id,reference,total_ars,item_count,created_at")
       .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100)
   ]);
+  if (ordersError || intakesError || summaryError || settlementsError) throw new Error("No se pudo consultar la actividad y las comisiones del aliado.");
   const allOrders = orders ?? [];
   const paidSales = Number(summaryData?.paid_sales_ars ?? 0);
   const paidOrderCount = Number(summaryData?.paid_order_count ?? 0);
