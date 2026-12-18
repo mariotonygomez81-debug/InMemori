@@ -45,7 +45,7 @@ test("admin YouTube panel shows private status, errors and retry without renderi
 test("YouTube worker keeps resumable private upload and marker reconciliation", () => {
   const worker = read("workers/youtube_upload_worker.py");
   assert.match(worker, /resumable=True/);
-  assert.match(worker, /privacyStatus.*private/s);
+  assert.match(worker, /privacyStatus[\\s\\S]*private/);
   assert.match(worker, /find_existing_video/);
   assert.match(worker, /complete_youtube_upload/);
   assert.doesNotMatch(worker, /videos\(\)\.update/);
