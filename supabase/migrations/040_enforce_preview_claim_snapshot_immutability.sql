@@ -27,10 +27,12 @@ begin
   end if;
 
   if new.status = 'committed' then
-    if new.committed_at is null or new.committed_at < old.created_at
-      or new.committed_at > new.updated_at then
+    if new.committed_at is null or new.committed_at < old.created_at then
       raise exception 'PREVIEW_CLAIM_TRANSFER_COMMIT_TIME_INVALID';
     end if;
+    -- Separate clock_timestamp() calls in the existing finalize UPDATE may
+    -- differ by microseconds. Normalize updated_at so history remains ordered.
+    new.updated_at := greatest(new.updated_at, new.committed_at);
   elsif new.committed_at is not null then
     raise exception 'PREVIEW_CLAIM_TRANSFER_COMMIT_TIME_INVALID';
   end if;
