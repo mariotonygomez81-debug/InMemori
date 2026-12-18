@@ -304,7 +304,7 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertIn("claim_lease_token uuid", migration)
         self.assertIn("claim_lease_expires_at timestamptz", migration)
         self.assertIn("claim_lease_expires_at=clock_timestamp() + interval '15 minutes'", migration)
-        self.assertIn("claim_lease_token = p_claim_token", migration)
+        self.assertIn("claim_lease_token=p_claim_token", migration)
         self.assertNotIn("claim_lease_generation", migration)
         self.assertNotIn("preview_claim_transfers", migration)
 
