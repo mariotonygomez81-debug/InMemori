@@ -2,8 +2,8 @@
 
 ## Arquitectura
 - `workers/queue_worker.py` reclama trabajos mediante el RPC atómico `claim_next_render_job`.
-- La reclamación SQL utiliza `FOR UPDATE SKIP LOCKED`, respeta `render_next_attempt_at`, recupera trabajos `processing` abandonados tras 20 minutos y limita los intentos.
-- El worker genera el MP4, lo guarda primero en el bucket privado `memorial-videos` usando una ruta determinista `{memorial_id}/{job_id}.mp4` y `upsert=true`, y después deja `youtube_upload_status=pending`.
+- La reclamación SQL utiliza `FOR UPDATE SKIP LOCKED`, respeta `render_next_attempt_at`, recupera trabajos `processing` abandonados tras 20 minutos y limita los intentos. Cada claim emite un UUID nuevo `render_claim_token`; la propiedad vigente requiere estado `processing` y coincidencia exacta del token.
+- El worker genera el MP4 y lo guarda primero en el bucket privado `memorial-videos` usando una ruta exclusiva por ejecución `{memorial_id}/{job_id}/{render_claim_token}.mp4` y `upsert=false`. Solo la RPC fenced `complete_render_job` puede asociar esa ruta al job y dejar `youtube_upload_status=pending`.
 - El worker YouTube reclama mediante `claim_next_youtube_upload(p_max_attempts)` y carga MP4 de forma resumible con `privacyStatus=private`. Los tokens OAuth se configuran solo como secretos de entorno, nunca en tablas ni en Git.
 - El título conserva íntegro el marcador `InMemori-{job_id}` dentro del límite de 100 caracteres; se utiliza para reconciliar una subida aceptada cuyo ID no llegó a persistirse.
 - Una coincidencia existente solo se reutiliza si YouTube confirma `privacyStatus=private`. Si aparece pública/no listada o sin confirmación privada, el worker falla para revisión; nunca cambia la privacidad automáticamente.
@@ -11,10 +11,10 @@
 - Si `RENDER_MUSIC_PATH` está configurada, el worker mezcla la pista instrumental en bucle con la narración y aplica sidechain ducking para bajar la música mientras habla la voz. La música se limita a 18% de ganancia y el MP4 termina con el slideshow (`-shortest`). Si solo hay música, se mezcla a 18%; si no hay pista configurada, se conserva el comportamiento previo. Solo se aceptan archivos locales absolutos `.mp3`, `.m4a`, `.aac`, `.wav`, `.ogg` o `.flac` de hasta 50 MiB; URLs remotas se rechazan. El propietario debe aportar una pista propia o con licencia adecuada; no se incorpora audio de terceros automáticamente.
 
 ## Progreso y reintentos
-- El progreso se persiste mediante `advance_render_progress`, función SQL de la migración 007.
-- La función actualiza el máximo entre el progreso almacenado y el solicitado bajo una única operación de fila; un evento atrasado no reduce el progreso ni sobrescribe el paso más avanzado.
-- Los fallos de render conservan el progreso alcanzado y programan reintentos exponenciales; al alcanzar `RENDER_MAX_ATTEMPTS`, el job pasa a `failed`.
-- La migración 007 reemplaza además `claim_next_render_job` para conservar el máximo de progreso entre intentos.
+- La migración 043 reemplaza la RPC de progreso por `advance_render_progress(job_id, claim_token, progress, step)`; un token antiguo no puede actualizar un trabajo recuperado.
+- `complete_render_job` y `fail_render_job` también requieren el token vigente. Backoff y techo de intentos se calculan atómicamente en SQL.
+- El token se conserva como último token en estados `pending/failed/completed` y se rota al reclamar un nuevo intento. Un trigger bloquea las escrituras directas de ejecución incluso después de que el estado haya salido de `processing`; solo admite claims, escrituras fenced, reencolado legítimo de fallo y finalización privada de YouTube.
+- El progreso sigue siendo monotónico; un evento atrasado no reduce el progreso ni sobrescribe el paso más avanzado.
 
 ## Variables principales
 - `NEXT_PUBLIC_SUPABASE_URL`
@@ -29,7 +29,7 @@
 
 ## Integración SQL real en PostgreSQL efímero
 
-El workflow de GitHub Actions levanta un servicio PostgreSQL 16 desechable, crea un baseline mínimo de compatibilidad para `auth.users`, `auth.uid()`, Storage y la publicación Realtime, y ejecuta en orden las nueve migraciones reales `001` a `009` con `psql -v ON_ERROR_STOP=1`. Luego `workers/tests/test_postgres_full_schema_rls.py` y `workers/tests/test_postgres_queue_integration.py` comprueban:
+El workflow de GitHub Actions levanta un servicio PostgreSQL 16 desechable, crea un baseline mínimo de compatibilidad para `auth.users`, `auth.uid()`, Storage y la publicación Realtime, y aplica las migraciones reales `001` a `022` más `043` con `psql -v ON_ERROR_STOP=1`. Luego `workers/tests/test_postgres_full_schema_rls.py` y `workers/tests/test_postgres_queue_integration.py` comprueban:
 - RLS entre dos propietarios: cada uno ve sus memoriales privados y los memoriales públicos publicados, pero no los borradores privados del otro; `anon` solo ve memoriales públicos publicados.
 - Permisos de borradores: inserción solo como borrador privado, columnas de actualización restringidas y rechazo de escrituras cruzadas.
 - Storage: `memorial-uploads` privado y limitado a rutas `{user_id}/{memorial_id}/...`; `memorial-videos` privado sin políticas de lectura cliente; `service_role` puede operar por bypass RLS.
@@ -38,6 +38,9 @@ El workflow de GitHub Actions levanta un servicio PostgreSQL 16 desechable, crea
 - Exclusión mutua real entre dos transacciones concurrentes que mantienen locks abiertos; la segunda reclamación omite la fila bloqueada mediante `FOR UPDATE SKIP LOCKED`.
 - Filtros de fecha de reintento, recuperación de jobs abandonados, tope de intentos y conservación del progreso de render.
 - Progreso monotónico y rechazo de llamadas inválidas/no activas.
+- Recuperación con token nuevo, rechazo de progreso/fallo/completion del token anterior y rechazo de UPDATE directo heredado incluso cuando el job vuelve a `pending`.
+- Completion y fallo conservan el último token como barrera; reencolado legítimo de `failed` y finalización privada de YouTube siguen permitidos.
+- Las pruebas PostgreSQL verifican SQL y triggers reales; Storage continúa simulado. Un upload tardío puede dejar un objeto huérfano en `memorial-videos`; el inventario read-only actual no incluye ese bucket y no se borra automáticamente.
 - Finalización de YouTube que persiste ID/URL/privacidad privada tanto en `render_jobs` como en `memorials`.
 - Límite de intentos YouTube también para procesos interrumpidos, con transición terminal a `error`.
 
