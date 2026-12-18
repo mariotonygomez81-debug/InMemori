@@ -2438,3 +2438,10 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - No se modificaron migraciones 024/026/027: claims, expiración/rotación de tokens, locks SKIP LOCKED y fencing de completion/release permanecen como contratos versionados. No se ejecutaron pruebas contra PostgreSQL ni Storage reales.
 - El inventario histórico conserva aislamiento de referencias por bucket, timestamps de actividad, límites de paginación y declaración no-snapshot; las mutaciones concurrentes pueden omitir/repetir filas, por lo que sus candidatos siguen siendo exclusivamente de revisión manual.
 - Validación exclusivamente CI estático. Sin migraciones 023–033, Docker/containers, build, E2E real, pgbench, Supabase remoto, Storage real ni Render.
+
+
+### Verificación CI — respuestas ambiguas de Storage/RPC
+- Commit de código y tests: `0ab7e647492904ea310b155d298936d9ba263539`.
+- CI estático #50197479915: SUCCESS; 162 pruebas, 0 fallos. Ejecutó exclusivamente `Docker runtime contract checks (no container execution)`, con `python -m unittest` sobre contratos estáticos y dobles.
+- En el commit se disparó únicamente ese workflow estático. No se dispararon workflows de aplicación, PostgreSQL/containers, Render ni despliegues.
+- No se aplicaron migraciones 023–033; no Docker, contenedores, build, E2E real, pgbench, Supabase remoto ni Storage real.
