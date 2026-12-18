@@ -84,7 +84,7 @@ test("POST injecta reserva, upload no-overwrite, finalize y reconciliación en o
   const { handlers, calls } = fixture();
   const response = await handlers.POST(await uploadRequest(), context());
   assert.equal(response.status, 201);
-  assert.deepEqual(calls.filter((call) => call.kind === "rpc" || call.kind === "upload" || call.kind === "reconcile").map((call) => call.name ?? call.kind), [
+  assert.deepEqual(calls.filter((call) => call.kind === "rpc" || call.kind === "upload" || call.kind === "reconcile").map((call) => call.kind === "upload" ? "upload" : call.name ?? call.kind), [
     "reserve_memorial_audio_track", "upload", "finalize_memorial_audio_track", "reconcile"
   ]);
   const upload = calls.find((call) => call.kind === "upload");
