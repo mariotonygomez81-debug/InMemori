@@ -526,3 +526,10 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 - No se aplicaron migraciones 023–035. Sin Docker, contenedores, build, E2E real, pgbench, Supabase remoto, Storage real ni Render.
 
 - El CI inicial #50199816793 falló por dos errores de forma en las aserciones nuevas, no por defectos de la aplicación: el SQL usa `claim_lease_expires_at=` sin espacios alrededor de `=`, y la reserva se invoca mediante `admin.rpc`, no `userClient.rpc`. Se corrigieron ambas expectativas para que reflejen el código real; se vuelve a ejecutar solo el workflow estático.
+
+
+## Hallazgo residual — cargas Storage tardías frente a cleanup (2026-12-18)
+- Workers 024/026/027 ejecutan operaciones de eliminación. Sus respuestas tardías no recrean objetos; el token de lease solo cerca las mutaciones SQL y no cancela requests remotas.
+- La migración 027 barre pending después de 15 minutos. maxDuration=300 en la ruta no garantiza que una operación Storage ya aceptada no se materialice después. En ese caso puede aparecer un objeto sin metadata tras completar cleanup.
+- Los paths por UUID/intento impiden que el objeto tardío sobrescriba una carga nueva o vuelva a asociarse a otro registro. El impacto residual es un huérfano; en memorial-public podría existir un objeto público no enlazado. El inventario read-only por bucket lo detecta después de >=24 h con timestamp fiable y lo deja para revisión manual.
+- No automatizar borrado de objetos ambiguos ni afirmar que un lease SQL resuelve el ciclo de vida de una request Storage en vuelo. Falta una garantía de duración máxima del proveedor y un tombstone/reconciliador duradero para intentos de carga expirados.

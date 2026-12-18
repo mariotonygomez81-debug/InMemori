@@ -2522,3 +2522,14 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - No se aplicaron migraciones 023–035. Sin Docker, contenedores, build, E2E real, pgbench, Supabase remoto, Storage real ni Render.
 
 - El CI inicial #50199816793 falló por dos errores de forma en las aserciones nuevas, no por defectos de la aplicación: el SQL usa `claim_lease_expires_at=` sin espacios alrededor de `=`, y la reserva se invoca mediante `admin.rpc`, no `userClient.rpc`. Se corrigieron ambas expectativas para que reflejen el código real; se vuelve a ejecutar solo el workflow estático.
+
+
+### 2026-12-18 — Hito 036: respuestas tardías de Storage y leases recuperados (workers 024/026/027)
+**Auditoría:** se inspeccionaron workers/public_storage_cleanup.py, workers/preview_cleanup.py, workers/paid_photo_cleanup.py, migraciones 024/026/027 y el protocolo de publicación 025.
+- Confirmado: los workers de cleanup solo ejecutan Storage.remove; un remove tardío no puede recrear un objeto. El lease/token evita que un worker viejo complete el lease nuevo, pero no cancela una petición Storage que ya fue enviada.
+- Riesgo residual: 027 reclama uploads pending tras 15 minutos. Aunque la ruta limita maxDuration a 300 segundos, ese límite HTTP no prueba que una operación aceptada por Storage no pueda materializarse después del barrido. Si sucede, la fila SQL ya eliminada no permite al worker localizar el objeto tardío.
+- 024/025 y el claim 026 usan paths/UUID únicos por intento; una carga antigua no sobrescribe ni se vincula a una fila nueva. El riesgo es un objeto huérfano; en publicación puede quedar en el bucket público sin vínculo con el memorial.
+- El inventario histórico por bucket detecta objetos no referenciados con antigüedad fiable >=24 h, pero es read-only y exige revisión manual. No se habilita borrado automático ni se infiere que una ausencia observada mientras un upload puede seguir en vuelo sea definitiva.
+- No se tocó lógica de aplicación ni migraciones. No se aplicaron 023–035; no Storage/PostgreSQL remoto, Docker, build, E2E real ni Render.
+
+**Corrección CI:** el run #50199920139 falló en una aserción estática por espacios en claim_lease_token=p_claim_token (la fuente SQL no incluye espacios). Se corrigió únicamente la expectativa en workers/tests/test_preview_cleanup.py, commit 32706922e93536c6f108e4cffcbba0969a18a548. El commit está en main; todavía no aparece un run asociado al momento de este registro. No se declara CI exitoso.
