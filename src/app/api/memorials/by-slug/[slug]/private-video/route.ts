@@ -70,8 +70,8 @@ export async function GET(_request: Request, { params }: Context) {
     const plan = planRow ? getCommercialPlan(planRow.slug) : null;
     if (planError || !planRow || !plan || !planIncludesVideo(plan.slug) ||
         planRow.includes_ai_video !== true ||
-        Number(planRow.price_ars) !== plan.priceAr ||
-        Number(order.amount_ars) !== plan.priceAr ||
+        Number(planRow.price_ars) !== plan.priceArs ||
+        Number(order.amount_ars) !== plan.priceArs ||
         Number(planRow.max_photos) !== plan.maxPhotos) {
       return response({ error: "El plan contratado no habilita el video homenaje." }, 403);
     }
