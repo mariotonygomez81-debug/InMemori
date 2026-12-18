@@ -43,6 +43,8 @@ jobs:
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
+          echo "Applying supabase/migrations/043_fence_render_execution_attempts.sql"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/043_fence_render_execution_attempts.sql
       - name: Run full-schema RLS, storage, biography AI, render enqueue and public profile integration tests
         env:
           INMEMORI_PG_MIGRATIONS_APPLIED: "1"
