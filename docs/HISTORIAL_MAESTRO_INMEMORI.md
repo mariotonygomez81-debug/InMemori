@@ -3128,3 +3128,28 @@ Inventariar objetos MP4 privados potencialmente huérfanos sin borrar, mover, de
 - El botón debe ser el último elemento de la respuesta, incluso cuando el avance sea documental, no haya cambios de código o exista un bloqueo. Evitar volver a preguntar por texto si el botón ya permite actuar.
 - Prompt actualizado en commit `781adb0ccba0457d8f4b11c3373aafddbd86b407`. Rama `chore/reproducible-npm-lock`; sin cambios en código de aplicación, infraestructura, secretos, Supabase remoto ni Render. No se ejecutó deploy ni merge.
 - Esta regla debe aplicarse de forma permanente en futuras continuaciones de InMemori.
+
+
+### Continuidad INMEMORI — reevaluación del siguiente pendiente bajo alcance solo código/CI (2026-12-18)
+
+#### Relectura y estado de partida
+- Se retomó exactamente desde el HEAD solicitado `9cb09e13c1a726c11bc5b80092d3de1d270566eb`, rama `chore/reproducible-npm-lock`.
+- Se recuperó el contenido completo de `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` (834 líneas) y `docs/HISTORIAL_MAESTRO_INMEMORI.md` (3.131 líneas) desde esa rama; se revisaron sus etapas, reglas, hitos, cierres, límites y las entradas más recientes. Se verificó también el árbol del repositorio y los workflows existentes.
+- La regla obligatoria de cierre interactivo del Prompt Maestro permanece presente y es vinculante: toda respuesta de continuidad debe terminar con un botón real que continúe el siguiente paso permitido o solicite la autorización específica que falte.
+
+#### Estado GitHub y CI comprobado
+- HEAD de partida: `9cb09e13c1a726c11bc5b80092d3de1d270566eb`.
+- `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`.
+- PR #1 sigue abierto, draft, base `main`, head `chore/reproducible-npm-lock`, sin merge.
+- Los cinco workflows disparados por los commits documentales del Prompt/Historial sobre el HEAD de partida finalizaron SUCCESS: #50366447224 (inventario read-only MP4), #50366446705 (helpers de audio privado), #50366446733 (cola/supervisor/PostgreSQL), #50366433432 (lockfile reproducible) y #50366433543 (contrato npm/Dockerfile). El contrato Docker es estático: no se ejecutó Docker build.
+
+#### Evaluación del siguiente pendiente funcional
+- No se repiten ni reabren los pasos A–D/F/G de audio privado, el fencing durable de `render_jobs`, ni el inventario read-only de `memorial-videos`: sus implementaciones y verificaciones ya constan en este Historial.
+- Se contrastó el resto de la hoja de ruta y los pendientes recientes: la restauración IA y su cuota/consentimiento auditable ya tienen implementación y CI; los inventarios/journals de Hito 036 registrados en las entradas anteriores tampoco constituyen trabajo nuevo para esta continuación.
+- El siguiente hito funcional real y concreto sigue siendo la activación controlada del subsistema de audio privado: revisar/aplicar migraciones 041/042/043 en el entorno autorizado, provisionar/verificar el bucket privado `memorial-audio`, ejecutar pruebas de reserva/upload/finalización/reconciliación con Supabase Storage real y solo después evaluar por separado la apertura de los release latches.
+- Ese hito no puede ejecutarse bajo el alcance vigente, que permite únicamente código, pruebas y CI y prohíbe migraciones remotas, Storage real, secretos, Docker build y deploy. No se identificó otro cambio de código funcional, acotado y demostrable en el roadmap que no duplique trabajo terminado o simule una activación que no sería operativa. Por tanto, no se agrega código artificial ni se inicia otra auditoría redundante.
+
+#### Límites respetados y decisión
+- No se modificó código de aplicación, SQL versionado, configuración, secretos, Supabase, Storage ni Render. No hubo borrados, Docker build, deploy ni merge.
+- `main` queda intacta y PR #1 continúa abierto/draft/sin merge. Render no se modificó; AutoDeploy se conserva bajo la restricción vigente y no se intentó iniciar ningún deploy.
+- Resultado: la rama queda con CI verde y el próximo trabajo real queda bloqueado por autorización operativa específica, no por falta de implementación de código. La continuación siguiente debe ofrecer un botón que solicite exactamente esa autorización, sin interpretarla como permiso para desplegar, borrar o abrir release latches automáticamente.
