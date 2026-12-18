@@ -26,9 +26,13 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
     if not 1 <= limit <= 500:
         raise ValueError("limit must be between 1 and 500")
 
-    claimed = _rpc(db, "claim_expired_preview_drafts", {"p_limit": limit}) or []
+    claimed = _rpc(db, "claim_expired_preview_drafts", {"p_limit": limit})
+    if not isinstance(claimed, list):
+        raise RuntimeError("PREVIEW_CLEANUP_CLAIM_INVALID")
     removed = 0
     for draft in claimed:
+        if not isinstance(draft, dict):
+            raise RuntimeError("PREVIEW_CLEANUP_CLAIM_INVALID")
         draft_id = draft.get("draft_id")
         lease_token = draft.get("lease_token")
         if not isinstance(draft_id, str) or not draft_id or not isinstance(lease_token, str) or not lease_token:
@@ -42,7 +46,17 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
             )
             if getattr(photo_result, "error", None):
                 raise RuntimeError("PREVIEW_PHOTO_METADATA_READ_FAILED")
-            paths = [photo["storage_path"] for photo in (photo_result.data or [])]
+            photos = photo_result.data
+            if not isinstance(photos, list):
+                raise RuntimeError("PREVIEW_PHOTO_METADATA_INVALID")
+            paths = []
+            for photo in photos:
+                if not isinstance(photo, dict):
+                    raise RuntimeError("PREVIEW_PHOTO_METADATA_INVALID")
+                path = photo.get("storage_path")
+                if not isinstance(path, str) or not path:
+                    raise RuntimeError("PREVIEW_PHOTO_METADATA_INVALID")
+                paths.append(path)
             if paths:
                 try:
                     storage_result = db.storage.from_(BUCKET).remove(paths)
@@ -78,9 +92,24 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
     )
     if getattr(claimed_remnants_result, "error", None):
         raise RuntimeError("PREVIEW_CLAIMED_PHOTO_METADATA_READ_FAILED")
-    for draft in (claimed_remnants_result.data or []):
+    remnant_drafts = claimed_remnants_result.data
+    if not isinstance(remnant_drafts, list):
+        raise RuntimeError("PREVIEW_CLAIMED_PHOTO_METADATA_INVALID")
+    for draft in remnant_drafts:
+        if not isinstance(draft, dict):
+            raise RuntimeError("PREVIEW_CLAIMED_PHOTO_METADATA_INVALID")
         try:
-            paths = [photo["storage_path"] for photo in draft.get("preview_draft_photos", [])]
+            photos = draft.get("preview_draft_photos", [])
+            if not isinstance(photos, list):
+                raise RuntimeError("PREVIEW_CLAIMED_PHOTO_METADATA_INVALID")
+            paths = []
+            for photo in photos:
+                if not isinstance(photo, dict):
+                    raise RuntimeError("PREVIEW_CLAIMED_PHOTO_METADATA_INVALID")
+                path = photo.get("storage_path")
+                if not isinstance(path, str) or not path:
+                    raise RuntimeError("PREVIEW_CLAIMED_PHOTO_METADATA_INVALID")
+                paths.append(path)
             if paths:
                 result = db.storage.from_(BUCKET).remove(paths)
                 if getattr(result, "error", None):

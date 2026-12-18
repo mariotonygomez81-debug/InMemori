@@ -6,9 +6,13 @@ from workers.preview_cleanup import cleanup_expired_preview_drafts
 ROOT = Path(__file__).resolve().parents[2]
 
 
+_MISSING = object()
+
+
 class Response:
-    def __init__(self, data=None, error=None):
-        self.data, self.error = data or [], error
+    def __init__(self, data=_MISSING, error=None):
+        self.data = [] if data is _MISSING else data
+        self.error = error
 
 
 class Query:
@@ -26,9 +30,13 @@ class Query:
     def delete(self): self.operation = "delete"; return self
     def execute(self):
         if self.table == "preview_draft_photos" and self.operation == "select":
+            if self.db.photo_metadata_none:
+                return Response(data=None)
+            if self.db.photo_metadata_malformed:
+                return Response(data=[{"storage_path": None}])
             return Response([{"storage_path": "draft-1/a.jpg"}, {"storage_path": "draft-1/b.png"}])
         if self.table == "preview_drafts" and self.negated:
-            return Response(self.db.remnant_rows, self.db.remnant_select_error)
+            return Response(data=None) if self.db.remnant_metadata_none else Response(self.db.remnant_rows, self.db.remnant_select_error)
         if self.table == "preview_draft_photos" and self.operation == "delete":
             self.db.events.append("claimed_photo_rows.delete")
             return Response(error=self.db.remnant_delete_error)
@@ -67,12 +75,16 @@ class Storage:
 
 class Database:
     def __init__(self, storage_error=False, complete_error=False, complete_result=True, claim_error=None,
-                 claimed_rows=None, remnant_rows=None, remnant_select_error=None, remnant_delete_error=None):
+                 claimed_rows=None, remnant_rows=None, remnant_select_error=None, remnant_delete_error=None,
+                 photo_metadata_none=False, photo_metadata_malformed=False, remnant_metadata_none=False):
         self.storage_error, self.complete_error = storage_error, complete_error
         self.complete_result, self.claim_error = complete_result, claim_error
         self.claimed_rows = [{"draft_id": "draft-1", "lease_token": "lease-1"}] if claimed_rows is None else claimed_rows
         self.remnant_rows = [] if remnant_rows is None else remnant_rows
         self.remnant_select_error, self.remnant_delete_error = remnant_select_error, remnant_delete_error
+        self.photo_metadata_none = photo_metadata_none
+        self.photo_metadata_malformed = photo_metadata_malformed
+        self.remnant_metadata_none = remnant_metadata_none
         self.removed, self.calls, self.events = [], [], []
         self.storage, self.bucket_name = Storage(self), None
     def table(self, name): return Query(self, name)
@@ -189,6 +201,26 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertIn("from public.preview_drafts where id=p_draft_id for update", claim)
         self.assertLess(claim.index("upload_status <> 'ready'"), claim.index("insert into public.memorials"))
         self.assertIn("where draft_id=p_draft_id and upload_status='ready'", claim)
+
+
+    def test_null_photo_metadata_does_not_complete_or_delete_draft(self):
+        db = Database(photo_metadata_none=True)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        self.assertEqual(db.removed, [])
+        self.assertNotIn("lease.complete", db.events)
+        self.assertNotIn("lease.release", db.events)
+
+    def test_malformed_photo_metadata_does_not_complete_or_delete_draft(self):
+        db = Database(photo_metadata_malformed=True)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        self.assertEqual(db.removed, [])
+        self.assertNotIn("lease.complete", db.events)
+
+    def test_null_claimed_remnant_metadata_fails_closed(self):
+        db = Database(claimed_rows=[], remnant_metadata_none=True)
+        with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIMED_PHOTO_METADATA_INVALID"):
+            cleanup_expired_preview_drafts(db)
+        self.assertEqual(db.removed, [])
 
 
 if __name__ == "__main__":

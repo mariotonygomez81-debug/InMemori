@@ -264,5 +264,26 @@ class StorageOrphanInventoryTests(unittest.TestCase):
         self.assertIn("public_storage_cleanup_lease_token = p_lease_token", public)
 
 
+    def test_invalid_provider_updated_timestamp_makes_age_unknown(self):
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        created = (now - timedelta(days=4)).isoformat()
+        db = Database(objects={"memorial-public": [{
+            "path": "memorial/media/ambiguous-updated-time.jpg",
+            "created_at": created,
+            "updated_at": "not-a-timestamp",
+        }]})
+        bucket = inventory_storage_orphans(db, now=now)["buckets"]["memorial-public"]
+        self.assertEqual(bucket["unknown_age_unreferenced"], 1)
+        self.assertEqual(bucket["candidate_count"], 0)
+
+    def test_database_reference_offset_pagination_is_not_snapshot_safe(self):
+        source = (ROOT / "workers/storage_orphan_inventory.py").read_text().lower()
+        self.assertIn('"snapshot_consistent": false', source)
+        self.assertIn('"consistency": "best_effort_non_snapshot_review_only"', source)
+        self.assertIn(".range(offset, offset + page_size - 1)", source)
+        self.assertIn('"review_only": true', source)
+        self.assertNotIn("storage.from_(bucket).remove", source)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
