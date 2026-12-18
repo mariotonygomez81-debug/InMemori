@@ -3980,3 +3980,20 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Esta actualización es documental. No modifica código de aplicación, migraciones, workflows, Supabase ni Render; no despliega ni habilita AutoDeploy. No se ejecutaron tests ni builds y no se afirma validación funcional nueva.
 - El Historial Maestro se actualiza en este commit separado para conservar la trazabilidad de ambos documentos.
 
+## Corte funcional: conservar el borrador tras confirmar el correo — 2026-12-18
+
+- Se continuó desde el HEAD documental `7f7e45cf913893ea8e4b586adf6cbfd478302c1a` en la rama `chore/reproducible-npm-lock`.
+- Se detectó un defecto reproducible por inspección de flujo: `AuthForm` construía el retorno de confirmación como `/preview-claim?id={uuid}`, pero `src/app/auth/callback/route.ts` solo permitía la ruta exacta `/preview-claim`. Tras confirmar el correo, el callback redirigía al dashboard y se perdía la continuación automática del borrador anónimo.
+- Se implementó `src/lib/auth-safe-next-path.ts`, que permite exclusivamente `/preview-claim?id={UUID}` con UUID validado, conserva las rutas de continuación preexistentes y rechaza rutas externas, barras invertidas, identificadores inválidos y parámetros adicionales.
+- Se conectó el helper al callback de Supabase Auth. La página existente `/preview-claim` recibe el UUID, ejecuta el claim autenticado y redirige al homenaje del dashboard; no se alteraron las reglas de ownership, transferencias durables, Storage ni RLS.
+- Se añadieron tres pruebas de regresión a `tests/preview-validation.test.ts`: retorno válido (incluido UUID en mayúsculas), rechazo de UUID/parámetros inválidos y preservación de destinos permitidos con bloqueo de redirecciones externas. El archivo ya forma parte del script `test:preview` de `package.json`; no fue necesario modificar el script.
+- Commits de código en la rama:
+  - `eb74e5de7cc961b7caf2bcb8fa2c3e9e7a9252c2` — helper de continuación segura.
+  - `b655c31bba054250754ad31b9a181d9a84054a9e` — conexión del callback de autenticación.
+  - `1a65216b18406a004137d8a0625d17a73eec2570` — pruebas de regresión.
+  - `ff965ab1ded65ac7023fe7a35fcdb3a70c9a49e9` — orden de imports en la prueba.
+- Se releyeron los tres archivos modificados desde GitHub y se comprobó que el helper está importado por el callback y que las pruebas están incorporadas en el archivo incluido por `test:preview`.
+- **Estado:** corrección implementada en la rama. Las pruebas están escritas, pero todavía no se ejecutaron; no se declara validación hasta contar con un resultado real de test/typecheck/lint sobre este HEAD. La consulta de runs de GitHub Actions para el commit no devolvió ejecuciones asociadas.
+- No se modificaron migraciones, Supabase remoto, Storage, Render, secretos, Docker, `main` ni el estado del PR #1. No hubo despliegue ni cambios de AutoDeploy. No se creó infraestructura ni se incurrió en costos.
+- Siguiente foco funcional: seguir cerrando el recorrido de creación y conservación del homenaje, priorizando los fallos que impidan al usuario completar el flujo real y sin repetir auditorías ya registradas.
+
