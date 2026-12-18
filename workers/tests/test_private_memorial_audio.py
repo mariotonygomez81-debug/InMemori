@@ -183,6 +183,71 @@ class CleanupDB:
         return RpcCall(execute)
 
 
+class LateMaterializationBucket:
+    def __init__(self, db):
+        self.db = db
+
+    def remove(self, paths):
+        self.db.removed.append((CLEANUP_BUCKET, paths[0]))
+        if self.db.object_exists:
+            self.db.object_exists = False
+            return Response([{"name": paths[0]}])
+        return Response([])
+
+
+class LateMaterializationStorage:
+    def __init__(self, db):
+        self.db = db
+
+    def from_(self, bucket):
+        if bucket != CLEANUP_BUCKET:
+            raise AssertionError("wrong cleanup bucket")
+        return LateMaterializationBucket(self.db)
+
+
+class LateMaterializationCleanupDB:
+    """Stateful contract double: an object appears after an earlier DELETE."""
+
+    def __init__(self):
+        self.object_exists = False
+        self.removed = []
+        self.claim_tokens = []
+        self.completed_tokens = []
+        self.active_token = None
+        self.journal = [{
+            "track_id": TRACK,
+            "storage_path": f"{OWNER}/{MEMORIAL}/audio/{ATTEMPT}.mp3",
+            "requested_at": "2026-12-17T00:00:00+00:00",
+        }]
+        self.storage = LateMaterializationStorage(self)
+
+    def rpc(self, name, args):
+        def execute():
+            if name == "claim_memorial_audio_storage_cleanup":
+                if args.get("p_limit") != 1:
+                    raise AssertionError("cleanup claim must be limited to one row")
+                token = f"lease-{len(self.claim_tokens) + 1}"
+                self.claim_tokens.append(token)
+                self.active_token = token
+                return Response([{**self.journal[0], "lease_token": token}])
+            if name == "complete_memorial_audio_storage_cleanup":
+                token = args["p_lease_token"]
+                if (
+                    token != self.active_token
+                    or args.get("p_track_id") != self.journal[0]["track_id"]
+                    or args.get("p_storage_path") != self.journal[0]["storage_path"]
+                ):
+                    return Response(False)
+                self.completed_tokens.append(token)
+                self.active_token = None
+                return Response(True)
+            if name == "release_memorial_audio_storage_cleanup":
+                return Response(True)
+            raise AssertionError(name)
+
+        return RpcCall(execute)
+
+
 class PrivateAudioValidationTests(unittest.TestCase):
     def test_all_allowlisted_audio_signatures_and_hashes_are_checked(self):
         for mime in ("audio/mpeg", "audio/mp4", "audio/aac", "audio/wav", "audio/ogg", "audio/flac"):
@@ -291,6 +356,31 @@ class PrivateAudioCleanupTests(unittest.TestCase):
         self.assertEqual(db.removed, [])
         self.assertEqual(result["failed"], 1)
         self.assertEqual(db.calls[-1][0], "release_memorial_audio_storage_cleanup")
+    def test_late_storage_materialization_is_removed_by_recurring_reconciliation(self):
+        db = LateMaterializationCleanupDB()
+        first = cleanup_private_memorial_audio(db, limit=1)
+        self.assertEqual(first["removed"], 1)
+        self.assertEqual(db.removed, [(CLEANUP_BUCKET, db.journal[0]["storage_path"])])
+        self.assertEqual(db.completed_tokens, ["lease-1"])
+        self.assertEqual(len(db.journal), 1, "the durable tombstone must be retained")
+
+        # Simulate the upload request materializing after the first DELETE confirmed absence.
+        db.object_exists = True
+        second = cleanup_private_memorial_audio(db, limit=1)
+        self.assertEqual(second["removed"], 1)
+        self.assertFalse(db.object_exists)
+        self.assertEqual(
+            db.removed,
+            [
+                (CLEANUP_BUCKET, db.journal[0]["storage_path"]),
+                (CLEANUP_BUCKET, db.journal[0]["storage_path"]),
+            ],
+        )
+        self.assertEqual(db.claim_tokens, ["lease-1", "lease-2"])
+        self.assertEqual(db.completed_tokens, ["lease-1", "lease-2"])
+        self.assertEqual(len(db.journal), 1)
+
+
 
 
 if __name__ == "__main__":
