@@ -32,10 +32,17 @@ def _read_references(db: Any, table: str, column: str) -> set[str]:
         if getattr(result, "error", None):
             raise RuntimeError("STORAGE_INVENTORY_METADATA_READ_FAILED")
         rows = result.data or []
+        if not isinstance(rows, list):
+            raise RuntimeError("STORAGE_INVENTORY_METADATA_INVALID")
         for row in rows:
-            path = row.get(column)
-            if isinstance(path, str) and path:
-                refs.add(path)
+            if not isinstance(row, dict) or column not in row:
+                raise RuntimeError("STORAGE_INVENTORY_METADATA_INVALID")
+            path = row[column]
+            if path is None:
+                continue
+            if not isinstance(path, str) or not path:
+                raise RuntimeError("STORAGE_INVENTORY_METADATA_INVALID")
+            refs.add(path)
         if len(rows) < PAGE_SIZE:
             return refs
         offset += PAGE_SIZE
@@ -52,7 +59,11 @@ def _walk_bucket(storage: Any, bucket: str) -> list[dict[str, Any]]:
             if getattr(result, "error", None):
                 raise RuntimeError("STORAGE_INVENTORY_LIST_FAILED")
             rows = result.data or []
+            if not isinstance(rows, list):
+                raise RuntimeError("STORAGE_INVENTORY_LIST_INVALID")
             for row in rows:
+                if not isinstance(row, dict):
+                    raise RuntimeError("STORAGE_INVENTORY_INVALID_ENTRY")
                 name = row.get("name")
                 if not isinstance(name, str) or not name or "/" in name or name in (".", ".."):
                     raise RuntimeError("STORAGE_INVENTORY_INVALID_ENTRY")
@@ -81,7 +92,7 @@ def inventory_storage_orphans(db: Any, *, now: datetime | None = None,
         raise ValueError("now must be timezone-aware")
     observed_at = observed_at.astimezone(timezone.utc)
     report: dict[str, Any] = {
-        "mode": "read_only", "deletion_performed": False,
+        "mode": "read_only", "deletion_performed": False, "quarantine_performed": False,
         "observed_at": observed_at.isoformat(),
         "minimum_age_hours": min_age.total_seconds() / 3600, "buckets": {},
     }
@@ -102,8 +113,7 @@ def inventory_storage_orphans(db: Any, *, now: datetime | None = None,
             else:
                 candidates.append({"path": item["path"], "created_at": created.isoformat(), "review_only": True})
         report["buckets"][bucket] = {
-            "objects_scanned": len(objects),
-            "referenced": sum(1 for item in objects if item["path"] in references),
+            "objects_scanned": len(objects), "referenced": sum(1 for item in objects if item["path"] in references),
             "young_unreferenced": young, "unknown_age_unreferenced": unknown,
             "review_candidates": candidates, "candidate_count": len(candidates),
         }

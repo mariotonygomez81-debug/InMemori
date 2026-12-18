@@ -7,34 +7,63 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class Response:
-    def __init__(self, data=None, error=None): self.data, self.error = data or [], error
+    def __init__(self, data=None, error=None):
+        self.data, self.error = data or [], error
 
 
 class Query:
-    def __init__(self, db, table): self.db, self.table = db, table
-    def select(self, column): self.column = column; return self
-    def range(self, start, end): self.start, self.end = start, end; return self
+    def __init__(self, db, table):
+        self.db, self.table = db, table
+
+    def select(self, column):
+        self.column = column
+        return self
+
+    def range(self, start, end):
+        self.start, self.end = start, end
+        return self
+
     def execute(self):
-        if self.db.metadata_error: return Response(error=RuntimeError("metadata unavailable"))
+        if self.db.metadata_error:
+            return Response(error=RuntimeError("metadata unavailable"))
         rows = self.db.references.get(self.table, [])
         return Response([{self.column: row.get(self.column)} for row in rows[self.start:self.end + 1]])
 
 
 class Bucket:
-    def __init__(self, db, name): self.db, self.name = db, name
+    def __init__(self, db, name):
+        self.db, self.name = db, name
+
     def list(self, prefix, options):
-        if self.db.storage_error: return Response(error=RuntimeError("storage unavailable"))
-        rows = self.db.objects.get(self.name, [])
-        rows = [r for r in rows if (r["path"].rsplit("/", 1)[0] == prefix if prefix else "/" not in r["path"])]
-        result = []
-        for row in rows[options["offset"]:options["offset"] + options["limit"]]:
-            result.append({"name": row["path"].rsplit("/", 1)[-1], "id": row.get("id", "object-id"), "created_at": row.get("created_at")})
-        return Response(result)
+        if self.db.storage_error:
+            return Response(error=RuntimeError("storage unavailable"))
+        objects = self.db.objects.get(self.name, [])
+        entries = {}
+        base = prefix + "/" if prefix else ""
+        for obj in objects:
+            path = obj["path"]
+            if not path.startswith(base):
+                continue
+            remainder = path[len(base):]
+            if not remainder:
+                continue
+            name, separator, _tail = remainder.partition("/")
+            folder = bool(separator)
+            entries[(name, folder)] = {
+                "name": name, "id": None if folder else obj.get("id", "object-id"),
+                "created_at": None if folder else obj.get("created_at"),
+            }
+        rows = [entries[key] for key in sorted(entries)]
+        start = options["offset"]
+        return Response(rows[start:start + options["limit"]])
 
 
 class Storage:
-    def __init__(self, db): self.db = db
-    def from_(self, name): return Bucket(self.db, name)
+    def __init__(self, db):
+        self.db = db
+
+    def from_(self, name):
+        return Bucket(self.db, name)
 
 
 class Database:
@@ -42,7 +71,9 @@ class Database:
         self.objects, self.references = objects or {}, references or {}
         self.metadata_error, self.storage_error = metadata_error, storage_error
         self.storage = Storage(self)
-    def table(self, name): return Query(self, name)
+
+    def table(self, name):
+        return Query(self, name)
 
 
 class StorageOrphanInventoryTests(unittest.TestCase):
@@ -55,16 +86,27 @@ class StorageOrphanInventoryTests(unittest.TestCase):
                     {"path": "owner/memorial/old.jpg", "created_at": old},
                     {"path": "owner/memorial/recent.jpg", "created_at": recent},
                     {"path": "owner/memorial/known.jpg", "created_at": old}],
-                "memorial-public": [{"path": "memorial/old.webp", "created_at": old}],
+                "memorial-public": [
+                    {"path": "memorial/old.webp", "created_at": old},
+                    {"path": "owner/memorial/known.jpg", "created_at": old},
+                    {"path": "memorial/known-public.webp", "created_at": old}],
                 "memorial-preview-temp": [{"path": "draft/old.png", "created_at": old}]},
-            references={"media_items": [{"storage_path": "owner/memorial/known.jpg"}],
-                        "preview_draft_photos": []})
+            references={
+                "media_items": [{
+                    "storage_path": "owner/memorial/known.jpg",
+                    "public_storage_path": "memorial/known-public.webp"}],
+                "preview_draft_photos": []})
         report = inventory_storage_orphans(db, now=now)
-        self.assertEqual(report["buckets"]["memorial-uploads"]["review_candidates"][0]["path"], "owner/memorial/old.jpg")
-        self.assertEqual(report["buckets"]["memorial-uploads"]["young_unreferenced"], 1)
-        self.assertEqual(report["buckets"]["memorial-public"]["candidate_count"], 1)
+        uploads, public = report["buckets"]["memorial-uploads"], report["buckets"]["memorial-public"]
+        self.assertEqual(uploads["review_candidates"][0]["path"], "owner/memorial/old.jpg")
+        self.assertEqual(uploads["young_unreferenced"], 1)
+        self.assertEqual(uploads["referenced"], 1)
+        self.assertEqual(public["referenced"], 1)
+        self.assertEqual(public["candidate_count"], 2)
+        self.assertIn("owner/memorial/known.jpg", {item["path"] for item in public["review_candidates"]})
         self.assertEqual(report["buckets"]["memorial-preview-temp"]["candidate_count"], 1)
         self.assertFalse(report["deletion_performed"])
+        self.assertFalse(report["quarantine_performed"])
 
     def test_unknown_age_is_never_a_candidate(self):
         db = Database(objects={"memorial-uploads": [{"path": "x.jpg", "created_at": None}]})
@@ -79,19 +121,51 @@ class StorageOrphanInventoryTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "STORAGE_INVENTORY_LIST_FAILED"):
             inventory_storage_orphans(Database(storage_error=True), now=now)
 
+    def test_invalid_non_null_metadata_reference_fails_closed(self):
+        db = Database(references={"media_items": [{"storage_path": 42}]})
+        with self.assertRaisesRegex(RuntimeError, "METADATA_INVALID"):
+            inventory_storage_orphans(db, now=datetime(2026, 12, 17, tzinfo=timezone.utc))
+
     def test_minimum_age_cannot_be_reduced_below_24_hours(self):
         with self.assertRaises(ValueError):
             inventory_storage_orphans(Database(), min_age=timedelta(minutes=1))
 
-    def test_inventory_is_explicitly_non_destructive(self):
+    def test_nested_folders_and_storage_pagination_are_walked(self):
+        now = datetime(2026, 12, 17, tzinfo=timezone.utc)
+        old = (now - timedelta(days=2)).isoformat()
+        objects = [{"path": f"nested/deep/object-{i:03}.jpg", "created_at": old} for i in range(501)]
+        report = inventory_storage_orphans(Database(objects={"memorial-uploads": objects}), now=now)
+        bucket = report["buckets"]["memorial-uploads"]
+        self.assertEqual(bucket["objects_scanned"], 501)
+        self.assertEqual(bucket["candidate_count"], 501)
+
+    def test_inventory_is_explicitly_non_destructive_and_quarantine_free(self):
         source = (ROOT / "workers/storage_orphan_inventory.py").read_text().lower()
         self.assertIn('"deletion_performed": false', source)
+        self.assertIn('"quarantine_performed": false', source)
         self.assertNotIn(".remove(", source)
         self.assertNotIn(".upload(", source)
         self.assertNotIn(".delete(", source)
         self.assertIn('"memorial-uploads": (("media_items", "storage_path"),)', source)
         self.assertIn('"memorial-public": (("media_items", "public_storage_path"),)', source)
         self.assertIn('"memorial-preview-temp": (("preview_draft_photos", "storage_path"),)', source)
+
+    def test_legacy_workers_keep_reference_until_token_fenced_completion(self):
+        public = (ROOT / "workers/public_storage_cleanup.py").read_text().lower()
+        preview = (ROOT / "workers/preview_cleanup.py").read_text().lower()
+        paid = (ROOT / "workers/paid_photo_cleanup.py").read_text().lower()
+        for source, completion in (
+            (public, "complete_public_storage_cleanup"),
+            (preview, "complete_expired_preview_draft_cleanup"),
+            (paid, "complete_paid_photo_storage_cleanup"),
+        ):
+            self.assertIn(completion, source)
+            self.assertIn("lease_token", source)
+            self.assertIn("is not true", source)
+        self.assertIn("preview_photo_metadata_read_failed", preview)
+        self.assertIn("claimed_photo_metadata_delete_failed", preview)
+        self.assertIn("completion_unconfirmed", paid)
+        self.assertIn("storage_cleanup_lease_not_confirmed", public)
 
     def test_worker_lease_recovery_is_token_fenced_and_bounded(self):
         private = (ROOT / "supabase/migrations/027_paid_photo_storage_cleanup_queue.sql").read_text().lower()

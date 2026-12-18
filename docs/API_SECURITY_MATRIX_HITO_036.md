@@ -351,3 +351,16 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 **Leases:** 024 (público), 026 (preview) y 027 (privado) reclaman con SKIP LOCKED, renuevan token al recuperar lease expirado y condicionan completion al token vigente. La repetición de Storage remove tras respuesta perdida es idempotente; metadata/cola se conservan hasta completion confirmado. Contratos estáticos inspeccionan estas condiciones.
 
 **Límite:** la clasificación no prueba propiedad física del objeto ni elimina objetos. Objetos sin timestamp, inventarios incompletos, paths inesperados y referencias no consultables quedan fuera de candidatos. Cualquier borrado histórico requiere revisión humana, evidencia y procedimiento de cuarentena separado por bucket. Ninguna operación remota se ejecutó.
+
+
+### Hito 036 — inventario Storage, referencias cruzadas y cuarentena (2026-12-17)
+
+| Control | Resultado de auditoría estática |
+|---|---|
+| Inventario por bucket | Cada bucket consulta solo su columna autoritativa; paths privados no acreditan copias públicas y viceversa. |
+| Carpetas y paginación | El recorrido reconoce entradas carpeta (id nulo), desciende por prefijos y pagina cada nivel. El mock de CI reproduce esa respuesta y cubre 501 objetos anidados. |
+| Metadata ambigua | Error de consulta, forma inesperada o referencia no nula no string aborta fail-closed. Timestamp ausente/inválido queda indeterminado. |
+| Cuarentena | No existe cuarentena automática, movimiento ni borrado en el inventario. El reporte declara deletion_performed=false y quarantine_performed=false. Una futura cuarentena requiere flujo separado, aprobación, registro de origen/destino y verificación de referencias por bucket. |
+| Workers anteriores | 024/026/027 conservan claim por lote, token nuevo al recuperar lease vencido y completion condicionado por token. Mantienen referencia/cola ante error o respuesta de completion ambigua; el retry repite remove. |
+
+**Verificación:** se corrige el mock de listado (antes omitía carpetas intermedias y provocaba un IndexError artificial). Se agregan contratos para carpetas anidadas, paginación >500, aislamiento privado/público, metadata malformada y workers legacy. CI estático de este commit pendiente. Sin inventario real ni llamadas remotas.

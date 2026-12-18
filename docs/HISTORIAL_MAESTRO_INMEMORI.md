@@ -2348,3 +2348,18 @@ El endpoint POST de fotografías de vistas previas insertaba metadata antes del 
 **CI estático:** workflow docker-runtime-contract.yml incorpora el módulo y workers.tests.test_storage_orphan_inventory; solo unittest de contratos/mocks, sin contenedores. CI pendiente del commit de esta continuación.
 
 **Restricciones:** no se aplicaron migraciones 023–032. Sin Docker, contenedores, build, E2E real, pgbench, Supabase remoto ni Render. El inventario real de Storage no fue ejecutado; la herramienta queda preparada para ejecución read-only autorizada. No se borró ni movió ningún objeto.
+
+
+### 2026-12-17 — Hito 036: auditoría de inventario histórico, cuarentena y workers antiguos
+
+**CI previo:** #50189071572 terminó FAILURE por IndexError en el mock de Storage. El mock no modelaba las entradas carpeta con id nulo; los objetos anidados no se descubrían. No fue un error de runtime ni de Storage real.
+
+**Corrección de contratos:** el mock ahora construye carpetas inmediatas por prefijo, soporta offset/limit y permite probar 501 objetos anidados. El inventario valida la forma de las filas de metadata y aborta si una referencia no nula es inválida; evita clasificar como huérfano un path que no pudo interpretarse.
+
+**Privado/público:** se refuerza el test para probar que media_items.storage_path solo protege memorial-uploads y public_storage_path solo memorial-public. Una ruta privada coincidente no oculta una copia pública no referenciada. preview_draft_photos.storage_path sigue aislado en memorial-preview-temp.
+
+**Cuarentena:** no hay cuarentena automática implementada. El inventario declara deletion_performed=false y quarantine_performed=false y solo emite candidatos para revisión. No mueve, elimina ni cambia metadata. La cuarentena futura debe ser un flujo separado y aprobado, con registro de bucket/path de origen/destino y comprobación previa/posterior de referencias.
+
+**Workers antiguos:** revisión estática de public_storage_cleanup.py, preview_cleanup.py y paid_photo_cleanup.py; se agregan aserciones sobre claim/lease token, completion explícito y conservación de metadata/cola ante fallos de metadata, Storage o respuesta ambigua. No se detectó un defecto adicional demostrable en esos workers; el proveedor Storage puede ejecutar una operación que sobreviva al lease PostgreSQL.
+
+**Restricciones:** CI exclusivamente estático/unittest con mocks. No se aplican migraciones 023–032; no Docker, contenedores, build, E2E real, pgbench, Supabase remoto ni Render. No se ejecuta inventario remoto, cuarentena, movimiento ni borrado de objetos.

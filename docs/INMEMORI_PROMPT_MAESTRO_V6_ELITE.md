@@ -308,3 +308,13 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 - Inventario histórico es read-only. No usar listados para borrar automáticamente. Cuarentena/borrado requiere evidencia, aprobación y flujo independiente por bucket.
 - Leases 024/026/027: expiración permite nuevo claim con token distinto; completion debe comparar ID/path/token. Respuestas perdidas se reconcilian repitiendo operaciones idempotentes sin eliminar metadata/cola antes de completion confirmado.
 - No aplicar migraciones 023–032 ni ejecutar escrituras remotas. CI de esta fase es solo unittest estático/mocks; no Docker, contenedores, build, E2E real, pgbench ni Render.
+
+
+## HITO 036 — inventario histórico, cuarentena y workers legacy (2026-12-17)
+
+- El inventario recorre carpetas de Storage por prefijos y pagina cada nivel; un listado fallido, inválido o una referencia DB no nula malformada aborta fail-closed.
+- Las referencias no se comparten entre buckets: memorial-uploads usa media_items.storage_path; memorial-public usa media_items.public_storage_path; memorial-preview-temp usa preview_draft_photos.storage_path.
+- El inventario es solo lectura: no borra, mueve, renombra ni pone en cuarentena. Declara deletion_performed=false y quarantine_performed=false. Los candidatos son una lista de revisión con edad fiable >=24 h.
+- No implementar cuarentena dentro del inventario. Una cuarentena futura debe ser un proceso independiente con aprobación explícita, journal append-only, bucket/path exactos, retención y verificación de referencias antes y después del movimiento. No borrar el origen hasta verificar destino y reconciliar DB.
+- Workers 024/026/027 deben mantener claim bounded, fencing por token renovado al recuperar lease, y completion explícito. Si Storage remove o completion produce error/respuesta ambigua, conservar metadata/cola y permitir retry idempotente; no tratar ausencia de excepción como éxito.
+- Contratos estáticos deben simular carpetas reales, paginación, namespaces privados/públicos, timestamps ausentes y errores de lectura. Sin llamadas reales de Storage.
