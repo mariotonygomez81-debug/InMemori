@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { anonymousPreviewSchema, validImageHeader } from "../src/lib/preview-validation";
+import { safeAuthNextPath } from "../src/lib/auth-safe-next-path";
 
 test("accepts a minimal person or pet preview", () => {
   assert.equal(anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana" }).success, true);
@@ -26,8 +27,6 @@ test("checks real JPEG, PNG and WebP signatures, not only MIME labels", () => {
   assert.equal(validImageHeader("image/gif", new Uint8Array([0x47,0x49,0x46])), false);
 });
 
-
-import { safeAuthNextPath } from "../src/lib/auth-safe-next-path";
 
 test("preserves a valid preview claim after email confirmation", () => {
   const id = "a1b2c3d4-e5f6-4789-8abc-0123456789ab";
