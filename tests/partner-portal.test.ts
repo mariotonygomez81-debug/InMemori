@@ -20,6 +20,14 @@ test("partner metrics count sales and accrued commissions only after paid state"
     { status: "shipped", amount_ars: 35000, commission_ars: 7000 }
   ]);
   assert.deepEqual(result, {
-    orderCount: 4, paidOrderCount: 2, paidSalesArs: 105000, accruedCommissionArs: 21000
+    orderCount: 4, paidOrderCount: 2, paidSalesArs: 105000, accruedCommissionArs: 21000,
+    settledCommissionArs: 0, pendingCommissionArs: 21000
+  });
+  assert.deepEqual(summarizePartnerOrders([
+    { status: "paid", amount_ars: 50000, commission_ars: 10000 },
+    { status: "shipped", amount_ars: 50000, commission_ars: 10000 }
+  ], 12000), {
+    orderCount: 2, paidOrderCount: 2, paidSalesArs: 100000,
+    accruedCommissionArs: 20000, settledCommissionArs: 12000, pendingCommissionArs: 8000
   });
 });
