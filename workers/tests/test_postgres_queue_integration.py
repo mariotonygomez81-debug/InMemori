@@ -184,7 +184,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             self.assertIsNone(next_attempt)
 
     def test_progress_is_monotonic_and_rejects_non_processing_jobs(self):
-        _, job_id = self.add_job()
+        memorial_id, job_id = self.add_job()
         claim = self.call_one("SELECT id, render_claim_token FROM public.claim_next_render_job(5)")
         token = str(claim["render_claim_token"])
         with self.admin.cursor() as cur:
@@ -195,7 +195,8 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             with self.assertRaises(psycopg2.Error):
                 cur.execute("SELECT public.advance_render_progress(%s, %s, 101, 'invalid')", (job_id, token))
             cur.execute("ROLLBACK")
-            cur.execute("UPDATE public.render_jobs SET status='completed', render_claim_token=NULL WHERE id=%s", (job_id,))
+            cur.execute("SELECT public.complete_render_job(%s, %s, %s)",
+                        (job_id, token, f"{memorial_id}/{job_id}/{token}.mp4"))
             with self.assertRaises(psycopg2.Error):
                 cur.execute("SELECT public.advance_render_progress(%s, %s, 80, 'late')", (job_id, token))
             cur.execute("ROLLBACK")
