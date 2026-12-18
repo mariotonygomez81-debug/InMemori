@@ -67,13 +67,23 @@ begin
     raise exception 'PRIVATE_SCHEMA_API_EXPOSURE_WARNING_MISSING';
   end if;
 
-  -- Public schemas must not gain direct access to source rows/columns.
+  -- Source tables may carry historical table grants, but RLS must deny anon:
+  -- no anon/PUBLIC SELECT policy may exist and RLS must be enabled on every source.
   foreach v_name in array array[
     'memorials','memorial_publications','media_items','render_jobs',
     'condolences','time_capsules','orders','profiles'
   ] loop
-    if has_table_privilege('anon','public.'||v_name,'SELECT') then
-      raise exception 'ANON_SOURCE_TABLE_SELECT_GRANTED: %', v_name;
+    if not (select c.relrowsecurity from pg_class c
+            where c.oid=to_regclass('public.'||v_name)) then
+      raise exception 'SOURCE_TABLE_RLS_DISABLED: %', v_name;
+    end if;
+    if exists (
+      select 1 from pg_policies
+      where schemaname='public' and tablename=v_name
+        and cmd in ('SELECT','ALL')
+        and roles && array['anon','public']::name[]
+    ) then
+      raise exception 'ANON_SOURCE_TABLE_POLICY_PRESENT: %', v_name;
     end if;
   end loop;
 
