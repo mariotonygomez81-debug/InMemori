@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { isPaidOrder, memorialWizardSchema, slugifyMemorialName } from "../src/lib/memorial-wizard";
@@ -47,3 +48,18 @@ test("paid order gate requires a verified payment and accepts later fulfillment 
 test("slug normalization removes accents and produces stable URL slugs", () => {
   assert.equal(slugifyMemorialName(" María del Carmen Gómez "), "maria-del-carmen-gomez");
 });
+
+test("claimed free memorial editor exposes only ready photos and distinguishes pending reservations", () => {
+  const page = readFileSync("src/app/dashboard/memorials/[id]/page.tsx", "utf8");
+  const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
+  assert.match(page, /select\("id,storage_path,upload_status"\)/);
+  assert.match(page, /item\.upload_status === "ready"/);
+  assert.match(page, /item\.upload_status === "pending"/);
+  assert.match(page, /if \(mediaError \|\| !media\) throw new Error/);
+  assert.match(page, /if \(signedError \|\| !data\?\.signedUrl\) throw new Error/);
+  assert.match(page, /initialPendingPhotoCount=\{pendingPhotoCount\}/);
+  assert.match(editor, /initialPendingPhotoCount\?: number/);
+  assert.match(editor, /pendingPhotoCount > 0/);
+  assert.match(editor, /photos\.length \+ pendingPhotoCount < 3/);
+});
+
