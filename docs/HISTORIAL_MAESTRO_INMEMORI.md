@@ -2484,3 +2484,5 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Se añadieron tests estáticos que fijan la conservación de objetos ante resultado ambiguo y documentan explícitamente que todavía no existe journal durable antes del Storage copy. No se presenta esa prueba como solución del hueco.
 - Los filtros inspeccionados: los cambios de test Python y docs activan solo `docker-runtime-contract.yml`; `preview-tests.yml` no incluye esos paths. No se tocaron rutas ni workflows.
 - No se aplicaron migraciones 023–034; no se creó ni aplicó migración 035. Sin Docker/containers, build, E2E real, pgbench, Supabase remoto, Storage real ni Render.
+
+- CI #50199380012 detectó un defecto en la nueva aserción estática: la normalización de espacios no contemplaba el salto de línea entre `.from()` y `.select()`. Se ajustó el patrón para reflejar el formato real de la ruta; no era un fallo de la aplicación ni de la lógica de claim. Se reejecuta el workflow estático.

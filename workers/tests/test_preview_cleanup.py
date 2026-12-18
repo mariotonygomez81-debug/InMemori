@@ -254,7 +254,7 @@ class PreviewCleanupTests(unittest.TestCase):
         normalized = " ".join(route.split())
         rpc_start = normalized.index('userClient.rpc("claim_preview_draft"')
         guard = normalized.rfind("safeToCompensate = false", 0, rpc_start)
-        reconcile = normalized.index('admin.from("preview_drafts").select("claimed_user_id,claimed_memorial_id")', rpc_start)
+        reconcile = normalized.index('admin.from("preview_drafts") .select("claimed_user_id,claimed_memorial_id")', rpc_start)
         reconcile_error = normalized.index("if (reconcileError)", reconcile)
         compensate = normalized.index('admin.storage.from("memorial-uploads").remove(destinations)', reconcile_error)
         self.assertGreaterEqual(guard, 0)
