@@ -193,16 +193,21 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertIn("expired-draft cleanup owns the eventual remove", migration)
 
 
-    def test_preview_claim_tracks_destination_before_ambiguous_storage_upload(self):
+    def test_preview_claim_registers_durable_destinations_before_storage_upload(self):
         route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
+        migration = (ROOT / "supabase/migrations/036_durable_preview_claim_transfer_journal.sql").read_text().lower()
         upload = route.index('.storage.from("memorial-uploads").upload(destination, blob')
-        track = route.index("destinations.push(destination)")
-        self.assertLess(track, upload)
-        catch = route.split("} catch (error) {", 1)[1]
-        self.assertIn('admin.storage.from("memorial-uploads").remove(destinations)', catch)
-        self.assertIn("safeToCompensate && !claimCommitted", catch)
+        register = route.index('rpc("begin_preview_claim_transfer"')
+        mark = route.index('rpc("mark_preview_claim_item_uploading"')
+        self.assertLess(register, mark)
+        self.assertLess(mark, upload)
+        self.assertIn("preview_claim_transfers", migration)
+        self.assertIn("preview_claim_transfer_items", migration)
+        self.assertIn("destination_storage_path", migration)
+        self.assertIn("status='quarantined'", migration)
+        self.assertIn('rpc("quarantine_preview_claim_transfer"', route)
+        self.assertNotIn('.storage.from("memorial-uploads").remove', route)
         self.assertIn('const memorialId = crypto.randomUUID()', route)
-        self.assertIn('`${user.id}/${memorialId}/${photo.id}.${extension}`', route)
 
     def test_preview_claim_and_upload_finalization_share_draft_lock(self):
         migration = (ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower()
@@ -263,31 +268,22 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertLess(reconcile_error, compensate)
         self.assertIn("Tus archivos privados se conservaron", normalized[reconcile_error:compensate])
 
-    def test_preview_claim_has_no_durable_transfer_journal_before_storage_copy(self):
+    def test_preview_claim_transfer_journal_is_integrated_and_fail_closed(self):
+        migration = (ROOT / "supabase/migrations/036_durable_preview_claim_transfer_journal.sql").read_text().lower()
         route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
-        migration = (ROOT / "supabase/migrations/026_leased_preview_draft_cleanup.sql").read_text().lower()
-        upload = route.index('.storage.from("memorial-uploads").upload(destination, blob')
-        claim_rpc = route.index('userClient.rpc("claim_preview_draft"')
-        self.assertLess(upload, claim_rpc)
-        self.assertNotIn("preview_claim_transfers", migration)
-        self.assertIn("destinations.push(destination)", route)
-        # Explicit known limitation: attempted paths are process-memory state until
-        # claim_preview_draft commits media_items; this test prevents claiming a
-        # durable transfer journal exists in the current schema.
-
-
-    def test_durable_preview_claim_journal_is_blocked_until_route_workflow_can_run(self):
-        migration_paths = sorted((ROOT / "supabase/migrations").glob("035*preview*claim*"))
-        self.assertEqual(migration_paths, [], "Do not add an inert journal migration without route integration")
-        claim_route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
-        self.assertNotIn('rpc("reserve_preview_claim_transfer"', claim_route)
-        self.assertNotIn('rpc("register_preview_claim_destination"', claim_route)
-        self.assertNotIn('rpc("finalize_preview_claim_transfer"', claim_route)
-
-        preview_workflow = (ROOT / ".github/workflows/preview-tests.yml").read_text()
-        self.assertIn('"src/app/api/preview-drafts/**"', preview_workflow)
-        static_workflow = (ROOT / ".github/workflows/docker-runtime-contract.yml").read_text()
-        self.assertIn('"workers/tests/test_preview_cleanup.py"', static_workflow)
+        for marker in ("claim_lease_generation", "preview_claim_transfers", "preview_claim_transfer_items",
+                       "begin_preview_claim_transfer", "mark_preview_claim_item_uploading",
+                       "ack_preview_claim_item_upload", "quarantine_preview_claim_transfer",
+                       "finalize_preview_claim_transfer", "for update", "status='quarantined'"):
+            self.assertIn(marker, migration)
+        self.assertIn('rpc("begin_preview_claim_transfer"', route)
+        self.assertIn('rpc("mark_preview_claim_item_uploading"', route)
+        self.assertIn('rpc("ack_preview_claim_item_upload"', route)
+        self.assertIn('rpc("finalize_preview_claim_transfer"', route)
+        self.assertIn('rpc("quarantine_preview_claim_transfer"', route)
+        self.assertNotIn('rpc("claim_preview_draft"', route)
+        self.assertNotIn('.storage.from("memorial-uploads").remove', route)
+        self.assertLess(route.index('rpc("begin_preview_claim_transfer"'), route.index('.storage.from("memorial-uploads").upload'))
 
     def test_existing_claim_transaction_only_creates_media_references_after_storage_copy(self):
         migration = (ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower()

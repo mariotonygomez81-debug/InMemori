@@ -1,0 +1,31 @@
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const migration = readFileSync("supabase/migrations/036_durable_preview_claim_transfer_journal.sql", "utf8").toLowerCase();
+const route = readFileSync("src/app/api/preview-drafts/[id]/claim/route.ts", "utf8");
+
+test("claim journal stores immutable destinations before permanent Storage uploads", () => {
+  const begin = route.indexOf('rpc("begin_preview_claim_transfer"');
+  const upload = route.indexOf('.storage.from("memorial-uploads").upload(destination, blob');
+  assert.ok(begin >= 0 && upload > begin);
+  assert.match(migration, /destination_storage_path text not null unique/);
+  assert.match(migration, /unique\(transfer_id,photo_id\)/);
+});
+
+test("claim finalization requires every journal item to be acknowledged", () => {
+  assert.match(migration, /preview_claim_transfer_incomplete/);
+  assert.ok(route.indexOf('rpc("ack_preview_claim_item_upload"') < route.indexOf('rpc("finalize_preview_claim_transfer"'));
+});
+
+test("ambiguous transfers are quarantined and never blindly deleted", () => {
+  assert.match(migration, /status='quarantined'/);
+  assert.ok(route.includes('rpc("quarantine_preview_claim_transfer"'));
+  assert.equal(route.includes('.storage.from("memorial-uploads").remove'), false);
+});
+
+test("claim attempts use monotonic generations and expiring lease fencing", () => {
+  assert.match(migration, /claim_lease_generation=claim_lease_generation\+1/);
+  assert.match(migration, /d.claim_lease_generation is distinct from p_generation/);
+  assert.match(migration, /d.claim_lease_expires_at<=clock_timestamp\(\)/);
+});
