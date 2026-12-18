@@ -3665,3 +3665,39 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - La validación CI es estructural y de permisos/consultas vacías; no prueba comportamiento con filas de datos ni pruebas E2E de consentimiento con fixtures. Se evitó crear usuarios/objetos de prueba conforme a la instrucción de esta etapa.
 - Antes de aplicar 044 remotamente: repetir preflight read-only de que el proyecto/ref y migraciones 001–042 coinciden; confirmar que `inmemori_private` no está expuesto por PostgREST; aplicar únicamente 044; verificar permisos, views y Security Advisor. Detenerse si aparecen findings nuevos, las vistas no responden como invoker o se amplía la exposición.
 - No abrir latches, crear usuarios/objetos de prueba remotos, ejecutar Storage real, configurar secretos, iniciar workers productivos, ejecutar Docker build/deploy ni fusionar PR #1.
+
+
+## Migración 044 aplicada en Supabase remoto y verificada (2026-12-18)
+
+### Continuidad y documentación rectora
+- Se releyó íntegramente `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` (128.470 caracteres) y `docs/HISTORIAL_MAESTRO_INMEMORI.md` (542.232 caracteres antes de esta entrada) desde `chore/reproducible-npm-lock`.
+- Rama al iniciar esta continuación: `chore/reproducible-npm-lock`, HEAD `9872a778b57acc68bbb710bd74e56141b9500595`. PR #1 verificado: abierto, draft, base `main`, sin merge.
+- `main` se conserva en `87d1da1f2020076445e424382187ba60b87caac8`.
+
+### Autorización, preflight y aplicación
+- El usuario autorizó expresamente aplicar exclusivamente `044_public_view_invoker_security` al proyecto Supabase `sxarcjyqrvxbpudgahat`, con preflight inmediato y parada ante cualquier divergencia. Se excluyeron otras migraciones, cambios Storage/secretos/workers/Docker/Render/main, merge y apertura de latches.
+- Preflight inmediato: proyecto `InMemori`, ref exacta `sxarcjyqrvxbpudgahat`, estado `ACTIVE_HEALTHY`, región `us-west-2`, PostgreSQL 17.12; `list_migrations` mostró exactamente las migraciones de aplicación 001–042, todas presentes, 043 ausente y 044 ausente antes de la operación.
+- El usuario aportó captura del Dashboard Data API del mismo proyecto con el selector Exposed schemas desplegado. Los únicos esquemas seleccionados y expuestos eran `graphql_public` y `public`; `inmemori_private` no figuraba ni estaba seleccionado.
+- Se recuperó el contenido de `supabase/migrations/044_public_view_invoker_security.sql` de la rama de trabajo y se aplicó una única llamada `apply_migration` con nombre `044_public_view_invoker_security`. Supabase respondió `success: true`. No se ejecutó ninguna otra migración.
+
+### Verificación posterior remota
+- Consulta SQL de catálogo confirmó:
+  - 4/4 vistas públicas objetivo con `security_invoker=true` y `security_barrier=true`.
+  - 4/4 vistas de proyección internas presentes en `inmemori_private`.
+  - 3/3 funciones trigger-only presentes y sin EXECUTE para `anon` ni `authenticated`: `handle_new_user()`, `enforce_memorial_photo_limit()`, `prevent_client_memorial_publication()`.
+  - 8/8 RPC autenticadas deliberadas presentes y conservando EXECUTE para `authenticated`: `finalize_free_memorial_photo`, `finalize_preview_claim_transfer`, `get_current_admin_access`, `is_admin`, `is_superadmin`, `release_free_memorial_photo`, `reserve_free_memorial_photo`, `retry_youtube_upload`.
+- Security Advisor posterior: ya no reporta los cuatro hallazgos `security_definer_view` ni las tres advertencias de las funciones trigger-only. Permanecen 23 avisos informativos de RLS habilitado sin políticas y 8 advertencias correspondientes a las RPC SECURITY DEFINER autenticadas que deliberadamente conservan sus grants. No se revocaron esas ocho funciones.
+- Se verificó que la migración 044 figura aplicada y no se tocaron usuarios, filas de prueba, buckets, objetos Storage ni policies Storage.
+
+### Estado de seguridad y límites operativos
+- Migraciones remotas: 001–042 y 044 aplicadas; 043 continúa ausente.
+- Los dos release latches siguen cerrados en el código: `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false` en `src/lib/memorial-audio-feature.ts` y `MEMORIAL_AUDIO_WORKER_RELEASED = false` en `workers/queue_worker.py`.
+- No se modificó Storage, secretos, workers operativos, Docker, Render, configuración Data API ni despliegues. No se modificó `main`, no se fusionó PR #1 y Render AutoDeploy permanece fuera del alcance.
+- La migración 044 corrige las vistas públicas; no activa el subsistema de audio privado ni equivale a validación de cargas reales.
+
+### Siguiente pendiente funcional real — activación controlada de audio privado
+- Los pasos de código para configuración de pistas por trabajo (Etapa 3 Paso D), integración del render (Paso F) y limpieza/reconciliación del audio privado (Paso G) ya están implementados y validados por CI en PostgreSQL desechable y pruebas de contrato/unitarias. No repetir esas implementaciones ni volver a diseñar el scheduler.
+- Las migraciones 041/042 están aplicadas remotamente y el bucket `memorial-audio` fue creado/configurado previamente como privado, con límite de 50 MiB y allowlist MIME; las policies cliente niegan el acceso directo a anon/authenticated. El estado remoto previo documenta cero objetos de Storage de prueba.
+- El pendiente funcional siguiente es **la prueba de ciclo de vida real y controlada del audio privado sobre Supabase Storage**: reserva durable de una pista, carga de un objeto privado mediante un canal Storage autorizado, finalización/selección, lectura por el worker autorizado, retiro/tombstone y reconciliación/eliminación confirmada con lease. Debe comprobar también recuperación ante respuesta perdida y que un cliente anon/authenticated no pueda descargar directamente el objeto.
+- Esta prueba requiere operaciones Storage reales (upload/download/delete) y un worker de prueba controlado. No se ejecutó en esta continuación y no queda autorizada por la instrucción vigente, que prohíbe modificar Storage, ejecutar workers, configurar secretos, Docker o deploy. Las herramientas disponibles en esta sesión no proporcionan un flujo de Storage upload/download/delete autorizado sin cambiar esas restricciones. Mantener el trabajo en preparación/código/CI hasta una autorización operativa específica y una vía segura de prueba.
+- No abrir ninguno de los latches hasta que el ciclo real de reserva → upload → finalize → consumo → cleanup/reconciliación esté probado y revisado, con evidencias de aislamiento privado y recuperación idempotente.
