@@ -52,13 +52,13 @@ class PartnerCommissionSettlementPostgresTests(unittest.TestCase):
                 """INSERT INTO public.orders(
                      id,user_id,plan_id,partner_id,status,amount_ars,commission_ars,
                      commission_rate_snapshot,mp_payment_id,mp_provider_status,paid_at
-                   ) VALUES (%s,%s,%s,%s,%s,50000,%s,0.2000,%s,%s,%s)""",
+                   ) VALUES (%s,%s,%s,%s,%s,50000,%s,0.2000,%s,%s,CASE WHEN %s THEN now() ELSE NULL END)""",
                 (
                     str(order_id), str(self.non_admin_id), str(self.plan_id),
                     str(partner_id or self.partner_id), status, commission,
                     "mp-" + str(order_id) if verified else None,
                     "approved" if verified else "pending",
-                    "now()" if verified else None,
+                    verified,
                 ),
             )
         return order_id
