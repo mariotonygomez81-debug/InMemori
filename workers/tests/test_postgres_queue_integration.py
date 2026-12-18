@@ -224,7 +224,29 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             cur.execute("SELECT public.advance_render_progress(%s, %s, 75, 'vigente')", (job_id, new_token))
             cur.execute("SELECT public.complete_render_job(%s, %s, %s)", (job_id, new_token, f"{memorial_id}/{job_id}/{new_token}.mp4"))
             cur.execute("SELECT status, progress, render_claim_token, youtube_upload_status FROM public.render_jobs WHERE id=%s", (job_id,))
-            self.assertEqual(cur.fetchone(), ("completed", 85, None, "pending"))
+            self.assertEqual(cur.fetchone(), ("completed", 85, new_token, "pending"))
+
+    def test_stale_worker_cannot_write_after_new_attempt_requeues_job(self):
+        _, job_id = self.add_job()
+        first = self.call_one("SELECT render_claim_token FROM public.claim_next_render_job(5)")
+        old_token = str(first["render_claim_token"])
+        self.age_job(job_id, 21)
+        second = self.call_one("SELECT render_claim_token FROM public.claim_next_render_job(5)")
+        new_token = str(second["render_claim_token"])
+        self.assertNotEqual(old_token, new_token)
+        self.call_one("SELECT public.fail_render_job(%s, %s, 5, 'retryable')", (job_id, new_token))
+
+        with self.admin.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    "UPDATE public.render_jobs SET status='completed', generated_video_storage_path='stale.mp4' WHERE id=%s",
+                    (job_id,),
+                )
+            cur.execute("ROLLBACK")
+            cur.execute("SELECT status, render_claim_token FROM public.render_jobs WHERE id=%s", (job_id,))
+            status, stored_token = cur.fetchone()
+            self.assertEqual(status, "pending")
+            self.assertEqual(str(stored_token), new_token)
 
     def test_legacy_direct_update_cannot_bypass_render_claim_fencing(self):
         _, job_id = self.add_job()
