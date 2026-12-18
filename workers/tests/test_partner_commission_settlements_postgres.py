@@ -86,8 +86,9 @@ class PartnerCommissionSettlementPostgresTests(unittest.TestCase):
                    FROM public.partner_commission_settlements WHERE id=%s""",
                 (result["settlement_id"],),
             )
-            self.assertEqual(cur.fetchone(), (17000, 2, "BANK-TRANSFER-001",
-                                              "Transferencia confirmada", self.admin_id))
+            settlement_row = cur.fetchone()
+            self.assertEqual(settlement_row[:4], (17000, 2, "BANK-TRANSFER-001", "Transferencia confirmada"))
+            self.assertEqual(str(settlement_row[4]), str(self.admin_id))
             cur.execute(
                 """SELECT count(*),sum(commission_ars),count(distinct provider_payment_id)
                    FROM public.partner_commission_settlement_items WHERE settlement_id=%s""",
@@ -99,10 +100,10 @@ class PartnerCommissionSettlementPostgresTests(unittest.TestCase):
                    FROM public.admin_audit_events WHERE target_id=%s""",
                 (result["settlement_id"],),
             )
-            self.assertEqual(cur.fetchone(), (
-                "partner.commission.settlement_recorded", "platform",
-                uuid.UUID(result["settlement_id"]), "17000",
-            ))
+            audit_row = cur.fetchone()
+            self.assertEqual(audit_row[:2], ("partner.commission.settlement_recorded", "platform"))
+            self.assertEqual(str(audit_row[2]), result["settlement_id"])
+            self.assertEqual(audit_row[3], "17000")
             cur.execute("SELECT public.get_partner_commission_summary(%s)", (str(self.partner_id),))
             summary = cur.fetchone()[0]
             self.assertEqual(summary["accrued_commission_ars"], 17000)
