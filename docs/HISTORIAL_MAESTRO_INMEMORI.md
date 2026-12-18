@@ -3036,3 +3036,25 @@ Implementación solo en chore/reproducible-npm-lock y CI. Se mantuvieron main in
 - MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false y MEMORIAL_AUDIO_WORKER_RELEASED = false.
 - La cola general de render mantiene el mecanismo heredado de recuperación por updated_at a 20 minutos sin token de fencing por ejecución; no fue parte del alcance F/G.
 - Commit de código/CI validado: ef918dcc30a54268404e5da225e5b96e1ed5d9e4. Actualización documental de Prompt Maestro, Historial, diseño privado y README: commit 88386fef252dd67f458875c616b73a41842157b1. Rama chore/reproducible-npm-lock. main: 87d1da1f2020076445e424382187ba60b87caac8. PR #1 abierto/draft/sin merge. Render AutoDeploy OFF.
+
+
+## Hito — fencing durable de ejecuciones de la cola general de render (2026-12-18)
+
+### Hallazgo y decisión
+El claim heredado recuperaba trabajos `processing` por antigüedad de `updated_at` (20 minutos), pero las RPC de progreso solo verificaban `status='processing'`. El worker actualizaba completion y fallo directamente por `job_id`. Si una ejecución A se demoraba y B recuperaba el mismo trabajo, A todavía podía cambiar progreso o estado y hasta sobrescribir el MP4 de B. Un mutex local no sirve entre procesos/instancias.
+
+### Cambios versionados en `chore/reproducible-npm-lock`
+- `supabase/migrations/043_fence_render_execution_attempts.sql`: agrega `render_claim_token`; cada claim reemplaza el token con UUID nuevo bajo el lock existente; retira la RPC antigua de progreso sin token; crea progreso, completion y failure/retry fenced; todas las RPC quedan service_role-only.
+- `workers/queue_worker.py`: requiere el token retornado por claim, lo pasa en cada avance y usa RPC fenced para completion/failure. No hace escrituras directas del estado del render.
+- Cada intento guarda en un path privado distinto `<memorial>/<job>/<claim-token>.mp4`, con `upsert:false`. Si una carga tardía de un worker antiguo materializa un objeto, el token no permite asociarlo al job y la ruta no colisiona con otro intento. El inventario histórico sigue siendo read-only; no se agrega borrado automático.
+- `workers/tests/test_queue_worker.py`: adapta los dobles RPC y agrega contrato estático de fencing.
+- `workers/tests/test_postgres_queue_integration.py`: agrega escenario de recuperación real en PostgreSQL y rechazo de progreso, fallo y completion del token anterior; el token nuevo sí completa.
+- `.github/workflows/render-queue-tests.yml`: aplica 043 solo a PostgreSQL desechable y se ejecuta en pushes acotados a esta rama/rutas.
+- `.github/workflows/docker-runtime-contract.yml`: incluye el contrato unitario del worker en CI estático.
+
+### Validación y límites
+- CI en ejecución al registrar esta entrada; no se declara aprobado hasta verificar los resultados finales.
+- Las pruebas PostgreSQL usan una base efímera de CI; Storage permanece simulado. El token cerca las escrituras SQL, no puede cancelar una petición Storage ya enviada. Los paths UUID por intento impiden sobrescritura; un objeto tardío no referenciado solo puede detectarse mediante inventario read-only/revisión, no se elimina automáticamente.
+- Migración 043 solo versionada; no se aplicó a Supabase remoto. No hubo Storage remoto, configuración de secretos, worker operativo, FFmpeg real, Docker build ni deploy.
+- Rama `chore/reproducible-npm-lock`; `main` sin cambios; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF. No se abrió ningún release latch de audio.
+
