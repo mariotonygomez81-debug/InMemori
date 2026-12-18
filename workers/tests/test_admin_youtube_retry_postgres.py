@@ -109,8 +109,9 @@ class AdminYoutubeRetryPostgresTests(unittest.TestCase):
             self.retry(job_id)
         with self.db.cursor() as cur:
             cur.execute(
-                """INSERT INTO public.admin_access_grants(user_id,access_level,scope,reason_code)
-                   VALUES (%s,'admin','operations','youtube_test_restore')""",
+                """UPDATE public.admin_access_grants
+                   SET revoked_at=NULL,reason_code='youtube_test_restore'
+                   WHERE user_id=%s""",
                 (str(self.admin_id),),
             )
         not_failed = self.create_job(youtube_status="processing")
