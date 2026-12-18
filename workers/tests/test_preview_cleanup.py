@@ -303,7 +303,7 @@ class PreviewCleanupTests(unittest.TestCase):
         migration = " ".join((ROOT / "supabase/migrations/026_leased_preview_draft_cleanup.sql").read_text().lower().split())
         self.assertIn("claim_lease_token uuid", migration)
         self.assertIn("claim_lease_expires_at timestamptz", migration)
-        self.assertIn("claim_lease_expires_at = clock_timestamp() + interval '15 minutes'", migration)
+        self.assertIn("claim_lease_expires_at=clock_timestamp() + interval '15 minutes'", migration)
         self.assertIn("claim_lease_token = p_claim_token", migration)
         self.assertNotIn("claim_lease_generation", migration)
         self.assertNotIn("preview_claim_transfers", migration)
@@ -324,7 +324,7 @@ class PreviewCleanupTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/preview-tests.yml").read_text()
         self.assertIn('"src/app/api/preview-drafts/**"', workflow)
         route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
-        self.assertIn('userClient.rpc("reserve_preview_draft_claim"', route)
+        self.assertIn('admin.rpc("reserve_preview_draft_claim"', route)
         self.assertIn('userClient.rpc("claim_preview_draft"', route)
         self.assertNotIn('userClient.rpc("reserve_preview_claim_transfer"', route)
 
