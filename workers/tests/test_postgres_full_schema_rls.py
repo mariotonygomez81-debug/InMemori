@@ -1620,12 +1620,16 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 (str(memorial_id), str(self.owner_a), "queue-" + str(memorial_id)),
             )
             cur.execute(
-                """INSERT INTO public.render_jobs(id,memorial_id,status,generated_video_storage_path,youtube_upload_status)
-                   VALUES (%s,%s,'pending','private/video.mp4','processing')""",
+                """INSERT INTO public.render_jobs(id,memorial_id,status,youtube_upload_status)
+                   VALUES (%s,%s,'pending','not_required')""",
                 (str(job_id), str(memorial_id)),
             )
-            cur.execute("SELECT id FROM public.claim_next_render_job(5)")
-            self.assertEqual(str(cur.fetchone()[0]), str(job_id))
+            cur.execute("SELECT id,render_claim_token FROM public.claim_next_render_job(5)")
+            claimed_id, claim_token = cur.fetchone()
+            self.assertEqual(str(claimed_id), str(job_id))
+            storage_path = f"{memorial_id}/{job_id}/{claim_token}.mp4"
+            cur.execute("SELECT public.complete_render_job(%s,%s,%s)",
+                        (str(job_id), str(claim_token), storage_path))
             cur.execute("SELECT public.complete_youtube_upload(%s,'private-video-id')", (str(job_id),))
             cur.execute("SELECT youtube_video_privacy,youtube_video_id FROM public.memorials WHERE id=%s",
                         (str(memorial_id),))
