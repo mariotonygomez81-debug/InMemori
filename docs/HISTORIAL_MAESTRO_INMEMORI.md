@@ -2555,3 +2555,18 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Iteraciones intermedias: #50201190791 detectó un error de tipado `BodyInit`; corregido usando un `ArrayBuffer` exacto. #50201190745 y #50201360668 detectaron que los contratos/matriz aún esperaban 35 rutas y un marcador de estado demasiado específico; inventario actualizado a 36 y prueba alineada al control real del handler.
 
 **Límites:** no se configuró token/endpoint real ni se llamó a Hugging Face; no se probó una fotografía real. La restauración queda implementada en código, pero no operativa hasta configurar un endpoint compatible y validar el resultado con consentimiento. Antes de habilitarla en producción queda pendiente una cuota durable por usuario y registro auditable del consentimiento para controlar costes y trazabilidad. No se modificaron ni aplicaron migraciones; no hubo Storage remoto, Docker build, E2E real, Supabase remoto ni Render.
+
+
+### 2026-12-18 — Restauración IA: cuota durable y consentimiento auditable (migración 035)
+**Objetivo:** cerrar la protección pendiente antes de habilitar restauración de fotografías con proveedor externo.
+
+**Construcción incorporada:**
+- `supabase/migrations/035_photo_restoration_consent_quota.sql`: tabla `photo_restoration_requests` con auditoría mínima (user_id, memorial_id, media_id, modelo, versión de consentimiento, fecha, estado, código de fallo y timestamps); RLS activa y acceso directo revocado.
+- RPC `begin_photo_restoration_request`: valida consentimiento literal y versión `photo-restoration-v1`, titularidad del memorial/foto, foto lista, borrador privado y orden con pago aprobado; serializa cuota por usuario con advisory lock. Límite: cinco intentos efectivos por usuario en ventana móvil de una hora. Los rechazos quedan registrados sin consumir cuota.
+- RPC `finish_photo_restoration_request`: cierra únicamente solicitudes processing como completed/failed con códigos allowlist; repetición del mismo estado terminal es idempotente.
+- `src/app/api/ai/restore-photo/route.ts`: registra auditoría/cuota tras validar la fotografía y antes de invocar Hugging Face. Si el registro falla o la cuota se agotó, no envía bytes. Registra fallos del proveedor y exige persistir el cierre antes de devolver el resultado.
+- `src/lib/photo-restoration.ts` fija la versión de consentimiento. Tests Node y contratos estáticos cubren versión, cuota, RLS, RPC y orden de ejecución. El workflow estático incorpora la migración 035.
+
+**Verificación:** pendiente de CI tras commit. No se aplicó la migración en Supabase, no se usó Storage real, no se llamó a Hugging Face, no hubo Docker, build de producción ni Render. Los tests SQL son estáticos; no se afirma concurrencia real de PostgreSQL hasta ejecutar pruebas de integración autorizadas.
+
+**Siguiente paso:** verificar CI estático y de aplicación; luego seguir el siguiente pendiente funcional del Prompt Maestro/Historial, sin repetir auditorías cerradas.

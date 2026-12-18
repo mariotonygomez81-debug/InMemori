@@ -14,7 +14,7 @@
 
 | Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
 |---|---|---|---|---|---|
-| /api/ai/restore-photo | POST | Sesión propietaria; consentimiento explícito; memorial privado con orden y pago aprobados; fotografía ready del mismo propietario; solo descarga desde bucket privado | Same-origin | JSON 8 KiB | No-store global |
+| /api/ai/restore-photo | POST | Sesión propietaria; consentimiento explícito versionado y persistido; RPC valida memorial/orden/foto; cuota durable 5 por usuario/hora; auditoría de estado/resultado | Same-origin | JSON 8 KiB | No-store global |
 | /api/admin/access | POST, DELETE | Sesión administrativa; exclusivamente superadmin; RPC valida actor, usuario objetivo y motivo, impide auto-modificación | Middleware same-origin; sesión cookie | JSON 8 KiB | No-store global |
 | /api/admin/audit | GET | Sesión superadmin global; consulta de auditoría limitada a 100 eventos | No aplica (GET) | Sin cuerpo | No-store global |
 | /api/admin/memorials/[memorialId]/qr-plate | GET, POST | Contexto administrativo y autorización del memorial/orden | POST same-origin | Sin cuerpo | No-store global |
@@ -543,3 +543,10 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 - El endpoint externo se configura como URL HTTPS de Hugging Face Inference Endpoint dedicado (`*.endpoints.huggingface.cloud`). El servidor no permite URLs arbitrarias; el token es opcional para endpoints públicos y permanece solo en servidor. Sin endpoint/modelo configurado, la función falla cerrada y la original permanece intacta.
 - La matriz y los contratos estáticos pasan de 35 a 36 rutas; se incorpora cobertura de body limit y autorización/consentimiento de restauración.
 - Límite: no se configuró token/endpoint ni se llamó al proveedor; la restauración real no está operativa hasta que se despliegue/configure un endpoint compatible con GFPGAN o CodeFormer y se valide su licencia para uso comercial. No se modificó ni aplicó ninguna migración.
+
+
+### Addendum — consentimiento y cuota durable de restauración IA
+- La migración versionada 035 registra cada intento consentido en `photo_restoration_requests`, con versión de texto, usuario, memorial, foto, modelo, timestamps y estado; no guarda imagen, path, IP ni payload del proveedor.
+- RPC `begin_photo_restoration_request`: valida consentimiento literal/versionado, propiedad del memorial y foto ready, orden paga; serializa por usuario con advisory lock y limita a cinco intentos efectivos por usuario en ventana móvil de una hora. Los rechazos por cuota también quedan auditados.
+- RPC `finish_photo_restoration_request`: transición controlada de processing a completed/failed, con códigos de fallo allowlist. Tabla sin acceso directo; funciones disponibles solo para service_role.
+- La ruta registra antes de enviar bytes al proveedor y finaliza el evento antes de devolver la vista restaurada. Si no puede persistir el inicio o la cuota está agotada, no llama al proveedor.
