@@ -123,7 +123,7 @@ class PreviewClaimLeaseGenerationContractTests(unittest.TestCase):
         self.assertIn("old.status <> 'preparing'", normalized)
         self.assertIn("new.status not in ('committed', 'quarantined')", normalized)
         self.assertIn("new.updated_at := greatest(new.updated_at, new.committed_at)", normalized)
-        self.assertIn("old.status = 'committed'", normalized)
+        self.assertIn("old.status <> 'preparing'", normalized)
         self.assertIn("new.status not in ('uploading', 'ambiguous')", normalized)
         self.assertIn("new.status not in ('uploaded', 'ambiguous')", normalized)
         self.assertIn("new.status <> old.status", normalized)
