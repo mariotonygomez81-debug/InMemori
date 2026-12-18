@@ -6,6 +6,9 @@ on:
       - chore/reproducible-npm-lock
     paths:
       - "src/lib/memorial-audio-validation.ts"
+      - "src/app/api/memorials/[id]/audio/route.ts"
+      - "middleware.ts"
+      - "tests/memorial-audio-api-contract.test.ts"
       - "tests/memorial-audio-validation.test.ts"
       - "package.json"
       - "package-lock.json"
@@ -31,3 +34,5 @@ jobs:
         run: npm run typecheck
       - name: Run focused audio validation tests
         run: npm run test:memorial-audio
+      - name: Run private audio API contract tests
+        run: npm run test:memorial-audio-api
