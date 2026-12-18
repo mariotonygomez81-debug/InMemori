@@ -110,8 +110,8 @@ class FakeRpc:
                 return FakeResponse([dict(self.db.claim_row)])
         if self.name == "advance_render_progress":
             with self.db.progress_lock:
-                if self.db.job["status"] != "processing":
-                    raise RuntimeError("job is not processing")
+                if self.db.job["status"] != "processing" or self.args.get("p_claim_token") != self.db.job["render_claim_token"]:
+                    raise RuntimeError("RENDER_CLAIM_STALE")
                 requested = self.args["p_progress"]
                 if not 0 <= requested <= 100:
                     raise ValueError("invalid progress")
@@ -120,6 +120,18 @@ class FakeRpc:
                 self.db.job["progress"] = max(self.db.job["progress"], requested)
                 self.db.progress_values.append(self.db.job["progress"])
             return FakeResponse(None)
+        if self.name == "complete_render_job":
+            if self.db.job["status"] != "processing" or self.args["p_claim_token"] != self.db.job["render_claim_token"]:
+                raise RuntimeError("RENDER_CLAIM_STALE")
+            self.db.job.update({"status":"completed", "progress":85, "generated_video_storage_path":self.args["p_storage_path"], "youtube_upload_status":"pending", "render_claim_token":None})
+            self.db.updates.append(dict(self.db.job))
+            return FakeResponse(None)
+        if self.name == "fail_render_job":
+            if self.db.job["status"] != "processing" or self.args["p_claim_token"] != self.db.job["render_claim_token"]:
+                raise RuntimeError("RENDER_CLAIM_STALE")
+            self.db.job.update({"status":"pending", "render_claim_token":None, "error_log":self.args["p_error_message"]})
+            self.db.updates.append(dict(self.db.job))
+            return FakeResponse("pending")
         raise AssertionError(f"Unexpected RPC: {self.name}")
 
 
@@ -130,6 +142,7 @@ class FakeDatabase:
             "id": "job-123",
             "memorial_id": "memorial-456",
             "status": "processing",
+            "render_claim_token": "12345678-1234-1234-1234-123456789abc",
             "progress": 1,
             "render_attempts": 1,
             "current_step": "Iniciando render",
@@ -216,7 +229,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         db = FakeDatabase()
         with mock.patch.object(worker, "write_heartbeat"):
             for value, step in [(10, "Fotos"), (55, "Render"), (35, "Narración"), (82, "Storage"), (100, "Fin")]:
-                worker.progress(db, "job-123", value, step)
+                worker.progress(db, "job-123", db.job["render_claim_token"], value, step)
 
         self.assertEqual(db.job["progress"], 100)
         self.assertEqual(db.job["current_step"], "Fin")
@@ -226,7 +239,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         db = FakeDatabase()
         with mock.patch.object(worker, "write_heartbeat"):
             with self.assertRaises(ValueError):
-                worker.progress(db, "job-123", 101, "Fuera de rango")
+                worker.progress(db, "job-123", db.job["render_claim_token"], 101, "Fuera de rango")
         self.assertEqual(db.progress_values, [])
 
     def test_failed_render_is_requeued_with_backoff_without_resetting_progress(self):
@@ -267,17 +280,14 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
             first_update = dict(db.updates[-1])
-            # A retry/duplicate execution must first be reclaimed into processing.
-            db.job["status"] = "processing"
-            worker.process_job(db, dict(db.job))
+
 
         self.assertEqual(first_update["status"], "completed")
         self.assertEqual(first_update["progress"], 85)
         self.assertEqual(first_update["youtube_upload_status"], "pending")
-        self.assertEqual(first_update["generated_video_storage_path"], "memorial-456/job-123.mp4")
-        self.assertEqual(len(db.uploads), 2)
-        self.assertEqual(db.uploads[0][0], db.uploads[1][0])
-        self.assertEqual(db.uploads[0][2], {"content-type": "video/mp4", "upsert": "true"})
+        self.assertEqual(first_update["generated_video_storage_path"], "memorial-456/job-123/12345678-1234-1234-1234-123456789abc.mp4")
+        self.assertEqual(len(db.uploads), 1)
+        self.assertEqual(db.uploads[0][2], {"content-type": "video/mp4", "upsert": "false"})
 
     def test_per_job_audio_options_apply_safe_defaults_and_reject_tampering(self):
         self.assertEqual(worker.render_audio_options({})["include_narration"], True)
