@@ -691,3 +691,13 @@ Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus r
 - Los uploads ambiguos conservan tombstone y ruta opaca. No se considera definitiva una eliminación Storage única: se requiere reconciliación periódica ante respuestas tardías. No purgar tombstones automáticamente hasta definir retención segura.
 - Reemplazo crea un nuevo objeto/ruta; no sobrescribe. Una pista referenciada por jobs pending/processing no se elimina. Los jobs históricos conservan compatibilidad.
 - Estado de esta sesión: solo diseño versionado. No se habilitó upload, no se creó bucket, no se aplicó migración 042 ni 041, no se modificó Storage remoto, no se subió audio ni se contactó proveedor. Próximo paso de construcción: migración 042 y pruebas estáticas de sus RPC/constraints/policies; después API, UI y worker en incrementos.
+
+
+### Etapa 3 — migración 042 de catálogo privado de audio (2026-12-18)
+- Se versionó `supabase/migrations/042_private_memorial_audio_tracks.sql` y pruebas focalizadas `tests/private-memorial-audio-migration.test.ts`.
+- Catálogo `memorial_audio_tracks`: identidad/ruta/attempt UUID inmutables, tamaño 1–50 MiB, MIME allowlist, SHA-256, estados pending/ready/deleting, máximo una reserva pending y una selección ready por homenaje. El propietario queda como UUID opaco sin FK a Auth para conservar tombstones.
+- `memorial_audio_storage_cleanup` es journal permanente: leases 15 min con SKIP LOCKED/token; DELETE confirmado vuelve a programarse cada 15 min para reconciliar cargas Storage tardías. Tombstones y rutas no se eliminan. No se reclama limpieza mientras jobs pending/processing referencien la pista.
+- RPC de reserva/finalización/retiro/claim/completion/release y enqueue quedan service_role-only. Reserva verifica memorial privado del propietario, orden pagada y aprobada, plan Homenaje/Legado con video, MIME/tamaño/hash; la ruta se genera en SQL con UUID, nunca la aporta el navegador.
+- Se agregó FK restrictiva `render_jobs.music_track_id`; se amplió el contrato enqueue para `memorial_track` manteniendo compatibilidad de opciones históricas none/default_instrumental y snapshot por UUID, no ruta.
+- Bucket `memorial-audio` queda declarado privado con límite 50 MiB y MIME allowlist; política Storage restrictiva deniega acceso anon/authenticated. Solo se crea al aplicar la migración manualmente.
+- Límite: CI estático verifica texto/contrato, no ejecuta PostgreSQL ni Storage. La migración requiere revisión y autorización antes de aplicarse. No se habilitó API/UI/upload/worker ni se creó bucket remoto. No modificar matriz Hito 036 salvo que una ruta nueva cambie controles; no hay rutas nuevas en este paso.
