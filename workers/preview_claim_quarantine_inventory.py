@@ -298,3 +298,159 @@ def inventory_quarantined_preview_claim_transfers(
     first["consistency_check"] = "two_matching_reads"
     first["read_passes"] = 2
     return first
+
+
+STALE_PREPARING_LEASE_SECONDS = 15 * 60
+STALE_PREPARING_DRAFT_BATCH_SIZE = 250
+
+
+def _inventory_stale_preparing_preview_claim_transfers_once(
+    db: Any, *, now: datetime, limit: int, stale_after_seconds: int
+) -> dict[str, Any]:
+    """Inspect stale preparing rows and their draft lease metadata; never mutate."""
+    if not 1 <= limit <= MAX_TRANSFERS:
+        raise ValueError("limit must be between 1 and 10000")
+    if isinstance(stale_after_seconds, bool) or stale_after_seconds < 1:
+        raise ValueError("stale_after_seconds must be positive")
+    observed_at = now.astimezone(timezone.utc)
+    query = (
+        db.table("preview_claim_transfers")
+        .select("id,draft_id,claim_token,generation,status,updated_at")
+        .eq("status", "preparing")
+        .order("draft_id")
+        .order("generation")
+    )
+    candidates = _read_all(query, limit=limit)
+    stale: list[dict[str, Any]] = []
+    for row in candidates:
+        transfer_id, draft_id = row.get("id"), row.get("draft_id")
+        generation, token = row.get("generation"), row.get("claim_token")
+        if (
+            not isinstance(transfer_id, str) or not transfer_id
+            or not isinstance(draft_id, str) or not draft_id
+            or isinstance(generation, bool) or not isinstance(generation, int) or generation < 1
+            or not isinstance(token, str) or not token
+            or row.get("status") != "preparing"
+        ):
+            raise RuntimeError("PREVIEW_CLAIM_STALE_TRANSFER_INVALID")
+        updated_at = _timestamp(row.get("updated_at"))
+        age_seconds = max(0.0, (observed_at - updated_at).total_seconds())
+        if age_seconds >= stale_after_seconds:
+            stale.append(row)
+
+    draft_ids = sorted({row["draft_id"] for row in stale})
+    drafts: list[dict[str, Any]] = []
+    for start in range(0, len(draft_ids), STALE_PREPARING_DRAFT_BATCH_SIZE):
+        batch = draft_ids[start:start + STALE_PREPARING_DRAFT_BATCH_SIZE]
+        draft_query = (
+            db.table("preview_drafts")
+            .select("id,claim_lease_token,claim_lease_generation,claim_lease_expires_at")
+            .in_("id", batch)
+            .order("id")
+        )
+        drafts.extend(_read_all(draft_query, limit=len(batch)))
+    by_id: dict[str, dict[str, Any]] = {}
+    for draft in drafts:
+        draft_id = draft.get("id")
+        generation = draft.get("claim_lease_generation")
+        if (
+            not isinstance(draft_id, str) or not draft_id
+            or isinstance(generation, bool) or not isinstance(generation, int) or generation < 0
+            or draft_id in by_id
+        ):
+            raise RuntimeError("PREVIEW_CLAIM_STALE_DRAFT_INVALID")
+        token = draft.get("claim_lease_token")
+        expiry = draft.get("claim_lease_expires_at")
+        if token is not None and (not isinstance(token, str) or not token):
+            raise RuntimeError("PREVIEW_CLAIM_STALE_DRAFT_INVALID")
+        if expiry is not None:
+            _timestamp(expiry)
+        by_id[draft_id] = draft
+
+    report_rows: list[dict[str, Any]] = []
+    fingerprint_transfers: list[str] = []
+    fingerprint_drafts: list[str] = []
+    for row in stale:
+        draft = by_id.get(row["draft_id"])
+        updated_at = _timestamp(row["updated_at"])
+        age_seconds = max(0.0, (observed_at - updated_at).total_seconds())
+        state = "draft_missing"
+        draft_generation = None
+        lease_expiry = None
+        if draft is not None:
+            draft_generation = draft["claim_lease_generation"]
+            lease_token = draft.get("claim_lease_token")
+            lease_expiry_raw = draft.get("claim_lease_expires_at")
+            lease_expiry = _timestamp(lease_expiry_raw) if lease_expiry_raw is not None else None
+            if draft_generation > row["generation"]:
+                state = "superseded_generation"
+            elif draft_generation < row["generation"]:
+                state = "draft_generation_behind"
+            elif lease_token is None and lease_expiry is None:
+                state = "lease_released"
+            elif lease_token != row["claim_token"]:
+                state = "lease_token_mismatch"
+            elif lease_expiry is None:
+                state = "lease_expiry_missing"
+            elif lease_expiry <= observed_at:
+                state = "lease_expired"
+            else:
+                state = "lease_still_active"
+            fingerprint_drafts.append(json.dumps({
+                "id": draft["id"], "generation": draft_generation,
+                "lease_token": lease_token, "lease_expires_at": lease_expiry_raw,
+            }, sort_keys=True, separators=(",", ":")))
+        fingerprint_transfers.append(json.dumps(row, sort_keys=True, separators=(",", ":")))
+        report_rows.append({
+            "transfer_id": row["id"], "draft_id": row["draft_id"],
+            "generation": row["generation"], "updated_at": updated_at.isoformat(),
+            "age_minutes": round(age_seconds / 60, 2),
+            "draft_generation": draft_generation, "lease_expires_at": lease_expiry.isoformat() if lease_expiry else None,
+            "lease_state": state, "recommended_disposition": (
+                "wait_for_lease_expiry" if state == "lease_still_active"
+                else "manual_review_before_recovery"
+            ),
+            "recovery_performed": False, "review_only": True,
+        })
+    fingerprint = {
+        "transfers": sorted(fingerprint_transfers),
+        "draft_leases": sorted(fingerprint_drafts),
+    }
+    return {
+        "mode": "read_only", "state_mutation_performed": False,
+        "storage_inspection_performed": False, "recovery_performed": False,
+        "observed_at": observed_at.isoformat(), "stale_after_seconds": stale_after_seconds,
+        "stale_preparing_count": len(report_rows), "transfers": report_rows,
+        "snapshot_fingerprint": hashlib.sha256(
+            json.dumps(fingerprint, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest(),
+    }
+
+
+def inventory_stale_preparing_preview_claim_transfers(
+    db: Any, *, now: datetime | None = None, limit: int = MAX_TRANSFERS,
+    stale_after_seconds: int = STALE_PREPARING_LEASE_SECONDS,
+) -> dict[str, Any]:
+    """Read-only two-pass inventory of preparing transfers past the lease window.
+
+    A report is diagnostic only. It does not quarantine, renew, release, or
+    otherwise recover a transfer; runtime recovery requires a separately
+    authorized, fenced operation.
+    """
+    observed_at = now or datetime.now(timezone.utc)
+    if observed_at.tzinfo is None:
+        raise ValueError("now must be timezone-aware")
+    if isinstance(stale_after_seconds, bool) or stale_after_seconds < 1:
+        raise ValueError("stale_after_seconds must be positive")
+    first = _inventory_stale_preparing_preview_claim_transfers_once(
+        db, now=observed_at, limit=limit, stale_after_seconds=stale_after_seconds
+    )
+    second = _inventory_stale_preparing_preview_claim_transfers_once(
+        db, now=observed_at, limit=limit, stale_after_seconds=stale_after_seconds
+    )
+    if first["snapshot_fingerprint"] != second["snapshot_fingerprint"]:
+        raise RuntimeError("PREVIEW_CLAIM_STALE_TRANSFER_CONCURRENT_CHANGE")
+    first.pop("snapshot_fingerprint", None)
+    first["consistency_check"] = "two_matching_reads"
+    first["read_passes"] = 2
+    return first

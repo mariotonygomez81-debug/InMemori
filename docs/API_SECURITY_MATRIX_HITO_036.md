@@ -613,3 +613,16 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 | Ruta heredada | RPC `claim_preview_draft` revocada; ruta invoca journal |
 
 La suite `workers.tests.test_preview_claim_lease_generation_contract` comprueba el contrato estático de migración y ruta en CI. No accede a leases remotos, Storage ni base de datos; no acredita estado operativo ni ausencia de carreras runtime.
+
+
+### Hito 036 — transferencias preparing vencidas y recuperación
+
+| Estado correlacionado | Diagnóstico read-only | Disposición |
+|---|---|---|
+| Lease coincide y sigue vigente | `lease_still_active` | Esperar; no recuperar |
+| Token/generación coinciden y venció | `lease_expired` | Revisión manual antes de recuperar |
+| Borrador tiene generación superior | `superseded_generation` | Revisar intento antiguo; no reintentar |
+| Lease liberado o token/expiración incompletos | `lease_released` / mismatch / missing | Revisión manual |
+| Borrador inexistente | `draft_missing` | Reconciliar journal y referencias por separado |
+
+El worker `preview_cleanup` no es un reconciliador de transferencias. El nuevo inventario `inventory_stale_preparing_preview_claim_transfers` hace dos lecturas completas y falla cerrado ante cambios; no consulta Storage ni muta estado. No hay recuperación automática periódica en el contrato versionado actual. La futura recuperación debe ser fenced por id/token/generación y tener una política explícita para destinos posiblemente subidos; no se debe reintentar una generación antigua ni borrar destinos por antigüedad.

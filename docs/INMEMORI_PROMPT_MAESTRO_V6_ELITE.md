@@ -533,3 +533,11 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Al iniciar una generación nueva, los `preparing` anteriores se ponen en cuarentena y sus items `uploading` pasan a `ambiguous`. Una cuarentena antigua solo libera el lease si token y generación siguen coincidiendo.
 - La finalización committed conserva idempotencia ligada al usuario, memorial, token y generación. No permitir el RPC heredado sin journal.
 - Ejecutar contratos estáticos de migración/ruta en CI; no consultar leases remotos ni inferir estado runtime a partir del código.
+
+
+### Hito 036 — recuperación de transferencias preparing vencidas
+- El worker `preview_cleanup` solo elimina borradores expirados y sus fotos fuente mediante cleanup lease; no recupera estados del journal `preview_claim_transfers`.
+- La migración 036 pone en cuarentena generaciones anteriores al iniciar un nuevo claim, y la ruta intenta cuarentena ante errores. No existe recuperación periódica de transferencias `preparing` abandonadas sin un nuevo intento.
+- Usar `inventory_stale_preparing_preview_claim_transfers` como diagnóstico read-only de doble lectura: correlaciona generación, token y expiración del lease del borrador, sin exponer tokens, tocar Storage ni modificar filas.
+- No inferir que una transferencia es segura para reintento o eliminación solo por antigüedad. Lease activo: esperar; lease vencido/superseded/liberado, lease inconsistente o borrador ausente: revisión manual.
+- La recuperación automática requiere una operación fenced diseñada y autorizada por separado. La suite CI solo valida contratos estáticos y fixtures locales.

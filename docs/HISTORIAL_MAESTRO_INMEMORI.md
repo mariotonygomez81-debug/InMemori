@@ -2678,3 +2678,12 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Las operaciones de inicio/ack/finalización exigen coincidencia entre token y generación del journal y del lease, además de lease vigente. La cuarentena de un intento antiguo solo libera el lease si todavía coincide exactamente con su token/generación; no puede borrar el lease nuevo.
 - La finalización comprometida es idempotente y vuelve a verificar usuario, memorial, token y generación. La RPC heredada `claim_preview_draft` queda revocada en 036 y la ruta usa el journal.
 - Se incorpora una suite Python de contratos estáticos al workflow CI para verificar estos invariantes sin conexión a Supabase. No se inspeccionan filas reales ni se prueba concurrencia viva; la validación runtime queda pendiente de una ventana autorizada.
+
+
+### 2026-12-18 — diagnóstico read-only de transferencias preparing vencidas
+
+- La auditoría de 026/036 y `workers/preview_cleanup.py` confirmó que el worker de limpieza no reconcilia el journal de claims: reclama borradores expirados con un lease de cleanup, elimina fotos temporales y completa la eliminación del borrador; no cambia estados de `preview_claim_transfers`.
+- En 036, la cuarentena de un `preparing` anterior ocurre al iniciar una generación posterior, o cuando la ruta invoca `quarantine_preview_claim_transfer` tras un error. No hay un worker periódico que recupere por sí solo un `preparing` abandonado cuando vence el lease. El journal puede quedar `preparing` sin un nuevo intento.
+- Se agregó `inventory_stale_preparing_preview_claim_transfers`: inventario read-only, doble lectura, paginación y comparación de generación/token/expiración del lease en `preview_drafts`. Clasifica lease activo, vencido, liberado, reemplazado, inconsistente o borrador ausente; no expone tokens ni muta estado.
+- La suite estática cubre expiración, lease todavía activo, generación nueva, borrador ausente, metadata incompleta y cambios entre lecturas. El resultado es diagnóstico/manual-review, no una recuperación automática ni evidencia sobre datos remotos.
+- La recuperación automática fenced queda pendiente: requiere diseño y autorización específicos para una operación SQL/RPC versionada y su ejecución runtime; no se creó ni aplicó migración en esta tarea.
