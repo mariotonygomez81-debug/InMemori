@@ -2687,3 +2687,6 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Se agregó `inventory_stale_preparing_preview_claim_transfers`: inventario read-only, doble lectura, paginación y comparación de generación/token/expiración del lease en `preview_drafts`. Clasifica lease activo, vencido, liberado, reemplazado, inconsistente o borrador ausente; no expone tokens ni muta estado.
 - La suite estática cubre expiración, lease todavía activo, generación nueva, borrador ausente, metadata incompleta y cambios entre lecturas. El resultado es diagnóstico/manual-review, no una recuperación automática ni evidencia sobre datos remotos.
 - La recuperación automática fenced queda pendiente: requiere diseño y autorización específicos para una operación SQL/RPC versionada y su ejecución runtime; no se creó ni aplicó migración en esta tarea.
+
+
+- CI #50206210114 detectó una falla en la prueba de cambio entre lecturas: el fake DB devolvía referencias compartidas y la mutación del segundo pase alteraba retroactivamente el resultado del primero. Se corrigió el fixture para devolver copias profundas independientes; la prueba ahora representa snapshots de respuesta separados. El primer CI queda registrado como fallido y el nuevo CI debe aprobar antes de cerrar el avance.

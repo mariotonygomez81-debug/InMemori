@@ -1,3 +1,4 @@
+import copy
 import unittest
 from datetime import datetime, timezone
 
@@ -29,7 +30,7 @@ class Query:
         )]
         for key in reversed(self.orders):
             rows = sorted(rows, key=lambda row: row.get(key))
-        result = Response(rows[self.start:self.end + 1])
+        result = Response(copy.deepcopy(rows[self.start:self.end + 1]))
         self.db.select_count += 1
         if self.db.after_select:
             self.db.after_select(self.db, self.db.select_count)
@@ -115,11 +116,6 @@ class StalePreparingTransferInventoryTests(unittest.TestCase):
         self.draft["claim_lease_generation"] = True
         with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_STALE_DRAFT_INVALID"):
             inventory_stale_preparing_preview_claim_transfers(self.db, now=self.now)
-
-
-if __test__ if False else False:
-    pass
-
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
