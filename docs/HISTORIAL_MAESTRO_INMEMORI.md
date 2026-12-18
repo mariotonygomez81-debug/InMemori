@@ -4171,3 +4171,26 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - La validación automática confirma los contratos y pruebas ejecutados por CI; no demuestra una sesión real contra Supabase/Storage productivos. No se hicieron escrituras remotas, no se aplicaron migraciones remotas, no se tocaron secretos ni se modificó/desplegó Render. No se crearon recursos ni se incurrió en costos.
 - Estado de rama antes de esta anotación: HEAD de código 5cc7301bcd6157cef2b09131fc6a3215c69c938a; PR #1 abierto/draft/base main, sin merge; main intacta. AutoDeploy permanece OFF.
 - Siguiente prioridad funcional: continuar con la gestión integral del homenaje vinculado, buscando una discontinuidad nueva de lectura/guardado y reingreso, sin repetir el corte de ubicación GPS ni los filtros de estados de galería ya cerrados.
+
+## Corte funcional: edición coherente de la biografía visible en homenaje vinculado — 2026-12-18
+
+- Continuación desde HEAD `54286d7b09aec2c14b9640e0620bc77d744d104b` en `chore/reproducible-npm-lock`. Se consultaron el Prompt Maestro V6 Élite y el Historial Maestro antes de trabajar. Rama y PR #1 verificados: PR abierto, draft, base `main`, sin merge.
+- Defecto concreto: el editor del homenaje gratuito vinculado inicializaba y guardaba únicamente `biography_raw`, mientras que la vista previa privada resolvía la historia visible con prioridad `biography_ai_enhanced || biography_raw`. Cuando existía una versión IA previa, el titular podía guardar cambios manuales y verlos persistidos en el campo fuente, pero al recargar la vista previa seguía apareciendo la versión IA antigua. La edición y la vista previa quedaban desincronizadas.
+- Corrección sin pérdida silenciosa de la fuente:
+  - `src/app/dashboard/memorials/[id]/page.tsx` ahora recupera también `biography_ai_enhanced`.
+  - `src/components/memorials/EditMemorialForm.tsx` abre la versión que realmente se muestra (`biography_ai_enhanced` cuando existe; en su defecto `biography_raw`) y envía el campo semántico `biography`.
+  - `src/app/api/memorials/[id]/route.ts` lee el estado actual del campo IA y aplica la edición al mismo campo que la vista previa utiliza. Si ya había una versión IA, actualiza esa versión y conserva `biography_raw` como fuente original. Si no había versión IA, actualiza `biography_raw`. Si el usuario vacía expresamente la historia, limpia ambos campos para que la vista previa no vuelva a mostrar contenido antiguo mediante el fallback.
+  - `src/lib/memorial-wizard.ts` centraliza `buildMemorialBiographyUpdate` y mantiene validación estricta del payload.
+- Regresión incorporada en `tests/memorial-wizard.test.ts`: valida selección de versión visible, actualización de historia sin IA, edición de versión IA preservando la fuente original, borrado explícito de ambas versiones y continuidad entre página, formulario, API y prioridad de vista previa.
+- Archivos de código y prueba: `src/lib/memorial-wizard.ts`; `src/app/api/memorials/[id]/route.ts`; `src/app/dashboard/memorials/[id]/page.tsx`; `src/components/memorials/EditMemorialForm.tsx`; `tests/memorial-wizard.test.ts`.
+- Commits de implementación y regresión: `f8658a60b6ea0b797322e4bfbd5f768e5c3cf693` — corregir persistencia de biografía visible; `d9dc4a7fba759bd9cb42ae0277f97bb9b0532c64` — alinear fixture y contratos de regresión.
+- Workflows automáticos sobre el commit final de código, todos **SUCCESS**:
+  - [#50412404652 — Anonymous preview / app checks](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50412404652): TypeScript strict, suite `npm run test:preview` (incluye la nueva regresión) y ESLint.
+  - [#50412404787 — Cadena de migraciones PostgreSQL](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50412404787): migraciones 001–042 y 044–046 en PostgreSQL desechable; 043 excluida por diseño.
+  - [#50412404753 — Render queue, supervisor y PostgreSQL integration tests](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50412404753): integración sobre entorno PostgreSQL efímero.
+  - [#50412404586 — Private memorial audio validation helpers](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50412404586).
+  - [#50412404581 — Read-only memorial video inventory](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50412404581).
+  - [#50412396339 — Reproducible npm and Dockerfile contract](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50412396339) y [#50412396174 — Prepare reproducible npm lockfile](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50412396174).
+- CI valida contratos, TypeScript, pruebas y lint en sus entornos; no certifica una sesión de usuario contra Supabase productivo. No se hicieron escrituras remotas ni migraciones Supabase, no se modificó Render, no se desplegó, no se leyeron secretos ni se alteró AutoDeploy. No se crearon recursos ni se incurrió en costos.
+- Estado antes de esta anotación: HEAD de código `d9dc4a7fba759bd9cb42ae0277f97bb9b0532c64`; PR #1 abierto/draft/base `main`, sin merge; `main` protegida e intacta.
+- Siguiente prioridad: continuar la gestión integral del homenaje vinculado con una falla distinta, evitando repetir la coherencia de biografía, ubicación GPS, galería ready/pending/deleting y claim.
