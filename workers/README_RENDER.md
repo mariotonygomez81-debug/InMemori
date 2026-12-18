@@ -8,6 +8,7 @@
 - El título conserva íntegro el marcador `InMemori-{job_id}` dentro del límite de 100 caracteres; se utiliza para reconciliar una subida aceptada cuyo ID no llegó a persistirse.
 - Una coincidencia existente solo se reutiliza si YouTube confirma `privacyStatus=private`. Si aparece pública/no listada o sin confirmación privada, el worker falla para revisión; nunca cambia la privacidad automáticamente.
 - La concurrencia del worker de render debe permanecer en 1.
+- Si `RENDER_MUSIC_PATH` está configurada, el worker mezcla la pista instrumental en bucle con la narración y aplica sidechain ducking para bajar la música mientras habla la voz. La música se limita a 18% de ganancia y el MP4 termina con el slideshow (`-shortest`). Si solo hay música, se mezcla a 18%; si no hay pista configurada, se conserva el comportamiento previo. Solo se aceptan archivos locales absolutos `.mp3`, `.m4a`, `.aac`, `.wav`, `.ogg` o `.flac` de hasta 50 MiB; URLs remotas se rechazan. El propietario debe aportar una pista propia o con licencia adecuada; no se incorpora audio de terceros automáticamente.
 
 ## Progreso y reintentos
 - El progreso se persiste mediante `advance_render_progress`, función SQL de la migración 007.
@@ -24,6 +25,7 @@
 - `RENDER_MAX_ATTEMPTS` (por defecto 5)
 - `RENDER_CONCURRENCY` (debe ser 1)
 - `RENDER_VOICE` (por defecto `es-AR-ElenaNeural`)
+- `RENDER_MUSIC_PATH` (opcional: ruta absoluta a una pista instrumental local propia/licenciada; se valida existencia, formato y tamaño máximo de 50 MiB)
 
 ## Integración SQL real en PostgreSQL efímero
 
@@ -55,6 +57,7 @@ La suite `test_youtube_upload_worker.py` usa dobles de YouTube API, MediaFileUpl
 - Progreso monotónico ante eventos fuera de orden y rechazo de valores fuera de rango.
 - Reencolado con backoff, conservación del progreso y transición terminal al agotar intentos.
 - Persistencia del MP4 privado antes de marcar la subida YouTube como pendiente.
+- Mezcla opcional de pista instrumental local con voz, ducking de música, loop y límite de duración; validación de ruta local y formatos permitidos.
 - Ruta de almacenamiento determinista y opción `upsert=true` ante una repetición del trabajo.
 - Contratos SQL estáticos de recuperación, límite de intentos, `SKIP LOCKED` y función de progreso.
 

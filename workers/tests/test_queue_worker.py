@@ -262,7 +262,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, mock.patch.object(
             worker, "download_photos", return_value=[Path("photo.jpg")]
         ), mock.patch.object(worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)), mock.patch.object(
-            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder: output.write_bytes(b"x" * 2048)
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"x" * 2048)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
             first_update = dict(db.updates[-1])
@@ -277,6 +277,64 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertEqual(len(db.uploads), 2)
         self.assertEqual(db.uploads[0][0], db.uploads[1][0])
         self.assertEqual(db.uploads[0][2], {"content-type": "video/mp4", "upsert": "true"})
+
+    def test_music_track_requires_an_existing_absolute_local_audio_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            track = Path(temp) / "instrumental.mp3"
+            track.write_bytes(b"audio")
+            self.assertEqual(worker.resolve_music_track(str(track)), track.resolve())
+            self.assertIsNone(worker.resolve_music_track(""))
+            with self.assertRaises(RuntimeError):
+                worker.resolve_music_track("https://example.invalid/music.mp3")
+            with self.assertRaises(RuntimeError):
+                worker.resolve_music_track(str(Path(temp) / "missing.mp3"))
+            unsupported = Path(temp) / "track.exe"
+            unsupported.write_bytes(b"audio")
+            with self.assertRaises(RuntimeError):
+                worker.resolve_music_track(str(unsupported))
+
+    def test_slideshow_mixes_and_ducks_instrumental_under_narration(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            photo = folder / "photo.jpg"; photo.write_bytes(b"photo")
+            narration = folder / "voice.mp3"; narration.write_bytes(b"voice")
+            music = folder / "music.mp3"; music.write_bytes(b"music")
+            output = folder / "output.mp4"
+            with mock.patch.object(worker, "run") as run_mock:
+                worker.render_slideshow([photo], output, narration, folder, music)
+            final_command = run_mock.call_args_list[-1].args[0]
+            filter_graph = final_command[final_command.index("-filter_complex") + 1]
+            self.assertIn("volume=0.18", filter_graph)
+            self.assertIn("sidechaincompress", filter_graph)
+            self.assertIn("attack=20:release=500", filter_graph)
+            self.assertIn("amix=inputs=2", filter_graph)
+            self.assertIn(str(music), final_command)
+            self.assertIn("-shortest", final_command)
+
+    def test_slideshow_can_use_instrumental_without_narration(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            photo = folder / "photo.jpg"; photo.write_bytes(b"photo")
+            music = folder / "music.mp3"; music.write_bytes(b"music")
+            output = folder / "output.mp4"
+            with mock.patch.object(worker, "run") as run_mock:
+                worker.render_slideshow([photo], output, None, folder, music)
+            final_command = run_mock.call_args_list[-1].args[0]
+            self.assertIn("[1:a]volume=0.18[aout]", final_command)
+            self.assertIn(str(music), final_command)
+            self.assertIn("-shortest", final_command)
+
+    def test_slideshow_without_configured_music_keeps_narration_only_path(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            photo = folder / "photo.jpg"; photo.write_bytes(b"photo")
+            narration = folder / "voice.mp3"; narration.write_bytes(b"voice")
+            output = folder / "output.mp4"
+            with mock.patch.object(worker, "run") as run_mock:
+                worker.render_slideshow([photo], output, narration, folder)
+            final_command = run_mock.call_args_list[-1].args[0]
+            self.assertIn("1:a:0", final_command)
+            self.assertNotIn("-filter_complex", final_command)
 
     def test_monotonic_progress_migration_uses_atomic_greatest_and_locked_claim(self):
         migration = (

@@ -33,6 +33,9 @@ CAPSULE_RELEASE_INTERVAL_SECONDS = positive_int("CAPSULE_RELEASE_INTERVAL_SECOND
 MAX_ATTEMPTS = positive_int("RENDER_MAX_ATTEMPTS", 5)
 CONCURRENCY = positive_int("RENDER_CONCURRENCY", 1)
 VOICE = os.getenv("RENDER_VOICE", "es-AR-ElenaNeural")
+MUSIC_PATH = os.getenv("RENDER_MUSIC_PATH", "").strip()
+MUSIC_MAX_BYTES = 50 * 1024 * 1024
+MUSIC_SUFFIXES = {".mp3", ".m4a", ".aac", ".wav", ".ogg", ".flac"}
 STOP_REQUESTED = threading.Event()
 
 
@@ -136,8 +139,32 @@ async def synthesize_narration(text: str, destination: Path) -> bool:
     return destination.exists() and destination.stat().st_size > 0
 
 
+def resolve_music_track(configured_path: str | None) -> Path | None:
+    """Resolve an operator-supplied local instrumental track; never fetch remote media."""
+    raw = (configured_path or "").strip()
+    if not raw:
+        return None
+    candidate = Path(raw).expanduser()
+    if not candidate.is_absolute():
+        raise RuntimeError("RENDER_MUSIC_PATH debe ser una ruta local absoluta.")
+    try:
+        resolved = candidate.resolve(strict=True)
+        metadata = resolved.stat()
+    except OSError as error:
+        raise RuntimeError("La pista instrumental configurada no está disponible.") from error
+    if not resolved.is_file() or resolved.suffix.lower() not in MUSIC_SUFFIXES:
+        raise RuntimeError("La pista instrumental debe ser un archivo de audio local compatible.")
+    if metadata.st_size <= 0 or metadata.st_size > MUSIC_MAX_BYTES:
+        raise RuntimeError("La pista instrumental debe pesar entre 1 byte y 50 MiB.")
+    return resolved
+
+
 def render_slideshow(
-    photos: list[Path], output: Path, narration: Path | None, folder: Path
+    photos: list[Path],
+    output: Path,
+    narration: Path | None,
+    folder: Path,
+    music: Path | None = None,
 ) -> None:
     if not photos:
         raise RuntimeError("El homenaje no contiene fotografías.")
@@ -167,10 +194,34 @@ def render_slideshow(
         "-c", "copy", str(silent),
     ])
 
-    if narration:
+    if narration and music:
+        # The instrumental bed is looped to the slideshow duration and ducked
+        # whenever narration is present, keeping speech intelligible.
+        audio_filter = (
+            "[2:a]volume=0.18[music];"
+            "[music][1:a]sidechaincompress=threshold=0.035:ratio=8:attack=20:release=500[ducked];"
+            "[ducked][1:a]amix=inputs=2:duration=longest:dropout_transition=2[aout]"
+        )
+        run([
+            "ffmpeg", "-y", "-i", str(silent), "-i", str(narration),
+            "-stream_loop", "-1", "-i", str(music),
+            "-filter_complex", audio_filter,
+            "-map", "0:v:0", "-map", "[aout]", "-c:v", "copy",
+            "-c:a", "aac", "-b:a", "160k", "-shortest",
+            "-movflags", "+faststart", str(output),
+        ])
+    elif narration:
         run([
             "ffmpeg", "-y", "-i", str(silent), "-i", str(narration),
             "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
+            "-c:a", "aac", "-b:a", "160k", "-shortest",
+            "-movflags", "+faststart", str(output),
+        ])
+    elif music:
+        run([
+            "ffmpeg", "-y", "-i", str(silent), "-stream_loop", "-1", "-i", str(music),
+            "-filter_complex", "[1:a]volume=0.18[aout]",
+            "-map", "0:v:0", "-map", "[aout]", "-c:v", "copy",
             "-c:a", "aac", "-b:a", "160k", "-shortest",
             "-movflags", "+faststart", str(output),
         ])
@@ -211,7 +262,8 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
 
             progress(db, job_id, 55, "Renderizando video HD")
             output = folder / "memorial.mp4"
-            render_slideshow(photos, output, narration if has_audio else None, folder)
+            music = resolve_music_track(MUSIC_PATH)
+            render_slideshow(photos, output, narration if has_audio else None, folder, music)
             if not output.exists() or output.stat().st_size < 1024:
                 raise RuntimeError("FFmpeg no produjo un MP4 válido.")
 

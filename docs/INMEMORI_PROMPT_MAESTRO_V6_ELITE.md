@@ -650,3 +650,12 @@ Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus r
 - CI #50331266271 SUCCESS: regeneración, validación y persistencia del lockfile.
 - CI #50331266198 SUCCESS: comprobación de lockfile v3, identidad y dependencias raíz contra package.json, contrato Dockerfile y `npm ci --dry-run --ignore-scripts`.
 - Resultado validado solo en la rama `chore/reproducible-npm-lock`. No se ejecutó Docker build, `npm run build`, despliegue ni migración. No fusionar a `main` hasta revisión/autorización.
+
+
+
+### Etapa 3 — mezcla instrumental opcional del video homenaje (2026-12-18)
+- El renderizador admite una pista instrumental local opcional mediante `RENDER_MUSIC_PATH`; solo archivos absolutos locales, formatos mp3/m4a/aac/wav/ogg/flac, máximo 50 MiB. Se rechazan URLs y rutas inexistentes.
+- Con voz y música: FFmpeg reproduce la pista en loop, limita la música al 18% y aplica sidechain compression para atenuarla durante la narración; mezcla ambas pistas y corta al final del slideshow.
+- Solo música: la mezcla instrumental se mantiene al 18%. Sin pista configurada: conserva el comportamiento previo de voz sola o video sin audio.
+- La pista debe ser propia o contar con licencia de uso; no se descarga ni incorpora música de terceros automáticamente. En Render se configura una ruta local disponible en la imagen o disco montado; no se subió audio ni se modificaron secretos.
+- La función queda inactiva hasta que el propietario suministre y configure una pista autorizada. Pruebas unitarias mock verifican el grafo FFmpeg y validación de rutas; no se ejecutó render real ni FFmpeg sobre contenido de usuario.

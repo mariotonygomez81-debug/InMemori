@@ -15,7 +15,7 @@ Requisitos: Docker con BuildKit y un archivo de entorno local que no se versiona
 docker build -t inmemori:local .
 docker run --rm --env-file .env.worker -p 3000:3000 inmemori:local
 ```
-El archivo `.env.worker` debe contener los valores de desarrollo que correspondan. No copiar credenciales reales al repositorio, Dockerfile, imagen pública ni logs. El contenedor escucha en el puerto 3000 por defecto; Render proporciona `PORT` automáticamente.
+El archivo `.env.worker` debe contener los valores de desarrollo que correspondan. No copiar credenciales reales al repositorio, Dockerfile, imagen pública ni logs. El contenedor escucha en el puerto 3000 por defecto; Render proporciona `PORT` automáticamente. Para música instrumental, colocar una pista propia/licenciada en una ruta disponible dentro del contenedor o disco persistente y configurar `RENDER_MUSIC_PATH` con esa ruta absoluta. Sin esa variable el video mantiene la narración sin música; nunca descarga audio externo ni incorpora pistas sin derechos confirmados.
 
 ## Señales y recuperación
 1. Tini recibe SIGTERM/SIGINT del host y los transmite a `start.sh`.
@@ -44,6 +44,7 @@ El Blueprint no fija un plan de cómputo. Render aplica el plan predeterminado s
 - `YOUTUBE_CLIENT_ID` (secreto)
 - `YOUTUBE_CLIENT_SECRET` (secreto)
 - `YOUTUBE_REFRESH_TOKEN` (secreto)
+- `RENDER_MUSIC_PATH` (opcional; ruta absoluta a una pista instrumental propia o licenciada, local al contenedor o disco montado; no es una URL)
 
 Los secretos se cargan únicamente en el gestor de secretos del servicio, nunca en GitHub. El bucket `memorial-videos` se mantiene privado.
 

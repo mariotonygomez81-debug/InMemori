@@ -2824,3 +2824,14 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Estado: trabajo aislado en `chore/reproducible-npm-lock`; `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`. No PR/merge, no Docker build, no build Next.js, no deploy, no migraciones remotas ni escrituras Supabase.
 - Render confirmado: Auto-Deploy `off`; Health Check Path `/api/health`; branch configurada `main`. No se inició deploy. La matriz API Hito 036 no se modificó porque no hubo cambios de rutas/control API.
 - Próximo foco: dejar cerrado el paquete reproducible con revisión funcional de dependencias/build y retomar el siguiente pendiente del roadmap definido por Prompt Maestro, evitando reauditar Hito 036 ya documentado.
+
+
+
+### 2026-12-18 — Etapa 3: mezcla instrumental y ducking en el worker de video
+- Brecha funcional concreta respecto del Prompt Maestro v6: el worker generaba slideshow y narración Edge-TTS, pero no implementaba la música instrumental ni el ducking solicitados para el video homenaje.
+- Se agregó `RENDER_MUSIC_PATH` opcional y `resolve_music_track`: exige ruta absoluta local existente, archivo de audio con extensión permitida (.mp3/.m4a/.aac/.wav/.ogg/.flac) y tamaño 1 byte–50 MiB; URLs remotas, rutas relativas, archivos ausentes o formatos inválidos fallan cerrados.
+- `render_slideshow` ahora admite música en loop. Con narración, aplica volumen de música 0.18 y `sidechaincompress` (ratio 8, attack 20 ms, release 500 ms) controlado por la voz; mezcla AAC y termina con el slideshow mediante `-shortest`. Solo música conserva el volumen 0.18; sin configuración no cambia la ruta anterior.
+- `render.yaml` declara `RENDER_MUSIC_PATH` como variable opcional no sincronizada. Guía de lanzamiento y README del worker documentan que el propietario debe suministrar una pista propia/licenciada, en ruta local del contenedor o disco montado. No se subió pista, no se configuraron secretos ni se contactaron proveedores.
+- Pruebas focalizadas nuevas: validación de ruta/formatos, rechazo URL, mezcla voz+música con ducking, música sin voz y compatibilidad de voz sin música. CI focalizado pendiente.
+- No se ejecutó FFmpeg real, render, Docker build, Next build, migraciones, escrituras Supabase ni deploy. La matriz API no cambia: sin cambios en rutas ni autorización.
+- Próximo paso: ejecutar únicamente la suite `workers.tests.test_queue_worker` en CI; corregir cualquier fallo de implementación/fixture y registrar el SHA y resultado. Luego seguir la siguiente brecha funcional del Prompt Maestro, sin reauditar Hito 036.
