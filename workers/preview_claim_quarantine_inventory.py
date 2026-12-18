@@ -6,6 +6,8 @@ It never contacts Storage, changes journal state, or infers deletion safety.
 from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
+import hashlib
+import json
 
 PAGE_SIZE = 500
 REFERENCE_BATCH_SIZE = 500
@@ -63,7 +65,7 @@ def _read_referenced_destinations(db: Any, paths: list[str]) -> set[str]:
     return referenced
 
 
-def inventory_quarantined_preview_claim_transfers(
+def _inventory_quarantined_preview_claim_transfers_once(
     db: Any, *, now: datetime | None = None, limit: int = MAX_TRANSFERS
 ) -> dict[str, Any]:
     """Reconcile quarantined journal destinations against SQL references, read-only."""
@@ -117,6 +119,22 @@ def inventory_quarantined_preview_claim_transfers(
     if len(all_paths) > MAX_ITEMS or len(set(all_paths)) != len(all_paths):
         raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_DESTINATION_CONFLICT")
     referenced_paths = _read_referenced_destinations(db, all_paths)
+    snapshot_material = {
+        "transfers": sorted(
+            json.dumps(row, sort_keys=True, separators=(",", ":")) for row in transfers
+        ),
+        "items": sorted(
+            json.dumps(
+                {"transfer_id": transfer["id"], "item": item},
+                sort_keys=True, separators=(",", ":"),
+            )
+            for transfer, items in transfer_items for item in items
+        ),
+        "referenced_paths": sorted(referenced_paths),
+    }
+    report["snapshot_fingerprint"] = hashlib.sha256(
+        json.dumps(snapshot_material, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
     for transfer, items in transfer_items:
         counts = {status: 0 for status in ITEM_STATUSES}
         referenced = 0
@@ -144,3 +162,29 @@ def inventory_quarantined_preview_claim_transfers(
             "review_only": True,
         })
     return report
+
+
+
+def inventory_quarantined_preview_claim_transfers(
+    db: Any, *, now: datetime | None = None, limit: int = MAX_TRANSFERS
+) -> dict[str, Any]:
+    """Return a read-only report only when two complete SQL reads agree.
+
+    This detects many mid-read changes but is not a transaction or a guarantee
+    that the database remains unchanged after the second pass.
+    """
+    observed_at = now or datetime.now(timezone.utc)
+    if observed_at.tzinfo is None:
+        raise ValueError("now must be timezone-aware")
+    first = _inventory_quarantined_preview_claim_transfers_once(
+        db, now=observed_at, limit=limit
+    )
+    second = _inventory_quarantined_preview_claim_transfers_once(
+        db, now=observed_at, limit=limit
+    )
+    if first["snapshot_fingerprint"] != second["snapshot_fingerprint"]:
+        raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_CONCURRENT_CHANGE")
+    first.pop("snapshot_fingerprint", None)
+    first["consistency_check"] = "two_matching_reads"
+    first["read_passes"] = 2
+    return first

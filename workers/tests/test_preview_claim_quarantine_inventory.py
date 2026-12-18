@@ -36,12 +36,17 @@ class Query:
             (row.get(k) in v if isinstance(v, set) else row.get(k) == v)
             for k, v in self.filters.items()
         )]
-        return Response(rows[self.start:self.end + 1])
+        response = Response(rows[self.start:self.end + 1])
+        self.db.select_count += 1
+        if self.db.after_select:
+            self.db.after_select(self.db, self.db.select_count)
+        return response
 
 
 class Database:
-    def __init__(self, rows=None, read_error=False):
+    def __init__(self, rows=None, read_error=False, after_select=None):
         self.rows, self.read_error, self.events = rows or {}, read_error, []
+        self.after_select, self.select_count = after_select, 0
 
     def table(self, name):
         return Query(self, name)
@@ -67,6 +72,8 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
         report = inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
         item = report["transfers"][0]
         self.assertEqual(report["transfer_count"], 1)
+        self.assertEqual(report["consistency_check"], "two_matching_reads")
+        self.assertEqual(report["read_passes"], 2)
         self.assertEqual(item["item_counts"]["ambiguous"], 1)
         self.assertEqual(item["ambiguous_or_inflight_count"], 1)
         self.assertEqual(item["referenced_item_count"], 1)
@@ -110,6 +117,17 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
                          {"preview_claim_transfers", "preview_claim_transfer_items", "media_items"})
         self.assertFalse(report["storage_inspection_performed"])
         self.assertFalse(report["state_mutation_performed"])
+
+    def test_concurrent_reference_change_between_reads_fails_closed(self):
+        def mutate_after_first_pass(db, select_count):
+            if select_count == 3:
+                db.rows["media_items"] = [
+                    {"storage_path": "private/a.jpg"},
+                    {"storage_path": "private/b.jpg"},
+                ]
+        db = Database(self.db.rows, after_select=mutate_after_first_pass)
+        with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_CONCURRENT_CHANGE"):
+            inventory_quarantined_preview_claim_transfers(db, now=self.now)
 
     def test_duplicate_journal_destinations_fail_closed(self):
         self.db.rows["preview_claim_transfer_items"][1]["destination_storage_path"] = "private/a.jpg"

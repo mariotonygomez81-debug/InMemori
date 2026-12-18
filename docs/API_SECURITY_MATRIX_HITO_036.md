@@ -574,3 +574,10 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 - Resultado: conteos agregados de destinos con referencia SQL visible y sin referencia visible. Los paths no se devuelven.
 - Los destinos referenciados deben conservarse. Los destinos sin referencia visible quedan en revisión manual; no son candidatos autorizados para borrado.
 - Sin Storage API, escritura SQL, cambios de estado/lease, limpieza o mutación de cuarentena. Lecturas no transaccionales: el reporte no demuestra ausencia concurrente de referencias ni finalización de una carga remota.
+
+
+### Hito 036 — control de cambios concurrentes en reconciliación read-only
+- Cada inventario repite dos veces las lecturas paginadas de `preview_claim_transfers`, `preview_claim_transfer_items` y `media_items.storage_path`.
+- Se calcula una huella SHA-256 interna y no expuesta al usuario; huellas distintas abortan con `PREVIEW_CLAIM_QUARANTINE_CONCURRENT_CHANGE`.
+- Se declara explícitamente que no es snapshot transaccional ni bloqueo: cambios posteriores o cambios ocurridos y revertidos entre lecturas no quedan cubiertos.
+- Sin Storage API ni mutaciones SQL. Los destinos sin referencia visible siguen en revisión manual, no en cola de borrado.

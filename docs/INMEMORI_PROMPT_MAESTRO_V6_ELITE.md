@@ -501,3 +501,9 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Para cada destino del journal, indica si existe una referencia persistente visible. Los referenciados se conservan; los no referenciados se etiquetan solo para revisión manual.
 - Las consultas de referencias se agrupan en lotes acotados; destinos faltantes, duplicados, referencias inesperadas o lecturas incompletas hacen fallar la reconciliación.
 - La comprobación no usa Storage ni es una instantánea transaccional: una ausencia de referencia no prueba que una operación Storage antigua haya terminado ni habilita borrado, liberación de lease o salida de cuarentena.
+
+
+### Hito 036 — doble lectura para consistencia del inventario de cuarentena
+- La reconciliación read-only ejecuta dos pasadas completas sobre transferencias, items y referencias SQL. Compara huellas SHA-256 internas y falla cerrado si las observaciones difieren.
+- El reporte solo indica dos lecturas coincidentes; no presenta la huella ni rutas. Esto detecta cambios observados entre pasadas, pero no es una transacción, no bloquea escrituras y no garantiza estabilidad posterior ni ausencia de cambios revertidos.
+- La doble lectura no autoriza borrado, liberación de lease ni cambio de estado de cuarentena.

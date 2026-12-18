@@ -2629,3 +2629,17 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Se agregan pruebas para referencia encontrada/no encontrada, errores de lectura, destinos inválidos/duplicados, límites y lista cerrada de tablas consultadas.
 
 **Límites:** no consulta Storage, no verifica existencia/fecha de objetos, no muta journal/leases/media_items, no borra ni libera cuarentenas y no habilita acciones automáticas. Las lecturas paginadas no son una instantánea transaccional; el resultado es una señal de revisión y no una prueba de no-referencia concurrente. No requiere migración nueva ni secretos.
+
+
+### 2026-12-18 — consistencia de reconciliación con doble lectura
+
+**Subtramo funcional:** evitar publicar una reconciliación de cuarentena que combine cambios concurrentes entre las consultas paginadas del journal y las referencias SQL.
+
+**Implementación:**
+- Cada informe realiza dos pasadas completas e independientes sobre transferencias en cuarentena, items y referencias `media_items.storage_path`.
+- Cada pasada calcula una huella SHA-256 interna sobre los registros observados y el conjunto de referencias; solo se devuelve el informe si ambas huellas coinciden.
+- Si cambia el journal, un estado de item, un destino o el conjunto de referencias entre pasadas, el worker falla cerrado con `PREVIEW_CLAIM_QUARANTINE_CONCURRENT_CHANGE`.
+- La huella nunca se devuelve al consumidor. El reporte indica `consistency_check=two_matching_reads` y `read_passes=2`.
+- Se incorpora prueba que modifica referencias entre las dos pasadas y verifica rechazo de la lectura inconsistente.
+
+**Límite explícito:** doble lectura no equivale a snapshot transaccional ni bloquea escrituras; no garantiza estabilidad después de la segunda pasada ni detecta un cambio que ocurra y se revierta entre observaciones. El resultado continúa siendo solo informativo, no habilita borrado ni salida de cuarentena. Sin Storage, escrituras, migraciones, secretos ni infraestructura.
