@@ -3855,3 +3855,30 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - La migración 045 queda **solo versionada y validada en PostgreSQL desechable**; no se aplicó al proyecto Supabase remoto. No se llamó Storage remoto ni se crearon/configuraron secretos, buckets u objetos. No se ejecutaron workers productivos ni deploys.
 - Estado al terminar el trabajo funcional: rama `chore/reproducible-npm-lock`; `main` intacta en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF. `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false` y `MEMORIAL_AUDIO_WORKER_RELEASED = False` sin cambios. Los dos release latches permanecen cerrados.
 - Siguiente paso para este subtramo: revisión funcional/UX y autorización separada antes de aplicar 045 remotamente o habilitar operaciones reales. No confundir el registro de un comprobante externo con una transferencia ejecutada por InMemori.
+
+## Revisión del Prompt Maestro y protocolo de aceleración V6.1 — 2026-12-18
+
+- Se releen íntegramente el Prompt Maestro V6 (834 líneas antes del cambio) y el Historial Maestro (3.858 líneas; 578.861 caracteres) desde la rama de trabajo. Se contrasta el último hito registrado (liquidación B2B) con el código real de worker, Admin Console, migraciones y pruebas.
+- Hallazgos de consistencia documental:
+  - El Blueprint original contiene requisitos funcionales claros, pero no fija un método de selección de tareas por camino crítico, un estado verificable por requisito ni una definición uniforme de “implementado”, “validado” y “operativo”. Esto favorecía auditorías repetidas y detenciones completas ante bloqueos parciales.
+  - La etapa 5 describe AutoDeploy desde `main`, pero la decisión operativa vigente es mantener Render AutoDeploy OFF hasta autorización específica. Se aclara que `render.yaml` no constituye autorización para activarlo.
+  - Los requisitos de YouTube privado deben conservarse: `private` no equivale a un video visible por visitantes generales; no se permite cambiar automáticamente a público/no listado.
+  - El historial es una bitácora append-only; sus estados deben contrastarse con el código del HEAD, CI del mismo SHA y comprobaciones operativas. Una prueba estática/mocks no certifica proveedor real ni producción.
+- Se añadió al final de `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` el **Protocolo Rector de Construcción y Puesta en Marcha V6.1**. No se eliminaron ni reescribieron los requisitos originales. El addendum ordena:
+  - lectura completa y verificación de HEAD/PR/CI antes de cada continuación;
+  - matriz de estado por requisito con evidencia, evitando auditorías repetidas;
+  - prioridad por cortes verticales funcionales y camino crítico de producto;
+  - continuación con tareas independientes cuando una dependencia externa bloquee un subtramo;
+  - definición diferenciada de implementado, validado, operativo y bloqueado;
+  - ejecución autónoma de código/tests/CI dentro del alcance permitido;
+  - autorización específica para mutaciones remotas, secretos, Docker, workers reales, deploy, merge y apertura de latches;
+  - conservación explícita de privacidad, RLS, fencing, no-overwrite, OAuth/YouTube privado y controles de pagos;
+  - gates de calidad, staging y producción sin declarar “puesta en marcha” antes de verificar el recorrido real.
+- Verificación de brecha funcional al contrastar el código:
+  - `workers/queue_worker.py` genera el MP4 y lo almacena en el bucket privado `memorial-videos`; después invoca `complete_render_job` y deja un log indicando que quedó en cola para YouTube. No se encontró una llamada de subida a YouTube en ese worker.
+  - `src/components/admin/AdminConsole.tsx` contiene Resumen, Órdenes, Homenajes, Comisiones B2B, Accesos y Auditoría; no contiene sección de estado/URL/errores de YouTube ni acción de reintento.
+  - La migración inicial conserva campos heredados `youtube_unlisted_url` y `generated_video_url`, pero su presencia no demuestra una integración privada de YouTube idempotente.
+  - Por tanto, el requisito de Etapa 4 sobre estado/URL del video privado, errores de autorización/subida y reintento sin duplicados sigue **pendiente de implementación funcional**, no se marca como cubierto por el MP4 privado ni por el inventario read-only.
+- Próximo corte funcional elegido por el nuevo protocolo: completar el ciclo de sincronización privada de YouTube con estado durable e idempotencia/reconciliación, y conectar la vista administrativa de estado/URL/error/reintento. Mantener la subida real apagada hasta que exista OAuth autorizado y entorno de prueba; desarrollar y validar el código aislado sin exponer credenciales ni cambiar privacidad.
+- No se realizaron cambios de aplicación, migraciones, Storage remoto, secretos, workers productivos, Docker, Render ni deploy en esta revisión documental. No se modificó `main`; PR #1 continúa sin merge; AutoDeploy y ambos release latches permanecen sin cambios.
+- Prompt Maestro actualizado mediante commit `3d58f82ec7b60e6f9043d5df4bf8fed53214ac0d`. La actualización del Historial Maestro se realiza a continuación como commit separado y append-only.
