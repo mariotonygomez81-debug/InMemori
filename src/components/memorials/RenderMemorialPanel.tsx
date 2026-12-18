@@ -26,7 +26,7 @@ const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 const MIN_AUDIO_BYTES = 1024 * 1024;
 const formatAudioSize = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 
-export function RenderMemorialPanel({ memorialId, audioFeatureEnabled }: { memorialId: string; audioFeatureEnabled: boolean }) {
+export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }: { memorialId: string; audioFeatureEnabled?: boolean }) {
   const [supabase] = useState(() => createClient());
   const [job, setJob] = useState<RenderJob | null>(null);
   const [realtimeState, setRealtimeState] = useState("CONNECTING");
