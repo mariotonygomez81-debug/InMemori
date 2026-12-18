@@ -778,3 +778,25 @@ Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus r
 - Rama aislada chore/reproducible-npm-lock; commit de cierre de código/CI ef918dcc30a54268404e5da225e5b96e1ed5d9e4. main permanece en 87d1da1f2020076445e424382187ba60b87caac8; PR #1 sigue draft y sin merge; Render AutoDeploy OFF.
 - Límite heredado no resuelto por este alcance: la cola general de render conserva su recuperación de trabajos processing por antigüedad de updated_at (20 minutos), sin token de fencing por ejecución. Este cambio no altera ese contrato de cola general.
 - Siguiente paso permitido: preparar una verificación operativa separada de migraciones 041/042 y configuración privada del bucket, sin abrir ninguno de los dos release latches hasta autorización específica.
+
+
+## ETAPA 3 — fencing durable de la cola general de render (2026-12-18)
+
+La cola general debe cercar cada ejecución, no solo cada trabajo. La recuperación por `updated_at` a los 20 minutos se conserva como detector de abandono, pero deja de ser una autorización de escritura.
+
+Reglas obligatorias:
+1. Cada claim exitoso genera un `render_claim_token` UUID nuevo dentro de la misma transacción `FOR UPDATE SKIP LOCKED`; recuperar un trabajo reemplaza el token anterior.
+2. Toda mutación de ejecución —progreso, completion y fallo/reintento— exige `job_id + render_claim_token` vigente y estado `processing`. Un token ausente, viejo o reemplazado falla con `RENDER_CLAIM_STALE` y no cambia ninguna fila.
+3. Completion limpia el token en la misma transacción que cambia el trabajo a `completed`. Failure limpia el token al pasar a `pending` o `failed`; el backoff y el techo de intentos se calculan en SQL.
+4. Cada intento renderiza a un path privado distinto derivado de `memorial_id/job_id/claim_token.mp4`; Storage upload usa `upsert:false`. No se reutiliza ni sobrescribe la ruta de una ejecución anterior.
+5. El worker solo puede marcar el MP4 como disponible mediante la RPC fenced de completion. Si un intento viejo termina después de que otro worker recuperó el job, su progreso/fallo/completion se rechazan. Un objeto Storage tardío en su path único no se asocia al job; queda como candidato de inventario read-only/revisión, no se borra automáticamente por inferencia.
+6. Los jobs históricos conservan opciones, progreso monotónico, política de backoff y compatibilidad de YouTube. El claim token no es una credencial de usuario; solo el worker service_role lo maneja.
+7. CI debe cubrir PostgreSQL desechable: claim nuevo tras recuperación, tokens distintos, rechazo de progreso/fallo/completion del token antiguo, aceptación del token vigente, paths únicos y permisos service_role-only. Tests unitarios verifican el contrato del worker. Ninguna suite mock se presenta como prueba del proveedor Storage.
+8. La migración 043 queda versionada y no aplicada remotamente. No desplegar, no activar workers, no cambiar secretos ni abrir los release latches de audio. Render AutoDeploy OFF; main intacta; PR #1 sin merge.
+
+Criterios de aceptación:
+- Un worker antiguo no puede mutar progreso, estado, ruta de video ni reintentos después de un nuevo claim.
+- Una ejecución vigente puede completar o reintentar exactamente una vez bajo su token.
+- Las rutas Storage son únicas por intento y no se sobrescriben.
+- Un token viejo nunca puede confirmar el path de otro intento.
+- La recuperación y el máximo de intentos siguen siendo atómicos y acotados.
