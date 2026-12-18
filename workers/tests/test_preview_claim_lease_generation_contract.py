@@ -107,8 +107,8 @@ class PreviewClaimLeaseGenerationContractTests(unittest.TestCase):
     def test_draft_and_source_photo_deletion_do_not_cascade_to_journal_snapshot(self):
         transfer_table = MIGRATION.split("create table if not exists public.preview_claim_transfers (", 1)[1].split("\n);", 1)[0]
         item_table = MIGRATION.split("create table if not exists public.preview_claim_transfer_items (", 1)[1].split("\n);", 1)[0]
-        self.assertNotRegex(transfer_table, r"draft_id[^,]*references\\s+public\\.preview_drafts")
-        self.assertNotRegex(item_table, r"photo_id[^,]*references\\s+public\\.preview_draft_photos")
+        self.assertNotRegex(transfer_table, r"draft_id[^,]*references\s+public\.preview_drafts")
+        self.assertNotRegex(item_table, r"photo_id[^,]*references\s+public\.preview_draft_photos")
 
     def test_journal_state_machine_is_limited_to_preparing_committed_quarantined(self):
         self.assertRegex(MIGRATION, r"status text not null check\(status in \('preparing','committed','quarantined'\)\)")
