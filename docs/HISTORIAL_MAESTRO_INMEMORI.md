@@ -2569,7 +2569,7 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 
 **Verificación final del commit funcional `cc5f54208724aceaef1fe51aaef803242e969d57`:** CI estático [#50202619094](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50202619094) SUCCESS, 177 pruebas unittest; CI de aplicación [#50202619060](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50202619060) SUCCESS, TypeScript estricto, `npm run test:preview` 92/92 y ESLint PASS. El CI estático no inició Docker ni contenedores. No se aplicó la migración en Supabase, no se usó Storage real, no se llamó a Hugging Face, no hubo Docker build, build de producción ni Render. Los tests SQL son estáticos; no se afirma concurrencia real de PostgreSQL hasta ejecutar pruebas de integración autorizadas.
 
-**Siguiente paso:** verificar CI estático y de aplicación; luego seguir el siguiente pendiente funcional del Prompt Maestro/Historial, sin repetir auditorías cerradas.
+**Siguiente paso:** CI estático y de aplicación verificados en verde. Continuar con la siguiente dependencia funcional habilitable sin romper las restricciones operativas; la activación real de restauración requiere autorización para configurar endpoint/secreto y probar proveedor.
 
 
 **Cierre verificado de la cuota/consentimiento (2026-12-18):** commit de código `cc5f54208724aceaef1fe51aaef803242e969d57`; la rama `main` apunta a este SHA. La migración 035 y el código de la ruta están cubiertos por ambos workflows aprobados: #50202619094 (177 pruebas estáticas) y #50202619060 (92/92 pruebas de aplicación, TypeScript y ESLint). La documentación del cierre se registra en commits posteriores al commit funcional; la evidencia CI corresponde exactamente al SHA indicado.
