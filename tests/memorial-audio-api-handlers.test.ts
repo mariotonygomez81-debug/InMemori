@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createMemorialAudioHandlers, type MemorialAudioHandlerDeps } from "../src/app/api/memorials/[id]/audio/route";
+import { createMemorialAudioHandlers, type MemorialAudioHandlerDeps } from "../src/app/api/memorials/[id]/audio/handlers";
 
 const memorialId = "11111111-1111-4111-8111-111111111111";
 const trackId = "22222222-2222-4222-8222-222222222222";
