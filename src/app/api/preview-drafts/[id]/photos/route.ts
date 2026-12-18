@@ -79,7 +79,8 @@ export async function POST(request: Request, { params }: Context) {
 
       // If the earlier timed-out upload actually completed, acknowledge that exact
       // object instead of uploading a duplicate or treating its signed URL as proof.
-      const { data: existingObject } = await admin.storage.from(PREVIEW_BUCKET).download(storagePath);
+      const pendingStoragePath = pending.storage_path;
+      const { data: existingObject } = await admin.storage.from(PREVIEW_BUCKET).download(pendingStoragePath);
       if (existingObject) {
         const storedBytes = new Uint8Array(await existingObject.arrayBuffer());
         const submittedBytes = new Uint8Array(await file.arrayBuffer());
@@ -104,15 +105,19 @@ export async function POST(request: Request, { params }: Context) {
       sortOrder = reservation.sort_order;
     }
 
+    if (!reservedId || !storagePath) throw new Error("PREVIEW_PHOTO_RESERVATION_MISSING");
+    const activePhotoId = reservedId;
+    const activeStoragePath = storagePath;
+
     // Reuse the durable pending path. upsert:false prevents overwriting an object
     // that may have completed between the existence check and this retry.
     storageUploadStarted = true;
     const { error: uploadError } = await admin.storage.from(PREVIEW_BUCKET)
-      .upload(storagePath, file, { contentType: file.type, cacheControl: "600", upsert: false });
+      .upload(activeStoragePath, file, { contentType: file.type, cacheControl: "600", upsert: false });
     if (uploadError) {
       // A concurrent/late first upload may have won the race. Confirm exact bytes
       // before finalizing; never acknowledge an object merely because it exists.
-      const { data: racedObject } = await admin.storage.from(PREVIEW_BUCKET).download(storagePath);
+      const { data: racedObject } = await admin.storage.from(PREVIEW_BUCKET).download(activeStoragePath);
       if (!racedObject) throw new Error("No se pudo confirmar el resultado de la carga privada.");
       const storedBytes = new Uint8Array(await racedObject.arrayBuffer());
       const submittedBytes = new Uint8Array(await file.arrayBuffer());
@@ -120,9 +125,9 @@ export async function POST(request: Request, { params }: Context) {
         throw new Error("La fotografía almacenada no coincide con el archivo seleccionado.");
       }
     }
-    const { data: finalized, error: finalizeError } = await admin.rpc("finalize_preview_photo_upload", { p_photo_id: reservedId });
+    const { data: finalized, error: finalizeError } = await admin.rpc("finalize_preview_photo_upload", { p_photo_id: activePhotoId });
     if (finalizeError || finalized !== true) throw new Error("No se pudo confirmar la fotografía temporal.");
-    return NextResponse.json({ photo_id: reservedId, sort_order: sortOrder, resumed: reusedPendingReservation }, { status: reusedPendingReservation ? 200 : 201 });
+    return NextResponse.json({ photo_id: activePhotoId, sort_order: sortOrder, resumed: reusedPendingReservation }, { status: reusedPendingReservation ? 200 : 201 });
   } catch {
     // Cleanup must never mask the generic response or expose provider errors.
     if (admin && reservedId && !storageUploadStarted && !reusedPendingReservation) {
