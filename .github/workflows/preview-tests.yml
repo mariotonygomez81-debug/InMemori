@@ -9,6 +9,7 @@ on:
       - "src/app/api/preview-drafts/**"
       - "src/app/api/orders/**"
       - "src/app/api/memorials/**"
+      - "src/app/api/ai/**"
       - "src/app/m/**"
       - "src/app/api/public/memorials/**"
       - "src/app/api/memorials/**/family/**"

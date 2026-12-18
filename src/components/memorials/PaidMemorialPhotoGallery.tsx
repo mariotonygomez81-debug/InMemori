@@ -5,35 +5,83 @@ import Image from "next/image";
 
 type Photo = { id: string; sort_order: number; created_at: string; mime_type: string | null; byte_size: number | null; url: string | null };
 type GalleryState = { photos: Photo[]; limit: number; count: number; remaining: number; plan: string };
+type RestoredPreview = { photoId: string; blob: Blob; url: string; mimeType: string };
 
 export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string }) {
   const [gallery, setGallery] = useState<GalleryState | null>(null);
   const [busy, setBusy] = useState(false);
+  const [restoringPhotoId, setRestoringPhotoId] = useState<string | null>(null);
+  const [restorationConsent, setRestorationConsent] = useState(false);
+  const [restoredPreview, setRestoredPreview] = useState<RestoredPreview | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
   const refresh = useCallback(async () => {
-    const response = await fetch(`/api/memorials/${memorialId}/photos`, { cache: "no-store" });
+    const response = await fetch("/api/memorials/" + memorialId + "/photos", { cache: "no-store" });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "No se pudo cargar la galería.");
     setGallery(result as GalleryState);
   }, [memorialId]);
 
   useEffect(() => { refresh().catch(e => setError(e instanceof Error ? e.message : "Error al cargar la galería.")); }, [refresh]);
+  useEffect(() => () => {
+    if (restoredPreview) URL.revokeObjectURL(restoredPreview.url);
+  }, [restoredPreview]);
 
-  async function upload(event: ChangeEvent<HTMLInputElement>, replaceMediaId?: string) {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  async function uploadFile(file: File, replaceMediaId?: string) {
     setBusy(true); setError(""); setMessage("");
     try {
       const body = new FormData(); body.set("file", file);
       if (replaceMediaId) body.set("replaceMediaId", replaceMediaId);
-      const response = await fetch(`/api/memorials/${memorialId}/photos`, { method: "POST", body });
+      const response = await fetch("/api/memorials/" + memorialId + "/photos", { method: "POST", body });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo cargar la fotografía.");
-      setMessage(result.message || "Fotografía guardada."); await refresh();
+      setMessage(result.message || (replaceMediaId ? "Fotografía reemplazada. La original quedó en la cola de limpieza segura." : "Fotografía guardada."));
+      if (replaceMediaId && restoredPreview?.photoId === replaceMediaId) setRestoredPreview(null);
+      await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo cargar la fotografía."); }
-    finally { setBusy(false); event.target.value = ""; }
+    finally { setBusy(false); }
+  }
+
+  async function upload(event: ChangeEvent<HTMLInputElement>, replaceMediaId?: string) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    await uploadFile(file, replaceMediaId);
+    event.target.value = "";
+  }
+
+  async function restore(photo: Photo) {
+    if (!restorationConsent) {
+      setError("Confirmá el consentimiento antes de enviar la fotografía al servicio de IA.");
+      return;
+    }
+    setRestoringPhotoId(photo.id); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/ai/restore-photo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ memorialId, mediaId: photo.id, consent: true })
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || "No se pudo restaurar la fotografía.");
+      }
+      const blob = await response.blob();
+      if (!blob.size || blob.size > 5 * 1024 * 1024) throw new Error("La imagen restaurada supera el tamaño permitido.");
+      const url = URL.createObjectURL(blob);
+      setRestoredPreview({ photoId: photo.id, blob, url, mimeType: blob.type });
+      setMessage("Vista restaurada lista. La fotografía original todavía no fue modificada.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo restaurar la fotografía.");
+    } finally { setRestoringPhotoId(null); }
+  }
+
+  async function saveRestored(photoId: string) {
+    if (!restoredPreview || restoredPreview.photoId !== photoId) return;
+    const extension = restoredPreview.mimeType === "image/jpeg" ? "jpg" :
+      restoredPreview.mimeType === "image/png" ? "png" : "webp";
+    const file = new File([restoredPreview.blob], "inmemori-restaurada." + extension, { type: restoredPreview.mimeType });
+    await uploadFile(file, photoId);
   }
 
   async function reorder(index: number, direction: -1 | 1) {
@@ -43,7 +91,7 @@ export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string })
     [next[index], next[target]] = [next[target], next[index]];
     setBusy(true); setError("");
     try {
-      const response = await fetch(`/api/memorials/${memorialId}/photos`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ photoIds: next.map(photo => photo.id) }) });
+      const response = await fetch("/api/memorials/" + memorialId + "/photos", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ photoIds: next.map(photo => photo.id) }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo ordenar la galería.");
       await refresh();
@@ -55,9 +103,10 @@ export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string })
     if (!window.confirm("¿Eliminar esta fotografía de la galería?")) return;
     setBusy(true); setError(""); setMessage("");
     try {
-      const response = await fetch(`/api/memorials/${memorialId}/photos`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId }) });
+      const response = await fetch("/api/memorials/" + memorialId + "/photos", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo eliminar la fotografía.");
+      if (restoredPreview?.photoId === mediaId) setRestoredPreview(null);
       setMessage("Fotografía eliminada."); await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo eliminar la fotografía."); }
     finally { setBusy(false); }
@@ -68,6 +117,13 @@ export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string })
       <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">Paso 2 · Recuerdos</p><h2 id="paid-gallery-title" className="mt-1 font-display text-2xl font-semibold">Galería fotográfica</h2><p className="mt-1 text-sm text-slate-600">Tus fotografías se guardan en almacenamiento privado.</p></div>
       {gallery && <p className="text-sm font-semibold text-slate-700">{gallery.count} de {gallery.limit} fotos · {gallery.remaining} disponibles</p>}
     </div>
+    <div className="mt-4 rounded-xl border border-slate/10 bg-[#FAF9F6] p-4">
+      <label className="flex items-start gap-3 text-sm leading-5 text-slate-700">
+        <input type="checkbox" checked={restorationConsent} onChange={event => setRestorationConsent(event.target.checked)} className="mt-1" />
+        <span><strong>Autorizo la restauración IA.</strong> Entiendo que la fotografía seleccionada se enviará al servicio externo configurado por InMemori para mejorar rostros y detalles. La original no se modifica durante la vista previa.</span>
+      </label>
+      <p className="mt-2 text-xs leading-5 text-slate-500">La función requiere un endpoint de restauración configurado. Si no está disponible, podés continuar usando tus fotografías originales sin cambios.</p>
+    </div>
     <label className="mt-5 inline-flex cursor-pointer items-center rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white hover:bg-slate-700">
       {busy ? "Procesando..." : "Agregar fotografía"}
       <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || !gallery || gallery.remaining <= 0} onChange={event => upload(event)} />
@@ -76,12 +132,24 @@ export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string })
     {message && <p role="status" className="mt-3 text-sm text-emerald-700">{message}</p>}{error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
     <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
       {gallery?.photos.map((photo,index) => <article key={photo.id} className="overflow-hidden rounded-xl border border-slate/10 bg-white">
-        {photo.url ? <Image src={photo.url} width={480} height={480} unoptimized alt={`Fotografía ${index+1} del homenaje`} className="aspect-square w-full object-cover" /> : <div className="flex aspect-square items-center justify-center bg-slate-100 text-xs text-slate-500">Vista no disponible</div>}
+        {photo.url ? <Image src={photo.url} width={480} height={480} unoptimized alt={"Fotografía " + (index+1) + " del homenaje"} className="aspect-square w-full object-cover" /> : <div className="flex aspect-square items-center justify-center bg-slate-100 text-xs text-slate-500">Vista no disponible</div>}
         <div className="flex flex-wrap items-center justify-between gap-1 p-2"><div className="flex gap-1">
           <button type="button" disabled={busy || index===0} onClick={() => reorder(index,-1)} className="rounded border px-2 py-1 text-xs disabled:opacity-30" aria-label="Mover antes">↑</button>
           <button type="button" disabled={busy || index===gallery.photos.length-1} onClick={() => reorder(index,1)} className="rounded border px-2 py-1 text-xs disabled:opacity-30" aria-label="Mover después">↓</button>
         </div><button type="button" disabled={busy} onClick={() => remove(photo.id)} className="text-xs font-semibold text-red-700">Eliminar</button></div>
-        <label className="block cursor-pointer border-t border-slate/10 px-3 py-2 text-center text-xs font-semibold text-slate-700">Reemplazar
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate/10 px-3 py-2">
+          {photo.url ? <a href={photo.url} target="_blank" rel="noreferrer" download={"inmemori-original-" + (index+1)} className="text-xs font-semibold text-slate-700 underline">Descargar original</a> : <span className="text-xs text-slate-400">Original no disponible</span>}
+          <button type="button" disabled={busy || !restorationConsent || restoringPhotoId !== null} onClick={() => restore(photo)} className="text-xs font-semibold text-amber-800 disabled:opacity-40">
+            {restoringPhotoId === photo.id ? "Restaurando..." : "Restaurar con IA"}
+          </button>
+        </div>
+        {restoredPreview?.photoId === photo.id && <div className="border-t border-slate/10 p-3">
+          <p className="mb-2 text-xs font-semibold text-slate-700">Vista restaurada · compará antes de reemplazar</p>
+          <Image src={restoredPreview.url} width={480} height={480} unoptimized alt="Vista previa de la fotografía restaurada" className="aspect-square w-full rounded-lg object-cover" />
+          <button type="button" disabled={busy} onClick={() => saveRestored(photo.id)} className="mt-3 w-full rounded-full bg-[#0F172A] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Guardar restaurada como reemplazo</button>
+          <p className="mt-2 text-xs leading-5 text-slate-500">Al confirmar el reemplazo, la original pasa a la cola de limpieza segura. Descargala antes si querés conservar una copia separada.</p>
+        </div>}
+        <label className="block cursor-pointer border-t border-slate/10 px-3 py-2 text-center text-xs font-semibold text-slate-700">Reemplazar manualmente
           <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => upload(event,photo.id)} />
         </label>
       </article>)}

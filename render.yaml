@@ -24,6 +24,12 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: HUGGINGFACE_API_TOKEN
+        sync: false
+      - key: HUGGINGFACE_RESTORATION_ENDPOINT
+        sync: false
+      - key: HUGGINGFACE_RESTORATION_MODEL
+        value: GFPGAN
       - key: PREVIEW_CLEANUP_SECRET
         sync: false
       - key: INMEMORI_CRON_SECRET
