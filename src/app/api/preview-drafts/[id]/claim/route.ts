@@ -11,10 +11,10 @@ type Context = { params: { id: string } };
 export async function POST(_request: Request, { params }: Context) {
   if (!z.string().uuid().safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let admin: ReturnType<typeof createAdminClient> | null = null;
-  const destinations: string[] = [];
   let claimCommitted = false;
   let claimToken: string | null = null;
-  let safeToCompensate = true;
+  let transferId: string | null = null;
+  let transferGeneration: number | null = null;
   try {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
@@ -43,72 +43,55 @@ export async function POST(_request: Request, { params }: Context) {
     }
 
     const { data: photos, error: photoError } = await admin.from("preview_draft_photos")
-      .select("id,storage_path,mime_type").eq("draft_id", params.id).order("sort_order");
-    if (photoError) {
-      if (claimToken) await admin.rpc("release_preview_draft_claim", { p_draft_id: params.id, p_claim_token: claimToken });
+      .select("id,storage_path,mime_type,byte_size,upload_status").eq("draft_id", params.id).order("sort_order");
+    if (photoError || (photos ?? []).some(photo => photo.upload_status !== "ready")) {
+      await admin.rpc("release_preview_draft_claim", { p_draft_id: params.id, p_claim_token: claimToken });
       claimToken = null;
       return NextResponse.json({ error: "No se pudieron preparar las fotografías." }, { status: 503 });
     }
-
     const memorialId = crypto.randomUUID();
+    const { data: transferData, error: transferError } = await admin.rpc("begin_preview_claim_transfer", {
+      p_draft_id: params.id, p_token_hash: draft.token_hash, p_claim_token: claimToken,
+      p_user_id: user.id, p_memorial_id: memorialId
+    });
+    const transfer = Array.isArray(transferData) ? transferData[0] : transferData;
+    if (transferError || !transfer?.transfer_id || !Number.isSafeInteger(Number(transfer.generation))) {
+      throw new Error("No se pudo registrar la transferencia durable.");
+    }
+    transferId = transfer.transfer_id;
+    transferGeneration = Number(transfer.generation);
     for (const photo of photos ?? []) {
       const extension = photo.mime_type === "image/jpeg" ? "jpg" : photo.mime_type === "image/png" ? "png" : "webp";
       const destination = `${user.id}/${memorialId}/${photo.id}.${extension}`;
       const { data: blob, error: downloadError } = await admin.storage.from(PREVIEW_BUCKET).download(photo.storage_path);
       if (downloadError || !blob) throw new Error("No se pudo recuperar una fotografía temporal.");
-      // Track the attempt before the remote call: an error response may hide a committed upload.
-      // Compensation can then remove every attempted immutable destination path.
-      destinations.push(destination);
+      const { data: started, error: startError } = await admin.rpc("mark_preview_claim_item_uploading", {
+        p_transfer_id: transferId, p_photo_id: photo.id, p_claim_token: claimToken,
+        p_generation: transferGeneration
+      });
+      if (startError || started !== true) throw new Error("No se pudo reservar el destino de una fotografía.");
       const { error: uploadError } = await admin.storage.from("memorial-uploads").upload(destination, blob, {
         contentType: photo.mime_type, cacheControl: "3600", upsert: false
       });
-      if (uploadError) throw new Error("No se pudo transferir una fotografía al espacio privado de tu cuenta.");
+      if (uploadError) throw new Error("No se pudo confirmar la transferencia de una fotografía.");
+      const { data: acknowledged, error: ackError } = await admin.rpc("ack_preview_claim_item_upload", {
+        p_transfer_id: transferId, p_photo_id: photo.id, p_claim_token: claimToken,
+        p_generation: transferGeneration
+      });
+      if (ackError || acknowledged !== true) throw new Error("No se pudo registrar la confirmación de una fotografía.");
     }
-
-    // Once the RPC starts, a transport failure may hide a committed transaction.
-    // Do not delete destination objects until the database outcome is reconciled.
-    safeToCompensate = false;
-    const { data: claimedId, error: claimError } = await userClient.rpc("claim_preview_draft", {
-      p_draft_id: params.id, p_memorial_id: memorialId, p_token_hash: draft.token_hash, p_claim_token: claimToken
+    const { data: claimedId, error: claimError } = await userClient.rpc("finalize_preview_claim_transfer", {
+      p_transfer_id: transferId, p_token_hash: draft.token_hash, p_claim_token: claimToken,
+      p_generation: transferGeneration
     });
     if (claimError || !claimedId) {
-      const { data: outcome, error: reconcileError } = await admin.from("preview_drafts")
-        .select("claimed_user_id,claimed_memorial_id")
-        .eq("id", params.id).maybeSingle();
-      if (reconcileError) {
-        return NextResponse.json({ error: "No pudimos confirmar el resultado de la vinculación. Tus archivos privados se conservaron para evitar pérdida de datos; reintentá en unos instantes." }, { status: 503 });
+      const { data: transferState, error: reconcileError } = await admin.from("preview_claim_transfers")
+        .select("status,memorial_id,user_id").eq("id", transferId).maybeSingle();
+      if (reconcileError) throw new Error("No se pudo reconciliar el resultado del claim; los destinos quedan registrados.");
+      if (transferState?.status !== "committed" || transferState.user_id !== user.id || transferState.memorial_id !== memorialId) {
+        throw new Error("El claim no se confirmó; la transferencia quedó preservada para reconciliación.");
       }
-      if (outcome?.claimed_user_id === user.id && outcome.claimed_memorial_id) {
-        if (outcome.claimed_memorial_id === memorialId) {
-          claimCommitted = true;
-          const response = NextResponse.json({ memorial_id: memorialId, already_claimed: false });
-          response.cookies.set(previewCookieName(params.id), "", { path: "/api/preview-drafts/" + params.id, maxAge: 0 });
-          return response;
-        }
-        safeToCompensate = true;
-        if (destinations.length) await admin.storage.from("memorial-uploads").remove(destinations);
-        const response = NextResponse.json({ memorial_id: outcome.claimed_memorial_id, already_claimed: true });
-        response.cookies.set(previewCookieName(params.id), "", { path: "/api/preview-drafts/" + params.id, maxAge: 0 });
-        return response;
-      }
-      safeToCompensate = true;
-      if (claimToken) await admin.rpc("release_preview_draft_claim", { p_draft_id: params.id, p_claim_token: claimToken });
-      if (destinations.length) await admin.storage.from("memorial-uploads").remove(destinations);
-      if (outcome?.claimed_user_id && outcome.claimed_user_id !== user.id) {
-        return NextResponse.json({ error: "Esta vista previa ya fue vinculada a otra cuenta." }, { status: 409 });
-      }
-      if (claimError?.message.includes("PREVIEW_DRAFT_EXPIRED")) return NextResponse.json({ error: "La vista previa venció. Creá una nueva para continuar." }, { status: 410 });
-      return NextResponse.json({ error: "No se pudo vincular el homenaje a tu cuenta." }, { status: 409 });
     }
-
-    safeToCompensate = true;
-    if (claimedId !== memorialId) {
-      if (destinations.length) await admin.storage.from("memorial-uploads").remove(destinations);
-      const response = NextResponse.json({ memorial_id: claimedId, already_claimed: true });
-      response.cookies.set(previewCookieName(params.id), "", { path: "/api/preview-drafts/" + params.id, maxAge: 0 });
-      return response;
-    }
-
     claimCommitted = true;
     const { data: oldPhotos } = await admin.from("preview_draft_photos").select("storage_path").eq("draft_id", params.id);
     const oldPaths = (oldPhotos ?? []).map(photo => photo.storage_path);
@@ -119,9 +102,16 @@ export async function POST(_request: Request, { params }: Context) {
     const response = NextResponse.json({ memorial_id: claimedId, already_claimed: false });
     response.cookies.set(previewCookieName(params.id), "", { path: `/api/preview-drafts/${params.id}`, maxAge: 0 });
     return response;
-  } catch (error) {
-    if (admin && claimToken && !claimCommitted) { try { await admin.rpc("release_preview_draft_claim", { p_draft_id: params.id, p_claim_token: claimToken }); } catch { /* lease expiry is the recovery path */ } }
-    if (admin && destinations.length && safeToCompensate && !claimCommitted) { try { await admin.storage.from("memorial-uploads").remove(destinations); } catch { /* preserve the original error; orphaned objects remain private */ } }
-    return NextResponse.json({ error: "No se pudo vincular el borrador. Si el proceso quedó interrumpido, volvé a consultar el estado antes de reintentar." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  } catch {
+    if (admin && transferId && claimToken && transferGeneration !== null && !claimCommitted) {
+      try {
+        await admin.rpc("quarantine_preview_claim_transfer", {
+          p_transfer_id: transferId, p_claim_token: claimToken, p_generation: transferGeneration
+        });
+      } catch { /* durable attempt and lease expiry remain the recovery path */ }
+    } else if (admin && claimToken && !claimCommitted) {
+      try { await admin.rpc("release_preview_draft_claim", { p_draft_id: params.id, p_claim_token: claimToken }); } catch { /* lease expiry is the recovery path */ }
+    }
+    return NextResponse.json({ error: "No se pudo vincular el borrador. La transferencia quedó preservada para reconciliación segura; reintentá en unos instantes." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
