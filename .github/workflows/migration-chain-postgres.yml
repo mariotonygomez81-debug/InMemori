@@ -1,4 +1,4 @@
-name: InMemori migration chain 001-042 disposable PostgreSQL
+name: InMemori full migration chain 001-042 disposable PostgreSQL
 
 on:
   push:
@@ -23,7 +23,7 @@ permissions:
 jobs:
   migration-chain:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
@@ -44,77 +44,140 @@ jobs:
       - uses: actions/checkout@v4
       - name: Apply Supabase-compatible disposable baseline
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f workers/tests/sql/postgres_queue_baseline.sql
-      - name: Apply reviewed base chain 001-022 (023/024 intentionally excluded)
+      - name: Apply every migration sequentially from 001 through 042
+        shell: bash
         run: |
           set -euo pipefail
-          for migration in supabase/migrations/0[0-1][0-9]_*.sql supabase/migrations/02[0-2]_*.sql; do
-            echo "Applying $migration to disposable PostgreSQL"
+          for version in $(seq 1 42); do
+            printf -v prefix '%03d' "$version"
+            matches=(supabase/migrations/"${prefix}"_*.sql)
+            if [[ ! -f "${matches[0]}" || ${#matches[@]} -ne 1 ]]; then
+              echo "Expected exactly one migration for version ${prefix}; found ${#matches[@]}" >&2
+              exit 1
+            fi
+            migration="${matches[0]}"
+            echo "Applying ${migration} to disposable PostgreSQL"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
-      - name: Apply independent claim-journal and consent chain
-        run: |
-          set -euo pipefail
-          for migration in \
-            supabase/migrations/026_leased_preview_draft_cleanup.sql \
-            supabase/migrations/031_preview_photo_upload_fencing.sql \
-            supabase/migrations/035_photo_restoration_consent_quota.sql \
-            supabase/migrations/036_durable_preview_claim_transfer_journal.sql \
-            supabase/migrations/037_guard_preview_cleanup_against_claim_journal.sql \
-            supabase/migrations/038_preserve_preview_claim_journal_after_user_deletion.sql \
-            supabase/migrations/039_preserve_preview_claim_journal_items.sql \
-            supabase/migrations/040_enforce_preview_claim_snapshot_immutability.sql; do
-            echo "Applying $migration to disposable PostgreSQL"
-            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
-          done
-      - name: Apply private audio migrations 041-042 on the reviewed candidate chain
-        run: |
-          set -euo pipefail
-          for migration in supabase/migrations/041_render_audio_options.sql supabase/migrations/042_private_memorial_audio_tracks.sql; do
-            echo "Applying $migration to disposable PostgreSQL"
-            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
-          done
-      - name: Assert private audio prerequisites and excluded migration effects
+      - name: Assert full schema, all six Storage buckets and access contracts
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           do $$
           declare
             bucket storage.buckets;
           begin
-            if to_regclass('public.memorial_audio_tracks') is null
-              or to_regclass('public.memorial_audio_storage_cleanup') is null then
-              raise exception 'PRIVATE_AUDIO_TABLE_MISSING';
+            -- Every Storage bucket provisioned by the application chain must exist
+            -- with its intended visibility, size and MIME allowlist.
+            if (select count(*) from storage.buckets where id in (
+              'memorial-uploads','memorial-public','memorial-videos',
+              'memorial-preview-temp','memorial-plates','memorial-audio'
+            )) <> 6 then
+              raise exception 'MEMORIAL_STORAGE_BUCKET_SET_INCOMPLETE';
             end if;
-            if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='render_jobs' and column_name='music_track_id') then
-              raise exception 'PRIVATE_AUDIO_RENDER_FK_MISSING';
+
+            select * into bucket from storage.buckets where id='memorial-uploads';
+            if not found or bucket.public is true
+              or bucket.file_size_limit is distinct from 5242880
+              or bucket.allowed_mime_types is distinct from array['image/jpeg','image/png','image/webp'] then
+              raise exception 'MEMORIAL_UPLOADS_BUCKET_CONTRACT_MISMATCH';
             end if;
-            if to_regprocedure('public.enqueue_memorial_render_with_audio(uuid,uuid,jsonb)') is null
-              or to_regprocedure('public.reserve_memorial_audio_track(uuid,uuid,text,bigint,text)') is null
-              or to_regprocedure('public.finalize_memorial_audio_track(uuid,uuid)') is null
-              or to_regprocedure('public.claim_memorial_audio_storage_cleanup(integer)') is null
-              or to_regprocedure('public.complete_memorial_audio_storage_cleanup(uuid,text,uuid)') is null
-              or to_regprocedure('public.release_memorial_audio_storage_cleanup(uuid,uuid,text)') is null then
-              raise exception 'PRIVATE_AUDIO_RPC_MISSING';
+
+            select * into bucket from storage.buckets where id='memorial-public';
+            if not found or bucket.public is not true
+              or bucket.file_size_limit is distinct from 5242880
+              or bucket.allowed_mime_types is distinct from array['image/jpeg','image/png','image/webp'] then
+              raise exception 'MEMORIAL_PUBLIC_BUCKET_CONTRACT_MISMATCH';
             end if;
+
+            select * into bucket from storage.buckets where id='memorial-videos';
+            if not found or bucket.public is true then
+              raise exception 'MEMORIAL_VIDEOS_MUST_REMAIN_PRIVATE';
+            end if;
+
+            select * into bucket from storage.buckets where id='memorial-preview-temp';
+            if not found or bucket.public is true
+              or bucket.file_size_limit is distinct from 5242880
+              or bucket.allowed_mime_types is distinct from array['image/jpeg','image/png','image/webp'] then
+              raise exception 'MEMORIAL_PREVIEW_TEMP_BUCKET_CONTRACT_MISMATCH';
+            end if;
+
+            select * into bucket from storage.buckets where id='memorial-plates';
+            if not found or bucket.public is true
+              or bucket.file_size_limit is distinct from 5242880
+              or bucket.allowed_mime_types is distinct from array['model/stl','image/svg+xml'] then
+              raise exception 'MEMORIAL_PLATES_BUCKET_CONTRACT_MISMATCH';
+            end if;
+
             select * into bucket from storage.buckets where id='memorial-audio';
-            if not found or bucket.public is true or bucket.file_size_limit is distinct from 52428800
+            if not found or bucket.public is true
+              or bucket.file_size_limit is distinct from 52428800
               or bucket.allowed_mime_types is distinct from array['audio/mpeg','audio/mp4','audio/aac','audio/wav','audio/ogg','audio/flac'] then
-              raise exception 'PRIVATE_AUDIO_BUCKET_CONTRACT_MISMATCH';
+              raise exception 'MEMORIAL_AUDIO_BUCKET_CONTRACT_MISMATCH';
             end if;
-            if not exists (select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='memorial_audio_client_deny' and permissive='RESTRICTIVE') then
+
+            -- Owner-only draft uploads remain authenticated and scoped to the draft.
+            if not exists (select 1 from pg_policies where schemaname='storage'
+              and tablename='objects' and policyname='memorial_uploads_draft_owner_read'
+              and cmd='SELECT' and roles @> array['authenticated']::name[]) then
+              raise exception 'MEMORIAL_UPLOADS_OWNER_READ_POLICY_MISSING';
+            end if;
+            if not exists (select 1 from pg_policies where schemaname='storage'
+              and tablename='objects' and policyname='memorial_uploads_draft_owner_insert'
+              and cmd='INSERT' and roles @> array['authenticated']::name[]) then
+              raise exception 'MEMORIAL_UPLOADS_OWNER_INSERT_POLICY_MISSING';
+            end if;
+
+            -- Public bucket exposes reads, never direct client writes.
+            if not exists (select 1 from pg_policies where schemaname='storage'
+              and tablename='objects' and policyname='memorial_public_read' and cmd='SELECT') then
+              raise exception 'MEMORIAL_PUBLIC_READ_POLICY_MISSING';
+            end if;
+            if exists (select 1 from pg_policies
+              where schemaname='storage' and tablename='objects'
+                and cmd in ('INSERT','UPDATE','ALL')
+                and 'memorial-public' = any(regexp_matches(coalesce(qual,'') || ' ' || coalesce(with_check,''), 'memorial-public', 'g'))) then
+              raise exception 'MEMORIAL_PUBLIC_CLIENT_WRITE_POLICY_PRESENT';
+            end if;
+
+            -- Audio client deny is restrictive and the RPC surface remains server-only.
+            if not exists (select 1 from pg_policies where schemaname='storage'
+              and tablename='objects' and policyname='memorial_audio_client_deny'
+              and permissive='RESTRICTIVE') then
               raise exception 'PRIVATE_AUDIO_STORAGE_DENY_POLICY_MISSING';
             end if;
-            if to_regclass('public.public_api_rate_limits') is not null
-              or to_regclass('public.memorial_publication_reservations') is not null
-              or to_regclass('public.paid_photo_storage_cleanup') is not null then
-              raise exception 'EXCLUDED_MIGRATION_OBJECT_PRESENT';
+
+            if to_regclass('public.public_api_rate_limits') is null
+              or to_regclass('public.memorial_publication_reservations') is null
+              or to_regclass('public.paid_photo_storage_cleanup') is null
+              or to_regclass('public.memorial_audio_tracks') is null
+              or to_regclass('public.memorial_audio_storage_cleanup') is null
+              or to_regclass('public.preview_claim_transfers') is null
+              or to_regclass('public.preview_claim_transfer_items') is null
+              or to_regclass('public.memorial_qr_plates') is null then
+              raise exception 'FULL_MIGRATION_SCHEMA_OBJECT_MISSING';
             end if;
-            if exists (select 1 from information_schema.columns where table_schema='public' and table_name='media_items' and column_name='public_storage_cleanup_lease_token') then
-              raise exception 'EXCLUDED_024_COLUMN_PRESENT';
+
+            if to_regprocedure('public.claim_pending_public_storage_cleanup(integer)') is null
+              or to_regprocedure('public.stage_memorial_publication_media_path(uuid,uuid,uuid,uuid,text)') is null
+              or to_regprocedure('public.enqueue_paid_photo_storage_cleanup(uuid,uuid)') is null
+              or to_regprocedure('public.reserve_free_memorial_photo(uuid,uuid,text,text,bigint)') is null
+              or to_regprocedure('public.finalize_memorial_audio_track(uuid,uuid)') is null
+              or to_regprocedure('public.claim_memorial_audio_storage_cleanup(integer)') is null then
+              raise exception 'FULL_MIGRATION_RPC_MISSING';
             end if;
-            if not exists (select 1 from pg_trigger where tgrelid='public.preview_claim_transfers'::regclass and tgname='preview_claim_transfer_snapshot_guard' and not tgisinternal)
-              or not exists (select 1 from pg_trigger where tgrelid='public.preview_claim_transfer_items'::regclass and tgname='preview_claim_transfer_item_snapshot_guard' and not tgisinternal) then
+
+            if not exists (select 1 from pg_trigger where tgrelid='public.preview_claim_transfers'::regclass
+              and tgname='preview_claim_transfer_snapshot_guard' and not tgisinternal)
+              or not exists (select 1 from pg_trigger where tgrelid='public.preview_claim_transfer_items'::regclass
+              and tgname='preview_claim_transfer_item_snapshot_guard' and not tgisinternal) then
               raise exception 'MIGRATION_040_SNAPSHOT_GUARDS_MISSING';
             end if;
+
+            -- Migration 043 is intentionally outside this approved 001-042 validation.
+            if exists (select 1 from information_schema.columns where table_schema='public'
+              and table_name='render_jobs' and column_name='render_claim_token') then
+              raise exception 'UNAPPROVED_MIGRATION_043_EFFECT_PRESENT';
+            end if;
           end $$;
-          select 'InMemori candidate chain + private audio 041/042: OK; 023/024 excluded' as result;
+          select 'Full InMemori migration chain 001-042 + six Storage buckets: OK; 043 excluded' as result;
           SQL
