@@ -900,3 +900,18 @@ Cuando un homenaje tenga un MP4 generado en `memorial-videos` y YouTube esté pr
 3. La API no devuelve rutas internas; responde `private, no-store` y `Vary: Cookie`. No insertar URLs firmadas en SSR, HTML, metadatos sociales, caché PWA, localStorage ni Service Worker.
 4. El cliente solo solicita el enlace al pulsar reproducir, mantiene el enlace en memoria y permite renovarlo al vencer. No descargar ni guardar el MP4 offline.
 5. Este fallback no cambia la privacidad de YouTube, no convierte el video en público/no listado y no concede acceso a terceros. La reproducción requiere sesión del titular; una URL temporal compartida puede funcionar hasta su expiración y por eso su TTL debe permanecer mínimo.
+
+## CONDICIÓN FUNDAMENTAL DE COSTO CERO — PRIORIDAD ABSOLUTA (2026-12-18)
+
+Esta condición es obligatoria y prevalece sobre cualquier etapa, hito, requisito técnico, conveniencia operativa o propuesta de aceleración del proyecto:
+
+1. **GitHub, Supabase y Render deben mantenerse exclusivamente en sus planes gratuitos vigentes.** No contratar, activar ni migrar a planes pagos; no habilitar add-ons, compute adicional, recursos premium, servicios facturables ni pruebas gratuitas que puedan convertirse automáticamente en suscripciones pagas.
+2. No crear ni mantener recursos cuyo uso genere cargos fuera de la cuota gratuita, incluidos —sin limitarse a ellos— ramas/entornos Supabase con compute facturable, instancias, bases de datos, almacenamiento, transferencia, backups, workers, servicios Render, minutos/artefactos de CI o funciones premium de GitHub.
+3. Antes de crear, activar, escalar o ejecutar cualquier recurso, comprobar que la operación permanece dentro del plan gratuito y sus límites actuales. No asumir que un recurso es gratuito por estar disponible en el panel, por ser temporal o por tener una cuota inicial.
+4. **Prohibido generar cargos, incluso pequeños, por iniciativa propia.** Si una capacidad necesaria no está disponible en el plan gratuito, detener únicamente ese subtramo, conservar los servicios existentes sin cambios y explicar qué función queda bloqueada. No buscar atajos que impliquen facturación.
+5. No solicitar ni aceptar autorización de pago implícita. Cualquier cambio futuro de esta condición requerirá una modificación expresa del usuario al Prompt Maestro; una autorización técnica anterior para crear recursos, staging, ramas, workers, Storage, CI o deploy no anula esta regla.
+6. Priorizar alternativas gratuitas, locales, efímeras y de bajo consumo que no ocasionen cargos en los tres proveedores. Los recursos de CI efímeros solo se utilizarán si se confirma que caben en las cuotas gratuitas; limitar ejecuciones repetidas y evitar workflows redundantes.
+7. Antes de recomendar una arquitectura o un siguiente paso, incluir una comprobación de costo/plan. Si el precio o la clasificación gratuita no pueden verificarse con certeza, tratar el recurso como potencialmente facturable y no crearlo ni activarlo hasta aclararlo con el usuario.
+8. Esta condición no autoriza a degradar seguridad, privacidad, integridad, backups requeridos ni controles de acceso. Si no es posible cumplir simultáneamente costo cero y seguridad, mantener el sistema en estado seguro/no activado y explicar el bloqueo.
+
+**Regla de decisión:** ante cualquier duda entre avanzar con una función y preservar el costo cero, prevalece costo cero. No se incurre en cargos ni se activa un plan pago para completar InMemori sin una nueva instrucción expresa del usuario que reemplace esta condición fundamental.
