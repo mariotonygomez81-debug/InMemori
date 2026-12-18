@@ -275,5 +275,28 @@ class PreviewCleanupTests(unittest.TestCase):
         # claim_preview_draft commits media_items; this test prevents claiming a
         # durable transfer journal exists in the current schema.
 
+
+    def test_durable_preview_claim_journal_is_blocked_until_route_workflow_can_run(self):
+        migration_paths = sorted((ROOT / "supabase/migrations").glob("035*preview*claim*"))
+        self.assertEqual(migration_paths, [], "Do not add an inert journal migration without route integration")
+        claim_route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
+        self.assertNotIn('rpc("reserve_preview_claim_transfer"', claim_route)
+        self.assertNotIn('rpc("register_preview_claim_destination"', claim_route)
+        self.assertNotIn('rpc("finalize_preview_claim_transfer"', claim_route)
+
+        preview_workflow = (ROOT / ".github/workflows/preview-tests.yml").read_text()
+        self.assertIn('"src/app/api/preview-drafts/**"', preview_workflow)
+        static_workflow = (ROOT / ".github/workflows/docker-runtime-contract.yml").read_text()
+        self.assertIn('"workers/tests/test_preview_cleanup.py"', static_workflow)
+
+    def test_existing_claim_transaction_only_creates_media_references_after_storage_copy(self):
+        migration = (ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower()
+        claim = migration.split("create or replace function public.claim_preview_draft", 1)[1]
+        media_insert = claim.index("insert into public.media_items")
+        draft_update = claim.index("update public.preview_drafts")
+        self.assertLess(media_insert, draft_update)
+        self.assertIn("from public.preview_draft_photos where draft_id=p_draft_id and upload_status='ready'", claim)
+        self.assertNotIn("preview_claim_transfer", migration)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
