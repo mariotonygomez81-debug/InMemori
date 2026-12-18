@@ -4098,3 +4098,28 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - HEAD final verificado antes de esta anotación documental: `725aeee6d6cdae671faca79bc963a1c7ab76298a`. PR #1 continúa abierto, draft, base `main`, sin merge. `main` no fue modificada.
 - No hubo escrituras remotas en Supabase/Storage, cambios ni despliegues en Render, cambios de AutoDeploy, nuevas migraciones, buckets, RPCs, recursos paralelos ni costos.
 
+## Corte funcional: conservar la navegación tras reconciliar un claim confirmado — 2026-12-18
+
+- Continuación desde HEAD `2122253d6ad9f78f7268887967eb2894d00de4a5`, rama `chore/reproducible-npm-lock`. Se releen el Historial Maestro y el Prompt Maestro V6.1 completos y se verifica PR #1 abierto/draft/base `main`, sin merge, antes de editar.
+- Se priorizó la conservación del homenaje tras la vinculación autenticada, sin repetir los cortes anteriores de recuperación de borradores ni de fotografías pendientes.
+- Defecto concreto en `src/app/api/preview-drafts/[id]/claim/route.ts`: después de invocar `finalize_preview_claim_transfer`, si la respuesta RPC se perdía aunque la transacción hubiese confirmado, la ruta consultaba `preview_claim_transfers` y aceptaba correctamente el estado `committed` cuando coincidían usuario y memorial. Sin embargo, al construir la respuesta seguía usando `claimedId`, que era nulo por haberse perdido la respuesta RPC. El servidor podía haber confirmado la transferencia y persistido el memorial, pero devolvía `memorial_id: null`; `PreviewClaimClient` intentaba navegar a `/dashboard/memorials/null`. Esto interrumpía el acceso del usuario a un homenaje ya conservado.
+- Corrección mínima: la respuesta exitosa usa `memorialId`, UUID generado para esa transferencia y contrastado con `transferState.memorial_id` en la reconciliación. El camino normal y el camino de respuesta perdida entregan así el mismo identificador durable. La ruta continúa fallando de forma cerrada si la lectura de reconciliación falla o si estado, usuario o memorial no coinciden. No se debilitó ownership, fencing, journal, ni el contrato de Storage.
+- Regresión agregada a `tests/preview-claim-transfer.test.ts`: exige que el caso de respuesta perdida consulte y valide el journal committed contra el usuario y memorial esperados y que la respuesta final use `memorialId`, nunca el valor posiblemente nulo de la RPC. La prueba ya está incluida en `npm run test:preview`.
+- Archivos modificados:
+  - `src/app/api/preview-drafts/[id]/claim/route.ts`
+  - `tests/preview-claim-transfer.test.ts`
+  - `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada)
+- Commits:
+  - `4b614949fa509f9655405357585871cb87142497` — devolver el ID durable tras reconciliar claim confirmado.
+  - `c9116395fca74b0cfc9b1f8a5bca35cec427cb7c` — prueba de regresión para respuesta RPC perdida.
+- CI final sobre el commit de código `c9116395fca74b0cfc9b1f8a5bca35cec427cb7c`, todos **SUCCESS**:
+  - [#50410635768 — Anonymous preview / app checks](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410635768): TypeScript estricto, suite de aplicación que incluye `tests/preview-claim-transfer.test.ts`, ESLint.
+  - [#50410635731 — Render queue / workers / PostgreSQL efímero](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410635731): pruebas de integración y worker sobre PostgreSQL desechable.
+  - [#50410635718 — Cadena de migraciones](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410635718): migraciones 001–042 y 044–046 en PostgreSQL desechable; 043 excluida en este workflow.
+  - [#50410635786 — Validación de audio privado](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410635786).
+  - [#50410635689 — Inventario read-only de video](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410635689).
+  - [#50410630090 — Contrato reproducible npm/Dockerfile](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410630090) y [#50410630073 — Preparación lockfile](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410630073).
+- La validación demuestra typecheck, pruebas de contrato y suites automatizadas en CI; no demuestra una sesión real ni una transferencia/Storage remotos en producción. No se invocó Supabase remoto ni Storage real, no se aplicaron migraciones, no se modificaron secretos ni se desplegó Render.
+- Estado al registrar: HEAD de código `c9116395fca74b0cfc9b1f8a5bca35cec427cb7c`; PR #1 abierto, draft, base `main`, sin merge. `main` permanece intacta. No se alteró AutoDeploy ni se crearon recursos. Se mantiene costo cero.
+- Siguiente prioridad funcional: continuar con la experiencia del titular después del claim, priorizando que la edición y gestión del homenaje privado mantengan coherencia entre datos y galería al guardar, recargar y volver a entrar. No repetir la reconciliación de claim ya corregida ni los contratos de transferencias durables salvo evidencia nueva.
+
