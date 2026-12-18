@@ -190,7 +190,7 @@ class PreviewCleanupTests(unittest.TestCase):
         catch = route.split("} catch {", 1)[1]
         upload_start = route.index("storageUploadStarted = true;")
         upload_call = route.index(".upload(storagePath, file")
-        release_guard = "if (admin && reservedId && !storageUploadStarted)"
+        release_guard = "if (admin && reservedId && !storageUploadStarted && !reusedPendingReservation)"
         self.assertLess(upload_start, upload_call)
         self.assertIn(release_guard, catch)
         self.assertIn('rpc("release_preview_photo"', catch)
