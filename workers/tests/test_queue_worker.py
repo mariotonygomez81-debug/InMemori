@@ -129,7 +129,15 @@ class FakeRpc:
         if self.name == "fail_render_job":
             if self.db.job["status"] != "processing" or self.args["p_claim_token"] != self.db.job["render_claim_token"]:
                 raise RuntimeError("RENDER_CLAIM_STALE")
-            self.db.job.update({"status":"pending", "render_claim_token":None, "error_log":self.args["p_error_message"]})
+            attempts = int(self.db.job.get("render_attempts") or 1)
+            terminal = attempts >= self.args["p_max_attempts"]
+            self.db.job.update({
+                "status": "failed" if terminal else "pending",
+                "render_claim_token": None,
+                "error_log": self.args["p_error_message"],
+                "current_step": "Render detenido: máximo de intentos alcanzado" if terminal else "Error de render; reintento programado",
+                "render_next_attempt_at": None if terminal else "retry-at",
+            })
             self.db.updates.append(dict(self.db.job))
             return FakeResponse("pending")
         raise AssertionError(f"Unexpected RPC: {self.name}")
@@ -424,6 +432,22 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertIn("skip locked", migration.lower())
         self.assertIn("grant execute on function public.advance_render_progress", migration.lower())
         self.assertIn("to service_role", migration.lower())
+
+    def test_fencing_migration_requires_claim_token_for_every_render_mutation(self):
+        migration = (
+            Path(__file__).resolve().parents[2]
+            / "supabase"
+            / "migrations"
+            / "043_fence_render_execution_attempts.sql"
+        ).read_text(encoding="utf-8").lower()
+        self.assertIn("render_claim_token = gen_random_uuid()", migration)
+        self.assertIn("and render_claim_token = p_claim_token", migration)
+        self.assertIn("create or replace function public.complete_render_job", migration)
+        self.assertIn("create or replace function public.fail_render_job", migration)
+        self.assertIn("render_claim_token = null", migration)
+        self.assertIn("upsert", Path(__file__).resolve().parents[1].joinpath("queue_worker.py").read_text(encoding="utf-8").lower())
+        self.assertIn("to service_role", migration)
+        self.assertIn("revoke all on function public.advance_render_progress(uuid, uuid, integer, text)", migration)
 
     def test_queue_migration_preserves_atomic_recovery_and_attempt_ceiling(self):
         migration = (
