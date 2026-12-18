@@ -15,6 +15,7 @@ type PreviewDraftResponse = {
     epitaph: string | null;
     biography_raw: string | null;
     photos: { id: string; url: string | null; sort_order: number }[];
+    pending_photo_count?: number;
   };
 };
 
@@ -29,6 +30,7 @@ export function FreePreviewForm() {
   const [photos, setPhotos] = useState<FileList | null>(null);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [uploadedPhotoCount, setUploadedPhotoCount] = useState(0);
+  const [pendingPhotoCount, setPendingPhotoCount] = useState(0);
   const [recovering, setRecovering] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -60,6 +62,8 @@ export function FreePreviewForm() {
         setEpitaph(result.draft.epitaph ?? "");
         setStory(result.draft.biography_raw ?? "");
         setUploadedPhotoCount(countUploadedPreviewPhotos(result.draft.photos ?? []));
+      setPendingPhotoCount(result.draft.pending_photo_count ?? 0);
+        setPendingPhotoCount(result.draft.pending_photo_count ?? 0);
       })
       .catch(cause => {
         if (!active) return;
@@ -144,6 +148,7 @@ export function FreePreviewForm() {
       <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => setPhotos(e.target.files)} className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-amber-50 file:px-4 file:py-2 file:font-semibold file:text-amber-900"/>
     </label>
     {photos && <p className="text-xs text-slate/55">{photos.length} fotografía(s) seleccionada(s).{draftStarted ? ` ${uploadedPhotoCount} ya guardada(s); seleccioná nuevamente las mismas fotos y en el mismo orden para omitirlas.` : ""}</p>}
+    {draftStarted && pendingPhotoCount > 0 && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{pendingPhotoCount} fotografía(s) tienen una carga pendiente. Volvé a seleccionar los mismos archivos y en el mismo orden; InMemori verificará el objeto existente y continuará sin crear otra reserva.</p>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     <button disabled={busy || recovering || name.trim().length < 2} className="w-full rounded-full bg-slate px-5 py-3.5 font-semibold text-white disabled:opacity-50">{busy ? "Preparando tu homenaje..." : recovering ? "Recuperando borrador..." : draftStarted ? "Reintentar y abrir vista previa" : "Crear mi vista previa gratis"}</button>
     <p className="text-xs leading-5 text-slate/50">El borrador y sus fotos son privados y se eliminan automáticamente después de 48 horas si no los vinculás a una cuenta.</p>
