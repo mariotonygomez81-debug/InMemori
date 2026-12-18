@@ -3397,3 +3397,13 @@ En `workers/tests/test_queue_worker.py`:
 - `main` permanece intacta y PR #1 debe permanecer abierto/draft/sin merge.
 - Render AutoDeploy OFF.
 - Próximo paso: esperar y revisar los CI del HEAD `8b0e5268c2641eab7252230d508b389b2ba68cbe`; corregir exclusivamente fallos atribuibles a este cambio, actualizar historial con resultados finales y verificar PR/main/latches.
+
+
+### Resultados finales de CI de la corrección P0
+- HEAD de código probado: `8b0e5268c2641eab7252230d508b389b2ba68cbe`.
+- CI `50369993594` — **SUCCESS**: PostgreSQL 16 efímero + integración de audio privado + `test_private_memorial_audio.py` + `test_queue_worker.py`. Incluye los tres tests nuevos de latch y valida reserva/claim/limpieza en mocks y SQL efímero; no toca Supabase real ni Storage real.
+- CI `50370002297` — **SUCCESS**: cadena de migraciones 001–042 en PostgreSQL desechable.
+- CI `50369993689` — **SUCCESS**: render audio mix.
+- CI `50369993600` y `50369993578` — **SUCCESS**: contrato npm/Dockerfile y lockfile reproducible. No se ejecutó Docker build.
+- Otras ejecuciones generales de queue/validation todavía podían continuar por separado; no son necesarias para declarar exitoso el workflow dedicado que ejecuta el archivo de tests modificado.
+- El cambio probado es el commit `8b0e5268c2641eab7252230d508b389b2ba68cbe`; esta actualización del Historial Maestro es documental posterior y no modifica el código probado.
