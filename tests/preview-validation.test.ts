@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { anonymousPreviewSchema, validImageHeader } from "../src/lib/preview-validation";
 import { safeAuthNextPath } from "../src/lib/auth-safe-next-path";
-import { countUploadedPreviewPhotos, pendingPreviewPhotos } from "../src/lib/preview-upload-progress";
+import { countUploadedPreviewPhotos, pendingPreviewPhotos, samePhotoBytes } from "../src/lib/preview-upload-progress";
 
 test("accepts a minimal person or pet preview", () => {
   assert.equal(anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana" }).success, true);
@@ -67,4 +67,11 @@ test("counts only preview photos whose private signed URLs are available", () =>
     { url: null },
     { url: "https://storage.example/three" }
   ]), 2);
+});
+
+test("compares resumed photo bytes exactly before acknowledging an existing Storage object", () => {
+  assert.equal(samePhotoBytes(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 3])), true);
+  assert.equal(samePhotoBytes(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 4])), false);
+  assert.equal(samePhotoBytes(new Uint8Array([1, 2]), new Uint8Array([1, 2, 3])), false);
+  assert.equal(samePhotoBytes(new Uint8Array(), new Uint8Array()), true);
 });
