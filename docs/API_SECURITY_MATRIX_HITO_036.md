@@ -651,7 +651,7 @@ La protección cubre el borrado de fuentes; no cancela uploads ya enviados ni co
 | `media_items.storage_path` referencia el destino | `preserve_referenced` | No |
 | Item `uploading` o `ambiguous`, incluso con lease vencido | `manual_review_upload_may_be_inflight` | No; una request antigua puede materializarse tarde |
 | Snapshot de items incompleto | `manual_review_incomplete_snapshot` | No; inventario incompleto |
-| Journal committed sin referencia SQL | `manual_review_committed_without_reference` | No; inconsistencia, no prueba de ausencia |
+| Historial incompatible (committed anterior a una generación posterior en cuarentena) | `manual_review_generation_history_conflict` | No; inconsistencia cronológica, no prueba de ausencia |
 | Generación antigua/superada | `manual_review_old_generation` | No; jamás reintentar generación antigua |
 | Borrador ausente y destino no referenciado | `manual_review_draft_missing` | No; conservar journal como evidencia |
 | Destino no referenciado sin prueba concluyente de fin de request | `manual_review_unreferenced_no_storage_proof` | No |

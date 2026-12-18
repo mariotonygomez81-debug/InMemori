@@ -320,6 +320,8 @@ def _inventory_quarantined_preview_claim_transfers_once(
                 disposition = "manual_review_incomplete_snapshot"
             elif item["status"] in {"uploading", "ambiguous"}:
                 disposition = "manual_review_upload_may_be_inflight"
+            elif generation_analysis[transfer["id"]]["generation_status_consistency"] == "incompatible":
+                disposition = "manual_review_generation_history_conflict"
             elif draft_state == "draft_missing":
                 disposition = "manual_review_draft_missing"
             elif draft_state in {"superseded_generation", "draft_generation_behind"} or generation_analysis[transfer["id"]]["generation_position"] == "historical":

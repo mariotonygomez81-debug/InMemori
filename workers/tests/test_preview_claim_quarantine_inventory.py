@@ -212,6 +212,7 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
         self.assertEqual(row["generation_status_consistency"], "incompatible")
         self.assertIn("committed_before_quarantined_generation", row["generation_status_issues"])
         self.assertTrue(row["review_only"])
+        self.assertEqual(row["items"][1]["disposition"], "manual_review_generation_history_conflict")
         self.assertFalse(report["state_mutation_performed"])
 
     def test_duplicate_journal_destinations_fail_closed(self):
