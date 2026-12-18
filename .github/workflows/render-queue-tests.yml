@@ -1,16 +1,6 @@
 name: Render queue, supervisor and PostgreSQL integration tests
 
 on:
-  push:
-    branches:
-      - chore/reproducible-npm-lock
-    paths:
-      - "workers/queue_worker.py"
-      - "workers/tests/test_queue_worker.py"
-      - "workers/tests/test_postgres_queue_integration.py"
-      - "workers/tests/test_postgres_full_schema_rls.py"
-      - "supabase/migrations/043_fence_render_execution_attempts.sql"
-      - ".github/workflows/render-queue-tests.yml"
   workflow_dispatch:
 
 permissions:
