@@ -19,7 +19,9 @@ def cleanup_pending_public_storage(db: Any, limit: int = 100) -> dict[str, int |
     claim = db.rpc("claim_pending_public_storage_cleanup", {"p_limit": limit}).execute()
     if getattr(claim, "error", None):
         raise RuntimeError("PUBLIC_STORAGE_CLEANUP_CLAIM_FAILED")
-    rows = claim.data or []
+    rows = claim.data
+    if not isinstance(rows, list):
+        raise RuntimeError("PUBLIC_STORAGE_CLEANUP_CLAIM_INVALID")
     metrics: dict[str, int | float | None] = {
         "checked": len(rows), "removed": 0, "failed": 0,
         "oldest_pending_hours": None,
@@ -28,6 +30,9 @@ def cleanup_pending_public_storage(db: Any, limit: int = 100) -> dict[str, int |
     ages: list[float] = []
 
     for row in rows:
+        if not isinstance(row, dict):
+            metrics["failed"] = int(metrics["failed"] or 0) + 1
+            continue
         media_id = row.get("media_id")
         path = row.get("storage_path")
         lease_token = row.get("lease_token")
@@ -46,8 +51,8 @@ def cleanup_pending_public_storage(db: Any, limit: int = 100) -> dict[str, int |
 
         try:
             removal = db.storage.from_(BUCKET).remove([path])
-            if getattr(removal, "error", None):
-                raise RuntimeError("STORAGE_REMOVE_FAILED")
+            if getattr(removal, "error", None) or not isinstance(getattr(removal, "data", None), list):
+                raise RuntimeError("STORAGE_REMOVE_UNCONFIRMED")
         except Exception:
             try:
                 db.rpc("release_public_storage_cleanup", {

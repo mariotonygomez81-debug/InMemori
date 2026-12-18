@@ -17,7 +17,7 @@ class Bucket:
     def remove(self, paths):
         self.db.removed.extend(paths)
         if self.db.storage_error: raise RuntimeError("storage failed")
-        return Result(data=paths)
+        return Result(data=None if self.db.storage_none else paths)
 
 
 class Storage:
@@ -33,9 +33,10 @@ class RpcCall:
 
 
 class Database:
-    def __init__(self, storage_error=False, complete_error=False, complete_false=False, claim_error=False, complete_response_error=False):
+    def __init__(self, storage_error=False, complete_error=False, complete_false=False, claim_error=False, complete_response_error=False, storage_none=False):
         self.storage_error, self.complete_error, self.complete_false = storage_error, complete_error, complete_false
         self.claim_error, self.complete_response_error = claim_error, complete_response_error
+        self.storage_none = storage_none
         self.rows = [{
             "media_id": "row-1", "storage_path": "private/path-not-for-logs.jpg",
             "lease_token": "lease-1",
@@ -96,6 +97,26 @@ class PublicStorageCleanupTests(unittest.TestCase):
         metrics = cleanup_pending_public_storage(db)
         self.assertEqual(metrics["removed"], 0)
         self.assertEqual(metrics["failed"], 1)
+
+
+    def test_null_claim_response_fails_closed_without_storage_delete(self):
+        db = Database()
+        original_rpc = db.rpc
+        def null_claim(name, args):
+            if name == "claim_pending_public_storage_cleanup": return RpcCall(lambda: Result(data=None))
+            return original_rpc(name, args)
+        db.rpc = null_claim
+        with self.assertRaisesRegex(RuntimeError, "PUBLIC_STORAGE_CLEANUP_CLAIM_INVALID"):
+            cleanup_pending_public_storage(db)
+        self.assertEqual(db.removed, [])
+
+    def test_null_storage_remove_response_releases_lease_and_keeps_reference(self):
+        db = Database(storage_none=True)
+        metrics = cleanup_pending_public_storage(db)
+        self.assertEqual(metrics["removed"], 0)
+        self.assertEqual(metrics["failed"], 1)
+        self.assertTrue(db.reference_present)
+        self.assertEqual(db.calls[-1][0], "release_public_storage_cleanup")
 
     def test_metrics_never_include_private_storage_paths_or_identifiers(self):
         metrics = cleanup_pending_public_storage(Database())

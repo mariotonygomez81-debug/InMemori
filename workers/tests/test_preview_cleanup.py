@@ -63,7 +63,7 @@ class Bucket:
     def remove(self, paths):
         self.db.removed.extend(paths)
         self.db.events.append("storage.remove")
-        return Response(paths, RuntimeError("storage unavailable") if self.db.storage_error else None)
+        return Response(None if self.db.storage_none else paths, RuntimeError("storage unavailable") if self.db.storage_error else None)
 
 
 class Storage:
@@ -76,7 +76,7 @@ class Storage:
 class Database:
     def __init__(self, storage_error=False, complete_error=False, complete_result=True, claim_error=None,
                  claimed_rows=None, remnant_rows=None, remnant_select_error=None, remnant_delete_error=None,
-                 photo_metadata_none=False, photo_metadata_malformed=False, remnant_metadata_none=False):
+                 photo_metadata_none=False, photo_metadata_malformed=False, remnant_metadata_none=False, storage_none=False):
         self.storage_error, self.complete_error = storage_error, complete_error
         self.complete_result, self.claim_error = complete_result, claim_error
         self.claimed_rows = [{"draft_id": "draft-1", "lease_token": "lease-1"}] if claimed_rows is None else claimed_rows
@@ -85,6 +85,7 @@ class Database:
         self.photo_metadata_none = photo_metadata_none
         self.photo_metadata_malformed = photo_metadata_malformed
         self.remnant_metadata_none = remnant_metadata_none
+        self.storage_none = storage_none
         self.removed, self.calls, self.events = [], [], []
         self.storage, self.bucket_name = Storage(self), None
     def table(self, name): return Query(self, name)
@@ -202,6 +203,19 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertLess(claim.index("upload_status <> 'ready'"), claim.index("insert into public.memorials"))
         self.assertIn("where draft_id=p_draft_id and upload_status='ready'", claim)
 
+
+
+    def test_null_storage_remove_response_does_not_complete_and_releases_lease(self):
+        db = Database(storage_none=True)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        self.assertEqual(db.removed, ["draft-1/a.jpg", "draft-1/b.png"])
+        self.assertNotIn("lease.complete", db.events)
+        self.assertIn("lease.release", db.events)
+
+    def test_missing_claimed_remnant_photo_metadata_is_not_treated_as_empty(self):
+        db = Database(claimed_rows=[], remnant_rows=[{"id": "claimed-1"}])
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        self.assertEqual(db.removed, [])
 
     def test_null_photo_metadata_does_not_complete_or_delete_draft(self):
         db = Database(photo_metadata_none=True)

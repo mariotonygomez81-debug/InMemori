@@ -2428,3 +2428,13 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - El run validó el commit de código `38c0b8741f768bc0d8aaf1cbc9019e7ab9c4cdcc`. El commit documental/CI posterior solo amplía el comentario del workflow estático; no modifica código de producción.
 - Único workflow disparado: `Docker runtime contract checks (no container execution)`. No se iniciaron workflows de aplicación, PostgreSQL/containers, Render ni despliegues.
 - No se aplicaron migraciones 023–033; no se ejecutó Docker, contenedores, build, E2E real, pgbench, Supabase remoto ni Storage real.
+
+
+### Hito 036 — respuestas ambiguas de Storage y RPC en workers (2026-12-17)
+- Hallazgo confirmado en workers 024/027: `claim.data or []` convertía una respuesta RPC nula en lote vacío válido. Ahora los workers público y privado exigen una lista explícita y rechazan filas no diccionario antes de acceder a campos.
+- Hallazgo confirmado en workers 024/026/027: `Storage.remove` sin error pero con `data=None` no acredita resultado. Los tres workers ahora requieren una lista explícita de resultados antes de completar leases; en los flujos con lease, una respuesta no confirmada conserva metadata/cola y libera el lease con el token actual cuando corresponde. El retry vuelve a intentar el mismo path inmutable.
+- En previews reclamados, metadata relacional ausente ya no se interpreta como lista vacía; la eliminación de metadata requiere respuesta de lista explícita después del remove. La operación sigue siendo idempotente y no declara limpieza confirmada con respuesta ambigua.
+- Tests estáticos agregados para claim nulo público/privado, remove nulo en los tres buckets y metadata relacional faltante en remanentes reclamados.
+- No se modificaron migraciones 024/026/027: claims, expiración/rotación de tokens, locks SKIP LOCKED y fencing de completion/release permanecen como contratos versionados. No se ejecutaron pruebas contra PostgreSQL ni Storage reales.
+- El inventario histórico conserva aislamiento de referencias por bucket, timestamps de actividad, límites de paginación y declaración no-snapshot; las mutaciones concurrentes pueden omitir/repetir filas, por lo que sus candidatos siguen siendo exclusivamente de revisión manual.
+- Validación exclusivamente CI estático. Sin migraciones 023–033, Docker/containers, build, E2E real, pgbench, Supabase remoto, Storage real ni Render.

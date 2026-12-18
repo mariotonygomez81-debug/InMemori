@@ -62,8 +62,8 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
                     storage_result = db.storage.from_(BUCKET).remove(paths)
                 except Exception as storage_exc:
                     raise StorageRemovalFailure("PREVIEW_STORAGE_REMOVE_FAILED") from storage_exc
-                if getattr(storage_result, "error", None):
-                    raise StorageRemovalFailure("PREVIEW_STORAGE_REMOVE_FAILED")
+                if getattr(storage_result, "error", None) or not isinstance(getattr(storage_result, "data", None), list):
+                    raise StorageRemovalFailure("PREVIEW_STORAGE_REMOVE_UNCONFIRMED")
             completed = _rpc(db, "complete_expired_preview_draft_cleanup", {
                 "p_draft_id": draft_id, "p_lease_token": lease_token,
             })
@@ -99,7 +99,7 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
         if not isinstance(draft, dict):
             raise RuntimeError("PREVIEW_CLAIMED_PHOTO_METADATA_INVALID")
         try:
-            photos = draft.get("preview_draft_photos", [])
+            photos = draft.get("preview_draft_photos")
             if not isinstance(photos, list):
                 raise RuntimeError("PREVIEW_CLAIMED_PHOTO_METADATA_INVALID")
             paths = []
@@ -112,10 +112,10 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
                 paths.append(path)
             if paths:
                 result = db.storage.from_(BUCKET).remove(paths)
-                if getattr(result, "error", None):
-                    raise RuntimeError("PREVIEW_STORAGE_REMOVE_FAILED")
+                if getattr(result, "error", None) or not isinstance(getattr(result, "data", None), list):
+                    raise RuntimeError("PREVIEW_STORAGE_REMOVE_UNCONFIRMED")
                 deleted = db.table("preview_draft_photos").delete().eq("draft_id", draft["id"]).execute()
-                if getattr(deleted, "error", None):
+                if getattr(deleted, "error", None) or not isinstance(getattr(deleted, "data", None), list):
                     raise RuntimeError("PREVIEW_CLAIMED_PHOTO_METADATA_DELETE_FAILED")
                 removed += 1
         except Exception as exc:

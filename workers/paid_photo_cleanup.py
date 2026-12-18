@@ -19,7 +19,9 @@ def cleanup_paid_photo_storage(db: Any, limit: int = 100) -> dict[str, int | flo
     claimed = db.rpc("claim_paid_photo_storage_cleanup", {"p_limit": limit}).execute()
     if getattr(claimed, "error", None):
         raise RuntimeError("PAID_PHOTO_CLEANUP_CLAIM_FAILED")
-    rows = claimed.data or []
+    rows = claimed.data
+    if not isinstance(rows, list):
+        raise RuntimeError("PAID_PHOTO_CLEANUP_CLAIM_INVALID")
     metrics: dict[str, int | float | None] = {
         "checked": len(rows), "removed": 0, "failed": 0, "oldest_pending_hours": None,
     }
@@ -27,6 +29,9 @@ def cleanup_paid_photo_storage(db: Any, limit: int = 100) -> dict[str, int | flo
     ages: list[float] = []
 
     for row in rows:
+        if not isinstance(row, dict):
+            metrics["failed"] = int(metrics["failed"] or 0) + 1
+            continue
         media_id = row.get("media_id")
         path = row.get("storage_path")
         token = row.get("lease_token")
@@ -45,8 +50,8 @@ def cleanup_paid_photo_storage(db: Any, limit: int = 100) -> dict[str, int | flo
 
         try:
             removal = db.storage.from_(BUCKET).remove([path])
-            if getattr(removal, "error", None):
-                raise StorageRemovalFailure("STORAGE_REMOVE_FAILED")
+            if getattr(removal, "error", None) or not isinstance(getattr(removal, "data", None), list):
+                raise StorageRemovalFailure("STORAGE_REMOVE_UNCONFIRMED")
         except Exception as storage_error:
             try:
                 db.rpc("release_paid_photo_storage_cleanup", {

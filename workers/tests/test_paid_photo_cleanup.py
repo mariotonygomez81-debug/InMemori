@@ -18,7 +18,8 @@ class Rpc:
     def execute(self):
         self.db.calls.append((self.name, self.args))
         if self.name == "claim_paid_photo_storage_cleanup":
-            return Result(self.db.rows, self.db.claim_error)
+            data = self.db.rows if self.db.claim_data == "default" else self.db.claim_data
+            return Result(data, self.db.claim_error)
         if self.name == "release_paid_photo_storage_cleanup":
             return Result(True)
         if self.name == "complete_paid_photo_storage_cleanup":
@@ -35,7 +36,7 @@ class Bucket:
         self.db.removed.extend(paths)
         if self.db.storage_exception:
             raise RuntimeError("Storage unavailable")
-        return Result(paths, RuntimeError("Storage rejected") if self.db.storage_error else None)
+        return Result(None if self.db.storage_none else paths, RuntimeError("Storage rejected") if self.db.storage_error else None)
 
 
 class Storage:
@@ -46,13 +47,15 @@ class Storage:
 
 
 class Database:
-    def __init__(self, storage_error=False, storage_exception=False, complete_error=False, complete_result=True, claim_error=None, complete_response_error=False):
+    def __init__(self, storage_error=False, storage_exception=False, complete_error=False, complete_result=True, claim_error=None, complete_response_error=False, claim_data="default", storage_none=False):
         self.storage_error = storage_error
         self.storage_exception = storage_exception
         self.complete_error = complete_error
         self.complete_result = complete_result
         self.claim_error = claim_error
         self.complete_response_error = complete_response_error
+        self.claim_data = claim_data
+        self.storage_none = storage_none
         self.rows = [{
             "media_id": "media-1", "owner_id": "owner-1", "memorial_id": "memorial-1",
             "storage_path": "owner-1/memorial-1/photo.jpg", "lease_token": "lease-1",
@@ -110,6 +113,21 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             cleanup_paid_photo_storage(db)
         self.assertEqual(db.removed, [])
+
+
+    def test_null_claim_response_fails_closed_without_storage_access(self):
+        db = Database(claim_data=None)
+        with self.assertRaisesRegex(RuntimeError, "PAID_PHOTO_CLEANUP_CLAIM_INVALID"):
+            cleanup_paid_photo_storage(db)
+        self.assertEqual(db.removed, [])
+
+    def test_null_storage_remove_response_releases_lease_and_preserves_queue(self):
+        db = Database(storage_none=True)
+        metrics = cleanup_paid_photo_storage(db)
+        self.assertEqual(metrics["removed"], 0)
+        self.assertEqual(metrics["failed"], 1)
+        self.assertEqual(db.calls[-1][0], "release_paid_photo_storage_cleanup")
+        self.assertEqual(db.calls[-1][1]["p_error_code"], "STORAGE_REMOVE_FAILED")
 
     def test_batch_limit_is_bounded(self):
         for limit in (0, -1, 501):
