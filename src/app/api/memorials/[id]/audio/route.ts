@@ -10,6 +10,24 @@ import { validateMemorialAudioFile, MEMORIAL_AUDIO_MAX_BYTES } from "@/lib/memor
 import { isMemorialAudioFeatureEnabled } from "@/lib/memorial-audio-feature";
 
 const BUCKET = "memorial-audio";
+export type MemorialAudioHandlerDeps = {
+  createUserClient: typeof createClient;
+  createAdminClient: typeof createAdminClient;
+  isFeatureEnabled: typeof isMemorialAudioFeatureEnabled;
+  isPaidOrder: typeof isPaidOrder;
+  getCommercialPlan: typeof getCommercialPlan;
+  planIncludesVideo: typeof planIncludesVideo;
+  isCrossSiteMutation: typeof isCrossSiteMutation;
+  readRequestBytesLimited: typeof readRequestBytesLimited;
+  validateMemorialAudioFile: typeof validateMemorialAudioFile;
+};
+const productionDeps: MemorialAudioHandlerDeps = {
+  createUserClient: createClient, createAdminClient,
+  isFeatureEnabled: isMemorialAudioFeatureEnabled, isPaidOrder,
+  getCommercialPlan, planIncludesVideo, isCrossSiteMutation,
+  readRequestBytesLimited, validateMemorialAudioFile
+};
+
 const uuidSchema = z.string().uuid();
 const MAX_MULTIPART_OVERHEAD_BYTES = 256 * 1024;
 const MAX_MULTIPART_BODY_BYTES = MEMORIAL_AUDIO_MAX_BYTES + MAX_MULTIPART_OVERHEAD_BYTES;
@@ -27,14 +45,14 @@ type OwnerContext =
   | { ok: true; userId: string; admin: ReturnType<typeof createAdminClient>; planSlug: string }
   | { ok: false; response: NextResponse };
 
-async function getOwnerContext(memorialId: string): Promise<OwnerContext> {
-  const userClient = await createClient();
+async function getOwnerContext(memorialId: string, deps: MemorialAudioHandlerDeps): Promise<OwnerContext> {
+  const userClient = await deps.createUserClient();
   const { data: { user }, error: authError } = await userClient.auth.getUser();
   if (authError || !user) {
     return { ok: false, response: json({ error: "Iniciá sesión." }, 401) };
   }
 
-  const admin = createAdminClient();
+  const admin = deps.createAdminClient();
   const { data: memorial, error: memorialError } = await admin.from("memorials")
     .select("id,user_id,order_id,is_preview_draft,is_public")
     .eq("id", memorialId).eq("user_id", user.id).maybeSingle();
@@ -54,15 +72,15 @@ async function getOwnerContext(memorialId: string): Promise<OwnerContext> {
     return { ok: false, response: json({ error: "No se pudo verificar el pago." }, 503) };
   }
   if (!order || order.user_id !== user.id ||
-      !isPaidOrder(order.status, order.paid_at, order.mp_payment_id, order.mp_provider_status)) {
+      !deps.isPaidOrder(order.status, order.paid_at, order.mp_payment_id, order.mp_provider_status)) {
     return { ok: false, response: json({ error: "El homenaje requiere un pago propio aprobado." }, 403) };
   }
 
   const { data: planRow, error: planError } = await admin.from("plans")
     .select("slug,price_ars,max_photos,includes_ai_video")
     .eq("id", order.plan_id).maybeSingle();
-  const plan = planRow ? getCommercialPlan(planRow.slug) : null;
-  if (planError || !planRow || !plan || !planIncludesVideo(plan.slug) ||
+  const plan = planRow ? deps.getCommercialPlan(planRow.slug) : null;
+  if (planError || !planRow || !plan || !deps.planIncludesVideo(plan.slug) ||
       planRow.includes_ai_video !== true ||
       Number(planRow.price_ars) !== plan.priceArs ||
       Number(order.amount_ars) !== plan.priceArs ||
@@ -73,7 +91,7 @@ async function getOwnerContext(memorialId: string): Promise<OwnerContext> {
   return { ok: true, userId: user.id, admin, planSlug: plan.slug };
 }
 
-async function readSingleAudioFile(request: Request): Promise<
+async function readSingleAudioFile(request: Request, deps: MemorialAudioHandlerDeps): Promise<
   | { ok: true; file: File; bytes: Uint8Array }
   | { ok: false; status: 400 | 413; message: string }
 > {
@@ -86,7 +104,7 @@ async function readSingleAudioFile(request: Request): Promise<
     return { ok: false, status: 413, message: "El archivo supera el tamaño permitido." };
   }
 
-  const bounded = await readRequestBytesLimited(request, MAX_MULTIPART_BODY_BYTES);
+  const bounded = await deps.readRequestBytesLimited(request, MAX_MULTIPART_BODY_BYTES);
   if (!bounded.ok) return { ok: false, status: 413, message: "El archivo supera el tamaño permitido." };
 
   let form: FormData;
@@ -123,11 +141,11 @@ function reservationStatus(message: string): number {
   return 503;
 }
 
-export async function GET(_request: Request, { params }: Context) {
-  if (!isMemorialAudioFeatureEnabled()) return json({ error: "La gestión de pistas propias todavía no está habilitada." }, 503);
+async function GET(_request: Request, { params }: Context, deps: MemorialAudioHandlerDeps) {
+  if (!deps.isFeatureEnabled()) return json({ error: "La gestión de pistas propias todavía no está habilitada." }, 503);
   if (!uuidSchema.safeParse(params.id).success) return json({ error: "Identificador de homenaje inválido." }, 400);
   try {
-    const context = await getOwnerContext(params.id);
+    const context = await getOwnerContext(params.id, deps);
     if (!context.ok) return context.response;
 
     const { data, error } = await context.admin.from("memorial_audio_tracks")
@@ -142,19 +160,19 @@ export async function GET(_request: Request, { params }: Context) {
   }
 }
 
-export async function POST(request: Request, { params }: Context) {
+async function POST(request: Request, { params }: Context, deps: MemorialAudioHandlerDeps) {
   if (!isMemorialAudioFeatureEnabled()) return json({ error: "La gestión de pistas propias todavía no está habilitada." }, 503);
   if (!uuidSchema.safeParse(params.id).success) return json({ error: "Identificador de homenaje inválido." }, 400);
-  if (isCrossSiteMutation(request)) return json({ error: "Origen de solicitud no permitido." }, 403);
+  if (deps.isCrossSiteMutation(request)) return json({ error: "Origen de solicitud no permitido." }, 403);
 
   try {
-    const context = await getOwnerContext(params.id);
+    const context = await getOwnerContext(params.id, deps);
     if (!context.ok) return context.response;
 
-    const parsedFile = await readSingleAudioFile(request);
+    const parsedFile = await readSingleAudioFile(request, deps);
     if (!parsedFile.ok) return json({ error: parsedFile.message }, parsedFile.status);
 
-    const validation = validateMemorialAudioFile({
+    const validation = deps.validateMemorialAudioFile({
       mimeType: parsedFile.file.type,
       fileName: parsedFile.file.name,
       bytes: parsedFile.bytes,
@@ -223,7 +241,7 @@ export async function POST(request: Request, { params }: Context) {
   }
 }
 
-export async function DELETE(request: Request, { params }: Context) {
+async function DELETE(request: Request, { params }: Context, deps: MemorialAudioHandlerDeps) {
   if (!isMemorialAudioFeatureEnabled()) return json({ error: "La gestión de pistas propias todavía no está habilitada." }, 503);
   if (!uuidSchema.safeParse(params.id).success) return json({ error: "Identificador de homenaje inválido." }, 400);
   if (isCrossSiteMutation(request)) return json({ error: "Origen de solicitud no permitido." }, 403);
@@ -235,7 +253,7 @@ export async function DELETE(request: Request, { params }: Context) {
   }
 
   try {
-    const context = await getOwnerContext(params.id);
+    const context = await getOwnerContext(params.id, deps);
     if (!context.ok) return context.response;
 
     const { data: queueId, error } = await context.admin.rpc("request_delete_memorial_audio_track", {
@@ -260,3 +278,16 @@ export async function DELETE(request: Request, { params }: Context) {
     return json({ error: "No se pudo solicitar el retiro de la pista." }, 503);
   }
 }
+ 
+/** Server-only factory: tests inject isolated doubles; production keeps real guards/latches. */
+export function createMemorialAudioHandlers(deps: MemorialAudioHandlerDeps) {
+  return {
+    GET: (request: Request, context: Context) => GET(request, context, deps),
+    POST: (request: Request, context: Context) => POST(request, context, deps),
+    DELETE: (request: Request, context: Context) => DELETE(request, context, deps)
+  };
+}
+const productionHandlers = createMemorialAudioHandlers(productionDeps);
+export async function GET(request: Request, context: Context) { return productionHandlers.GET(request, context); }
+export async function POST(request: Request, context: Context) { return productionHandlers.POST(request, context); }
+export async function DELETE(request: Request, context: Context) { return productionHandlers.DELETE(request, context); }
