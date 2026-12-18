@@ -141,7 +141,7 @@ function reservationStatus(message: string): number {
   return 503;
 }
 
-async function GET(_request: Request, { params }: Context, deps: MemorialAudioHandlerDeps) {
+async function handleGET(_request: Request, { params }: Context, deps: MemorialAudioHandlerDeps) {
   if (!deps.isFeatureEnabled()) return json({ error: "La gestión de pistas propias todavía no está habilitada." }, 503);
   if (!uuidSchema.safeParse(params.id).success) return json({ error: "Identificador de homenaje inválido." }, 400);
   try {
@@ -160,7 +160,7 @@ async function GET(_request: Request, { params }: Context, deps: MemorialAudioHa
   }
 }
 
-async function POST(request: Request, { params }: Context, deps: MemorialAudioHandlerDeps) {
+async function handlePOST(request: Request, { params }: Context, deps: MemorialAudioHandlerDeps) {
   if (!deps.isFeatureEnabled()) return json({ error: "La gestión de pistas propias todavía no está habilitada." }, 503);
   if (!uuidSchema.safeParse(params.id).success) return json({ error: "Identificador de homenaje inválido." }, 400);
   if (deps.isCrossSiteMutation(request)) return json({ error: "Origen de solicitud no permitido." }, 403);
@@ -241,7 +241,7 @@ async function POST(request: Request, { params }: Context, deps: MemorialAudioHa
   }
 }
 
-async function DELETE(request: Request, { params }: Context, deps: MemorialAudioHandlerDeps) {
+async function handleDELETE(request: Request, { params }: Context, deps: MemorialAudioHandlerDeps) {
   if (!deps.isFeatureEnabled()) return json({ error: "La gestión de pistas propias todavía no está habilitada." }, 503);
   if (!uuidSchema.safeParse(params.id).success) return json({ error: "Identificador de homenaje inválido." }, 400);
   if (deps.isCrossSiteMutation(request)) return json({ error: "Origen de solicitud no permitido." }, 403);
@@ -282,9 +282,9 @@ async function DELETE(request: Request, { params }: Context, deps: MemorialAudio
 /** Server-only factory: tests inject isolated doubles; production keeps real guards/latches. */
 export function createMemorialAudioHandlers(deps: MemorialAudioHandlerDeps) {
   return {
-    GET: (request: Request, context: Context) => GET(request, context, deps),
-    POST: (request: Request, context: Context) => POST(request, context, deps),
-    DELETE: (request: Request, context: Context) => DELETE(request, context, deps)
+    GET: (request: Request, context: Context) => handleGET(request, context, deps),
+    POST: (request: Request, context: Context) => handlePOST(request, context, deps),
+    DELETE: (request: Request, context: Context) => handleDELETE(request, context, deps)
   };
 }
 const productionHandlers = createMemorialAudioHandlers(productionDeps);
