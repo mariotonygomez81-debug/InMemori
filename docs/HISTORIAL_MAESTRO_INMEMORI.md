@@ -2656,3 +2656,13 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Se agregan pruebas para item-transfer mismatch, photo_id/orden duplicados, colisión de generación y snapshot incompleto.
 
 **Límite:** la unicidad generacional se comprueba solo entre las transferencias en cuarentena observadas, no reconstruye todo el historial ni reemplaza constraints transaccionales. Doble lectura y revisión manual permanecen. Sin Storage, escrituras SQL, migraciones ni infraestructura.
+
+
+### 2026-12-18 — reconciliación de generaciones contra historial completo del draft
+
+- Para cada draft con transferencias en cuarentena, el inventario lee todas las filas de preview_claim_transfers, en lotes de 250 draft IDs y páginas de 500 filas.
+- Se fija un límite global de 100.000 transferencias históricas; superarlo falla cerrado y no devuelve una reconciliación parcial como completa.
+- Se contrasta la unicidad de IDs, memoriales y generaciones por draft, estados permitidos y coherencia de committed_at.
+- El reporte incorpora generaciones históricas anteriores/posteriores, última generación, conteos por estado y alertas de cronología incompatible.
+- Se reportan sin mutación generaciones preparing ya superadas, más de un committed y una generación committed anterior a otra quarantined.
+- El historial observado se incorpora a la huella privada de doble lectura. No se infieren borrados, recuperación ni transiciones de estado.

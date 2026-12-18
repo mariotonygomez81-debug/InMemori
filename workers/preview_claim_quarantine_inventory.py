@@ -13,6 +13,9 @@ PAGE_SIZE = 500
 REFERENCE_BATCH_SIZE = 500
 MAX_TRANSFERS = 10_000
 MAX_ITEMS = MAX_TRANSFERS * 3
+MAX_HISTORY_TRANSFERS = 100_000
+HISTORY_DRAFT_BATCH_SIZE = 250
+TRANSFER_STATUSES = {"preparing", "committed", "quarantined"}
 ITEM_STATUSES = {"reserved", "uploading", "uploaded", "ambiguous"}
 
 
@@ -63,6 +66,82 @@ def _read_referenced_destinations(db: Any, paths: list[str]) -> set[str]:
                 raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_REFERENCE_INVALID")
             referenced.add(path)
     return referenced
+
+
+
+def _read_transfer_history(db: Any, quarantined: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    draft_ids = sorted({row["draft_id"] for row in quarantined})
+    history: list[dict[str, Any]] = []
+    for start in range(0, len(draft_ids), HISTORY_DRAFT_BATCH_SIZE):
+        batch = draft_ids[start:start + HISTORY_DRAFT_BATCH_SIZE]
+        query = (
+            db.table("preview_claim_transfers")
+            .select("id,draft_id,memorial_id,generation,status,source_photo_count,created_at,updated_at,committed_at")
+            .in_("draft_id", batch)
+        )
+        history.extend(_read_all(query, limit=MAX_HISTORY_TRANSFERS - len(history)))
+        if len(history) > MAX_HISTORY_TRANSFERS:
+            raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_HISTORY_LIMIT_EXCEEDED")
+    return history
+
+
+def _analyze_generation_history(history: list[dict[str, Any]], quarantined: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    by_draft: dict[str, list[dict[str, Any]]] = {}
+    seen_ids: set[str] = set()
+    seen_memorials: set[str] = set()
+    seen_generations: set[tuple[str, int]] = set()
+    for row in history:
+        transfer_id, draft_id = row.get("id"), row.get("draft_id")
+        memorial_id, generation, status = row.get("memorial_id"), row.get("generation"), row.get("status")
+        if (
+            not isinstance(transfer_id, str) or not transfer_id
+            or not isinstance(draft_id, str) or not draft_id
+            or not isinstance(memorial_id, str) or not memorial_id
+            or isinstance(generation, bool) or not isinstance(generation, int) or generation < 1
+            or status not in TRANSFER_STATUSES
+        ):
+            raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_HISTORY_INVALID")
+        committed_at = row.get("committed_at")
+        if (status == "committed") != (committed_at is not None):
+            raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_HISTORY_STATE_INVALID")
+        key = (draft_id, generation)
+        if transfer_id in seen_ids or memorial_id in seen_memorials or key in seen_generations:
+            raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_HISTORY_IDENTITY_CONFLICT")
+        seen_ids.add(transfer_id)
+        seen_memorials.add(memorial_id)
+        seen_generations.add(key)
+        by_draft.setdefault(draft_id, []).append(row)
+
+    result: dict[str, dict[str, Any]] = {}
+    for rows in by_draft.values():
+        ordered = sorted(rows, key=lambda row: row["generation"])
+        committed = [row for row in ordered if row["status"] == "committed"]
+        for row in ordered:
+            generation = row["generation"]
+            older = [candidate for candidate in ordered if candidate["generation"] < generation]
+            newer = [candidate for candidate in ordered if candidate["generation"] > generation]
+            issues: list[str] = []
+            if len(committed) > 1:
+                issues.append("multiple_committed_generations")
+            if row["status"] == "preparing" and newer:
+                issues.append("superseded_preparing_generation")
+            if row["status"] == "quarantined" and any(candidate["status"] == "committed" for candidate in older):
+                issues.append("committed_before_quarantined_generation")
+            result[row["id"]] = {
+                "history_count": len(ordered),
+                "older_generation_count": len(older),
+                "newer_generation_count": len(newer),
+                "latest_generation": ordered[-1]["generation"],
+                "generation_position": "latest" if not newer else "historical",
+                "generation_status_consistency": "incompatible" if issues else "consistent",
+                "generation_status_issues": issues,
+                "older_status_counts": {status: sum(candidate["status"] == status for candidate in older) for status in TRANSFER_STATUSES},
+                "newer_status_counts": {status: sum(candidate["status"] == status for candidate in newer) for status in TRANSFER_STATUSES},
+            }
+    for row in quarantined:
+        if row["id"] not in result:
+            raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_HISTORY_MISSING")
+    return result
 
 
 def _inventory_quarantined_preview_claim_transfers_once(
@@ -138,6 +217,8 @@ def _inventory_quarantined_preview_claim_transfers_once(
     generation_keys = [(transfer["draft_id"], transfer["generation"]) for transfer in transfers]
     if len(set(transfer_ids)) != len(transfer_ids) or len(set(generation_keys)) != len(generation_keys):
         raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_GENERATION_CONFLICT")
+    history = _read_transfer_history(db, transfers)
+    generation_analysis = _analyze_generation_history(history, transfers)
     if len(all_paths) > MAX_ITEMS or len(set(all_paths)) != len(all_paths):
         raise RuntimeError("PREVIEW_CLAIM_QUARANTINE_DESTINATION_CONFLICT")
     referenced_paths = _read_referenced_destinations(db, all_paths)
@@ -153,6 +234,7 @@ def _inventory_quarantined_preview_claim_transfers_once(
             for transfer, items in transfer_items for item in items
         ),
         "referenced_paths": sorted(referenced_paths),
+        "transfer_history": sorted(json.dumps(row, sort_keys=True, separators=(",", ":")) for row in history),
     }
     report["snapshot_fingerprint"] = hashlib.sha256(
         json.dumps(snapshot_material, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -180,6 +262,7 @@ def _inventory_quarantined_preview_claim_transfers_once(
             "snapshot_complete": len(items) == expected,
             "snapshot_consistency": "complete" if len(items) == expected else "incomplete",
             "item_identity_check": "passed", "generation_identity_check": "passed",
+            **generation_analysis[transfer["id"]],
             "item_counts": counts, "ambiguous_or_inflight_count": ambiguous,
             "referenced_item_count": referenced, "unreferenced_item_count": unreferenced,
             "reference_check_complete": len(items) == expected,

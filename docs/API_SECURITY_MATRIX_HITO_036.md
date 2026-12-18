@@ -588,3 +588,10 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 - Rechaza items de otro transfer, photo_id/sort_order duplicados, valores fuera de constraints y colisiones (draft_id,generation) dentro del conjunto observado.
 - Un número de items distinto del esperado se marca como snapshot incompleto y desactiva reference_check_complete.
 - La validación generacional cubre filas en cuarentena observadas, no el historial completo. Solo SELECT; sin Storage ni limpieza.
+
+
+### Hito 036 — reconciliación histórica de generaciones
+- Lectura SQL read-only de todas las filas de transferencias para los drafts afectados; lotes de 250 IDs, páginas de 500 y límite global de 100.000 filas con fallo cerrado.
+- Comprueba estados, committed_at, unicidad de transfer ID/memorial ID/(draft_id,generation) y orden lógico de estados.
+- Las incompatibilidades se exponen como códigos de revisión, sin mutación ni conclusión de seguridad de borrado. El historial forma parte de la doble lectura/hash.
+- No consulta Storage ni tablas de fotos de origen; solo SELECT sobre journal, items y referencias SQL.

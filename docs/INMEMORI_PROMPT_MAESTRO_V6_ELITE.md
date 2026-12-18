@@ -515,3 +515,10 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Detecta colisiones (draft_id,generation) entre las filas en cuarentena observadas.
 - Cuando source_photo_count no coincide con items observados, marca snapshot incomplete y reference_check_complete=false; los conteos son parciales.
 - La consulta parcial no prueba unicidad histórica global ni reemplaza constraints transaccionales. Solo SELECT; sin Storage ni mutaciones.
+
+
+### Hito 036 — contraste histórico de generaciones
+- Lee todas las transferencias de los drafts afectados, con lotes de 250 IDs, páginas de 500 y tope global de 100.000 filas; al superar el tope falla cerrado.
+- Verifica identidad/estado/committed_at y unicidad de transfer ID, memorial ID y (draft_id,generation).
+- Informa generaciones anteriores/posteriores, última generación, conteos por estado y cronologías incompatibles.
+- Las alertas son review-only; no recomiendan ni ejecutan borrados, reintentos o cambios de estado. El historial participa en la doble lectura.

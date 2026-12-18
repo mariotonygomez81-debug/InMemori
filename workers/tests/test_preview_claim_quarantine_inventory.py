@@ -61,10 +61,10 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
             "preview_claim_transfers": [
                 {"id": "00000000-0000-0000-0000-000000000001", "draft_id": "draft-a", "memorial_id": "memorial-a", "generation": 2, "status": "quarantined",
                  "source_photo_count": 2, "created_at": "2026-12-18T09:00:00+00:00",
-                 "updated_at": "2026-12-18T10:00:00+00:00"},
+                 "updated_at": "2026-12-18T10:00:00+00:00", "committed_at": None},
                 {"id": "00000000-0000-0000-0000-000000000002", "draft_id": "draft-b", "memorial_id": "memorial-b", "generation": 1, "status": "committed",
                  "source_photo_count": 1, "created_at": "2026-12-18T08:00:00+00:00",
-                 "updated_at": "2026-12-18T08:30:00+00:00"}],
+                 "updated_at": "2026-12-18T08:30:00+00:00", "committed_at": "2026-12-18T08:30:00+00:00"}],
             "preview_claim_transfer_items": [
                 {"transfer_id": "00000000-0000-0000-0000-000000000001", "photo_id": "photo-a", "source_storage_path": "draft/a.jpg", "mime_type": "image/jpeg", "byte_size": 100, "sort_order": 0, "status": "ambiguous", "destination_storage_path": "private/a.jpg"},
                 {"transfer_id": "00000000-0000-0000-0000-000000000001", "photo_id": "photo-b", "source_storage_path": "draft/b.jpg", "mime_type": "image/jpeg", "byte_size": 200, "sort_order": 1, "status": "uploaded", "destination_storage_path": "private/b.jpg"}],
@@ -86,6 +86,9 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
         self.assertEqual(item["snapshot_consistency"], "complete")
         self.assertEqual(item["item_identity_check"], "passed")
         self.assertEqual(item["generation_identity_check"], "passed")
+        self.assertEqual(item["history_count"], 1)
+        self.assertEqual(item["generation_position"], "latest")
+        self.assertEqual(item["generation_status_consistency"], "consistent")
         self.assertTrue(item["reference_check_complete"])
         self.assertEqual(item["age_hours"], 2.0)
         self.assertFalse(report["deletion_performed"])
@@ -128,7 +131,7 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
 
     def test_concurrent_reference_change_between_reads_fails_closed(self):
         def mutate_after_first_pass(db, select_count):
-            if select_count == 3:
+            if select_count == 4:
                 db.rows["media_items"] = [
                     {"storage_path": "private/a.jpg"},
                     {"storage_path": "private/b.jpg"},
@@ -155,6 +158,33 @@ class PreviewClaimQuarantineInventoryTests(unittest.TestCase):
         self.db.rows["preview_claim_transfers"].append(duplicate)
         with self.assertRaisesRegex(RuntimeError, "PREVIEW_CLAIM_QUARANTINE_GENERATION_CONFLICT"):
             inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
+
+
+    def test_quarantined_generation_is_compared_with_older_and_newer_history(self):
+        self.db.rows["preview_claim_transfers"].extend([
+            {"id": "transfer-new", "draft_id": "draft-a", "memorial_id": "memorial-new", "generation": 3, "status": "preparing", "source_photo_count": 1, "created_at": "2026-12-18T11:00:00+00:00", "updated_at": "2026-12-18T11:00:00+00:00", "committed_at": None},
+            {"id": "transfer-old", "draft_id": "draft-a", "memorial_id": "memorial-old", "generation": 1, "status": "quarantined", "source_photo_count": 0, "created_at": "2026-12-18T07:00:00+00:00", "updated_at": "2026-12-18T07:30:00+00:00", "committed_at": None},
+        ])
+        report = inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
+        row = report["transfers"][0]
+        self.assertEqual(row["history_count"], 3)
+        self.assertEqual(row["older_generation_count"], 1)
+        self.assertEqual(row["newer_generation_count"], 1)
+        self.assertEqual(row["latest_generation"], 3)
+        self.assertEqual(row["newer_status_counts"]["preparing"], 1)
+        self.assertEqual(row["generation_position"], "historical")
+        self.assertEqual(row["generation_status_consistency"], "consistent")
+
+    def test_incompatible_committed_before_quarantine_is_reported_without_action(self):
+        self.db.rows["preview_claim_transfers"].append(
+            {"id": "transfer-committed-old", "draft_id": "draft-a", "memorial_id": "memorial-old", "generation": 1, "status": "committed", "source_photo_count": 0, "created_at": "2026-12-18T07:00:00+00:00", "updated_at": "2026-12-18T07:30:00+00:00", "committed_at": "2026-12-18T07:30:00+00:00"}
+        )
+        report = inventory_quarantined_preview_claim_transfers(self.db, now=self.now)
+        row = report["transfers"][0]
+        self.assertEqual(row["generation_status_consistency"], "incompatible")
+        self.assertIn("committed_before_quarantined_generation", row["generation_status_issues"])
+        self.assertTrue(row["review_only"])
+        self.assertFalse(report["state_mutation_performed"])
 
     def test_duplicate_journal_destinations_fail_closed(self):
         self.db.rows["preview_claim_transfer_items"][1]["destination_storage_path"] = "private/a.jpg"
