@@ -3118,3 +3118,13 @@ Inventariar objetos MP4 privados potencialmente huérfanos sin borrar, mover, de
 - Estado Git verificado antes de esta nota: rama `chore/reproducible-npm-lock` en `e2637aa66ef66b83db2fe706a43d5558797f49cb`; `main` en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 abierto, draft y sin merge. CI asociados al HEAD consultado: #50362188780, #50362188768 y #50362188758, todos SUCCESS. No se modificó Render ni se inició deploy.
 - **Resultado de esta continuación:** no se alteró funcionalidad ni infraestructura; se documentó el próximo hito y su bloqueo real. La siguiente sesión debe comenzar por este punto, no repetir el inventario ni reabrir F/G.
 
+
+
+### Regla permanente de cierre con botón interactivo (2026-12-18)
+
+- A solicitud expresa del usuario, se agregó al final de Prompt Maestro v6 la sección **“REGLA OBLIGATORIA DE CIERRE INTERACTIVO — BOTÓN DE CONTINUACIÓN”**.
+- Desde ahora, cada respuesta que cierre un avance, tarea, auditoría, corrección, validación o bloqueo de InMemori debe terminar con un botón interactivo real que envíe la siguiente instrucción. No basta una oferta textual ni un botón decorativo.
+- Si el siguiente paso está autorizado, el botón continúa con el pendiente concreto y conserva HEAD, rama y restricciones. Si requiere autorización nueva, el botón la solicita con el alcance explícito; el clic no se interpreta como autorización más amplia. Si hay trabajo permitido alternativo, se prioriza continuar dentro del alcance vigente.
+- El botón debe ser el último elemento de la respuesta, incluso cuando el avance sea documental, no haya cambios de código o exista un bloqueo. Evitar volver a preguntar por texto si el botón ya permite actuar.
+- Prompt actualizado en commit `781adb0ccba0457d8f4b11c3373aafddbd86b407`. Rama `chore/reproducible-npm-lock`; sin cambios en código de aplicación, infraestructura, secretos, Supabase remoto ni Render. No se ejecutó deploy ni merge.
+- Esta regla debe aplicarse de forma permanente en futuras continuaciones de InMemori.
