@@ -4014,3 +4014,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Estado al registrar: implementación y pruebas incorporadas a la rama; la validación automática de este nuevo corte queda pendiente de los workflows disparados por los cambios. No se afirma aún que este corte haya pasado TypeScript, tests o ESLint.
 - No se modificaron APIs, RPCs, migraciones, buckets, RLS ni Storage remoto. No se realizaron escrituras en Supabase, cambios en Render, despliegues, modificaciones de `main` ni merge del PR. AutoDeploy permanece OFF. No se crearon recursos adicionales ni se incurrió en costos.
 
+### Resultado de validación del corte de reanudación de vista previa — 2026-12-18
+
+- El workflow automático #50408882354 terminó en **SUCCESS** sobre el commit de código `ac56720fda2c5961aca9b8fb3c89a1e0c3ceaa65`, que contiene los tres cambios del corte: helper, formulario y pruebas. La posterior actualización del Historial Maestro no modificó código.
+- Pasaron los pasos **TypeScript strict check**, **Application/Wizard/commercial/biography tests** (incluye `tests/preview-validation.test.ts` y los nuevos casos de reanudación) y **ESLint**.
+- Workflow: https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50408882354
+- También finalizaron en SUCCESS los workflows automáticos asociados al mismo conjunto de cambios: #50408882370 (render queue/supervisor/PostgreSQL efímero), #50408882367 (validaciones de audio privado) y #50408882346 (cadena de migraciones en PostgreSQL desechable, con 043 excluida). Son pruebas automatizadas sobre runners públicos/entornos efímeros; no certifican integración remota real con Supabase o Render.
+- La ejecución de la suite de vista previa valida el código y los contratos, pero no equivale a una prueba de usuario real en el servicio Render ni a una carga remota en Storage.
+- El PR #1 permanece abierto, en borrador y sin merge; HEAD documental actual: `392e78706f0797e4b1f9d0ef5c3facd943a36066`. `main` no se modificó.
+- Esta anotación es documental y no cambia el estado de aplicación. Se usa `[skip ci]` para no repetir validaciones ya completadas sobre el mismo código.
+
