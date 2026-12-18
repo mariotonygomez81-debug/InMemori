@@ -43,7 +43,7 @@ export const memorialEditSchema = z.object({
   birth_date: dateField,
   death_date: dateField,
   epitaph: nullableText(180),
-  biography_raw: nullableText(10000),
+  biography: nullableText(10000),
   cemetery_name: nullableText(180),
   grave_lat: z.number().finite().min(-90).max(90).nullable(),
   grave_lng: z.number().finite().min(-180).max(180).nullable(),
@@ -56,3 +56,11 @@ export const memorialEditSchema = z.object({
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["grave_lng"], message: "Ingresá ambas coordenadas GPS o dejá ambas vacías." });
   }
 });
+
+
+export function buildMemorialBiographyUpdate(currentAiBiography: string | null, biography: string | null): { biography_raw?: string | null; biography_ai_enhanced?: string | null } {
+  if (biography === null) return { biography_raw: null, biography_ai_enhanced: null };
+  return currentAiBiography !== null
+    ? { biography_ai_enhanced: biography }
+    : { biography_raw: biography };
+}

@@ -8,7 +8,7 @@ import { RenderMemorialPanel } from "@/components/memorials/RenderMemorialPanel"
 type Memorial = {
   id: string; slug: string; category: "person" | "pet" | "historical";
   full_name: string; birth_date: string | null; death_date: string | null;
-  epitaph: string | null; biography_raw: string | null;
+  epitaph: string | null; biography_raw: string | null; biography_ai_enhanced: string | null;
   cemetery_name: string | null; grave_lat: number | null; grave_lng: number | null;
   grave_sector_notes: string | null;
 };
@@ -27,7 +27,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
   const [birthDate, setBirthDate] = useState(memorial.birth_date ?? "");
   const [deathDate, setDeathDate] = useState(memorial.death_date ?? "");
   const [epitaph, setEpitaph] = useState(memorial.epitaph ?? "");
-  const [biography, setBiography] = useState(memorial.biography_raw ?? "");
+  const [biography, setBiography] = useState(memorial.biography_ai_enhanced ?? memorial.biography_raw ?? "");
   const [cemeteryName, setCemeteryName] = useState(memorial.cemetery_name ?? "");
   const [latitude, setLatitude] = useState(memorial.grave_lat?.toString() ?? "");
   const [longitude, setLongitude] = useState(memorial.grave_lng?.toString() ?? "");
@@ -47,7 +47,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
         body: JSON.stringify({
           full_name: fullName, slug, category,
           birth_date: birthDate || null, death_date: deathDate || null,
-          epitaph: epitaph || null, biography_raw: biography || null,
+          epitaph: epitaph || null, biography: biography.trim() || null,
           cemetery_name: cemeteryName.trim() || null,
           grave_lat: latitude.trim() ? Number(latitude) : null,
           grave_lng: longitude.trim() ? Number(longitude) : null,
@@ -107,7 +107,8 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
         <label className="block text-sm font-medium">Epitafio
           <input maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
         </label>
-        <label className="block text-sm font-medium">Historia
+        <label className="block text-sm font-medium">Historia que se muestra en la vista previa
+          <p className="mt-1 text-xs font-normal text-slate-500">Se abre con la versión visible actual. Si existe una propuesta IA, el texto fuente original se conserva al editarla.</p>
           <textarea rows={6} maxLength={10000} value={biography} onChange={e => setBiography(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
         </label>
         <section className="space-y-4 border-t border-slate/10 pt-6">

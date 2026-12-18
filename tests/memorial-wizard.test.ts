@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isPaidOrder, memorialEditSchema, memorialWizardSchema, slugifyMemorialName } from "../src/lib/memorial-wizard";
+import { buildMemorialBiographyUpdate, isPaidOrder, memorialEditSchema, memorialWizardSchema, slugifyMemorialName } from "../src/lib/memorial-wizard";
 
 const valid = {
   slug: "maria-del-carmen",
@@ -95,4 +95,29 @@ test("private linked memorial edit persists cemetery and GPS fields with paired-
   assert.ok(editor.includes("grave_lng: longitude.trim() ? Number(longitude) : null"));
   assert.ok(editor.includes("value={sectorNotes}"));
   assert.match(route, /memorialEditSchema\.safeParse\(payload\)/);
+});
+
+
+test("linked memorial editor round-trips the biography currently shown without stale AI fallback", () => {
+  const input = {
+    slug: "maria-del-carmen", category: "person", full_name: "María del Carmen",
+    birth_date: "1940-02-10", death_date: "2020-04-15", epitaph: null,
+    biography: "Historia corregida por la familia.", cemetery_name: null,
+    grave_lat: null, grave_lng: null, grave_sector_notes: null
+  };
+  assert.equal(memorialEditSchema.safeParse(input).success, true);
+  assert.deepEqual(buildMemorialBiographyUpdate(null, input.biography), { biography_raw: input.biography });
+  assert.deepEqual(buildMemorialBiographyUpdate("Versión IA anterior", input.biography), { biography_ai_enhanced: input.biography });
+  assert.deepEqual(buildMemorialBiographyUpdate("Versión IA anterior", null), { biography_raw: null, biography_ai_enhanced: null });
+
+  const page = readFileSync("src/app/dashboard/memorials/[id]/page.tsx", "utf8");
+  const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
+  const route = readFileSync("src/app/api/memorials/[id]/route.ts", "utf8");
+  const preview = readFileSync("src/app/dashboard/memorials/[id]/preview/page.tsx", "utf8");
+  assert.match(page, /biography_raw,biography_ai_enhanced,cemetery_name/);
+  assert.match(editor, /memorial\.biography_ai_enhanced \?\? memorial\.biography_raw/);
+  assert.match(editor, /biography: biography\.trim\(\) \|\| null/);
+  assert.match(route, /select\("order_id,biography_ai_enhanced"\)/);
+  assert.match(route, /buildMemorialBiographyUpdate\(existing\.biography_ai_enhanced, biography\)/);
+  assert.match(preview, /memorial\.biography_ai_enhanced \|\| memorial\.biography_raw/);
 });
