@@ -49,6 +49,7 @@ async function readResponseBytes(response: Response, maxBytes: number): Promise<
 }
 
 export async function POST(request: Request) {
+  let finalizePendingAudit: (() => Promise<void>) | null = null;
   try {
     let raw: unknown;
     try {
@@ -167,7 +168,9 @@ export async function POST(request: Request) {
         p_status: status, p_failure_code: failureCode
       });
       if (finishError || finished !== true) throw new Error("PHOTO_RESTORATION_AUDIT_FINALIZATION_FAILED");
+      finalizePendingAudit = null;
     };
+    finalizePendingAudit = () => finishAudit("failed", "provider_unavailable");
 
     let providerResponse: Response;
     try {
@@ -223,6 +226,9 @@ export async function POST(request: Request) {
       }
     });
   } catch {
+    if (finalizePendingAudit) {
+      try { await finalizePendingAudit(); } catch { /* Keep the durable processing record and fail closed. */ }
+    }
     return NextResponse.json({ error: "No se pudo completar la restauración IA." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
