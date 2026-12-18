@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCommercialPlan, planIncludesVideo } from "@/lib/commercial";
 import { isPaidOrder } from "@/lib/memorial-wizard";
 import { renderAudioOptionsSchema } from "@/lib/render-audio-options";
+import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 
 const idSchema = z.string().uuid();
 type Context = { params: { id: string } };
@@ -22,8 +23,8 @@ export async function POST(request: Request, { params }: Context) {
   if (!idSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador de homenaje inválido." }, { status: 400 });
   try {
     let body: unknown;
-    try { body = await request.json(); }
-    catch { return NextResponse.json({ error: "La configuración de audio debe enviarse como JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
+    try { body = await readJsonBodyLimited(request, 4096); }
+    catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "La configuración de audio debe enviarse como JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
     const parsedOptions = renderAudioOptionsSchema.safeParse(body);
     if (!parsedOptions.success) return NextResponse.json({ error: "Revisá las opciones de audio.", fields: parsedOptions.error.flatten().fieldErrors }, { status: 400, headers: { "Cache-Control": "no-store" } });
     const audioOptions = parsedOptions.data;
