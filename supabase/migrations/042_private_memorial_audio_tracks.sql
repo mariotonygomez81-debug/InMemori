@@ -347,7 +347,7 @@ begin
   insert into public.memorial_audio_storage_cleanup(track_id,storage_path,next_attempt_at)
   select t.id,t.storage_path,clock_timestamp()
   from public.memorial_audio_tracks t
-  join tombstoned x on x.id=t.id on conflict(track_id) do nothing;
+  join tombstoned x on x.id=t.id on conflict on constraint memorial_audio_storage_cleanup_track_id_key do nothing;
 
   return query
   with candidates as (
