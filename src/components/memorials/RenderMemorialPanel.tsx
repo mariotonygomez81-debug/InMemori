@@ -98,7 +98,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
 
   async function uploadAudio(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]; event.target.value = "";
-    if (!file || !audioFeatureEnabled) return;
+    if (!file || !audioFeatureEnabled || active) return;
     setAudioError(""); setAudioMessage("");
     if (file.size < MIN_AUDIO_BYTES || file.size > MAX_AUDIO_BYTES) { setAudioError("La pista debe pesar entre 1 y 50 MiB."); return; }
     setAudioUploadBusy(true);
@@ -117,7 +117,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
   }
 
   async function retireAudio(trackId: string) {
-    if (!audioFeatureEnabled) return;
+    if (!audioFeatureEnabled || active) return;
     if (confirmRetireTrackId !== trackId) { setConfirmRetireTrackId(trackId); return; }
     setAudioRetireBusy(true); setAudioError(""); setAudioMessage("");
     try {
@@ -186,7 +186,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
             </div>
             <label className="block text-sm font-medium">Cargar pista propia (MP3, M4A, AAC, WAV, OGG o FLAC; 1–50 MiB)
               <input type="file" accept=".mp3,.m4a,.aac,.wav,.ogg,.flac,audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/flac"
-                onChange={uploadAudio} disabled={audioUploadBusy || audioRetireBusy}
+                onChange={uploadAudio} disabled={active || audioUploadBusy || audioRetireBusy}
                 className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:font-semibold" />
             </label>
             {audioUploadBusy && <p role="status" className="text-sm text-slate-500">Validando y cargando en almacenamiento privado…</p>}
@@ -197,7 +197,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
                   <p className="text-xs text-slate-500">{track.is_selected ? "Seleccionada para el próximo render" : "Disponible"}</p></div>
                 <div className="flex items-center gap-2">
                   {track.is_selected && <span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800">Seleccionada</span>}
-                  <button type="button" onClick={() => void retireAudio(track.id)} disabled={audioRetireBusy || audioUploadBusy} className="rounded-full border border-slate/20 px-3 py-1.5 text-xs font-semibold disabled:opacity-50">{confirmRetireTrackId === track.id ? "Confirmar retiro" : "Retirar"}</button>
+                  <button type="button" onClick={() => void retireAudio(track.id)} disabled={active || audioRetireBusy || audioUploadBusy} className="rounded-full border border-slate/20 px-3 py-1.5 text-xs font-semibold disabled:opacity-50">{confirmRetireTrackId === track.id ? "Confirmar retiro" : "Retirar"}</button>
                 </div></li>)}</ul>}
             {selectedTrack && <p className="text-xs text-slate-500">Al cargar otra pista, la nueva queda seleccionada y la anterior se retira sin sobrescribir su archivo.</p>}
           </div>
