@@ -135,7 +135,7 @@ jobs:
             if exists (select 1 from pg_policies
               where schemaname='storage' and tablename='objects'
                 and cmd in ('INSERT','UPDATE','ALL')
-                and 'memorial-public' = any(regexp_matches(coalesce(qual,'') || ' ' || coalesce(with_check,''), 'memorial-public', 'g'))) then
+                and position('memorial-public' in coalesce(qual,'') || ' ' || coalesce(with_check,'')) > 0) then
               raise exception 'MEMORIAL_PUBLIC_CLIENT_WRITE_POLICY_PRESENT';
             end if;
 
