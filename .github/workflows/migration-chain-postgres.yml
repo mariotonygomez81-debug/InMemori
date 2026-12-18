@@ -62,7 +62,11 @@ jobs:
       - name: Assert full schema, all six Storage buckets and access contracts
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          do $$
+          select policyname,cmd,roles,qual,with_check
+          from pg_policies
+          where schemaname='storage' and tablename='objects'
+          order by policyname;
+          do $
           declare
             bucket storage.buckets;
           begin
@@ -118,18 +122,18 @@ jobs:
             -- Owner-only draft uploads remain authenticated and scoped to the draft.
             if not exists (select 1 from pg_policies where schemaname='storage'
               and tablename='objects' and policyname='memorial_uploads_draft_owner_read'
-              and cmd='SELECT' and roles @> array['authenticated']::name[]) then
+              and cmd='SELECT' and array_position(roles,'authenticated'::name) is not null) then
               raise exception 'MEMORIAL_UPLOADS_OWNER_READ_POLICY_MISSING';
             end if;
             if not exists (select 1 from pg_policies where schemaname='storage'
               and tablename='objects' and policyname='memorial_uploads_draft_owner_insert'
-              and cmd='INSERT' and roles @> array['authenticated']::name[]) then
+              and cmd='INSERT' and array_position(roles,'authenticated'::name) is not null) then
               raise exception 'MEMORIAL_UPLOADS_OWNER_INSERT_POLICY_MISSING';
             end if;
 
             -- Public bucket exposes reads, never direct client writes.
             if not exists (select 1 from pg_policies where schemaname='storage'
-              and tablename='objects' and policyname='memorial_public_read' and cmd='SELECT') then
+              and tablename='objects' and policyname='memorial_public_read' and cmd='SELECT' and array_position(roles,'anon'::name) is not null) then
               raise exception 'MEMORIAL_PUBLIC_READ_POLICY_MISSING';
             end if;
             if exists (select 1 from pg_policies
