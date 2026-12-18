@@ -1,4 +1,4 @@
-name: InMemori migration chain 001-040 disposable PostgreSQL
+name: InMemori migration chain 001-042 disposable PostgreSQL
 
 on:
   pull_request:
@@ -59,7 +59,66 @@ jobs:
             echo "Applying $migration to disposable PostgreSQL"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
-      - name: Assert included schema and excluded migration effects
+      - name: Apply private audio migrations 041-042 on the reviewed candidate chain
+        run: |
+          set -euo pipefail
+          for migration in supabase/migrations/041_render_audio_options.sql supabase/migrations/042_private_memorial_audio_tracks.sql; do
+            echo "Applying $migration to disposable PostgreSQL"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Assert private audio prerequisites and excluded migration effects
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $
+          declare
+            bucket storage.buckets;
+          begin
+            if to_regclass('public.memorial_audio_tracks') is null
+              or to_regclass('public.memorial_audio_storage_cleanup') is null then
+              raise exception 'PRIVATE_AUDIO_TABLE_MISSING';
+            end if;
+            if not exists (
+              select 1 from information_schema.columns
+              where table_schema='public' and table_name='render_jobs'
+                and column_name='music_track_id'
+            ) then
+              raise exception 'PRIVATE_AUDIO_RENDER_FK_MISSING';
+            end if;
+            if to_regprocedure('public.enqueue_memorial_render_with_audio(uuid,uuid,jsonb)') is null
+              or to_regprocedure('public.reserve_memorial_audio_track(uuid,uuid,text,bigint,text)') is null
+              or to_regprocedure('public.finalize_memorial_audio_track(uuid,uuid)') is null
+              or to_regprocedure('public.claim_memorial_audio_storage_cleanup(integer)') is null
+              or to_regprocedure('public.complete_memorial_audio_storage_cleanup(uuid,text,uuid)') is null
+              or to_regprocedure('public.release_memorial_audio_storage_cleanup(uuid,uuid,text)') is null then
+              raise exception 'PRIVATE_AUDIO_RPC_MISSING';
+            end if;
+            select * into bucket from storage.buckets where id='memorial-audio';
+            if not found or bucket.public is true or bucket.file_size_limit is distinct from 52428800
+              or bucket.allowed_mime_types is distinct from array['audio/mpeg','audio/mp4','audio/aac','audio/wav','audio/ogg','audio/flac'] then
+              raise exception 'PRIVATE_AUDIO_BUCKET_CONTRACT_MISMATCH';
+            end if;
+            if not exists (
+              select 1 from pg_policies
+              where schemaname='storage' and tablename='objects'
+                and policyname='memorial_audio_client_deny' and permissive='RESTRICTIVE'
+            ) then
+              raise exception 'PRIVATE_AUDIO_STORAGE_DENY_POLICY_MISSING';
+            end if;
+            if to_regclass('public.public_api_rate_limits') is not null
+              or to_regclass('public.memorial_publication_reservations') is not null
+              or to_regclass('public.paid_photo_storage_cleanup') is not null then
+              raise exception 'EXCLUDED_MIGRATION_OBJECT_PRESENT';
+            end if;
+            if exists (
+              select 1 from information_schema.columns
+              where table_schema='public' and table_name='media_items'
+                and column_name='public_storage_cleanup_lease_token'
+            ) then
+              raise exception 'EXCLUDED_024_COLUMN_PRESENT';
+            end if;
+          end $;
+          select 'InMemori candidate chain + private audio 041/042: OK; 023/024 excluded' as result;
+          SQL
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           do $$
