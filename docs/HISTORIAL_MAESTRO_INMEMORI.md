@@ -3921,3 +3921,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Cambio documental del Prompt Maestro realizado en commit `bc249a9b0162adcbe55941046348464631625ea3`, rama `chore/reproducible-npm-lock`.
 - No se creó la rama Supabase cotizada, ni staging, ni GitHub Environment; no se activaron planes, add-ons, secretos, buckets, objetos, workers, Docker ni deploy. No hubo llamadas a YouTube o Storage ni migraciones remotas.
 - Se conserva `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF y ambos release latches de audio cerrados. Esta anotación documenta únicamente el cambio de regla; no afirma verificaciones nuevas de esos controles.
+
+## Prioridad P0 transversal: botón interactivo al final de cada avance — 2026-12-18
+
+- A pedido del usuario, se elevó la regla existente del botón final a **PRIORIDAD P0 TRANSVERSAL** en el Prompt Maestro. No se creó una regla paralela ni se cambió el comportamiento requerido: se reforzó su jerarquía y obligatoriedad.
+- Cada respuesta que cierre un avance de InMemori debe terminar con un botón interactivo real, visible y accionable. No alcanza con texto, enlace, pregunta ni botón decorativo.
+- Si el siguiente paso ya está autorizado, el botón debe continuar con una instrucción concreta que preserve HEAD, rama, restricciones, documentos rectores y pendientes. Si requiere autorización especial, debe nombrar el alcance exacto y solicitar solo esa autorización. No debe ampliar permisos por inferencia.
+- Debe ser el último elemento de la respuesta y no puede omitirse en avances documentales, auditorías, validaciones fallidas o bloqueos. Evitar preguntar “¿querés continuar?” cuando el botón ya lo resuelve.
+- La acción debe enviar realmente la instrucción de continuación mediante un control interactivo compatible; no basta con representarlo visualmente.
+- Cambio del Prompt Maestro registrado en commit `b9819bb914cd05923a631a5054cc9f0b9b202153`, rama `chore/reproducible-npm-lock`.
