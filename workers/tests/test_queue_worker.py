@@ -323,7 +323,9 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         ) as download_track, mock.patch.object(
             worker, "render_slideshow",
             side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"x" * 2048),
-        ) as render, mock.patch.object(worker, "write_heartbeat"):
+        ) as render, mock.patch.object(worker, "write_heartbeat"), mock.patch.object(
+            worker, "MEMORIAL_AUDIO_WORKER_RELEASED", True
+        ):
             worker.process_job(db, job)
 
         download_track.assert_called_once()
