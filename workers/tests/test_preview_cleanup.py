@@ -298,5 +298,35 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertIn("from public.preview_draft_photos where draft_id=p_draft_id and upload_status='ready'", claim)
         self.assertNotIn("preview_claim_transfer", migration)
 
+
+    def test_claim_lease_is_a_single_expiring_token_without_durable_attempt_generation(self):
+        migration = " ".join((ROOT / "supabase/migrations/026_leased_preview_draft_cleanup.sql").read_text().lower().split())
+        self.assertIn("claim_lease_token uuid", migration)
+        self.assertIn("claim_lease_expires_at timestamptz", migration)
+        self.assertIn("claim_lease_expires_at = clock_timestamp() + interval '15 minutes'", migration)
+        self.assertIn("claim_lease_token = p_claim_token", migration)
+        self.assertNotIn("claim_lease_generation", migration)
+        self.assertNotIn("preview_claim_transfers", migration)
+
+    def test_expired_claim_attempt_has_no_durable_destination_inventory_or_storage_fence(self):
+        route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
+        migration = (ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower()
+        normalized = " ".join(route.split())
+        self.assertIn("const destinations: string[] = []", route)
+        self.assertIn("destinations.push(destination)", route)
+        self.assertIn("const memorialId = crypto.randomUUID()", route)
+        self.assertIn("safeToCompensate && !claimCommitted", route)
+        self.assertNotIn("preview_claim_transfer_items", migration)
+        self.assertNotIn("register_preview_claim_destination", normalized)
+        self.assertNotIn("finalize_preview_claim_transfer", normalized)
+
+    def test_claim_transfer_cannot_be_safely_fixed_by_migration_without_route_protocol(self):
+        workflow = (ROOT / ".github/workflows/preview-tests.yml").read_text()
+        self.assertIn('"src/app/api/preview-drafts/**"', workflow)
+        route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
+        self.assertIn('userClient.rpc("reserve_preview_draft_claim"', route)
+        self.assertIn('userClient.rpc("claim_preview_draft"', route)
+        self.assertNotIn('userClient.rpc("reserve_preview_claim_transfer"', route)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
