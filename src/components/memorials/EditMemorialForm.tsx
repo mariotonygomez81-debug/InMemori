@@ -17,7 +17,7 @@ function toSlug(value: string) {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70);
 }
 
-export function EditMemorialForm({ memorial, initialPhotos }: { memorial: Memorial; initialPhotos: Photo[] }) {
+export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoCount = 0 }: { memorial: Memorial; initialPhotos: Photo[]; initialPendingPhotoCount?: number }) {
   const router = useRouter();
   const [fullName, setFullName] = useState(memorial.full_name);
   const [slug, setSlug] = useState(memorial.slug);
@@ -26,7 +26,8 @@ export function EditMemorialForm({ memorial, initialPhotos }: { memorial: Memori
   const [deathDate, setDeathDate] = useState(memorial.death_date ?? "");
   const [epitaph, setEpitaph] = useState(memorial.epitaph ?? "");
   const [biography, setBiography] = useState(memorial.biography_raw ?? "");
-  const [photos, setPhotos] = useState(initialPhotos);
+  const [photos] = useState(initialPhotos);
+  const [pendingPhotoCount] = useState(initialPendingPhotoCount);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -105,14 +106,15 @@ export function EditMemorialForm({ memorial, initialPhotos }: { memorial: Memori
       <section className="border-t border-slate/10 pt-7">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-2xl font-semibold">Fotografías</h2>
-          <span className="text-sm text-slate/60">{photos.length} de 3</span>
+          <span className="text-sm text-slate/60">{photos.length} listas de 3{pendingPhotoCount > 0 ? ` · ${pendingPhotoCount} pendiente(s)` : ""}</span>
         </div>
+        {pendingPhotoCount > 0 && <p role="status" className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{pendingPhotoCount} fotografía(s) todavía están en proceso. No se muestran como cargadas hasta que su almacenamiento quede confirmado. Actualizá esta página en unos minutos para consultar el estado.</p>}
         {photos.length > 0 && <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {photos.map(photo => <div key={photo.id} className="overflow-hidden rounded-xl border border-slate/10">
             {photo.signedUrl ? <img src={photo.signedUrl} alt="Fotografía del homenaje" className="aspect-square w-full object-cover" /> : <p className="p-3 text-xs">Imagen privada</p>}
           </div>)}
         </div>}
-        {photos.length < 3 && <form onSubmit={uploadPhoto} className="mt-5 space-y-3">
+        {photos.length + pendingPhotoCount < 3 && <form onSubmit={uploadPhoto} className="mt-5 space-y-3">
           <label className="block text-sm font-medium">Agregar fotografía (JPG, PNG o WebP; máximo 5 MB)
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setFile(e.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm" />
           </label>
