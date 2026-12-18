@@ -41,7 +41,7 @@
 | /api/partner/counter-orders/[id]/claim-link | POST | Sesión de aliado; intake del aliado autenticado y estado reclamable | Same-origin | Sin cuerpo | No-store global |
 | /api/partner/counter-orders | POST | Sesión; perfil debe ser partner activo; comisión, plan y clave idempotente validados | Same-origin | JSON 32 KiB | No-store global |
 | /api/partner/overview | GET | Sesión; perfil debe ser partner; pedidos/intakes filtrados por partner ID | No aplica | Sin cuerpo | No-store global |
-| /api/preview-drafts/[id]/claim | POST | Sesión autenticada más prueba de propiedad del borrador; claim idempotente | Same-origin | Sin cuerpo | No-store global |
+| /api/preview-drafts/[id]/claim | POST | Sesión autenticada + propiedad del borrador; journal durable por intento/generación; destinos registrados antes de Storage; finalización transaccional desde snapshot uploaded; ambiguos en cuarentena | Same-origin | Sin cuerpo | No-store global |
 | /api/preview-drafts/[id]/photos | POST | Token/cookie del borrador verificado; cuota de 3 fotos y rutas privadas del borrador | Same-origin | Multipart 6 MiB total / 5 MiB por archivo | No-store global |
 | /api/preview-drafts/[id] | GET | Token/cookie de propiedad del borrador; datos y fotos solo del borrador autorizado | No aplica | Sin cuerpo | No-store global |
 | /api/preview-drafts/cleanup | POST | Bearer secreto interno; limpieza de borradores vencidos | Bearer server-to-server admitido; secreto obligatorio | Sin cuerpo | No-store global |
@@ -550,3 +550,11 @@ Se incorpora workers/storage_orphan_inventory.py: inventario read-only por bucke
 - RPC `begin_photo_restoration_request`: valida consentimiento literal/versionado, propiedad del memorial y foto ready, orden paga; serializa por usuario con advisory lock y limita a cinco intentos efectivos por usuario en ventana móvil de una hora. Los rechazos por cuota también quedan auditados.
 - RPC `finish_photo_restoration_request`: transición controlada de processing a completed/failed, con códigos de fallo allowlist. Tabla sin acceso directo; funciones disponibles solo para service_role.
 - La ruta registra antes de enviar bytes al proveedor y finaliza el evento antes de devolver la vista restaurada. Si no puede persistir el inicio o la cuota está agotada, no llama al proveedor.
+
+
+### Addendum Hito 036 — transferencia durable del claim de previews (migración 036)
+- `preview_claim_transfers` y `preview_claim_transfer_items` registran intento, usuario, memorial reservado, generación monotónica, snapshot de fotos, source path y destination path inmutable antes de cualquier upload permanente.
+- La ruta invoca begin → mark uploading → Storage upload (upsert:false) → ack → finalize. La finalización SQL bloquea draft e intento en orden consistente y crea memorial, referencias `media_items`, marca draft claimed y journal committed dentro de una sola transacción.
+- La ruta ya no elimina destinos de `memorial-uploads` por compensación. Fallos o respuestas ambiguas se preservan como `quarantined`; una generación nueva cerca las confirmaciones anteriores. No se promete cancelación de una petición Storage ya enviada ni se borran objetos por una lectura de ausencia.
+- La tabla no expone acceso directo; las RPC de preparación/ack/cuarentena son service_role-only; la finalización es authenticated y verifica `auth.uid()`. La RPC legacy `claim_preview_draft` queda revocada para evitar omitir el journal.
+- Migración 036 versionada y NO aplicada remotamente.
