@@ -208,3 +208,22 @@ test("public condolence retries reuse an idempotency key and never create a dupl
   assert.match(migration, /v_existing\.message is distinct from btrim\(p_message\)/);
   assert.match(migration, /return jsonb_build_object\('id',v_existing\.id/);
 });
+
+
+test("paid order memorial retries persist the latest wizard fields before acknowledging success", () => {
+  const route = readFileSync("src/app/api/orders/[orderId]/memorial/route.ts", "utf8");
+  const rpcIndex = route.indexOf('admin.rpc("create_paid_order_memorial"');
+  const updateIndex = route.indexOf(".update({", rpcIndex);
+  const responseIndex = route.indexOf("return NextResponse.json({ memorialId: savedMemorial.id }", updateIndex);
+  assert.ok(rpcIndex >= 0 && updateIndex > rpcIndex && responseIndex > updateIndex);
+  for (const field of ["slug", "category", "full_name", "birth_date", "death_date", "epitaph", "cemetery_name", "grave_lat", "grave_lng", "grave_sector_notes"]) {
+    assert.ok(route.slice(updateIndex, responseIndex).includes(field + ": input." + field));
+  }
+  const guardedUpdate = route.slice(updateIndex, responseIndex);
+  assert.ok(guardedUpdate.includes('.eq("order_id", params.orderId)'));
+  assert.ok(guardedUpdate.includes('.eq("user_id", user.id)'));
+  assert.ok(guardedUpdate.includes('.eq("is_preview_draft", true)'));
+  assert.ok(guardedUpdate.includes('.eq("is_public", false)'));
+  assert.ok(guardedUpdate.includes("if (!savedMemorial)"));
+  assert.ok(!route.includes("reused: false"));
+});
