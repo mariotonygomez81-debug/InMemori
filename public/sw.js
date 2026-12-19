@@ -33,6 +33,19 @@ async function cleanupPhotoEntries(slug, keepTransactionId) {
     await cache.delete(keyUrl.href);
   }
 }
+async function cleanupStagedPhotoEntries(slug, transactionId) {
+  const cache = await caches.open(MEDIA_CACHE);
+  for (const key of await cache.keys()) {
+    const keyUrl = new URL(key.url);
+    if (!keyUrl.searchParams.has("meta") || keyUrl.pathname.startsWith(META_PREFIX)) continue;
+    const entry = await cache.match(key);
+    const meta = entry ? await entry.json().catch(() => null) : null;
+    if (meta?.slug !== slug || meta.transactionId !== transactionId) continue;
+    await cache.delete(key);
+    keyUrl.searchParams.delete("meta");
+    await cache.delete(keyUrl.href);
+  }
+}
 async function notify(client, payload) { if (client) client.postMessage(payload); }
 async function removeProfile(slug) {
   const pages = await caches.open(PAGE_CACHE);
@@ -122,20 +135,7 @@ async function saveProfile(slug, client) {
       if (previousMeta) await mediaCache.put(META_PREFIX + slug, previousMeta).catch(() => {});
       else await mediaCache.delete(META_PREFIX + slug).catch(() => {});
     }
-    await cleanupPhotoEntries(slug, null).then(async () => {
-      // Keep the previous committed generation; only this incomplete transaction is removed below.
-      for (const key of await mediaCache.keys()) {
-        const keyUrl = new URL(key.url);
-        if (!keyUrl.searchParams.has("meta") || keyUrl.pathname.startsWith(META_PREFIX)) continue;
-        const entry = await mediaCache.match(key);
-        const meta = entry ? await entry.json().catch(() => null) : null;
-        if (meta?.slug === slug && meta.transactionId === transactionId) {
-          await mediaCache.delete(key);
-          keyUrl.searchParams.delete("meta");
-          await mediaCache.delete(keyUrl.href);
-        }
-      }
-    }).catch(() => {});
+    await cleanupStagedPhotoEntries(slug, transactionId).catch(() => {});
     throw error;
   }
 }
