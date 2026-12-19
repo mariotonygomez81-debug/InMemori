@@ -4586,3 +4586,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - El primer CI de aplicación #50509641079 detectó que una aserción estática describía incorrectamente el orden de la RPC de edición: la función actualiza primero y registra el evento después, ambas operaciones dentro de la misma transacción PostgreSQL. La implementación no falló; 133/134 pruebas pasaron y TypeScript estricto completó correctamente.
 - Se corrigió la expectativa para reflejar el orden real (UPDATE y luego INSERT de auditoría) y conservar la comprobación separada de INSERT de eliminación seguido de DELETE. No se reintentó el workflow fallido ni se inició ningún workflow manual.
 - El workflow de migraciones tuvo una primera definición YAML mal formada durante el commit de ampliación y fue corregido en `f42643848e721be2c0656da48b3c8153be13507a`; se deja que los nuevos workflows automáticos validen el archivo corregido.
+
+
+### Corrección de workflow y expectativa de auditoría atómica — 2026-12-19
+
+- CI #50509641079 detectó que la expectativa estática aún buscaba el orden INSERT→UPDATE en la función de edición, cuando el orden implementado y correcto es UPDATE→INSERT dentro de la misma transacción. Se ajustó la expresión para el orden real; no se reintentó el workflow.
+- CI #50509681903 también falló en un test previo no relacionado del supervisor `test_critical_web_exit_stops_supervisor_and_preserves_failure` (`workers/tests/test_start_script.py:105`, esperaba `supervisor-start` y recibió `web-start`). No se reintentó ni se modificó ese test ajeno al corte; se espera el nuevo CI automático para separar la regresión de entorno.
+- El workflow de migraciones 048 presentaba un literal `\\n` en la separación de pasos YAML, por lo que GitHub no creó jobs. Se corrigió a un salto de línea real. No se reintentó el run inválido; el nuevo commit vuelve a disparar la validación automática.

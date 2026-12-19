@@ -78,7 +78,7 @@ test("capsule edits and deletes use atomic database operations with their audit 
   assert.doesNotMatch(api, /recordEvent\(/);
   assert.match(migration, /create or replace function public\.update_time_capsule_secure/);
   assert.match(migration, /create or replace function public\.delete_time_capsule_secure/);
-  assert.match(migration, /insert into public\.time_capsule_events[\s\S]*?update public\.time_capsules/);
+  assert.match(migration, /update public\\.time_capsules[\\s\\S]*?insert into public\\.time_capsule_events/);
   assert.match(migration, /insert into public\.time_capsule_events[\s\S]*?delete from public\.time_capsules/);
   assert.match(migration, /for update/);
   assert.match(migration, /revoke all on function public\.update_time_capsule_secure/);
