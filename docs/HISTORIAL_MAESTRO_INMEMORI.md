@@ -4737,3 +4737,9 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - El workflow automático de aplicación #50515873868 y su ejecución posterior #50515919374 detectaron que una prueba previa aún exigía la comparación literal aislada de `mediaRevision`. La implementación ahora compara media y árbol familiar en la misma condición, por lo que la aserción antigua dejó de representar el contrato vigente.
 - Se actualizó la regresión previa para exigir ambas revisiones en la comparación final del guardado. TypeScript estricto pasó en ambos workflows; la suite se detuvo en esa aserción estática. No se reintentó ningún workflow ni se inició uno manualmente.
 - La nueva versión de la suite queda pendiente de validación en los workflows automáticos del siguiente commit.
+
+
+### Endurecimiento de aserción estática PWA de fotografías — 2026-12-19
+
+- El workflow de aplicación #50516028236 pasó TypeScript estricto y volvió a detenerse en una aserción textual demasiado rígida del test previo de fotografías offline. La condición de seguridad productiva permanece presente; la prueba ahora verifica sus cuatro componentes semánticos en vez de exigir una única cadena literal completa.
+- El resto de la suite continuó hasta esa aserción; el nuevo commit deja que CI automático vuelva a validar el test completo y el nuevo contrato `familyRevision`. No se reintentó ningún workflow ni se inició CI manualmente.

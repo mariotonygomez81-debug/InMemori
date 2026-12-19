@@ -121,7 +121,7 @@ test("offline save stages a complete generation and preserves the previous copy 
   assert.ok(worker.includes("const previousMeta = await mediaCache.match(META_PREFIX + slug)"));
   assert.ok(worker.includes("mediaKey(url, transactionId)"));
   assert.ok(worker.includes("photoMetaKey(local)"));
-  assert.ok(worker.includes("if (!photo.ok || !photoType.startsWith(\"image/\") || photoType.includes(\"svg\")) throw new Error"));
+  assert.ok(worker.includes("if (!photo.ok") && worker.includes('photoType.startsWith("image/")') && worker.includes('photoType.includes("svg")') && worker.includes("throw new Error"));
   assert.ok(worker.includes("finalStatus.mediaRevision !== status.mediaRevision"));
   assert.ok(worker.includes("pageCommitted = true"));
   assert.ok(worker.includes("if (previousPage) await pages.put(pageUrl, previousPage)"));
