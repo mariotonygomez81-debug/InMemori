@@ -5248,3 +5248,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Commits del corte: 5f6c2a90b725a6fa8737696b9cd74e280d18d846 (fixture de prueba), seguido por el commit de este registro previo ef6a9ea43d14d755f90c33caa8096c32fe39c8bf; el cambio del filtro CI se registra en el commit siguiente.
 - Validación: pendiente de workflows automáticos asociados al nuevo HEAD; sin pruebas ni builds locales, y sin iniciar, reintentar ni cancelar ejecuciones manualmente.
 - Restricciones: main intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy sin modificar; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Reintento seguro al verificar el plan antes de publicar un homenaje — 2026-12-19
+
+- Tras quedar verdes los workflows del corte anterior, se inspeccionó el siguiente tramo del recorrido pago: GET/POST de revisión y publicación en src/app/api/memorials/[id]/publication/route.ts.
+- Defecto concreto: ownerContext agrupaba planError con ausencia de plan y discrepancias reales, devolviendo 409 en todos los casos. Un error transitorio de lectura en Supabase podía presentarse al titular como conflicto permanente de catálogo, bloqueando la publicación pese a existir pago aprobado.
+- Corrección: separar primero planError y responder 503 con indicación de reintentar sin volver a pagar. La ausencia de fila, slug no reconocido, precio discrepante o max_photos distinto permanecen como conflicto 409. No se cambia la autorización, validación del pago, consentimiento, reserva de publicación ni operaciones Storage.
+- Regresión agregada en tests/memorial-publication.test.ts: comprueba que la rama de error de lectura devuelve 503 y antecede al conflicto de catálogo 409.
+- Commits: b5931201941a9427f8e89eae049f916ba843aabf (ruta) y d1f1802e33452be58fb5d23e7e5be1c44e38f2d5 (regresión).
+- Validación CI pendiente; no se ejecutaron pruebas ni builds locales. Los workflows automáticos del corte previo #50551111169, #50551111301, #50551111208, #50551111081 y #50551111131 finalizaron SUCCESS; los contratos push #50551106019 y #50551106086 también SUCCESS.
+- Restricciones: main intacta, PR #1 abierto en draft y sin merge, Render AutoDeploy sin modificar; sin deploys, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
