@@ -39,8 +39,11 @@ export async function POST(request: Request, { params }: RouteContext) {
     const admin = createAdminClient();
     const { data: planRow, error: planError } = await admin.from("plans")
       .select("slug,price_ars").eq("id", order.plan_id).maybeSingle();
+    if (planError) {
+      return NextResponse.json({ error: "No se pudo verificar el plan de la orden. Reintentá sin volver a pagar." }, { status: 503 });
+    }
     const plan = planRow ? getCommercialPlan(planRow.slug) : null;
-    if (planError || !planRow || !plan || Number(planRow.price_ars) !== plan.priceArs || Number(order.amount_ars) !== plan.priceArs) {
+    if (!planRow || !plan || Number(planRow.price_ars) !== plan.priceArs || Number(order.amount_ars) !== plan.priceArs) {
       return NextResponse.json({ error: "El plan o el importe de la orden no coincide con el catálogo." }, { status: 409 });
     }
     const input = parsed.data;
