@@ -60,7 +60,7 @@ export default async function DashboardPage() {
               <h2 className="font-display text-2xl font-semibold">Mis órdenes</h2>
               <p className="mt-1 text-sm text-slate/60">El asistente de creación se habilita únicamente después de confirmar el pago.</p>
             </div>
-            <span className="rounded-full bg-slate/5 px-3 py-1.5 text-xs font-semibold text-slate-600">{orders?.length ?? 0} órdenes</span>
+            <span className="rounded-full bg-slate/5 px-3 py-1.5 text-xs font-semibold text-slate-600">{ordersError ? "Órdenes no disponibles" : `${orders?.length ?? 0} órdenes`}</span>
           </div>
           {ordersError ? <p className="mt-4 text-sm text-red-700">No se pudieron cargar tus órdenes.</p> : orders?.length ? (
             <ul className="mt-5 divide-y divide-slate/10">
