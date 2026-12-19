@@ -85,9 +85,19 @@ export async function GET(_request: Request, { params }: Context) {
       .eq("memorial_id", params.id).eq("owner_id", ctx.user.id)
       .eq("media_type", "photo").eq("upload_status", "ready").order("sort_order", { ascending: true });
     if (error) return NextResponse.json({ error: "No se pudo consultar la galería privada." }, { status: 503 });
-    const previewPhotos = await Promise.all((photos ?? []).map(async photo => {
+    const signedPhotos = await Promise.all((photos ?? []).map(async photo => {
       const { data, error: signedError } = await ctx.admin.storage.from(PRIVATE_BUCKET).createSignedUrl(photo.storage_path, 600);
-      return { id: photo.id, sort_order: photo.sort_order, mime_type: photo.mime_type, byte_size: photo.byte_size, caption: photo.caption, url: signedError ? null : data?.signedUrl ?? null };
+      return { photo, signedUrl: data?.signedUrl, error: signedError };
+    }));
+    if (signedPhotos.some(item => item.error || typeof item.signedUrl !== "string" || !item.signedUrl)) {
+      return NextResponse.json({ error: "No se pudieron preparar todas las fotografías para revisar la publicación." }, {
+        status: 503,
+        headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" }
+      });
+    }
+    const previewPhotos = signedPhotos.map(({ photo, signedUrl }) => ({
+      id: photo.id, sort_order: photo.sort_order, mime_type: photo.mime_type,
+      byte_size: photo.byte_size, caption: photo.caption, url: signedUrl as string
     }));
     return NextResponse.json({
       published: false,
@@ -100,7 +110,7 @@ export async function GET(_request: Request, { params }: Context) {
         grave_sector_notes: ctx.memorial.grave_sector_notes
       },
       photos: previewPhotos
-    }, { headers: { "Cache-Control": "no-store, private" } });
+    }, { headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" } });
   } catch {
     return NextResponse.json({ error: "No se pudo preparar la revisión de publicación." }, { status: 503 });
   }
