@@ -4629,3 +4629,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Los resultados prueban transacciones y grants en PostgreSQL desechable, además de contrato de aplicación. No prueban una sesión E2E del formulario en navegador ni escrituras en Supabase principal. La migración 048 queda versionada y no aplicada remotamente.
 - Restricciones finales: main intacta, PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. La migración 043 continúa excluida.
 - Siguiente paso: abordar el próximo defecto funcional independiente del recorrido integral, sin repetir la atomicidad de cápsulas ni los cortes previos.
+
+
+## Corte funcional: reconciliación de fotografías en copias PWA offline — 2026-12-19
+
+- Continuación desde HEAD `8f18dbeb675ddf2acc42e03dae0e16f32c787f9f` en `chore/reproducible-npm-lock`. Se relevaron los documentos rectores y se verificaron PR #1 y los workflows #50510245369 y #50510245442 (ambos SUCCESS), sin iniciar ni reintentar ejecuciones.
+- Defecto: el endpoint de vigencia pública devolvía revisiones de cápsulas y condolencias, pero no de la galería. El Service Worker podía conservar una copia offline con fotos antiguas después de cambiar la selección publicada, porque su reconciliación no detectaba esa modificación.
+- Corrección: `src/app/api/public/memorials/[slug]/status/route.ts` calcula una revisión SHA-256 determinista del manifiesto público de fotos (ruta y orden) y la incluye en la respuesta de estado. No expone rutas ni agrega datos de fotos a la respuesta.
+- `public/sw.js` exige la revisión de medios, la compara al terminar el guardado y la persiste en los metadatos locales. Al volver a conectarse, la limpieza elimina la copia si cambió la galería, además de las revisiones de cápsulas/condolencias y el estado de publicación.
+- `tests/pwa-offline.test.ts` agrega regresión del contrato entre endpoint, metadatos y Service Worker. El workflow existente `preview-tests.yml` ya incluye los cambios de API pública, `public/sw.js` y `tests/**`; no fue necesario alterar workflows.
+- No se agregaron migraciones ni recursos. No se realizaron escrituras remotas Supabase, despliegues, Docker manual, configuración de secretos ni acciones con costo. La revisión de medios es un hash de la lista publicada; no verifica cambios binarios in-place bajo una misma ruta, que siguen bloqueados por la política de publicación con rutas inmutables.
+- Validación pendiente: workflows automáticos posteriores a los commits. No se ejecutaron pruebas locales, build ni E2E de navegador. El comportamiento queda implementado en código y cubierto por contrato estático cuando CI lo confirme; no se afirma operación en dispositivos reales.
+- Estado conservado: `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF. Siguiente paso: consultar CI automático y continuar con otro defecto funcional independiente.
