@@ -4325,3 +4325,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Restricciones: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, Docker local, migraciones ni escrituras remotas Supabase; sin recursos ni costos nuevos.
 - HEAD de partida: `6dd532775e4abb133b8e0573955921bb9ab34352`. Commits: `beb2c67d10f340aec071bfa10af7684539254636` (service worker) y `b1aea18626e3632061b33f2999a66251223da777` (regresión).
 - Siguiente paso: verificar los workflows automáticos nuevos; si pasan, continuar con el siguiente defecto funcional del recorrido principal sin repetir tareas ya cerradas.
+
+## Corte funcional: estado honesto del contador de órdenes en el dashboard — 2026-12-19
+
+- Continuación desde HEAD `9e00feaea8f84307fe7f7dc6ccd47eb2a7cabcad` en `chore/reproducible-npm-lock`. Los workflows automáticos #50434043928 y #50434043910 finalizaron SUCCESS; se revisaron sus jobs y pasos completos, sin fallos. Se consultaron el Prompt Maestro V6 y el Historial Maestro antes de elegir el siguiente defecto.
+- Defecto concreto: en `src/app/dashboard/page.tsx`, el resumen de “Mis órdenes” mostraba `0 órdenes` siempre que la consulta fallara y `orders` fuera null. Aunque debajo aparecía un mensaje de error, el contador afirmaba falsamente que la cuenta no tenía órdenes. Esto podía confundir a una persona que regresara para continuar un homenaje contratado cuyo registro no pudo recuperarse en esa lectura.
+- Corrección: el contador ahora muestra “Órdenes no disponibles” cuando `ordersError` está presente; solo presenta un número cuando la consulta fue satisfactoria. No se cambia la consulta, el estado de pagos ni la habilitación del asistente.
+- Regresión añadida en `tests/memorial-wizard.test.ts`: verifica que el dashboard distinga el error de lectura del recuento válido y conserve el mensaje de error visible.
+- Archivos modificados: `src/app/dashboard/page.tsx`; `tests/memorial-wizard.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Commits de código/prueba: `7c234c98aa18c20e52536104eaf521da67fa2721` y `f29e6464ed3dbfcefd4aa9ccd09abf07c25367d4`. Esta entrada documental se registra en un commit separado.
+- Validación: no se ejecutaron tests, builds ni workflows manuales. Los workflows gratuitos existentes deben validar automáticamente el cambio; su resultado queda pendiente. No se declara el corte verificado hasta consultar CI.
+- Restricciones: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, Docker local, migraciones ni escrituras remotas Supabase; sin secretos, recursos nuevos ni costos.
+- Siguiente paso: consultar los workflows automáticos del nuevo HEAD; si pasan, continuar con el siguiente defecto funcional concreto del recorrido de gestión integral del homenaje vinculado, sin repetir biografía, GPS, galería, claim, árbol familiar, vista previa privada, condolencias, cápsulas, publicación, estado de render ni expiración offline.
