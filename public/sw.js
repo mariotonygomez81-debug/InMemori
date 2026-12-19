@@ -14,7 +14,25 @@ function isPublicPhoto(raw, host) {
       /^\/storage\/v1\/object\/public\/memorial-public\/[a-f0-9-]+\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(u.pathname);
   } catch { return false; }
 }
-function mediaKey(url) { return MEDIA_PREFIX + encodeURIComponent(url); }
+function mediaKey(url, version) { return MEDIA_PREFIX + encodeURIComponent(url) + (version ? "?v=" + encodeURIComponent(version) : ""); }
+function photoMetaKey(key) {
+  const url = new URL(key, self.location.origin);
+  url.searchParams.set("meta", "1");
+  return url.href;
+}
+async function cleanupPhotoEntries(slug, keepTransactionId) {
+  const cache = await caches.open(MEDIA_CACHE);
+  for (const key of await cache.keys()) {
+    const keyUrl = new URL(key.url);
+    if (!keyUrl.searchParams.has("meta") || keyUrl.pathname.startsWith(META_PREFIX)) continue;
+    const entry = await cache.match(key);
+    const meta = entry ? await entry.json().catch(() => null) : null;
+    if (meta?.slug !== slug || (keepTransactionId && meta.transactionId === keepTransactionId)) continue;
+    await cache.delete(key);
+    keyUrl.searchParams.delete("meta");
+    await cache.delete(keyUrl.href);
+  }
+}
 async function notify(client, payload) { if (client) client.postMessage(payload); }
 async function removeProfile(slug) {
   const pages = await caches.open(PAGE_CACHE);
@@ -27,7 +45,10 @@ async function removeProfile(slug) {
     if (meta?.slug === slug) {
       await media.delete(key);
       const keyUrl = new URL(key.url);
-      if (keyUrl.searchParams.has("meta")) await media.delete(keyUrl.pathname);
+      if (keyUrl.searchParams.has("meta")) {
+        keyUrl.searchParams.delete("meta");
+        await media.delete(keyUrl.href);
+      }
     }
   }
 }
@@ -47,46 +68,76 @@ async function saveProfile(slug, client) {
   if (!validSlug(slug)) throw new Error("Perfil no válido.");
   const status = await profileStillPublic(slug);
   if (!status) throw new Error(status === false ? "El homenaje ya no está publicado." : "No se pudo verificar la publicación. Conectate e intentá nuevamente.");
-  await removeProfile(slug); // Reemplazo completo: no conservar fotos que ya no estén autorizadas.
-  await notify(client, { type: "SAVE_PROGRESS", slug, progress: 10, message: "Verificando homenaje público…" });
-  const response = await fetch("/m/" + slug, { credentials: "omit", cache: "no-store", redirect: "error" });
-  const type = response.headers.get("content-type") || "";
-  if (response.status !== 200 || !type.includes("text/html") || response.headers.has("set-cookie")) throw new Error("El servidor no entregó un perfil público válido.");
-  let html = await response.text();
-  if (!html.includes('name="inmemori-public-profile" content="published"')) throw new Error("La página no confirmó que el homenaje esté publicado.");
-  const hostMatch = html.match(/<meta name="inmemori-storage-host" content="([^"]+)"/i);
-  const storageHost = hostMatch?.[1];
-  if (!storageHost || !/^[a-z0-9.-]+(?::\d+)?$/i.test(storageHost)) throw new Error("No se pudo validar el origen de las fotografías.");
-  const candidates = [...html.matchAll(/(?:src|href)="(https:\/\/[^"]+)"/g)].map(match => match[1].replaceAll("&amp;", "&"));
-  const photoUrls = [...new Set(candidates)].filter(url => isPublicPhoto(url, storageHost));
-  const mediaCache = await caches.open(MEDIA_CACHE);
-  let done = 0;
-  for (const url of photoUrls) {
-    const photo = await fetch(url, { credentials: "omit", cache: "no-store", mode: "cors" });
-    const photoType = photo.headers.get("content-type") || "";
-    if (!photo.ok || !photoType.startsWith("image/") || photoType.includes("svg")) continue;
-    const local = mediaKey(url);
-    await mediaCache.put(local, photo.clone());
-    await mediaCache.put(local + "?meta=1", new Response(JSON.stringify({ slug, savedAt: Date.now(), source: url }), { headers: { "Content-Type": "application/json" } }));
-    html = html.split(url.replaceAll("&", "&amp;")).join(local);
-    html = html.split(url).join(local);
-    done++;
-    await notify(client, { type: "SAVE_PROGRESS", slug, progress: 15 + Math.round(70 * done / Math.max(photoUrls.length, 1)), message: "Guardando fotografías autorizadas…" });
-  }
-  const marker = "<meta name=\"inmemori-offline-saved-at\" content=\"" + Date.now() + "\">";
-  html = html.replace("</head>", marker + "</head>");
+  const transactionId = crypto.randomUUID();
+  const pageUrl = new URL("/m/" + slug, self.location.origin);
   const pages = await caches.open(PAGE_CACHE);
-  await pages.put(new URL("/m/" + slug, self.location.origin), new Response(html, {
-    status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "X-InMemori-Offline": "public-profile" }
-  }));
-  await notify(client, { type: "SAVE_PROGRESS", slug, progress: 95, message: "Finalizando y verificando vigencia…" });
-  const finalStatus = await profileStillPublic(slug);
-  if (!finalStatus || finalStatus.capsuleRevision !== status.capsuleRevision || finalStatus.condolenceRevision !== status.condolenceRevision || finalStatus.mediaRevision !== status.mediaRevision) {
-    await removeProfile(slug);
-    throw new Error("El homenaje dejó de estar publicado durante el guardado. Se eliminó la copia local.");
+  const mediaCache = await caches.open(MEDIA_CACHE);
+  const previousPage = await pages.match(pageUrl);
+  const previousMeta = await mediaCache.match(META_PREFIX + slug);
+  let pageCommitted = false;
+  try {
+    await notify(client, { type: "SAVE_PROGRESS", slug, progress: 10, message: "Verificando homenaje público…" });
+    const response = await fetch("/m/" + slug, { credentials: "omit", cache: "no-store", redirect: "error" });
+    const type = response.headers.get("content-type") || "";
+    if (response.status !== 200 || !type.includes("text/html") || response.headers.has("set-cookie")) throw new Error("El servidor no entregó un perfil público válido.");
+    let html = await response.text();
+    if (!html.includes('name="inmemori-public-profile" content="published"')) throw new Error("La página no confirmó que el homenaje esté publicado.");
+    const hostMatch = html.match(/<meta name="inmemori-storage-host" content="([^"]+)"/i);
+    const storageHost = hostMatch?.[1];
+    if (!storageHost || !/^[a-z0-9.-]+(?::\\d+)?$/i.test(storageHost)) throw new Error("No se pudo validar el origen de las fotografías.");
+    const candidates = [...html.matchAll(/(?:src|href)="(https:\\/\\/[^"]+)"/g)].map(match => match[1].replaceAll("&amp;", "&"));
+    const photoUrls = [...new Set(candidates)].filter(url => isPublicPhoto(url, storageHost));
+    let done = 0;
+    for (const url of photoUrls) {
+      const photo = await fetch(url, { credentials: "omit", cache: "no-store", mode: "cors" });
+      const photoType = photo.headers.get("content-type") || "";
+      if (!photo.ok || !photoType.startsWith("image/") || photoType.includes("svg")) throw new Error("No se pudo guardar una fotografía autorizada. La copia anterior se conservó.");
+      const local = mediaKey(url, transactionId);
+      await mediaCache.put(local, photo.clone());
+      await mediaCache.put(photoMetaKey(local), new Response(JSON.stringify({ slug, transactionId, savedAt: Date.now(), source: url }), { headers: { "Content-Type": "application/json" } }));
+      html = html.split(url.replaceAll("&", "&amp;")).join(local);
+      html = html.split(url).join(local);
+      done++;
+      await notify(client, { type: "SAVE_PROGRESS", slug, progress: 15 + Math.round(70 * done / Math.max(photoUrls.length, 1)), message: "Guardando fotografías autorizadas…" });
+    }
+    const marker = "<meta name=\\"inmemori-offline-saved-at\\" content=\\"" + Date.now() + "\\">";
+    html = html.replace("</head>", marker + "</head>");
+    await notify(client, { type: "SAVE_PROGRESS", slug, progress: 95, message: "Finalizando y verificando vigencia…" });
+    const finalStatus = await profileStillPublic(slug);
+    if (!finalStatus || finalStatus.capsuleRevision !== status.capsuleRevision || finalStatus.condolenceRevision !== status.condolenceRevision || finalStatus.mediaRevision !== status.mediaRevision) {
+      throw new Error("El homenaje cambió durante el guardado. Se conservó la copia anterior; volvé a intentar.");
+    }
+    await pages.put(pageUrl, new Response(html, {
+      status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "X-InMemori-Offline": "public-profile" }
+    }));
+    pageCommitted = true;
+    await mediaCache.put(META_PREFIX + slug, new Response(JSON.stringify({ slug, transactionId, capsuleRevision: status.capsuleRevision, condolenceRevision: status.condolenceRevision, mediaRevision: status.mediaRevision, savedAt: Date.now(), expiresAt: Date.now() + MAX_AGE_MS, photos: done }), { headers: { "Content-Type": "application/json" } }));
+    // The page and its manifest now point to the complete new generation. Old photos are safe to collect.
+    await cleanupPhotoEntries(slug, transactionId).catch(() => {});
+    await notify(client, { type: "SAVE_COMPLETE", slug, photos: done, expiresAt: Date.now() + MAX_AGE_MS });
+  } catch (error) {
+    if (pageCommitted) {
+      if (previousPage) await pages.put(pageUrl, previousPage).catch(() => {});
+      else await pages.delete(pageUrl).catch(() => {});
+      if (previousMeta) await mediaCache.put(META_PREFIX + slug, previousMeta).catch(() => {});
+      else await mediaCache.delete(META_PREFIX + slug).catch(() => {});
+    }
+    await cleanupPhotoEntries(slug, null).then(async () => {
+      // Keep the previous committed generation; only this incomplete transaction is removed below.
+      for (const key of await mediaCache.keys()) {
+        const keyUrl = new URL(key.url);
+        if (!keyUrl.searchParams.has("meta") || keyUrl.pathname.startsWith(META_PREFIX)) continue;
+        const entry = await mediaCache.match(key);
+        const meta = entry ? await entry.json().catch(() => null) : null;
+        if (meta?.slug === slug && meta.transactionId === transactionId) {
+          await mediaCache.delete(key);
+          keyUrl.searchParams.delete("meta");
+          await mediaCache.delete(keyUrl.href);
+        }
+      }
+    }).catch(() => {});
+    throw error;
   }
-  await mediaCache.put(META_PREFIX + slug, new Response(JSON.stringify({ slug, capsuleRevision: status.capsuleRevision, condolenceRevision: status.condolenceRevision, mediaRevision: status.mediaRevision, savedAt: Date.now(), expiresAt: Date.now() + MAX_AGE_MS, photos: done }), { headers: { "Content-Type": "application/json" } }));
-  await notify(client, { type: "SAVE_COMPLETE", slug, photos: done, expiresAt: Date.now() + MAX_AGE_MS });
 }
 async function listProfiles() {
   const cache = await caches.open(MEDIA_CACHE);
