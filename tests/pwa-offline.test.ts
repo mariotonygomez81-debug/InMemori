@@ -111,3 +111,20 @@ test("offline copies are invalidated when the published photo manifest changes",
   assert.ok(worker.includes("valid.mediaRevision !== profile.mediaRevision"));
   assert.ok(worker.includes("mediaRevision: status.mediaRevision"));
 });
+
+
+test("offline save stages a complete generation and preserves the previous copy on failure", () => {
+  const worker = readFileSync("public/sw.js", "utf8");
+  assert.ok(worker.includes("const transactionId = crypto.randomUUID()"));
+  assert.ok(worker.includes("const previousPage = await pages.match(pageUrl)"));
+  assert.ok(worker.includes("const previousMeta = await mediaCache.match(META_PREFIX + slug)"));
+  assert.ok(worker.includes("mediaKey(url, transactionId)"));
+  assert.ok(worker.includes("photoMetaKey(local)"));
+  assert.ok(worker.includes("if (!photo.ok || !photoType.startsWith(\"image/\") || photoType.includes(\"svg\")) throw new Error"));
+  assert.ok(worker.includes("finalStatus.mediaRevision !== status.mediaRevision"));
+  assert.ok(worker.includes("pageCommitted = true"));
+  assert.ok(worker.includes("if (previousPage) await pages.put(pageUrl, previousPage)"));
+  assert.ok(worker.includes("if (previousMeta) await mediaCache.put(META_PREFIX + slug, previousMeta)"));
+  assert.ok(worker.includes("await cleanupPhotoEntries(slug, transactionId)"));
+  assert.ok(!worker.includes("await removeProfile(slug); // Reemplazo completo"));
+});
