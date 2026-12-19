@@ -4350,3 +4350,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Restricciones: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, migraciones ni escrituras remotas Supabase; sin servicios, secretos, recursos ni costos nuevos.
 - HEAD de partida: `6e6882378bc8583091d3908e4a5e935468880014`. El nuevo HEAD se informará solo después de confirmar el commit y el avance de la rama.
 - Siguiente prioridad: continuar con el siguiente defecto funcional del recorrido principal del homenaje vinculado, sin repetir biografía, GPS, galería, claim, árbol familiar, vista previa privada, condolencias, cápsulas, publicación, render, expiración offline ni lectura parcial del perfil público.
+
+
+## Seguimiento de CI: corregir dos aserciones de regresión — 2026-12-19
+
+- El workflow automático `app-checks` #50437222644 pasó TypeScript estricto, pero falló en el paso de pruebas con dos aserciones que no representaban el código vigente. No falló la nueva regresión del perfil público.
+- `tests/memorial-wizard.test.ts`: el test del contador de órdenes buscaba `if (ordersError) ?`, aunque el JSX usa directamente el ternario `ordersError ?`. Se ajustó únicamente el patrón de la aserción.
+- `tests/pwa-offline.test.ts`: la prueba de timestamp usaba una regex con `\\d`, que buscaba literalmente una barra invertida y la letra `d`; por eso devolvía cero aunque `public/sw.js` ya utilizaba correctamente `\\d` para capturar dígitos. Se corrigió la regex de prueba a `\d` sin modificar el service worker.
+- Se conservan los resultados de las otras pruebas: la suite de audio privado #50437222622 terminó SUCCESS; los workflows de lockfile/npm-Dockerfile #50437218953 y #50437218684 terminaron SUCCESS; el inventario read-only #50437222679 terminó SUCCESS. Los workflows de PostgreSQL/worker #50437222654 y cadena de migraciones #50437222665 siguen en ejecución al registrar esta nota.
+- Archivos modificados: `tests/memorial-wizard.test.ts`; `tests/pwa-offline.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta nota append-only). No se modificó código de producción en este seguimiento.
+- No se reintentó ni canceló ningún workflow. Los nuevos commits dispararán la validación gratuita automática. No se ejecutaron tests/builds locales, Docker, deploys ni operaciones remotas de Supabase.
+- HEAD de partida: `cfe1e232f8f6b5ee8ff945944bd963ea1e6b1fa6`.

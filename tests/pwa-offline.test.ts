@@ -93,6 +93,6 @@ test("offline cached page timestamp marker is parsed as decimal digits by the se
   const worker = readFileSync("public/sw.js", "utf8");
   assert.ok(worker.includes('content="(\\d+)"'), "service worker must use a digit class, not a literal backslash-d");
   const marker = '<meta name="inmemori-offline-saved-at" content="1766000000000">';
-  const stamp = Number(marker.match(/name="inmemori-offline-saved-at" content="(\\d+)"/)?.[1] || 0);
+  const stamp = Number(marker.match(/name="inmemori-offline-saved-at" content="(\d+)"/)?.[1] || 0);
   assert.equal(stamp, 1766000000000);
 });
