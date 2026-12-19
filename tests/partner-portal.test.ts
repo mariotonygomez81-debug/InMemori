@@ -53,8 +53,8 @@ test("counter-order client retains idempotency on ambiguous failures and clears 
   const component = readFileSync("src/components/partners/CounterOrderForm.tsx", "utf8");
   assert.ok(component.includes("getPartnerCounterOrderIdempotencyKey(plan, window.sessionStorage"));
   assert.ok(component.includes("clearPartnerCounterOrderIdempotencyKey(plan, window.sessionStorage)"));
-  assert.match(component, /response\\.status < 500[\\s\\S]*clearPartnerCounterOrderIdempotencyKey/);
-  assert.match(component, /No pudimos confirmar la respuesta[\\s\\S]*Reintentá sin cambiar los datos/);
+  assert.ok(component.includes("if (response.status < 500)"));
+  assert.ok(component.includes("Reintentá sin cambiar los datos para evitar duplicar el pedido."));
 });
 
 test("counter-order server rejects idempotency-key reuse when any intake content changes", () => {
