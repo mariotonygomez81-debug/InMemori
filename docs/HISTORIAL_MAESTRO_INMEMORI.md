@@ -4206,3 +4206,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - No se modificó `main`, no se mergeó PR #1, no se escribieron datos en Supabase remoto, no se aplicaron migraciones, no se modificó ni desplegó Render y AutoDeploy permanece OFF. No se crearon recursos ni se incurrió en costos.
 - Estado de rama de referencia antes de aplicar el corte: HEAD `5c95cc542bb176053caa343a649dba49c5d30a6d`; PR #1 abierto/draft/base `main`, sin merge.
 - Siguiente prioridad: continuar con otro defecto funcional distinto en gestión del homenaje vinculado, evitando repetir biografía, GPS/cementerio, estados de galería, claim y solicitudes familiares salientes.
+
+## Corte funcional: fallar de forma cerrada ante errores de lectura del árbol familiar — 2026-12-18
+
+- Continuación desde HEAD `39c08d41c426bea846edae0302af512de18a0cc2` en `chore/reproducible-npm-lock`. Se releyeron completos Prompt Maestro V6 Élite e Historial Maestro desde ese HEAD y se verificó que el único commit posterior a `5c95cc542bb176053caa343a649dba49c5d30a6d` era el corte previo de solicitudes familiares salientes; no había cambios ajenos en la diferencia.
+- Defecto: GET `/api/memorials/[id]/family` comprobaba los errores de la lectura principal de solicitudes entrantes, pero ignoraba errores en las lecturas secundarias de homenajes/perfiles entrantes, solicitudes salientes, homenajes/perfiles de destino y vínculos aprobados. Una falla podía transformarse en arrays vacíos y una respuesta HTTP 200 parcial, ocultando relaciones o solicitudes existentes.
+- Corrección: cada lectura dependiente ahora captura y comprueba explícitamente su `error`; ante cualquier fallo, GET aborta la respuesta completa con HTTP 503 y `Cache-Control: no-store, private`, sin devolver un resultado familiar parcial. Las ramas que no necesitan ejecutar una consulta expresan `error: null`. Se eliminó una consulta de perfil público que no se utilizaba en la respuesta y cuyo resultado también se ignoraba.
+- Regresión: `tests/family-tree.test.ts` comprueba que cada una de las ocho lecturas dependientes captura su error y retorna por la respuesta de fallo cerrado, además de verificar el estado 503 y la política no-store. Se conservan las regresiones anteriores de solicitudes salientes.
+- Archivos modificados: `src/app/api/memorials/[id]/family/route.ts`; `tests/family-tree.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: cambios enviados para que los workflows gratuitos existentes se ejecuten automáticamente. No se ejecutaron tests, builds, Docker ni workflows manuales. Los resultados de CI quedan pendientes de consultar.
+- No se modificó `main`, PR #1 permanece abierto/draft/base `main` y sin merge. No se realizaron escrituras ni migraciones remotas de Supabase, no se modificó ni desplegó Render y AutoDeploy permanece OFF. No se crearon recursos ni se incurrió en costos.
+- HEAD de partida: `39c08d41c426bea846edae0302af512de18a0cc2`.
+- Siguiente prioridad: continuar con el siguiente defecto funcional concreto de gestión integral del homenaje vinculado, sin repetir la corrección de lecturas familiares parciales.

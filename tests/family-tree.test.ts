@@ -69,3 +69,25 @@ test("la respuesta GET de administración familiar incluye solicitudes salientes
   assert.match(manager,/state\.outgoingRequests\.length/);
   assert.match(manager,/Solicitudes enviadas pendientes/);
 });
+
+
+test("GET familiar falla cerrado ante errores de cada lectura dependiente", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/family/route.ts", "utf8");
+  const reads = [
+    "requesterRows",
+    "publicRequesters",
+    "outgoingPending",
+    "outgoingRows",
+    "outgoingProfiles",
+    "approvedLinks",
+    "otherRows",
+    "otherProfiles"
+  ];
+  for (const name of reads) {
+    assert.ok(route.includes(`error: ${name}Error`), `la lectura ${name} debe capturar error`);
+    assert.ok(route.includes(`if (${name}Error) return familyReadErrorResponse();`), `la lectura ${name} debe abortar con 503`);
+  }
+  assert.ok(route.includes("function familyReadErrorResponse()"));
+  assert.ok(route.includes('status: 503, headers: { "Cache-Control": "no-store, private" }'));
+  assert.doesNotMatch(route, /const \\{ data: (?:requesterRows|publicRequesters|outgoingPending|outgoingRows|outgoingProfiles|approvedLinks|otherRows|otherProfiles) \\} =/);
+});
