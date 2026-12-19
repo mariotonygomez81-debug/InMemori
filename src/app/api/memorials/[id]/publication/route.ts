@@ -112,7 +112,10 @@ export async function GET(_request: Request, { params }: Context) {
       photos: previewPhotos
     }, { headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" } });
   } catch {
-    return NextResponse.json({ error: "No se pudo preparar la revisión de publicación." }, { status: 503 });
+    return NextResponse.json({ error: "No se pudo preparar la revisión de publicación." }, {
+      status: 503,
+      headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" }
+    });
   }
 }
 
