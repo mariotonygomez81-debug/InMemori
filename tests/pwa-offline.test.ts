@@ -133,5 +133,5 @@ test("versioned offline photo requests resolve the exact cached key", () => {
   const worker = readFileSync("public/sw.js", "utf8");
   assert.ok(worker.includes(".match(event.request)"), "media cache lookup must retain the version query string");
   assert.ok(worker.includes('html.matchAll(/(?:src|href)="(https:[^"]+)"/g)'));
-  assert.ok(worker.includes("const marker = '<meta name=\\"inmemori-offline-saved-at\\" content=\\"'"));
+  assert.ok(worker.includes(`const marker = '<meta name="inmemori-offline-saved-at" content="'`));
 });
