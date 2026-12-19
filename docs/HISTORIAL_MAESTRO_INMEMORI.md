@@ -5079,3 +5079,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Commit de corrección: `df8ad0ad79194f29e47af2ad4779f3bee19a7fc8`.
 - Validación: el cambio quedó versionado en `chore/reproducible-npm-lock`; se esperan los workflows automáticos gratuitos disparados por el commit. No se iniciaron, reintentaron ni cancelaron workflows manualmente. Hasta que finalicen, la regresión y los checks de audio permanecen pendientes.
 - Restricciones preservadas: `main` intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Corrección de regresión de galería paga: contrato de respuesta 503 — 2026-12-19
+
+- Resultado final consultado: workflow #50542965930 (Application checks) falló en el test 70 de `tests/paid-photo-validation.test.ts`; TypeScript strict había pasado y 167 de 168 subtests pasaron. El fallo no fue de sintaxis: la aserción esperaba `if (error) return NextResponse.json(...)`, pero `getOwnerContext` devuelve `if (error) return { response: NextResponse.json(...) }`. El wrapper forma parte del contrato tipado usado por los handlers.
+- Corrección: se alineó la aserción con el objeto `{ response: ... }` real, manteniendo la comprobación de que el error de lectura se representa como HTTP 503 y no como ausencia del homenaje.
+- Archivo de prueba: `tests/paid-photo-validation.test.ts`.
+- Commit de corrección: `d7a00d24a09d307ecde6b93eb9b123cb82241858`.
+- Los otros seis workflows del corte #505429... finalizaron SUCCESS: audio privado #50542965894; migraciones PostgreSQL desechables #50542965912; worker/supervisor #50542965876; inventario de video #50542965875; contrato npm/Dockerfile #50542961339; lockfile reproducible #50542961417. El workflow de aplicación #50542965930 fue el único fallo. No se reintentó ni inició ningún workflow manualmente.
+- Validación de la corrección: queda pendiente la ejecución automática disparada por el commit; no se ejecutaron pruebas locales.
+- Restricciones: main intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
