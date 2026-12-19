@@ -84,12 +84,13 @@ test("public memorial never renders partial family-facing content when a seconda
 test("publication review fails closed when any private photo signed URL is missing", () => {
   const route = readFileSync("src/app/api/memorials/[id]/publication/route.ts", "utf8");
   const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
-  assert.match(route, /signedPhotos\\.some\\(item => item\\.error \\|\\| typeof item\\.signedUrl !== "string" \\|\\| !item\\.signedUrl\\)/);
-  assert.match(route, /status: 503,[\\s\\S]*"Cache-Control": "private, no-store/);
-  assert.match(route, /"Vary": "Cookie"/);
-  assert.doesNotMatch(route, /url: signedError \\? null/);
-  assert.match(panel, /function isPublicationState\\(value: unknown\\)/);
-  assert.match(panel, /typeof item\\.url === "string" && item\\.url\\.length > 0/);
-  assert.match(panel, /if \\(!isPublicationState\\(data\\)\\)/);
+  assert.ok(route.includes('signedPhotos.some(item => item.error || typeof item.signedUrl !== "string" || !item.signedUrl)'));
+  assert.ok(route.includes("status: 503"));
+  assert.ok(route.includes('"Cache-Control": "private, no-store'));
+  assert.ok(route.includes('"Vary": "Cookie"'));
+  assert.equal(route.includes("url: signedError ? null"), false);
+  assert.ok(panel.includes("function isPublicationState(value: unknown)"));
+  assert.ok(panel.includes('typeof item.url === "string" && item.url.length > 0'));
+  assert.ok(panel.includes("if (!isPublicationState(data))"));
   assert.equal(panel.includes("url: string | null"), false);
 });
