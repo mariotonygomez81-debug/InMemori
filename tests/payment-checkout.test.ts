@@ -154,8 +154,9 @@ test("checkout retains the key after preference creation and clears it only for 
   assert.match(component, /getCheckoutIdempotencyKey\(plan, window\.sessionStorage/);
   assert.match(component, /response\.status === 409[\s\S]*ya fue pagada[\s\S]*clearCheckoutIdempotencyKey/);
   assert.equal(component.match(/clearCheckoutIdempotencyKey\(plan, window\.sessionStorage\)/g)?.length, 1);
-  assert.ok(component.indexOf("response.status === 409") < component.indexOf("clearCheckoutIdempotencyKey"));
-  assert.ok(component.indexOf("clearCheckoutIdempotencyKey") < component.indexOf("window.location.assign(result.checkout_url)"));
+  const paidOrderCleanup = component.indexOf("clearCheckoutIdempotencyKey(plan, window.sessionStorage)");
+  assert.ok(component.indexOf("response.status === 409") < paidOrderCleanup);
+  assert.ok(paidOrderCleanup < component.indexOf("window.location.assign(result.checkout_url)"));
   assert.match(component, /window\.location\.assign\(result\.checkout_url\)/);
   assert.doesNotMatch(component, /setIdempotencyKey\(null\);\s*window\.location\.assign/);
 });

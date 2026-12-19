@@ -4892,3 +4892,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Validación: no se ejecutaron pruebas locales ni builds. Se espera CI automático gratuito sobre este commit; no se iniciarán ni reintentarán workflows manuales.
 - Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
 
+
+### Corrección de aserción de regresión del ciclo de pago — 2026-12-19
+
+- El CI automático #50534809950 confirmó que TypeScript estricto pasó, pero una aserción estática recién añadida en `tests/payment-checkout.test.ts` falló porque `indexOf("clearCheckoutIdempotencyKey")` encontraba primero el nombre de la importación, no la llamada de limpieza dentro del caso 409. No se detectó un fallo de la lógica productiva: los otros 156 tests del job pasaron.
+- Se corrigió la regresión para localizar la llamada concreta `clearCheckoutIdempotencyKey(plan, window.sessionStorage)` y verificar su orden respecto de la condición 409 y la redirección. No se modificó el componente productivo.
+- Archivos: `tests/payment-checkout.test.ts` y este Historial Maestro append-only.
+- Validación: no se ejecutaron pruebas ni builds locales y no se reintentó el workflow fallido. El nuevo commit queda sujeto a los workflows automáticos gratuitos de push/PR.
+- Restricciones: `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF, sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos o costos.
+
