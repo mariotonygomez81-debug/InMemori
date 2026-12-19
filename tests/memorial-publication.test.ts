@@ -65,3 +65,17 @@ test("publication panel exposes retry and never leaves a failed review in an end
   assert.match(panel, /El retiro se completó, pero no se pudo verificar el estado actualizado/);
   assert.match(panel, /La publicación se completó, pero no se pudo verificar el estado actualizado/);
 });
+
+
+test("public memorial never renders partial family-facing content when a secondary read fails", () => {
+  const page = readFileSync("src/app/m/[slug]/page.tsx", "utf8");
+  assert.match(page, /capsulesError \|\| !Array\.isArray\(capsules\)/);
+  assert.match(page, /settingsError\) throw new Error\("PUBLIC_MEMORIAL_CONDOLENCE_SETTINGS_READ_FAILED"\)/);
+  assert.match(page, /result\.error \|\| !Array\.isArray\(result\.data\)/);
+  assert.match(page, /PUBLIC_MEMORIAL_CONDOLENCES_READ_FAILED/);
+  assert.match(page, /No pudimos cargar el homenaje/);
+  assert.match(page, /No mostramos una versión incompleta de esta memoria/);
+  assert.match(page, />Reintentar</);
+  assert.doesNotMatch(page, /time_capsules: \(capsules \?\? \[\]\)/);
+  assert.doesNotMatch(page, /condolences: \(condolences \?\? \[\]\)/);
+});

@@ -35,32 +35,48 @@ async function loadMemorial(slug: string): Promise<PublicMemorial | null> {
   }
   const supabase = createPublicClient();
   const { data, error } = await supabase.from("public_memorial_profiles").select("*").eq("slug", slug).maybeSingle();
-  if (error || !data) return null;
-  const { data: capsules } = await supabase.from("public_memorial_time_capsules")
+  if (error) throw new Error("PUBLIC_MEMORIAL_PROFILE_READ_FAILED");
+  if (!data) return null;
+
+  const { data: capsules, error: capsulesError } = await supabase.from("public_memorial_time_capsules")
     .select("title,message,unlock_date,released_at").eq("slug", slug).order("unlock_date", { ascending: true });
-  const { data: condolenceSettings } = await supabase.from("public_memorial_condolence_settings")
+  if (capsulesError || !Array.isArray(capsules)) throw new Error("PUBLIC_MEMORIAL_CAPSULES_READ_FAILED");
+
+  const { data: condolenceSettings, error: settingsError } = await supabase.from("public_memorial_condolence_settings")
     .select("accepting_messages").eq("slug",slug).maybeSingle();
-  const acceptingCondolences=condolenceSettings?.accepting_messages===true;
-  const { data: condolences } = acceptingCondolences
-    ? await supabase.from("public_memorial_condolences").select("author_name,message,created_at,candle_lit").eq("slug",slug).order("created_at",{ascending:false}).limit(100)
-    : { data: [] as PublicCondolence[] };
+  if (settingsError) throw new Error("PUBLIC_MEMORIAL_CONDOLENCE_SETTINGS_READ_FAILED");
+  const acceptingCondolences = condolenceSettings?.accepting_messages === true;
+
+  let condolences: PublicCondolence[] = [];
+  if (acceptingCondolences) {
+    const result = await supabase.from("public_memorial_condolences")
+      .select("author_name,message,created_at,candle_lit").eq("slug",slug)
+      .order("created_at",{ascending:false}).limit(100);
+    if (result.error || !Array.isArray(result.data)) throw new Error("PUBLIC_MEMORIAL_CONDOLENCES_READ_FAILED");
+    condolences = result.data as PublicCondolence[];
+  }
+
   return {
     ...(data as unknown as Omit<PublicMemorial, "time_capsules"|"condolences"|"accepting_condolences">),
-    time_capsules: (capsules ?? []) as PublicTimeCapsule[],
-    condolences: (condolences ?? []) as PublicCondolence[],
+    time_capsules: capsules as PublicTimeCapsule[],
+    condolences,
     accepting_condolences: acceptingCondolences
   };
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const memorial = await loadMemorial(params.slug);
-  if (!memorial) return { title: "Homenaje no disponible | InMemori", robots: { index: false, follow: false } };
-  return {
-    title: `${memorial.full_name} | Homenaje InMemori`,
-    description: memorial.epitaph || `Homenaje digital a ${memorial.full_name}. Sus historias viven para siempre.`,
-    robots: { index: true, follow: true },
-    openGraph: { title: `${memorial.full_name} | InMemori`, description: memorial.epitaph || "Un espacio para recordar y honrar su historia." }
-  };
+  try {
+    const memorial = await loadMemorial(params.slug);
+    if (!memorial) return { title: "Homenaje no disponible | InMemori", robots: { index: false, follow: false } };
+    return {
+      title: `${memorial.full_name} | Homenaje InMemori`,
+      description: memorial.epitaph || `Homenaje digital a ${memorial.full_name}. Sus historias viven para siempre.`,
+      robots: { index: true, follow: true },
+      openGraph: { title: `${memorial.full_name} | InMemori`, description: memorial.epitaph || "Un espacio para recordar y honrar su historia." }
+    };
+  } catch {
+    return { title: "Homenaje temporalmente no disponible | InMemori", robots: { index: false, follow: false } };
+  }
 }
 
 function formatDate(value: string | null) {
@@ -70,7 +86,18 @@ function formatDate(value: string | null) {
 }
 
 export default async function PublicMemorialPage({ params }: { params: { slug: string } }) {
-  const memorial = await loadMemorial(params.slug);
+  let memorial: PublicMemorial | null;
+  try {
+    memorial = await loadMemorial(params.slug);
+  } catch {
+    return <main className="grid min-h-screen place-items-center bg-[#FAF9F6] px-5 text-center text-[#0F172A]">
+      <section className="max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+        <h1 className="font-display text-3xl font-semibold">No pudimos cargar el homenaje</h1>
+        <p className="mt-3 text-sm leading-6 text-slate-600">No mostramos una versión incompleta de esta memoria. Volvé a intentar en unos instantes.</p>
+        <Link href={`/m/${params.slug}`} className="mt-6 inline-flex rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white">Reintentar</Link>
+      </section>
+    </main>;
+  }
   if (!memorial) notFound();
   const supabase = createPublicClient();
   const storageHost = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL") ? new URL(getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL")!).host : "";
