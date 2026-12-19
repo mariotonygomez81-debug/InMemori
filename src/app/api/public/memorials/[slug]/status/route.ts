@@ -19,7 +19,8 @@ export async function GET(_request: Request, { params }: { params: { slug: strin
       .select("released_at").eq("slug", slug).order("released_at", { ascending: true });
     if (capsuleError) return NextResponse.json({ error: "No se pudo verificar la vigencia del homenaje." }, { status: 503, headers });
     const dates = (capsules ?? []).map(item => item.released_at);
-    const publicPhotos = Array.isArray(data.photos) ? data.photos as Array<{ path?: unknown; sort_order?: unknown }> : [];
+    if (!Array.isArray(data.photos)) return NextResponse.json({ error: "No se pudo verificar la galería pública." }, { status: 503, headers });
+    const publicPhotos = data.photos as Array<{ path?: unknown; sort_order?: unknown }>;
     if (publicPhotos.some(photo => typeof photo.path !== "string" || !Number.isFinite(Number(photo.sort_order)))) {
       return NextResponse.json({ error: "No se pudo verificar la galería pública." }, { status: 503, headers });
     }
