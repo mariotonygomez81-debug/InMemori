@@ -31,8 +31,11 @@ async function getAuthorizedMemorial(memorialId: string) {
   }
   const { data: planRow, error: planError } = await admin.from("plans")
     .select("slug,price_ars").eq("id", order.plan_id).maybeSingle();
+  if (planError) {
+    return { response: NextResponse.json({ error: "No se pudo verificar el plan. Intentá nuevamente sin volver a pagar." }, { status: 503 }) };
+  }
   const plan = planRow ? getCommercialPlan(planRow.slug) : null;
-  if (planError || !planRow || !plan || Number(planRow.price_ars) !== plan.priceArs || Number(order.amount_ars) !== plan.priceArs) {
+  if (!planRow || !plan || Number(planRow.price_ars) !== plan.priceArs || Number(order.amount_ars) !== plan.priceArs) {
     return { response: NextResponse.json({ error: "El plan o importe no coincide con el catálogo." }, { status: 409 }) };
   }
   if (!planIncludesAiBiography(plan.slug)) {
