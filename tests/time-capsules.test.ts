@@ -65,3 +65,21 @@ test("time capsule owner manager fails closed when the read fails or refresh inv
   assert.match(ownerUi,/Todavía no creaste cápsulas/);
   assert.ok(ownerUi.indexOf("if(!capsules)return <section")<ownerUi.indexOf("Todavía no creaste cápsulas"));
 });
+
+
+test("capsule edits and deletes use atomic database operations with their audit events", () => {
+  const api = readFileSync("src/app/api/memorials/[id]/time-capsules/route.ts", "utf8");
+  const migration = readFileSync("supabase/migrations/048_atomic_time_capsule_mutations.sql", "utf8");
+  assert.match(api, /rpc\("update_time_capsule_secure"/);
+  assert.match(api, /rpc\("delete_time_capsule_secure"/);
+  assert.doesNotMatch(api, /from\("time_capsules"\)\.update/);
+  assert.doesNotMatch(api, /from\("time_capsules"\)\.delete/);
+  assert.doesNotMatch(api, /recordEvent\(/);
+  assert.match(migration, /create or replace function public\.update_time_capsule_secure/);
+  assert.match(migration, /create or replace function public\.delete_time_capsule_secure/);
+  assert.match(migration, /insert into public\.time_capsule_events[\s\S]*?update public\.time_capsules/);
+  assert.match(migration, /insert into public\.time_capsule_events[\s\S]*?delete from public\.time_capsules/);
+  assert.match(migration, /for update/);
+  assert.match(migration, /revoke all on function public\.update_time_capsule_secure/);
+  assert.match(migration, /revoke all on function public\.delete_time_capsule_secure/);
+});

@@ -4560,3 +4560,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Estado final del código de este corte: implementado y validado por typecheck, regresión de aplicación y PostgreSQL desechable. La experiencia no se probó en navegador real; la clave sessionStorage solo sobrevive recargas si el navegador permite ese almacenamiento.
 - Restricciones verificadas: `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto/draft/sin merge; `render.yaml` conserva `autoDeployTrigger: off`; sin Supabase remoto, Render deploy, secretos, recursos nuevos ni costos. La migración 047 queda versionada, sin aplicar en producción; 043 sigue excluida.
 - Siguiente paso: continuar con el próximo defecto funcional independiente del recorrido del homenaje vinculado, priorizando persistencia/recuperación y experiencia demostrable.
+
+
+## Corte funcional: mutaciones atómicas de cápsulas del tiempo — 2026-12-19
+
+- Continuación desde HEAD `477cf16212201b04a6052c685d8abf58c065baef`. Se relevaron Prompt Maestro v6 e Historial Maestro completos, se verificó PR #1 abierto/draft/sin merge y workflows #50508983766 y #50508983760 SUCCESS.
+- Defecto: PATCH y DELETE de cápsulas realizaban la mutación de `time_capsules` y el registro de `time_capsule_events` en operaciones separadas. Si fallaba la auditoría tras PATCH, la API devolvía 503 pese a haber guardado el cambio; si fallaba DELETE tras registrar el evento, quedaba una auditoría de eliminación sin eliminación real. La interfaz podía mostrar error ante persistencia parcial.
+- Corrección: migración 048 añade `update_time_capsule_secure` y `delete_time_capsule_secure`, SECURITY DEFINER y solo service_role. Ambas validan titularidad, bloquean memorial y cápsula con `FOR UPDATE`, y ejecutan mutación + evento dentro de la misma transacción. La edición mantiene el bloqueo de cápsulas liberadas y valida contenido/fecha también en SQL. La API deja de hacer UPDATE/DELETE directos y delega el cambio completo en las RPC.
+- Regresión: `tests/time-capsules.test.ts` comprueba que las rutas utilicen las RPC atómicas y que no queden mutaciones directas ni registro de eventos separado; verifica los grants y el orden transaccional de las funciones.
+- Archivos: `src/app/api/memorials/[id]/time-capsules/route.ts`, `supabase/migrations/048_atomic_time_capsule_mutations.sql`, `tests/time-capsules.test.ts`, `.github/workflows/migration-chain-postgres.yml` y este historial append-only.
+- Validación prevista: suite de aplicación/typecheck y cadena de migraciones en PostgreSQL desechable. No se ejecutaron pruebas locales ni workflows manuales; la migración 048 no se aplica a Supabase remoto.
+- Límites: la atomicidad queda cubierta por contrato SQL y aplicación de migración en CI; no se afirma una sesión E2E real ni escritura en Supabase principal. PR #1 permanece abierto/draft/sin merge, main intacta, Render AutoDeploy OFF, sin despliegues, Docker manual, secretos, recursos nuevos ni costos. Migración 043 sigue excluida.
+- HEAD de partida: `477cf16212201b04a6052c685d8abf58c065baef`. Commit de implementación y regresión pendiente de confirmar.
