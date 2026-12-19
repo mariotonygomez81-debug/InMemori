@@ -11,12 +11,13 @@ function isSafeStaticAsset(raw) {
   try {
     const url = new URL(raw, self.location.origin);
     return url.origin === self.location.origin && !url.search && !url.hash &&
-      /^\\/_next\\/static\\/(?:css|media)\\/[a-z0-9._/-]+$/i.test(url.pathname) &&
+      (url.pathname.startsWith("/_next/static/css/") || url.pathname.startsWith("/_next/static/media/")) &&
+      /^[a-z0-9._/-]+$/i.test(url.pathname.slice("/_next/static/".length)) &&
       !url.pathname.split("/").includes("..");
   } catch { return false; }
 }
 async function cacheStaticAssets(html) {
-  const links = [...html.matchAll(/<link\\b[^>]*href="([^"]+)"[^>]*>/gi)]
+  const links = [...html.matchAll(/<link[^>]*href="([^"]+)"[^>]*>/gi)]
     .map(match => new URL(match[1].replaceAll("&amp;", "&"), self.location.origin).href)
     .filter(url => isSafeStaticAsset(url) && url.includes("/css/"));
   const cache = await caches.open(STATIC_CACHE);
@@ -33,7 +34,7 @@ async function cacheStaticAssets(html) {
     await cache.put(assetUrl, response.clone());
     if (assetUrl.includes("/css/")) {
       const css = await response.text();
-      const referenced = [...css.matchAll(/url\\(([^)]+)\\)/gi)]
+      const referenced = [...css.matchAll(/url[(]([^)]*)[)]/gi)]
         .map(match => match[1].trim().replace(/^["']|["']$/g, ""))
         .map(raw => new URL(raw, assetUrl).href)
         .filter(url => isSafeStaticAsset(url) && url.includes("/media/"));
