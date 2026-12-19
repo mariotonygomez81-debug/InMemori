@@ -5271,3 +5271,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - CI pendiente de ejecución automática. No se ejecutaron pruebas ni builds locales.
 - El corte anterior fbc4e17 quedó validado: Application checks #50551441999 SUCCESS (173/173); Render queue #50551441881 SUCCESS; migraciones #50551441905 SUCCESS; audio #50551441883 SUCCESS; inventario #50551441887 SUCCESS; push #50551438213 y #50551438237 SUCCESS.
 - Estado de control: main c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc intacta; PR #1 abierto, draft, sin merge y mergeable=true en última lectura; Render AutoDeploy no modificado. Sin despliegues, Docker manual, migraciones/escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Reintento seguro de biografía IA ante fallo transitorio al leer el plan — 2026-12-19
+
+- Evidencia previa: HEAD `f49f9bd6d7885e3b84f51dd3ae65102dcf48b866`; los siete workflows consultados finalizaron SUCCESS. Application checks #50551619018 registró la regresión del wizard como `ok 69`, con 174 pruebas aprobadas y cero fallos. TypeScript estricto pasó y ESLint finalizó sin error.
+- Defecto concreto siguiente: `getAuthorizedMemorial` en `src/app/api/memorials/[id]/biography-ai/route.ts` agrupaba `planError` (fallo de lectura) con la ausencia real del plan y la discrepancia de precio, respondiendo 409. Una caída transitoria de Supabase podía bloquear la generación/guardado de biografía IA como si fuera un conflicto permanente.
+- Corrección: se separó `planError` y ahora responde 503 reintentable con indicación de volver a intentar sin pagar nuevamente. El plan ausente, slug no reconocido o importe discrepante conservan 409. No se modificaron consentimiento, cuota IA, ownership, datos del homenaje, proveedor Gemini ni contratos de pago.
+- Regresión añadida en `tests/biography-ai.test.ts`: comprueba que la rama de error de lectura aparezca antes del conflicto, que use 503 y que el conflicto real siga en 409.
+- Commits: `d4f8aa0d6f3ba002671c7c9aed9279dd03466337` (ruta); `17af07d8403c3803b1a4b07974e1bbf709429b1c` (regresión).
+- Validación del nuevo corte: pendiente de workflows automáticos. No se ejecutaron pruebas ni builds locales. No declarar esta corrección validada hasta revisar Application checks y los demás workflows que se disparen automáticamente.
+- Estado comprobado antes de estos dos commits: main `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`, sin modificaciones; PR #1 abierto, draft, sin merge, mergeable=true; compare main...rama 470 ahead / 2 behind. El nuevo HEAD debe confirmarse tras el registro documental.
+- Restricciones preservadas: no se inició, reintentó ni canceló workflow manualmente; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. Render AutoDeploy no fue modificado.
