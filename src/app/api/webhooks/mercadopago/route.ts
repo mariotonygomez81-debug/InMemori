@@ -47,7 +47,10 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     const { data: order, error: orderError } = await admin.from("orders")
       .select("id,amount_ars,status,mp_payment_id").eq("id", payment.external_reference).maybeSingle();
-    if (orderError || !order) return NextResponse.json({ error: "Orden no encontrada." }, { status: 404 });
+    if (orderError) {
+      return NextResponse.json({ error: "No se pudo consultar la orden; Mercado Pago puede reintentar." }, { status: 503 });
+    }
+    if (!order) return NextResponse.json({ error: "Orden no encontrada." }, { status: 404 });
 
     const validation = validateMercadoPagoPayment(payment, order);
     if (!validation.ok) return NextResponse.json({ error: validation.reason }, { status: 409 });
