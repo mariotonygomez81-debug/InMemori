@@ -166,10 +166,12 @@ export async function POST(request: Request, { params }: Context) {
   try {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
-    if (authError || !user) return NextResponse.json({ error: "Iniciá sesión." }, { status: 401 });
+    if (authError) return NextResponse.json({ error: "No se pudo verificar la sesión. Intentá nuevamente." }, { status: 503 });
+    if (!user) return NextResponse.json({ error: "Iniciá sesión." }, { status: 401 });
     const { data: ownedMemorial, error: ownedError } = await userClient.from("memorials")
       .select("id,order_id,is_preview_draft,is_public").eq("id",params.id).eq("user_id",user.id).maybeSingle();
-    if (ownedError || !ownedMemorial || !ownedMemorial.is_preview_draft || ownedMemorial.is_public) {
+    if (ownedError) return NextResponse.json({ error: "No se pudo verificar el borrador. Intentá nuevamente." }, { status: 503 });
+    if (!ownedMemorial || !ownedMemorial.is_preview_draft || ownedMemorial.is_public) {
       return NextResponse.json({ error: "No se encontró un borrador propio editable." }, { status: 404 });
     }
     if (!ownedMemorial.order_id) return await postFreePreviewPhoto(request,params.id,user.id,userClient);
