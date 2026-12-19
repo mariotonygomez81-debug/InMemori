@@ -152,3 +152,43 @@ test("offline copies are invalidated by any public capsule content or schedule c
   assert.ok(publicPage.includes('select("title,message,unlock_date,released_at")'));
   assert.ok(worker.includes("valid.capsuleRevision !== profile.capsuleRevision"));
 });
+
+
+test("offline copies are invalidated when the publicly consented family tree changes", () => {
+  const statusRoute = readFileSync("src/app/api/public/memorials/[slug]/status/route.ts", "utf8");
+  const publicPage = readFileSync("src/app/m/[slug]/page.tsx", "utf8");
+  const worker = readFileSync("public/sw.js", "utf8");
+
+  assert.ok(statusRoute.includes('select("slug,published_at,photos,family_links")'));
+  assert.ok(statusRoute.includes("if (!Array.isArray(data.family_links))"));
+  assert.ok(statusRoute.includes("const familyManifest = familyLinks"));
+  assert.ok(statusRoute.includes("link.slug"));
+  assert.ok(statusRoute.includes("link.full_name"));
+  assert.ok(statusRoute.includes("link.category"));
+  assert.ok(statusRoute.includes("link.relationship"));
+  assert.ok(statusRoute.includes('createHash("sha256").update(JSON.stringify(familyManifest))'));
+  assert.ok(statusRoute.includes("familyRevision"));
+  assert.ok(publicPage.includes("memorial.family_links"));
+  assert.ok(worker.includes('typeof body?.familyRevision === "string"'));
+  assert.ok(worker.includes("finalStatus.familyRevision !== status.familyRevision"));
+  assert.ok(worker.includes("familyRevision: status.familyRevision"));
+  assert.ok(worker.includes("valid.familyRevision !== profile.familyRevision"));
+});
+
+test("family-tree revision changes for consent withdrawal, link removal, and public identity changes", () => {
+  const { createHash } = require("node:crypto");
+  const revision = (links: Array<{ slug: string; full_name: string; category: string; relationship: string }>) => {
+    const manifest = [...links].sort((a, b) =>
+      a.slug.localeCompare(b.slug) ||
+      a.relationship.localeCompare(b.relationship) ||
+      a.full_name.localeCompare(b.full_name) ||
+      a.category.localeCompare(b.category)
+    );
+    return createHash("sha256").update(JSON.stringify(manifest)).digest("hex");
+  };
+  const original = [{ slug: "maria-gomez", full_name: "María Gómez", category: "person", relationship: "parent" }];
+  assert.notEqual(revision(original), revision([]));
+  assert.notEqual(revision(original), revision([{ ...original[0], relationship: "grandparent" }]));
+  assert.notEqual(revision(original), revision([{ ...original[0], full_name: "María del Carmen Gómez" }]));
+  assert.equal(revision(original), revision([...original].reverse()));
+});

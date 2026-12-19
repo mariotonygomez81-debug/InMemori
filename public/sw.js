@@ -75,8 +75,8 @@ async function profileStillPublic(slug) {
     if (response.status === 404) return false;
     if (!response.ok) return null;
     const body = await response.json();
-    return body?.published === true && body?.slug === slug && typeof body?.capsuleRevision === "string" && typeof body?.condolenceRevision === "string" && typeof body?.mediaRevision === "string"
-      ? { capsuleRevision: body.capsuleRevision, condolenceRevision: body.condolenceRevision, mediaRevision: body.mediaRevision } : false;
+    return body?.published === true && body?.slug === slug && typeof body?.capsuleRevision === "string" && typeof body?.condolenceRevision === "string" && typeof body?.mediaRevision === "string" && typeof body?.familyRevision === "string"
+      ? { capsuleRevision: body.capsuleRevision, condolenceRevision: body.condolenceRevision, mediaRevision: body.mediaRevision, familyRevision: body.familyRevision } : false;
   } catch { return null; }
 }
 async function saveProfile(slug, client) {
@@ -119,14 +119,14 @@ async function saveProfile(slug, client) {
     html = html.replace("</head>", marker + "</head>");
     await notify(client, { type: "SAVE_PROGRESS", slug, progress: 95, message: "Finalizando y verificando vigencia…" });
     const finalStatus = await profileStillPublic(slug);
-    if (!finalStatus || finalStatus.capsuleRevision !== status.capsuleRevision || finalStatus.condolenceRevision !== status.condolenceRevision || finalStatus.mediaRevision !== status.mediaRevision) {
+    if (!finalStatus || finalStatus.capsuleRevision !== status.capsuleRevision || finalStatus.condolenceRevision !== status.condolenceRevision || finalStatus.mediaRevision !== status.mediaRevision || finalStatus.familyRevision !== status.familyRevision) {
       throw new Error("El homenaje cambió durante el guardado. Se conservó la copia anterior; volvé a intentar.");
     }
     await pages.put(pageUrl, new Response(html, {
       status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "X-InMemori-Offline": "public-profile" }
     }));
     pageCommitted = true;
-    await mediaCache.put(META_PREFIX + slug, new Response(JSON.stringify({ slug, transactionId, capsuleRevision: status.capsuleRevision, condolenceRevision: status.condolenceRevision, mediaRevision: status.mediaRevision, savedAt: Date.now(), expiresAt: Date.now() + MAX_AGE_MS, photos: done }), { headers: { "Content-Type": "application/json" } }));
+    await mediaCache.put(META_PREFIX + slug, new Response(JSON.stringify({ slug, transactionId, capsuleRevision: status.capsuleRevision, condolenceRevision: status.condolenceRevision, mediaRevision: status.mediaRevision, familyRevision: status.familyRevision, savedAt: Date.now(), expiresAt: Date.now() + MAX_AGE_MS, photos: done }), { headers: { "Content-Type": "application/json" } }));
     // Confirm the new generation to the active client before collecting the previous one.
     await notify(client, { type: "SAVE_COMPLETE", slug, photos: done, expiresAt: Date.now() + MAX_AGE_MS });
     // The page and its manifest now point to the complete new generation. Old photos are safe to collect.
@@ -159,7 +159,7 @@ async function cleanup() {
     if (profile.expiresAt <= Date.now()) await removeProfile(profile.slug);
     else if (self.navigator?.onLine !== false) {
       const valid = await profileStillPublic(profile.slug);
-      if (valid === false || (valid && (valid.capsuleRevision !== profile.capsuleRevision || valid.condolenceRevision !== profile.condolenceRevision || valid.mediaRevision !== profile.mediaRevision))) await removeProfile(profile.slug);
+      if (valid === false || (valid && (valid.capsuleRevision !== profile.capsuleRevision || valid.condolenceRevision !== profile.condolenceRevision || valid.mediaRevision !== profile.mediaRevision || valid.familyRevision !== profile.familyRevision))) await removeProfile(profile.slug);
     }
   }
 }

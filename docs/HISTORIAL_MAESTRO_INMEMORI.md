@@ -4711,3 +4711,16 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Archivos modificados: src/app/api/orders/[orderId]/memorial/route.ts, tests/memorial-wizard.test.ts y este historial. No se modificó SQL ni se ejecutaron migraciones. Las pruebas locales no se ejecutaron; se esperan las validaciones automáticas disparadas por los commits.
 - Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. La actualización usa el cliente administrativo ya existente y está limitada al homenaje de la orden autenticada.
 - Límite: no se hizo una prueba E2E concurrente con Supabase real; el workflow de aplicación y las regresiones estáticas/contractuales deberán validar el cambio automáticamente.
+
+
+## Corte funcional: invalidación PWA por cambios del árbol familiar público — 2026-12-19
+
+- Continuación sobre `chore/reproducible-npm-lock`, desde HEAD `07265484ed8da1be05f0d3014547cbe6efd9c494`; los cuatro workflows anteriores (#50513176199, #50513176299, #50513176348 y #50513176559) fueron consultados y finalizaron SUCCESS. PR #1 sigue abierto/draft/sin merge; `main` permanece intacta.
+- Defecto: el HTML público incluye `family_links` del árbol familiar con consentimiento bilateral, pero el endpoint de vigencia no calculaba una revisión de ese contenido. Una copia PWA podía conservar nombres, categorías o parentescos obsoletos después de retirar un vínculo, revocar consentimiento o cambiar los datos públicos de un homenaje vinculado.
+- Corrección: `/api/public/memorials/[slug]/status` lee únicamente la proyección `family_links` ya pública de `public_memorial_profiles`, valida todos sus campos, ordena un manifiesto determinista y devuelve únicamente su SHA-256 como `familyRevision`. No expone nombres, slugs ni parentescos adicionales en la respuesta de estado.
+- `public/sw.js` exige `familyRevision`, la compara al terminar el guardado y al reconciliar copias existentes cuando vuelve la conexión; persiste la revisión junto con los metadatos locales. Si cambia el árbol público, elimina la copia offline para evitar servir contenido familiar desactualizado.
+- Regresiones agregadas en `tests/pwa-offline.test.ts`: contrato entre vista pública, endpoint y Service Worker; cambios por retiro de vínculo, cambio de relación e identidad pública; orden de manifiesto estable.
+- Archivos modificados: `src/app/api/public/memorials/[slug]/status/route.ts`, `public/sw.js`, `tests/pwa-offline.test.ts` y este historial. No se agregan migraciones, dependencias, buckets, recursos ni escrituras remotas Supabase.
+- Validación: regresiones añadidas; pendientes los workflows automáticos posteriores al commit. No se iniciaron ni reintentaron workflows manuales ni se ejecutaron pruebas locales/build/E2E.
+- Restricciones preservadas: `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF; sin deploy, Docker manual, migraciones o escrituras remotas Supabase, secretos, recursos nuevos ni costos. La verificación de vigencia continúa siendo read-only.
+- Límite: la invalidación se verifica cuando el dispositivo vuelve a conectarse; sin conexión no puede conocer cambios posteriores del árbol familiar.
