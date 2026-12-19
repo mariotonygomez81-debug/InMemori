@@ -128,7 +128,7 @@ test("private preview fails closed when gallery retrieval or any signed photo UR
   const editor = readFileSync("src/app/dashboard/memorials/[id]/page.tsx", "utf8");
 
   assert.match(preview, /if \(mediaError \|\| !media\) throw new Error/);
-  assert.match(preview, /Promise\.all\(media\.map\(async item =>/);
+  assert.match(preview, /Promise\.all\(readyMedia\.map\(async item =>/);
   assert.match(preview, /error: signedError/);
   assert.match(preview, /if \(signedError \|\| !data\?\.signedUrl\) throw new Error/);
   assert.match(preview, /url: data\.signedUrl/);
