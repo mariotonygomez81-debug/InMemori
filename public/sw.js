@@ -112,8 +112,15 @@ async function profileStillPublic(slug) {
     if (response.status === 404) return false;
     if (!response.ok) return null;
     const body = await response.json();
-    return body?.published === true && body?.slug === slug && typeof body?.capsuleRevision === "string" && typeof body?.condolenceRevision === "string" && typeof body?.mediaRevision === "string" && typeof body?.familyRevision === "string" && typeof body?.contentRevision === "string"
-      ? { contentRevision: body.contentRevision, capsuleRevision: body.capsuleRevision, condolenceRevision: body.condolenceRevision, mediaRevision: body.mediaRevision, familyRevision: body.familyRevision } : false;
+    if (body?.published !== true || body?.slug !== slug ||
+        typeof body?.capsuleRevision !== "string" || typeof body?.condolenceRevision !== "string" ||
+        typeof body?.mediaRevision !== "string" || typeof body?.familyRevision !== "string" ||
+        typeof body?.contentRevision !== "string") return null;
+    return {
+      contentRevision: body.contentRevision, capsuleRevision: body.capsuleRevision,
+      condolenceRevision: body.condolenceRevision, mediaRevision: body.mediaRevision,
+      familyRevision: body.familyRevision
+    };
   } catch { return null; }
 }
 async function saveProfile(slug, client) {
