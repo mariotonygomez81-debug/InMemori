@@ -26,9 +26,12 @@ export default async function PrivateMemorialPreview({ params }: { params: { id:
     .eq("memorial_id", memorial.id).eq("owner_id", user.id)
     .eq("media_type", "photo").order("sort_order", { ascending: true });
 
-  const photos = await Promise.all((media ?? []).map(async item => {
-    const { data } = await supabase.storage.from("memorial-uploads").createSignedUrl(item.storage_path, 900);
-    return { id: item.id, url: data?.signedUrl ?? null, caption: item.caption };
+  if (mediaError || !media) throw new Error("No se pudo recuperar la galería privada del homenaje.");
+
+  const photos = await Promise.all(media.map(async item => {
+    const { data, error: signedError } = await supabase.storage.from("memorial-uploads").createSignedUrl(item.storage_path, 900);
+    if (signedError || !data?.signedUrl) throw new Error("No se pudo preparar la galería privada del homenaje.");
+    return { id: item.id, url: data.signedUrl, caption: item.caption };
   }));
 
   const biography = memorial.biography_ai_enhanced || memorial.biography_raw;
