@@ -47,6 +47,6 @@ test("private video plan lookup failures are retryable and distinct from genuine
   assert.ok(lookupError >= 0, "transient plan read failures must return 503");
   assert.ok(planEligibility > lookupError, "plan eligibility must be evaluated only after a successful read");
   const eligibilityBranch = route.slice(planEligibility, route.indexOf("const { data: job", planEligibility));
-  assert.match(eligibilityBranch, /return response\\(\\{ error: "El plan contratado no habilita el video homenaje\\." \\}, 403\\)/);
+  assert.ok(eligibilityBranch.includes('return response({ error: "El plan contratado no habilita el video homenaje." }, 403)'));
   assert.doesNotMatch(eligibilityBranch, /planError/);
 });
