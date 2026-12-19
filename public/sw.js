@@ -33,7 +33,7 @@ async function cleanupPhotoEntries(slug, keepTransactionId) {
     await cache.delete(keyUrl.href);
   }
 }
-async function cleanupStagedPhotoEntries(slug, transactionId) {
+async function cleanupStagedPhotoEntries(transactionId) {
   const cache = await caches.open(MEDIA_CACHE);
   for (const key of await cache.keys()) {
     const keyUrl = new URL(key.url);
@@ -99,8 +99,8 @@ async function saveProfile(slug, client) {
     if (!html.includes('name="inmemori-public-profile" content="published"')) throw new Error("La página no confirmó que el homenaje esté publicado.");
     const hostMatch = html.match(/<meta name="inmemori-storage-host" content="([^"]+)"/i);
     const storageHost = hostMatch?.[1];
-    if (!storageHost || !/^[a-z0-9.-]+(?::\\d+)?$/i.test(storageHost)) throw new Error("No se pudo validar el origen de las fotografías.");
-    const candidates = [...html.matchAll(/(?:src|href)="(https:\\/\\/[^"]+)"/g)].map(match => match[1].replaceAll("&amp;", "&"));
+    if (!storageHost || !/^[a-z0-9.-]+(?::[0-9]+)?$/i.test(storageHost)) throw new Error("No se pudo validar el origen de las fotografías.");
+    const candidates = [...html.matchAll(/(?:src|href)="(https:[^"]+)"/g)].map(match => match[1].replaceAll("&amp;", "&"));
     const photoUrls = [...new Set(candidates)].filter(url => isPublicPhoto(url, storageHost));
     let done = 0;
     for (const url of photoUrls) {
@@ -115,7 +115,7 @@ async function saveProfile(slug, client) {
       done++;
       await notify(client, { type: "SAVE_PROGRESS", slug, progress: 15 + Math.round(70 * done / Math.max(photoUrls.length, 1)), message: "Guardando fotografías autorizadas…" });
     }
-    const marker = "<meta name=\\"inmemori-offline-saved-at\\" content=\\"" + Date.now() + "\\">";
+    const marker = '<meta name="inmemori-offline-saved-at" content="' + Date.now() + '">';
     html = html.replace("</head>", marker + "</head>");
     await notify(client, { type: "SAVE_PROGRESS", slug, progress: 95, message: "Finalizando y verificando vigencia…" });
     const finalStatus = await profileStillPublic(slug);
@@ -138,7 +138,7 @@ async function saveProfile(slug, client) {
       if (previousMeta) await mediaCache.put(META_PREFIX + slug, previousMeta).catch(() => {});
       else await mediaCache.delete(META_PREFIX + slug).catch(() => {});
     }
-    await cleanupStagedPhotoEntries(slug, transactionId).catch(() => {});
+    await cleanupStagedPhotoEntries(transactionId).catch(() => {});
     throw error;
   }
 }
