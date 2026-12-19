@@ -144,3 +144,15 @@ test("dashboard does not report zero orders when the order query failed", () => 
   assert.match(dashboard, /ordersError \? "Órdenes no disponibles" : `\$\{orders\?\.length \?\? 0\} órdenes`/);
   assert.match(dashboard, /ordersError \? <p/);
 });
+
+
+test("private preview exposes only ready photos and clearly reports pending uploads", () => {
+  const preview = readFileSync("src/app/dashboard/memorials/[id]/preview/page.tsx", "utf8");
+  assert.match(preview, /select\("id,storage_path,caption,sort_order,upload_status"\)/);
+  assert.match(preview, /const readyMedia = media\.filter\(item => item\.upload_status === "ready"\)/);
+  assert.match(preview, /const pendingPhotoCount = media\.filter\(item => item\.upload_status === "pending"\)\.length/);
+  assert.match(preview, /Promise\.all\(readyMedia\.map\(async item =>/);
+  assert.match(preview, /pendingPhotoCount === 0/);
+  assert.match(preview, /pendingPhotoCount > 0/);
+  assert.match(preview, /Se mostrarán cuando su carga quede confirmada/);
+});
