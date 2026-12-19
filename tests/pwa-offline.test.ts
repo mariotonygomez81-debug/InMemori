@@ -135,3 +135,20 @@ test("versioned offline photo requests resolve the exact cached key", () => {
   assert.ok(worker.includes('html.matchAll(/(?:src|href)="(https:[^"]+)"/g)'));
   assert.ok(worker.includes(`const marker = '<meta name="inmemori-offline-saved-at" content="'`));
 });
+
+
+test("offline copies are invalidated by any public capsule content or schedule change", () => {
+  const statusRoute = readFileSync("src/app/api/public/memorials/[slug]/status/route.ts", "utf8");
+  const publicPage = readFileSync("src/app/m/[slug]/page.tsx", "utf8");
+  const worker = readFileSync("public/sw.js", "utf8");
+
+  assert.ok(statusRoute.includes('.select("title,message,unlock_date,released_at")'));
+  assert.ok(statusRoute.includes('createHash("sha256").update(JSON.stringify(capsuleManifest))'));
+  assert.ok(statusRoute.includes("title: item.title"));
+  assert.ok(statusRoute.includes("message: item.message"));
+  assert.ok(statusRoute.includes("unlock_date: item.unlock_date"));
+  assert.ok(statusRoute.includes("released_at: item.released_at"));
+  assert.ok(statusRoute.includes("capsuleRevision"));
+  assert.ok(publicPage.includes('select("title,message,unlock_date,released_at")'));
+  assert.ok(worker.includes("valid.capsuleRevision !== profile.capsuleRevision"));
+});
