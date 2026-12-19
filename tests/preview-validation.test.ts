@@ -88,3 +88,22 @@ test("anonymous preview offers a same-draft retry after a temporary read failure
   assert.match(component, /setError\(""\)/);
   assert.doesNotMatch(component, /fetch\("\/api\/preview-drafts"/);
 });
+
+
+test("free preview keeps the saved draft locked after a failed recovery and retries the same ID", () => {
+  const component = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
+  assert.match(component, /const \[recoveryAttempt, setRecoveryAttempt\] = useState\(0\)/);
+  assert.match(component, /fetch\(\`\/api\/preview-drafts\/\$\{savedId\}\`, \{ cache: "no-store" \}\)/);
+  assert.match(component, /setRecoveryFailed\(true\)/);
+  assert.match(component, /\}, \[recoveryAttempt\]\)/);
+  assert.match(component, /setRecoveryAttempt\(attempt => attempt \+ 1\)/);
+  assert.match(component, /Reintentar recuperación del borrador guardado/);
+  assert.match(component, /disabled=\{busy \|\| recovering \|\| recoveryFailed \|\| name\.trim\(\)\.length < 2\}/);
+  const lockedFields = component.match(/disabled=\\{draftStarted \\|\\| recovering \\|\\| recoveryFailed\\}/g) ?? [];
+  assert.equal(lockedFields.length, 5);
+  const catchStart = component.indexOf(".catch(cause => {");
+  const finallyStart = component.indexOf(".finally", catchStart);
+  const recoveryCatch = component.slice(catchStart, finallyStart);
+  assert.ok(recoveryCatch.includes("setRecoveryFailed(true)"));
+  assert.equal(recoveryCatch.includes("removeItem(DRAFT_SESSION_KEY)"), false);
+});

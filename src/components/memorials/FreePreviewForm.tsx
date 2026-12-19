@@ -32,11 +32,14 @@ export function FreePreviewForm() {
   const [uploadedPhotoCount, setUploadedPhotoCount] = useState(0);
   const [pendingPhotoCount, setPendingPhotoCount] = useState(0);
   const [recovering, setRecovering] = useState(true);
+  const [recoveryFailed, setRecoveryFailed] = useState(false);
+  const [recoveryAttempt, setRecoveryAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
+    setRecovering(true);
     let savedId: string | null = null;
     try {
       savedId = window.sessionStorage.getItem(DRAFT_SESSION_KEY);
@@ -55,6 +58,7 @@ export function FreePreviewForm() {
         if (!response.ok) throw new Error(result.error || "No se pudo recuperar el borrador.");
         if (!active) return;
         setDraftId(savedId);
+        setRecoveryFailed(false);
         setCategory(result.draft.category);
         setName(result.draft.full_name);
         setBirth(result.draft.birth_date ?? "");
@@ -66,12 +70,20 @@ export function FreePreviewForm() {
       })
       .catch(cause => {
         if (!active) return;
+        setRecoveryFailed(true);
         setError(cause instanceof Error ? cause.message : "No se pudo recuperar el borrador.");
       })
       .finally(() => { if (active) setRecovering(false); });
 
     return () => { active = false; };
-  }, []);
+  }, [recoveryAttempt]);
+
+  function retryDraftRecovery() {
+    setError("");
+    setRecoveryFailed(false);
+    setRecovering(true);
+    setRecoveryAttempt(attempt => attempt + 1);
+  }
 
   async function refreshUploadedPhotoCount(id: string) {
     try {
@@ -137,24 +149,25 @@ export function FreePreviewForm() {
     <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Sin registro ni tarjeta</p><h2 className="mt-2 font-display text-2xl font-semibold">Crear vista previa gratis</h2><p className="mt-2 text-sm text-slate/60">Prepará un homenaje privado y mirá cómo quedaría antes de decidir.</p></div>
     {draftStarted && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Tu borrador está guardado. Podés continuar sin crear otro; los datos originales quedan protegidos mientras terminás de cargar las fotografías.</p>}
     <label className="block text-sm font-medium">¿A quién recordamos?
-      <select disabled={draftStarted || recovering} value={category} onChange={e => setCategory(e.target.value as "person" | "pet")} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"><option value="person">Persona</option><option value="pet">Mascota</option></select>
+      <select disabled={draftStarted || recovering || recoveryFailed} value={category} onChange={e => setCategory(e.target.value as "person" | "pet")} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"><option value="person">Persona</option><option value="pet">Mascota</option></select>
     </label>
     <label className="block text-sm font-medium">Nombre
-      <input disabled={draftStarted || recovering} required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Nombre de la persona o mascota"/>
+      <input disabled={draftStarted || recovering || recoveryFailed} required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Nombre de la persona o mascota"/>
     </label>
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="block text-sm font-medium">Nacimiento (opcional)<input disabled={draftStarted || recovering} type="date" value={birth} onChange={e => setBirth(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"/></label>
-      <label className="block text-sm font-medium">Fallecimiento (opcional)<input disabled={draftStarted || recovering} type="date" value={death} onChange={e => setDeath(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"/></label>
+      <label className="block text-sm font-medium">Nacimiento (opcional)<input disabled={draftStarted || recovering || recoveryFailed} type="date" value={birth} onChange={e => setBirth(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"/></label>
+      <label className="block text-sm font-medium">Fallecimiento (opcional)<input disabled={draftStarted || recovering || recoveryFailed} type="date" value={death} onChange={e => setDeath(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"/></label>
     </div>
-    <label className="block text-sm font-medium">Epitafio (opcional)<input disabled={draftStarted || recovering} maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Una frase que lo/la represente"/></label>
-    <label className="block text-sm font-medium">Su historia (opcional)<textarea disabled={draftStarted || recovering} rows={4} maxLength={10000} value={story} onChange={e => setStory(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Compartí recuerdos y momentos importantes..."/></label>
+    <label className="block text-sm font-medium">Epitafio (opcional)<input disabled={draftStarted || recovering || recoveryFailed} maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Una frase que lo/la represente"/></label>
+    <label className="block text-sm font-medium">Su historia (opcional)<textarea disabled={draftStarted || recovering || recoveryFailed} rows={4} maxLength={10000} value={story} onChange={e => setStory(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Compartí recuerdos y momentos importantes..."/></label>
     <label className="block text-sm font-medium">Fotografías (hasta 3, JPG/PNG/WebP, 5 MB cada una)
-      <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => setPhotos(e.target.files)} className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-amber-50 file:px-4 file:py-2 file:font-semibold file:text-amber-900"/>
+      <input type="file" disabled={recovering || recoveryFailed} accept="image/jpeg,image/png,image/webp" multiple onChange={e => setPhotos(e.target.files)} className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-amber-50 file:px-4 file:py-2 file:font-semibold file:text-amber-900"/>
     </label>
     {photos && <p className="text-xs text-slate/55">{photos.length} fotografía(s) seleccionada(s).{draftStarted ? ` ${uploadedPhotoCount} ya guardada(s); seleccioná nuevamente las mismas fotos y en el mismo orden para omitirlas.` : ""}</p>}
     {draftStarted && pendingPhotoCount > 0 && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{pendingPhotoCount} fotografía(s) tienen una carga pendiente. Volvé a seleccionar los mismos archivos y en el mismo orden; InMemori verificará el objeto existente y continuará sin crear otra reserva.</p>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-    <button disabled={busy || recovering || name.trim().length < 2} className="w-full rounded-full bg-slate px-5 py-3.5 font-semibold text-white disabled:opacity-50">{busy ? "Preparando tu homenaje..." : recovering ? "Recuperando borrador..." : draftStarted ? "Reintentar y abrir vista previa" : "Crear mi vista previa gratis"}</button>
+    {recoveryFailed && <button type="button" onClick={retryDraftRecovery} disabled={recovering || busy} className="w-full rounded-full border border-amber-300 px-5 py-3 font-semibold text-amber-950 disabled:opacity-50">Reintentar recuperación del borrador guardado</button>}
+    <button disabled={busy || recovering || recoveryFailed || name.trim().length < 2} className="w-full rounded-full bg-slate px-5 py-3.5 font-semibold text-white disabled:opacity-50">{busy ? "Preparando tu homenaje..." : recovering ? "Recuperando borrador..." : draftStarted ? "Reintentar y abrir vista previa" : "Crear mi vista previa gratis"}</button>
     <p className="text-xs leading-5 text-slate/50">El borrador y sus fotos son privados y se eliminan automáticamente después de 48 horas si no los vinculás a una cuenta.</p>
   </form>;
 }

@@ -4799,3 +4799,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 - Al revisar el diff recién enviado antes de cerrar el corte, detecté que la nueva aserción buscaba un argumento con espacio en blanco en setError, mientras el componente limpia el error con cadena vacía. Se corrigió la expresión de prueba para exigir el comportamiento real `setError("")`.
 - No cambia el código productivo ni el alcance funcional; se mantiene la comprobación de reintento del mismo ID y sin crear otro borrador.
+
+
+## Corte funcional: recuperar el borrador gratuito tras un fallo transitorio de lectura — 2026-12-19
+
+- Defecto observable: al volver al formulario de vista previa gratuita, el ID del borrador se recuperaba desde sessionStorage y se consultaba por GET. Si esa lectura fallaba temporalmente, el formulario dejaba de estar en estado de recuperación pero no establecía draftId; el botón principal quedaba habilitado y un nuevo envío podía crear otro borrador mientras el original seguía persistido.
+- Corrección: la lectura fallida conserva la referencia de sesión, marca recoveryFailed y mantiene bloqueados los campos, la selección de fotos y el envío que crea borradores. Se agregó una acción explícita para reintentar el GET con el mismo ID y cache no-store; solo se desbloquea el flujo normal cuando la recuperación confirma el borrador. No se crea un segundo borrador ni se elimina la referencia ante un error transitorio.
+- Regresión añadida en tests/preview-validation.test.ts: verifica el reintento con el mismo savedId, la dependencia del intento, el estado de fallo, el bloqueo de edición/envío y la conservación de la referencia ante errores.
+- Archivos modificados: src/components/memorials/FreePreviewForm.tsx, tests/preview-validation.test.ts y este historial append-only. Sin cambios de API, SQL, migraciones, Storage, dependencias o infraestructura.
+- Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. Se delega la validación a los workflows automáticos gratuitos disparados por el commit; sus resultados se consultarán en modo read-only.
+- Límites: no se provocó una interrupción real de red ni se probó Supabase/Storage remoto. La regresión verifica el contrato de recuperación del cliente; la expiración efectiva del borrador sigue determinada por la API y su limpieza existente.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
