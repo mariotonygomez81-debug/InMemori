@@ -91,3 +91,13 @@ test("GET familiar falla cerrado ante errores de cada lectura dependiente", () =
   assert.ok(route.includes('status: 503, headers: { "Cache-Control": "no-store, private" }'));
   assert.doesNotMatch(route, /const \\{ data: (?:requesterRows|publicRequesters|outgoingPending|outgoingRows|outgoingProfiles|approvedLinks|otherRows|otherProfiles) \\} =/);
 });
+
+test("la administración familiar muestra el error inicial de lectura y permite reintentar", () => {
+  const manager = readFileSync("src/components/memorials/MemorialFamilyManager.tsx", "utf8");
+  assert.match(manager, /if \(!state\) return <section/);
+  assert.match(manager, /error \? <div className="space-y-3">/);
+  assert.match(manager, /role="alert" className="text-red-700">\{error\}/);
+  assert.match(manager, /Reintentar lectura/);
+  assert.match(manager, /onClick=\{\(\) => refresh\(\)\.catch/);
+  assert.ok(manager.indexOf("if (!state) return <section") < manager.indexOf("Reintentar lectura"));
+});

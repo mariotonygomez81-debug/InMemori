@@ -4912,3 +4912,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance: separación de lectura pública y mutación privilegiada; sin cambios SQL, migraciones, APIs, permisos, Storage, dependencias, secretos o infraestructura.
 - Validación: no se ejecutaron pruebas ni builds locales; se espera la validación de los workflows automáticos gratuitos. No se iniciarán ni reintentarán workflows manualmente.
 - Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corte funcional: recuperación visible ante fallo de carga inicial del árbol familiar — 2026-12-19
+
+- Defecto concreto: si la primera lectura GET de `/api/memorials/[id]/family` fallaba, el efecto guardaba el mensaje en `error`, pero la rama de renderizado `!state` mostraba únicamente «Cargando administración familiar…». El error quedaba oculto y el usuario no tenía una acción para recuperar el panel, que permanecía visualmente cargando de forma indefinida.
+- Corrección en `src/components/memorials/MemorialFamilyManager.tsx`: la lectura limpia el error previo al reintentar; cuando no existe estado cargado y la lectura falla, el panel muestra el error accesible y un botón «Reintentar lectura» que vuelve a ejecutar la consulta. Mientras no haya error ni datos, conserva el estado de carga.
+- Regresión en `tests/family-tree.test.ts`: comprueba que el estado sin datos distingue el error de la carga, expone el mensaje mediante `role="alert"` y ofrece una acción conectada a `refresh()`.
+- Archivos: `src/components/memorials/MemorialFamilyManager.tsx`, `tests/family-tree.test.ts` y este Historial Maestro append-only.
+- Alcance: recuperación de interfaz ante fallo de lectura inicial; sin cambios en APIs, autorización, SQL, migraciones, relaciones, consentimiento, dependencias, Storage o infraestructura.
+- Validación: no se ejecutaron pruebas ni builds locales. Se espera CI automático gratuito; no se iniciarán ni reintentarán workflows manualmente.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.

@@ -20,6 +20,7 @@ export default function MemorialFamilyManager({ memorialId }: { memorialId: stri
   const [error,setError] = useState("");
 
   const refresh = useCallback(async () => {
+    setError("");
     const response = await fetch(`/api/memorials/${memorialId}/family`,{cache:"no-store"});
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "No se pudo cargar el árbol familiar.");
@@ -38,7 +39,9 @@ export default function MemorialFamilyManager({ memorialId }: { memorialId: stri
     finally { setBusy(false); }
   }
 
-  if (!state) return <section className="mt-4 rounded-xl border border-slate-200 p-4 text-sm text-slate-500">Cargando administración familiar…</section>;
+  if (!state) return <section className="mt-4 rounded-xl border border-slate-200 p-4 text-sm text-slate-500">
+    {error ? <div className="space-y-3"><p role="alert" className="text-red-700">{error}</p><button type="button" onClick={() => refresh().catch(e => setError(e instanceof Error ? e.message : "No se pudo cargar el árbol familiar."))} className="rounded-full border border-slate-300 px-4 py-2 font-semibold text-slate-700">Reintentar lectura</button></div> : "Cargando administración familiar…"}
+  </section>;
   return <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4" aria-labelledby={`family-title-${memorialId}`}>
     <h4 id={`family-title-${memorialId}`} className="font-semibold">Árbol genealógico y vínculos familiares</h4>
     {!state.published ? <p className="mt-2 text-sm text-slate-600">Publicá primero este homenaje para administrar vínculos públicos.</p> : <>
