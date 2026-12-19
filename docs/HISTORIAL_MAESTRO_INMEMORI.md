@@ -4793,3 +4793,9 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. Se espera la validación de los workflows automáticos gratuitos existentes; se consultarán sin reintentos.
 - Límites: no se provocó una falla real de Supabase Storage ni se probó una URL firmada con el proveedor remoto. La regresión verifica el contrato de recuperación de UI.
 - Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+### Ajuste de la regresión de reintento de vista previa — 2026-12-19
+
+- Al revisar el diff recién enviado antes de cerrar el corte, detecté que la nueva aserción buscaba un argumento con espacio en blanco en setError, mientras el componente limpia el error con cadena vacía. Se corrigió la expresión de prueba para exigir el comportamiento real `setError("")`.
+- No cambia el código productivo ni el alcance funcional; se mantiene la comprobación de reintento del mismo ID y sin crear otro borrador.
