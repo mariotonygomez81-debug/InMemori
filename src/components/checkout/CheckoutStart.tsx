@@ -27,7 +27,6 @@ export function CheckoutStart({ plan, name, priceArs }: {
         }
         setIdempotencyKey(stableKey);
       }
-      if (!idempotencyKey) setIdempotencyKey(stableKey);
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

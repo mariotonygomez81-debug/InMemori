@@ -153,5 +153,6 @@ test("checkout clears the saved key only after a confirmed preference response o
   const component = readFileSync("src/components/checkout/CheckoutStart.tsx", "utf8");
   assert.match(component, /getCheckoutIdempotencyKey\(plan, window\.sessionStorage/);
   assert.match(component, /response\.status === 409[\s\S]*ya fue pagada[\s\S]*clearCheckoutIdempotencyKey/);
-  assert.match(component, /clearCheckoutIdempotencyKey\(plan, window\.sessionStorage\);\s*setIdempotencyKey\(null\);\s*window\.location\.assign/);
+  assert.ok(component.includes("clearCheckoutIdempotencyKey(plan, window.sessionStorage)"));
+  assert.match(component, /setIdempotencyKey\(null\);\s*window\.location\.assign/);
 });

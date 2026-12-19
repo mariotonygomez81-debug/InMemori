@@ -4821,3 +4821,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. Se espera CI automático gratuito para TypeScript, suite de aplicación y ESLint; se consultará sin reintentos manuales.
 - Límites: sessionStorage dura dentro de la pestaña/sesión del navegador, no entre dispositivos ni sesiones cerradas. No se realizaron pagos ni llamadas al proveedor. La prueba cubre el contrato cliente y helper puro, no la disponibilidad real del proveedor.
 - Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+### Ajuste de regresión del checkout — 2026-12-19
+
+- El primer CI automático #50530447722 confirmó que TypeScript estricto pasó y 150 de 151 pruebas pasaron. La única falla fue una aserción estática que no contemplaba el try/catch que protege sessionStorage cuando el navegador bloquea su acceso; no indicó un fallo del helper ni de la lógica productiva.
+- Se alineó la expresión de prueba con el manejo real de errores de almacenamiento y se quitó una actualización de estado duplicada en CheckoutStart. Se mantiene la validación de reuso tras recarga, UUID válido, separación por plan y limpieza de clave.
+- El nuevo commit queda sujeto a los workflows automáticos; no se reintentó el workflow fallido ni se inició uno manualmente.
