@@ -63,3 +63,15 @@ test("virtual candle is submitted as persisted consented state and rendered only
   assert.match(publicUi,/revisará antes de publicarlo/);
   assert.match(ownerUi,/Aprobar/);
 });
+
+
+test("owner condolence manager fails closed when the moderation read fails",()=>{
+  const ownerUi=read("src/components/memorials/MemorialCondolencesManager.tsx");
+  assert.match(ownerUi,/useState<Payload \| null>\(null\)/);
+  assert.match(ownerUi,/setData\(null\)/);
+  assert.match(ownerUi,/if \(!data\) return <section/);
+  assert.match(ownerUi,/Reintentar lectura/);
+  assert.match(ownerUi,/disabled=\{!data\.published \|\| !published \|\| busy==="consent"\}/);
+  assert.match(ownerUi,/Todavía no hay mensajes/);
+  assert.ok(ownerUi.indexOf("if (!data) return <section") < ownerUi.indexOf("Todavía no hay mensajes"));
+});
