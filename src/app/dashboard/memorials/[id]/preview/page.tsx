@@ -22,13 +22,15 @@ export default async function PrivateMemorialPreview({ params }: { params: { id:
   if (error || !memorial) notFound();
 
   const { data: media, error: mediaError } = await supabase.from("media_items")
-    .select("id,storage_path,caption,sort_order")
+    .select("id,storage_path,caption,sort_order,upload_status")
     .eq("memorial_id", memorial.id).eq("owner_id", user.id)
     .eq("media_type", "photo").order("sort_order", { ascending: true });
 
   if (mediaError || !media) throw new Error("No se pudo recuperar la galería privada del homenaje.");
 
-  const photos = await Promise.all(media.map(async item => {
+  const readyMedia = media.filter(item => item.upload_status === "ready");
+  const pendingPhotoCount = media.filter(item => item.upload_status === "pending").length;
+  const photos = await Promise.all(readyMedia.map(async item => {
     const { data, error: signedError } = await supabase.storage.from("memorial-uploads").createSignedUrl(item.storage_path, 900);
     if (signedError || !data?.signedUrl) throw new Error("No se pudo preparar la galería privada del homenaje.");
     return { id: item.id, url: data.signedUrl, caption: item.caption };
@@ -73,7 +75,8 @@ export default async function PrivateMemorialPreview({ params }: { params: { id:
             <div className="mx-auto mt-7 max-w-2xl whitespace-pre-wrap text-base leading-8 text-slate-700">{biography}</div>
           </section>}
 
-          {!biography && photos.length === 0 && <section className="px-6 py-12 text-center text-sm text-slate-500">Este homenaje todavía no tiene fotografías ni historia. Podés agregarlas desde el editor.</section>}
+          {!biography && photos.length === 0 && pendingPhotoCount === 0 && <section className="px-6 py-12 text-center text-sm text-slate-500">Este homenaje todavía no tiene fotografías ni historia. Podés agregarlas desde el editor.</section>}
+          {pendingPhotoCount > 0 && <section role="status" className="border-t border-amber-100 bg-amber-50 px-6 py-4 text-center text-sm text-amber-900">{pendingPhotoCount} fotografía(s) todavía están en proceso de almacenamiento. Se mostrarán cuando su carga quede confirmada.</section>}
 
           <footer className="border-t border-slate-100 px-6 py-7 text-center">
             <p className="font-display text-lg italic text-slate-500">Sus historias viven para siempre.</p>
