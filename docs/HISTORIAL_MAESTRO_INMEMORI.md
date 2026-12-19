@@ -4848,3 +4848,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance: integración de UI existente con APIs existentes. Sin cambios de SQL, migraciones, permisos, APIs, Storage, dependencias, secretos o infraestructura. No se alteran los controles de consentimiento ni la autorización de servidor.
 - Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. El cambio queda para validación mediante los workflows automáticos gratuitos disparados por el commit; se consultarán en modo read-only y no se reintentarán.
 - Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+## Corte funcional: habilitar el inicio de contratación desde los planes de la landing — 2026-12-19
+
+- Defecto concreto: los tres CTA comerciales permanecían deshabilitados con el texto «Contratación próximamente», aunque el catálogo de planes, la pantalla de checkout y la API de creación idempotente de órdenes ya estaban implementados. Esto impedía iniciar desde la página principal el recorrido de contratación comprometido en Prompt Maestro V6.
+- Corrección: cada plan ahora enlaza a su checkout real (/checkout/esencial, /checkout/homenaje o /checkout/legado) y el texto de la sección explica que el pago se confirma mediante Mercado Pago. Se mantiene la vista previa gratuita independiente y sin cargos; el clic en un plan no crea un pago por sí solo.
+- Regresión añadida en tests/commercial.test.ts: comprueba que la landing genere enlaces de checkout para el plan seleccionado y que no vuelva a presentar CTA deshabilitados.
+- Archivos modificados: src/app/page.tsx, tests/commercial.test.ts y este Historial Maestro append-only.
+- Alcance: desbloqueo de navegación hacia el checkout existente. Sin cambios en precios, API de checkout, idempotencia, webhook, base de datos, migraciones, Supabase remoto, secretos, proveedores o infraestructura.
+- Límite operativo: no se configuraron credenciales de Mercado Pago ni se inició una transacción real. Si las variables de entorno requeridas no están configuradas en el servicio, la API mantiene su respuesta segura de checkout no configurado (503); por tanto, esta corrección habilita el recorrido de interfaz pero no acredita que el proveedor esté conectado en producción.
+- Validación: no se ejecutaron pruebas locales ni builds; la regresión se delega al CI automático gratuito. No se iniciarán, reintentarán ni cancelarán workflows manualmente.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.

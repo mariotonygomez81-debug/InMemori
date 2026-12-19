@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { planIncludesVideo } from "../src/lib/commercial";
 import {
@@ -59,4 +60,12 @@ test("only Homenaje and Legado include memorial video in the commercial catalog"
   assert.equal(planIncludesVideo("homenaje"), true);
   assert.equal(planIncludesVideo("legado"), true);
   assert.equal(planIncludesVideo("invalid"), false);
+});
+
+test("landing plan CTAs open the real checkout instead of remaining disabled", () => {
+  const landing = readFileSync(new URL("../src/app/page.tsx", import.meta.url), "utf8");
+  assert.match(landing, /href=\{`\/checkout\/\$\{plan\.slug\}`\}/);
+  assert.match(landing, /Contratar plan/);
+  assert.doesNotMatch(landing, /Contratación próximamente/);
+  assert.doesNotMatch(landing, /disabled aria-disabled="true"/);
 });
