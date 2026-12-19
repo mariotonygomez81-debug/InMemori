@@ -44,8 +44,8 @@ export function CheckoutStart({ plan, name, priceArs }: {
         }
         throw new Error(result.error || "No se pudo iniciar el checkout.");
       }
-      try { clearCheckoutIdempotencyKey(plan, window.sessionStorage); } catch { /* storage may be unavailable */ }
-      setIdempotencyKey(null);
+      // Keep the key until the order is paid. If navigation is interrupted or the
+      // user returns to checkout, the same preference/order must be reused.
       window.location.assign(result.checkout_url);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo iniciar el checkout.");

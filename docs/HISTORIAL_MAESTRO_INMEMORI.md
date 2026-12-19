@@ -4881,3 +4881,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Sin migraciones, cambios de esquema, operaciones remotas, nuevas dependencias, secretos, recursos ni costos. La idempotencia continúa limitada por `sessionStorage` a la pestaña/sesión del navegador; si el almacenamiento no está disponible, permanece el fallback en memoria y el servidor sigue aplicando la clave recibida.
 - Validación: no se ejecutaron pruebas locales ni workflows manuales. Se espera validación por CI automático gratuito; se consultarán los resultados sin reintentar ejecuciones.
 - Restricciones: main intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF, sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos ni recursos nuevos.
+
+## Corte funcional: conservar la clave idempotente durante el ciclo de pago — 2026-12-19
+
+- Defecto concreto: `CheckoutStart` eliminaba la clave idempotente inmediatamente después de recibir una preferencia válida de Mercado Pago y antes de navegar al proveedor. Si el usuario volvía a la pantalla, la navegación se interrumpía o necesitaba reabrir el checkout mientras la orden seguía pendiente, el navegador generaba otra clave y el servidor podía crear una segunda orden para el mismo intento comercial.
+- Corrección: la clave permanece en `sessionStorage` después de crear/recuperar la preferencia y se conserva durante el recorrido hacia el proveedor y el regreso. Solo se limpia cuando el servidor responde con el conflicto explícito de que esa orden ya fue pagada; al reabrir el checkout de una orden pendiente, la misma clave permite reutilizar la orden y su preferencia existentes.
+- Regresión en `tests/payment-checkout.test.ts`: verifica que la limpieza ocurra únicamente en el caso de orden ya pagada y que la ruta de redirección a Mercado Pago no borre ni reinicie la clave.
+- Archivos modificados: `src/components/checkout/CheckoutStart.tsx`, `tests/payment-checkout.test.ts` y este Historial Maestro append-only.
+- Alcance: corrección del ciclo de vida de idempotencia en cliente; sin cambios de API, esquema, SQL, migraciones, precios, webhook, proveedor, dependencias o infraestructura. No se efectuaron pagos ni llamadas reales a Mercado Pago.
+- Validación: no se ejecutaron pruebas locales ni builds. Se espera CI automático gratuito sobre este commit; no se iniciarán ni reintentarán workflows manuales.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
