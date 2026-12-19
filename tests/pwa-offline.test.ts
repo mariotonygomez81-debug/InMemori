@@ -102,11 +102,12 @@ test("offline copies are invalidated when the published photo manifest changes",
   const statusRoute = readFileSync("src/app/api/public/memorials/[slug]/status/route.ts", "utf8");
   const worker = readFileSync("public/sw.js", "utf8");
 
-  assert.match(statusRoute, /select\\("slug,published_at,photos"\\)/);
-  assert.match(statusRoute, /createHash\\("sha256"\\)/);
-  assert.match(statusRoute, /mediaRevision/);
-  assert.match(worker, /typeof body\\?\\.mediaRevision === "string"/);
-  assert.match(worker, /finalStatus\\.mediaRevision !== status\\.mediaRevision/);
-  assert.match(worker, /valid\\.mediaRevision !== profile\\.mediaRevision/);
-  assert.match(worker, /mediaRevision: status\\.mediaRevision/);
+  assert.ok(statusRoute.includes('select("slug,published_at,photos")'));
+  assert.ok(statusRoute.includes('createHash("sha256")'));
+  assert.ok(statusRoute.includes("if (!Array.isArray(data.photos))"));
+  assert.ok(statusRoute.includes("mediaRevision"));
+  assert.ok(worker.includes('typeof body?.mediaRevision === "string"'));
+  assert.ok(worker.includes("finalStatus.mediaRevision !== status.mediaRevision"));
+  assert.ok(worker.includes("valid.mediaRevision !== profile.mediaRevision"));
+  assert.ok(worker.includes("mediaRevision: status.mediaRevision"));
 });
