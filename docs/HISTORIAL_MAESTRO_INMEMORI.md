@@ -4724,3 +4724,9 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Validación: regresiones añadidas; pendientes los workflows automáticos posteriores al commit. No se iniciaron ni reintentaron workflows manuales ni se ejecutaron pruebas locales/build/E2E.
 - Restricciones preservadas: `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF; sin deploy, Docker manual, migraciones o escrituras remotas Supabase, secretos, recursos nuevos ni costos. La verificación de vigencia continúa siendo read-only.
 - Límite: la invalidación se verifica cuando el dispositivo vuelve a conectarse; sin conexión no puede conocer cambios posteriores del árbol familiar.
+
+
+### Ajuste de compatibilidad ESM en la regresión PWA familiar — 2026-12-19
+
+- Revisión posterior al commit `c51257ab9a22ecd1c09f69d4987030dadba80c45`: la nueva prueba de revisión familiar utilizaba `require`, incompatible con ejecución ESM. Se reemplazó por import estático de `node:crypto`; la lógica productiva no cambió.
+- La validación continúa delegada a los workflows automáticos; no se ejecutó ni reintentó ningún workflow manualmente.

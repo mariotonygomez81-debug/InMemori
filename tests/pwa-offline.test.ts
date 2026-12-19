@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -176,7 +177,6 @@ test("offline copies are invalidated when the publicly consented family tree cha
 });
 
 test("family-tree revision changes for consent withdrawal, link removal, and public identity changes", () => {
-  const { createHash } = require("node:crypto");
   const revision = (links: Array<{ slug: string; full_name: string; category: string; relationship: string }>) => {
     const manifest = [...links].sort((a, b) =>
       a.slug.localeCompare(b.slug) ||
