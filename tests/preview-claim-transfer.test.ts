@@ -43,3 +43,15 @@ test("returns the durable memorial ID when finalize response is lost but journal
   assert.match(route, /NextResponse\.json\(\{ memorial_id: memorialId, already_claimed: false \}\)/);
   assert.doesNotMatch(route, /NextResponse\.json\(\{ memorial_id: claimedId, already_claimed: false \}\)/);
 });
+
+
+test("authenticated registration and email confirmation can retry a transient preview claim", () => {
+  const authForm = readFileSync("src/components/auth/AuthForm.tsx", "utf8");
+  const confirmationPage = readFileSync("src/app/preview-claim/PreviewClaimClient.tsx", "utf8");
+  assert.match(authForm, /pendingPreviewClaimId/);
+  assert.match(authForm, /async function retryPreviewClaim\(\)/);
+  assert.match(authForm, /Reintentar guardar mi vista previa/);
+  assert.match(confirmationPage, /retryAttempt/);
+  assert.match(confirmationPage, /Reintentar vinculación/);
+  assert.match(confirmationPage, /finally\(\(\) => \{ if \(active\) setLoading\(false\); \}\)/);
+});
