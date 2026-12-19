@@ -165,9 +165,19 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
     setBusy(true); setError("");
     try {
       const { data, error: rpcError } = await supabase.rpc("retry_youtube_upload", { p_job_id: job.id });
-      if (rpcError) setError("No se pudo reencolar la subida a YouTube.");
-      else if (data) setJob(data as RenderJob);
-    } catch { setError("No se pudo reencolar la subida a YouTube."); }
+      if (rpcError || !data) {
+        // The retry RPC may have committed even when its response was lost.
+        // Re-read the durable row before asking the owner to retry again.
+        await loadLatest();
+        setError("No pudimos confirmar la respuesta. Actualizamos el estado guardado; si la subida sigue en error, podés volver a intentarlo.");
+      } else {
+        setJob(data as RenderJob);
+      }
+    } catch {
+      // A transport failure is ambiguous: reconcile before offering another retry.
+      await loadLatest();
+      setError("No pudimos confirmar la respuesta. Actualizamos el estado guardado; si la subida sigue en error, podés volver a intentarlo.");
+    }
     finally { setBusy(false); }
   }
 

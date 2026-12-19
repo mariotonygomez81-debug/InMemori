@@ -189,6 +189,24 @@ test("render enqueue reconciles durable job state after an ambiguous network res
 });
 
 
+test("YouTube retry reconciles the durable job after an ambiguous RPC response", () => {
+  const panel = readFileSync("src/components/memorials/RenderMemorialPanel.tsx", "utf8");
+  const retryStart = panel.indexOf("async function retryYouTube()");
+  const retryEnd = panel.indexOf("const active =", retryStart);
+  assert.ok(retryStart >= 0 && retryEnd > retryStart);
+  const retry = panel.slice(retryStart, retryEnd);
+  assert.match(retry, /supabase\.rpc\("retry_youtube_upload"/);
+  assert.match(retry, /if \(rpcError \|\| !data\)/);
+  assert.match(retry, /await loadLatest\(\)/);
+  assert.match(retry, /catch \{/);
+  assert.match(retry, /No pudimos confirmar la respuesta/);
+  const ambiguousBranch = retry.slice(retry.indexOf("if (rpcError || !data)"), retry.indexOf("} else {"));
+  assert.ok(ambiguousBranch.indexOf("await loadLatest()") > ambiguousBranch.indexOf("if (rpcError || !data)"));
+  const catchBranch = retry.slice(retry.indexOf("} catch {"));
+  assert.ok(catchBranch.indexOf("await loadLatest()") > catchBranch.indexOf("} catch {"));
+  assert.ok(catchBranch.indexOf("await loadLatest()") < catchBranch.indexOf("setError("));
+});
+
 test("public condolence retries reuse an idempotency key and never create a duplicate after an ambiguous response", () => {
   const component = readFileSync("src/components/memorials/PublicCondolenceBook.tsx", "utf8");
   const route = readFileSync("src/app/api/public/memorials/[slug]/condolences/route.ts", "utf8");

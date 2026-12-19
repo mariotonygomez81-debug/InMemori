@@ -4769,3 +4769,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Archivos modificados: `src/components/memorials/MemorialWizardForm.tsx`, `tests/memorial-wizard.test.ts` y este historial append-only.
 - Validación: no se ejecutaron pruebas locales, build, Docker ni workflows manuales. Los workflows automáticos gratuitos del repositorio validarán TypeScript, la suite de aplicación y ESLint. No se declara validado hasta consultar sus resultados sobre el HEAD correspondiente.
 - Restricciones: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. Cambio exclusivamente de UI y regresión.
+
+
+## Corte funcional: reconciliar reintentos de YouTube cuando se pierde la respuesta — 2026-12-19
+
+- Defecto concreto: el propietario podía reintentar la subida privada de YouTube mediante el RPC retry_youtube_upload, pero si la base confirmaba el cambio a retry y la respuesta se perdía por un corte de red, la UI solo mostraba un error genérico y conservaba el estado anterior. El usuario no tenía una reconciliación inmediata del trabajo durable y podía dudar si debía volver a pulsar.
+- Corrección: ante error RPC, respuesta vacía o excepción de transporte, RenderMemorialPanel.retryYouTube vuelve a consultar render_jobs mediante loadLatest() antes de informar que la respuesta no pudo confirmarse. Si el RPC devuelve el registro, la UI actualiza el estado directamente. No se vuelve a invocar el RPC automáticamente ni se duplica el intento.
+- Regresión añadida en tests/memorial-wizard.test.ts: verifica que el flujo de reintento lea el estado persistido tanto ante error/resultado vacío como ante excepción, y que lo haga antes del mensaje de resultado incierto.
+- Archivos modificados: src/components/memorials/RenderMemorialPanel.tsx, tests/memorial-wizard.test.ts y este historial. Sin cambios de SQL, esquema, migraciones, workers, Storage, dependencias o infraestructura.
+- Corrección documental: la entrada anterior del bloqueo del Wizard describió los mensajes de éxito/error como externos al fieldset; en el JSX vigente esos párrafos están dentro del fieldset, pero siguen siendo visibles porque disabled solo deshabilita controles descendientes, no texto estático. La prueba valida el alcance sobre los controles editables.
+- Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. Los workflows gratuitos existentes se disparan automáticamente por el commit y se consultarán en modo read-only; no se reintentarán.
+- Límites: no se probó una caída real de red contra Supabase/YouTube ni una subida operativa; la corrección cubre la recuperación de estado persistido desde la UI.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
