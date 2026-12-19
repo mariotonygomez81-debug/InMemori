@@ -4194,3 +4194,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - CI valida contratos, TypeScript, pruebas y lint en sus entornos; no certifica una sesión de usuario contra Supabase productivo. No se hicieron escrituras remotas ni migraciones Supabase, no se modificó Render, no se desplegó, no se leyeron secretos ni se alteró AutoDeploy. No se crearon recursos ni se incurrió en costos.
 - Estado antes de esta anotación: HEAD de código `d9dc4a7fba759bd9cb42ae0277f97bb9b0532c64`; PR #1 abierto/draft/base `main`, sin merge; `main` protegida e intacta.
 - Siguiente prioridad: continuar la gestión integral del homenaje vinculado con una falla distinta, evitando repetir la coherencia de biografía, ubicación GPS, galería ready/pending/deleting y claim.
+
+## Corte funcional: recuperar solicitudes familiares salientes en el editor del homenaje — 2026-12-18
+
+- Continuación desde HEAD `5c95cc542bb176053caa343a649dba49c5d30a6d` en `chore/reproducible-npm-lock`. Se consultaron Prompt Maestro V6 Élite e Historial Maestro; se verificó PR #1 abierto, draft, base `main`, sin merge.
+- Defecto concreto: GET `/api/memorials/[id]/family` consultaba las solicitudes salientes pendientes y construía `outgoingRequests`, pero omitía esa propiedad al serializar la respuesta. `MemorialFamilyManager` la consumía directamente mediante `state.outgoingRequests.length` y para renderizar/cancelar solicitudes enviadas. La omisión podía provocar un error de renderizado al cargar la gestión familiar y dejaba inaccesible la cancelación de solicitudes salientes.
+- Corrección mínima: incorporar `outgoingRequests` al objeto JSON de GET, conservando los filtros y la resolución de perfiles públicos ya existentes. No se modificaron RPC, permisos, SQL, publicación ni reglas de consentimiento.
+- Regresión añadida en `tests/family-tree.test.ts`: verifica que la API construye y devuelve `outgoingRequests`, y que el administrador de UI consume la propiedad para la sección de solicitudes enviadas pendientes.
+- Archivos modificados: `src/app/api/memorials/[id]/family/route.ts`; `tests/family-tree.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Estado de validación: pendiente de workflows automáticos gratuitos existentes. No se ejecutaron pruebas, builds ni CI manualmente.
+- No se modificó `main`, no se mergeó PR #1, no se escribieron datos en Supabase remoto, no se aplicaron migraciones, no se modificó ni desplegó Render y AutoDeploy permanece OFF. No se crearon recursos ni se incurrió en costos.
+- Estado de rama de referencia antes de aplicar el corte: HEAD `5c95cc542bb176053caa343a649dba49c5d30a6d`; PR #1 abierto/draft/base `main`, sin merge.
+- Siguiente prioridad: continuar con otro defecto funcional distinto en gestión del homenaje vinculado, evitando repetir biografía, GPS/cementerio, estados de galería, claim y solicitudes familiares salientes.

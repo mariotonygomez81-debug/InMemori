@@ -113,7 +113,8 @@ export async function GET(_request: Request, { params }: RouteContext) {
       published: isPublished,
       consentEnabled: ctx.publication?.show_family_tree === true && !ctx.publication?.revoked_at,
       familyLinks,
-      incomingRequests
+      incomingRequests,
+      outgoingRequests
     }, { headers: { "Cache-Control": "no-store, private" } });
   } catch {
     return NextResponse.json({ error: "No se pudo cargar la administración familiar." }, { status: 503 });

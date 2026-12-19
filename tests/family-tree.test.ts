@@ -60,3 +60,12 @@ test("la API familiar exige sesión y delega escrituras en RPC restringidos", ()
   assert.match(route,/revoke_memorial_family_link/);
   assert.match(route,/set_memorial_family_consent/);
 });
+
+test("la respuesta GET de administración familiar incluye solicitudes salientes que consume la UI", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/family/route.ts","utf8");
+  const manager = readFileSync("src/components/memorials/MemorialFamilyManager.tsx","utf8");
+  assert.match(route,/const outgoingRequests =/);
+  assert.match(route,/familyLinks,\s*incomingRequests,\s*outgoingRequests/);
+  assert.match(manager,/state\.outgoingRequests\.length/);
+  assert.match(manager,/Solicitudes enviadas pendientes/);
+});
