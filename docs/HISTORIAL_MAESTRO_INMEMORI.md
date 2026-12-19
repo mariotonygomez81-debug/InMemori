@@ -4406,3 +4406,19 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se ajustó la regresión para usar aserciones de texto exactas, evitando un escape excesivo en los patrones regex del test. No se ejecutó localmente; queda incluida en el CI automático.
 - Commit de endurecimiento: `00932740221a79de377080645073943a429d5367`. Commit de ajuste de regresión: `58b326e71b346c858bd90839eee6623a27f676db`.
 - Sin pruebas/builds manuales, workflows manuales, Docker, despliegues, migraciones ni escrituras remotas. Se mantienen main intacta, PR #1 abierto/draft/sin merge y costo cero.
+
+
+## Cierre de CI: revisión de publicación íntegra — 2026-12-19
+
+- En los primeros workflows del corte, `app-checks` #50438669249 y #50438683256 falló en pruebas (TypeScript estricto había pasado). El log identificó dos aserciones obsoletas/incorrectas: una prueba previa buscaba `Array.isArray(data.photos)` en vez de la validación ahora encapsulada en `isPublicationState`; la nueva regresión tenía escapes regex duplicados. Se reemplazaron por aserciones exactas sobre el contrato vigente. No se reintentaron workflows manualmente.
+- El componente también dejó de renderizar el fallback “Vista no disponible”: solo recibe y muestra fotos tras validar que todas tengan URL no vacía. El GET mantiene 503/no-store/Vary incluso si el SDK lanza una excepción.
+- En HEAD `193e49cc8ba603262dcd0072d61310ad7604104d`, los siete workflows automáticos terminaron SUCCESS, con todos los jobs y pasos completados:
+  - #50438816116 — Anonymous preview, commercial landing and partner portal checks: SUCCESS (TypeScript estricto, pruebas de aplicación/wizard/comercial/biografía IA y ESLint).
+  - #50438816109 — InMemori migrations 001-042 + 044-046 security, B2B and YouTube admin validation (043 excluded): SUCCESS (baseline PostgreSQL desechable, migraciones 001–042 + 044–046, contratos de seguridad y pruebas B2B/YouTube).
+  - #50438816108 — Render queue, supervisor and PostgreSQL integration tests: SUCCESS (PostgreSQL desechable, cola, RLS/Storage y suites worker/QR).
+  - #50438816115 — Private memorial audio validation helpers: SUCCESS (typecheck y contratos audio).
+  - #50438816130 — Read-only memorial video inventory tests: SUCCESS.
+  - #50438812979 — Reproducible npm and Dockerfile contract: SUCCESS.
+  - #50438812992 — Prepare reproducible npm lockfile: SUCCESS.
+- Validación: CI confirma contratos automatizados y PostgreSQL efímero, no la disponibilidad real de Storage ni una prueba E2E sobre los servicios principales. No se ejecutaron pruebas/builds manuales.
+- Este cierre documental no modifica código de producción. Se mantienen main intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF, sin despliegues, Docker manual, migraciones remotas, escrituras Supabase, secretos, recursos nuevos ni costos.
