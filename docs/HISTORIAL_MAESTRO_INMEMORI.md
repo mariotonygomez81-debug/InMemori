@@ -5090,3 +5090,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Los otros seis workflows del corte #505429... finalizaron SUCCESS: audio privado #50542965894; migraciones PostgreSQL desechables #50542965912; worker/supervisor #50542965876; inventario de video #50542965875; contrato npm/Dockerfile #50542961339; lockfile reproducible #50542961417. El workflow de aplicación #50542965930 fue el único fallo. No se reintentó ni inició ningún workflow manualmente.
 - Validación de la corrección: queda pendiente la ejecución automática disparada por el commit; no se ejecutaron pruebas locales.
 - Restricciones: main intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Ajuste final de la regresión de galería paga: cierre exacto del objeto 503 — 2026-12-19
+
+- Resultados finales consultados: #50543137887 (cadena de migraciones PostgreSQL desechable) y #50543137886 (cola Render/supervisor/PostgreSQL) finalizaron SUCCESS. #50543137904 (Application checks) finalizó FAILURE en el job `app-checks`; TypeScript strict pasó y la suite tuvo 167/168 subtests correctos.
+- Fallo concreto: test 70 de `tests/paid-photo-validation.test.ts`. La expresión regular exigía un espacio entre el cierre del objeto `{ status: 503 }` y el paréntesis de `NextResponse.json(...)`; la implementación correcta es `NextResponse.json({ error: ... }, { status: 503 })`, sin ese espacio. El wrapper `{ response: ... }` y el comportamiento HTTP 503 de producción son correctos.
+- Corrección acotada: ajustar únicamente la expresión regular de la regresión para que compruebe el cierre real `}) };` y mantenga la verificación del wrapper de respuesta 503. No se modificó código de producción.
+- Archivos modificados: `tests/paid-photo-validation.test.ts` y este Historial Maestro append-only. Commit de prueba: `48d607d788de52f8eb01b1db2a66fd513219a687`.
+- Validación: queda pendiente la ejecución de los workflows automáticos gratuitos disparados por los commits; no se ejecutaron pruebas locales ni se iniciaron/reintentaron workflows manualmente.
+- Restricciones preservadas: rama `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
