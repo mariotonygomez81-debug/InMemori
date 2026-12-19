@@ -3,6 +3,10 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 
+const readProjectFile = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const sourceDiagnostic = (path: string, content: string) =>
+  `source=${path} sha256=${createHash("sha256").update(content).digest("hex")} length=${content.length} cwd=${process.cwd()}`;
+
 const validSlug = (slug: string) => slug.length <= 80 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
 function allowedPhoto(raw: string, host: string) {
   try {
@@ -70,7 +74,7 @@ test("la reconciliación elimina solo ante 404 y conserva copias ante estados 20
 });
 
 test("manifest declara instalación standalone e iconos con tamaños esperados", () => {
-  const manifest = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8")) as { display: string; scope: string; icons: Array<{ sizes: string; purpose?: string }> };
+  const manifest = JSON.parse(readProjectFile("public/manifest.webmanifest")) as { display: string; scope: string; icons: Array<{ sizes: string; purpose?: string }> };
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.scope, "/");
   assert.ok(manifest.icons.some(icon => icon.sizes === "192x192"));
@@ -100,7 +104,7 @@ test("la revocación elimina metadatos y entradas asociadas al perfil", () => {
 });
 
 test("offline cached page timestamp marker is parsed as decimal digits by the service worker", () => {
-  const worker = readFileSync("public/sw.js", "utf8");
+  const worker = readProjectFile("public/sw.js");
   assert.ok(worker.includes('content="(\\d+)"'), "service worker must use a digit class, not a literal backslash-d");
   const marker = '<meta name="inmemori-offline-saved-at" content="1766000000000">';
   const stamp = Number(marker.match(/name="inmemori-offline-saved-at" content="(\d+)"/)?.[1] || 0);
@@ -109,8 +113,8 @@ test("offline cached page timestamp marker is parsed as decimal digits by the se
 
 
 test("offline copies are invalidated when the published photo and family manifests change", () => {
-  const statusRoute = readFileSync("src/app/api/public/memorials/[slug]/status/route.ts", "utf8");
-  const worker = readFileSync("public/sw.js", "utf8");
+  const statusRoute = readProjectFile("src/app/api/public/memorials/[slug]/status/route.ts");
+  const worker = readProjectFile("public/sw.js");
 
   assert.ok(statusRoute.includes('select("slug,published_at,category,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links")'));
   assert.ok(statusRoute.includes('createHash("sha256")'));
@@ -129,15 +133,15 @@ test("offline copies are invalidated when the published photo and family manifes
 
 
 test("offline save stages a complete generation and preserves the previous copy on failure", () => {
-  const worker = readFileSync("public/sw.js", "utf8");
+  const worker = readProjectFile("public/sw.js");
   assert.ok(worker.includes("const transactionId = crypto.randomUUID()"));
   assert.ok(worker.includes("const previousPage = await pages.match(pageUrl)"));
   assert.ok(worker.includes("const previousMeta = await mediaCache.match(META_PREFIX + slug)"));
   assert.ok(worker.includes("mediaKey(url, transactionId)"));
   assert.ok(worker.includes("photoMetaKey(local)"));
-  assert.ok(worker.includes("photo.ok") && worker.includes("photoType"));
+  assert.ok(worker.includes("photo.ok") && worker.includes("photoType"), sourceDiagnostic("public/sw.js", worker));
   assert.ok(worker.includes("finalStatus.mediaRevision !== status.mediaRevision"));
-  assert.ok(worker.includes("pageCommitted = true"));
+  assert.ok(worker.includes("pageCommitted = true"), sourceDiagnostic("public/sw.js", worker));
   assert.ok(worker.includes("if (previousPage) await pages.put(pageUrl, previousPage)"));
   assert.ok(worker.includes("if (previousMeta) await mediaCache.put(META_PREFIX + slug, previousMeta)"));
   assert.ok(worker.includes("await cleanupPhotoEntries(slug, transactionId)"));
@@ -145,7 +149,7 @@ test("offline save stages a complete generation and preserves the previous copy 
 });
 
 test("versioned offline photo requests resolve the exact cached key", () => {
-  const worker = readFileSync("public/sw.js", "utf8");
+  const worker = readProjectFile("public/sw.js");
   assert.ok(worker.includes(".match(event.request)"), "media cache lookup must retain the version query string");
   assert.ok(worker.includes('html.matchAll(/(?:src|href)="(https:[^"]+)"/g)'));
   assert.ok(worker.includes(`const marker = '<meta name="inmemori-offline-saved-at" content="'`));
@@ -153,9 +157,9 @@ test("versioned offline photo requests resolve the exact cached key", () => {
 
 
 test("offline copies are invalidated by any public capsule content or schedule change", () => {
-  const statusRoute = readFileSync("src/app/api/public/memorials/[slug]/status/route.ts", "utf8");
-  const publicPage = readFileSync("src/app/m/[slug]/page.tsx", "utf8");
-  const worker = readFileSync("public/sw.js", "utf8");
+  const statusRoute = readProjectFile("src/app/api/public/memorials/[slug]/status/route.ts");
+  const publicPage = readProjectFile("src/app/m/[slug]/page.tsx");
+  const worker = readProjectFile("public/sw.js");
 
   assert.ok(statusRoute.includes('.select("title,message,unlock_date,released_at")'));
   assert.ok(statusRoute.includes('createHash("sha256").update(JSON.stringify(capsuleManifest))'));
@@ -170,9 +174,9 @@ test("offline copies are invalidated by any public capsule content or schedule c
 
 
 test("offline copies are invalidated when the publicly consented family tree changes", () => {
-  const statusRoute = readFileSync("src/app/api/public/memorials/[slug]/status/route.ts", "utf8");
-  const publicPage = readFileSync("src/app/m/[slug]/page.tsx", "utf8");
-  const worker = readFileSync("public/sw.js", "utf8");
+  const statusRoute = readProjectFile("src/app/api/public/memorials/[slug]/status/route.ts");
+  const publicPage = readProjectFile("src/app/m/[slug]/page.tsx");
+  const worker = readProjectFile("public/sw.js");
 
   assert.ok(statusRoute.includes('select("slug,published_at,category,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links")'));
   assert.ok(statusRoute.includes("if (!Array.isArray(data.family_links))"));
@@ -209,25 +213,25 @@ test("family-tree revision changes for consent withdrawal, link removal, and pub
 
 
 test("offline save caches only same-origin Next CSS and media assets, including CSS font references", () => {
-  const worker = readFileSync("public/sw.js", "utf8");
+  const worker = readProjectFile("public/sw.js");
   assert.ok(worker.includes('const STATIC_CACHE = VERSION + "-static"'));
   assert.ok(worker.includes('url.pathname.startsWith("/_next/static/css/")'));
   assert.ok(worker.includes('url.pathname.startsWith("/_next/static/media/")'));
   assert.ok(worker.includes("async function cacheStaticAssets(html)"));
-  assert.ok(worker.includes("await cacheStaticAssets(html)"));
+  assert.ok(worker.includes("await cacheStaticAssets(html)"), sourceDiagnostic("public/sw.js", worker));
   assert.ok(worker.includes("name !== STATIC_CACHE"));
   assert.ok(worker.includes("isSafeStaticAsset(url.href)"));
-  assert.ok(worker.includes("return (await cache.match(event.request))"));
+  assert.ok(worker.includes("return (await cache.match(event.request))"), sourceDiagnostic("public/sw.js", worker));
   assert.ok(worker.includes("css.matchAll(/url[(]([^)]*)[)]/gi)"));
 });
 
 
 test("status endpoint distinguishes transient profile read failures from unpublished memorials", () => {
-  const statusRoute = readFileSync("src/app/api/public/memorials/[slug]/status/route.ts", "utf8");
+  const statusRoute = readProjectFile("src/app/api/public/memorials/[slug]/status/route.ts");
   assert.ok(statusRoute.includes('if (error) return NextResponse.json({ error: "No se pudo verificar la publicación del homenaje." }, { status: 503, headers });'));
   assert.ok(statusRoute.includes('if (!data?.published_at) return NextResponse.json({ published: false }, { status: 404, headers });'));
   assert.ok(statusRoute.indexOf("if (error)") < statusRoute.indexOf("if (!data?.published_at)"));
-  const worker = readFileSync("public/sw.js", "utf8");
+  const worker = readProjectFile("public/sw.js");
   assert.ok(worker.includes("if (response.status === 404) return false;"));
   assert.ok(worker.includes("if (!response.ok) return null;"), "temporary 5xx responses must preserve cached profiles");
   const statusCheck = worker.slice(worker.indexOf("async function profileStillPublic"), worker.indexOf("async function saveProfile"));
@@ -237,8 +241,8 @@ test("status endpoint distinguishes transient profile read failures from unpubli
 });
 
 test("offline copies are invalidated when public identity, biography, epitaph, or burial location changes", () => {
-  const statusRoute = readFileSync("src/app/api/public/memorials/[slug]/status/route.ts", "utf8");
-  const worker = readFileSync("public/sw.js", "utf8");
+  const statusRoute = readProjectFile("src/app/api/public/memorials/[slug]/status/route.ts");
+  const worker = readProjectFile("public/sw.js");
   const fields = [
     "category", "full_name", "birth_date", "death_date", "epitaph", "biography",
     "cemetery_name", "grave_lat", "grave_lng", "grave_sector_notes"
@@ -248,7 +252,7 @@ test("offline copies are invalidated when public identity, biography, epitaph, o
     assert.ok(statusRoute.includes(field + ": data." + field), "content manifest must include " + field);
   }
   assert.ok(statusRoute.includes('createHash("sha256").update(JSON.stringify(contentManifest))'));
-  assert.ok(worker.includes('typeof body?.contentRevision === "string"'));
+  assert.ok(worker.includes('typeof body?.contentRevision !== "string"'), sourceDiagnostic("public/sw.js", worker));
   assert.ok(worker.includes("finalStatus.contentRevision !== status.contentRevision"));
   assert.ok(worker.includes("valid.contentRevision !== profile.contentRevision"));
   assert.ok(worker.includes("contentRevision: status.contentRevision"));
