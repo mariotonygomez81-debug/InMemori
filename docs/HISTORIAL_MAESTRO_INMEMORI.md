@@ -5049,3 +5049,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Archivos: `tests/condolences.test.ts` y este Historial Maestro append-only. No se alteró el comportamiento funcional ya corregido.
 - Validación: no se ejecutaron pruebas ni builds locales; queda sujeto a CI automático gratuito. No se reintentaron workflows.
 - Restricciones preservadas: rama chore/reproducible-npm-lock; main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, migraciones, escrituras remotas Supabase, secretos o infraestructura nueva.
+
+
+## Ajuste de regresión: estado inicial del gestor de condolencias — 2026-12-19
+
+- Hallazgo de CI: el workflow automático #50540159607 falló únicamente en el test «owner condolence manager fails closed when the moderation read fails». La aserción heredada exigía encontrar una llamada explícita a `setData(null)`, aunque el componente ya inicializa el estado como `null` y conserva ese estado durante el primer fallo de lectura. El comportamiento de producción era correcto; la expectativa de la prueba estaba obsoleta.
+- Corrección en `tests/condolences.test.ts`: la regresión ahora verifica que no exista una limpieza imperativa de datos y conserva las comprobaciones de estado inicial nulo, panel de error/reintento y ausencia de falso estado vacío. La prueba complementaria sigue verificando que un refresco posterior no borre los mensajes previamente cargados.
+- Archivos: `tests/condolences.test.ts` y este Historial Maestro append-only. No se modificó el componente de producción.
+- Validación: no se ejecutaron pruebas ni builds locales; se espera la validación de los workflows automáticos gratuitos. No se iniciaron, reintentaron ni cancelaron workflows.
+- Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, migraciones, escrituras remotas Supabase, secretos ni infraestructura nueva.
