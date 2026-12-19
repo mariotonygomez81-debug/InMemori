@@ -4837,3 +4837,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - El nuevo documento incorpora propuestas candidatas con IDs FUT-001 a FUT-024, estados de ciclo de vida, criterios de evaluación, requisitos transversales y un prompt de continuidad para versiones posteriores. Las propuestas son ideas registradas, no funcionalidades existentes ni autorizaciones automáticas de implementación.
 - Este registro no modifica código productivo ni infraestructura. No se ejecutaron pruebas, builds, despliegues ni workflows manuales.
 - Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: integrar herramientas de familia, condolencias y cápsulas en el panel del titular — 2026-12-19
+
+- Defecto concreto: los componentes de gestión de árbol familiar, moderación del libro de condolencias y cápsulas del tiempo ya tenían interfaces y APIs, pero no estaban montados en ninguna de las pantallas del titular. En consecuencia, los propietarios no podían acceder a esas funciones desde el recorrido de administración del homenaje, aunque existían sus implementaciones de servidor y vistas públicas.
+- Corrección: se integraron los tres administradores en el panel de creación/edición del homenaje contratado. Árbol familiar y libro de condolencias quedan disponibles para los titulares con un homenaje asociado; las cápsulas se muestran exclusivamente cuando el plan es Legado Familiar. El estado de publicación se obtiene de los campos persistidos del homenaje y se transmite a los paneles que lo necesitan; el administrador familiar también verifica su consentimiento y publicación desde su API.
+- Regresión añadida en `tests/memorial-wizard.test.ts`: comprueba que los tres paneles estén importados y montados, que el estado publicado derive de los campos persistidos y que las cápsulas queden restringidas al plan Legado.
+- Archivos modificados: `src/app/dashboard/create/[orderId]/page.tsx`, `tests/memorial-wizard.test.ts` y este Historial Maestro append-only.
+- Alcance: integración de UI existente con APIs existentes. Sin cambios de SQL, migraciones, permisos, APIs, Storage, dependencias, secretos o infraestructura. No se alteran los controles de consentimiento ni la autorización de servidor.
+- Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. El cambio queda para validación mediante los workflows automáticos gratuitos disparados por el commit; se consultarán en modo read-only y no se reintentarán.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.

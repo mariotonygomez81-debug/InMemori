@@ -263,3 +263,16 @@ test("paid order wizard locks every editable field while a save is in flight", (
   assert.match(guardedForm, /disabled=\{busy \|\| !fullName\.trim\(\) \|\| !slug\.trim\(\)\}/);
   assert.match(form, /finally \{ setBusy\(false\); \}/);
 });
+
+
+test("paid owner dashboard mounts family and condolence management, and gates time capsules to Legado", () => {
+  const page = readFileSync("src/app/dashboard/create/[orderId]/page.tsx", "utf8");
+  assert.match(page, /import MemorialFamilyManager from/);
+  assert.match(page, /import MemorialCondolencesManager from/);
+  assert.match(page, /import MemorialTimeCapsulesManager from/);
+  assert.match(page, /<MemorialFamilyManager memorialId=\{memorial\.id\} \/>/);
+  assert.match(page, /<MemorialCondolencesManager memorialId=\{memorial\.id\} published=\{published\} \/>/);
+  assert.match(page, /plan\?\.slug === "legado" && <MemorialTimeCapsulesManager/);
+  assert.match(page, /is_public,published_at/);
+  assert.match(page, /const published = Boolean\(memorial\?\.is_public && memorial\.published_at\)/);
+});

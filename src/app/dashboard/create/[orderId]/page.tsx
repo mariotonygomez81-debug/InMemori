@@ -5,6 +5,9 @@ import { PaidMemorialPhotoGallery } from "@/components/memorials/PaidMemorialPho
 import { BiographyAiEditor } from "@/components/memorials/BiographyAiEditor";
 import { RenderMemorialPanel } from "@/components/memorials/RenderMemorialPanel";
 import { MemorialPublicationPanel } from "@/components/memorials/MemorialPublicationPanel";
+import MemorialFamilyManager from "@/components/memorials/MemorialFamilyManager";
+import MemorialCondolencesManager from "@/components/memorials/MemorialCondolencesManager";
+import MemorialTimeCapsulesManager from "@/components/memorials/MemorialTimeCapsulesManager";
 import { createClient } from "@/lib/supabase/server";
 import { isPaidOrder } from "@/lib/memorial-wizard";
 import { isMemorialAudioFeatureEnabled } from "@/lib/memorial-audio-feature";
@@ -15,6 +18,7 @@ type WizardMemorial = {
   cemetery_name: string | null; grave_lat: number | null; grave_lng: number | null;
   grave_sector_notes: string | null;
   biography_raw: string | null; biography_ai_source: string | null; biography_ai_enhanced: string | null; biography_ai_consent_at: string | null;
+  is_public: boolean; published_at: string | null;
 };
 
 export default async function CreateMemorialWizardPage({ params }: { params: { orderId: string } }) {
@@ -29,11 +33,12 @@ export default async function CreateMemorialWizardPage({ params }: { params: { o
   if (!isPaidOrder(order.status, order.paid_at, order.mp_payment_id, order.mp_provider_status)) redirect("/dashboard");
 
   const { data: memorial, error: memorialError } = await supabase.from("memorials")
-    .select("id,slug,category,full_name,birth_date,death_date,epitaph,cemetery_name,grave_lat,grave_lng,grave_sector_notes,biography_raw,biography_ai_source,biography_ai_enhanced,biography_ai_consent_at")
+    .select("id,slug,category,full_name,birth_date,death_date,epitaph,cemetery_name,grave_lat,grave_lng,grave_sector_notes,biography_raw,biography_ai_source,biography_ai_enhanced,biography_ai_consent_at,is_public,published_at")
     .eq("order_id", order.id).eq("user_id", user.id).maybeSingle();
   if (memorialError) notFound();
 
   const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
+  const published = Boolean(memorial?.is_public && memorial.published_at);
   return (
     <main className="min-h-screen bg-[#FAF9F6]">
       <header className="border-b border-slate/10 bg-white">
@@ -52,6 +57,9 @@ export default async function CreateMemorialWizardPage({ params }: { params: { o
           {memorial && <PaidMemorialPhotoGallery memorialId={memorial.id} />}
           {memorial && (plan?.slug === "homenaje" || plan?.slug === "legado") && <RenderMemorialPanel memorialId={memorial.id} audioFeatureEnabled={isMemorialAudioFeatureEnabled()} />}
           {memorial && <MemorialPublicationPanel memorialId={memorial.id} />}
+          {memorial && <MemorialFamilyManager memorialId={memorial.id} />}
+          {memorial && <MemorialCondolencesManager memorialId={memorial.id} published={published} />}
+          {memorial && plan?.slug === "legado" && <MemorialTimeCapsulesManager memorialId={memorial.id} published={published} />}
         </div>
       </section>
     </main>
