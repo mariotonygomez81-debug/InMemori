@@ -103,7 +103,7 @@ test("offline copies are invalidated when the published photo and family manifes
   const statusRoute = readFileSync("src/app/api/public/memorials/[slug]/status/route.ts", "utf8");
   const worker = readFileSync("public/sw.js", "utf8");
 
-  assert.ok(statusRoute.includes('select("slug,published_at,photos,family_links")'));
+  assert.ok(statusRoute.includes('select("slug,published_at,category,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links")'));
   assert.ok(statusRoute.includes('createHash("sha256")'));
   assert.ok(statusRoute.includes("if (!Array.isArray(data.photos))"));
   assert.ok(statusRoute.includes("mediaRevision"));
@@ -165,7 +165,7 @@ test("offline copies are invalidated when the publicly consented family tree cha
   const publicPage = readFileSync("src/app/m/[slug]/page.tsx", "utf8");
   const worker = readFileSync("public/sw.js", "utf8");
 
-  assert.ok(statusRoute.includes('select("slug,published_at,photos,family_links")'));
+  assert.ok(statusRoute.includes('select("slug,published_at,category,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links")'));
   assert.ok(statusRoute.includes("if (!Array.isArray(data.family_links))"));
   assert.ok(statusRoute.includes("const familyManifest = familyLinks"));
   assert.ok(statusRoute.includes("link.slug"));
@@ -210,4 +210,32 @@ test("offline save caches only same-origin Next CSS and media assets, including 
   assert.ok(worker.includes("isSafeStaticAsset(url.href)"));
   assert.ok(worker.includes("return (await cache.match(event.request))"));
   assert.ok(worker.includes("css.matchAll(/url[(]([^)]*)[)]/gi)"));
+});
+
+
+test("offline copies are invalidated when public identity, biography, epitaph, or burial location changes", () => {
+  const statusRoute = readFileSync("src/app/api/public/memorials/[slug]/status/route.ts", "utf8");
+  const worker = readFileSync("public/sw.js", "utf8");
+  const fields = [
+    "category", "full_name", "birth_date", "death_date", "epitaph", "biography",
+    "cemetery_name", "grave_lat", "grave_lng", "grave_sector_notes"
+  ];
+  assert.ok(statusRoute.includes("const contentManifest = {"));
+  for (const field of fields) {
+    assert.ok(statusRoute.includes(field + ": data." + field), "content manifest must include " + field);
+  }
+  assert.ok(statusRoute.includes('createHash("sha256").update(JSON.stringify(contentManifest))'));
+  assert.ok(worker.includes('typeof body?.contentRevision === "string"'));
+  assert.ok(worker.includes("finalStatus.contentRevision !== status.contentRevision"));
+  assert.ok(worker.includes("valid.contentRevision !== profile.contentRevision"));
+  assert.ok(worker.includes("contentRevision: status.contentRevision"));
+  const revision = (value: Record<string, unknown>) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  const original = {
+    category: "person", full_name: "Ana", birth_date: "1940-01-01", death_date: "2020-01-01",
+    epitaph: null, biography: "Una vida", cemetery_name: "Cementerio", grave_lat: -26.8,
+    grave_lng: -65.2, grave_sector_notes: "Sector A"
+  };
+  for (const field of fields) {
+    assert.notEqual(revision(original), revision({ ...original, [field]: field === "grave_lat" ? -26.9 : "actualizado" }), field);
+  }
 });

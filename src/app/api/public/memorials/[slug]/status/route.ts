@@ -13,8 +13,27 @@ export async function GET(_request: Request, { params }: { params: { slug: strin
   }
   try {
     const supabase = createPublicClient();
-    const { data, error } = await supabase.from("public_memorial_profiles").select("slug,published_at,photos,family_links").eq("slug", slug).maybeSingle();
+    const { data, error } = await supabase.from("public_memorial_profiles").select("slug,published_at,category,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links").eq("slug", slug).maybeSingle();
     if (error || !data?.published_at) return NextResponse.json({ published: false }, { status: 404, headers });
+    const validNullableString = (value: unknown) => value === null || typeof value === "string";
+    const validCoordinate = (value: unknown) => value === null || (value !== undefined && Number.isFinite(Number(value)));
+    if (!["person", "pet", "historical"].includes(String(data.category)) ||
+        typeof data.full_name !== "string" ||
+        !validNullableString(data.birth_date) || !validNullableString(data.death_date) ||
+        !validNullableString(data.epitaph) || !validNullableString(data.biography) ||
+        !validNullableString(data.cemetery_name) || !validCoordinate(data.grave_lat) ||
+        !validCoordinate(data.grave_lng) || !validNullableString(data.grave_sector_notes)) {
+      return NextResponse.json({ error: "No se pudo verificar el contenido público del homenaje." }, { status: 503, headers });
+    }
+    const contentManifest = {
+      category: data.category, full_name: data.full_name, birth_date: data.birth_date,
+      death_date: data.death_date, epitaph: data.epitaph, biography: data.biography,
+      cemetery_name: data.cemetery_name,
+      grave_lat: data.grave_lat === null ? null : Number(data.grave_lat),
+      grave_lng: data.grave_lng === null ? null : Number(data.grave_lng),
+      grave_sector_notes: data.grave_sector_notes
+    };
+    const contentRevision = createHash("sha256").update(JSON.stringify(contentManifest)).digest("hex");
     const { data: capsules, error: capsuleError } = await supabase.from("public_memorial_time_capsules")
       .select("title,message,unlock_date,released_at").eq("slug", slug).order("unlock_date", { ascending: true });
     if (capsuleError) return NextResponse.json({ error: "No se pudo verificar la vigencia del homenaje." }, { status: 503, headers });
@@ -68,7 +87,7 @@ export async function GET(_request: Request, { params }: { params: { slug: strin
     const { data: condolenceSettings, error: condolenceError } = await supabase.from("public_memorial_condolence_settings")
       .select("revision").eq("slug",slug).maybeSingle();
     if (condolenceError || !condolenceSettings?.revision) return NextResponse.json({ error: "No se pudo verificar la vigencia del libro de condolencias." }, { status: 503, headers });
-    return NextResponse.json({ published: true, slug: data.slug, capsuleRevision, condolenceRevision: condolenceSettings.revision, mediaRevision, familyRevision }, { headers });
+    return NextResponse.json({ published: true, slug: data.slug, contentRevision, capsuleRevision, condolenceRevision: condolenceSettings.revision, mediaRevision, familyRevision }, { headers });
   } catch {
     return NextResponse.json({ published: false }, { status: 503, headers });
   }

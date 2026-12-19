@@ -4923,3 +4923,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance: recuperación de interfaz ante fallo de lectura inicial; sin cambios en APIs, autorización, SQL, migraciones, relaciones, consentimiento, dependencias, Storage o infraestructura.
 - Validación: no se ejecutaron pruebas ni builds locales. Se espera CI automático gratuito; no se iniciarán ni reintentarán workflows manualmente.
 - Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corte funcional: invalidar copias PWA ante cambios del contenido principal del homenaje — 2026-12-19
+
+- Defecto concreto: la reconciliación de copias offline verificaba revocación/publicación y cambios de cápsulas, condolencias, galería y árbol familiar, pero no incluía en el manifiesto el contenido principal que también se muestra en la página pública: identidad/categoría, fechas, epitafio, biografía y ubicación de sepultura. Si el titular editaba esos campos mientras un dispositivo estaba desconectado, al reconectarse la copia anterior podía seguir considerándose vigente porque las revisiones observadas no cambiaban.
+- Corrección en `src/app/api/public/memorials/[slug]/status/route.ts`: la lectura pública allowlist incorpora los campos que forman el contenido principal; valida tipos y coordenadas, normaliza las coordenadas numéricas y calcula un SHA-256 determinista `contentRevision`. La API solo expone la huella, no agrega datos personales al payload de estado.
+- Corrección en `public/sw.js`: exige `contentRevision` en la respuesta de vigencia, la compara antes de confirmar una nueva generación de caché y durante la reconciliación online, y la persiste en el manifiesto local. Las copias antiguas sin esta huella se invalidan de forma segura al verificarse.
+- Regresión en `tests/pwa-offline.test.ts`: verifica que los diez campos del contenido principal integren la huella, que el Service Worker la compare en guardado/reconciliación y que un cambio en cada campo produzca una revisión distinta.
+- Archivos: `src/app/api/public/memorials/[slug]/status/route.ts`, `public/sw.js`, `tests/pwa-offline.test.ts` y este Historial Maestro append-only.
+- Validación: no se ejecutaron pruebas, builds ni Docker localmente. El cambio queda sujeto a workflows automáticos gratuitos; no se iniciarán ni reintentarán workflows manualmente.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
