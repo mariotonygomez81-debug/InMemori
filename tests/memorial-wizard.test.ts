@@ -137,3 +137,10 @@ test("private preview fails closed when gallery retrieval or any signed photo UR
   assert.match(editor, /if \(mediaError \|\| !media\) throw new Error/);
   assert.match(editor, /if \(signedError \|\| !data\?\.signedUrl\) throw new Error/);
 });
+
+
+test("dashboard does not report zero orders when the order query failed", () => {
+  const dashboard = readFileSync("src/app/dashboard/page.tsx", "utf8");
+  assert.match(dashboard, /ordersError \? "Órdenes no disponibles" : `\$\{orders\?\.length \?\? 0\} órdenes`/);
+  assert.match(dashboard, /if \(ordersError\) \? <p/);
+});
