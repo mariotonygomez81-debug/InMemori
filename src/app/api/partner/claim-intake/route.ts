@@ -30,11 +30,13 @@ export async function POST(request: Request) {
     const { data: intake, error: intakeError } = await admin.from("partner_counter_intakes")
       .select("id,plan_id,amount_ars,status")
       .eq("claim_token_hash", tokenHash).maybeSingle();
-    if (intakeError || !intake) return NextResponse.json({ error: "El enlace no existe o ya no está disponible." }, { status: 404 });
+    if (intakeError) return NextResponse.json({ error: "No se pudo verificar el enlace de reclamación. Intentá nuevamente." }, { status: 503 });
+    if (!intake) return NextResponse.json({ error: "El enlace no existe o ya no está disponible." }, { status: 404 });
 
     const { data: planRow, error: planError } = await admin.from("plans")
       .select("slug,price_ars").eq("id", intake.plan_id).maybeSingle();
-    if (planError || !planRow) return NextResponse.json({ error: "El plan de este pedido ya no está disponible." }, { status: 409 });
+    if (planError) return NextResponse.json({ error: "No se pudo verificar el plan del pedido. Intentá nuevamente." }, { status: 503 });
+    if (!planRow) return NextResponse.json({ error: "El plan de este pedido ya no está disponible." }, { status: 409 });
     const plan = getCommercialPlan(planRow.slug);
     if (!plan || Number(planRow.price_ars) !== plan.priceArs || Number(intake.amount_ars) !== plan.priceArs) {
       return NextResponse.json({ error: "El precio o el plan cambió. Solicitá al aliado un nuevo pedido." }, { status: 409 });

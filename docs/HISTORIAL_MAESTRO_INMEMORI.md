@@ -4955,3 +4955,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance: recuperación del recorrido gratuito sin registro; no cambia TTL, autorización, almacenamiento de fotos, esquema, APIs, migraciones, dependencias ni servicios remotos.
 - Validación: no se ejecutaron pruebas ni builds localmente; el cambio queda sujeto a CI automático gratuito. No se iniciaron workflows manuales.
 - Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+## Corte funcional: conservar enlaces B2B ante fallos transitorios de lectura — 2026-12-19
+
+- Defecto concreto: `POST /api/partner/claim-intake` confundía fallos de lectura de Supabase al buscar el hash del token con un enlace inexistente (404), y fallos de lectura del catálogo de planes con un plan retirado o no disponible (409). Una interrupción temporal podía comunicar al cliente que su enlace había dejado de servir y empujar a solicitar otro, aunque el token y el pedido siguieran vigentes.
+- Corrección: los errores de consulta del pedido o del plan ahora devuelven 503 recuperable con mensaje genérico; 404 queda reservado para un hash sin pedido y 409 para un plan realmente ausente o un precio/catálogo incompatible. No se altera el token, su expiración, su estado ni la transacción de reclamación.
+- Regresión en `tests/partner-claim.test.ts`: comprueba la separación y el orden de las ramas de error transitorio frente a ausencia real para ambas lecturas.
+- Archivos: `src/app/api/partner/claim-intake/route.ts`, `tests/partner-claim.test.ts` y este Historial Maestro append-only.
+- Alcance: continuidad del reclamo B2B ante errores temporales de lectura; sin cambios en SQL, permisos, tokenización, checkout, pagos, migraciones, dependencias o infraestructura.
+- Validación: no se ejecutaron pruebas ni builds locales; queda sujeto a los workflows automáticos gratuitos. No se iniciaron workflows manuales.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; servicio Render InMemori AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
