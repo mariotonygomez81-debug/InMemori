@@ -4361,3 +4361,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Archivos modificados: `tests/memorial-wizard.test.ts`; `tests/pwa-offline.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta nota append-only). No se modificó código de producción en este seguimiento.
 - No se reintentó ni canceló ningún workflow. Los nuevos commits dispararán la validación gratuita automática. No se ejecutaron tests/builds locales, Docker, deploys ni operaciones remotas de Supabase.
 - HEAD de partida: `cfe1e232f8f6b5ee8ff945944bd963ea1e6b1fa6`.
+
+
+## Corrección documental: restaurar separación de viñetas del Prompt Maestro v6 — 2026-12-19
+
+- Al verificar la regla permanente del botón en `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`, se detectaron tres saltos de línea que habían quedado unidos durante la incorporación documental: dos viñetas del Hito 036 (galería y reconciliación de claim) y dos viñetas de la etapa de audio privado.
+- Se restauró exclusivamente la separación de esas viñetas, sin cambiar su contenido ni las reglas técnicas. La regla permanente de continuación mediante botón permanece intacta.
+- Archivos modificados: `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta nota append-only).
+- No se ejecutaron tests, builds ni workflows manuales; los workflows gratuitos existentes se disparan automáticamente. No se tocaron `main`, Render ni Supabase remoto.
+- HEAD de partida: `3458a39bdd4414ff67241f5e7e59f4d08fa96059`.
