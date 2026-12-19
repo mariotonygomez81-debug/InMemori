@@ -247,8 +247,7 @@ La limpieza de objetos de `memorial-public` debe ser segura ante concurrencia, c
 ### Hito 036 — serialización de galería paga y publicación (2026-12-17)
 
 - La reserva de publicación debe excluir mutaciones de galería durante su vigencia. La migración versionada 028 añade un trigger que rechaza INSERT/UPDATE/DELETE de fotografías pagas que cambien contenido, estado, orden o reemplazo mientras exista una reserva de publicación vigente.
-- reserve_memorial_publication ahora rechaza el inicio si existe una foto paga en estado pending; los RPC de galería y la reserva de publicación comparten el lock del memorial; el trigger no toma un segundo lock para evitar invertir memorial→media. Así se evita publicar una instantánea mientras una carga anterior aún no terminó y se impide iniciar nuevas mutaciones durante la publicación.
-- El POST de galería reconoce como repetición idempotente una carga cuyo SHA-256 ya existe en estado ready: devuelve 200 con alreadyPresent=true y la metadata existente, cubriendo el caso de respuesta HTTP perdida después de la confirmación DB. Una fila pending o deleting no se presenta como éxito y continúa el flujo de recuperación.
+- reserve_memorial_publication ahora rechaza el inicio si existe una foto paga en estado pending; los RPC de galería y la reserva de publicación comparten el lock del memorial; el trigger no toma un segundo lock para evitar invertir memorial→media. Así se evita publicar una instantánea mientras una carga anterior aún no terminó y se impide iniciar nuevas mutaciones durante la publicación.- El POST de galería reconoce como repetición idempotente una carga cuyo SHA-256 ya existe en estado ready: devuelve 200 con alreadyPresent=true y la metadata existente, cubriendo el caso de respuesta HTTP perdida después de la confirmación DB. Una fila pending o deleting no se presenta como éxito y continúa el flujo de recuperación.
 - Los límites del plan y la unicidad de hash siguen centralizados en la reserva transaccional SQL de 014; reorder, DELETE y reemplazo mantienen el lock de memorial. La migración 028 queda versionada, no aplicada.
 - Verificación estática únicamente. No se afirma exclusión real PostgreSQL/Storage ni fencing de llamadas Storage en vuelo; debe validarse en staging autorizado antes de aplicar migraciones.
 
@@ -497,8 +496,7 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 
 
 ### Hito 036 — reconciliación SQL read-only de destinos en cuarentena
-- El inventario de claim consulta preview_claim_transfers, preview_claim_transfer_items y media_items.storage_path exclusivamente mediante SELECT.
-- Para cada destino del journal, indica si existe una referencia persistente visible. Los referenciados se conservan; los no referenciados se etiquetan solo para revisión manual.
+- El inventario de claim consulta preview_claim_transfers, preview_claim_transfer_items y media_items.storage_path exclusivamente mediante SELECT.- Para cada destino del journal, indica si existe una referencia persistente visible. Los referenciados se conservan; los no referenciados se etiquetan solo para revisión manual.
 - Las consultas de referencias se agrupan en lotes acotados; destinos faltantes, duplicados, referencias inesperadas o lecturas incompletas hacen fallar la reconciliación.
 - La comprobación no usa Storage ni es una instantánea transaccional: una ausencia de referencia no prueba que una operación Storage antigua haya terminado ni habilita borrado, liberación de lease o salida de cuarentena.
 
@@ -747,8 +745,7 @@ Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus r
 ## Etapa 3 — Paso D: UI de pistas privadas y opciones por trabajo (2026-12-18)
 
 - Se incorporó el panel de música al wizard de video: lista metadatos de pistas ready, carga de un archivo único, retiro con confirmación, estado de pista seleccionada y actualización manual. No muestra nombre original, ruta, hash, URL de Storage ni tokens.
-- La carga nueva queda seleccionada por la RPC de finalización existente; el reemplazo crea otro objeto y la pista anterior pasa a retiro/tombstone. La UI bloquea carga/retiro mientras hay un render activo para evitar carreras; SQL sigue siendo la autoridad final.
-- Integración por trabajo: el esquema Zod admite none, default_instrumental o memorial_track + music_track_id UUID. El cliente envía solo ese UUID junto con voice_id/include_narration. El endpoint existente /api/memorials/[id]/render valida el esquema y bloquea custom track cuando el feature gate está cerrado. La RPC de migración 042 valida que el UUID sea pista ready/selected del mismo memorial/owner y persiste render_jobs.music_track_id en la misma transacción.
+- La carga nueva queda seleccionada por la RPC de finalización existente; el reemplazo crea otro objeto y la pista anterior pasa a retiro/tombstone. La UI bloquea carga/retiro mientras hay un render activo para evitar carreras; SQL sigue siendo la autoridad final.- Integración por trabajo: el esquema Zod admite none, default_instrumental o memorial_track + music_track_id UUID. El cliente envía solo ese UUID junto con voice_id/include_narration. El endpoint existente /api/memorials/[id]/render valida el esquema y bloquea custom track cuando el feature gate está cerrado. La RPC de migración 042 valida que el UUID sea pista ready/selected del mismo memorial/owner y persiste render_jobs.music_track_id en la misma transacción.
 - Protección operativa fail-closed: la bandera de UI/API solo es true cuando INMEMORI_MEMORIAL_AUDIO_ENABLED=true e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY=true. Sin ambas, la página no consulta catálogo ni expone controles activos; GET/POST/DELETE de audio responden 503 y el endpoint de render rechaza memorial_track. Las banderas no se configuraron en Render.
 - Se corrigió compatibilidad con el editor anterior: RenderMemorialPanel mantiene audioFeatureEnabled=false por defecto; el wizard de creación pasa el valor calculado en servidor.
 - Pruebas nuevas: tests/memorial-audio-ui-contract.test.ts (4), ampliación de tests/render-audio-options.test.ts y tests/memorial-audio-api-contract.test.ts (9 contratos). Workflow ejecuta typecheck, helpers, API y UI.
@@ -963,3 +960,13 @@ La meta no es declarar que el código está completo, sino entregar una platafor
 No declarar una función operativa por tener solamente código, mocks, pruebas unitarias o CI. No declarar la plataforma completa mientras falte un recorrido esencial del Blueprint. La condición de costo cero, el uso exclusivo de repositorios/servicios principales, la privacidad, la seguridad, las autorizaciones específicas, main protegida, PR sin merge y Render AutoDeploy OFF permanecen vigentes y no se relajan por esta prioridad.
 
 **Regla de decisión:** ante tareas concurrentes, elegir primero la que más contribuya a una versión funcional y demostrable de InMemori, siempre que pueda ejecutarse dentro de las restricciones vigentes.
+
+
+## REGLA PERMANENTE DE CONTINUACIÓN MEDIANTE BOTÓN — 2026-12-18
+
+1. Cuando el usuario escriba exactamente **“Botón”** o solicite el botón de continuación, la respuesta debe incluir un **botón interactivo real** al final, no solo una instrucción textual, una URL ni una promesa de que se agregará después.
+2. El botón debe usar la acción de continuación disponible en la interfaz de ChatGPT y enviar una instrucción completa para reanudar InMemori desde el último HEAD verificado de la rama de trabajo, conservando la rama, el estado del PR, los documentos rectores, el último corte cerrado, los pendientes concretos y todas las restricciones vigentes.
+3. El texto del botón será **“CONTINUAR INMEMORI”**. Su acción debe pedir que se consulte el Prompt Maestro v6 y el Historial Maestro, se verifique el HEAD vigente y se avance con el siguiente corte funcional autorizado, sin repetir auditorías ni tareas ya cerradas.
+4. Si existe una autorización pendiente indispensable, el botón debe solicitar únicamente esa autorización concreta. Si el siguiente paso ya está autorizado, debe continuar directamente con la construcción y validación proporcional.
+5. No presentar como realizado un cambio en GitHub hasta que el commit y el nuevo HEAD hayan sido confirmados. Esta regla es obligatoria en todas las conversaciones y prevalece sobre cualquier hábito de cerrar respuestas sin un control interactivo de continuidad.
+
