@@ -4398,3 +4398,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Restricciones: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones, escrituras remotas Supabase, secretos, recursos nuevos ni costos.
 - HEAD de partida: `5f95d39c76081e9de7289e1b433d5fdbf2d7672a`. Commits de implementación: `8d8d55477b3bea802961af22616ef45f3cb0a781` (API), `589a48b95e7b739585666bba7574784518d8116f` (cliente) y `5569432b447afe69a2c0ef38d4f93ab3358f90f8` (regresión).
 - Siguiente paso: consultar los workflows automáticos del HEAD documental resultante y continuar con el siguiente defecto funcional concreto del recorrido integral sin repetir los cortes ya cerrados.
+
+
+## Seguimiento de implementación: endurecer errores excepcionales de la revisión de publicación — 2026-12-19
+
+- Al revisar la ruta completa del GET se cubrió también el caso en que `createSignedUrl` arroja una excepción en vez de devolver un objeto `error`: el catch de la ruta devuelve ahora el mismo 503 genérico con `Cache-Control: private, no-store` y `Vary: Cookie`. Así la protección no depende de la forma en que el SDK comunique el fallo.
+- Se ajustó la regresión para usar aserciones de texto exactas, evitando un escape excesivo en los patrones regex del test. No se ejecutó localmente; queda incluida en el CI automático.
+- Commit de endurecimiento: `00932740221a79de377080645073943a429d5367`. Commit de ajuste de regresión: `58b326e71b346c858bd90839eee6623a27f676db`.
+- Sin pruebas/builds manuales, workflows manuales, Docker, despliegues, migraciones ni escrituras remotas. Se mantienen main intacta, PR #1 abierto/draft/sin merge y costo cero.
