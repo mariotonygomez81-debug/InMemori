@@ -4985,3 +4985,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se reinsertó al final la entrada completa del corte funcional de fallos RPC de reclamo B2B, para que ningún trabajo implementado quede sin registro.
 - Esta corrección es append-only respecto del historial recuperado: no se reescribieron ni resumieron entradas anteriores.
 - No se modificó código de producto en este corte; sin pruebas/builds locales, deploy, escrituras/migraciones remotas Supabase, secretos, infraestructura ni costos.
+
+
+## Corte funcional: desacoplar el consentimiento de cápsulas del lote global de liberación — 2026-12-19
+
+- Defecto concreto: al autorizar la publicación de una cápsula, `PATCH /api/memorials/[id]/time-capsules` persistía primero el consentimiento mediante un RPC atómico y después ejecutaba sincrónicamente `release_due_time_capsules(p_limit=100)`. Ese RPC no estaba limitado al homenaje del usuario: procesaba el lote global de cápsulas vencidas. Si el segundo RPC fallaba, la API respondía 503 aunque el consentimiento ya se había guardado correctamente, dejando al usuario con un resultado ambiguo y acoplando una acción individual a una operación global.
+- Corrección: el endpoint ahora termina tras confirmar el RPC atómico de consentimiento. La liberación de cápsulas vencidas queda exclusivamente a cargo del scheduler independiente del worker, que ya existe, usa el reloj de PostgreSQL y continúa funcionando aunque fallen operaciones de render.
+- Regresión en `tests/time-capsules.test.ts`: comprueba que la API de consentimiento no invoque el lote global y que el scheduler siga siendo el responsable de ejecutar `release_due_time_capsules`.
+- Archivos: `src/app/api/memorials/[id]/time-capsules/route.ts`, `tests/time-capsules.test.ts` y este Historial Maestro append-only.
+- Alcance: consistencia de respuesta y aislamiento de la acción de consentimiento; no cambia reglas de elegibilidad, fecha, consentimiento, liberación SQL, privacidad ni scheduler.
+- Validación: no se ejecutaron pruebas ni builds localmente; el cambio queda sujeto a CI automático gratuito. No se iniciaron workflows manuales.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.

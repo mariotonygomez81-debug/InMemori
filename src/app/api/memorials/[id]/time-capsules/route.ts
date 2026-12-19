@@ -94,10 +94,6 @@ export async function PATCH(request:Request,{params}:{params:{id:string}}) {
         if(error?.message?.includes("TIME_CAPSULE_NOT_FOUND")) return json({error:"No se encontró la cápsula."},404);
         throw error ?? new Error("CAPSULE_CONSENT_FAILED");
       }
-      if(consent.data.enabled) {
-        const {error:releaseError}=await ctx.admin.rpc("release_due_time_capsules",{p_limit:100});
-        if(releaseError)throw releaseError;
-      }
       return json(data);
     }
     const parsed=timeCapsuleUpdateSchema.safeParse(body);

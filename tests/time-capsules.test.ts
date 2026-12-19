@@ -89,3 +89,15 @@ test("capsule edits and deletes use atomic database operations with their audit 
   assert.match(migration, /revoke all on function public\.update_time_capsule_secure/);
   assert.match(migration, /revoke all on function public\.delete_time_capsule_secure/);
 });
+
+
+test("owner consent mutation does not run the global capsule release batch inline", () => {
+  const api = readFileSync("src/app/api/memorials/[id]/time-capsules/route.ts", "utf8");
+  const worker = readFileSync("workers/queue_worker.py", "utf8");
+  const consent = api.indexOf('rpc("set_time_capsule_public_consent"');
+  const response = api.indexOf("return json(data)", consent);
+  assert.ok(consent >= 0 && response > consent);
+  assert.doesNotMatch(api, /release_due_time_capsules/);
+  assert.match(worker, /def capsule_release_scheduler\(\)/);
+  assert.match(worker, /release_due_time_capsules\(capsule_db\)/);
+});
