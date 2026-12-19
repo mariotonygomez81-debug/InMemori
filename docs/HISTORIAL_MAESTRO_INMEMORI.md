@@ -4593,3 +4593,9 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - CI #50509641079 detectó que la expectativa estática aún buscaba el orden INSERT→UPDATE en la función de edición, cuando el orden implementado y correcto es UPDATE→INSERT dentro de la misma transacción. Se ajustó la expresión para el orden real; no se reintentó el workflow.
 - CI #50509681903 también falló en un test previo no relacionado del supervisor `test_critical_web_exit_stops_supervisor_and_preserves_failure` (`workers/tests/test_start_script.py:105`, esperaba `supervisor-start` y recibió `web-start`). No se reintentó ni se modificó ese test ajeno al corte; se espera el nuevo CI automático para separar la regresión de entorno.
 - El workflow de migraciones 048 presentaba un literal `\\n` en la separación de pasos YAML, por lo que GitHub no creó jobs. Se corrigió a un salto de línea real. No se reintentó el run inválido; el nuevo commit vuelve a disparar la validación automática.
+
+
+### Corrección final de regex de orden transaccional — 2026-12-19
+
+- El nuevo CI de aplicación #50509793106 volvió a señalar la misma regresión estática: el patrón conservaba escapes duplicados y no coincidía con el SQL. Se normalizó a un regex de JavaScript con escapes simples, que comprueba UPDATE seguido de INSERT de auditoría. No se reintentó el workflow fallido.
+- El nuevo CI automático de la rama debe validar esta expectativa corregida. Los workflows de PostgreSQL y migraciones anteriores a esta corrección no se consideran validación de la nueva suite.
