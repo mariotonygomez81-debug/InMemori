@@ -5178,3 +5178,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - No se ejecutaron pruebas ni builds locales. El estado de la cadena de migraciones automatizada #50544715871 sigue pendiente de cierre final; debe consultarse su resultado definitivo, sin reintentar ni iniciar.
 - Estado del repositorio: rama chore/reproducible-npm-lock; el HEAD de código de implementación/pruebas es 4484b98950c5fa6563e79857ab3eec5e32ef05a2 y el último commit de historial de este corte será el que registre esta entrada. main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. PR #1 abierto en draft y sin merge.
 - Restricciones preservadas: sin despliegues, cambios de Render, Docker manual, migraciones ni escrituras remotas Supabase; sin secretos, recursos nuevos ni costos.
+
+## Cierre final de workflows del corte PWA — 2026-12-19
+
+- Se volvió a consultar #50544715871 y finalizó SUCCESS. Con ello, todos los workflows PR asociados al commit de corrección 4484b98950c5fa6563e79857ab3eec5e32ef05a2 están completos y verdes: Application checks #50544715848; cola/render/PostgreSQL #50544715795; audio privado #50544715866; inventario de video #50544715859; migraciones PostgreSQL desechables #50544715871.
+- Los workflows push #50544712345 y #50544712380 también finalizaron SUCCESS. No se inició, reintentó ni canceló ninguna ejecución.
+- La regresión PWA queda validada por CI. El siguiente corte funcional puede avanzar a un defecto diferente del modo offline, manteniendo las restricciones y sin repetir las correcciones ya cerradas.
+- Este registro es append-only. main permanece intacta; PR #1 sigue abierto, draft y sin merge; no hubo despliegues, cambios de Render, escrituras remotas Supabase, secretos, recursos ni costos.
