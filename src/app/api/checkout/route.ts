@@ -34,9 +34,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "El precio del catálogo y la base de datos no coinciden. El checkout quedó bloqueado por seguridad." }, { status: 409 });
     }
 
-    const { data: existing } = await admin.from("orders")
+    const { data: existing, error: existingError } = await admin.from("orders")
       .select("id,plan_id,status,mp_preference_id,mp_init_point,amount_ars")
       .eq("user_id", user.id).eq("checkout_idempotency_key", parsed.data.idempotencyKey).maybeSingle();
+    if (existingError) {
+      return NextResponse.json({ error: "No se pudo recuperar la orden existente. Reintentá con la misma clave de checkout." }, { status: 503 });
+    }
     let order = existing;
     if (order && (order.plan_id !== dbPlan.id || Number(order.amount_ars) !== amountArs)) {
       return NextResponse.json({ error: "La clave de idempotencia ya fue utilizada para otro plan." }, { status: 409 });
@@ -49,9 +52,12 @@ export async function POST(request: Request) {
       let partnerId: string | null = null;
       let commissionRate: number | null = null;
       if (referral) {
-        const { data: partner } = await admin.from("profiles")
+        const { data: partner, error: partnerError } = await admin.from("profiles")
           .select("id,partner_code,commission_rate")
           .eq("id", referral.partnerId).eq("role", "partner").maybeSingle();
+        if (partnerError) {
+          return NextResponse.json({ error: "No se pudo verificar la atribución del referido. Reintentá el checkout para conservarla." }, { status: 503 });
+        }
         if (partner && String(partner.partner_code).toUpperCase() === referral.code) {
           partnerId = partner.id;
           commissionRate = Number(partner.commission_rate);
