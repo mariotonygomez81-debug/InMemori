@@ -128,3 +128,10 @@ test("offline save stages a complete generation and preserves the previous copy 
   assert.ok(worker.includes("await cleanupPhotoEntries(slug, transactionId)"));
   assert.ok(!worker.includes("await removeProfile(slug); // Reemplazo completo"));
 });
+
+test("versioned offline photo requests resolve the exact cached key", () => {
+  const worker = readFileSync("public/sw.js", "utf8");
+  assert.ok(worker.includes(".match(event.request)"), "media cache lookup must retain the version query string");
+  assert.ok(worker.includes('html.matchAll(/(?:src|href)="(https:[^"]+)"/g)'));
+  assert.ok(worker.includes("const marker = '<meta name=\\"inmemori-offline-saved-at\\" content=\\"'"));
+});
