@@ -4474,3 +4474,19 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Restricciones: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones, escrituras remotas Supabase, secretos, recursos nuevos ni costos. No se alteraron release latches.
 - HEAD de partida: `7bc260328a52970689ae366cc4e1a094b328c354`. HEAD de código al iniciar el cierre documental: `a261e3ae04de3cf0721e2b3da207fcf014d5853f`.
 - Siguiente paso: revisar los resultados de CI automáticos de este corte y avanzar con el siguiente defecto funcional concreto del recorrido principal, sin repetir este bloqueo del formulario.
+
+
+## Cierre de CI: bloqueo de edición durante guardado — 2026-12-19
+
+- Los siete workflows automáticos asociados al commit de código/regresión `a261e3ae04de3cf0721e2b3da207fcf014d5853f` finalizaron `SUCCESS`; se consultaron los jobs y pasos:
+  - #50484571554 — Anonymous preview, commercial landing and partner portal checks: SUCCESS. TypeScript estricto, pruebas Application/Wizard/comercial/biografía IA y ESLint completados.
+  - #50484571567 — Private memorial audio validation helpers: SUCCESS. TypeScript estricto, validación de audio, contratos API, handlers inyectados y UI/opciones por trabajo completados.
+  - #50484571546 — Render queue, supervisor and PostgreSQL integration tests: SUCCESS. Baseline y migraciones 001–022 en PostgreSQL desechable, RLS/Storage/perfil público, concurrencia SQL, ciclo de vida del worker y geometría QR completados.
+  - #50484571550 — InMemori migrations 001-042 + 044-046 security, B2B and YouTube admin validation (043 excluded): SUCCESS. Cadena de migraciones en PostgreSQL desechable, seis buckets/contratos, grants, ledger B2B y retry YouTube completados.
+  - #50484571541 — Read-only memorial video inventory tests: SUCCESS.
+  - #50484567997 — Reproducible npm and Dockerfile contract: SUCCESS. Contrato lockfile/Dockerfile y resolución `npm ci --dry-run` completados.
+  - #50484567993 — Prepare reproducible npm lockfile: SUCCESS. Generación/validación del lockfile y artefacto completados.
+- No se registraron fallos en esta tanda. El test de UI nuevo pasó dentro de la suite Application/Wizard. Las pruebas de CI y PostgreSQL desechable no demuestran por sí solas una sesión E2E ni persistencia en el proyecto Supabase principal.
+- No se iniciaron, reintentaron ni cancelaron workflows manualmente. No se ejecutaron pruebas/builds locales, Docker, deploys, migraciones remotas ni escrituras Supabase.
+- El HEAD de código/regresión validado fue `a261e3ae04de3cf0721e2b3da207fcf014d5853f`; esta entrada cierra el historial sin modificar código.
+- Se mantienen `main` intacta, PR #1 abierto/draft/sin merge y base `main`, Render AutoDeploy OFF, costo cero y release latches cerrados.
