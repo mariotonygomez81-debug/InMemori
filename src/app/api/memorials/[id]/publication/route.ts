@@ -52,8 +52,11 @@ async function ownerContext(memorialId: string) {
 
   const { data: planRow, error: planError } = await admin.from("plans")
     .select("slug,price_ars,max_photos").eq("id", order.plan_id).maybeSingle();
+  if (planError) {
+    return { response: NextResponse.json({ error: "No se pudo verificar el plan para publicar el homenaje. Reintentá sin volver a pagar." }, { status: 503 }) };
+  }
   const plan = planRow ? getCommercialPlan(planRow.slug) : null;
-  if (planError || !plan || !planRow || Number(planRow.price_ars) !== plan.priceArs ||
+  if (!plan || !planRow || Number(planRow.price_ars) !== plan.priceArs ||
       Number(order.amount_ars) !== plan.priceArs || Number(planRow.max_photos) !== plan.maxPhotos) {
     return { response: NextResponse.json({ error: "El plan o importe de la orden no coincide con el catálogo vigente." }, { status: 409 }) };
   }
