@@ -172,3 +172,19 @@ test("Mercado Pago webhook distinguishes a transient order lookup failure from a
   assert.match(webhook.slice(transientFailure, missingOrder), /status:\s*503/);
   assert.match(webhook.slice(missingOrder, webhook.indexOf("const validation", missingOrder)), /status:\s*404/);
 });
+
+test("checkout does not treat transient order or partner lookup errors as missing data", () => {
+  const checkout = readFileSync("src/app/api/checkout/route.ts", "utf8");
+  const existingLookup = checkout.indexOf('.eq("user_id", user.id).eq("checkout_idempotency_key", parsed.data.idempotencyKey).maybeSingle()');
+  const existingError = checkout.indexOf("if (existingError)", existingLookup);
+  const orderInsert = checkout.indexOf('.from("orders").insert', existingLookup);
+  assert.ok(existingLookup >= 0);
+  assert.ok(existingError > existingLookup && existingError < orderInsert);
+  assert.match(checkout.slice(existingError, orderInsert), /status:\s*503/);
+  const partnerLookup = checkout.indexOf('.eq("id", referral.partnerId).eq("role", "partner").maybeSingle()');
+  const partnerError = checkout.indexOf("if (partnerError)", partnerLookup);
+  const partnerAttribution = checkout.indexOf("partnerId = partner.id", partnerLookup);
+  assert.ok(partnerLookup >= 0);
+  assert.ok(partnerError > partnerLookup && partnerError < partnerAttribution);
+  assert.match(checkout.slice(partnerError, partnerAttribution), /status:\s*503/);
+});
