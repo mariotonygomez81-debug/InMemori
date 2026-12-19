@@ -4781,3 +4781,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. Los workflows gratuitos existentes se disparan automáticamente por el commit y se consultarán en modo read-only; no se reintentarán.
 - Límites: no se probó una caída real de red contra Supabase/YouTube ni una subida operativa; la corrección cubre la recuperación de estado persistido desde la UI.
 - Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: reintentar la lectura de la misma vista previa privada — 2026-12-19
+
+- Defecto observable: si la primera lectura de una vista previa temporal fallaba (por ejemplo, un error transitorio al recuperar datos o firmar una fotografía privada), AnonymousPreview mostraba el error y solo permitía volver al inicio. El borrador seguía guardado y vigente, pero no existía una acción de recuperación en el mismo recorrido.
+- Corrección: se agregó un reintento explícito de GET al mismo endpoint y con el mismo ID. La solicitud usa cache no-store; el botón se bloquea mientras carga para evitar solicitudes superpuestas. No se crea otro borrador, no se modifica su contenido y no se altera su vencimiento. El efecto cancela la actualización de estado de una instancia desmontada.
+- Regresión añadida en tests/preview-validation.test.ts: verifica el endpoint de lectura del mismo ID, el estado de reintento, el bloqueo del botón durante la carga y que no se agregue una ruta de creación de borradores.
+- Archivos modificados: src/components/memorials/AnonymousPreview.tsx, tests/preview-validation.test.ts y este historial append-only.
+- Alcance: recuperación de lectura en la interfaz. No cambia la API, la autenticación por cookie, Storage, el ciclo de vida del borrador ni sus políticas de expiración.
+- Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. Se espera la validación de los workflows automáticos gratuitos existentes; se consultarán sin reintentos.
+- Límites: no se provocó una falla real de Supabase Storage ni se probó una URL firmada con el proveedor remoto. La regresión verifica el contrato de recuperación de UI.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.

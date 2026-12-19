@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { anonymousPreviewSchema, validImageHeader } from "../src/lib/preview-validation";
 import { safeAuthNextPath } from "../src/lib/auth-safe-next-path";
 import { countUploadedPreviewPhotos, pendingPreviewPhotos, samePhotoBytes } from "../src/lib/preview-upload-progress";
+import { readFileSync } from "node:fs";
 
 test("accepts a minimal person or pet preview", () => {
   assert.equal(anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana" }).success, true);
@@ -74,4 +75,16 @@ test("compares resumed photo bytes exactly before acknowledging an existing Stor
   assert.equal(samePhotoBytes(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 4])), false);
   assert.equal(samePhotoBytes(new Uint8Array([1, 2]), new Uint8Array([1, 2, 3])), false);
   assert.equal(samePhotoBytes(new Uint8Array(), new Uint8Array()), true);
+});
+
+
+test("anonymous preview offers a same-draft retry after a temporary read failure", () => {
+  const component = readFileSync("src/components/memorials/AnonymousPreview.tsx", "utf8");
+  assert.match(component, /fetch\(\`\/api\/preview-drafts\/\$\{id\}\`, \{ cache: "no-store" \}\)/);
+  assert.match(component, /retryAttempt/);
+  assert.match(component, /setRetryAttempt\(attempt => attempt \+ 1\)/);
+  assert.match(component, /Reintentar vista previa/);
+  assert.match(component, /disabled=\{loading\}/);
+  assert.match(component, /setError\(" "\)/);
+  assert.doesNotMatch(component, /fetch\("\/api\/preview-drafts"/);
 });
