@@ -182,5 +182,8 @@ test("render enqueue reconciles durable job state after an ambiguous network res
   assert.match(enqueue, /await loadLatest\(\)/);
   assert.match(enqueue, /No pudimos confirmar la respuesta/);
   assert.match(enqueue, /revisá si ya está en cola antes de volver a solicitarlo/);
-  assert.ok(enqueue.indexOf("await loadLatest()") < enqueue.indexOf("setError("));
+  const catchStart = enqueue.indexOf("} catch {");
+  const reconcileIndex = enqueue.indexOf("await loadLatest()", catchStart);
+  const uncertainMessageIndex = enqueue.indexOf("No pudimos confirmar la respuesta", catchStart);
+  assert.ok(catchStart >= 0 && reconcileIndex > catchStart && uncertainMessageIndex > reconcileIndex);
 });
