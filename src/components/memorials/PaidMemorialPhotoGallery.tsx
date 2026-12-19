@@ -33,10 +33,11 @@ export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string })
   const [message, setMessage] = useState("");
 
   const refresh = useCallback(async () => {
-    setGallery(null);
     const response = await fetch("/api/memorials/" + memorialId + "/photos", { cache: "no-store" });
     const result: unknown = await response.json();
     if (!response.ok) {
+      // Preserve verified photos during transient failures, but clear private media on denied or missing access.
+      if ([401, 403, 404].includes(response.status)) setGallery(null);
       const message = result && typeof result === "object" && "error" in result && typeof result.error === "string"
         ? result.error : "No se pudo cargar la galería.";
       throw new Error(message);

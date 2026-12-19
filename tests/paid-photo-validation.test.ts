@@ -28,13 +28,18 @@ test("binary signatures reject mislabeled or malformed image uploads", () => {
   assert.equal(validPaidPhotoHeader("image/gif",new Uint8Array(16)),false);
 });
 
-test("paid gallery fails closed when any ready photo cannot receive a signed URL", () => {
+test("paid gallery preserves verified photos on transient refresh errors and clears them when access is gone", () => {
   const route = readFileSync("src/app/api/memorials/[id]/photos/route.ts", "utf8");
   const gallery = readFileSync("src/components/memorials/PaidMemorialPhotoGallery.tsx", "utf8");
-  assert.match(route, /signedPhotos\.some\(item => item\.error \|\| typeof item\.signedUrl !== "string" \|\| !item\.signedUrl\)/);
-  assert.match(route, /status: 503,[\s\S]*"Cache-Control": "private, no-store/);
-  assert.doesNotMatch(route, /url: signedError \? null/);
-  assert.match(gallery, /setGallery\(null\);/);
-  assert.match(gallery, /if \(!isGalleryState\(result\)\)/);
-  assert.match(gallery, /typeof item\.url === "string" && item\.url\.length > 0/);
+  assert.match(route, /signedPhotos\\.some\\(item => item\\.error \\|\\| typeof item\\.signedUrl !== "string" \\|\\| !item\\.signedUrl\\)/);
+  assert.match(route, /status: 503,[\\s\\S]*"Cache-Control": "private, no-store/);
+  assert.doesNotMatch(route, /url: signedError \\? null/);
+  const refresh = gallery.slice(gallery.indexOf("const refresh = useCallback"), gallery.indexOf("}, [memorialId]);"));
+  assert.doesNotMatch(refresh.slice(0, refresh.indexOf("const response")), /setGallery\\(null\\)/);
+  assert.match(refresh, /\\[401, 403, 404\\]\\.includes\\(response\\.status\\)/);
+  assert.match(route, /if \\(authError\\)[\\s\\S]*?status: 503/);
+  assert.match(route, /if \\(error\\) return NextResponse\\.json\\(\\{ error: "No se pudo verificar el homenaje\\." \\}, \\{ status: 503 \\} \\)/);
+  assert.match(route, /if \\(!memorial \\|\\| !memorial\\.order_id[\\s\\S]*?status: 404/);
+  assert.match(gallery, /if \\(!isGalleryState\\(result\\)\\)/);
+  assert.match(gallery, /typeof item\\.url === "string" && item\\.url\\.length > 0/);
 });

@@ -35,11 +35,13 @@ async function readBoundedPhotoForm(request: Request): Promise<FormData | null> 
 async function getOwnerContext(memorialId: string) {
   const userClient = await createClient();
   const { data: { user }, error: authError } = await userClient.auth.getUser();
-  if (authError || !user) return { response: NextResponse.json({ error: "Iniciá sesión." }, { status: 401 }) };
+  if (authError) return { response: NextResponse.json({ error: "No se pudo verificar la sesión." }, { status: 503 }) };
+  if (!user) return { response: NextResponse.json({ error: "Iniciá sesión." }, { status: 401 }) };
   const { data: memorial, error } = await userClient.from("memorials")
     .select("id,user_id,order_id,is_public,is_preview_draft,orders(id,user_id,status,paid_at,mp_payment_id,mp_provider_status,amount_ars,plans(slug,max_photos,price_ars))")
     .eq("id", memorialId).eq("user_id", user.id).maybeSingle();
-  if (error || !memorial || !memorial.order_id || memorial.is_public || !memorial.is_preview_draft) {
+  if (error) return { response: NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 }) };
+  if (!memorial || !memorial.order_id || memorial.is_public || !memorial.is_preview_draft) {
     return { response: NextResponse.json({ error: "No se encontró un homenaje pago propio editable." }, { status: 404 }) };
   }
   const order = Array.isArray(memorial.orders) ? memorial.orders[0] : memorial.orders;

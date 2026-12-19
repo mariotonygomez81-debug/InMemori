@@ -5058,3 +5058,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Archivos: `tests/condolences.test.ts` y este Historial Maestro append-only. No se modificó el componente de producción.
 - Validación: no se ejecutaron pruebas ni builds locales; se espera la validación de los workflows automáticos gratuitos. No se iniciaron, reintentaron ni cancelaron workflows.
 - Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, migraciones, escrituras remotas Supabase, secretos ni infraestructura nueva.
+
+
+## Galería fotográfica: conservar datos ante fallos transitorios sin exponer datos revocados — 2026-12-19
+
+- Defecto funcional: cada refresco de `PaidMemorialPhotoGallery` borraba la última galería válida antes de completar la lectura. Un error temporal posterior a una operación confirmada dejaba la interfaz vacía, aunque los datos anteriores seguían siendo válidos.
+- Corrección de cliente: `refresh()` conserva la última respuesta válida durante errores de red, respuestas 5xx y respuestas incompletas; limpia la galería únicamente ante 401, 403 o 404, evitando mantener fotografías privadas después de perder autorización o dejar de existir el recurso.
+- Corrección de API: `getOwnerContext` distingue fallos de autenticación/consulta (503) de sesión ausente (401) y homenaje inexistente/no editable (404). Antes, un error de consulta de Supabase se clasificaba incorrectamente como 404 y hacía que el cliente descartara datos recuperables.
+- Regresión: `tests/paid-photo-validation.test.ts` verifica que no se limpie el estado al iniciar la lectura, que 401/403/404 sí lo invaliden y que los fallos de consulta se representen como 503. Se conserva la prueba de fallo cerrado al firmar URLs.
+- Archivos: `src/components/memorials/PaidMemorialPhotoGallery.tsx`, `src/app/api/memorials/[id]/photos/route.ts`, `tests/paid-photo-validation.test.ts` y este historial append-only.
+- Validación: no se ejecutaron pruebas ni builds locales. Validación pendiente exclusivamente mediante workflows automáticos gratuitos; no se iniciaron, reintentaron ni cancelaron workflows.
+- Restricciones preservadas: rama `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, migraciones, escrituras remotas Supabase, secretos ni infraestructura nueva.
