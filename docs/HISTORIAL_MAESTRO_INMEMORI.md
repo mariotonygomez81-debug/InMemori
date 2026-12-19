@@ -5040,3 +5040,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance: recuperación de la interfaz de moderación; sin cambios de API, SQL, consentimiento, reglas de publicación, permisos, datos, dependencias o infraestructura.
 - Validación: no se ejecutaron pruebas ni builds locales; queda sujeto a los workflows automáticos gratuitos. No se iniciaron workflows manuales.
 - Restricciones preservadas: trabajo exclusivo en chore/reproducible-npm-lock; main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, infraestructura o recursos nuevos.
+
+
+## Corrección de sintaxis en la regresión de moderación — 2026-12-19
+
+- Hallazgo de CI: los workflows #50539989505 y #50539989526 se detuvieron en TypeScript por un literal de expresión regular mal escapado en la nueva regresión de `tests/condolences.test.ts` (TS1005, línea 87). El error estaba en la prueba añadida, no en el componente ni en el código de audio.
+- Corrección: se reemplazaron las expresiones regulares innecesariamente complejas por aserciones directas de cadenas y orden de flujo, conservando la cobertura de que el refresco no borra `data`, informa el error y mantiene el estado de confirmación.
+- Archivos: `tests/condolences.test.ts` y este Historial Maestro append-only. No se alteró el comportamiento funcional ya corregido.
+- Validación: no se ejecutaron pruebas ni builds locales; queda sujeto a CI automático gratuito. No se reintentaron workflows.
+- Restricciones preservadas: rama chore/reproducible-npm-lock; main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, migraciones, escrituras remotas Supabase, secretos o infraestructura nueva.

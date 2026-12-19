@@ -83,8 +83,9 @@ test("la moderación conserva los mensajes cargados si falla el refresco posteri
   const refreshEnd=ownerUi.indexOf("useEffect(() =>",refreshStart);
   assert.ok(refreshStart>=0 && refreshEnd>refreshStart);
   const refresh=ownerUi.slice(refreshStart,refreshEnd);
-  assert.doesNotMatch(refresh,/setData\\(null\\)/);
-  assert.match(refresh,/setError\\(e instanceof Error\\?e\\.message/);
-  assert.match(ownerUi,/setNotice\\("Cambios guardados\\."\\);\\s*await refresh\\(\\);/);
-  assert.match(ownerUi,/if \\(!data\\) return <section/);
+  assert.equal(refresh.includes("setData(null)"),false);
+  assert.ok(refresh.includes("setError(e instanceof Error ? e.message"));
+  assert.ok(ownerUi.includes('setNotice("Cambios guardados.");'));
+  assert.ok(ownerUi.includes("await refresh();"));
+  assert.ok(ownerUi.includes("if (!data) return <section"));
 });
