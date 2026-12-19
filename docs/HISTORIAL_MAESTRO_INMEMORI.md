@@ -4641,3 +4641,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - No se agregaron migraciones ni recursos. No se realizaron escrituras remotas Supabase, despliegues, Docker manual, configuración de secretos ni acciones con costo. La revisión de medios es un hash de la lista publicada; no verifica cambios binarios in-place bajo una misma ruta, que siguen bloqueados por la política de publicación con rutas inmutables.
 - Validación pendiente: workflows automáticos posteriores a los commits. No se ejecutaron pruebas locales, build ni E2E de navegador. El comportamiento queda implementado en código y cubierto por contrato estático cuando CI lo confirme; no se afirma operación en dispositivos reales.
 - Estado conservado: `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF. Siguiente paso: consultar CI automático y continuar con otro defecto funcional independiente.
+
+
+### Endurecimiento de la revisión de medios — 2026-12-19
+
+- La revisión del endpoint ahora falla cerrada si el campo público `photos` no es un array o si algún elemento carece de ruta/orden válidos; no interpreta una lectura incompleta como una galería vacía.
+- Se simplificaron las aserciones del test PWA para comprobar los fragmentos exactos del contrato sin depender de escapes de expresiones regulares.
+- Esta corrección también queda bajo los workflows automáticos de aplicación; no se inició ni reintentó CI manualmente.
