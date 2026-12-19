@@ -156,3 +156,18 @@ test("private preview exposes only ready photos and clearly reports pending uplo
   assert.match(preview, /pendingPhotoCount > 0/);
   assert.match(preview, /Se mostrarán cuando su carga quede confirmada/);
 });
+
+
+test("linked memorial editor locks every editable field during an in-flight save", () => {
+  const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
+  const formStart = editor.indexOf('<form onSubmit={save}>');
+  const fieldsetStart = editor.indexOf('<fieldset disabled={busy}', formStart);
+  const fieldsetEnd = editor.indexOf('</fieldset>', fieldsetStart);
+  const formEnd = editor.indexOf('</form>', fieldsetEnd);
+  assert.ok(formStart >= 0 && fieldsetStart > formStart && fieldsetEnd > fieldsetStart && formEnd > fieldsetEnd);
+  const saveForm = editor.slice(formStart, formEnd);
+  assert.match(saveForm, /<fieldset disabled=\{busy\}/);
+  assert.match(saveForm, /Guardar cambios/);
+  assert.match(saveForm, /setBusy\(true\)/);
+  assert.match(saveForm, /finally \{ setBusy\(false\); \}/);
+});
