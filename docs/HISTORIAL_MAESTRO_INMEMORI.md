@@ -4901,3 +4901,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Validación: no se ejecutaron pruebas ni builds locales y no se reintentó el workflow fallido. El nuevo commit queda sujeto a los workflows automáticos gratuitos de push/PR.
 - Restricciones: `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF, sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos o costos.
 
+
+
+## Corte funcional: separar la liberación de cápsulas del acceso público de lectura — 2026-12-19
+
+- Defecto concreto: la función compartida `loadMemorial` se ejecuta tanto al generar metadatos como al renderizar la página pública. En cada lectura intentaba invocar `release_due_time_capsules` con el cliente administrativo, convirtiendo una visita anónima en un disparador de mutación privilegiada y duplicando llamadas por visita. El resultado de lectura no dependía de esa mutación porque la vista pública solo expone cápsulas cuyo estado ya es `released`.
+- Corrección: se eliminó la llamada administrativa del camino SSR/metadata. La liberación por reloj de PostgreSQL queda exclusivamente a cargo del scheduler independiente ya existente en `workers/queue_worker.py`, que ejecuta la RPC en intervalos configurados y no depende de visitas públicas ni de trabajos FFmpeg.
+- Regresión en `tests/time-capsules.test.ts`: verifica que la página pública no importe ni invoque el cliente administrativo ni la RPC de liberación, y que el scheduler independiente conserve la responsabilidad de ejecutar dicha RPC. Se mantienen las comprobaciones de lectura exclusiva de `public_memorial_time_capsules` y de cápsulas liberadas.
+- Archivos: `src/app/m/[slug]/page.tsx`, `tests/time-capsules.test.ts` y este Historial Maestro append-only.
+- Alcance: separación de lectura pública y mutación privilegiada; sin cambios SQL, migraciones, APIs, permisos, Storage, dependencias, secretos o infraestructura.
+- Validación: no se ejecutaron pruebas ni builds locales; se espera la validación de los workflows automáticos gratuitos. No se iniciarán ni reintentarán workflows manualmente.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.

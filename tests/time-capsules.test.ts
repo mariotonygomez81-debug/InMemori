@@ -43,6 +43,11 @@ test("public SSR reads only allowlisted released capsules and the offline worker
   const worker=readFileSync("public/sw.js","utf8");
   const api=readFileSync("src/app/api/memorials/[id]/time-capsules/route.ts","utf8");
   assert.match(page,/public_memorial_time_capsules/);
+  // Public SSR and metadata generation are read-only; the independent worker owns release mutations.
+  assert.doesNotMatch(page,/createAdminClient|release_due_time_capsules/);
+  const queueWorker = readFileSync("workers/queue_worker.py", "utf8");
+  assert.match(queueWorker,/def capsule_release_scheduler\(\)/);
+  assert.match(queueWorker,/release_due_time_capsules\(capsule_db\)/);
   assert.match(migration,/set_time_capsule_public_consent/);
   assert.match(migration,/release_status='released'/);
   assert.match(migration,/tc\.unlock_date <= now\(\)/);

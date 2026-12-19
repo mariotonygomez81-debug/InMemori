@@ -6,7 +6,6 @@ import { createPublicClient } from "@/lib/supabase/public";
 import PublicMemorialOffline from "@/components/memorials/PublicMemorialOffline";
 import PrivateMemorialVideoPlayback from "@/components/memorials/PrivateMemorialVideoPlayback";
 import PublicCondolenceBook, { type PublicCondolence } from "@/components/memorials/PublicCondolenceBook";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { getRuntimeEnv } from "@/lib/runtime-env";
 
 export const dynamic = "force-dynamic";
@@ -26,13 +25,6 @@ type PublicMemorial = {
 
 async function loadMemorial(slug: string): Promise<PublicMemorial | null> {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) return null;
-  // PostgreSQL decide la liberación; el navegador nunca envía ni valida la hora.
-  try {
-    const admin = createAdminClient();
-    await admin.rpc("release_due_time_capsules", { p_limit: 100 });
-  } catch {
-    // Si el liberador no está disponible, solo se muestran cápsulas ya liberadas.
-  }
   const supabase = createPublicClient();
   const { data, error } = await supabase.from("public_memorial_profiles").select("*").eq("slug", slug).maybeSingle();
   if (error) throw new Error("PUBLIC_MEMORIAL_PROFILE_READ_FAILED");
