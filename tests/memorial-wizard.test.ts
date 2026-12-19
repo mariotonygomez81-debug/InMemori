@@ -290,3 +290,16 @@ test("paid order wizard distinguishes transient plan lookup failures from catalo
   assert.match(route.slice(planError, catalogConflict), /status:\s*503/);
   assert.match(route.slice(catalogConflict, rpc), /status:\s*409/);
 });
+
+test("paid wizard plan lookup failures are retryable and distinct from catalog conflicts", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/wizard/route.ts", "utf8");
+  const planLookup = route.indexOf('.select("slug,price_ars").eq("id", order.plan_id).maybeSingle()');
+  const planError = route.indexOf("if (planError)", planLookup);
+  const catalogConflict = route.indexOf("El plan o el importe de la orden no coincide con el catálogo.", planError);
+  const update = route.indexOf(".update(parsed.data)", catalogConflict);
+  assert.ok(planLookup >= 0);
+  assert.ok(planError > planLookup && planError < catalogConflict);
+  assert.match(route.slice(planError, catalogConflict), /status:\s*503/);
+  assert.ok(catalogConflict > planError && catalogConflict < update);
+  assert.match(route.slice(catalogConflict, update), /status:\s*409/);
+});
