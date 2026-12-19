@@ -4443,3 +4443,20 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se actualizó esa aserción para exigir `Promise.all(readyMedia.map(...))`, alineándola con el contrato de la regresión nueva. No se modificó código de producción en este seguimiento y no se reintentó ningún workflow manualmente.
 - Commit de ajuste de regresión: `f7ba5f224d49ad1540be83bb9f1268f7ca1d3eb6`.
 - El resultado final queda pendiente de los workflows automáticos que se disparan con este commit. Se mantienen todas las restricciones del corte anterior.
+
+
+## Cierre de CI: vista previa privada ready-only — 2026-12-19
+
+- En el primer `app-checks` #50439929231, TypeScript estricto pasó, pero falló la aserción preexistente que esperaba firmar `media.map`; se ajustó a `readyMedia.map` en el commit `f7ba5f224d49ad1540be83bb9f1268f7ca1d3eb6`. No se reintentó manualmente.
+- En un commit intermedio, el workflow de integración PostgreSQL/worker #50439929216 falló en `test_critical_web_exit_stops_supervisor_and_preserves_failure`: la aserción esperaba encontrar `supervisor-start`, pero la salida observada fue solamente `web-start`. El resto de los pasos anteriores de migración completa, RLS/Storage y concurrencia había pasado. El workflow equivalente del HEAD final #50440021436 pasó todas las etapas, incluida la suite de ciclo de vida del worker y geometría QR; no se ejecutó retry manual.
+- HEAD de código y regresión validado: `f7ba5f224d49ad1540be83bb9f1268f7ca1d3eb6`. El HEAD documental final de esta bitácora se verifica por separado tras este commit.
+- Siete workflows automáticos del HEAD final de código `57865ea884e9e878cc67661ec9a8cb5a9e01fd77` finalizaron SUCCESS, todos sus jobs y pasos completados:
+  - #50440021444 — Anonymous preview, commercial landing and partner portal checks: SUCCESS (TypeScript estricto, pruebas Application/Wizard/comercial/biografía IA y ESLint).
+  - #50440021431 — Private memorial audio validation helpers: SUCCESS (typecheck, helpers, contratos API, handlers inyectados, UI y opciones por trabajo).
+  - #50440021436 — Render queue, supervisor and PostgreSQL integration tests: SUCCESS (PostgreSQL desechable, migraciones 001–022, RLS/Storage/perfil público, concurrencia SQL, workers y QR).
+  - #50440021462 — InMemori migrations 001–042 + 044–046 security, B2B and YouTube admin validation (043 excluded): SUCCESS (cadena PostgreSQL desechable, seis buckets/contratos, vistas invoker, ledger B2B y retry YouTube).
+  - #50440021532 — Read-only memorial video inventory tests: SUCCESS.
+  - #50440017732 — Reproducible npm and Dockerfile contract: SUCCESS.
+  - #50440017736 — Prepare reproducible npm lockfile: SUCCESS.
+- Los siete workflows se asociaron al mismo HEAD `57865ea884e9e878cc67661ec9a8cb5a9e01fd77`; CI valida código y PostgreSQL efímero, no disponibilidad real de Storage ni operación en Render/Supabase principal.
+- No se ejecutaron tests/builds/workflows manuales, despliegues, Docker local, migraciones remotas ni escrituras Supabase. `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF, costo cero y release latches cerrados.
