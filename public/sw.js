@@ -125,9 +125,10 @@ async function saveProfile(slug, client) {
     }));
     pageCommitted = true;
     await mediaCache.put(META_PREFIX + slug, new Response(JSON.stringify({ slug, transactionId, capsuleRevision: status.capsuleRevision, condolenceRevision: status.condolenceRevision, mediaRevision: status.mediaRevision, savedAt: Date.now(), expiresAt: Date.now() + MAX_AGE_MS, photos: done }), { headers: { "Content-Type": "application/json" } }));
+    // Confirm the new generation to the active client before collecting the previous one.
+    await notify(client, { type: "SAVE_COMPLETE", slug, photos: done, expiresAt: Date.now() + MAX_AGE_MS });
     // The page and its manifest now point to the complete new generation. Old photos are safe to collect.
     await cleanupPhotoEntries(slug, transactionId).catch(() => {});
-    await notify(client, { type: "SAVE_COMPLETE", slug, photos: done, expiresAt: Date.now() + MAX_AGE_MS });
   } catch (error) {
     if (pageCommitted) {
       if (previousPage) await pages.put(pageUrl, previousPage).catch(() => {});
