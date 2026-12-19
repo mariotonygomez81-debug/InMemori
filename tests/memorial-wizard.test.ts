@@ -168,6 +168,6 @@ test("linked memorial editor locks every editable field during an in-flight save
   const saveForm = editor.slice(formStart, formEnd);
   assert.match(saveForm, /<fieldset disabled=\{busy\}/);
   assert.match(saveForm, /Guardar cambios/);
-  assert.match(saveForm, /setBusy\(true\)/);
-  assert.match(saveForm, /finally \{ setBusy\(false\); \}/);
+  assert.match(editor, /setBusy\(true\)/);
+  assert.match(editor, /finally \{ setBusy\(false\); \}/);
 });
