@@ -151,7 +151,12 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
       const result = await response.json();
       if (!response.ok) setError(result.error || "No se pudo enviar la solicitud de render.");
       else if (result.job) setJob(result.job as RenderJob);
-    } catch { setError("No se pudo enviar la solicitud de render. Intentá nuevamente."); }
+    } catch {
+      // The server may have committed the enqueue before the response was lost.
+      // Reconcile the durable queue state before inviting the owner to retry.
+      await loadLatest();
+      setError("No pudimos confirmar la respuesta. Actualizamos el estado del trabajo; revisá si ya está en cola antes de volver a solicitarlo.");
+    }
     finally { setBusy(false); }
   }
 
