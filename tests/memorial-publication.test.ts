@@ -58,7 +58,7 @@ test("publication panel exposes retry and never leaves a failed review in an end
   const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
   assert.match(panel, /const \[loading, setLoading\] = useState\(true\)/);
   assert.match(panel, /setState\(null\)/);
-  assert.match(panel, /Array\.isArray\(data\.photos\)/);
+  assert.ok(panel.includes("Array.isArray(candidate.photos)"));
   assert.match(panel, /Reintentar lectura/);
   assert.match(panel, /: !state \?/);
   assert.match(panel, /return false/);
