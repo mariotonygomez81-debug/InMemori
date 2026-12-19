@@ -42,3 +42,18 @@ test("partner claim distinguishes transient database read failures from invalid 
   assert.match(route.slice(planError, planMissing), /status: 503/);
   assert.match(route.slice(planMissing, route.indexOf("const plan = getCommercialPlan")), /status: 409/);
 });
+
+
+test("partner claim treats unknown RPC failures and malformed results as retryable, not business conflicts", () => {
+  const route = readFileSync("src/app/api/partner/claim-intake/route.ts", "utf8");
+  const rpcError = route.indexOf("if (claimError)");
+  const businessCodes = route.indexOf("const businessConflictCodes", rpcError);
+  const unknownFailure = route.indexOf("if (!isBusinessConflict)", businessCodes);
+  const malformedResult = route.indexOf("if (!claimResult", unknownFailure);
+  assert.ok(rpcError >= 0 && businessCodes > rpcError && unknownFailure > businessCodes && malformedResult > unknownFailure);
+  assert.match(route.slice(unknownFailure, malformedResult), /status: 503/);
+  assert.match(route.slice(malformedResult, route.indexOf("return NextResponse.json\({\n      orderId")), /status: 503/);
+  assert.match(route.slice(businessCodes, unknownFailure), /CLAIM_TOKEN_EXPIRED/);
+  assert.match(route.slice(businessCodes, unknownFailure), /CHECKOUT_IDEMPOTENCY_CONFLICT/);
+  assert.match(route.slice(unknownFailure, malformedResult), /Intentá nuevamente/);
+});

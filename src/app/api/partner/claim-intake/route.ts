@@ -49,16 +49,35 @@ export async function POST(request: Request) {
       p_expected_plan_slug: plan.slug,
       p_expected_amount_ars: plan.priceArs
     });
-    if (claimError || !claimResult || typeof claimResult.order_id !== "string"
-      || typeof claimResult.checkout_idempotency_key !== "string"
-      || claimResult.plan_slug !== plan.slug) {
-      const message = claimError?.message ?? "CLAIM_RESULT_INVALID";
+    if (claimError) {
+      const message = claimError.message;
+      const businessConflictCodes = [
+        "INVALID_COUNTER_INTAKE_CLAIM_INPUT",
+        "AUTHENTICATED_PROFILE_NOT_FOUND",
+        "CLAIM_TOKEN_INVALID",
+        "CLAIM_TOKEN_EXPIRED",
+        "CLAIM_TOKEN_ALREADY_USED",
+        "CLAIMED_ORDER_NOT_FOUND",
+        "COUNTER_INTAKE_NOT_CLAIMABLE",
+        "COUNTER_INTAKE_PRICE_OR_PLAN_MISMATCH",
+        "PARTNER_NOT_ACTIVE",
+        "CHECKOUT_IDEMPOTENCY_CONFLICT"
+      ];
+      const isBusinessConflict = businessConflictCodes.some(code => message.includes(code));
+      if (!isBusinessConflict) {
+        return NextResponse.json({ error: "No se pudo vincular el pedido por un problema temporal. Intentá nuevamente." }, { status: 503 });
+      }
       const safeMessage = message.includes("CLAIM_TOKEN_EXPIRED") ? "El enlace venció. Pedile al aliado que genere uno nuevo."
         : message.includes("CLAIM_TOKEN_ALREADY_USED") ? "Este pedido ya fue reclamado por otra cuenta."
         : message.includes("CLAIM_TOKEN_INVALID") ? "El enlace no existe o ya no está disponible."
         : message.includes("COUNTER_INTAKE_PRICE_OR_PLAN_MISMATCH") ? "El plan o importe ya no coincide con el catálogo."
         : "No se pudo vincular el pedido a tu cuenta.";
       return NextResponse.json({ error: safeMessage }, { status: 409 });
+    }
+    if (!claimResult || typeof claimResult.order_id !== "string"
+      || typeof claimResult.checkout_idempotency_key !== "string"
+      || claimResult.plan_slug !== plan.slug) {
+      return NextResponse.json({ error: "La respuesta del pedido no pudo verificarse. Intentá nuevamente." }, { status: 503 });
     }
 
     return NextResponse.json({
