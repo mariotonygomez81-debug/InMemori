@@ -54,6 +54,8 @@ test("counter-order client retains idempotency on ambiguous failures and clears 
   assert.ok(component.includes("getPartnerCounterOrderIdempotencyKey(plan, window.sessionStorage"));
   assert.ok(component.includes("clearPartnerCounterOrderIdempotencyKey(plan, window.sessionStorage)"));
   assert.ok(component.includes("if (response.status < 500)"));
+  assert.ok(component.includes("fallbackKeys[plan]"));
+  assert.ok(component.includes("setFallbackKeys((current) => ({ ...current, [plan]: idempotencyKey }))"));
   assert.ok(component.includes("Reintentá sin cambiar los datos para evitar duplicar el pedido."));
 });
 

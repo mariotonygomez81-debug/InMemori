@@ -17,14 +17,18 @@ export function CounterOrderForm() {
   const [customerNote, setCustomerNote] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [fallbackKeys, setFallbackKeys] = useState<Partial<Record<(typeof plans)[number]["slug"], string>>>({});
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setMessage("");
     try {
-      let idempotencyKey: string;
-      try { idempotencyKey = getPartnerCounterOrderIdempotencyKey(plan, window.sessionStorage, () => crypto.randomUUID()); }
-      catch { idempotencyKey = crypto.randomUUID(); }
+      let idempotencyKey = fallbackKeys[plan];
+      if (!idempotencyKey) {
+        try { idempotencyKey = getPartnerCounterOrderIdempotencyKey(plan, window.sessionStorage, () => crypto.randomUUID()); }
+        catch { idempotencyKey = crypto.randomUUID(); }
+        setFallbackKeys((current) => ({ ...current, [plan]: idempotencyKey }));
+      }
       const response = await fetch("/api/partner/counter-orders", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -38,11 +42,13 @@ export function CounterOrderForm() {
       if (!response.ok) {
         if (response.status < 500) {
           try { clearPartnerCounterOrderIdempotencyKey(plan, window.sessionStorage); } catch { /* storage may be unavailable */ }
+          setFallbackKeys((current) => { const next = { ...current }; delete next[plan]; return next; });
         }
         throw new Error(result.error || "No se pudo guardar el pedido.");
       }
       if (!result.intake?.id) throw new Error("No pudimos confirmar el pedido. Reintentá sin cambiar los datos.");
       try { clearPartnerCounterOrderIdempotencyKey(plan, window.sessionStorage); } catch { /* storage may be unavailable */ }
+      setFallbackKeys((current) => { const next = { ...current }; delete next[plan]; return next; });
       setMessage(`Pedido de mostrador registrado: ${result.intake.id}. No es una venta ni un pago confirmado; el cliente debe completar su cuenta y checkout.`);
       setCustomerName(""); setCustomerContact(""); setCustomerNote(""); setContactConsent(false);
     } catch (error) {
