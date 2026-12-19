@@ -5217,3 +5217,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance: checkout autenticado, idempotencia y conservación de referido B2B; no cambia el contrato de Mercado Pago, webhook, RPC transaccional, esquema SQL, migraciones ni datos remotos.
 - Validación: no se ejecutaron pruebas ni builds locales. La regresión queda incorporada a `npm run test:preview` y pendiente de workflows automáticos. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
 - Restricciones preservadas: `main` intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: reintentar la verificación del plan antes de crear el homenaje pago — 2026-12-19
+
+- Defecto concreto: el endpoint `POST /api/orders/[orderId]/memorial` agrupaba `planError` con la ausencia real del plan y con una discrepancia del catálogo, respondiendo 409 en todos los casos. Un error transitorio de lectura en Supabase se presentaba al titular como conflicto permanente, en vez de permitirle reintentar la creación/continuación del homenaje sin volver a pagar.
+- Corrección: el fallo explícito de lectura del plan ahora devuelve 503 recuperable con indicación de reintentar sin volver a pagar. La ausencia del plan, el slug fuera del catálogo y las diferencias de importe siguen siendo conflictos 409; el RPC transaccional y las verificaciones de titularidad/pago no cambian.
+- Regresión en `tests/memorial-wizard.test.ts`: verifica el orden de las ramas, 503 para `planError` y 409 para conflictos reales del catálogo antes de invocar `create_paid_order_memorial`.
+- Archivos: `src/app/api/orders/[orderId]/memorial/route.ts`, `tests/memorial-wizard.test.ts` y este Historial Maestro append-only.
+- Validación: no se ejecutaron pruebas ni builds locales. La regresión queda incorporada a Application checks y pendiente de CI automático. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
+- Restricciones preservadas: `main` intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; costo cero; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
