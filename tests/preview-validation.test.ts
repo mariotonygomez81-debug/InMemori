@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { anonymousPreviewSchema, validImageHeader } from "../src/lib/preview-validation";
+import { safeAuthNextPath } from "../src/lib/auth-safe-next-path";
+import { countUploadedPreviewPhotos, pendingPreviewPhotos, samePhotoBytes } from "../src/lib/preview-upload-progress";
+import { readFileSync } from "node:fs";
 
 test("accepts a minimal person or pet preview", () => {
   assert.equal(anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana" }).success, true);
@@ -24,4 +27,100 @@ test("checks real JPEG, PNG and WebP signatures, not only MIME labels", () => {
   assert.equal(validImageHeader("image/webp", new Uint8Array([0x52,0x49,0x46,0x46,0,0,0,0,0x57,0x45,0x42,0x50])), true);
   assert.equal(validImageHeader("image/jpeg", new Uint8Array([0x89,0x50,0x4e,0x47])), false);
   assert.equal(validImageHeader("image/gif", new Uint8Array([0x47,0x49,0x46])), false);
+});
+
+
+test("preserves a valid preview claim after email confirmation", () => {
+  const id = "a1b2c3d4-e5f6-4789-8abc-0123456789ab";
+  assert.equal(safeAuthNextPath("/preview-claim?id=" + id), "/preview-claim?id=" + id);
+  assert.equal(safeAuthNextPath("/preview-claim?id=A1B2C3D4-E5F6-4789-8ABC-0123456789AB"), "/preview-claim?id=A1B2C3D4-E5F6-4789-8ABC-0123456789AB");
+});
+
+test("rejects malformed preview claim identifiers and extra query parameters", () => {
+  assert.equal(safeAuthNextPath("/preview-claim?id=not-a-uuid"), "/dashboard");
+  assert.equal(safeAuthNextPath("/preview-claim?id=a1b2c3d4-e5f6-4789-8abc-0123456789ab&next=/admin"), "/dashboard");
+  assert.equal(safeAuthNextPath("/preview-claim?id="), "/dashboard");
+});
+
+test("keeps only existing safe continuation routes and blocks external redirects", () => {
+  assert.equal(safeAuthNextPath("/dashboard"), "/dashboard");
+  assert.equal(safeAuthNextPath("/admin"), "/admin");
+  assert.equal(safeAuthNextPath("/checkout/homenaje"), "/checkout/homenaje");
+  assert.equal(safeAuthNextPath("/partner/claim?token=" + "a".repeat(64)), "/partner/claim?token=" + "a".repeat(64));
+  assert.equal(safeAuthNextPath("//attacker.example/path"), "/dashboard");
+  assert.equal(safeAuthNextPath("/\\\\attacker.example/path"), "/dashboard");
+  assert.equal(safeAuthNextPath("https://attacker.example"), "/dashboard");
+});
+
+
+test("resumes anonymous preview uploads without re-sending acknowledged photos", () => {
+  const selected = ["first.jpg", "second.jpg", "third.jpg"];
+  assert.deepEqual(pendingPreviewPhotos(selected, 1), ["second.jpg", "third.jpg"]);
+  assert.deepEqual(pendingPreviewPhotos(selected, 2), ["third.jpg"]);
+  assert.deepEqual(pendingPreviewPhotos(selected, 3), []);
+  assert.deepEqual(pendingPreviewPhotos(selected, -2), selected);
+  assert.deepEqual(pendingPreviewPhotos(selected, Number.NaN), selected);
+});
+
+test("counts only preview photos whose private signed URLs are available", () => {
+  assert.equal(countUploadedPreviewPhotos([
+    { url: "https://storage.example/one" },
+    { url: null },
+    { url: "https://storage.example/three" }
+  ]), 2);
+});
+
+test("compares resumed photo bytes exactly before acknowledging an existing Storage object", () => {
+  assert.equal(samePhotoBytes(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 3])), true);
+  assert.equal(samePhotoBytes(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 4])), false);
+  assert.equal(samePhotoBytes(new Uint8Array([1, 2]), new Uint8Array([1, 2, 3])), false);
+  assert.equal(samePhotoBytes(new Uint8Array(), new Uint8Array()), true);
+});
+
+
+test("anonymous preview offers a same-draft retry after a temporary read failure", () => {
+  const component = readFileSync("src/components/memorials/AnonymousPreview.tsx", "utf8");
+  assert.match(component, /fetch\(\`\/api\/preview-drafts\/\$\{id\}\`, \{ cache: "no-store" \}\)/);
+  assert.match(component, /retryAttempt/);
+  assert.match(component, /setRetryAttempt\(attempt => attempt \+ 1\)/);
+  assert.match(component, /Reintentar vista previa/);
+  assert.match(component, /disabled=\{loading\}/);
+  assert.match(component, /setError\(""\)/);
+  assert.doesNotMatch(component, /fetch\("\/api\/preview-drafts"/);
+});
+
+
+test("free preview keeps the saved draft locked after a failed recovery and retries the same ID", () => {
+  const component = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
+  assert.match(component, /const \[recoveryAttempt, setRecoveryAttempt\] = useState\(0\)/);
+  assert.match(component, /fetch\(\`\/api\/preview-drafts\/\$\{savedId\}\`, \{ cache: "no-store" \}\)/);
+  assert.match(component, /setRecoveryFailed\(true\)/);
+  assert.match(component, /\}, \[recoveryAttempt\]\)/);
+  assert.match(component, /setRecoveryAttempt\(attempt => attempt \+ 1\)/);
+  assert.match(component, /Reintentar recuperación del borrador guardado/);
+  assert.match(component, /disabled=\{busy \|\| recovering \|\| recoveryFailed \|\| name\.trim\(\)\.length < 2\}/);
+  const lockedFields = component.split("disabled={draftStarted || recovering || recoveryFailed}").length - 1;
+  assert.equal(lockedFields, 6);
+  const catchStart = component.indexOf(".catch(cause => {");
+  const finallyStart = component.indexOf(".finally", catchStart);
+  const recoveryCatch = component.slice(catchStart, finallyStart);
+  assert.ok(recoveryCatch.includes("setRecoveryFailed(true)"));
+  assert.equal(recoveryCatch.includes("removeItem(DRAFT_SESSION_KEY)"), false);
+});
+
+
+test("expired or unavailable preview drafts clear the stale session pointer and allow a new draft", () => {
+  const component = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
+  const notFound = component.indexOf("if (!response.ok && response.status === 404)");
+  const stalePointerClear = component.indexOf("window.sessionStorage.removeItem(DRAFT_SESSION_KEY)", notFound);
+  const unlock = component.indexOf("setRecoveryFailed(false)", stalePointerClear);
+  const transientFailure = component.indexOf("if (!response.ok) throw new Error", unlock);
+  assert.ok(notFound >= 0);
+  assert.ok(stalePointerClear > notFound);
+  assert.ok(unlock > stalePointerClear);
+  assert.ok(transientFailure > unlock);
+  assert.match(component, /setDraftId\(null\)/);
+  assert.match(component, /setUploadedPhotoCount\(0\)/);
+  assert.match(component, /setPendingPhotoCount\(0\)/);
+  assert.match(component, /El borrador anterior venció o ya no está disponible/);
 });

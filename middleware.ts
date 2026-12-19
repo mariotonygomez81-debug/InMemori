@@ -30,7 +30,9 @@ export async function middleware(request: NextRequest) {
     if (declaredLength && (!/^\d+$/.test(declaredLength) || !Number.isSafeInteger(Number(declaredLength)))) {
       return NextResponse.json({ error: "Longitud de solicitud inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } });
     }
-    if (declaredLength && Number(declaredLength) > 10 * 1024 * 1024) {
+    const isMemorialAudioUpload = /^\/api\/memorials\/[^/]+\/audio$/.test(pathname) && request.method === "POST";
+    const maxDeclaredBytes = isMemorialAudioUpload ? 50 * 1024 * 1024 + 256 * 1024 : 10 * 1024 * 1024;
+    if (declaredLength && Number(declaredLength) > maxDeclaredBytes) {
       return NextResponse.json({ error: "La solicitud supera el tamaño máximo permitido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
     }
   }

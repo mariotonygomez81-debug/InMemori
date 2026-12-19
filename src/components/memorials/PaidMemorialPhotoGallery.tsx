@@ -7,6 +7,22 @@ type Photo = { id: string; sort_order: number; created_at: string; mime_type: st
 type GalleryState = { photos: Photo[]; limit: number; count: number; remaining: number; plan: string };
 type RestoredPreview = { photoId: string; blob: Blob; url: string; mimeType: string };
 
+function isGalleryState(value: unknown): value is GalleryState {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<GalleryState>;
+  return Array.isArray(candidate.photos) &&
+    candidate.photos.every((photo: unknown) => {
+      if (!photo || typeof photo !== "object") return false;
+      const item = photo as Partial<Photo>;
+      return typeof item.id === "string" && typeof item.url === "string" && item.url.length > 0 &&
+        typeof item.sort_order === "number" && Number.isFinite(item.sort_order);
+    }) &&
+    typeof candidate.limit === "number" && Number.isFinite(candidate.limit) &&
+    typeof candidate.count === "number" && candidate.count === candidate.photos.length &&
+    typeof candidate.remaining === "number" && Number.isFinite(candidate.remaining) &&
+    typeof candidate.plan === "string";
+}
+
 export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string }) {
   const [gallery, setGallery] = useState<GalleryState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -18,9 +34,16 @@ export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string })
 
   const refresh = useCallback(async () => {
     const response = await fetch("/api/memorials/" + memorialId + "/photos", { cache: "no-store" });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "No se pudo cargar la galería.");
-    setGallery(result as GalleryState);
+    const result: unknown = await response.json();
+    if (!response.ok) {
+      // Preserve verified photos during transient failures, but clear private media on denied or missing access.
+      if ([401, 403, 404].includes(response.status)) setGallery(null);
+      const message = result && typeof result === "object" && "error" in result && typeof result.error === "string"
+        ? result.error : "No se pudo cargar la galería.";
+      throw new Error(message);
+    }
+    if (!isGalleryState(result)) throw new Error("La respuesta de la galería está incompleta. Volvé a intentar.");
+    setGallery(result);
   }, [memorialId]);
 
   useEffect(() => { refresh().catch(e => setError(e instanceof Error ? e.message : "Error al cargar la galería.")); }, [refresh]);

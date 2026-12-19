@@ -52,6 +52,9 @@ services:
         value: "1"
       - key: RENDER_VOICE
         value: es-AR-ElenaNeural
+      # Optional locally supplied/licensed instrumental audio file inside the image or mounted disk.
+      - key: RENDER_MUSIC_PATH
+        sync: false
       - key: PREVIEW_CLEANUP_INTERVAL_SECONDS
         value: "3600"
       - key: PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS

@@ -20,16 +20,21 @@ export default async function PartnerPage() {
   if (!profile || profile.role !== "partner" || !profile.partner_code) redirect("/dashboard");
 
   const admin = createAdminClient();
-  const [{ data: orders }, { data: intakes }] = await Promise.all([
+  const [{ data: orders, error: ordersError }, { data: intakes, error: intakesError }, { data: summaryData, error: summaryError }, { data: settlements, error: settlementsError }] = await Promise.all([
     admin.from("orders").select("id,status,amount_ars,commission_ars,created_at,plans(name)")
       .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100),
     admin.from("partner_counter_intakes").select("id,status,amount_ars,customer_name,created_at,plans(name)")
+      .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100),
+    admin.rpc("get_partner_commission_summary", { p_partner_id: user.id }),
+    admin.from("partner_commission_settlements").select("id,reference,total_ars,item_count,created_at")
       .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100)
   ]);
+  if (ordersError || intakesError || summaryError || settlementsError) throw new Error("No se pudo consultar la actividad y las comisiones del aliado.");
   const allOrders = orders ?? [];
-  const paid = allOrders.filter((order) => ["paid","queued_render","ready_to_print","printed","shipped"].includes(order.status));
-  const paidSales = paid.reduce((sum, order) => sum + Number(order.amount_ars), 0);
-  const commission = paid.reduce((sum, order) => sum + Number(order.commission_ars), 0);
+  const paidSales = Number(summaryData?.paid_sales_ars ?? 0);
+  const paidOrderCount = Number(summaryData?.paid_order_count ?? 0);
+  const commission = Number(summaryData?.pending_commission_ars ?? 0);
+  const settledCommission = Number(summaryData?.settled_commission_ars ?? 0);
   const referralUrl = `${getRuntimeEnv("NEXT_PUBLIC_APP_URL")?.replace(/\/$/, "") || ""}/?ref=${encodeURIComponent(profile.partner_code)}`;
 
   return (
@@ -39,10 +44,11 @@ export default async function PartnerPage() {
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Portal B2B</p>
         <h1 className="mt-3 font-display text-4xl font-semibold">Portal de Aliados</h1>
         <p className="mt-2 text-slate/65">{profile.full_name || "Aliado InMemori"} · Marmolerías y funerarias</p>
-        <div className="mt-7 grid gap-4 md:grid-cols-3">
+        <div className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-2xl border border-slate/10 bg-white p-5"><p className="text-sm text-slate/55">Órdenes atribuidas</p><p className="mt-2 text-3xl font-semibold">{allOrders.length}</p></article>
-          <article className="rounded-2xl border border-slate/10 bg-white p-5"><p className="text-sm text-slate/55">Ventas con pago confirmado</p><p className="mt-2 text-3xl font-semibold">{money(paidSales)}</p><p className="mt-1 text-xs text-slate/50">{paid.length} órdenes pagadas</p></article>
-          <article className="rounded-2xl border border-slate/10 bg-white p-5"><p className="text-sm text-slate/55">Comisión acumulada pendiente de conciliación</p><p className="mt-2 text-3xl font-semibold">{money(commission)}</p></article>
+          <article className="rounded-2xl border border-slate/10 bg-white p-5"><p className="text-sm text-slate/55">Ventas con pago confirmado</p><p className="mt-2 text-3xl font-semibold">{money(paidSales)}</p><p className="mt-1 text-xs text-slate/50">{paidOrderCount} órdenes pagadas</p></article>
+          <article className="rounded-2xl border border-slate/10 bg-white p-5"><p className="text-sm text-slate/55">Comisión pendiente de liquidación</p><p className="mt-2 text-3xl font-semibold">{money(commission)}</p></article>
+          <article className="rounded-2xl border border-slate/10 bg-white p-5"><p className="text-sm text-slate/55">Comisiones ya liquidadas</p><p className="mt-2 text-3xl font-semibold">{money(settledCommission)}</p></article>
         </div>
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
           <article className="rounded-2xl border border-slate/10 bg-white p-6">

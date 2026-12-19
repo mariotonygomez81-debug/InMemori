@@ -63,3 +63,29 @@ test("virtual candle is submitted as persisted consented state and rendered only
   assert.match(publicUi,/revisará antes de publicarlo/);
   assert.match(ownerUi,/Aprobar/);
 });
+
+
+test("owner condolence manager fails closed when the moderation read fails",()=>{
+  const ownerUi=read("src/components/memorials/MemorialCondolencesManager.tsx");
+  assert.match(ownerUi,/useState<Payload \| null>\(null\)/);
+  assert.doesNotMatch(ownerUi,/setData\(null\)/);
+  assert.match(ownerUi,/if \(!data\) return <section/);
+  assert.match(ownerUi,/Reintentar lectura/);
+  assert.match(ownerUi,/disabled=\{!data\.published \|\| !published \|\| busy==="consent"\}/);
+  assert.match(ownerUi,/Todavía no hay mensajes/);
+  assert.ok(ownerUi.indexOf("if (!data) return <section") < ownerUi.indexOf("Todavía no hay mensajes"));
+});
+
+
+test("la moderación conserva los mensajes cargados si falla el refresco posterior",()=>{
+  const ownerUi=read("src/components/memorials/MemorialCondolencesManager.tsx");
+  const refreshStart=ownerUi.indexOf("const refresh = useCallback");
+  const refreshEnd=ownerUi.indexOf("useEffect(() =>",refreshStart);
+  assert.ok(refreshStart>=0 && refreshEnd>refreshStart);
+  const refresh=ownerUi.slice(refreshStart,refreshEnd);
+  assert.equal(refresh.includes("setData(null)"),false);
+  assert.ok(refresh.includes("setError(e instanceof Error ? e.message"));
+  assert.ok(ownerUi.includes('setNotice("Cambios guardados.");'));
+  assert.ok(ownerUi.includes("await refresh();"));
+  assert.ok(ownerUi.includes("if (!data) return <section"));
+});

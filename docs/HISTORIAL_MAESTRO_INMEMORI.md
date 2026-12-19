@@ -2796,3 +2796,2276 @@ Se releyeron Prompt Maestro v6, Historial Maestro y matriz desde `40e05ce44167ac
 - Corrección versionada 040: triggers BEFORE UPDATE protegen los campos de identidad y limitan transferencias a preparing→committed/quarantined e items a reserved→uploading→uploaded/ambiguous. Los estados committed, quarantined, uploaded y ambiguous no admiten nuevas mutaciones.
 - Se mantienen los caminos de actualización observados en las RPC: begin/quarantine, mark uploading, ack uploaded y finalize committed. No se agregan operaciones de recuperación ni borrado.
 - Pruebas estáticas fijan triggers, campos protegidos y transiciones. No se consultó SQL remoto, leases ni Storage; migración no aplicada.
+
+
+
+### Continuidad operativa y lockfile reproducible (2026-12-18)
+- El usuario prioriza continuidad de construcción y trazabilidad durable: Prompt Maestro v6 e Historial Maestro son la primera lectura obligatoria al retomar. Limitar auditorías: no repetir inventarios/cierres previos salvo cambio o hallazgo concreto; elegir el siguiente pendiente funcional del roadmap y pruebas acotadas al cambio.
+- Confirmación del usuario en Render: servicio InMemori independiente con Auto-Deploy en Off y Health Check Path `/api/health`. No se inició despliegue. Mantener despliegues manuales/automáticos, Docker build, migraciones remotas, escrituras Supabase y proveedores externos sujetos a autorización específica.
+- Rama aislada `chore/reproducible-npm-lock`, base de `main` SHA `87d1da1f2020076445e424382187ba60b87caac8`. No se modificó `main`.
+- CI #50324782877 falló en `setup-node`: la opción `cache: npm` requería un lockfile inexistente, antes de ejecutar la generación. Se eliminó la caché del workflow bootstrap.
+- CI #50330695242 SUCCESS: `npm install --package-lock-only --ignore-scripts --no-audit --no-fund` generó lockfile npm v3, validado con nombre `inmemori`; artefacto `inmemori-package-lock` publicado. Digest del ZIP del artefacto: `sha256:39745e73edd27be24774ccb6685efd1cd116d3273b33640dfb2cd88ef5590d9b`.
+- Se amplió el workflow de generación para persistir el lockfile generado en la misma rama aislada mediante commit de GitHub Actions; la ejecución correspondiente debe verificarse antes de depender del archivo en commits posteriores.
+- Decisión Docker: reemplazar `COPY package.json ./` + `RUN npm install` del builder por copia conjunta de `package.json package-lock.json` y `RUN npm ci --no-audit --no-fund`. El runtime conserva su copia de `package.json` y los artefactos/node_modules del builder.
+- Agregar una comprobación estática focalizada para confirmar lockfile v3, sincronía de dependencias raíz, presencia de ambos archivos en el builder y uso de `npm ci`. La verificación npm puede usar `npm ci --dry-run --ignore-scripts`; no ejecutar Docker.
+- La matriz `API_SECURITY_MATRIX_HITO_036.md` no cambia: este trabajo no modifica rutas ni controles API. Migraciones 036–040 siguen versionadas y no aplicadas. Ninguna prueba estática demuestra runtime PostgreSQL/Storage.
+- Próximo paso: verificar el commit del lockfile generado; incorporar Dockerfile y test de contrato en esta rama; actualizar Prompt Maestro e Historial con SHA/CI final; mantener `main` y Render sin deploy.
+
+
+
+### Hito — lockfile npm reproducible y contrato Docker del builder (2026-12-18)
+- CI #50331058625 SUCCESS: el workflow bootstrap, ahora sin caché npm prematura, generó lockfile v3 y lo persistió mediante commit automatizado en la rama aislada.
+- Archivo `package-lock.json` confirmado en GitHub; identidad `inmemori@0.1.0`, lockfileVersion 3. La generación se hizo con npm y `--ignore-scripts`; no se editó manualmente.
+- Dockerfile del builder actualizado: copia conjunta `package.json package-lock.json` antes de instalar y utiliza `npm ci --no-audit --no-fund`. Stage runtime sin cambios funcionales.
+- Nuevo workflow `.github/workflows/npm-lockfile-contract.yml`: verifica lockfile v3, nombre/versión y dependencias raíz frente a package.json; exige el contrato de copia e instalación del Docker builder; ejecuta `npm ci --dry-run --ignore-scripts --no-audit --no-fund` sin instalar ni ejecutar scripts.
+- CI #50331266271 SUCCESS: regeneración/validación/persistencia del lockfile.
+- CI #50331266198 SUCCESS: contrato estático y resolución npm dry-run.
+- Commit de implementación/documentación: `da0678d722a526965f4a877e8b430019c9d340b0`.
+- Estado: trabajo aislado en `chore/reproducible-npm-lock`; `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`. No PR/merge, no Docker build, no build Next.js, no deploy, no migraciones remotas ni escrituras Supabase.
+- Render confirmado: Auto-Deploy `off`; Health Check Path `/api/health`; branch configurada `main`. No se inició deploy. La matriz API Hito 036 no se modificó porque no hubo cambios de rutas/control API.
+- Próximo foco: dejar cerrado el paquete reproducible con revisión funcional de dependencias/build y retomar el siguiente pendiente del roadmap definido por Prompt Maestro, evitando reauditar Hito 036 ya documentado.
+
+
+
+### 2026-12-18 — Etapa 3: mezcla instrumental y ducking en el worker de video
+- Brecha funcional concreta respecto del Prompt Maestro v6: el worker generaba slideshow y narración Edge-TTS, pero no implementaba la música instrumental ni el ducking solicitados para el video homenaje.
+- Se agregó `RENDER_MUSIC_PATH` opcional y `resolve_music_track`: exige ruta absoluta local existente, archivo de audio con extensión permitida (.mp3/.m4a/.aac/.wav/.ogg/.flac) y tamaño 1 byte–50 MiB; URLs remotas, rutas relativas, archivos ausentes o formatos inválidos fallan cerrados.
+- `render_slideshow` ahora admite música en loop. Con narración, aplica volumen de música 0.18 y `sidechaincompress` (ratio 8, attack 20 ms, release 500 ms) controlado por la voz; mezcla AAC y termina con el slideshow mediante `-shortest`. Solo música conserva el volumen 0.18; sin configuración no cambia la ruta anterior.
+- `render.yaml` declara `RENDER_MUSIC_PATH` como variable opcional no sincronizada. Guía de lanzamiento y README del worker documentan que el propietario debe suministrar una pista propia/licenciada, en ruta local del contenedor o disco montado. No se subió pista, no se configuraron secretos ni se contactaron proveedores.
+- Pruebas focalizadas nuevas: validación de ruta/formatos, rechazo URL, mezcla voz+música con ducking, música sin voz y compatibilidad de voz sin música. CI focalizado pendiente.
+- No se ejecutó FFmpeg real, render, Docker build, Next build, migraciones, escrituras Supabase ni deploy. La matriz API no cambia: sin cambios en rutas ni autorización.
+- Próximo paso: ejecutar únicamente la suite `workers.tests.test_queue_worker` en CI; corregir cualquier fallo de implementación/fixture y registrar el SHA y resultado. Luego seguir la siguiente brecha funcional del Prompt Maestro, sin reauditar Hito 036.
+
+
+
+### Verificación del hito de música instrumental (2026-12-18)
+- Commit funcional: `ff921285e1b36b1ec836770f446b4a05c4d0298d`.
+- CI #50332337184 SUCCESS, ejecutó 16 tests unitarios focalizados de `workers.tests.test_queue_worker`; quedaron verdes validación de pista local y límites, rechazo de URL remota, mezcla voz+música con sidechain ducking, música sin voz, fallback sin música y ciclo de vida de render.
+- CI #50332336961 SUCCESS: contrato lockfile npm/Docker. CI #50332336885 SUCCESS: generación/validación/persistencia de lockfile.
+- CI comprueba comandos/grafo FFmpeg con mocks; no ejecutó FFmpeg real ni renderizó un video. La música no está activa en producción hasta que se aporte una pista propia/licenciada y se configure su ruta local en Render.
+- Prompt Maestro e Historial Maestro actualizados con esta verificación. Matriz API sin cambios.
+- Estado de protección revalidado: rama aislada `chore/reproducible-npm-lock`; `main` sigue en `87d1da1f2020076445e424382187ba60b87caac8`; Render Auto-Deploy `no/off`, Health Check `/api/health`, rama de servicio `main`. Sin despliegues ni migraciones.
+- Próximo paso funcional: continuar Etapa 3 con selección/gestión de audio de homenaje desde el flujo del usuario y revisión de opciones del trabajo, o avanzar al siguiente entregable de producto del Prompt Maestro. Mantener las pistas locales bajo control de derechos y no activar servicios externos.
+
+
+### 2026-12-18 — Etapa 3: opciones de audio por trabajo desde el wizard
+- Brecha funcional: la música opcional solo podía activarse globalmente; no existía selección por homenaje ni persistencia de preferencias.
+- Nuevo contrato Zod: voces Elena/Tomás, narración booleana y música none/default_instrumental; rechaza propiedades extra, valores arbitrarios y URLs.
+- Panel de video con controles por trabajo; recupera opciones persistidas del último job y envía solo enums/booleanos, nunca rutas.
+- API valida JSON/Zod y devuelve 409 si se solicita música sin pista local configurada. La RPC 041 valida opciones en PostgreSQL, reutiliza el enqueue seguro y persiste opciones en render_jobs.options antes de que el worker reclame el trabajo; solo service_role.
+- Worker consume y revalida snapshot; defaults compatibles para jobs históricos y conservación en reintentos. Pruebas unitarias de esquema, contrato SQL y whitelist worker agregadas; CI pendiente.
+- Sin Docker build, FFmpeg real, proveedores externos, SQL/Storage remoto, secretos ni deploy. Migración 041 versionada/no aplicada; matriz API sin cambios.
+
+
+### Verificación final — opciones de audio por trabajo (2026-12-18)
+- Commit funcional y pruebas: 1aaac96480f7f0f408cc668c2dab75c8b7ec99fd.
+- CI #50334688540 SUCCESS: job app-audio-options completó npm ci, npm run typecheck y pruebas focalizadas tests/render-audio-options.test.ts + tests/render-audio-options-migration.test.ts. Job render-audio-mix ejecutó python -m unittest -v workers.tests.test_queue_worker y pasó.
+- CI #50334688587 SUCCESS: contrato lockfile/npm ci/Dockerfile (sin Docker build). CI #50334688451 SUCCESS: generación/validación/persistencia lockfile.
+- CI #50334557851 falló inicialmente por un paréntesis/llave faltante en el fixture Python; corregido en commit siguiente. La suite pasó en #50334688540.
+- Opciones guardadas en render_jobs.options: voces Elena/Tomás, narración sí/no y pista none/default_instrumental. Endpoint valida Zod y body de 4 KiB; RPC SQL valida whitelist y persiste en la misma transacción del enqueue. Worker revalida el snapshot por job; no recibe rutas ni URLs del navegador.
+- UI: panel muestra opciones editables antes de generar/reintentar y recupera valores guardados del job. La opción instrumental devuelve 409 si RENDER_MUSIC_PATH no está configurada. La pista debe ser propia/licenciada.
+- Migración 041 solo versionada, no aplicada. CI SQL es estático; no valida runtime PostgreSQL. Sin FFmpeg real, Docker build, migraciones remotas, Storage/DB remotos, secretos, proveedores externos ni deploy.
+- Matriz API Hito 036 sin cambios estructurales; el endpoint existente conserva autenticación, ownership, pago, plan, fotos y no-store. main sigue en 87d1da1f2020076445e424382187ba60b87caac8; trabajo aislado en chore/reproducible-npm-lock.
+- Próximo paso funcional: diseñar selección/provisión de pistas propias/licenciadas con subida privada controlada y vínculo seguro por ID, nunca ruta del cliente. No habilitar upload ni aplicar 041 hasta diseñar permisos, límites, retención y Storage path fencing.
+
+
+### 2026-12-18 — Etapa 3: diseño de provisión privada de pistas musicales por homenaje
+
+**Continuidad verificada antes de construir:** se leyó el Prompt Maestro v6 (686 líneas) y el Historial Maestro (2.870 líneas) en la rama `chore/reproducible-npm-lock`. HEAD verificado: `6c79870494a5a91869c1a8957ab2c0e3226b1fc3`; `main` sigue en `87d1da1f2020076445e424382187ba60b87caac8`. El CI de bootstrap #50334963968 terminó SUCCESS y completó generación/validación/persistencia del lockfile. Render consultado en el servicio `srv-dcia3jec6qcc73b60s00`: Auto-Deploy `no/off`, branch `main`, Health Check `/api/health`; no se inició deploy.
+
+**Pendiente funcional elegido:** habilitar que el titular aporte una pista instrumental propia/licenciada y la seleccione por homenaje. La configuración actual solo acepta `none/default_instrumental` y la pista predeterminada se resuelve por variable local `RENDER_MUSIC_PATH`; no existe catálogo privado por homenaje.
+
+**Trabajo realizado:** se creó `docs/PRIVATE_MEMORIAL_AUDIO_STORAGE_DESIGN.md` con el contrato completo de seguridad y la secuencia A–H. El diseño define bucket privado separado `memorial-audio`, backend como único escritor, validación de pago/plan/ownership, límite 50 MiB, MIME + firma binaria + SHA-256, UUID de intento y ruta inmutable, reserva antes de Storage, tombstones para resultados ambiguos, leases `SKIP LOCKED`, reconciliación repetida ante respuestas Storage tardías, bloqueo de eliminación mientras existan jobs activos y snapshot `music_track_id` (nunca ruta) en el render job.
+
+**Límite explícito:** esta entrega es diseño, no una carga funcional. No se habilitaron endpoints ni UI, no se creó bucket, no se añadió/aplicó migración 042, no se aplicó 041, no se tocó Supabase remoto, no se subieron archivos ni se configuraron secretos. El diseño preserva los controles de Hito 036 y evita declarar que un DELETE único resuelve una carga tardía.
+
+**Próximo paso:** construir la migración 042 y pruebas estáticas del contrato SQL/Storage; luego implementar API, UI, enqueue y worker de manera incremental. No repetir la auditoría general de Hito 036; revisar solo contratos afectados por esta función.
+
+
+### 2026-12-18 — Etapa 3, paso A: migración 042 y contrato de Storage privado de audio
+- Continuidad: punto de partida solicitado `0f9b11b277be7df0a13b01e1db18582d38792b1e`, rama `chore/reproducible-npm-lock`. Se leyeron completos Prompt Maestro v6 (694 líneas), Historial Maestro y diseño `PRIVATE_MEMORIAL_AUDIO_STORAGE_DESIGN.md` (55 líneas). Se revisaron solo los contratos SQL afectados: 001, 010, 014, 016, 027, 034 y 041; no se reabrió auditoría Hito 036.
+- Nuevo artefacto: `supabase/migrations/042_private_memorial_audio_tracks.sql`. Crea catálogo `memorial_audio_tracks` con MIME/tamaño/hash, path y attempt UUID inmutables, reserva única pending, selección única ready, estados terminales/tombstones y trigger que impide borrar filas o alterar identidad.
+- Agrega `memorial_audio_storage_cleanup` como journal durable de tombstones. Reserva/retirada generan rutas opacas; cleanup usa leases con token y `FOR UPDATE SKIP LOCKED`, no reclama tracks usados por jobs pending/processing y mantiene la reconciliación activa: tras cada DELETE confirmado, agenda otra comprobación a 15 minutos. No se elimina el catálogo ni la fila de cleanup, porque una respuesta tardía de Storage puede recrear el objeto.
+- RPC de reserva valida service_role, memorial privado/editable del titular, pago aprobado y plan Homenaje/Legado con video, MIME allowlist, tamaño 1–50 MiB y hash. La ruta la construye la base con UUID; no acepta path/URL/bucket desde el cliente. Finalización cambia selección solo después de confirmar y bloquea el reemplazo si el track previo está referenciado por un job activo. Retiro bloquea si existe job pending/processing.
+- Añade `render_jobs.music_track_id` con FK RESTRICT y amplía la RPC de enqueue para `memorial_track`, manteniendo la forma legacy de tres claves para none/default_instrumental. El job guarda ID, no ruta.
+- Declara bucket `memorial-audio` privado, límite 50 MiB y MIME allowlist, con política RLS restrictiva para negar operaciones de anon/authenticated. El bucket solo se crearía al aplicar la migración; no se ejecutó.
+- Pruebas focalizadas y workflow dedicado: `tests/private-memorial-audio-migration.test.ts`, `.github/workflows/private-memorial-audio-contract.yml`. No hay API, UI ni upload habilitado en este paso.
+- Estado de seguridad/operación: migración 042 solo versionada; no SQL remoto, no creación de bucket remoto, no Storage, no secrets, no Docker build, no FFmpeg, no deploy. Render Auto-Deploy OFF se mantiene; `main` no se toca. La matriz Hito 036 no cambia porque no se añadieron rutas API. Tests estáticos no demuestran runtime PostgreSQL/Storage.
+- Próximo paso: revisar resultado del CI focalizado y corregir fallos concretos. Después implementar helpers puros de validación de audio y pruebas de firma/MIME/tamaño/hash; todavía no habilitar API/UI/upload hasta que ese contrato esté completo.
+
+
+### 2026-12-18 — Etapa 3, paso A cerrado: migración 042 y contrato SQL/Storage privado
+- Base de trabajo: commit `0f9b11b277be7df0a13b01e1db18582d38792b1e`, rama `chore/reproducible-npm-lock`. Se releen los documentos rectores y el diseño privado de audio; la inspección se limitó a los contratos SQL necesarios, sin reabrir auditoría general del Hito 036.
+- Se agregó `supabase/migrations/042_private_memorial_audio_tracks.sql`: catálogo de audio por homenaje, estado y constraints; MIME allowlist (MP3/M4A/AAC/WAV/OGG/FLAC), tamaño 1–50 MiB, hash SHA-256, attempt UUID y ruta opaca inmutable derivada en SQL. Corrección de implementación: attempt UUID se genera una sola vez y es el mismo UUID incluido en la ruta, cumpliendo constraint path/attempt.
+- RPCs reservan, finalizan, retiran y limpian por service_role. La reserva vuelve a verificar memorial privado y editable, titular, orden con pago aprobado y plan Homenaje/Legado con video. Se impide una segunda reserva pending por memorial y selección ready duplicada. Reemplazo/retirada bloquea si la pista está referenciada por jobs activos.
+- El bucket se declara privado con límites MIME/tamaño y policy RLS restrictive para anon/authenticated. No se crea hasta que la migración se aplique expresamente. La tabla de cleanup es un journal permanente: leases de 15 minutos con token y `FOR UPDATE SKIP LOCKED`; luego de cada delete confirmado, agenda otra reconciliación a 15 minutos. No elimina la fila/tombstone porque Storage puede materializar un upload tardío.
+- `render_jobs.music_track_id` usa FK RESTRICT; trigger adicional valida que la pista esté ready/selected y coincida con memorial y propietario. La RPC `enqueue_memorial_render_with_audio` acepta `memorial_track` con UUID y mantiene compatibilidad del payload histórico none/default_instrumental; jamás persiste rutas en el job.
+- Pruebas `tests/private-memorial-audio-migration.test.ts`: 5 aserciones de contrato para constraints, bucket/policies, reserva, fencing/reconciliación, bloqueo por jobs activos y enqueue. CI #50338514105 SUCCESS. El intento anterior #50338295829 falló por aserción antigua del fixture sobre la generación del path; la implementación se ajustó y el test ahora exige el mismo `attempt_uuid` para identidad y ruta. Contrato npm/Docker #50338514120 SUCCESS; bootstrap lockfile #50338514144 SUCCESS. Todos verifican el commit `16bfd7b338b8d98e22692440fdcc65cf44fd0993`.
+- Estado: migración 042 versionada/no aplicada; 041 también no aplicada. Sin SQL/Storage remoto, creación real de bucket, API/UI/upload/worker, Docker build, FFmpeg, proveedores, secretos ni deploy. `main` sigue `87d1da1f2020076445e424382187ba60b87caac8`. Render Auto-Deploy permanece OFF. Matriz Hito 036 sin cambios: no se agregaron endpoints.
+- Próximo paso funcional: Etapa 3 paso B, helpers puros de validación de contenido de audio (MIME/extensión, firma binaria real, límites, hash SHA-256) y pruebas; después continuar API/UI/worker por etapas sin habilitar upload antes de la autorización y controles completos.
+
+### 2026-12-18 — Etapa 3, paso B: helpers puros de validación de audio privado
+
+**Objetivo:** implementar validación reutilizable de pistas propias/licenciadas sin habilitar API, interfaz ni carga.
+
+**Implementación:**
+- Nuevo `src/lib/memorial-audio-validation.ts`: allowlist MIME alineada con SQL 042; extensión derivada del MIME y cotejada con el nombre; firmas binarias para MP3, M4A/MP4 audio, AAC ADTS, WAV RIFF/WAVE con chunks `fmt `/`data`, OGG Opus/Vorbis y FLAC STREAMINFO + sync de frame.
+- Límites exactos sobre bytes reales: 1 MiB mínimo y 50 MiB máximo, inclusivos. El tamaño declarado, si se aporta, debe coincidir con `Uint8Array.byteLength`.
+- SHA-256 mediante `node:crypto` sobre los bytes exactos, en hexadecimal lowercase. El buffer original no se modifica.
+- Nuevo `tests/memorial-audio-validation.test.ts`, script `test:memorial-audio` y workflow `.github/workflows/private-memorial-audio-validation.yml`. El workflow instala desde lockfile sin lifecycle scripts, ejecuta TypeScript estricto y seis pruebas focalizadas.
+
+**Cobertura:** seis MIME/extensiones permitidos; MP3 frame sync e ID3 seguido de frame; archivos vacíos/submínimos/sobredimensionados; tamaño declarado discrepante; MIME/extensión incongruentes; MIME y formatos rechazados; firmas manipuladas; digest SHA-256 e inmutabilidad del buffer.
+
+**Verificación CI:**
+- Commit funcional: `5f6ff5e6c646d37d220eb87ab0282862e749e60d`.
+- CI [#50340481992](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50340481992) SUCCESS: instalación locked, TypeScript estricto PASS y audio **6/6 PASS**.
+- CI [#50340481994](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50340481994) SUCCESS: contrato npm/lockfile; no ejecutó Docker build.
+- Fixtures binarios sintéticos: prueban contratos de cabecera/contenedor, no decodificación real. No se ejecutó FFmpeg ni se probó audio de usuario.
+
+**Límites:** sin API GET/POST/DELETE, UI, multipart/upload, Storage, bucket remoto, migración 042 remota, SQL remoto, secretos, proveedor externo, FFmpeg real, Docker build ni deploy. Render Auto-Deploy OFF; `main` intacta en `87d1da1f2020076445e424382187ba60b87caac8`. Matriz Hito 036 sin cambios porque no se agregaron rutas.
+
+**Estado:** paso B implementado y verificado por CI. Paso C (API privada) no se inicia sin autorización separada.
+
+### 2026-12-18 — Etapa 3, paso C: API privada de pistas de audio
+
+**Autorización:** el usuario autorizó expresamente solo código y CI para GET/POST/DELETE en /api/memorials/[id]/audio; no habilitó infraestructura remota, UI, workers ni despliegue.
+
+**Cambios implementados:**
+- src/app/api/memorials/[id]/audio/route.ts: GET lista metadatos ready; POST carga una pista; DELETE solicita retiro. Solo expone id, MIME, tamaño, selección y timestamps. No expone path, hash, URL permanente, queue ID ni tokens.
+- Sesión SSR validada con auth.getUser(); owner derivado de sesión. El servidor coteja memorial propio privado/editable, orden propia con pago aprobado, status/paid_at/payment id/provider status, precio y plan exacto Homenaje/Legado con video y cupo consistente. SQL vuelve a verificar los invariantes mediante RPC service_role-only.
+- POST acepta un solo campo multipart file, cuerpo streaming máximo 50 MiB + 256 KiB de overhead; el middleware solo amplía Content-Length para POST de la ruta exacta y conserva 10 MiB para el resto de APIs. Ejecuta validación Paso B sobre bytes reales.
+- Secuencia confirmada en código: reserva durable por RPC → upload privado con ruta SQL y upsert:false → RPC finalize → lectura autoritativa del track ready/selected.
+- Respuesta ambigua de Storage/finalize no provoca borrado inline ni release inseguro. La reserva pending permanece para que el claim SQL la convierta a tombstone luego de 15 minutos. El handler no llama RPC de limpieza ni Storage remove.
+- DELETE usa request_delete_memorial_audio_track, deriva owner desde sesión, no entrega ID de cola ni ruta y no elimina Storage. SQL bloquea el retiro si un render job está pending/processing.
+- CSRF same-origin validado en middleware y defensa adicional en POST/DELETE; respuestas no-store y errores genéricos.
+- Tests tests/memorial-audio-api-contract.test.ts: 8 contratos estáticos. Workflow amplía paths y ejecuta npm ci --ignore-scripts, typecheck, 6 tests de validación de audio y 8 tests de API.
+
+**CI y correcciones:**
+- Primer commit ccaa6db1b944db7fe6d832c6fa8efeecbed41dc6 tuvo typecheck rojo: iterador FormData incompatible con el target y expresión regex mal escapada en test. Se corrigió usando Array.from(form.entries()) y regex válida.
+- Commit corregido: 9ee0c8bcc4132eda7bb5ffcfbbbb7a8bb4a543f9.
+- CI #50346593848 SUCCESS: TypeScript estricto PASS; validación de audio 6/6 PASS; contrato API 8/8 PASS.
+- CI #50346593797 SUCCESS: contrato npm/lockfile. CI #50346593819 SUCCESS: bootstrap lockfile sin modificar la rama.
+- CI usa fixtures y contratos estáticos; no prueba PostgreSQL/Storage reales, no carga objetos ni ejecuta FFmpeg/Docker.
+
+**Revisión y límites:**
+- PR #1 creado en borrador para revisión/CI; base main en 87d1da1f2020076445e424382187ba60b87caac8, commit funcional corregido 9ee0c8bcc4132eda7bb5ffcfbbbb7a8bb4a543f9; no fusionado.
+- Migración 042 permanece versionada y no aplicada; no se creó bucket remoto ni se realizaron cargas reales. Sin UI, worker, Docker build, FFmpeg real, deploy, secretos ni escrituras Supabase remotas. Render Auto-Deploy OFF y branch configurada main.
+- La matriz Hito 036 recibe addendum para la nueva ruta; el inventario de 36 rutas de main se conserva como fotografía histórica.
+- **Estado:** Paso C implementado y CI verde en rama aislada. Paso D (UI) requiere autorización separada y no se inicia automáticamente.
+
+### 2026-12-18 — Etapa 3, paso D: UI de pistas privadas y opciones por trabajo
+
+**Base y límites:** continuidad desde HEAD a916f78972c28868c74f2634ca3202b766a999a7, rama chore/reproducible-npm-lock. Se releen completos Prompt Maestro v6, Historial Maestro y diseño privado de audio. Se conserva main intacta y Render Auto-Deploy OFF. Autorización limitada a código/CI; no habilita migración remota, bucket, cargas reales, workers ni deploy.
+
+**Implementación:**
+- src/components/memorials/RenderMemorialPanel.tsx incorpora panel para listar metadatos de pistas privadas, cargar un archivo, confirmar retiro y mostrar pista seleccionada. El panel no muestra nombre original, path, hash, URL Storage ni credenciales.
+- La UI solo consulta GET cuando el feature gate está activo. POST usa FormData con campo file; DELETE pasa trackId UUID por query. La carga nueva queda seleccionada por la RPC finalize; no se creó endpoint PATCH/selección. La sustitución usa la lógica transaccional de 042 y no sobrescribe objetos.
+- Carga/retiro quedan deshabilitados durante trabajos de render activos; el SQL conserva el control final ante carreras y rechaza retiro de tracks usados.
+- El wizard de creación pasa audioFeatureEnabled desde servidor. RenderMemorialPanel usa false por defecto para mantener compatible el editor existente.
+- Nuevo src/lib/memorial-audio-feature.ts: se exige además el release latch de código MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED=false, junto con ambas banderas runtime INMEMORI_MEMORIAL_AUDIO_ENABLED=true e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY=true. El latch permanece cerrado; configurar variables no habilita la función. GET/POST/DELETE de /api/memorials/[id]/audio devuelven 503 si falta cualquiera; /api/memorials/[id]/render rechaza memorial_track mientras el gate esté cerrado. No se configuraron banderas en Render.
+- src/lib/render-audio-options.ts y endpoint de render aceptan tres modos estrictos: none, default_instrumental y memorial_track con music_track_id UUID. El cliente envía solo el ID; la RPC de 042 verifica owner, memorial, status ready y is_selected y guarda el FK render_jobs.music_track_id. La ruta/URL nunca se acepta desde el navegador.
+- No se añadió endpoint ni se modificó la matriz de autorización estructuralmente; solo cambia el contrato JSON de la ruta render existente.
+
+**CI y correcciones:**
+- Commit UI inicial: 0acbf5a12ee42afe47eeabbd6de3a0c929c1d5b4. Primer TypeScript encontró que EditMemorialForm invocaba RenderMemorialPanel sin audioFeatureEnabled. Se corrigió con prop opcional y default false.
+- Commit de compatibilidad: adb167dafd371a24cb89be57680bf5e3b5c797aa.
+- Se bloqueó también el cambio de pistas mientras hay un render activo: 0b24e504e36d3708b80220247208b7aa4dc533e4.
+- Commit verificado de workflow/UI: 68622282952ce63d77716238b3334362e1ca42d1.
+- CI #50348050497 SUCCESS: TypeScript estricto; helpers audio 6/6; contratos API 9/9; UI/opciones por trabajo 4/4.
+- CI #50348050507 SUCCESS: reproducibilidad npm/lockfile. CI #50348050506 SUCCESS: bootstrap lockfile.
+- CI #50348005442 SUCCESS: render audio mix y opciones de aplicación. CI #50348005362 SUCCESS: typecheck + suites de audio/API/UI. Los dos últimos verifican 0b24e504e36d3708b80220247208b7aa4dc533e4; el workflow focalizado #50348050497 verifica HEAD 68622282952ce63d77716238b3334362e1ca42d1.
+- Los tests son estáticos/contratos y helpers; no prueban runtime PostgreSQL/Storage, carga de audio real ni procesamiento FFmpeg.
+
+**Protección operativa:** migración 042 sigue versionada/no aplicada; no SQL remoto, bucket remoto, cargas reales, workers, Docker build, FFmpeg real, deploy ni secretos. Render Auto-Deploy OFF y rama main. PR #1 continúa en borrador sin merge. La interfaz y API permanecen bloqueadas por el release latch false, además de las dos banderas runtime no configuradas.
+
+**Estado:** Paso D implementado y CI verde en rama aislada. La integración per-job envía UUID y la RPC 042 contiene el control transaccional, pero no se declara verificada en runtime. Próximo trabajo: worker de render y worker de limpieza/reconciliación (pasos F/G del diseño), sujetos a autorización independiente y preparación remota autorizada.
+
+**Endurecimiento final de Paso D (commit 20ba78d4469a48ea7593f63128c28c407723a350):** se añadió un release latch de código MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false. Aunque ambas banderas runtime fueran configuradas por error, la UI, GET/POST/DELETE y la opción memorial_track siguen bloqueadas. La prueba verifica el estado cerrado y ambas banderas. CI #50348443832 SUCCESS: TypeScript, audio 6/6, API 9/9 y UI 4/4. CI #50348444061 y #50348443759 SUCCESS. El latch solo podrá abrirse en un commit posterior con autorización expresa, después de verificar migración 042, bucket y reconciliación.
+
+
+## Etapa 3 — pasos F/G: worker de render y limpieza/reconciliación de pistas privadas (2026-12-18)
+
+### Alcance autorizado
+Implementación solo en chore/reproducible-npm-lock y CI. Se mantuvieron main intacta, PR #1 en borrador, Render AutoDeploy OFF y ambos release latches cerrados. No se aplicó SQL/migración remota, no se creó bucket remoto, no hubo cargas reales, no se iniciaron workers operativos, Docker build, FFmpeg real, deploy ni manipulación de secretos.
+
+### Cambios realizados
+- supabase/migrations/042_private_memorial_audio_tracks.sql
+  - Corregidos tres delimitadores PL/pgSQL que estaban escritos como as $ en lugar de as $$. La migración ahora se aplica en PostgreSQL 16 desechable.
+  - enqueue_memorial_render_with_audio bloquea primero el memorial, luego la pista y finalmente el trabajo; coincide con la jerarquía de locks de finalize/delete y evita el ciclo track→memorial.
+  - Añadida validación explícita de tipo JSON string para voice_id y music_track, además de boolean para include_narration, evitando que valores JSON null superen validaciones tri-valuadas.
+  - El claim de limpieza usa ON CONFLICT ON CONSTRAINT memorial_audio_storage_cleanup_track_id_key, evitando ambigüedad con la variable de salida track_id.
+  - Los uploads pending que superan la gracia de 15 minutos se convierten en tombstone y quedan reclamables inmediatamente; no se les agrega una segunda gracia innecesaria. Los retiros explícitos mantienen la gracia inicial de 15 minutos.
+- workers/private_memorial_audio.py
+  - Consulta exclusivamente la pista referenciada por music_track_id, filtrando ID, titular, memorial, ready y is_selected.
+  - Verifica identidad de titular/memorial, path inmutable con forma UUID, MIME/extensión, tamaño 1–50 MiB, firma binaria y SHA-256 de los bytes descargados del bucket privado.
+  - Guarda el audio en el directorio temporal de cada render con permisos 0600; las excepciones de Storage se sustituyen por error genérico para no persistir paths privados en error_log.
+- workers/queue_worker.py
+  - Integra music_track='memorial_track' con music_track_id separado de las opciones JSON y reutiliza el mezclador existente. Las pistas históricas none/default_instrumental conservan compatibilidad.
+  - Consulta user_id del memorial para validar ownership de la pista.
+  - Añade scheduler independiente de limpieza con cliente propio, reconexión ante fallos y métricas agregadas; el render largo no bloquea la reconciliación.
+  - Añade latch de worker MEMORIAL_AUDIO_WORKER_RELEASED = false; no procesa pistas privadas hasta una autorización posterior.
+- workers/memorial_audio_cleanup.py
+  - Claim acotado 1–500, validación de ruta, DELETE idempotente en memorial-audio, completion token-fenced y release con códigos STORAGE_EXCEPTION, STORAGE_REMOVE_FAILED o COMPLETION_UNCONFIRMED.
+  - No borra filas ni tombstones; después de una eliminación confirmada el journal vuelve a quedar elegible en 15 minutos para detectar objetos materializados tardíamente.
+- Pruebas añadidas:
+  - workers/tests/test_private_memorial_audio.py: 12 pruebas de firmas/MIME/hash/size/ownership/path y errores de Storage/completion.
+  - workers/tests/test_postgres_memorial_audio_integration.py: 6 pruebas PostgreSQL reales para enqueue service_role, ownership, bloqueo por render activo, orden de locks, leases, fencing y reconciliación.
+  - workers/tests/test_queue_worker.py: 19 pruebas, incluida integración del track seleccionado y latch cerrado.
+  - .github/workflows/private-memorial-audio-postgres.yml: PostgreSQL 16 desechable; aplica migraciones 001–016 y 041–042; no usa Supabase remoto ni Storage real.
+- workers/README_RENDER.md actualizado para reflejar el flujo y sus límites.
+
+### Commits
+- e684f7ae81e5707d81562d2dc1ed4fe2c4766ad3: integración inicial de worker, limpieza, tests y migración corregida.
+- c5bacb36a520140ce43b7ec72b0943fba8148366: corrección de la suite PostgreSQL a dependencias directas de audio y ajuste de prueba del release latch.
+- ef918dcc30a54268404e5da225e5b96e1ed5d9e4: corrección del conflicto ambiguo track_id en claim SQL.
+
+### CI y correcciones detectadas
+- #50351493930 FAILURE: el primer workflow intentó aplicar todas las migraciones 001–042 y se detuvo en 024 antes de llegar a audio. Se limitó el workflow al conjunto de prerequisitos directos 001–016, 041 y 042. La migración 024 no fue modificada.
+- #50351493788 FAILURE: una prueba del camino privado no habilitaba temporalmente el latch dentro del test. Se corrigió; #50351736598 SUCCESS.
+- #50351736539 FAILURE: PostgreSQL real detectó ambigüedad de track_id en el ON CONFLICT del claim. Se reemplazó por la constraint nombrada; #50351952862 SUCCESS.
+- #50351747073 SUCCESS: helpers privados de audio.
+- #50351952862 SUCCESS: PostgreSQL 16 desechable, 6 pruebas SQL + 12 pruebas privadas + 19 pruebas del worker.
+- #50351952877 SUCCESS: contrato SQL privado.
+- #50351952907 SUCCESS: contrato npm/lockfile/Dockerfile (estático; no Docker build).
+- #50351952874 SUCCESS: generación y validación de lockfile.
+
+### Límites y estado al cierre
+- La validación PostgreSQL cubre únicamente las migraciones necesarias para este subsistema (001–016, 041, 042), no una aplicación completa de todas las migraciones 001–042.
+- No se probó el servicio Supabase Storage real, uploads/late responses reales, FFmpeg real ni render MP4 real. Las pruebas de workers simulan Storage; PostgreSQL sí ejecutó SQL real sobre una base desechable.
+- No se aplicaron migraciones remotas ni se creó memorial-audio en ningún proyecto.
+- MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false y MEMORIAL_AUDIO_WORKER_RELEASED = false.
+- La cola general de render mantiene el mecanismo heredado de recuperación por updated_at a 20 minutos sin token de fencing por ejecución; no fue parte del alcance F/G.
+- Commit de código/CI validado: ef918dcc30a54268404e5da225e5b96e1ed5d9e4. Actualización documental de Prompt Maestro, Historial, diseño privado y README: commit 88386fef252dd67f458875c616b73a41842157b1. Rama chore/reproducible-npm-lock. main: 87d1da1f2020076445e424382187ba60b87caac8. PR #1 abierto/draft/sin merge. Render AutoDeploy OFF.
+
+
+## Hito — fencing durable de ejecuciones de la cola general de render (2026-12-18)
+
+### Hallazgo y decisión
+El claim heredado recuperaba trabajos `processing` por antigüedad de `updated_at` (20 minutos), pero las RPC de progreso solo verificaban `status='processing'`. El worker actualizaba completion y fallo directamente por `job_id`. Si una ejecución A se demoraba y B recuperaba el mismo trabajo, A todavía podía cambiar progreso o estado y hasta sobrescribir el MP4 de B. Un mutex local no sirve entre procesos/instancias.
+
+### Cambios versionados en `chore/reproducible-npm-lock`
+- `supabase/migrations/043_fence_render_execution_attempts.sql`: agrega `render_claim_token`; cada claim reemplaza el token con UUID nuevo bajo el lock existente; retira la RPC antigua de progreso sin token; crea progreso, completion y failure/retry fenced; todas las RPC quedan service_role-only. El token se conserva como último token en estados pending/failed/completed y se rota en el siguiente claim. Un trigger bloquea escrituras directas de ejecución en todos los estados, no solo processing; admite únicamente claim, escritura con token, reencolado válido y la finalización privada de YouTube.
+- `workers/queue_worker.py`: requiere el token retornado por claim, lo pasa en cada avance y usa RPC fenced para completion/failure. No hace escrituras directas del estado del render.
+- Cada intento guarda en un path privado distinto `<memorial>/<job>/<claim-token>.mp4`, con `upsert:false`. Si una carga tardía de un worker antiguo materializa un objeto, el token no permite asociarlo al job y la ruta no colisiona con otro intento. El inventario histórico actual no incluye `memorial-videos`; un objeto huérfano puede permanecer allí. No se agrega borrado automático; se requiere futura reconciliación específica, inicialmente read-only.
+- `workers/tests/test_queue_worker.py`: adapta los dobles RPC y agrega contrato estático de fencing.
+- `workers/tests/test_postgres_queue_integration.py`: agrega escenario de recuperación real en PostgreSQL y rechazo de progreso, fallo y completion del token anterior; el token nuevo sí completa.
+- `.github/workflows/render-queue-tests.yml`: aplica 043 solo a PostgreSQL desechable y se ejecuta en actualizaciones del PR #1 con rutas acotadas.
+- `.github/workflows/private-memorial-audio-postgres.yml` y `.github/workflows/render-audio-mix-tests.yml`: ejecutan las pruebas unitarias del worker y las suites focalizadas; no se modificó el workflow estático Docker de main.
+
+### Validación y límites
+- CI focalizado en ejecución al registrar esta entrada; no se declara aprobado hasta verificar los resultados finales.
+- Las pruebas PostgreSQL usan una base efímera de CI; Storage permanece simulado. El token cerca las escrituras SQL, no puede cancelar una petición Storage ya enviada. Los paths UUID por intento impiden sobrescritura; el inventario read-only actual no cubre memorial-videos, por lo que un objeto tardío puede quedar huérfano hasta una reconciliación específica. No se elimina automáticamente.
+- Migración 043 solo versionada; no se aplicó a Supabase remoto. No hubo Storage remoto, configuración de secretos, worker operativo, FFmpeg real, Docker build ni deploy.
+- Rollout futuro: drenar los workers antiguos antes de aplicar 043 y arrancar la versión nueva; no mezclar versiones porque el RPC de progreso antiguo se retira y el trigger rechaza UPDATE directo. Rama `chore/reproducible-npm-lock`; `main` sin cambios; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF. No se abrió ningún release latch de audio.
+
+
+
+### Validación final del fencing durable (2026-12-18)
+
+- **CI #50359604622 — SUCCESS**: PostgreSQL 16 desechable; 61 pruebas full-schema/RLS/enqueue, 10 pruebas de concurrencia y fencing de la cola, y 85 pruebas de ciclo de worker/QR. Se verificó recuperación con UUID distinto, rechazo de progreso/fallo/completion antiguos, bloqueo de UPDATE directo en estados processing y pending, reencolado legítimo y finalización YouTube posterior al render.
+- **CI #50359604762 — SUCCESS**: validación privada de audio.
+- **CI #50359592084 — SUCCESS**: contrato reproducible npm/Dockerfile (sin ejecutar Docker build).
+- **CI #50359592074 — SUCCESS**: lockfile reproducible.
+- HEAD de código probado: `92b5143593c7bb8500a16b5ecdfeac1244a29920`.
+- Rama actual: `chore/reproducible-npm-lock`. MAIN permanece en `87d1da1f2020076445e424382187ba60b87caac8`.
+- PR #1 permanece abierto, en borrador y sin merge. Render AutoDeploy continúa OFF.
+- Migración 043 únicamente versionada; no aplicada a Supabase remoto. No se ejecutaron Docker build, deploy, cambios de secretos ni cargas Storage reales.
+- Limitación residual explícita: Storage no puede cancelar una carga ya enviada. Los paths por token evitan sobrescritura y el fencing impide asociar una respuesta vieja al job, pero un objeto huérfano puede permanecer en `memorial-videos`; el inventario actual no cubre ese bucket y no hay borrado automático.
+
+
+## 2026-12-18 — Inventario exclusivamente read-only de MP4 en memorial-videos
+
+### Alcance autorizado
+Inventariar objetos MP4 privados potencialmente huérfanos sin borrar, mover, descargar, sobrescribir ni modificar objetos. Solo código, pruebas y CI en `chore/reproducible-npm-lock`; main intacta, PR #1 abierto/draft/sin merge y Render AutoDeploy OFF.
+
+### Implementación
+- Se agrega `workers/memorial_video_inventory.py`, una función manual de solo lectura que pagina `render_jobs` y lista recursivamente `memorial-videos` (sin descargar objetos ni generar URLs).
+- SQL y Storage se observan dos veces. Si cambia cualquiera de las huellas, el reporte queda `complete=false` y no devuelve elementos/candidatos.
+- Se validan IDs, estados, token UUID, rutas, metadatos, duplicados y límites de paginación/filas/entradas/profundidad. Cualquier error o límite excedido falla cerrado.
+- Los objetos se clasifican como `referenced`, `active_attempt_unreferenced`, `unreferenced_attempt_manual_review`, `unknown_job_manual_review` o `malformed_path_manual_review`. Ninguna clase es borrable.
+- La función no se conecta a scheduler ni se invoca desde el worker. El reporte marca expresamente `deletion_performed=false` y `automatic_cleanup_authorized=false`.
+- Se agregan pruebas con dobles de SQL/Storage para referencias, intentos activos, tokens anteriores, jobs desconocidos, rutas malformadas, doble lectura inestable, errores, paginación y límites. El contrato estático prohíbe métodos de mutación, descarga y RPC.
+
+### Límites y seguridad
+- La doble lectura no es snapshot transaccional y no puede probar que una petición Storage ya enviada haya terminado. Por tanto, todo objeto no referenciado queda en revisión manual; no existe borrado automático ni recomendación de borrar a partir de este reporte.
+- La función depende de `render_claim_token` (migración 043). Si la migración no está aplicada, la consulta falla cerrada; no hay fallback a una lectura parcial.
+- Esta implementación no consulta Storage real ni SQL remoto; CI usa dobles y no inicia PostgreSQL, Docker, workers ni Render. Migración 043 sigue solo versionada/no aplicada. No se configuran secretos ni se ejecuta deploy.
+- La matriz de rutas API no cambia: no se agrega endpoint HTTP ni ruta pública/administrativa.
+
+
+### Validación final del inventario read-only (2026-12-18)
+
+- Commit funcional inicial: `15a7df87e65ca535338c1b28384dd60ddd259b56`; se corrigió el fake de Storage para representar carpetas y paginación anidada (`3c47049c05db193ac62cb5304937495756671119`) y el parámetro del fixture de paginación (`dc9136851f50e074100bc9343df8c7ebb3760345`).
+- **CI #50361980614 — SUCCESS:** 10/10 pruebas del inventario read-only, incluidas doble lectura, SQL/Storage inestables, referencias, intento activo, token anterior, job desconocido, ruta malformada, errores, límites y paginación.
+- **CI #50361980447 — SUCCESS:** suite PostgreSQL 16 desechable, RLS/esquema completo, concurrencia/fencing y ciclo de worker/QR.
+- **CI #50361980606 — SUCCESS:** typecheck estricto y contratos/tests de audio/API/UI.
+- **CI #50361969821 y #50361969681 — SUCCESS:** lockfile reproducible y contrato npm/Dockerfile estático; no se ejecutó Docker build.
+- Un primer run del workflow nuevo (#50361948155) falló por un NameError en el fixture de paginación; el defecto estaba en la prueba, se corrigió y el run final #50361980614 quedó SUCCESS. El run PostgreSQL anterior #50361948179 y el de audio #50361948154 también finalizaron SUCCESS.
+- HEAD de código y CI: `dc9136851f50e074100bc9343df8c7ebb3760345`. La actualización documental de cierre se registra en el commit siguiente.
+- No se ejecutó la función contra Storage real ni SQL remoto; el CI del inventario usa dobles, sin contenedor PostgreSQL. El workflow preexistente de cola sí usa PostgreSQL 16 desechable de GitHub Actions. No hubo descarga, URL firmada, upload, RPC, update, remove, delete, migración remota, secretos, Docker build, deploy ni worker operativo.
+- `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 sigue abierto/draft/sin merge; Render AutoDeploy no fue modificado y permanece OFF según el estado operativo registrado.
+- **Conclusión:** inventario read-only implementado y CI verde. Los objetos sin referencia SQL se entregan exclusivamente para revisión manual; no se consideran seguros para borrar. La doble lectura no prueba que una carga Storage ya enviada haya terminado.
+
+
+### Continuidad de construcción — decisión de siguiente paso (2026-12-18)
+
+- Relectura completa de `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` (818 líneas) y `docs/HISTORIAL_MAESTRO_INMEMORI.md` (3.108 líneas), contrastadas con el HEAD real de `chore/reproducible-npm-lock`.
+- No se repiten el inventario read-only de `memorial-videos`, el fencing durable de `render_jobs` ni los pasos F/G de audio privado: están implementados y sus verificaciones finales constan en las entradas anteriores.
+- El estado de producto no permite declarar operativo el catálogo de pistas privadas: migración 042 y dependencias 041/043 siguen versionadas, el bucket `memorial-audio` no fue creado remotamente y los release latches de aplicación/worker permanecen cerrados. La API/UI/worker están implementados en código, pero no se ejecutaron contra Storage real.
+- **Siguiente hito funcional real identificado:** activación controlada del subsistema de pistas privadas de audio por homenaje. Requiere una autorización separada para revisar/aplicar las migraciones requeridas en el entorno elegido, crear/configurar el bucket privado, verificar reserva/upload/finalización/reconciliación contra Storage real y solo entonces evaluar la apertura explícita de los release latches. No se deben abrir los latches por configuración accidental ni antes de completar esas verificaciones.
+- Ese hito queda fuera de la autorización vigente de solo código/pruebas/CI, que prohíbe migraciones remotas y Storage real. Por ello, en esta continuación no se inventa otro subtramo de auditoría ni se modifica código funcional sin una brecha demostrable. Se conserva el bloqueo como dependencia explícita para evitar ciclos redundantes.
+- La validación de Docker build, runtime en contenedor, workers reales y despliegue de Etapa 5 también continúa fuera de alcance; no se ejecutaron.
+- Estado Git verificado antes de esta nota: rama `chore/reproducible-npm-lock` en `e2637aa66ef66b83db2fe706a43d5558797f49cb`; `main` en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 abierto, draft y sin merge. CI asociados al HEAD consultado: #50362188780, #50362188768 y #50362188758, todos SUCCESS. No se modificó Render ni se inició deploy.
+- **Resultado de esta continuación:** no se alteró funcionalidad ni infraestructura; se documentó el próximo hito y su bloqueo real. La siguiente sesión debe comenzar por este punto, no repetir el inventario ni reabrir F/G.
+
+
+
+### Regla permanente de cierre con botón interactivo (2026-12-18)
+
+- A solicitud expresa del usuario, se agregó al final de Prompt Maestro v6 la sección **“REGLA OBLIGATORIA DE CIERRE INTERACTIVO — BOTÓN DE CONTINUACIÓN”**.
+- Desde ahora, cada respuesta que cierre un avance, tarea, auditoría, corrección, validación o bloqueo de InMemori debe terminar con un botón interactivo real que envíe la siguiente instrucción. No basta una oferta textual ni un botón decorativo.
+- Si el siguiente paso está autorizado, el botón continúa con el pendiente concreto y conserva HEAD, rama y restricciones. Si requiere autorización nueva, el botón la solicita con el alcance explícito; el clic no se interpreta como autorización más amplia. Si hay trabajo permitido alternativo, se prioriza continuar dentro del alcance vigente.
+- El botón debe ser el último elemento de la respuesta, incluso cuando el avance sea documental, no haya cambios de código o exista un bloqueo. Evitar volver a preguntar por texto si el botón ya permite actuar.
+- Prompt actualizado en commit `781adb0ccba0457d8f4b11c3373aafddbd86b407`. Rama `chore/reproducible-npm-lock`; sin cambios en código de aplicación, infraestructura, secretos, Supabase remoto ni Render. No se ejecutó deploy ni merge.
+- Esta regla debe aplicarse de forma permanente en futuras continuaciones de InMemori.
+
+
+### Continuidad INMEMORI — reevaluación del siguiente pendiente bajo alcance solo código/CI (2026-12-18)
+
+#### Relectura y estado de partida
+- Se retomó exactamente desde el HEAD solicitado `9cb09e13c1a726c11bc5b80092d3de1d270566eb`, rama `chore/reproducible-npm-lock`.
+- Se recuperó el contenido completo de `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` (834 líneas) y `docs/HISTORIAL_MAESTRO_INMEMORI.md` (3.131 líneas) desde esa rama; se revisaron sus etapas, reglas, hitos, cierres, límites y las entradas más recientes. Se verificó también el árbol del repositorio y los workflows existentes.
+- La regla obligatoria de cierre interactivo del Prompt Maestro permanece presente y es vinculante: toda respuesta de continuidad debe terminar con un botón real que continúe el siguiente paso permitido o solicite la autorización específica que falte.
+
+#### Estado GitHub y CI comprobado
+- HEAD de partida: `9cb09e13c1a726c11bc5b80092d3de1d270566eb`.
+- `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`.
+- PR #1 sigue abierto, draft, base `main`, head `chore/reproducible-npm-lock`, sin merge.
+- Los cinco workflows disparados por los commits documentales del Prompt/Historial sobre el HEAD de partida finalizaron SUCCESS: #50366447224 (inventario read-only MP4), #50366446705 (helpers de audio privado), #50366446733 (cola/supervisor/PostgreSQL), #50366433432 (lockfile reproducible) y #50366433543 (contrato npm/Dockerfile). El contrato Docker es estático: no se ejecutó Docker build.
+
+#### Evaluación del siguiente pendiente funcional
+- No se repiten ni reabren los pasos A–D/F/G de audio privado, el fencing durable de `render_jobs`, ni el inventario read-only de `memorial-videos`: sus implementaciones y verificaciones ya constan en este Historial.
+- Se contrastó el resto de la hoja de ruta y los pendientes recientes: la restauración IA y su cuota/consentimiento auditable ya tienen implementación y CI; los inventarios/journals de Hito 036 registrados en las entradas anteriores tampoco constituyen trabajo nuevo para esta continuación.
+- El siguiente hito funcional real y concreto sigue siendo la activación controlada del subsistema de audio privado: revisar/aplicar las migraciones de audio requeridas (041/042) en el entorno autorizado, provisionar/verificar el bucket privado `memorial-audio`, ejecutar pruebas de reserva/upload/finalización/reconciliación con Supabase Storage real y solo después evaluar por separado la apertura de los release latches.
+- Ese hito no puede ejecutarse bajo el alcance vigente, que permite únicamente código, pruebas y CI y prohíbe migraciones remotas, Storage real, secretos, Docker build y deploy. No se identificó otro cambio de código funcional, acotado y demostrable en el roadmap que no duplique trabajo terminado o simule una activación que no sería operativa. Por tanto, no se agrega código artificial ni se inicia otra auditoría redundante.
+
+#### Límites respetados y decisión
+- No se modificó código de aplicación, SQL versionado, configuración, secretos, Supabase, Storage ni Render. No hubo borrados, Docker build, deploy ni merge.
+- `main` queda intacta y PR #1 continúa abierto/draft/sin merge. Render no se modificó; AutoDeploy se conserva bajo la restricción vigente y no se intentó iniciar ningún deploy.
+- Resultado: la rama queda con CI verde y el próximo trabajo real queda bloqueado por autorización operativa específica, no por falta de implementación de código. La continuación siguiente debe ofrecer un botón que solicite exactamente esa autorización, sin interpretarla como permiso para desplegar, borrar o abrir release latches automáticamente.
+
+
+## Activación controlada de audio privado — inspección Supabase y bloqueo por entorno sin esquema (2026-12-18)
+
+### Autorización recibida
+El usuario autorizó revisar/aplicar las migraciones de audio requeridas 041/042, identificar y confirmar el proyecto Supabase InMemori y el entorno antes de cambios, crear/configurar el bucket privado `memorial-audio` y probar reserva/upload/finalización/reconciliación con Storage real. Condiciones expresas: ambos release latches cerrados; sin secretos de Render, Docker build, deploy, merge ni borrados; main intacta y PR #1 abierto sin merge.
+
+### Identificación y comprobaciones exclusivamente de lectura
+- La lista de proyectos Supabase devolvió un único proyecto llamado exactamente `InMemori`: ref/ID `sxarcjyqrvxbpudgahat`, organización `qexywjhzjmrkqurdmewl`, región `us-west-2`, estado `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.009.
+- El proyecto no tiene ramas Supabase registradas. Por tanto se identificó el proyecto principal, pero no hay evidencia que permita etiquetarlo como staging o producción; esa clasificación operativa queda pendiente de confirmación.
+- `list_migrations` devolvió cero migraciones. Consulta de `pg_tables` para `public` devolvió cero tablas. Las comprobaciones de existencia devolvieron NULL para `public.render_jobs`, `public.memorials`, `public.orders`, `public.plans`, `public.enqueue_memorial_render(uuid,uuid)` y `public.claim_render_job()`.
+- `storage.buckets` no contiene buckets. Tampoco hay policies de Storage con el nombre del subsistema de audio.
+- La migración versionada `041_render_audio_options.sql` crea/reemplaza `enqueue_memorial_render_with_audio` sobre la cola preexistente; no es aplicable sin el esquema y RPC base.
+- La migración `042_private_memorial_audio_tracks.sql` declara expresamente que requiere 001, 010, 014 y 041. Crea catálogo/tombstones/RPCs, referencia `memorials`, `orders`, `plans`, `render_jobs` y configura el bucket privado/policies. No debe ejecutarse sobre una base vacía.
+- El proyecto exacto por nombre fue identificado, pero la ausencia de esquema y la falta de clasificación staging/producción impiden tratarlo como destino confirmado para una activación de audio aislada.
+
+### Decisión de seguridad — no ejecutar escrituras
+- Se detuvo la activación antes de cualquier DDL o cambio de Storage. No se aplicaron migraciones, no se creó bucket ni policy, no se subió/listó/descargó ningún objeto de audio y no se realizaron pruebas de upload reales.
+- Para llegar a 041/042 en este proyecto habría que resolver primero el bootstrap de la base con la cadena base (al menos las dependencias 001–040 que generan el esquema, tablas, funciones, roles y políticas). Eso excede la autorización específica recibida para revisar/aplicar solo las migraciones de audio 041/042 y podría modificar una gran parte del entorno. No se infiere permiso para aplicar toda la cadena.
+- Se requiere confirmación explícita del usuario sobre si `sxarcjyqrvxbpudgahat` es el entorno de destino que desea inicializar y si autoriza evaluar/aplicar el bootstrap completo del esquema antes de retomar 041/042. Si ese proyecto no es el destino, el usuario debe identificar el proyecto/entorno correcto. No pedir ni compartir claves o secretos.
+- Ambos release latches permanecen cerrados. No se configuraron secretos, no hubo deploy, Docker build, merge, borrados ni cambios en Render.
+
+### Estado GitHub
+- La actualización es documental únicamente en `chore/reproducible-npm-lock`; `main` debe permanecer intacta y PR #1 abierto/draft/sin merge. El commit de esta entrada se verificará al cerrar la operación.
+
+
+
+## Bootstrap Supabase InMemori — revisión inicial y pausa por inventario incompleto de migraciones (2026-12-18)
+
+### Autorización recibida
+El usuario amplió expresamente el alcance para preparar e inicializar el esquema base del proyecto Supabase `sxarcjyqrvxbpudgahat`, revisar las migraciones y dependencias 001–040, aplicar solo la cadena base necesaria y revisada, retomar 041/042 y configurar el bucket privado `memorial-audio`. Condiciones: release latches cerrados; sin secretos Render, Docker build, deploy, merge ni borrados; `main` intacta y PR #1 abierto sin merge.
+
+### Relectura y estado confirmado
+- Se recuperó íntegramente `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` (834 líneas) y `docs/HISTORIAL_MAESTRO_INMEMORI.md` (3.180 líneas) desde `chore/reproducible-npm-lock`, incluyendo la regla obligatoria de cierre con botón interactivo.
+- Supabase confirma el proyecto exacto `InMemori`, ref `sxarcjyqrvxbpudgahat`, región `us-west-2`, estado `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.009.
+- Lecturas independientes confirman cero migraciones registradas, cero tablas en `public` y cero buckets en `storage.buckets`. No existe aún `public.memorials`, `public.orders`, `public.plans` ni `public.render_jobs`.
+- La migración 001 crea el esquema inicial y además provisiona buckets/policies de `memorial-uploads` y `memorial-public`; por tanto no es una operación trivial ni se debe aplicar sin revisar sus interacciones con toda la cadena posterior.
+- La migración 010 altera `orders` y crea el journal de webhooks; requiere la base anterior (009).
+- La migración 041 depende de la cola y RPCs de render preexistentes.
+- La migración 042 declara dependencias 001, 010, 014 y 041, y crea tablas, funciones, policies y bucket privado. La migración 043 añade el fencing durable de la cola, requerido por el worker actual.
+- La búsqueda de nombres de archivos en el historial permitió identificar parte de las migraciones versionadas, pero no entregó un inventario autoritativo y completo de todos los archivos 001–040. Faltan rutas/nombres que no aparecen citados en el historial; la búsqueda de código del conector GitHub tampoco devolvió resultados. No se pudo leer íntegramente ni verificar el orden/dependencias de cada archivo 001–040.
+
+### Decisión de seguridad
+- **No se ejecutó ninguna escritura remota.** No se aplicó ninguna migración, no se creó bucket/policy, no se cargó ni eliminó ningún objeto, no se modificaron secretos ni configuración de Render.
+- Aunque el usuario autorizó el bootstrap, no es seguro aplicar una cadena parcial o reconstruida por suposición: faltan archivos para revisar todo el conjunto 001–040, y el esquema base incluye RLS, triggers, roles, buckets y funciones sensibles. La autorización no sustituye la revisión técnica solicitada expresamente.
+- Se pausa antes del primer DDL hasta obtener el inventario completo y contenido íntegro de `supabase/migrations/001–040` desde la rama autorizada. Una vez completo, se debe construir el grafo de dependencias, identificar migraciones expresamente excluidas (incluidas las restricciones históricas sobre 023/024), probar la cadena mínima en PostgreSQL desechable/CI y solo entonces aplicar al proyecto confirmado.
+- Ambos release latches continúan cerrados. No se hicieron pruebas Storage reales porque aún no existen esquema, bucket ni policies.
+
+### Estado y continuidad
+- Rama de trabajo: `chore/reproducible-npm-lock`; `main` no se modificó. PR #1 permanece abierto, draft y sin merge.
+- No se ejecutó Docker build, deploy, merge, borrado ni cambio de Render. AutoDeploy no fue modificado.
+- Próximo paso obligatorio: recuperar el inventario completo de migraciones 001–040, leer cada archivo completo y generar una matriz de dependencias/impacto antes de cualquier escritura. No repetir las consultas de estado ya realizadas salvo verificación final posterior.
+- La siguiente respuesta debe terminar con un botón interactivo real, conforme a la regla permanente del Prompt Maestro.
+
+
+## Continuación — inventario 001–040 no recuperable mediante el conector GitHub (2026-12-18)
+
+### Solicitud y alcance vigente
+El usuario solicitó continuar desde `bba75db2485c60feec2f4cdc9b137e1453df07b3`, recuperar íntegramente `supabase/migrations/001–040`, leer cada SQL, construir matriz de dependencias/impacto, respetar exclusiones 023/024 y probar la cadena mínima en PostgreSQL desechable/CI. Prohibido aplicar migraciones remotas o modificar Storage. Release latches cerrados; `main` intacta; PR #1 abierto sin merge.
+
+### Verificaciones realizadas
+- Se recuperaron los documentos rectores completos desde `chore/reproducible-npm-lock`: Prompt Maestro v6 (contenido íntegro) e Historial Maestro (3.209 líneas antes de esta entrada).
+- Se verificó PR #1: abierto, draft, no merged; base `main`, cuyo SHA reportado continúa `87d1da1f2020076445e424382187ba60b87caac8`; head reportado `bba75db2485c60feec2f4cdc9b137e1453df07b3`.
+- Se intentó recuperar el inventario por búsqueda de código GitHub usando `path:supabase/migrations` y nombres/prefijos de migraciones 001–010. El índice de búsqueda no devolvió archivos.
+- La búsqueda de nombres no equivale a listar el árbol del repositorio. Las acciones GitHub disponibles en esta sesión permiten leer rutas conocidas, pero no expusieron una operación de enumeración de directorio/árbol para recuperar todas las rutas bajo `supabase/migrations`.
+- Se confirmó que no se dispone de contenido suficiente para leer y verificar todos los SQL 001–040. No se reconstruye el conjunto por conjetura ni se asumen nombres secuenciales.
+
+### Resultado y decisión
+- No se leyó íntegramente la cadena 001–040; por tanto no se puede declarar una matriz completa de dependencias/impacto ni definir con seguridad una cadena mínima.
+- No se ejecutaron pruebas PostgreSQL de esa cadena, porque no se obtuvo el conjunto completo de SQL.
+- No hubo escrituras remotas, migraciones, cambios de Storage, creación de buckets, borrados, Docker build, deploy, merge ni configuración de secretos.
+- Para continuar con evidencia completa, el usuario debe adjuntar un ZIP de `supabase/migrations` de la rama `chore/reproducible-npm-lock` que contenga todos los archivos 001–040. Alternativamente, puede adjuntar los SQL individuales preservando sus nombres originales. Al recibirlos, verificar inventario y hashes, leer todos los archivos, construir el grafo/matriz, marcar explícitamente 023/024 como excluidas conforme al historial, y probar solo la cadena permitida en PostgreSQL desechable/CI antes de solicitar autorización de aplicación remota.
+- Release latches permanecen cerrados. No se modifica el estado del proyecto Supabase ni Storage.
+
+### Continuidad
+La siguiente acción es esperar el ZIP/directorio de migraciones 001–040. No repetir búsquedas idénticas del índice GitHub salvo que cambie la capacidad de acceso. Al cerrar esta revisión, actualizar nuevamente el Historial Maestro. La respuesta debe terminar con botón interactivo real, según la regla obligatoria del Prompt Maestro.
+
+
+## Auditoría online de migraciones Supabase 001–040 (2026-12-18)
+
+### Fuente e integridad
+- Se recuperó el árbol completo de `supabase/migrations` mediante GitHub Contents API fijado al commit base solicitado `bf76acf063f2581d282df1bf17abfaa4d8408630`; no fue necesario ZIP ni acceso al Supabase remoto.
+- El directorio contiene 43 SQL numerados 001–043. El alcance de esta auditoría leyó íntegramente los SQL 001–040. Los hashes Git blob de cada archivo quedaron verificados en la respuesta de inventario del API.
+- Archivos 023 y 024 fueron leídos para evaluar sus dependencias, pero permanecen explícitamente excluidos y no se incorporan a la cadena de prueba.
+- 041–043 quedan fuera del alcance de esta auditoría de 001–040; sus dependencias se revisan separadamente antes de cualquier aplicación remota.
+
+### Dependencias y exclusiones (resultado estático)
+- Base 001–022: cadena secuencial; 001 crea el esquema base, RLS, triggers, funciones y buckets iniciales de Storage; 002–003 endurecen borradores/fotos y políticas de Storage; 004–008 evolucionan colas/render/YouTube; 009 crea previews anónimos y bucket temporal; 010 checkout/pagos; 011–012 intake de aliados y reclamación; 013–016 memorial pago/galería/consentimiento IA/encolado seguro; 017 publicación explícita y bucket público; 018 árbol familiar consentido; 019 cápsulas; 020 condolencias moderadas; 021 acceso administrativo explícito/auditoría; 022 placas QR privadas y bucket.
+- 023 crea `public_api_rate_limits` y su RPC durable. Excluida por instrucción del usuario.
+- 024 agrega leases/cola de limpieza de Storage público, backfill de rutas ocultas y RPCs de claim/complete/release. Excluida por instrucción del usuario; tiene impacto operacional directo en Storage y no puede asumirse presente.
+- 025 depende explícitamente de 024; no puede aplicarse sin romper su precondición.
+- 026 depende de 009 y es independiente de 023/024/025; amplía leases de preview/claim y reemplaza RPCs de claim/cleanup.
+- 027 depende de 014 y añade cola privada de limpieza de fotos pagas; el propio archivo declara no aplicar 023–027 en esta tarea.
+- 028 depende de 025 y 027; 029 depende de 024/025/017; 030 depende de 024/027; 032 depende de 014/027; 033 depende de 024/025; 034 depende de 027/032. Por tanto, no pertenecen a la cadena mínima compatible con la exclusión 023/024.
+- 031 depende de 009/026 y agrega fencing de cargas de fotos de preview.
+- 035 depende del esquema de 014 y agrega consentimiento/cuota durable para restauración IA.
+- 036 depende de 009/026/031 y agrega journal durable de transferencias de previews.
+- 037 depende de 026/036 y evita limpiar drafts con journal de transferencia.
+- 038 depende de 036 y elimina el FK a auth.users para conservar evidencia histórica.
+- 039 depende de 036 y endurece la retención del journal/items.
+- 040 depende de 036 y protege snapshots/transiciones terminales mediante triggers.
+- Cadena candidata aislada para probar hasta 040 sin 023/024 ni sus dependientes: 001–022, 026, 031, 035–040. 025, 027–030 y 032–034 quedan fuera por dependencias declaradas o restricciones explícitas de sus propios archivos. Esto es una selección para prueba desechable, no autorización de aplicación remota.
+
+### Prueba PostgreSQL desechable
+- Se añadió `.github/workflows/migration-chain-postgres.yml` en la rama aislada para aplicar la cadena candidata sobre PostgreSQL 16 efímero, usando únicamente el baseline Supabase-compatible existente.
+- El workflow verifica objetos esperados de 026/031/035–040, guards de snapshot de 040 y ausencia de objetos/columnas exclusivos de 023/024 y migraciones dependientes excluidas.
+- Commit de workflow: `0346ff6fbee2794d2455dae1a4e3123c7349aeb9`.
+- Run de CI: `50368888906`, inicialmente queued/in_progress al registrar esta entrada; resultado final pendiente de consultar. No afirmar éxito hasta que concluya.
+- El CI existente `render-queue-tests.yml` aplica 001–022 en PostgreSQL desechable; en este nuevo run también se activa por PR para la validación ampliada.
+
+### Restricciones operativas
+- No se aplicó ninguna migración al proyecto Supabase remoto.
+- No se creó/alteró bucket ni se modificó Storage remoto; no se ejecutó Docker build ni deploy.
+- No se modificó `main`; PR #1 permanece abierto, draft y sin merge. La rama de trabajo continúa `chore/reproducible-npm-lock`.
+- Release latches permanecen cerrados.
+
+
+### Resultado final de CI — cadena PostgreSQL desechable
+- Run `50368888906` del workflow `migration-chain-postgres.yml`: **SUCCESS**.
+- PostgreSQL 16 efímero inicializó el baseline, aplicó 001–022, luego 026, 031 y 035–040; todos los pasos terminaron SUCCESS.
+- Las aserciones confirmaron presencia de `preview_claim_transfers`, `preview_claim_transfer_items`, `photo_restoration_requests` y triggers de inmutabilidad de 040; confirmaron ausencia de `public_api_rate_limits`, `memorial_publication_reservations`, `paid_photo_storage_cleanup` y la columna `public_storage_cleanup_lease_token` de 024.
+- Esto demuestra que la cadena candidata se aplica en el PostgreSQL desechable y conserva las exclusiones 023/024. No demuestra aún la integridad funcional de todos los flujos concurrentes ni autoriza aplicación remota.
+- No se realizó ninguna escritura sobre Supabase remoto ni Storage.
+
+
+## Auditoría de suficiencia de dependencias para migraciones 041/042 (2026-12-18)
+
+### Documentos rectores y punto de partida
+- Se recuperaron desde GitHub al HEAD de trabajo los documentos `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` y este Historial Maestro, junto con `docs/PRIVATE_MEMORIAL_AUDIO_STORAGE_DESIGN.md`, las migraciones 041–043, el baseline PostgreSQL y los workflows de audio/cola. Se respetan las reglas del Prompt Maestro: no activar infraestructura por CI, mantener los release latches cerrados y terminar cada continuidad con un botón interactivo real.
+- HEAD de entrada solicitado: `72911a3cd11a3bb05e818279dd2e866eba22a978`.
+- Se comprobó que el diseño de audio exige como dependencias directas de 042: 001, 010, 014 y 041. La migración 041 necesita la función `enqueue_memorial_render` creada por 016 y el esquema base `render_jobs` de la cadena inicial.
+
+### Auditoría estática de 041/042
+- 041 redefine `enqueue_memorial_render_with_audio(uuid,uuid,jsonb)`, valida exactamente las tres claves históricas `voice_id/include_narration/music_track`, limita las voces y los valores a `none/default_instrumental`, normaliza JSON y delega en `enqueue_memorial_render`. Revoca EXECUTE a PUBLIC/anon/authenticated y concede solo a service_role.
+- 042 crea `memorial_audio_tracks` y `memorial_audio_storage_cleanup`, añade FK restrictiva `render_jobs.music_track_id`, trigger de titular/memorial/pista ready y seleccionada, journal de tombstones y RPCs de reserva/finalización/retiro/claim/completion/release/enqueue. La reserva verifica memorial privado, titular, orden con pago aprobado y plan Homenaje/Legado con video. El path es UUID generado en SQL; MIME, tamaño (hasta 50 MiB) y SHA-256 quedan acotados.
+- 042 crea/configura `memorial-audio` privado (50 MiB, allowlist MIME) y una política restrictiva de denegación para anon/authenticated. Ese efecto solo ocurre al aplicar la migración en el entorno donde se ejecute; en esta etapa ocurrió únicamente en PostgreSQL efímero.
+- Referencias de objetos/funciones de 042: `memorials`, `orders`, `plans`, `render_jobs`, `enqueue_memorial_render`, `storage.buckets` y `storage.objects`, además de sus objetos propios. No se encontraron referencias a tablas/funciones/columnas creadas por 023 o 024.
+- 010 aporta los campos de pago verificado usados por 042 (`paid_at`, `mp_payment_id`, `mp_provider_status`); 014 aporta la galería y el contrato del plan/fotos; 016 aporta `enqueue_memorial_render`. Por lo tanto, la cadena probada 001–022 contiene las dependencias funcionales directas de 041/042.
+- 026, 031 y 035–040 no son requisitos directos de 041/042, pero se conservaron porque forman parte de la cadena candidata previamente acordada y probada. 023 y 024 continúan expresamente excluidas; 025 y otras migraciones dependientes de 024 no se incorporan.
+
+### Prueba integrada en PostgreSQL efímero
+- Se amplió `.github/workflows/migration-chain-postgres.yml` para aplicar, en una misma base PostgreSQL 16 desechable, baseline Supabase-compatible → 001–022 → 026, 031, 035–040 → 041–042.
+- Las aserciones comprueban catálogo y journal de audio, FK `music_track_id`, RPCs requeridas, configuración privada/límite/MIME del bucket y policy restrictiva; además comprueban ausencia de objetos exclusivos de 023/024 y de la columna de 024, y presencia de los guards de 040.
+- Run CI `50369297504`: **SUCCESS**. Todos los pasos de aplicación y aserción completaron correctamente en PostgreSQL 16 efímero. URL: https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50369297504
+- Una versión intermedia del workflow tuvo un error de generación en el bloque SQL de aserciones; no ejecutó jobs. Se corrigió el archivo y la ejecución final indicada arriba es la que valida la cadena.
+- Resultado: la cadena candidata 001–022, 026, 031, 035–040 es suficiente para aplicar 041/042 en el entorno PostgreSQL de prueba, sin 023/024. Esto prueba sintaxis/orden y contratos de objetos; no prueba Storage real, concurrencia externa ni cargas reales. El bucket creado en CI es solo parte de la base efímera.
+
+### Restricciones y estado
+- No se aplicó ninguna migración al proyecto Supabase remoto; no se creó ni modificó bucket remoto ni objeto Storage. No se configuraron secretos, no se ejecutó Docker build, no se desplegó Render ni se abrieron los latches.
+- Migración 043 fue inspeccionada solo para confirmar que es posterior e independiente del alcance 041/042; no se añadió a la cadena de prueba.
+- `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 permanece abierto, draft y sin merge; Render AutoDeploy OFF.
+- Próximo paso: revisión final de preparación operativa 041/042 y verificación read-only del proyecto/entorno Supabase; cualquier aplicación remota y creación/configuración del bucket requieren la autorización específica ya delimitada y no se infieren de este CI.
+
+
+## Auditoría operativa previa a la activación de audio privado — preparación solamente (2026-12-18)
+
+### Documentos rectores releídos
+- Se recuperó íntegramente desde GitHub el Prompt Maestro v6: 128.470 caracteres / 834 líneas, blob `4337ac29fdc8c16de53dec3ca6034b9ef49f8880`.
+- Se recuperó íntegramente el Historial Maestro: 488.511 caracteres / 3.308 líneas, en el HEAD solicitado `b45ed4d91a0210488ddb96f975665a08249d1985`.
+- Se revisaron además el diseño de audio, helper del feature gate, ruta API, worker de render, scheduler/worker de limpieza, migraciones 041/042, pruebas TypeScript/Python y workflows de validación/PostgreSQL.
+- Se confirmó la regla permanente: cada continuidad debe terminar con un único botón interactivo real que envíe la siguiente instrucción completa.
+
+### Dos release latches — estado y cobertura
+1. Aplicación/API: `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false` en `src/lib/memorial-audio-feature.ts`. La UI/API requieren además `INMEMORI_MEMORIAL_AUDIO_ENABLED=true` y `INMEMORI_MEMORIAL_AUDIO_STORAGE_READY=true`. El latch hardcoded false mantiene GET/POST/DELETE y la opción `memorial_track` bloqueadas, incluso si las variables runtime se establecieran.
+2. Worker de render: `MEMORIAL_AUDIO_WORKER_RELEASED = False` en `workers/queue_worker.py`. El procesamiento de jobs con `music_track='memorial_track'` rechaza el trabajo mientras el latch esté cerrado.
+
+### Hallazgo bloqueante — scheduler de limpieza no respeta el latch del worker
+- `workers/queue_worker.py` inicia `private_memorial_audio_cleanup_scheduler` incondicionalmente en `main()`; el scheduler invoca `cleanup_private_memorial_audio` sin comprobar `MEMORIAL_AUDIO_WORKER_RELEASED`.
+- La rutina reclama leases mediante `claim_memorial_audio_storage_cleanup`, ejecuta Storage `remove([path])` y confirma con `complete_memorial_audio_storage_cleanup`. Por tanto, el segundo latch actualmente protege la descarga/uso de pistas en render, pero **no protege las operaciones destructivas del scheduler de limpieza**.
+- Mientras 042 no esté aplicada no existen esos RPCs y el scheduler solo registraría errores/reintentos de conexión lógica; pero después de aplicar 042, cualquier tombstone vencido que exista o se cree por una operación service_role podría ser eliminado por el worker aunque el latch de render siga cerrado. No se debe asumir que el latch bloquea toda la superficie privada.
+- Clasificación: **bloqueante P0 para cualquier arranque del worker con 042 aplicada y para la apertura operativa**. Antes de activación, el mismo latch del worker (o un latch de cleanup independiente, fail-closed) debe cubrir el scheduler entero, el claim RPC y el Storage DELETE; añadir pruebas que demuestren cero RPC/Storage cuando el latch está false. Esta corrección requiere código/CI autorizado por separado; en esta tarea no se modificó código.
+- La ruta API no hace Storage DELETE inline: reserva SQL primero, upload con `upsert:false`, finaliza por RPC y relee el estado autoritativo. Errores ambiguos mantienen la reserva durable para reconciliación; el handler no libera ni borra el objeto. DELETE solo solicita retiro mediante RPC.
+
+### Contrato de Storage privado y precondiciones
+- Bucket requerido: `memorial-audio`, `public=false`, límite exacto 52.428.800 bytes (50 MiB), allowlist exacta `audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/flac`.
+- 042 crea el bucket solo si no existe; si existe con configuración distinta, falla con `MEMORIAL_AUDIO_BUCKET_CONFIGURATION_MISMATCH` y no lo corrige silenciosamente.
+- Policy restrictiva `memorial_audio_client_deny` deniega anon/authenticated en `storage.objects`; RPCs de reserva/finalización/retiro/claim/completion/release/enqueue son service_role-only y tablas privadas tienen RLS/DML revocado a roles cliente.
+- Precondición adicional: verificar que no existan policies permisivas previas o grants no previstos que alteren el acceso efectivo; inspeccionar configuración real y acceso efectivo con anon/authenticated y service_role. El CI de PostgreSQL valida catálogo y policy declarada, pero no sustituye las pruebas de autorización reales en Supabase Storage.
+
+### Flujo y riesgos operativos
+1. Reserva: sesión + titular + memorial privado/pago aprobado/plan video se verifican en API y SQL; SQL crea UUID/path opaco y fila pending antes de Storage.
+2. Upload: un único multipart limitado a 50 MiB + 256 KiB, MIME/extensión/firma/hash validados, upload server-side a bucket privado, `upsert:false`.
+3. Finalización: RPC marca ready/selected; el handler vuelve a leer fila autoritativa para cubrir respuesta RPC perdida.
+4. Ambigüedad: timeout/error de Storage o finalización no dispara DELETE ni libera path; pending se convierte en tombstone después de 15 min. Una respuesta Storage tardía puede materializar el objeto luego de un DELETE previo.
+5. Retiro: pista no se borra si hay render pending/processing; crea tombstone durable. Limpieza usa lease token, path exacto y backoff; luego de DELETE confirmado el tombstone persiste y vuelve a comprobarse cada 15 min.
+6. Render: worker consulta por `music_track_id`, valida owner/memorial/status/selection/path/MIME/tamaño/firma/SHA-256 y usa temporal local 0600. Jobs históricos sin pista mantienen compatibilidad.
+
+### Pruebas reales pendientes antes de habilitar
+- Verificar en Supabase real bucket/configuración/policies/grants y denegación de lectura/listado/upload/delete para anon y authenticated, sin generar URLs firmadas públicas.
+- Con una cuenta de prueba y memorial/orden/plan de prueba elegibles: reserva → upload privado real → finalize → relectura ready/selected; comprobar que un usuario distinto no puede listar/leer/retirar.
+- Simular timeout de upload con respuesta tardía y pérdida de respuesta finalize; demostrar tombstone, gracia 15 min, lease, delete y reconciliación repetida sin perder el journal.
+- Probar retiro explícito, bloqueo por render activo, expiración/recuperación de lease, fallo Storage remove, respuesta perdida de completion y backoff.
+- Ejecutar un render de prueba con pista privada y verificar mezcla FFmpeg, fencing del job, archivo temporal 0600 y eliminación del temporal; jobs sin audio personalizado deben continuar igual.
+- Estas pruebas requieren bucket y datos reales de prueba, por lo que solo se realizarán después de autorizar la activación controlada y una vez resuelto el bloqueo P0 del scheduler.
+
+### Orden seguro recomendado (no ejecutado)
+1. Corregir y probar el gate del scheduler de limpieza (cero llamadas DB/Storage con latch cerrado).
+2. Mantener ambos latches cerrados; validar nuevamente CI y PR.
+3. En ventana autorizada, confirmar proyecto/entorno Supabase exacto y ausencia de esquema/migraciones incompatibles; aplicar solo la cadena aprobada 001–022, 026, 031, 035–040, 041–042 (respetando 023/024 excluidas) según el plan autorizado.
+4. Verificar bucket privado y policies/grants efectivos; no corregir silenciosamente un bucket existente incompatible.
+5. Ejecutar pruebas reales de reserva/upload/finalización/reconciliación con identidades de prueba y revisar evidencia.
+6. Preparar worker/secretos/rollout solo bajo autorización específica; comprobar versión, latches y observabilidad antes de habilitar operaciones.
+7. Abrir latches en cambios explícitamente autorizados, uno por uno, con criterio de rollback y verificación posterior. No hay autorización en esta tarea para ejecutar pasos 3–7.
+
+### Resultado y restricciones
+- Esta tarea fue exclusivamente de lectura y preparación. No se cambió código ni workflow; no se aplicaron migraciones remotas, no se modificó Storage, no se configuraron secretos, no se abrieron latches, no se ejecutó Docker build/deploy ni merge.
+- Supabase remoto sigue confirmado como proyecto `InMemori`, ref `sxarcjyqrvxbpudgahat`, ACTIVE_HEALTHY; la consulta de migraciones remotas anterior devolvió lista vacía. No se realizaron escrituras.
+- `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 continúa abierto/draft/sin merge; Render AutoDeploy OFF.
+- HEAD de entrada de esta auditoría: `b45ed4d91a0210488ddb96f975665a08249d1985`. Esta entrada debe quedar en la rama `chore/reproducible-npm-lock`; verificar SHA final al cerrar.
+
+
+## Corrección P0 — gate del scheduler de limpieza de audio privado (2026-12-18)
+
+### Autorización y alcance
+- Autorización explícita del usuario: corregir exclusivamente `private_memorial_audio_cleanup_scheduler` para que respete `MEMORIAL_AUDIO_WORKER_RELEASED`; agregar pruebas de cero llamadas DB/Storage con latch cerrado y operación controlada con latch abierto; solo código y CI en `chore/reproducible-npm-lock`.
+- Se releen completos Prompt Maestro v6 e Historial Maestro en el HEAD de entrada `e34d91770f8b0f4dce9b1285ef1263a6cdfcea66` (Prompt: 128.470 caracteres/834 líneas; Historial: 488.511 caracteres/3.308 líneas).
+- No se amplía el alcance a los demás schedulers ni al latch de API; los dos latches reales permanecen cerrados.
+
+### Implementación
+- Se agregó `run_private_memorial_audio_cleanup_cycle(cleanup_db=None)` en `workers/queue_worker.py`.
+- La primera instrucción efectiva consulta `MEMORIAL_AUDIO_WORKER_RELEASED`; si es false devuelve sin construir cliente Supabase, sin RPC de claim/release/complete y sin acceso a Storage. Si se pasa un cliente ya existente, lo conserva sin invocarlo.
+- Solo cuando el latch está true crea (si hace falta) el cliente DB y ejecuta un ciclo acotado `cleanup_private_memorial_audio(limit=100)`.
+- `private_memorial_audio_cleanup_scheduler` ahora delega cada iteración en esa función. Con latch false queda dormido al intervalo configurado y no toca DB/Storage; si el latch se abre mediante cambio de código expresamente autorizado, puede ejecutar el ciclo y reutilizar cliente mientras está sano; ante excepción descarta cliente y reintenta en la siguiente iteración.
+- El valor hardcoded `MEMORIAL_AUDIO_WORKER_RELEASED = False` no se cambió.
+
+### Pruebas agregadas
+En `workers/tests/test_queue_worker.py`:
+1. Latch cerrado y sin cliente: afirma que no se crea el cliente DB ni se llama la rutina de cleanup.
+2. Latch cerrado con cliente cacheado: afirma que no se ejecuta cleanup ni se invocan consultas/RPC/Storage.
+3. Latch abierto: afirma que crea un cliente y ejecuta exactamente un ciclo limitado a 100 registros.
+- Las pruebas abren el latch solo mediante mock local; no modifican el latch real ni credenciales.
+
+### Commits y CI
+- Implementación inicial: `44607765007882bb0e12e48851f4b86894a5eeb9`.
+- Pruebas de latch: `f097c86688b3fcbf488df1129b71ec9e1895ae94`.
+- Normalización de context managers en tests: `8b0e5268c2641eab7252230d508b389b2ba68cbe`.
+- CI de worker/validación/PostgreSQL fue disparado para el HEAD de pruebas. Al momento de escribir esta entrada, las ejecuciones correspondientes seguían en curso; no se declara éxito hasta leer sus conclusiones definitivas.
+- Workflow principal que incluye `python -m unittest -v workers.tests.test_queue_worker`: `.github/workflows/private-memorial-audio-postgres.yml`.
+
+### Restricciones y estado
+- No se aplicaron migraciones remotas; no se modificó Storage; no se configuraron secretos; no se ejecutó Docker build ni deploy; no se abrió ningún latch; no se fusionó PR.
+- `main` permanece intacta y PR #1 debe permanecer abierto/draft/sin merge.
+- Render AutoDeploy OFF.
+- Próximo paso: esperar y revisar los CI del HEAD `8b0e5268c2641eab7252230d508b389b2ba68cbe`; corregir exclusivamente fallos atribuibles a este cambio, actualizar historial con resultados finales y verificar PR/main/latches.
+
+
+### Resultados finales de CI de la corrección P0
+- HEAD de código probado: `8b0e5268c2641eab7252230d508b389b2ba68cbe`.
+- CI `50369993594` — **SUCCESS**: PostgreSQL 16 efímero + integración de audio privado + `test_private_memorial_audio.py` + `test_queue_worker.py`. Incluye los tres tests nuevos de latch y valida reserva/claim/limpieza en mocks y SQL efímero; no toca Supabase real ni Storage real.
+- CI `50370002297` — **SUCCESS**: cadena de migraciones 001–042 en PostgreSQL desechable.
+- CI `50369993689` — **SUCCESS**: render audio mix.
+- CI `50369993600` y `50369993578` — **SUCCESS**: contrato npm/Dockerfile y lockfile reproducible. No se ejecutó Docker build.
+- Otras ejecuciones generales de queue/validation todavía podían continuar por separado; no son necesarias para declarar exitoso el workflow dedicado que ejecuta el archivo de tests modificado.
+- El cambio probado es el commit `8b0e5268c2641eab7252230d508b389b2ba68cbe`; esta actualización del Historial Maestro es documental posterior y no modifica el código probado.
+
+
+## Continuidad — identificación del siguiente pendiente operativo de audio privado (2026-12-18)
+
+### Relectura y alcance
+- Se recuperó íntegramente Prompt Maestro v6 desde el HEAD solicitado: 128.470 caracteres / 834 líneas, SHA/blob `4337ac29fdc8c16de53dec3ca6034b9ef49f8880`.
+- Se recuperó íntegramente este Historial Maestro desde el HEAD solicitado: 488.511 caracteres / 3.308 líneas, incluyendo las entradas de la auditoría operativa y corrección P0.
+- Se volvió a revisar el diseño `docs/PRIVATE_MEMORIAL_AUDIO_STORAGE_DESIGN.md`, helper de feature gate, API de pistas, workers de render y limpieza, suites focalizadas y migraciones 041/042.
+
+### Estado funcional del código
+- Los pasos A–H del subsistema de pistas privadas están versionados: SQL de catálogo/RPC/tombstones; validación de MIME/firma/tamaño/hash; API GET/POST/DELETE; UI y opciones por trabajo; enqueue con UUID; worker de render; worker de limpieza/reconciliación; CI focalizado.
+- El gate del scheduler P0 se corrigió y sus pruebas dedicadas pasaron en CI #50369993594. La cadena 001–042 pasó PostgreSQL efímero en CI #50370002297. No se identificó en el diseño otro pendiente de código local que deba anteponerse a la preparación de activación.
+- La política de retención de tombstones continúa siendo una decisión explícita de producto/operaciones: el diseño establece conservar el journal y no purgar automáticamente. No se cambia en esta tarea.
+
+### Verificación remota read-only
+- Proyecto confirmado: Supabase `InMemori`, ref `sxarcjyqrvxbpudgahat`, región `us-west-2`, estado `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.009.
+- `list_migrations` devolvió `migrations: []`.
+- `list_tables` mostró el esquema Storage del proveedor, pero no tablas de aplicación públicas; consulta read-only de `information_schema.tables` para `public` devolvió lista vacía.
+- Consulta de `storage.buckets` para `memorial-audio` no encontró bucket; catálogo de buckets devolvió lista vacía. Consulta de policies específicas de audio no encontró filas.
+- Esto confirma que el proyecto remoto sigue sin inicializar con la cadena de aplicación y sin bucket de audio. No es un fallo del código; es el siguiente hito de activación de infraestructura.
+- Estas comprobaciones fueron de solo lectura. No se aplicó SQL ni migración, no se creó/alteró bucket, no se modificaron policies ni objetos Storage.
+
+### Siguiente pendiente real y límite de autorización
+- El siguiente hito funcional es la **inicialización controlada del entorno Supabase real**: aplicar la cadena aprobada `001–022, 026, 031, 035–040, 041–042` respetando las exclusiones permanentes 023/024, verificar la configuración efectiva del bucket privado y policies/grants, y luego ejecutar las pruebas reales de reserva/upload/finalización/reconciliación con identidades de prueba.
+- No se puede completar ese hito en esta continuidad: el usuario prohibió expresamente aplicar migraciones remotas y modificar Storage. No se debe reemplazar por trabajo de código redundante ni abrir latches. La cadena CI no equivale a inicialización del proyecto remoto.
+- Después de inicializar y validar Supabase, todavía se requiere preparación controlada de secretos/worker/entorno y pruebas de render real antes de cualquier apertura de latches; cada acción debe respetar autorización específica.
+- No se propone otro cambio de código especulativo: los pasos A–H están construidos y el bloqueo actual es la infraestructura remota no inicializada.
+
+### Restricciones y estado
+- No se cambió código de aplicación ni workflow en esta continuidad.
+- No se aplicaron migraciones remotas, no se modificó Storage, no se configuraron secretos, no se abrieron latches, no se ejecutó Docker build/deploy ni merge.
+- Los dos release latches siguen cerrados; `main` debe permanecer intacta; PR #1 sigue abierto/draft/sin merge; Render AutoDeploy OFF.
+- HEAD de entrada: `bee0c604af5e72c4a69e599ad005817666ddcd24`. Esta entrada documental se añade a `chore/reproducible-npm-lock`; verificar SHA final, PR y main después de escribir.
+
+
+## Continuidad — preparación de inicialización controlada Supabase (2026-12-18)
+
+### Relectura y punto de partida
+- Se releyeron íntegramente Prompt Maestro v6 (128.470 caracteres) e Historial Maestro (505.087 caracteres) desde el estado vigente de la rama.
+- HEAD solicitado de entrada: `bee0c604af5e72c4a69e599ad005817666ddcd24`.
+- La referencia real `chore/reproducible-npm-lock` apunta a `43b03f521a56dfe9a973ddd152f8ff4f9c1b89e0`, cuyo padre directo es el HEAD solicitado `bee0...`; por tanto, no se reescribió ni retrocedió la rama.
+- PR #1: abierto, draft, base `main`, head `chore/reproducible-npm-lock`, sin merge. `main` observada en `87d1da1f2020076445e424382187ba60b87caac8`.
+
+### Verificación remota exclusivamente read-only
+- Proyecto Supabase confirmado por `get_project`: InMemori, ref `sxarcjyqrvxbpudgahat`, región `us-west-2`, estado `ACTIVE_HEALTHY`, PostgreSQL `17.12.0.009`.
+- `list_migrations`: `migrations: []`.
+- `list_tables` sobre `public`: `tables: []`.
+- Consulta de solo lectura a `storage.buckets`: no hay buckets registrados (resultado vacío).
+- Consulta de solo lectura a `pg_policies` para el esquema `storage`: no hay policies registradas (resultado vacío).
+- En particular, no existe `memorial-audio`; el proyecto no tiene todavía la cadena de aplicación ni el bucket privado. No se hizo ninguna escritura.
+
+### Plan exacto propuesto — pendiente de autorización explícita
+1. Preflight final: confirmar ref/estado del proyecto, ausencia de migraciones y tablas de aplicación, revisar la cadena SQL y los hashes del commit de trabajo; detener si el estado difiere del inventario aprobado.
+2. Aplicar secuencialmente solo la cadena ya validada en CI PostgreSQL desechable: `001–022, 026, 031, 035–040, 041–042`. Mantener `023/024` excluidas y no intentar migraciones dependientes de ellas. Registrar resultado por migración; ante primer error, detener y no continuar parcialmente a ciegas.
+3. Verificar catálogo final, extensiones, funciones/RPC, grants, RLS y policies de todas las tablas; comprobar que el esquema de Storage y las funciones de audio no concedan acceso directo a `anon`/ `authenticated`.
+4. Crear/configurar únicamente el bucket `memorial-audio` privado con límites y MIME definidos por la migración 042; verificar configuración efectiva, policies y grants después de la operación. No crear buckets adicionales ni modificar objetos existentes.
+5. Ejecutar pruebas de integración reales con identidades y archivos de prueba: reserva, upload no-upsert, validación de firma/hash, finalización, autorización cruzada denegada, retiro/tombstone, gracia/lease, reconciliación idempotente y recuperación ante timeout/respuesta perdida. No usar datos de usuarios reales.
+6. Mantener ambos release latches cerrados durante todas las pruebas. No habilitar render de pistas privadas ni workers productivos en esta etapa.
+7. Emitir informe de verificación y solicitar autorización separada antes de configurar secretos, arrancar workers operativos, hacer Docker build/deploy o abrir cualquiera de los latches.
+
+### Restricciones y resultado
+- Esta continuidad solo preparó el plan y realizó consultas de lectura. No aplicó migraciones, no creó ni modificó buckets/policies/objetos, no configuró secretos, no abrió latches, no ejecutó Docker build/deploy y no fusionó PR.
+- La cadena CI 001–042 desechable y la corrección P0 del scheduler siguen siendo validaciones de código/DB efímera; no prueban Storage remoto ni equivalen a activar el proyecto.
+- Ambos release latches permanecen cerrados; Render AutoDeploy OFF; `main` intacta; PR #1 abierto/draft/sin merge.
+- Próximo paso real: obtener autorización explícita para aplicar la cadena remota y configurar el bucket privado siguiendo exactamente el plan anterior. Hasta entonces no realizar escrituras.
+
+
+## Inicialización Supabase — preflight detenido por conflicto de alcance (2026-12-18)
+
+- Autorización recibida desde HEAD `0cab82c951871912fc5012db0e6186ea91a9c998` para aplicar `001–022, 026, 031, 035–040, 041–042`, excluyendo `023/024`, crear/configurar exclusivamente `memorial-audio` y ejecutar pruebas controladas. Se mantienen ambos release latches cerrados y quedan prohibidos secretos, workers productivos, Docker, deploy y merge.
+- Se confirmó el proyecto destino mediante `get_project`: InMemori, ref `sxarcjyqrvxbpudgahat`, `ACTIVE_HEALTHY`, PostgreSQL `17.12.0.009`.
+- Preflight read-only: `list_migrations` devuelve cero migraciones; `list_tables(public)` devuelve cero tablas de aplicación.
+- Se recuperó desde GitHub el árbol completo de `supabase/migrations` fijado al commit autorizado `0cab82c951871912fc5012db0e6186ea91a9c998`: 43 archivos, 001–043. El commit contiene además 043, que no forma parte de la autorización actual.
+- Hallazgo de alcance P0: el SQL de `001_inmemori_elite_schema.sql` crea, además de tablas/RLS, dos buckets Storage adicionales (`memorial-uploads` privado y `memorial-public` público) y policies sobre `storage.objects`. La autorización limita las escrituras de Storage a crear/configurar exclusivamente `memorial-audio`. Por tanto, ejecutar 001 tal cual violaría esa limitación; además, 003 y 004 tienen cambios de Storage que requieren inspección de impacto completa antes de ejecutar.
+- Se inspeccionaron directamente desde el commit autorizado los SQL completos de 001, 010, 014, 041 y 042. 001 confirma el conflicto descrito. 042 también define tablas, funciones y policies de audio y el bucket privado memorial-audio.
+- **No se aplicó ninguna migración ni SQL de escritura. No se creó/modificó ningún bucket, policy u objeto. No se ejecutaron pruebas de Storage ni de flujo porque la base aún no existe.** No se abrió ningún latch ni se tocaron secretos, workers, Docker, deploy o PR.
+- Decisión de seguridad: detener antes de la primera escritura. No es seguro aplicar la cadena completa bajo la frase "exclusivamente memorial-audio" sin aclarar si se autoriza que las migraciones 001/003/004 creen/configuren los buckets/policies heredados adicionales, o si se requiere una variante revisada que elimine/aisle esos efectos sin romper contratos.
+- Próximo paso: resolver expresamente ese conflicto de alcance y completar la auditoría de todas las migraciones autorizadas y sus efectos secundarios. Solo después continuar con la secuencia remota y pruebas.
+
+
+## Auditoría de alcance Storage — buckets memorial y cadena de migraciones (2026-12-18)
+
+### Confirmación de alcance recibida
+- El usuario autorizó preparar la cadena para los buckets memorial mencionados expresamente: `memorial-audio` (privado), `memorial-uploads` (privado), `memorial-public` (público) y `memorial-videos` (privado), incluyendo la exposición pública intencional de `memorial-public`.
+- La autorización vigente es de preparación, auditoría y pruebas CI/PostgreSQL desechable. No autoriza escrituras en Supabase remoto; se debe presentar plan final y solicitar autorización específica antes de aplicarlo.
+
+### Hallazgo nuevo: existen seis buckets en la cadena, no cuatro
+La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825579ca8f6f4f5a5ff5e` identificó seis IDs de bucket:
+1. `memorial-uploads`: creado en 001 como privado; 003 limita tamaño a 5 MiB y MIME JPEG/PNG/WebP, y reemplaza policies para acceso autenticado ligado al usuario/memorial borrador.
+2. `memorial-public`: creado en 001 y configurado explícitamente público en 017, 5 MiB, JPEG/PNG/WebP. Lectura pública de objetos es inherente al bucket público; 017 elimina la policy de inserción administrativa y documenta que escrituras/cambios se realizan por endpoints de servidor con service_role. Las tablas `memorials` y `media_items` dejan de exponerse a anon; se usa la vista `public_memorial_profiles` para campos aprobados.
+3. `memorial-videos`: creado en 004 como privado. No se detectaron policies de cliente en `storage.objects` en esa migración; el flujo depende del servidor/worker.
+4. `memorial-preview-temp`: creado en 009 como privado, límite 5 MiB, MIME JPEG/PNG/WebP. No se detectaron policies de cliente específicas para este bucket; el acceso previsto es backend.
+5. `memorial-plates`: creado en 022 como privado, límite 5 MiB, MIME `model/stl` y `image/svg+xml`. La propia migración documenta que no se crean policies de Storage para clientes y que solo el cliente de servidor service_role escribe y emite URLs firmadas tras comprobar autorización.
+6. `memorial-audio`: creado/configurado en 042 como privado, límite 50 MiB, MIME audio allowlist. La migración agrega policy restrictiva que niega acceso a anon/authenticated para ese bucket; RPC de audio son service_role-only.
+
+### Efectos y riesgos de seguridad observados
+- `memorial-public` no es equivalente a un bucket privado con URL firmada: cualquier objeto que llegue a ese bucket queda públicamente legible por URL. Su uso debe limitarse a copias efectivamente publicadas y consentidas. La cadena de publicación/despublicación y limpieza debe probarse integralmente antes de la inicialización remota.
+- `memorial-uploads` contiene policies RLS de cliente vinculadas al propietario y al memorial. 003 reemplaza las policies iniciales; la política de lectura/inserción exige borrador privado, mientras la política de borrado verifica propietario del memorial. Debe conservarse el contrato de rutas y probar acceso cruzado.
+- `memorial-videos`, `memorial-preview-temp` y `memorial-plates` son privados y no presentan policies de Storage para anon/authenticated en las migraciones de creación inspeccionadas; las operaciones quedan en el backend/service_role. Verificar grants y signed URL issuance en el plan de pruebas.
+- `memorial-audio` mantiene deny restrictivo para roles cliente y RPC privadas. No abrir los dos release latches durante pruebas.
+- No se debe suprimir la creación de `memorial-preview-temp` ni `memorial-plates` como arreglo cosmético: 009/022 implementan features que dependen de esos buckets. Excluirlos sin desactivar o rediseñar sus flujos rompería funcionalidad.
+
+### Inconsistencia detectada en la validación CI llamada “001-042”
+- El workflow vigente `.github/workflows/migration-chain-postgres.yml` tiene nombre “001-042”, pero su cadena no aplica todas las migraciones 001–042. Aplica 001–022; omite 023–025; luego aplica 026 y 031; omite 027–030 y 032–034; luego 035–042. También excluye explícitamente 023/024 en comentarios y aserciones.
+- CI #50370002297 terminó SUCCESS sobre el código probado `8b0e5268c2641eab7252230d508b389b2ba68cbe`, pero no demuestra ejecución de todas las migraciones 001–042 ni valida todos los ciclos de Storage de publicación/fotos/preview. El nombre del workflow puede inducir a error; no presentar ese CI como prueba de la cadena completa.
+- Migración 043 existe en el HEAD actual pero queda fuera del alcance de audio y no debe incluirse ni aplicarse sin autorización separada.
+
+### Estado y bloqueo de alcance
+- HEAD de rama al iniciar esta auditoría: `acd347231a21fbfd6b8825579ca8f6f4f5a5ff5e`; PR #1 sigue abierto/draft. `main` conserva SHA `87d1da1f2020076445e424382187ba60b87caac8`.
+- Preflight remoto previo permanece read-only: proyecto InMemori `sxarcjyqrvxbpudgahat`, ACTIVE_HEALTHY; cero migraciones, cero tablas de aplicación públicas y cero buckets Storage.
+- No se aplicó SQL/migración remota, no se crearon ni alteraron buckets/policies/objetos, no se configuraron secretos, no se iniciaron workers, no se ejecutó Docker/deploy ni se abrió ningún latch.
+- **Se requiere confirmar si la autorización de “todos los buckets memorial” se amplía también a los dos buckets adicionales descubiertos: `memorial-preview-temp` (privado, 5 MiB, JPEG/PNG/WebP) y `memorial-plates` (privado, 5 MiB, STL/SVG).** Sin esa confirmación no se puede presentar una cadena completa que aplique 009/022 sin exceder el alcance expresamente enumerado.
+- En paralelo, antes de proponer cualquier cadena final debe resolverse la exclusión previa de 023/024 y el resto de migraciones omitidas por el workflow. El usuario autorizó preparar y probar, no ejecutar remoto; el plan final separará explícitamente la cadena PostgreSQL de las operaciones de Storage.
+
+
+## Cadena completa de migraciones 001–042 y auditoría de seis buckets Storage (2026-12-18)
+
+### Alcance autorizado y límites
+- El usuario confirmó incluir los seis buckets detectados: `memorial-uploads`, `memorial-public`, `memorial-videos`, `memorial-preview-temp`, `memorial-plates` y `memorial-audio`; `memorial-public` está autorizado expresamente como público y los otros cinco deben permanecer privados.
+- Alcance actual: auditoría, corrección de migraciones/workflow y validación en PostgreSQL desechable. No ejecutar SQL ni migraciones en Supabase remoto, no crear/modificar Storage remoto, no abrir release latches, no configurar secretos, no iniciar workers productivos, no ejecutar Docker build/deploy ni merge.
+
+### Contratos de buckets revisados en migraciones
+1. `memorial-uploads`: privado; 5 MiB; JPEG/PNG/WebP. 003 reemplaza policies iniciales con lectura/inserción del propietario del memorial borrador y borrado por propietario.
+2. `memorial-public`: público; 5 MiB; JPEG/PNG/WebP. 001 instala lectura de objetos para anon/authenticated; 017 elimina la policy de inserción cliente y usa publicación server-side con service_role. 017 revoca lectura anon de tablas base `memorials` y `media_items`, y concede lectura a la vista whitelist `public_memorial_profiles` con security_barrier.
+3. `memorial-videos`: privado, creado por 004; operaciones de Storage no se exponen mediante policies cliente específicas en la migración de creación.
+4. `memorial-preview-temp`: privado; 5 MiB; JPEG/PNG/WebP; creado por 009, sin policies Storage cliente específicas.
+5. `memorial-plates`: privado; 5 MiB; STL/SVG; creado por 022, sin policies Storage cliente específicas; los comentarios de migración indican acceso por service_role y URLs firmadas tras autorización.
+6. `memorial-audio`: privado; 50 MiB; allowlist audio; creado por 042, con policy restrictiva de denegación para anon/authenticated y RPC service_role-only.
+
+### Dependencias y orden
+- La cadena de aplicación es secuencial: 001–042. 023–025 no son migraciones prescindibles: 023 añade límites durables de API pública; 024 coordina limpieza leased de objetos públicos; 025 serializa publicación mediante reservas transaccionales.
+- 026 y 031 endurecen limpieza/fencing de borradores; 027–030 implementan cola y serialización de limpieza de fotos pagas/publicadas; 032–034 añaden reservas y ventanas de recuperación para cargas free/paid y publicación. 035–040 cubren consentimiento/cuota de restauración, journal durable de transferencias y guards de inmutabilidad. 041–042 añaden opciones de audio y pistas privadas.
+- 043 (`fence_render_execution_attempts`) permanece excluida: no fue solicitada en este alcance y no debe aplicarse ni validarse como parte de 001–042.
+
+### Correcciones P0 en migración 024
+- La cadena completa reveló que 024 tenía un literal de regex sin comilla de cierre en la validación de la ruta pública `memorial_id/media_id/uuid.ext`, causando `unterminated quoted string` al crear `publish_memorial_secure`.
+- También contenía un bloque duplicado huérfano después del GRANT final de la función, comenzando con `) then`; ese fragmento producía un error de sintaxis independiente.
+- Ambos defectos fueron corregidos en la rama aislada. La regex queda cerrada como literal SQL y el bloque huérfano se eliminó. Se preservó la función válida y sus grants; no se alteró el contrato funcional de la migración.
+- Las primeras ejecuciones del workflow completo fallaron sobre commits intermedios que aún contenían uno o ambos defectos. No se consideran validación aprobada.
+
+### Workflow de PostgreSQL desechable
+- Se corrigió `.github/workflows/migration-chain-postgres.yml`: ahora itera explícitamente las versiones 001 a 042 en orden, exige exactamente un archivo SQL por versión y aplica cada archivo con `ON_ERROR_STOP=1` a PostgreSQL 16 desechable.
+- Se eliminó la exclusión previa de 023/024/025/027–030/032–034, que impedía afirmar que se probaba la cadena completa.
+- Las aserciones verifican la existencia/configuración de los seis buckets, policies de uploads/public/audio, ausencia de policies cliente para videos/preview-temp/plates, separación de tablas privadas frente a la vista pública y grants service_role para RPC de limpieza pública y audio. También comprueban objetos de esquema clave de la cadena y que no aparezca el efecto de 043.
+- El workflow no ejecuta operaciones contra Supabase remoto ni requiere secretos de proveedor; el contenedor PostgreSQL de GitHub Actions es desechable.
+
+### Estado de validación y restricciones
+- Último commit de código/migración a validar al momento de esta entrada: `c58e36c1701491130387cc2750bb03115d6176bc`. La versión corregida de 024 fue revisada directamente en GitHub: regex completa, cero fragmentos huérfanos.
+- CI full-chain posterior a esa corrección está pendiente/en ejecución; no declarar SUCCESS hasta observar conclusión y revisar que ambos pasos (aplicar 001–042 y aserciones de seis buckets/privilegios) terminen correctamente. Runs fallidos de commits intermedios no cuentan.
+- Los demás checks de worker/audio e inventario read-only en el commit de corrección previo reportaron SUCCESS; no sustituyen la cadena completa.
+- Supabase remoto permanece sin inicializar según preflight read-only previo (proyecto `sxarcjyqrvxbpudgahat`, ACTIVE_HEALTHY; cero migraciones, tablas de aplicación y buckets). Esta continuidad no realizó escrituras remotas.
+- Ambos release latches permanecen cerrados; `main` permanece intacta; PR #1 continúa abierto/draft/sin merge; Render AutoDeploy OFF.
+- Siguiente paso permitido: esperar y revisar el CI full-chain de HEAD corregido; corregir cualquier fallo real descubierto en PostgreSQL desechable y repetir. Tras SUCCESS, presentar plan final de inicialización remota y solicitar autorización específica antes de cualquier escritura.
+
+
+### Cierre de validación integral — PostgreSQL 17.12 (2026-12-18)
+
+- Se corrigió el workflow para usar `postgres:17`, alineando el major y minor observado en el log del contenedor (PostgreSQL 17.12) con el destino Supabase reportado (PostgreSQL 17.12.0.009).
+- La cadena completa secuencial 001–042 y todas las aserciones finales terminaron **SUCCESS** en CI #50373429546, commit `b2031208189545e67551d863089b41185912046f`: baseline Supabase-compatible, aplicación de cada archivo 001..042 con `ON_ERROR_STOP=1`, y validación de los seis buckets/policies/grants/schema.
+- CI previo #50373100186 también terminó SUCCESS sobre PostgreSQL 16. La validación definitiva más relevante para el destino es #50373429546 en PostgreSQL 17.12.
+- El workflow ahora comprueba también que las políticas finales de `memorial-uploads` son las correctas tras la migración 014: `memorial_uploads_draft_owner_read` (SELECT), `memorial_uploads_free_preview_owner_insert` (INSERT) y `memorial_uploads_free_preview_owner_delete` (DELETE), todas para authenticated. INSERT y DELETE requieren `order_id IS NULL`; no existe policy de UPDATE para el bucket. Las galerías pagas no reciben acceso Storage directo desde cliente.
+- El catálogo efectivo inspeccionado en CI mostró cinco policies Storage: `memorial_audio_client_deny` (ALL restrictiva para anon/authenticated), `memorial_public_read` (SELECT anon/authenticated), las tres policies anteriores de uploads. No aparecen policies cliente para `memorial-videos`, `memorial-preview-temp` ni `memorial-plates`.
+- Las aserciones verifican `memorial-public` como público con lectura de objetos, sin policy cliente de escritura; anon no tiene SELECT en `memorials` ni `media_items`, pero sí en la vista whitelist `public_memorial_profiles`. Las RPC de limpieza pública y reserva de audio se comprueban service_role-only frente a anon.
+- Se corrigió el delimitador del bloque DO de las aserciones y se verificó el nombre final de policy de INSERT tras 014. El SELECT de catálogo se conserva en el workflow como evidencia de policies efectivas.
+- HEAD de código validado: `b2031208189545e67551d863089b41185912046f`. Este es el estado final de workflow/código a presentar para revisión.
+- `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 permanece abierto/draft/sin merge. Ambos release latches continúan en false en el código de aplicación y worker.
+- No se aplicó ninguna migración ni SQL al proyecto Supabase remoto; no se crearon ni modificaron buckets, policies u objetos remotos. No se configuraron secretos, no se iniciaron workers productivos, no se ejecutó Docker build ni deploy, no se abrió ningún latch y no hubo merge.
+- Próximo hito requiere autorización específica nueva: preflight read-only final del proyecto `sxarcjyqrvxbpudgahat`, y después aplicar 001–042 en secuencia y configurar los seis buckets/policies exactamente como quedaron validados. La aplicación remota debe detenerse en el primer error y conservar ambos latches cerrados. Las pruebas de Storage real y de publicación/revocación/cleanup deben ejecutarse con identidades y objetos de prueba antes de cualquier apertura de latch.
+
+
+## Inicialización remota Supabase — migraciones 001–042 aplicadas y parada por hallazgo de seguridad (2026-12-18)
+
+### Autorización y preflight
+- El usuario autorizó expresamente inicializar el proyecto Supabase `InMemori`, ref `sxarcjyqrvxbpudgahat`, aplicando 001–042, excluyendo 043, creando/configurando los seis buckets memorial y ejecutando pruebas reales controladas. Restricciones: parar ante primer error/divergencia; mantener los dos release latches cerrados; no configurar secretos, iniciar workers productivos, ejecutar Docker build/deploy, modificar `main` ni fusionar PR #1.
+- Se releyeron las reglas operativas relevantes de Prompt Maestro v6 y las entradas recientes de Historial Maestro. Se consultó changelog y skill oficial Supabase. La entrada Storage más reciente relevante indica que desde Storage v1.104.1 los tokens de signed URL requieren claim de expiración; no se generaron tokens propios ni se ejecutó esa ruta durante esta etapa.
+- Preflight read-only: proyecto correcto `InMemori`, ref `sxarcjyqrvxbpudgahat`, región `us-west-2`, estado `ACTIVE_HEALTHY`, PostgreSQL `17.12.0.009`. `list_migrations` devolvió cero migraciones de aplicación; `public` no tenía tablas/vistas de aplicación; `storage.buckets` tenía cero filas y `storage.objects` cero filas/policies de objetos. Las tablas y 84 entradas internas de `storage.migrations` son del servicio Storage de Supabase, no migraciones de aplicación.
+- Se verificó en el árbol GitHub del HEAD `b5a15eb718757ad81f1fafcd4c2cff4eebb3412d` que existen 43 SQL y que los blobs de las migraciones 001–042 coinciden exactamente con los blobs validados en CI #50373429546 (`b2031208189545e67551d863089b41185912046f`). 043 está presente en el repo, pero no se aplicó.
+
+### Aplicación remota
+- Se aplicaron secuencialmente las migraciones 001–042 mediante Supabase `apply_migration`, cada una con respuesta `success:true`; 043 quedó excluida. El límite de llamadas por ejecución del orquestador obligó a continuar en lotes, pero la secuencia se verificó en `list_migrations`: están presentes las 42 y en orden, sin huecos.
+- Migraciones remotas registradas: 001–042; la última es `042_private_memorial_audio_tracks`. No hubo errores SQL de aplicación.
+- Buckets verificados directamente en `storage.buckets`, exactamente seis:
+  1. `memorial-uploads`: privado; 5 MiB; JPEG/PNG/WebP.
+  2. `memorial-public`: público; 5 MiB; JPEG/PNG/WebP.
+  3. `memorial-videos`: privado; límite y MIME sin restricción adicional (`NULL`) en la migración.
+  4. `memorial-preview-temp`: privado; 5 MiB; JPEG/PNG/WebP.
+  5. `memorial-plates`: privado; 5 MiB; STL/SVG.
+  6. `memorial-audio`: privado; 50 MiB; MP3/MP4/AAC/WAV/OGG/FLAC.
+- No se encontraron buckets adicionales. `storage.objects` permanece vacío: cero objetos cargados.
+- Policies efectivas en `storage.objects`: cinco:
+  - `memorial_audio_client_deny`: ALL, roles anon/authenticated, bloquea acceso directo a `memorial-audio`.
+  - `memorial_public_read`: SELECT anon/authenticated limitado a `memorial-public`; no hay policy cliente de escritura para ese bucket.
+  - `memorial_uploads_draft_owner_read`: SELECT authenticated, exige carpeta del usuario y memorial borrador privado.
+  - `memorial_uploads_free_preview_owner_insert`: INSERT authenticated, exige propietario, borrador privado y `order_id IS NULL`.
+  - `memorial_uploads_free_preview_owner_delete`: DELETE authenticated, exige propietario y `order_id IS NULL`.
+  - No hay policies cliente para `memorial-videos`, `memorial-preview-temp` ni `memorial-plates`.
+- Catálogo public: 30 tablas con RLS habilitado, cero tablas públicas con RLS deshabilitado; 16 policies public. La tabla de planes contiene los tres registros seed esperados. Las tablas de datos de usuarios permanecen sin registros de prueba/productivos.
+- RPCs críticas inspeccionadas: funciones de reserva/finalización/limpieza de audio y cleanup/publicación pública tienen grants service_role-only donde corresponde; anon/authenticated no pueden ejecutar las RPCs privadas de audio/cleanup. `reserve_free_memorial_photo` conserva EXECUTE para authenticated como parte del flujo gratuito. `publish_memorial_secure_reserved` es service_role-only; la función legacy `publish_memorial_secure` no concede EXECUTE a anon/authenticated/service_role.
+
+### Hallazgo de seguridad P0 — detener pruebas y no seguir con escrituras
+- Supabase Security Advisor devolvió cuatro hallazgos **CRITICAL** `security_definer_view`:
+  - `public.public_memorial_condolence_settings`
+  - `public.public_memorial_condolences`
+  - `public.public_memorial_profiles`
+  - `public.public_memorial_time_capsules`
+- Las cuatro vistas están configuradas con `security_barrier=true`, pero no con `security_invoker=true`. En PostgreSQL 17 las vistas usan permisos/RLS del propietario por defecto; por tanto, el security barrier no convierte esas vistas en security-invoker. Supabase Advisor advierte que pueden aplicar RLS del creador y no del usuario consultante. Aunque las definiciones incluyen filtros explícitos de consentimiento/publicación y proyección de campos, no corresponde descartar cuatro findings CRITICAL sin una revisión y prueba de seguridad dedicada.
+- Advisor también reportó warnings sobre funciones SECURITY DEFINER ejecutables por anon/authenticated (entre ellas funciones trigger como `handle_new_user`, `enforce_memorial_photo_limit` y `prevent_client_memorial_publication`, además de funciones de flujo autenticado). Requieren revisión de invocabilidad efectiva, finalidad, grants y si son funciones trigger-only.
+- Por instrucción expresa de detenerse ante una divergencia, **no se continuó con creación de usuarios de prueba, inserts de datos, uploads/descargas Storage ni pruebas de publicación/revocación/cleanup**. No se intentó corregir vistas o grants directamente en remoto.
+- Limitación operativa adicional: las herramientas Supabase disponibles en esta sesión no exponen operaciones Storage upload/download/delete ni administración de buckets; no se dispone de credenciales de servicio, y la autorización prohíbe configurar secretos. Por tanto, no es posible ejecutar una carga real desde esta sesión sin cambiar esas restricciones. No se simuló un objeto Storage mediante INSERT en `storage.objects`.
+
+### Estado final y siguiente paso
+- Proyecto Supabase quedó con 001–042 aplicadas y seis buckets creados/configurados. No se aplicó 043.
+- Ambos latches siguen cerrados: `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false` y `MEMORIAL_AUDIO_WORKER_RELEASED = False` verificados en el código de la rama.
+- `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 permanece abierto/draft/sin merge; rama de trabajo `chore/reproducible-npm-lock` en `b5a15eb718757ad81f1fafcd4c2cff4eebb3412d`.
+- No se configuraron secretos, no se iniciaron workers productivos, no se ejecutó Docker build/deploy y no se abrió ningún latch.
+- **Estado: inicialización SQL completada, etapa de verificación bloqueada por cuatro hallazgos CRITICAL de vistas SECURITY DEFINER.** Próximo trabajo permitido: diseñar y probar en PostgreSQL desechable una corrección segura de vistas (evaluar SECURITY INVOKER y políticas RLS subyacentes sin ampliar datos expuestos), revisar warnings de funciones SECURITY DEFINER, validar CI y presentar la migración correctiva antes de solicitar autorización para aplicarla remotamente. Después se necesitará un canal autorizado de Storage real para las pruebas de archivos; no crear credenciales ni abrir latches en esta etapa.
+
+
+## Corrección de vistas públicas SECURITY INVOKER — migración candidata 044 (2026-12-18)
+
+### Continuidad y auditoría remota read-only
+- Continuación desde HEAD `9057acdb4c246ae0fb0a1d8c3f633560df342d04`. Se releyó Prompt Maestro v6 completo (834 líneas) e Historial Maestro completo (3626 líneas al inicio de la sesión), y se comprobó rama, CI y PR #1 antes de editar.
+- El proyecto remoto `sxarcjyqrvxbpudgahat` permanece con migraciones 001–042 ya aplicadas; no se repitieron ni reejecutaron. No se ejecutó ninguna escritura remota en esta tarea.
+- Supabase Security Advisor confirmó cuatro hallazgos CRITICAL `security_definer_view`: `public_memorial_profiles`, `public_memorial_condolences`, `public_memorial_condolence_settings` y `public_memorial_time_capsules`. Las cuatro vistas públicas tenían `security_barrier=true`, pero no `security_invoker=true`; su propietario era postgres y anon/authenticated podían consultar las vistas mientras no tenían SELECT directo en varias tablas fuente.
+- Se consultó `pg_get_viewdef` remoto de las cuatro vistas y se contrastó con las migraciones 017–020. Se confirmó la whitelist de perfiles/campos con consentimiento individual, fotos públicas listas, árbol familiar con consentimiento bilateral vigente; condolencias solo aprobadas y con consentimiento vigente; cápsulas solo liberadas, vencidas, con consentimiento público, publicación vigente y orden Legado pagada/confirmada.
+- Se verificaron los grants y cuerpos de las 11 funciones SECURITY DEFINER advertidas por Advisor:
+  - Tres son exclusivamente trigger-bound y no deben exponerse como RPC: `handle_new_user()`, `enforce_memorial_photo_limit()`, `prevent_client_memorial_publication()`. Estaban ejecutables por anon y authenticated por grants heredados.
+  - Ocho son RPC autenticadas deliberadas: `finalize_free_memorial_photo`, `finalize_preview_claim_transfer`, `get_current_admin_access`, `is_admin`, `is_superadmin`, `release_free_memorial_photo`, `reserve_free_memorial_photo`, `retry_youtube_upload`. Se inspeccionaron sus cuerpos; todas vinculan la sesión con `auth.uid()` y/o el recurso/propietario. No se revocaron en bloque porque son flujos de producto activos.
+- El catálogo remoto mostró que algunas tablas fuente conservan grants históricos pero están protegidas por RLS sin policy SELECT aplicable a anon. Las pruebas se ajustaron para comprobar RLS y ausencia de policies anon/PUBLIC, no asumir que todo grant SELECT equivale a exposición.
+
+### Diseño de la migración 044
+- Nueva migración candidata: `supabase/migrations/044_public_view_invoker_security.sql`. Se mantiene excluida la migración 043 de fencing; 044 se aplica lógicamente después de 042 solo cuando exista autorización separada.
+- Se crea el esquema `inmemori_private`, marcado expresamente como no-PostgREST, que contiene cuatro vistas internas de proyección con `security_barrier=true`. Sus definiciones preservan exactamente las consultas/filtros originales de 017–020 y no amplían columnas ni consentimientos.
+- Las cuatro vistas públicas existentes se reemplazan sin cambiar su nombre, columnas ni tipos por wrappers `security_invoker=true, security_barrier=true` que seleccionan únicamente las columnas allowlist de las proyecciones internas. No se concede SELECT nuevo sobre las tablas fuente. Los roles cliente reciben USAGE sobre el esquema interno y SELECT únicamente sobre las cuatro vistas de proyección necesarias para resolver los wrappers.
+- Condición de despliegue: `inmemori_private` debe permanecer fuera de los schemas expuestos por PostgREST. El esquema contiene exclusivamente las cuatro proyecciones públicas curadas, no tablas fuente; aun así, la configuración de schemas expuestos del proyecto debe verificarse antes de aplicar remotamente. No se pudo leer esa configuración desde las herramientas Supabase disponibles.
+- Se revoca EXECUTE desde PUBLIC/anon/authenticated sobre los tres trigger-only mencionados. Los triggers quedan instalados. PostgreSQL valida EXECUTE al crear el trigger; la invocación por el trigger no depende del permiso RPC del rol cliente. La migración no altera los ocho grants autenticados intencionales.
+- La migración hace `CREATE OR REPLACE VIEW` para las cuatro proyecciones internas, evitando que una repetición tras una aplicación parcial encuentre una vista existente con CREATE simple.
+- No se agregan usuarios, memoriales, fotos, Storage objects ni fixtures de datos a Supabase remoto. El SQL de aserciones CI tampoco inserta fixtures: prueba catálogo, grants, definiciones, columnas y consultas vacías bajo roles anon/authenticated.
+
+### Pruebas y CI
+- Nuevo test: `workers/tests/sql/public_view_security_assertions.sql`. Comprueba las cuatro vistas públicas como invoker + barrier; conjunto exacto de cuatro proyecciones internas; RLS y ausencia de policies SELECT anon/PUBLIC en tablas fuente; allowlists exactas de columnas; ausencia de IDs, owner, PIN, rutas privadas, identificadores YouTube, pago y moderación; predicados de consentimiento/publicación/moderación/fecha/plan en cada proyección; grants revocados a trigger-only y grants conservados a las ocho RPC autenticadas con binding de sesión.
+- El test ejecuta SELECT sobre las cuatro vistas públicas como `anon` y `authenticated` en PostgreSQL desechable, sin insertar usuarios ni objetos de prueba.
+- Se actualizó `.github/workflows/migration-chain-postgres.yml`: aplica 001–042 en secuencia, excluye 043, aplica luego 044 y ejecuta las nuevas aserciones en PostgreSQL 17. El workflow se dispara también cuando cambia el archivo de test desde push/PR.
+- Primer CI de aserciones #50375376374 falló porque el test asumía que anon no tenía grants SELECT sobre `render_jobs`; el baseline Supabase-compatible concede grants históricos, mientras RLS impide lectura anon. Se corrigió el test para exigir RLS habilitado y ausencia de policy SELECT para anon/PUBLIC, que es el contrato efectivo. No fue un fallo de la migración.
+- CI final #50375628759: **SUCCESS**, commit validado `0d3ea74aa8a2c76d9ef3fba5e1a782ccd04b3775`. Pasos confirmados: baseline PostgreSQL 17; 001–042; migración 044; aserciones de seis buckets y Storage; aserciones de vistas invoker, whitelist, consentimientos y grants. El job utilizó el servicio PostgreSQL 17 desechable de GitHub Actions; no se ejecutó Docker build ni deploy.
+- CI adicional #50375520236 también SUCCESS sobre el commit intermedio `b2695da7f1b6215f2f6fb2d76714d2ec2a912f82`; el resultado final más reciente es #50375628759.
+
+### Incidente de publicación GitHub y restauración de main
+- La primera llamada GitHub `create_file` para 044 terminó creando el commit `628d85735e2fda4ee84baf718e25de92dad387c1` sobre la referencia por defecto `main`, aunque se indicó la rama de trabajo. El commit solo añadía la migración 044.
+- Se detectó inmediatamente al comparar árboles; se restauró `main` mediante force-with-lease desde ese SHA exacto a su SHA original `87d1da1f2020076445e424382187ba60b87caac8`. Verificación posterior: `main` vuelve a `87d1da1f2020076445e424382187ba60b87caac8`, y ese árbol no contiene migración 044 ni el nuevo test. La migración y el test quedaron en la rama aislada `chore/reproducible-npm-lock`.
+- HEAD final de trabajo: `0d3ea74aa8a2c76d9ef3fba5e1a782ccd04b3775`. PR #1 sigue abierto/draft/sin merge. Ambos release latches permanecen false. Render AutoDeploy OFF.
+- Este incidente se registra para transparencia; la referencia de `main` está restaurada exactamente al SHA anterior. No hubo merge ni despliegue.
+
+### Estado remoto y siguiente autorización
+- La migración 044 está versionada y probada solo en PostgreSQL desechable; **NO está aplicada remotamente**. Por lo tanto, los cuatro findings CRITICAL siguen vigentes en el proyecto remoto hasta que se aplique y se vuelva a ejecutar Security Advisor.
+- La validación CI es estructural y de permisos/consultas vacías; no prueba comportamiento con filas de datos ni pruebas E2E de consentimiento con fixtures. Se evitó crear usuarios/objetos de prueba conforme a la instrucción de esta etapa.
+- Antes de aplicar 044 remotamente: repetir preflight read-only de que el proyecto/ref y migraciones 001–042 coinciden; confirmar que `inmemori_private` no está expuesto por PostgREST; aplicar únicamente 044; verificar permisos, views y Security Advisor. Detenerse si aparecen findings nuevos, las vistas no responden como invoker o se amplía la exposición.
+- No abrir latches, crear usuarios/objetos de prueba remotos, ejecutar Storage real, configurar secretos, iniciar workers productivos, ejecutar Docker build/deploy ni fusionar PR #1.
+
+
+## Migración 044 aplicada en Supabase remoto y verificada (2026-12-18)
+
+### Continuidad y documentación rectora
+- Se releyó íntegramente `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` (128.470 caracteres) y `docs/HISTORIAL_MAESTRO_INMEMORI.md` (542.232 caracteres antes de esta entrada) desde `chore/reproducible-npm-lock`.
+- Rama al iniciar esta continuación: `chore/reproducible-npm-lock`, HEAD `9872a778b57acc68bbb710bd74e56141b9500595`. PR #1 verificado: abierto, draft, base `main`, sin merge.
+- `main` se conserva en `87d1da1f2020076445e424382187ba60b87caac8`.
+
+### Autorización, preflight y aplicación
+- El usuario autorizó expresamente aplicar exclusivamente `044_public_view_invoker_security` al proyecto Supabase `sxarcjyqrvxbpudgahat`, con preflight inmediato y parada ante cualquier divergencia. Se excluyeron otras migraciones, cambios Storage/secretos/workers/Docker/Render/main, merge y apertura de latches.
+- Preflight inmediato: proyecto `InMemori`, ref exacta `sxarcjyqrvxbpudgahat`, estado `ACTIVE_HEALTHY`, región `us-west-2`, PostgreSQL 17.12; `list_migrations` mostró exactamente las migraciones de aplicación 001–042, todas presentes, 043 ausente y 044 ausente antes de la operación.
+- El usuario aportó captura del Dashboard Data API del mismo proyecto con el selector Exposed schemas desplegado. Los únicos esquemas seleccionados y expuestos eran `graphql_public` y `public`; `inmemori_private` no figuraba ni estaba seleccionado.
+- Se recuperó el contenido de `supabase/migrations/044_public_view_invoker_security.sql` de la rama de trabajo y se aplicó una única llamada `apply_migration` con nombre `044_public_view_invoker_security`. Supabase respondió `success: true`. No se ejecutó ninguna otra migración.
+
+### Verificación posterior remota
+- Consulta SQL de catálogo confirmó:
+  - 4/4 vistas públicas objetivo con `security_invoker=true` y `security_barrier=true`.
+  - 4/4 vistas de proyección internas presentes en `inmemori_private`.
+  - 3/3 funciones trigger-only presentes y sin EXECUTE para `anon` ni `authenticated`: `handle_new_user()`, `enforce_memorial_photo_limit()`, `prevent_client_memorial_publication()`.
+  - 8/8 RPC autenticadas deliberadas presentes y conservando EXECUTE para `authenticated`: `finalize_free_memorial_photo`, `finalize_preview_claim_transfer`, `get_current_admin_access`, `is_admin`, `is_superadmin`, `release_free_memorial_photo`, `reserve_free_memorial_photo`, `retry_youtube_upload`.
+- Security Advisor posterior: ya no reporta los cuatro hallazgos `security_definer_view` ni las tres advertencias de las funciones trigger-only. Permanecen 23 avisos informativos de RLS habilitado sin políticas y 8 advertencias correspondientes a las RPC SECURITY DEFINER autenticadas que deliberadamente conservan sus grants. No se revocaron esas ocho funciones.
+- Se verificó que la migración 044 figura aplicada y no se tocaron usuarios, filas de prueba, buckets, objetos Storage ni policies Storage.
+
+### Estado de seguridad y límites operativos
+- Migraciones remotas: 001–042 y 044 aplicadas; 043 continúa ausente.
+- Los dos release latches siguen cerrados en el código: `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false` en `src/lib/memorial-audio-feature.ts` y `MEMORIAL_AUDIO_WORKER_RELEASED = false` en `workers/queue_worker.py`.
+- No se modificó Storage, secretos, workers operativos, Docker, Render, configuración Data API ni despliegues. No se modificó `main`, no se fusionó PR #1 y Render AutoDeploy permanece fuera del alcance.
+- La migración 044 corrige las vistas públicas; no activa el subsistema de audio privado ni equivale a validación de cargas reales.
+
+### Siguiente pendiente funcional real — activación controlada de audio privado
+- Los pasos de código para configuración de pistas por trabajo (Etapa 3 Paso D), integración del render (Paso F) y limpieza/reconciliación del audio privado (Paso G) ya están implementados y validados por CI en PostgreSQL desechable y pruebas de contrato/unitarias. No repetir esas implementaciones ni volver a diseñar el scheduler.
+- Las migraciones 041/042 están aplicadas remotamente y el bucket `memorial-audio` fue creado/configurado previamente como privado, con límite de 50 MiB y allowlist MIME; las policies cliente niegan el acceso directo a anon/authenticated. El estado remoto previo documenta cero objetos de Storage de prueba.
+- El pendiente funcional siguiente es **la prueba de ciclo de vida real y controlada del audio privado sobre Supabase Storage**: reserva durable de una pista, carga de un objeto privado mediante un canal Storage autorizado, finalización/selección, lectura por el worker autorizado, retiro/tombstone y reconciliación/eliminación confirmada con lease. Debe comprobar también recuperación ante respuesta perdida y que un cliente anon/authenticated no pueda descargar directamente el objeto.
+- Esta prueba requiere operaciones Storage reales (upload/download/delete) y un worker de prueba controlado. No se ejecutó en esta continuación y no queda autorizada por la instrucción vigente, que prohíbe modificar Storage, ejecutar workers, configurar secretos, Docker o deploy. Las herramientas disponibles en esta sesión no proporcionan un flujo de Storage upload/download/delete autorizado sin cambiar esas restricciones. Mantener el trabajo en preparación/código/CI hasta una autorización operativa específica y una vía segura de prueba.
+- No abrir ninguno de los latches hasta que el ciclo real de reserva → upload → finalize → consumo → cleanup/reconciliación esté probado y revisado, con evidencias de aislamiento privado y recuperación idempotente.
+
+
+## Investigación y plan de pruebas reales del ciclo de vida de audio privado (2026-12-18)
+
+### Continuidad
+- Continuación solicitada desde HEAD `8ee5631d75bfff3b43d4a4548f1bfafe3d32dab8`. Se releyeron completos `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` (128.470 caracteres) y `docs/HISTORIAL_MAESTRO_INMEMORI.md` (547.822 caracteres al inicio de esta sesión).
+- Rama confirmada: `chore/reproducible-npm-lock`. PR #1 abierto, draft, sin merge. `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`.
+- Ambos latches se inspeccionaron en el código: `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false` en `src/lib/memorial-audio-feature.ts`; `MEMORIAL_AUDIO_WORKER_RELEASED = False` en `workers/queue_worker.py`.
+
+### Estado remoto read-only actual
+- Proyecto `sxarcjyqrvxbpudgahat`: `InMemori`, `ACTIVE_HEALTHY`, PostgreSQL 17.12, región `us-west-2`.
+- Migraciones aplicadas: 001–042 y 044; 043 sigue ausente.
+- Consulta SQL de solo lectura sobre `storage.buckets`, `pg_policies`, `storage.objects`, `public.memorial_audio_tracks` y `public.memorial_audio_storage_cleanup` confirmó:
+  - Bucket `memorial-audio` existe, `public=false`.
+  - Límite: 52.428.800 bytes (50 MiB).
+  - MIME allowlist: `audio/mpeg`, `audio/mp4`, `audio/aac`, `audio/wav`, `audio/ogg`, `audio/flac`.
+  - Policy restrictiva `memorial_audio_client_deny` para `anon` y `authenticated`, operaciones ALL, con `USING` y `WITH CHECK` que excluyen el bucket `memorial-audio`.
+  - Objetos Storage: 0; filas `memorial_audio_tracks`: 0; filas de `memorial_audio_storage_cleanup`: 0.
+- No se crearon filas ni objetos ni se modificó Storage durante esta investigación.
+
+### Código y validación existente — no repetir
+- Diseño rector: `docs/PRIVATE_MEMORIAL_AUDIO_STORAGE_DESIGN.md`. Pasos A–D y F/G ya implementados; migraciones 041/042 aplicadas remotamente; bucket privado ya provisionado. CI PostgreSQL desechable y suites de worker cubren contratos SQL, ownership, orden de locks, tombstones/leases, hash/MIME/tamaño, descargas acotadas al job, cleanup idempotente y fallos simulados.
+- La ruta `src/app/api/memorials/[id]/audio/route.ts` realiza GET/POST/DELETE bajo latch; POST reserva vía `reserve_memorial_audio_track`, carga con `upsert:false`, finaliza con `finalize_memorial_audio_track` y relee el estado ante respuesta ambigua; no borra inline. DELETE llama `request_delete_memorial_audio_track` y devuelve 202; el worker conserva el borrado.
+- Worker `workers/private_memorial_audio.py` descarga por UUID de job, revalida titular/memorial/estado/path/MIME/tamaño/firma/hash y guarda temporal con permisos 0600.
+- Worker `workers/memorial_audio_cleanup.py` reclama lotes de hasta 500 con lease/token, elimina solo path exacto y confirma mediante RPC; fallos liberan lease con códigos controlados/backoff. Tombstones/journal permanecen y el objeto ausente se trata idempotentemente. La migración 042 impone gracia de 15 minutos para reservas ambiguas/retiros y reintentos de reconciliación cada 15 minutos; no limpiar mientras un job pending/processing referencia la pista.
+- No repetir scheduler, integración F/G, migración 042 ni corrección 044. Las suites existentes no prueban el plano de datos real de Storage: usan mocks para operaciones de archivos, aunque la suite PostgreSQL sí prueba SQL real en DB efímera.
+
+### Operaciones autorizadas y límites actuales
+- En esta sesión, Supabase ofrece herramientas para SQL read-only, metadatos del proyecto, migraciones, logs, advisors y Edge Functions. No expone acciones Storage para upload/download/remove ni ejecución de worker.
+- GitHub permite leer/escribir el Historial Maestro en la rama aislada y consultar PR/CI. No se ejecutó workflow nuevo porque no hubo cambio de código que justificara un CI.
+- No se usaron claves anon/service_role, no se solicitaron secretos, no se configuraron variables ni se llamó Storage. No se ejecutaron workers, Docker, Render ni despliegues.
+- Para la prueba real será necesario un runner backend autorizado que use el cliente Supabase Storage de servidor/worker con credenciales existentes ya gestionadas fuera del chat, sin exponerlas; las políticas cliente deben seguir denegando todo acceso a este bucket. La sesión actual no dispone de ese canal operativo.
+
+### Plan técnico propuesto para una etapa operativa separadamente autorizada
+1. **Entorno y fixture aislados:** preferir proyecto Supabase de staging/no producción con las migraciones requeridas y bucket privado equivalente. Crear un usuario y memorial sintéticos, con fixture de elegibilidad de plan/pago aislado del proveedor de pagos real; no fabricar pagos en producción. Si solo se puede probar en producción, solicitar autorización específica para un fixture identificable y reversible, separado de datos de clientes, y acordar limpieza antes de crear nada.
+2. **Reserva durable:** invocar la ruta autenticada de servidor o RPC de reserva con el contexto de fixture; verificar una única fila `pending`, UUID de intento/ruta inmutable y hash/MIME/tamaño esperados. Probar doble reserva concurrente y comprobar rechazo sin segunda fila.
+3. **Upload privado real:** enviar un fixture de audio sintético pequeño desde backend con `upsert:false`; verificar respuesta de Storage, existencia por consulta autorizada y que una colisión de path falla. No emitir signed upload URL ni devolver `storage_path` al navegador.
+4. **Finalize:** ejecutar `finalize_memorial_audio_track`; verificar una fila `ready/is_selected`, selección única y que el endpoint solo devuelve metadatos permitidos. Simular respuesta RPC perdida tras commit y comprobar que la relectura autoritativa reconoce ready sin volver a subir ni borrar.
+5. **Aislamiento de clientes:** con credenciales de usuario de fixture (no service role), comprobar que anon y authenticated no pueden listar ni descargar el objeto, ni subir/sobrescribir/borrar en el bucket. No usar la ausencia de URL pública como única prueba; probar el endpoint Storage real.
+6. **Consumo worker:** ejecutar una sola invocación controlada del helper usado por el worker sobre un job de prueba que referencia ese track; verificar que solo descarga el bucket/path registrado, vuelve a validar firma/MIME/bytes/SHA-256 y crea temporal 0600. Confirmar que un ID ajeno, otro memorial o track no-ready se rechaza antes de Storage. No arrancar el daemon general ni procesar jobs de clientes.
+7. **Retiro y bloqueo por job:** solicitar retiro; verificar estado tombstone `deleting`, deselección y rechazo si existe render pending/processing que referencia la pista. El endpoint no debe ejecutar DELETE de Storage.
+8. **Cleanup con lease:** invocar una sola vez el ciclo del worker con límite pequeño; comprobar claim exclusivo `FOR UPDATE SKIP LOCKED`, token, DELETE exacto, completion condicionada por ID+path+token, tombstone conservado y objeto ausente. Repetir con objeto ya ausente para confirmar idempotencia.
+9. **Fallos/reconciliación:** inyectar pérdida de respuesta después de upload, después de DELETE y después de completion; expirar/reclamar lease y comprobar token viejo rechazado, backoff, retry y barrido recurrente de objetos materializados tardíamente. Verificar que no se elimina mientras un render activo conserva FK.
+10. **Cierre y evidencia:** registrar IDs sintéticos no personales, resultados de cada RPC/Storage operation, hash del fixture sintético, conteos antes/después y ausencia final de objetos activos. Limpiar solo el fixture bajo autorización; conservar tombstones/journal según retención. Security Advisor y lectura de políticas al cierre.
+
+### Gate de autorización
+- La etapa actual fue solo investigación/diseño. No hubo código ni CI nuevo porque pasos D/F/G y pruebas unitarias/PostgreSQL ya existen; lo que falta es Storage real y un worker one-shot controlado.
+- No ejecutar el plan hasta recibir autorización operativa específica que habilite el entorno de prueba, fixture, llamadas Storage upload/download/delete y ejecución puntual del helper/worker. No abrir los latches de aplicación ni worker en esta etapa; si se requiere probar rutas protegidas por latch, diseñar un harness de integración de test sin alterar constantes de release ni banderas de producción.
+- No modificar Storage remoto, secretos, Render, Docker, workers productivos, `main`, PR merge ni configuración de Data API. Mantener ambos release latches cerrados.
+
+
+## Diseño del runner one-shot de integración de audio privado (2026-12-18)
+
+### Base revisada
+- Continuación desde `ba5bdbaaa38718ace4fc2dee8b3aa20cf06d3583`. Se releyeron completos Prompt Maestro v6 (128.470 caracteres) e Historial Maestro (556.155 caracteres al iniciar).
+- Rama `chore/reproducible-npm-lock`, PR #1 abierto/draft/sin merge. `main` no se modifica. Ambos release latches siguen cerrados.
+- Se inspeccionaron `src/app/api/memorials/[id]/audio/route.ts`, `workers/private_memorial_audio.py`, `workers/memorial_audio_cleanup.py`, `workers/queue_worker.py`, tests de worker y los workflows existentes.
+
+### Hallazgo de arquitectura: dependencias ya inyectables en workers
+- `download_memorial_audio_track(db, job, owner_id, folder)` recibe un cliente DB/Storage explícito; no crea clientes ni inicia procesos.
+- `cleanup_private_memorial_audio(db, limit)` también recibe DB/Storage explícito y solo ejecuta un lote acotado. `run_private_memorial_audio_cleanup_cycle(cleanup_db)` recibe cliente opcional pero retorna sin conexión ni RPC mientras el latch worker permanezca false.
+- El daemon `main()` inicia schedulers, heartbeat y polling general. Está prohibido usarlo para la prueba; el runner debe importar e invocar helpers one-shot directamente y nunca llamar `main()`, `process_job()` o arrancar threads.
+- Las pruebas actuales mockean Storage para download/remove y usan PostgreSQL efímero para RPC/locks. No verifican el plano real de datos de Storage.
+
+### Brecha concreta identificada
+- La ruta Next.js de audio no tiene factory de dependencias: importa directamente `createClient`, `createAdminClient` y los guards comerciales/CSRF/latch. Sus tests actuales son de contrato estático. Por tanto no se puede probar POST/DELETE real con dobles controlados sin extraer una factory o aislar el módulo con mocks de importación.
+- No existe workflow de integración Storage real ni runner de un solo uso. Los workflows actuales validan TypeScript/contracts y PostgreSQL + Storage mocks; no usan Storage API real.
+- El worker tiene una brecha adicional de orquestación: `render_audio_options()` rechaza `memorial_track` cuando el latch está cerrado, y `process_job()` incluye FFmpeg, voz, fotos, upload de video y RPC de finalización. No se debe llamar a `process_job()` para probar descarga privada. La función de descarga pura sí se puede probar directamente con un job fixture y cliente real.
+
+### Diseño recomendado del runner sin tocar latches
+1. Extraer una factory interna de route handlers, por ejemplo `createMemorialAudioHandlers(deps)`, manteniendo GET/POST/DELETE exportados como wrappers de producción con las mismas dependencias reales. Inyectar: user client factory, admin client factory, feature-enabled predicate, plan/payment predicates, CSRF guard, validator y respuesta/clock si se requieren tests deterministas. La factory es interna server-only; no crear endpoint HTTP de test ni exponer service key.
+2. La prueba Storage real debe invocar la factory desde Node test runner con cliente autenticado fixture para Auth/owner y admin server client existente del entorno aislado. Debe usar fixture sintético (audio >=1 MiB por validador actual), path UUID reservado por SQL y `upsert:false`. No devolver storage_path al cliente.
+3. Para download, invocar directamente `download_memorial_audio_track(db, job, owner_id, tempdir)` con el cliente servidor del fixture. Así se prueba DB lookup + Storage download + hash/signature + modo 0600 sin ejecutar `process_job`, FFmpeg, YouTube, heartbeat ni cola general. Probar IDs/owner/memorial/estado falsos y verificar que Storage no se consulta.
+4. Para cleanup, invocar directamente `cleanup_private_memorial_audio(db, limit=1)` sobre tombstone del fixture. Esto ejecuta RPC claim, Storage remove del objeto exacto y RPC completion; repetir con objeto ya ausente y con lease vencido/token obsoleto. No llamar scheduler ni daemon. Asegurar que el fixture no sea referenciado por render activo.
+5. Las pruebas de permisos de cliente usan un segundo cliente Supabase con JWT de usuario fixture (y anon key pública de ese entorno), nunca service role, para comprobar list/download/upload/remove denegados. El cliente servidor verifica existencia/removal. No crear signed URLs.
+6. Fallos ambiguos requieren wrapper/adapter de Storage que pueda dejar completar operación real y simular pérdida de respuesta posterior; no falsificar el resultado de Storage. Mantener casos simulados separados de los asserts reales y marcar explícitamente qué fallo se inyectó.
+7. Añadir workflow manual separado, deshabilitado por defecto, con environment protegido de staging y aprobación de GitHub Environment. Runner exige un marcador de entorno de staging, ref de proyecto allowlisted, prefijo fixture UUID, bucket exacto, y aborta si hay objetos/filas preexistentes bajo ese prefijo. No correr en push/PR automático ni en proyecto de producción. Credenciales solo como GitHub Environment secrets ya configurados fuera del chat; no imprimirlas ni transferirlas a logs.
+8. Orden de la prueba: preflight no mutante → crear fixture sintético aislado → POST reserve/upload/finalize → probar acceso cliente denegado → worker helper download → DELETE/tombstone → helper cleanup limit=1 → verificar ausencia de objeto y journal/tombstone → reconciliar conteos → borrar solo filas fixture si el contrato de retención lo permite, dejando tombstone de auditoría conforme a política. Abort ante cualquier dato ajeno, ruta inesperada, respuesta ambigua no reconciliable o cambio de proyecto.
+9. La ruta está protegida por latch de infraestructura; la factory de pruebas debe recibir un predicate de feature explícito de test, sin modificar constante de release, sin tocar `src/lib/memorial-audio-feature.ts` ni exportar una opción de bypass en producción. En el runner solo, la inyección habilita la ruta sobre fixture de staging; el runtime de producción conserva el latch false.
+10. El worker cleanup mantiene su latch cerrado; invocar directamente el helper `cleanup_private_memorial_audio` con DB de test es independiente del latch, pero el runner debe usar un cliente restringido al bucket/prefijo y fixture staging. El latch no se cambia.
+
+### Decisión para esta continuación
+- La brecha concreta se identifica: factory de handlers para probar API real y runner/workflow manual protegido para Storage real. No hay razón para tocar la lógica de reserva/finalize/download/cleanup ni volver a implementar el worker.
+- No se cambió código ni CI en esta continuación: no hay autorización para configurar secrets ni ejecutar Storage; además el runner manual requiere primero fijar un proyecto staging, credenciales de entorno protegidas y procedimiento de fixture/limpieza. Se evita introducir un workflow que no pueda ejecutarse de forma segura y verificable.
+- No se invocaron endpoints Storage, no se ejecutó worker/helper contra remoto, no se creó fixture ni se cambió configuración. No se modificó `main`, PR #1 sigue draft/open/unmerged y ambos release latches continúan false.
+- Próxima etapa de código segura: extraer factory de route handlers con pruebas unitarias usando dobles, más runner local opt-in con guardas fail-closed y adapter de Storage; CI solo debe validar ese harness contra Storage fake, no afirmar integración real. El workflow de Storage real se añade únicamente después de tener staging y environment protegido formalmente habilitado.
+
+## Etapa 3 — factory inyectable de handlers de audio privado (2026-12-18)
+
+- Continuación desde HEAD `357e54320c85ae9542b38cc8c2d763eb9d748fdd`. Se releen completos Prompt Maestro v6 (834 líneas) e Historial Maestro antes de editar; la última entrada confirmaba que la ruta carecía de factory y que los workers ya recibían dependencias explícitas.
+- Se extrajo `createMemorialAudioHandlers(deps)` en `src/app/api/memorials/[id]/audio/route.ts`. La factory inyecta cliente autenticado, cliente admin, feature gate, validación de pago/plan, CSRF, lector de body limitado y validador de audio. GET/POST/DELETE productivos continúan exportados como wrappers sobre la factory con las dependencias reales.
+- Se preservaron los controles y el orden operativo: latch de infraestructura antes de acceder a clientes, UUID y CSRF, autenticación cookie, ownership del memorial, pago/plan elegible, validación multipart acotada, reserva SQL antes de Storage, upload `upsert:false`, finalize y relectura autoritativa ante respuesta ambigua. Los errores ambiguos conservan la reserva para reconciliación; DELETE sigue delegando tombstone/retiro a RPC y no borra Storage inline.
+- No se modificaron `src/lib/memorial-audio-feature.ts` ni `workers/queue_worker.py`: `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false` y `MEMORIAL_AUDIO_WORKER_RELEASED = False` siguen cerrados.
+- Se añadió `tests/memorial-audio-api-handlers.test.ts` con dobles locales y siete pruebas: reserva→upload no-overwrite→finalize→reconciliación; fallo de upload; respuesta ambigua de finalize confirmada por lectura; reconciliación que no confirma ready; retiro delegado; conflicto de retiro con error genérico; feature gate/UUID sin acceso a clientes. No hay llamadas remotas. El marcador `server-only` se resuelve con un stub exclusivamente bajo `tests/mocks`; no cambia el runtime productivo.
+- Se agregó el script `test:memorial-audio-api-handlers`, se adaptó el contrato estático a dependencias inyectadas y se amplió el workflow `private-memorial-audio-validation.yml` para ejecutar la nueva suite y detectar rutas dinámicas bajo `src/app/api/memorials/**/audio/route.ts`.
+- CI focalizado #50379830331 **SUCCESS** sobre commit `3bf92bc780ccc1c0dc296d3370ac62809a37ef6d`: instalación reproducible, TypeScript estricto, validación de audio, contratos API (10), handlers inyectados (7) y contratos UI/opciones por trabajo. Las iteraciones previas detectaron y corrigieron: nombres duplicados entre handlers internos y wrappers; asserts estáticos desactualizados; resolución de `server-only` en Node; y una expectativa incorrecta en la secuencia de llamadas del mock. El CI final valida el estado corregido.
+- No se implementó workflow/runner Storage real: queda condicionado a staging identificado y GitHub Environment protegido con aprobación. No se hicieron llamadas a Supabase/Storage remoto, no se configuraron secretos, no se ejecutaron workers, Docker, Render ni deploy.
+- El trabajo quedó en `chore/reproducible-npm-lock`; `main` permanece intacta y PR #1 sigue abierto/draft/sin merge. Ambos release latches permanecen false.
+- Próximo paso: revisar la nueva superficie de pruebas y el estado de CI/PR en el HEAD resultante; solo después definir el runner real cuando exista staging + Environment protegido. No reabrir latches ni repetir la extracción de factory.
+
+## Verificación read-only de staging y GitHub Environment — 2026-12-18
+
+- Continuación solicitada desde HEAD `84ac87155b68cafd505892bfb1c0b5b8bf2804c9`. Se releen íntegramente Prompt Maestro v6 (834 líneas; 128.470 caracteres) e Historial Maestro (3.803 líneas; 566.898 caracteres) antes de inspeccionar recursos.
+- GitHub: `main` continúa en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 permanece abierto, draft, base `main`, head `chore/reproducible-npm-lock`, sin merge. El workflow `.github/workflows/private-memorial-audio-validation.yml` solo ejecuta validación de código y tests en `ubuntu-latest`; contiene `workflow_dispatch`, pero no declara `environment:`, no usa Environment secrets y no ejecuta Storage real.
+- Límite de observabilidad GitHub: las herramientas read-only disponibles no exponen la API de listado/detalle de repository Environments ni sus `protection_rules`. Por ello no se puede afirmar que un Environment no exista manualmente ni certificar reviewers requeridos, wait timer o branch restrictions. Estado: **no verificado**. Se requiere inspección read-only en Settings → Environments del repositorio para confirmar nombre y reglas de aprobación.
+- Render workspace InMemori (`tea-dci9v3avcj2c73ch2gg0`): proyecto `InMemori` con un único `environmentId` (`evm-dci9vnl9el5s73aumv80`), y un único servicio web `InMemori` (`srv-dcia3jec6qcc73b60s00`) asociado a ese entorno y conectado a rama `main`. No hay servicios preview habilitados, workers, workflows, PostgreSQL ni Key Value en el workspace. AutoDeploy figura `off`; no se inició ningún deploy. El listado Render no expone nombre semántico de ese environment, por lo que no se lo etiqueta como staging; no hay segundo entorno/servicio aislado que pueda usarse como staging dentro del workspace.
+- Supabase: el listado de proyectos muestra el proyecto InMemori `sxarcjyqrvxbpudgahat` como activo; `list_branches` devuelve `branches: []`. No existe una rama de desarrollo Supabase disponible como staging. No se crearon proyectos ni ramas.
+- Revisión del historial y de los workflows: no hay workflow de integración Storage real. El workflow PostgreSQL existente es desechable y no usa Storage real. La suite reciente de siete pruebas de handlers cubre mocks/inyección, no certifica el comportamiento del proveedor Storage ni un entorno aislado.
+- Conclusión de readiness: **staging aislado no disponible en los recursos comprobados** (Render y ramas Supabase); **GitHub Environment protegido no verificable con las herramientas conectadas** y tampoco está referenciado por el workflow actual. Faltan: (1) destino Supabase/Render inequívocamente aislado de producción, (2) GitHub Environment específico para ese staging con required reviewers/aprobación y branch restrictions, (3) credenciales configuradas allí fuera del chat, y (4) fixture sintético y política de limpieza aprobados. Ninguno se creó ni configuró.
+- No se encontró una nueva tarea de código no redundante que habilite de forma segura la integración real sin staging/Environment; agregar un workflow de Storage ahora sería inseguro y repetir tests con mocks no cerraría la brecha. Se evita introducir código especulativo. Próximo trabajo de código solo después de definir el contrato del runner una vez que existan los prerequisitos; hasta entonces mantener el runner ausente.
+- No hubo cambios de aplicación, migraciones, Storage remoto, secretos, objetos, workers, Docker ni deploy. Ambos latches continúan cerrados; `main` intacta y PR #1 abierto/draft/sin merge.
+
+
+## Evaluación de siguiente trabajo funcional seguro — 2026-12-18
+
+- Continuación desde HEAD `3be4634bc5cf6849b63279b510de52622bb09ce1`. Se releen completos Prompt Maestro v6 (834 líneas; 128.470 caracteres) e Historial Maestro (3.815 líneas; 570.420 caracteres). Se revisan el roadmap rector, los últimos hitos, la factory API de audio, su suite de handlers, los workflows existentes y los límites de release.
+- No se repite la auditoría de staging/Render/Supabase/GitHub Environment; se toma como antecedente la entrada inmediatamente anterior.
+- La factory `createMemorialAudioHandlers(deps)`, sus siete pruebas unitarias y el workflow focalizado ya están implementados y validados. No se vuelve a tocar esa superficie.
+- Se descarta como duplicado agregar validaciones de mocks para reserva/upload/finalize/reconciliación/retire: están cubiertas por `tests/memorial-audio-api-handlers.test.ts`. La integración real de Storage y el worker one-shot siguen siendo el siguiente hito funcional de audio, pero dependen de staging aislado, Environment protegido y fixture aprobado; no se implementan a falta de esos prerequisitos.
+- Se examinó la migración `043_fence_render_execution_attempts.sql` como posible tarea alternativa. Su exclusión de la cadena de migraciones de audio/001–042/044 es deliberada y ya está documentada; no se amplía ese alcance ni se modifica su estado remoto. Además, `.github/workflows/render-queue-tests.yml` ya aplica 043 exclusivamente a PostgreSQL desechable y ejecuta las suites de integración de cola y ciclo de worker. Por ello, crear otra prueba/workflow para 043 duplicaría cobertura existente.
+- No se identificó en la porción vigente del roadmap un cambio de código funcional independiente, no redundante y verificable que pueda cerrar el siguiente hito sin staging ni una autorización de alcance distinta. No se inventa una feature ni se altera el código para producir actividad artificial. La siguiente tarea de producto concreta permanece bloqueada por los prerequisitos operativos de Storage privado; 043 y la factory no son pendientes nuevos.
+- No se modificaron archivos de aplicación, migraciones, workflows ni latches; no se ejecutaron tests/CI porque no hubo cambio de código. No se llamó Storage remoto, no se configuraron secretos, no se ejecutaron workers, Docker, Render ni deploy.
+- Estado verificado antes de esta anotación: rama `chore/reproducible-npm-lock` en `3be4634bc5cf6849b63279b510de52622bb09ce1`; `main` permanece en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false` y `MEMORIAL_AUDIO_WORKER_RELEASED = False`. Ambos latches permanecen cerrados.
+- Decisión: esperar a que existan los prerequisitos operativos para la integración real de Storage, o recibir un nuevo alcance funcional explícito del roadmap. No reabrir factory, pruebas ya aprobadas, migración 043 ni auditoría de staging sin un hallazgo concreto.
+
+
+## Etapa 4 — Liquidación administrativa de comisiones B2B — 2026-12-18
+
+- Continuación desde `ad978462be78fce5edd20a845db087df6a6285a1`. Se releen completos Prompt Maestro v6 e Historial Maestro antes de seleccionar el trabajo. El blueprint, sección `ETAPA 4`, punto 2 (líneas 98–104 del Prompt Maestro), pide expresamente que el panel administrativo incluya pedidos, **liquidación de comisiones B2B** y estado/URL del video privado. La sección de Portal B2B (líneas 79–87) ya cubre referido, ventas, comisiones acumuladas y pedidos de mostrador; el panel administrativo anterior no tenía ninguna operación/ledger de liquidación. Por eso este trabajo completa una función pendiente y no duplica el portal ni el cálculo de comisión de Mercado Pago.
+- Se revisaron el checkout/webhook, `orders`, snapshots de comisión, Portal de Aliados, `AdminConsole`, APIs administrativas, auditoría, migraciones 010/011/021/044 y pruebas actuales. Se confirmó que no existía tabla de liquidaciones, referencia de pago, vínculo orden-liquidación ni control de doble liquidación.
+- Se implementó `supabase/migrations/045_partner_commission_settlements.sql`:
+  - Ledger de liquidaciones y detalle inmutable por orden, con snapshot del importe, comisión, tasa, ID del pago proveedor y fecha de pago.
+  - Restricción única por orden y por referencia dentro del aliado; las órdenes se bloquean en orden determinista durante la validación/registro para evitar doble liquidación concurrente.
+  - Solo admite órdenes en estado pagado/logístico posterior con `paid_at`, `mp_payment_id`, `mp_provider_status='approved'`, snapshot de comisión y comisión positiva; exige aliado habilitado y actor con grant administrativo vigente.
+  - RPC `admin_record_partner_commission_settlement` transaccional, expuesta únicamente a `service_role`; tablas sin acceso cliente, escrituras directas del servicio revocadas y triggers append-only.
+  - Auditoría `partner.commission.settlement_recorded` con aliado, total, cantidad y referencia.
+  - RPC `get_partner_commission_summary` server-only para totales confiables de ventas, comisión acumulada, liquidada y pendiente.
+- Se incorporó la sección **Comisiones B2B** al Centro de Administración, con consulta de aliados/órdenes elegibles, selección limitada a 200 órdenes, referencia obligatoria, notas opcionales, total calculado en servidor, historial y registro mediante API protegida `/api/admin/commissions`. La UI aclara que registra un pago externo ya realizado: **no ejecuta transferencias ni mueve fondos**.
+- Se actualizó el Portal de Aliados y su API para mostrar el saldo pendiente, las comisiones ya liquidadas y el historial de liquidaciones, usando el RPC server-only para evitar sumar solo las últimas 100 órdenes.
+- Pruebas agregadas:
+  - `tests/partner-commissions.test.ts`: esquema estricto, límites, IDs repetidos y cálculo de selección.
+  - `tests/admin-console.test.ts`: contrato de seguridad, append-only, auditoría y conexión UI/API.
+  - `workers/tests/test_partner_commission_settlements_postgres.py`: cinco pruebas PostgreSQL desechables para liquidación/snapshots/auditoría, actor no autorizado, aliado incorrecto, pagos no verificados, referencias/órdenes inválidas, inmutabilidad, permisos server-only y concurrencia sin doble liquidación.
+  - `tests/partner-portal.test.ts`: balances pendiente/liquidado.
+- CI final verificado sobre el HEAD funcional `6550942836f7ccb7521c8af3643cfbb7381dd910`:
+  - [#50382473260](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50382473260) **SUCCESS** — cadena 001–042 + 044 + 045 sobre PostgreSQL desechable; 043 explícitamente excluida; las cinco pruebas de liquidación finalizaron **OK**.
+  - [#50382473405](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50382473405) **SUCCESS** — TypeScript estricto, suite de aplicación/portal y ESLint.
+  - [#50382473276](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50382473276) **SUCCESS** — pruebas aisladas de cola/supervisor/PostgreSQL ya existentes.
+  - [#50382473241](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50382473241) **SUCCESS** — validación de audio privado ya existente.
+  - [#50382473255](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50382473255) **SUCCESS** — inventario de video en modo read-only.
+  - [#50382465646](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50382465646) y [#50382465632](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50382465632) **SUCCESS** — contrato de lock/npm/Dockerfile y preparación de lockfile. No se construyó ni ejecutó Docker.
+- La migración 045 queda **solo versionada y validada en PostgreSQL desechable**; no se aplicó al proyecto Supabase remoto. No se llamó Storage remoto ni se crearon/configuraron secretos, buckets u objetos. No se ejecutaron workers productivos ni deploys.
+- Estado al terminar el trabajo funcional: rama `chore/reproducible-npm-lock`; `main` intacta en `87d1da1f2020076445e424382187ba60b87caac8`; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF. `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false` y `MEMORIAL_AUDIO_WORKER_RELEASED = False` sin cambios. Los dos release latches permanecen cerrados.
+- Siguiente paso para este subtramo: revisión funcional/UX y autorización separada antes de aplicar 045 remotamente o habilitar operaciones reales. No confundir el registro de un comprobante externo con una transferencia ejecutada por InMemori.
+
+## Revisión del Prompt Maestro y protocolo de aceleración V6.1 — 2026-12-18
+
+- Se releen íntegramente el Prompt Maestro V6 (834 líneas antes del cambio) y el Historial Maestro (3.858 líneas; 578.861 caracteres) desde la rama de trabajo. Se contrasta el último hito registrado (liquidación B2B) con el código real de worker, Admin Console, migraciones y pruebas.
+- Hallazgos de consistencia documental:
+  - El Blueprint original contiene requisitos funcionales claros, pero no fija un método de selección de tareas por camino crítico, un estado verificable por requisito ni una definición uniforme de “implementado”, “validado” y “operativo”. Esto favorecía auditorías repetidas y detenciones completas ante bloqueos parciales.
+  - La etapa 5 describe AutoDeploy desde `main`, pero la decisión operativa vigente es mantener Render AutoDeploy OFF hasta autorización específica. Se aclara que `render.yaml` no constituye autorización para activarlo.
+  - Los requisitos de YouTube privado deben conservarse: `private` no equivale a un video visible por visitantes generales; no se permite cambiar automáticamente a público/no listado.
+  - El historial es una bitácora append-only; sus estados deben contrastarse con el código del HEAD, CI del mismo SHA y comprobaciones operativas. Una prueba estática/mocks no certifica proveedor real ni producción.
+- Se añadió al final de `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` el **Protocolo Rector de Construcción y Puesta en Marcha V6.1**. No se eliminaron ni reescribieron los requisitos originales. El addendum ordena:
+  - lectura completa y verificación de HEAD/PR/CI antes de cada continuación;
+  - matriz de estado por requisito con evidencia, evitando auditorías repetidas;
+  - prioridad por cortes verticales funcionales y camino crítico de producto;
+  - continuación con tareas independientes cuando una dependencia externa bloquee un subtramo;
+  - definición diferenciada de implementado, validado, operativo y bloqueado;
+  - ejecución autónoma de código/tests/CI dentro del alcance permitido;
+  - autorización específica para mutaciones remotas, secretos, Docker, workers reales, deploy, merge y apertura de latches;
+  - conservación explícita de privacidad, RLS, fencing, no-overwrite, OAuth/YouTube privado y controles de pagos;
+  - gates de calidad, staging y producción sin declarar “puesta en marcha” antes de verificar el recorrido real.
+- Verificación de brecha funcional al contrastar el código:
+  - `workers/queue_worker.py` genera el MP4 y lo almacena en el bucket privado `memorial-videos`; después invoca `complete_render_job` y deja un log indicando que quedó en cola para YouTube. No se encontró una llamada de subida a YouTube en ese worker.
+  - `src/components/admin/AdminConsole.tsx` contiene Resumen, Órdenes, Homenajes, Comisiones B2B, Accesos y Auditoría; no contiene sección de estado/URL/errores de YouTube ni acción de reintento.
+  - La migración inicial conserva campos heredados `youtube_unlisted_url` y `generated_video_url`, pero su presencia no demuestra una integración privada de YouTube idempotente.
+  - Por tanto, el requisito de Etapa 4 sobre estado/URL del video privado, errores de autorización/subida y reintento sin duplicados sigue **pendiente de implementación funcional**, no se marca como cubierto por el MP4 privado ni por el inventario read-only.
+- Próximo corte funcional elegido por el nuevo protocolo: completar el ciclo de sincronización privada de YouTube con estado durable e idempotencia/reconciliación, y conectar la vista administrativa de estado/URL/error/reintento. Mantener la subida real apagada hasta que exista OAuth autorizado y entorno de prueba; desarrollar y validar el código aislado sin exponer credenciales ni cambiar privacidad.
+- No se realizaron cambios de aplicación, migraciones, Storage remoto, secretos, workers productivos, Docker, Render ni deploy en esta revisión documental. No se modificó `main`; PR #1 continúa sin merge; AutoDeploy y ambos release latches permanecen sin cambios.
+- Prompt Maestro actualizado mediante commit `3d58f82ec7b60e6f9043d5df4bf8fed53214ac0d`. La actualización del Historial Maestro se realiza a continuación como commit separado y append-only.
+
+## Etapa 4 — Administración de YouTube privado y reproducción alternativa del titular — 2026-12-18
+
+- Continuación desde el HEAD documental 09b8f3eb8b806482a6dedc9f93e708aea8f7dc63. Se releen completos Prompt Maestro V6.1 e Historial Maestro y se verifica la rama/PR antes de editar.
+- **Corrección explícita de la entrada V6.1 anterior:** la afirmación de que no existía worker YouTube surgió de inspeccionar solo workers/queue_worker.py. La integración dedicada ya existía en workers/youtube_upload_worker.py, junto con migraciones 004–008, OAuth 2.0, carga MediaFileUpload(resumable=True), privacyStatus=private, marcador de idempotencia, reconciliación, backoff y 19 pruebas. RenderMemorialPanel.tsx ya permitía al titular consultar su trabajo y reintentar. No se reescribe la entrada previa; esta anotación corrige su conclusión para evitar repetir o reemplazar componentes ya existentes.
+- La suite existente cubre: reuso de videos privados encontrados por marcador, rechazo de videos con privacidad distinta, recuperación tras respuesta perdida después de aceptar YouTube, finalización Supabase fallida sin segunda inserción, ID ya persistido sin nueva carga, OAuth vencido/revocado, cuotas/429/5xx y reintentos de fragmentos resumibles. Sigue sin demostrar indexación real ni persistencia de la sesión resumible entre reinicios; esa limitación histórica se conserva.
+- La brecha real del Blueprint Etapa 4 era el **control administrativo** de la sincronización. Se implementó:
+  - supabase/migrations/046_admin_youtube_upload_retry.sql: RPC admin_retry_youtube_upload, solo service_role, comprueba grant vigente admin/operations o superadmin/global, bloquea la fila, admite únicamente trabajos completed con MP4 privado y YouTube en estado error, conserva la ruta y cualquier youtube_video_id, reencola solo los campos YouTube y registra youtube.upload.retry_requested en auditoría. La segunda solicitud concurrente no vuelve a reencolar.
+  - src/app/api/admin/videos/route.ts: GET consulta hasta 100 trabajos, proyecta estado, intentos, fecha del próximo reintento, error saneado y URL solo al confirmar uploaded; nunca devuelve la ruta de Storage. POST valida UUID y llama a la RPC auditada después de getAdminContext().
+  - src/components/admin/YoutubeVideoManagementPanel.tsx y AdminConsole.tsx: pestaña Videos YouTube para admin y superadmin; muestra homenaje, estado de render/YouTube, progreso, intentos, errores y URL privada cuando está subida; ofrece reintento solo en estado terminal error. No inicia cargas ni modifica privacidad/credenciales.
+  - workers/README_YOUTUBE.md: corrige el contrato de privacidad: si la reconciliación encuentra un video con privacidad distinta de private, se detiene para revisión; nunca intenta cambiarla con videos.update. Documenta también la API administrativa y sus límites.
+- Se implementó además el fallback de reproducción privada del titular, requisito compatible con el Blueprint y sin exponer el archivo al público:
+  - src/app/api/memorials/by-slug/[slug]/private-video/route.ts: exige sesión, ownership vigente, memorial publicado, orden propia pagada/aprobada y plan que incluye video; toma el último render completado con ruta, valida que el path corresponda exactamente al memorial/job y solicita URL firmada del bucket privado con TTL de 60 segundos. La ruta interna nunca se devuelve; respuesta private, no-store y Vary: Cookie.
+  - src/components/memorials/PrivateMemorialVideoPlayback.tsx y src/app/m/[slug]/page.tsx: el perfil público mantiene el aviso de que YouTube private no es reproducible para visitantes y ofrece al titular autenticado solicitar reproducción del MP4 privado. El enlace solo se solicita al pulsar, queda en memoria del componente y puede renovarse; no se incrusta en SSR/metadatos ni se guarda en PWA/Service Worker/localStorage. No se descarga ni se guarda offline.
+  - docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md incorpora la aclaración funcional V6.1 para este fallback. No se modificó el Blueprint original ni se retiraron requisitos.
+- Pruebas añadidas:
+  - tests/admin-youtube.test.ts: autorización/grants, API, panel y contrato del worker.
+  - workers/tests/test_admin_youtube_retry_postgres.py: cuatro pruebas PostgreSQL desechables para retry autorizado, conservación del MP4/ID, auditoría, grants revocados/no admin, estado/MP4 no elegible, RPC server-only y concurrencia.
+  - tests/private-video-playback.test.ts: tres contratos para ownership/pago/plan, URL firmada corta y no-store, ausencia de ruta interna, SSR y exclusión de la caché PWA.
+  - package.json incorpora ambas suites a test:preview.
+- CI final del código (antes de los dos commits de documentación final, sin cambios de aplicación posteriores):
+  - #50385306706 SUCCESS — TypeScript estricto, ESLint y suite de aplicación 111/111 PASS, incluyendo los nuevos contratos de administración YouTube y reproducción privada.
+  - #50385306643 SUCCESS — migraciones 001–042 + 044 + 045 + 046 en PostgreSQL desechable; 043 intencionalmente excluida de esta cadena; 9/9 pruebas combinadas de liquidación B2B y reintento administrativo YouTube.
+  - #50385306656 SUCCESS — PostgreSQL/cola/fencing y workers aislados, 88 pruebas OK, incluyendo la suite YouTube existente. El workflow aplica 043 únicamente a PostgreSQL desechable.
+  - #50385306684 SUCCESS — validación de audio privado.
+  - #50385306776 SUCCESS — inventario read-only de MP4 privados.
+- Límites de ejecución: la migración 046 solo se aplicó a PostgreSQL desechable; no se aplicó ninguna migración a Supabase remoto. La nueva ruta de reproducción firmada quedó implementada, pero no fue invocada: no se llamó Storage remoto ni se generó una URL firmada. No hubo llamadas a YouTube, OAuth real, configuración/exposición de secretos, workers productivos, Docker build/runtime de InMemori, Render ni deploy. Los servicios PostgreSQL de CI fueron efímeros; no se construyó la imagen de la aplicación.
+- Estado de código/documentación antes de actualizar este historial: rama chore/reproducible-npm-lock, HEAD 09b8f3eb8b806482a6dedc9f93e708aea8f7dc63; main intacta en 87d1da1f2020076445e424382187ba60b87caac8; PR #1 abierto/draft/sin merge. Los latches MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED=false y MEMORIAL_AUDIO_WORKER_RELEASED=False continúan cerrados. No se modificó Render; AutoDeploy permanece OFF según el estado operativo previamente verificado.
+- **Pendiente operativo real:** conectar un canal OAuth autorizado y validar en staging aislado la subida/reconciliación/indexación real y la URL firmada privada; confirmar en el destino las migraciones requeridas, incluida 046. No se declara YouTube operativo ni se considera validada la reproducción Storage real por haber pasado CI. El próximo paso necesita autorización específica para usar el entorno de staging, secretos OAuth ya gestionados fuera del chat y Storage real. No hay otro requisito de Etapas 1–5 que pueda activarse sin superar los límites operativos actuales; los módulos independientes de PWA, QR/STL, árbol familiar, cápsulas y condolencias ya tienen implementación y pruebas registradas.
+
+## Condición fundamental de costo cero para GitHub, Supabase y Render — 2026-12-18
+
+- A pedido expreso del usuario, se incorporó al final de `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` la sección **CONDICIÓN FUNDAMENTAL DE COSTO CERO — PRIORIDAD ABSOLUTA**.
+- La regla exige mantener GitHub, Supabase y Render exclusivamente en sus planes gratuitos vigentes. Prohíbe activar planes pagos, add-ons, recursos premium, compute facturable, recursos fuera de cuota o pruebas que puedan convertirse automáticamente en suscripciones.
+- Antes de crear, activar, escalar o ejecutar cualquier recurso se debe comprobar que permanece dentro de la cuota gratuita. Si el costo o la clasificación no pueden verificarse con certeza, se considera potencialmente facturable y no se crea ni activa.
+- Si una función requiere pago, se detiene ese subtramo y se explica el bloqueo; no se buscan atajos que generen cargos ni se interpreta una autorización técnica anterior como permiso para pagar. Costo cero prevalece ante cualquier duda, sin degradar seguridad o privacidad.
+- Cambio documental del Prompt Maestro realizado en commit `bc249a9b0162adcbe55941046348464631625ea3`, rama `chore/reproducible-npm-lock`.
+- No se creó la rama Supabase cotizada, ni staging, ni GitHub Environment; no se activaron planes, add-ons, secretos, buckets, objetos, workers, Docker ni deploy. No hubo llamadas a YouTube o Storage ni migraciones remotas.
+- Se conserva `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF y ambos release latches de audio cerrados. Esta anotación documenta únicamente el cambio de regla; no afirma verificaciones nuevas de esos controles.
+
+## Prioridad P0 transversal: botón interactivo al final de cada avance — 2026-12-18
+
+- A pedido del usuario, se elevó la regla existente del botón final a **PRIORIDAD P0 TRANSVERSAL** en el Prompt Maestro. No se creó una regla paralela ni se cambió el comportamiento requerido: se reforzó su jerarquía y obligatoriedad.
+- Cada respuesta que cierre un avance de InMemori debe terminar con un botón interactivo real, visible y accionable. No alcanza con texto, enlace, pregunta ni botón decorativo.
+- Si el siguiente paso ya está autorizado, el botón debe continuar con una instrucción concreta que preserve HEAD, rama, restricciones, documentos rectores y pendientes. Si requiere autorización especial, debe nombrar el alcance exacto y solicitar solo esa autorización. No debe ampliar permisos por inferencia.
+- Debe ser el último elemento de la respuesta y no puede omitirse en avances documentales, auditorías, validaciones fallidas o bloqueos. Evitar preguntar “¿querés continuar?” cuando el botón ya lo resuelve.
+- La acción debe enviar realmente la instrucción de continuación mediante un control interactivo compatible; no basta con representarlo visualmente.
+- Cambio del Prompt Maestro registrado en commit `b9819bb914cd05923a631a5054cc9f0b9b202153`, rama `chore/reproducible-npm-lock`.
+
+
+## Corrección P0: trabajo exclusivo sobre infraestructura real y repositorios principales — 2026-12-18
+
+- El usuario reiteró que InMemori debe trabajarse únicamente sobre sus repositorios, proyectos y servicios reales y principales existentes. No autoriza repositorios alternativos, forks, repositorios de prueba, proyectos Supabase adicionales, servicios Render paralelos ni simulaciones.
+- Se verificó el commit previo de la rama `chore/reproducible-npm-lock`: `c510e9a30bc8c09528a79f5b15bd0307e47d60eb`. En ese commit, los workflows #50393801073 (Prepare reproducible npm lockfile) y #50393800882 (Reproducible npm and Dockerfile contract) constan SUCCESS. Estos workflows validan el contrato npm/Dockerfile; no son pruebas de integración real de Storage/YouTube.
+- Se añadió al final de `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` la regla P0 **INFRAESTRUCTURA REAL Y REPOSITORIOS PRINCIPALES**: uso exclusivo del repositorio oficial InMemori, proyecto Supabase InMemori y servicio Render InMemori; prohibición de forks/repositorios/proyectos/servicios paralelos; prohibición de presentar mocks o pruebas efímeras como validación real; continuidad de código y CI gratuito en la rama existente; bloqueo exclusivo de operaciones reales que requieran aislamiento/autorización y no puedan realizarse de forma segura y gratuita en infraestructura existente.
+- Commit de actualización del Prompt Maestro: `253371aab4f2ae6efa24974cdb3445d466a89922`.
+- Este hito es documental: no modifica código de aplicación, migraciones, workflows, ramas de infraestructura, secretos, Storage, YouTube, Supabase remoto ni Render. No crea recursos nuevos ni ejecuta pruebas adicionales.
+- Se mantienen las restricciones vigentes: costo cero; repositorio principal únicamente; `main` intacta; PR #1 sin merge; Render AutoDeploy OFF; ambos release latches de audio cerrados. Las integraciones reales siguen sin certificación mientras no exista una vía segura y autorizada dentro de los servicios existentes.
+
+
+## Corrección P0 — claims ajenos en prueba PostgreSQL de audio privado — 2026-12-18
+
+- Continuación desde `572b4f667b34e97a1505218f251baab1c039305e` en `chore/reproducible-npm-lock`. Se verificaron inmediatamente antes de aplicar el cambio el HEAD de la rama y el blob `fda54742422071afa12d93fd2bd887adfa9ba169` del archivo objetivo; ambos coincidieron con las precondiciones autorizadas.
+- Se aplicó exclusivamente a `workers/tests/test_postgres_memorial_audio_integration.py` la corrección del parche v6. En ambos intentos de `claim_memorial_audio_storage_cleanup(1)`, la prueba comprueba que no se devuelvan más de un registro y que cualquier fila reclamada corresponda al `track_id` propio. Una fila ajena provoca una aserción inmediata y el bloque de excepción ejecuta `ROLLBACK`, evitando confirmar leases ajenos.
+- Se conservaron la precondición de base PostgreSQL desechable de uso exclusivo, la comprobación inicial completa de registros `pending` y tombstones, `p_limit=1`, `fetchall()`, la búsqueda por `track_id` y `SET LOCAL` dentro de la transacción.
+- Commit de código: `ff32a4e85019d06afbe03ecf9f8873cc9ca82967`. El contenido remoto del archivo se volvió a leer desde ese commit y coincidió exactamente con el contenido aplicado. No se modificó ningún otro archivo en este commit.
+- No se ejecutaron tests, CI ni contenedores. No se modificó el workflow PostgreSQL; permanece pendiente documentar/verificar su opt-in `INMEMORI_PG_DISPOSABLE_EXCLUSIVE=1` antes de decidir si corresponde habilitar esa prueba en CI. No se tocaron main, PR #1, Supabase, Storage, Render, secretos ni release latches. La integración PostgreSQL real continúa bloqueada hasta confirmación del entorno aislado existente.
+
+## Activación del guard de exclusividad PostgreSQL efímero en CI — 2026-12-18
+
+- Se agregó exclusivamente `INMEMORI_PG_DISPOSABLE_EXCLUSIVE: "1"` al entorno del paso `Verify private audio SQL, ownership, lock order and tombstone leases` de `.github/workflows/private-memorial-audio-postgres.yml`.
+- El cambio se aplicó en la rama `chore/reproducible-npm-lock`, partiendo del HEAD autorizado `a22a3db4f7a9ea55f991faf41fca481df311cb56`.
+- Commit del workflow: `af0992fa0f96b51bcd24ed04dfbb4e013bfc9d7d`. Blob resultante: `b4dff2c0b19c488901d6c867f9fd96dd98885b92`.
+- Diff verificado: una única línea añadida en el paso indicado; no se modificaron otros archivos en ese commit.
+- El commit disparó el workflow automáticamente conforme a la autorización expresa del usuario. No se ejecutaron tests, CI ni contenedores manualmente.
+- Esta habilitación corresponde únicamente al PostgreSQL efímero y exclusivo del job de CI. No certifica integración real con Supabase ni Storage.
+- No se modificaron `main`, PR #1, Supabase, Storage, Render, secretos ni release latches. La integración PostgreSQL real permanece bloqueada hasta confirmación del entorno aislado existente.
+
+
+## Ajuste de presentación de planes para la primera demostración — 2026-12-18
+
+- Se verificó que la rama `chore/reproducible-npm-lock` partía del HEAD autorizado `754a0adf0f7f67e38ae0d80511994a13528b0450` antes de editar `src/app/page.tsx`.
+- Se reemplazó únicamente el enlace de contratación `/checkout/{plan.slug}` por un botón HTML deshabilitado con el texto «Contratación próximamente». Se conservaron las tarjetas, nombres, precios informativos, características y el resto del recorrido Inicio → Crear homenaje → Vista previa privada.
+- Commit de código: `ab0a43d94939bb6967b1ad08e3775bba620a2f23`. Diff del commit verificado: exclusivamente `src/app/page.tsx`, una línea añadida y una eliminada. No queda enlace de checkout en ese botón.
+- Después del cambio de código se actualizó este Historial Maestro en un commit separado para respetar el alcance de un solo archivo en el commit de aplicación.
+- No se ejecutaron tests, builds ni CI. No se modificaron Supabase, Render, Docker, workflows, `main`, PR #1 ni release latches. No hubo despliegue ni activación de AutoDeploy. Se mantienen las condiciones de costo cero.
+
+## Prioridad rectora: construcción de una versión funcional y completa — 2026-12-18
+
+- Por instrucción expresa del usuario, se establece como prioridad principal construir y entregar una versión integral, funcional, estable y demostrable de InMemori que pueda abrirse y probarse sobre el repositorio GitHub, proyecto Supabase y servicio Render principales existentes.
+- Se actualizó docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md con la sección **PRIORIDAD RECTORA P0 — CONSTRUCCIÓN DE UNA VERSIÓN FUNCIONAL Y COMPLETA DE INMEMORI**. La prioridad ordena el trabajo por recorridos reales del usuario, persistencia, autenticación/privacidad, funciones de negocio integradas, estabilidad operativa, validación proporcional y, después, pulido visual.
+- Se incorporaron reglas explícitas contra la dispersión: no repetir auditorías sin evidencia nueva; no permitir que un bloqueo externo detenga tareas independientes; no sustituir la implementación autorizada por parches descargables; priorizar cortes verticales integrados y resultados observables; mantener el historial append-only.
+- El recorrido inicial de demostración sigue siendo **Inicio → Crear homenaje → Vista previa privada**, sin registro ni pago. La meta posterior es completar los recorridos autenticados y comerciales hasta la gestión y consulta del homenaje.
+- Se mantienen sin cambios las condiciones rectoras: costo cero absoluto; uso exclusivo de los repositorios, proyectos y servicios principales existentes; no crear infraestructura paralela; no debilitar privacidad/RLS/seguridad; no realizar migraciones o escrituras remotas ni desplegar sin autorización específica; main protegida, PR #1 sin merge y Render AutoDeploy OFF.
+- Commit documental del Prompt Maestro: 64b3c876e0cc73d9464086274bfdb3493f9b30cf, rama chore/reproducible-npm-lock. Este commit modifica únicamente docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md.
+- Esta actualización es documental. No modifica código de aplicación, migraciones, workflows, Supabase ni Render; no despliega ni habilita AutoDeploy. No se ejecutaron tests ni builds y no se afirma validación funcional nueva.
+- El Historial Maestro se actualiza en este commit separado para conservar la trazabilidad de ambos documentos.
+
+## Corte funcional: conservar el borrador tras confirmar el correo — 2026-12-18
+
+- Se continuó desde el HEAD documental `7f7e45cf913893ea8e4b586adf6cbfd478302c1a` en la rama `chore/reproducible-npm-lock`.
+- Se detectó un defecto reproducible por inspección de flujo: `AuthForm` construía el retorno de confirmación como `/preview-claim?id={uuid}`, pero `src/app/auth/callback/route.ts` solo permitía la ruta exacta `/preview-claim`. Tras confirmar el correo, el callback redirigía al dashboard y se perdía la continuación automática del borrador anónimo.
+- Se implementó `src/lib/auth-safe-next-path.ts`, que permite exclusivamente `/preview-claim?id={UUID}` con UUID validado, conserva las rutas de continuación preexistentes y rechaza rutas externas, barras invertidas, identificadores inválidos y parámetros adicionales.
+- Se conectó el helper al callback de Supabase Auth. La página existente `/preview-claim` recibe el UUID, ejecuta el claim autenticado y redirige al homenaje del dashboard; no se alteraron las reglas de ownership, transferencias durables, Storage ni RLS.
+- Se añadieron tres pruebas de regresión a `tests/preview-validation.test.ts`: retorno válido (incluido UUID en mayúsculas), rechazo de UUID/parámetros inválidos y preservación de destinos permitidos con bloqueo de redirecciones externas. El archivo ya forma parte del script `test:preview` de `package.json`; no fue necesario modificar el script.
+- Commits de código en la rama:
+  - `eb74e5de7cc961b7caf2bcb8fa2c3e9e7a9252c2` — helper de continuación segura.
+  - `b655c31bba054250754ad31b9a181d9a84054a9e` — conexión del callback de autenticación.
+  - `1a65216b18406a004137d8a0625d17a73eec2570` — pruebas de regresión.
+  - `ff965ab1ded65ac7023fe7a35fcdb3a70c9a49e9` — orden de imports en la prueba.
+- Se releyeron los tres archivos modificados desde GitHub y se comprobó que el helper está importado por el callback y que las pruebas están incorporadas en el archivo incluido por `test:preview`.
+- **Estado:** corrección implementada en la rama. Las pruebas están escritas, pero todavía no se ejecutaron; no se declara validación hasta contar con un resultado real de test/typecheck/lint sobre este HEAD. La consulta de runs de GitHub Actions para el commit no devolvió ejecuciones asociadas.
+- No se modificaron migraciones, Supabase remoto, Storage, Render, secretos, Docker, `main` ni el estado del PR #1. No hubo despliegue ni cambios de AutoDeploy. No se creó infraestructura ni se incurrió en costos.
+- Siguiente foco funcional: seguir cerrando el recorrido de creación y conservación del homenaje, priorizando los fallos que impidan al usuario completar el flujo real y sin repetir auditorías ya registradas.
+
+## Corte funcional: reanudar la creación de vista previa sin duplicar borradores — 2026-12-18
+
+- Se continuó desde el HEAD confirmado `8155e4ea0d617e95d878e5676d3f67f9b00dfa88` en la rama `chore/reproducible-npm-lock`; PR #1 estaba abierto, en borrador y apuntaba a ese HEAD.
+- Se confirmó que el repositorio GitHub es público. El workflow existente `.github/workflows/preview-tests.yml` usa el runner estándar `ubuntu-latest`; GitHub documenta que el uso de runners estándar en repositorios públicos es gratuito y no consume cuota de cómputo facturable de Actions.
+- Antes de este corte, el commit `8155e4ea0d617e95d878e5676d3f67f9b00dfa88` ya tenía SUCCESS en el workflow #50408552584: TypeScript estricto, `npm run test:preview` y ESLint completados. Esa validación corresponde al corte anterior de autenticación.
+- Se detectó que un error durante la carga secuencial de fotos dejaba creado el borrador temporal, pero el formulario perdía su ID al fallar; reintentar creaba un borrador distinto y podía dejar el anterior hasta su expiración.
+- Se agregó `src/lib/preview-upload-progress.ts` para calcular fotografías pendientes y contar las fotografías con URL firmada disponible.
+- Se modificó `src/components/memorials/FreePreviewForm.tsx` para conservar el ID del borrador en estado y `sessionStorage`, recuperar los datos y el progreso de fotos al volver a la página, bloquear cambios a los datos originales una vez creado el borrador y reintentar únicamente las fotos pendientes. Ante una respuesta ambigua, consulta nuevamente el GET privado del borrador antes de calcular el progreso.
+- Se añadieron pruebas a `tests/preview-validation.test.ts` para el cálculo de fotografías pendientes, límites del contador y recuperación del progreso mediante URLs firmadas.
+- Para reanudar después de una recarga, el usuario debe volver a seleccionar las mismas fotografías y en el mismo orden. La interfaz lo informa; el identificador en `sessionStorage` no concede acceso por sí mismo. La recuperación depende del cookie HttpOnly existente y del endpoint privado con control de propiedad.
+- Commits de implementación y pruebas:
+  - `f5a89b65334d1fa5f0f1b4095b7eaa0b36d1c492` — helpers de progreso de carga.
+  - `83e9bc4cf50868d124782cd91debfcbfa9f75d96` — reanudación del formulario.
+  - `ac56720fda2c5961aca9b8fb3c89a1e0c3ceaa65` — pruebas de regresión.
+- Estado al registrar: implementación y pruebas incorporadas a la rama; la validación automática de este nuevo corte queda pendiente de los workflows disparados por los cambios. No se afirma aún que este corte haya pasado TypeScript, tests o ESLint.
+- No se modificaron APIs, RPCs, migraciones, buckets, RLS ni Storage remoto. No se realizaron escrituras en Supabase, cambios en Render, despliegues, modificaciones de `main` ni merge del PR. AutoDeploy permanece OFF. No se crearon recursos adicionales ni se incurrió en costos.
+
+### Resultado de validación del corte de reanudación de vista previa — 2026-12-18
+
+- El workflow automático #50408882354 terminó en **SUCCESS** sobre el commit de código `ac56720fda2c5961aca9b8fb3c89a1e0c3ceaa65`, que contiene los tres cambios del corte: helper, formulario y pruebas. La posterior actualización del Historial Maestro no modificó código.
+- Pasaron los pasos **TypeScript strict check**, **Application/Wizard/commercial/biography tests** (incluye `tests/preview-validation.test.ts` y los nuevos casos de reanudación) y **ESLint**.
+- Workflow: https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50408882354
+- También finalizaron en SUCCESS los workflows automáticos asociados al mismo conjunto de cambios: #50408882370 (render queue/supervisor/PostgreSQL efímero), #50408882367 (validaciones de audio privado) y #50408882346 (cadena de migraciones en PostgreSQL desechable, con 043 excluida). Son pruebas automatizadas sobre runners públicos/entornos efímeros; no certifican integración remota real con Supabase o Render.
+- La ejecución de la suite de vista previa valida el código y los contratos, pero no equivale a una prueba de usuario real en el servicio Render ni a una carga remota en Storage.
+- El PR #1 permanece abierto, en borrador y sin merge; HEAD documental actual: `392e78706f0797e4b1f9d0ef5c3facd943a36066`. `main` no se modificó.
+- Esta anotación es documental y no cambia el estado de aplicación. Se usa `[skip ci]` para no repetir validaciones ya completadas sobre el mismo código.
+
+## Corte P0: preservar la referencia durable ante errores ambiguos de Storage en fotos de preview — 2026-12-18
+
+- Continuación desde HEAD `59fa6547d1051fcc0dea80d305b2a0c73c239f1a`, rama `chore/reproducible-npm-lock`; PR #1 confirmado abierto, draft, base `main`, sin merge.
+- Se releyeron `src/app/api/preview-drafts/[id]/photos/route.ts`, la migración 031 de estados de carga, la migración 026 de leases de limpieza, `workers/preview_cleanup.py` y sus pruebas. Se confirmó que `preview_draft_photos.storage_path` es la referencia durable y que el worker elimina Storage por esos paths antes de completar el borrado del borrador.
+- Defecto: el catch llamaba siempre a `release_preview_photo`, incluso después de invocar Storage. La RPC conserva una fila en estado `deleting`, pero cambia la clasificación de una operación cuyo resultado puede ser ambiguo; el comentario de la ruta afirmaba conservar la referencia mientras el código ejecutaba la liberación.
+- Corrección en `src/app/api/preview-drafts/[id]/photos/route.ts`: se incorpora `storageUploadStarted`, establecido inmediatamente antes de invocar `upload(..., upsert:false)`. Si el error sucede antes de iniciar la llamada a Storage, se libera la reserva no utilizada mediante la RPC existente (sin borrado inline). Desde el momento en que se invoca Storage, cualquier error/timeout de upload o finalize conserva la fila durable en su estado `pending`/resultado actual; no se llama a `release_preview_photo`. Así un upload tardío no pierde su path de inventario.
+- La limpieza queda delegada al worker de expiración existente: consulta `storage_path`, solicita la eliminación del objeto privado y solo después completa el cleanup del borrador con su lease. No se añadieron borrados inline, retries ciegos, migraciones, RPCs ni buckets.
+- Se actualizó `workers/tests/test_preview_cleanup.py`: se reemplazó la expectativa antigua que exigía liberar la reserva en cualquier catch por dos contratos de regresión: liberación condicionada a que Storage no haya comenzado, y preservación de referencia durable más delegación de eliminación al worker cuando el resultado de Storage es ambiguo.
+- Archivos modificados:
+  - `src/app/api/preview-drafts/[id]/photos/route.ts`
+  - `workers/tests/test_preview_cleanup.py`
+  - `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada)
+- Commits:
+  - `38d183ca882af3571bee8ff9f8cf1e5c20723df1` — distinguir inicio de upload y preservar referencia durable ante resultados ambiguos.
+  - `68728c107e9151cd545fb404dfd3e2ed79572f64` — pruebas de regresión.
+- Estado de validación al registrar: implementación y pruebas incorporadas; workflows automáticos del PR pendientes de confirmación. No afirmar todavía TypeScript, tests, ESLint ni contratos estáticos como aprobados para este corte.
+- No se modificaron migraciones ni se realizaron escrituras remotas en Supabase/Storage. No se cambió Render, no hubo deploy, no se modificó `main`, no se fusionó PR #1 y AutoDeploy permanece OFF. Sin recursos nuevos ni costos.
+
+### Validación CI del corte P0 de carga ambigua de fotos — 2026-12-18
+
+- Workflow de aplicación [#50409282856](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50409282856): **SUCCESS** sobre el cambio que contiene la ruta y los tests. Pasaron **TypeScript strict check**, **Application/Wizard/commercial/biography tests** (incluye los contratos de `workers/tests/test_preview_cleanup.py`) y **ESLint**.
+- Workflows automáticos adicionales del PR, todos **SUCCESS**:
+  - [#50409282840 — cadena de migraciones PostgreSQL desechable](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50409282840): migraciones 001–042 y 044–046, con 043 excluida, y aserciones de esquema/seguridad.
+  - [#50409282867 — validación de audio privado](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50409282867).
+  - [#50409282935 — workers/cola y PostgreSQL desechable](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50409282935).
+  - [#50409282909 — inventario read-only de video](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50409282909).
+- Los jobs PostgreSQL usaron bases desechables de CI. No se aplicaron migraciones ni se escribieron filas/objetos en el proyecto Supabase remoto; no se ejecutó Storage real ni se desplegó Render. Los workflows adicionales validan sus propios contratos y no sustituyen una prueba real del proveedor Storage.
+- El corte de aplicación quedó validado automáticamente. La verificación no demuestra por sí sola el comportamiento del Storage remoto ni la operación productiva del worker.
+- Estado final comprobado: PR #1 abierto/draft/sin merge; HEAD de rama antes de esta anotación documental `70913629988b0fdd2663a15640902b3b566de99d`; `main` intacta. No se realizaron cambios en Render y AutoDeploy permanece OFF.
+
+## Corte funcional: recuperar fotografías pendientes de una vista previa sin duplicar reservas — 2026-12-18
+
+- Continuación desde HEAD documental `29984e0979e8f143f8d7c22b244150d8d9579ea2`, rama `chore/reproducible-npm-lock`; PR #1 verificado abierto, draft, base `main`, sin merge.
+- Se detectó una falla de continuidad en el corte anterior: el GET del borrador creaba URLs firmadas para filas `pending` y la interfaz contaba cualquier URL firmada como fotografía cargada. Una URL firmada no demuestra que el objeto exista ni que `finalize_preview_photo_upload` haya confirmado la reserva. La reserva pendiente también consume un slot y el retry anterior intentaba crear una reserva adicional.
+- Se modificó `src/app/api/preview-drafts/[id]/route.ts`: ahora solo firma y devuelve fotografías con `upload_status='ready'`; informa por separado `pending_photo_count`. Los errores al firmar una foto lista fallan de forma cerrada y no presentan una galería parcial como completa.
+- Se modificó `src/app/api/preview-drafts/[id]/photos/route.ts`: consulta las reservas existentes antes de crear una nueva. Si hay exactamente una reserva `pending` compatible por MIME y tamaño, reutiliza su mismo `photo_id` y `storage_path`; no crea una segunda reserva. Primero intenta descargar el objeto existente y, si está presente, compara byte por byte con el archivo reenviado antes de finalizarlo. Si no aparece, reintenta sobre el mismo path con `upsert:false`; ante un conflicto de carrera, vuelve a descargar y solo confirma si los bytes coinciden. Los resultados ambiguos siguen conservando la fila durable. Las filas `deleting` o múltiples reservas pendientes fallan cerradas, sin borrar ni reasignar referencias.
+- Se agregó `samePhotoBytes` en `src/lib/preview-upload-progress.ts` y prueba de igualdad/diferencia de buffers en `tests/preview-validation.test.ts`.
+- Se actualizó `src/components/memorials/FreePreviewForm.tsx`: recupera y muestra el número de fotografías pendientes, exige volver a seleccionar las fotografías originales en el mismo orden cuando existe una carga pendiente y continúa desde el primer elemento no confirmado. Actualiza el contador después de cada intento.
+- Se agregaron contratos de regresión a `workers/tests/test_preview_cleanup.py` para verificar que GET solo firme filas listas, que POST reutilice el path pendiente y compare bytes, y que una reserva pendiente reutilizada nunca sea liberada en el catch.
+- No se modificó ninguna migración, RPC, bucket, política RLS ni worker. La recuperación utiliza las funciones y el inventario existentes; no se hicieron escrituras remotas ni pruebas contra Storage real.
+- Archivos modificados:
+  - `src/lib/preview-upload-progress.ts`
+  - `src/app/api/preview-drafts/[id]/route.ts`
+  - `src/app/api/preview-drafts/[id]/photos/route.ts`
+  - `src/components/memorials/FreePreviewForm.tsx`
+  - `tests/preview-validation.test.ts`
+  - `workers/tests/test_preview_cleanup.py`
+  - `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada)
+- Commits de código:
+  - `79381f1e65cf4df2b216005f962a806a2db96281` — comparación exacta de bytes.
+  - `a640817bc3950da6731297436c96ceb083b56b65` — GET solo expone fotos finalizadas.
+  - `9b351f793f152d8191db540f652a709e30dd80c1` — reanudar reserva pendiente.
+  - `b20ae77c591dbec9f7040800718a8c80aefe9d8e` — estado pendiente visible.
+  - `e252c91c9d7acbae0d305a6a932ef6b3001dc7e8` — refrescar contador tras error.
+  - `6ff6061a833d2bf1c17d62e8f3e9d7e52688384c` — pruebas de bytes.
+  - `903d7fb8d689ba5fdf8fcc7bec7b342e20cae58d` — pruebas de contratos GET/POST.
+  - `d4c8a86572a71956f3bae9007eb7d990a5dfa51e` — exigir selección de fotos originales.
+  - `1b9bac7aa1f29a61c1f2919efafb06fc6f311de7` — ajustar contrato de liberación.
+- Estado de validación al registrar: código y pruebas incorporados; workflows automáticos pendientes. No afirmar todavía TypeScript, tests o ESLint aprobados para este corte.
+- No se modificaron `main`, PR #1, Supabase remoto, Storage remoto, Render, secretos, despliegues ni AutoDeploy. No se crearon recursos ni se incurrió en costos.
+
+### Resultado final de validación del corte de recuperación de fotos pendientes — 2026-12-18
+
+- La primera ejecución del CI detectó tres errores de narrowing TypeScript en el path nullable y dos expectativas estáticas de tests que aún nombraban la variable previa. Se corrigió el narrowing mediante precondición explícita y aliases locales no nulos; se alinearon los contratos estáticos con los nombres finales. No se ocultaron ni ignoraron errores.
+- El CI final se ejecutó sobre el PR actualizado y quedó en **SUCCESS** en todos los workflows:
+  - [#50410309347 — Anonymous preview / app checks](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410309347): TypeScript strict check, suite de aplicación (incluye `tests/preview-validation.test.ts`) y ESLint.
+  - [#50410309350 — Render queue / worker lifecycle](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410309350): PostgreSQL desechable, integración RLS/Storage, cola y suite de workers (incluye `workers/tests/test_preview_cleanup.py` y las regresiones nuevas).
+  - [#50410309399 — Private memorial audio](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410309399): TypeScript y contratos/pruebas de audio.
+  - [#50410309579 — Cadena de migraciones](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410309579): PostgreSQL desechable, migraciones 001–042 y 044–046; 043 excluida en este workflow.
+  - [#50410309383 — Inventario read-only de video](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410309383).
+- Los workflows adicionales validan sus propios contratos y usan runners/servicios efímeros de CI; no son escrituras ni pruebas de Storage remoto real. La ruta corregida aún requiere una prueba E2E productiva autorizada para certificar el comportamiento con el proveedor Storage.
+- HEAD final verificado antes de esta anotación documental: `725aeee6d6cdae671faca79bc963a1c7ab76298a`. PR #1 continúa abierto, draft, base `main`, sin merge. `main` no fue modificada.
+- No hubo escrituras remotas en Supabase/Storage, cambios ni despliegues en Render, cambios de AutoDeploy, nuevas migraciones, buckets, RPCs, recursos paralelos ni costos.
+
+## Corte funcional: conservar la navegación tras reconciliar un claim confirmado — 2026-12-18
+
+- Continuación desde HEAD `2122253d6ad9f78f7268887967eb2894d00de4a5`, rama `chore/reproducible-npm-lock`. Se releen el Historial Maestro y el Prompt Maestro V6.1 completos y se verifica PR #1 abierto/draft/base `main`, sin merge, antes de editar.
+- Se priorizó la conservación del homenaje tras la vinculación autenticada, sin repetir los cortes anteriores de recuperación de borradores ni de fotografías pendientes.
+- Defecto concreto en `src/app/api/preview-drafts/[id]/claim/route.ts`: después de invocar `finalize_preview_claim_transfer`, si la respuesta RPC se perdía aunque la transacción hubiese confirmado, la ruta consultaba `preview_claim_transfers` y aceptaba correctamente el estado `committed` cuando coincidían usuario y memorial. Sin embargo, al construir la respuesta seguía usando `claimedId`, que era nulo por haberse perdido la respuesta RPC. El servidor podía haber confirmado la transferencia y persistido el memorial, pero devolvía `memorial_id: null`; `PreviewClaimClient` intentaba navegar a `/dashboard/memorials/null`. Esto interrumpía el acceso del usuario a un homenaje ya conservado.
+- Corrección mínima: la respuesta exitosa usa `memorialId`, UUID generado para esa transferencia y contrastado con `transferState.memorial_id` en la reconciliación. El camino normal y el camino de respuesta perdida entregan así el mismo identificador durable. La ruta continúa fallando de forma cerrada si la lectura de reconciliación falla o si estado, usuario o memorial no coinciden. No se debilitó ownership, fencing, journal, ni el contrato de Storage.
+- Regresión agregada a `tests/preview-claim-transfer.test.ts`: exige que el caso de respuesta perdida consulte y valide el journal committed contra el usuario y memorial esperados y que la respuesta final use `memorialId`, nunca el valor posiblemente nulo de la RPC. La prueba ya está incluida en `npm run test:preview`.
+- Archivos modificados:
+  - `src/app/api/preview-drafts/[id]/claim/route.ts`
+  - `tests/preview-claim-transfer.test.ts`
+  - `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada)
+- Commits:
+  - `4b614949fa509f9655405357585871cb87142497` — devolver el ID durable tras reconciliar claim confirmado.
+  - `c9116395fca74b0cfc9b1f8a5bca35cec427cb7c` — prueba de regresión para respuesta RPC perdida.
+- CI final sobre el commit de código `c9116395fca74b0cfc9b1f8a5bca35cec427cb7c`, todos **SUCCESS**:
+  - [#50410635768 — Anonymous preview / app checks](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410635768): TypeScript estricto, suite de aplicación que incluye `tests/preview-claim-transfer.test.ts`, ESLint.
+  - [#50410635731 — Render queue / workers / PostgreSQL efímero](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410635731): pruebas de integración y worker sobre PostgreSQL desechable.
+  - [#50410635718 — Cadena de migraciones](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410635718): migraciones 001–042 y 044–046 en PostgreSQL desechable; 043 excluida en este workflow.
+  - [#50410635786 — Validación de audio privado](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410635786).
+  - [#50410635689 — Inventario read-only de video](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410635689).
+  - [#50410630090 — Contrato reproducible npm/Dockerfile](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410630090) y [#50410630073 — Preparación lockfile](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50410630073).
+- La validación demuestra typecheck, pruebas de contrato y suites automatizadas en CI; no demuestra una sesión real ni una transferencia/Storage remotos en producción. No se invocó Supabase remoto ni Storage real, no se aplicaron migraciones, no se modificaron secretos ni se desplegó Render.
+- Estado al registrar: HEAD de código `c9116395fca74b0cfc9b1f8a5bca35cec427cb7c`; PR #1 abierto, draft, base `main`, sin merge. `main` permanece intacta. No se alteró AutoDeploy ni se crearon recursos. Se mantiene costo cero.
+- Siguiente prioridad funcional: continuar con la experiencia del titular después del claim, priorizando que la edición y gestión del homenaje privado mantengan coherencia entre datos y galería al guardar, recargar y volver a entrar. No repetir la reconciliación de claim ya corregida ni los contratos de transferencias durables salvo evidencia nueva.
+
+## Corte funcional: coherencia de galería en el editor privado tras vincular un homenaje — 2026-12-18
+
+- Continuación desde HEAD `120c626ee07a4c9c0284d0d456b3905e2745a20b`, rama `chore/reproducible-npm-lock`. Se verificó PR #1 abierto/draft/base `main`, sin merge, y se consultaron el Historial Maestro y el Prompt Maestro V6.1 antes de editar.
+- Alcance elegido: editor del homenaje gratuito ya vinculado a una cuenta, ruta `/dashboard/memorials/[id]`. No se repitieron los contratos de borradores anónimos, recuperación de fotografías previas al claim ni reconciliación de claim.
+- Defecto concreto: la página recuperaba `media_items` sin filtrar `upload_status` y firmaba todas las rutas. Por eso reservas `pending` y fotos `deleting` podían presentarse como fotografías ya cargadas; el contador de tres elementos podía quedar inflado y el titular veía una galería incoherente después de volver a entrar. Además, un error de lectura se convertía silenciosamente en lista vacía (`media ?? []`) y un error al firmar se convertía en imagen nula, ocultando la falla como si la galería estuviera vacía o parcialmente disponible.
+- Corrección en `src/app/dashboard/memorials/[id]/page.tsx`: se consulta el estado; solo filas `ready` se firman y entregan como fotos visibles. Las filas `pending` se cuentan por separado. Los errores de consulta o de firma fallan de forma explícita en lugar de producir una galería engañosa. Las filas `deleting` quedan fuera de las fotos visibles y del contador de pendientes.
+- Corrección en `src/components/memorials/EditMemorialForm.tsx`: el titular ve el número de fotos confirmadas y, cuando corresponde, un aviso separado de cargas pendientes. El formulario no ofrece nuevos espacios si fotos listas más reservas pendientes alcanzan el límite gratuito de tres. La galería visual no considera listas las reservas cuyo almacenamiento todavía no fue confirmado.
+- Regresión añadida a `tests/memorial-wizard.test.ts`: verifica filtro ready-only, separación de pending, fallos cerrados en lectura/firma, paso del contador a la UI y cálculo de cupo. El test forma parte de `npm run test:preview`.
+- Archivos de código y pruebas:
+  - `src/app/dashboard/memorials/[id]/page.tsx`
+  - `src/components/memorials/EditMemorialForm.tsx`
+  - `tests/memorial-wizard.test.ts`
+- Commits:
+  - `5a8e7198dbafcd323f87a73712fdebd69521e516` — recuperar solo fotos ready y separar pendientes.
+  - `f5c1db0c86059cebbe4a420c50c14ae7bfa443d8` — mostrar estado pending y respetar cupo en UI.
+  - `b71b4e47bb86d44e6d8c747d64238714573da8d9` — agregar regresión de recarga del editor.
+- CI automático sobre el commit de código `b71b4e47bb86d44e6d8c747d64238714573da8d9`:
+  - [#50411090901 — Anonymous preview / app checks](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411090901): **SUCCESS**; TypeScript strict, suite completa `npm run test:preview` (incluye la nueva regresión) y ESLint.
+  - [#50411090829 — Cadena de migraciones](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411090829): **SUCCESS**; migraciones 001–042 y 044–046 en PostgreSQL desechable; 043 excluida por diseño del workflow.
+  - [#50411090838 — Inventario read-only de video](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411090838): **SUCCESS**.
+- La validación no demuestra una sesión real con Storage remoto. No se ejecutaron escrituras Supabase/Storage remotas, migraciones remotas, Render, deploy ni cambios de AutoDeploy. PostgreSQL fue desechable de CI. No se crearon recursos nuevos.
+- Estado al registrar: HEAD de código `b71b4e47bb86d44e6d8c747d64238714573da8d9`; PR #1 abierto/draft/base `main`, sin merge. `main` intacta. Se mantiene costo cero.
+- Siguiente prioridad funcional: seguir con la gestión del homenaje ya vinculado y detectar una falla concreta del guardado/recuperación de datos o galería, sin reabrir los contratos de estados de fotos ya corregidos salvo nueva evidencia.
+
+## Corte funcional: edición persistente de cementerio y coordenadas GPS en homenaje vinculado — 2026-12-18
+
+- Continuación desde HEAD 9e339047f6ed853c21279bd75ac3e627b6ef9186 en chore/reproducible-npm-lock. Se consultaron el Prompt Maestro V6 Élite y el Historial Maestro antes de intervenir. La rama coincidía exactamente con el HEAD solicitado; PR #1 seguía abierto, draft, base main, sin merge.
+- Defecto concreto: el editor del homenaje gratuito vinculado (/dashboard/memorials/[id]) recuperaba y permitía modificar identidad, fechas, epitafio e historia, pero omitía cemetery_name, grave_lat, grave_lng y grave_sector_notes. Esos campos ya existían en memorials y eran parte del contrato de creación (MemorialWizardForm), pero la página de edición no los consultaba, el formulario no los mostraba y /api/memorials/[id] los excluía de su esquema PATCH. El titular no podía corregir o completar la ubicación de un homenaje ya vinculado ni conservar esos cambios al volver a entrar.
+- Corrección:
+  - src/app/dashboard/memorials/[id]/page.tsx recupera los cuatro campos desde la fila propia del memorial.
+  - src/components/memorials/EditMemorialForm.tsx inicializa los controles con los datos persistidos y permite editar cementerio, latitud, longitud y referencias de sector. El PATCH envía los cuatro campos junto con el resto de los datos del homenaje.
+  - src/lib/memorial-wizard.ts centraliza memorialEditSchema, con límites de texto, coordenadas finitas dentro de rangos geográficos, validación de fechas y regla de latitud/longitud en pareja.
+  - src/app/api/memorials/[id]/route.ts usa el esquema compartido para validar y persistir la actualización bajo las comprobaciones de sesión, ownership y borrador privado ya existentes.
+- No se creó migración: las cuatro columnas ya existen en el esquema versionado. No se cambió RLS, Storage, claim, estados de fotografías ni lógica de publicación.
+- Regresión incorporada en tests/memorial-wizard.test.ts: valida una edición con ubicación completa, rechaza coordenadas parciales, latitud fuera de rango y notas demasiado largas, permite limpiar ambas coordenadas y comprueba el enlace entre consulta de página, controles, payload PATCH y esquema API. La prueba se ejecuta mediante npm run test:preview.
+- Archivos de código y prueba: src/lib/memorial-wizard.ts; src/app/api/memorials/[id]/route.ts; src/app/dashboard/memorials/[id]/page.tsx; src/components/memorials/EditMemorialForm.tsx; tests/memorial-wizard.test.ts.
+- Commit de implementación: 5cc7301bcd6157cef2b09131fc6a3215c69c938a — fix(memorial): persist cemetery and GPS edits.
+- Workflows automáticos sobre el commit de implementación, todos SUCCESS:
+  - #50411566793 — Anonymous preview / app checks: TypeScript strict, suite npm run test:preview (incluye la nueva regresión) y ESLint. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411566793
+  - #50411566807 — Cadena de migraciones PostgreSQL: migraciones 001–042 y 044–046 sobre PostgreSQL desechable; 043 excluida según contrato. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411566807
+  - #50411566826 — Render queue, supervisor y PostgreSQL integration tests: suite de integración y worker sobre entorno PostgreSQL efímero. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411566826
+  - #50411566834 — Private memorial audio validation helpers. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411566834
+  - #50411566815 — Read-only memorial video inventory. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411566815
+  - #50411562545 — Prepare reproducible npm lockfile. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411562545
+  - #50411562635 — Reproducible npm and Dockerfile contract. https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50411562635
+- La validación automática confirma los contratos y pruebas ejecutados por CI; no demuestra una sesión real contra Supabase/Storage productivos. No se hicieron escrituras remotas, no se aplicaron migraciones remotas, no se tocaron secretos ni se modificó/desplegó Render. No se crearon recursos ni se incurrió en costos.
+- Estado de rama antes de esta anotación: HEAD de código 5cc7301bcd6157cef2b09131fc6a3215c69c938a; PR #1 abierto/draft/base main, sin merge; main intacta. AutoDeploy permanece OFF.
+- Siguiente prioridad funcional: continuar con la gestión integral del homenaje vinculado, buscando una discontinuidad nueva de lectura/guardado y reingreso, sin repetir el corte de ubicación GPS ni los filtros de estados de galería ya cerrados.
+
+## Corte funcional: edición coherente de la biografía visible en homenaje vinculado — 2026-12-18
+
+- Continuación desde HEAD `54286d7b09aec2c14b9640e0620bc77d744d104b` en `chore/reproducible-npm-lock`. Se consultaron el Prompt Maestro V6 Élite y el Historial Maestro antes de trabajar. Rama y PR #1 verificados: PR abierto, draft, base `main`, sin merge.
+- Defecto concreto: el editor del homenaje gratuito vinculado inicializaba y guardaba únicamente `biography_raw`, mientras que la vista previa privada resolvía la historia visible con prioridad `biography_ai_enhanced || biography_raw`. Cuando existía una versión IA previa, el titular podía guardar cambios manuales y verlos persistidos en el campo fuente, pero al recargar la vista previa seguía apareciendo la versión IA antigua. La edición y la vista previa quedaban desincronizadas.
+- Corrección sin pérdida silenciosa de la fuente:
+  - `src/app/dashboard/memorials/[id]/page.tsx` ahora recupera también `biography_ai_enhanced`.
+  - `src/components/memorials/EditMemorialForm.tsx` abre la versión que realmente se muestra (`biography_ai_enhanced` cuando existe; en su defecto `biography_raw`) y envía el campo semántico `biography`.
+  - `src/app/api/memorials/[id]/route.ts` lee el estado actual del campo IA y aplica la edición al mismo campo que la vista previa utiliza. Si ya había una versión IA, actualiza esa versión y conserva `biography_raw` como fuente original. Si no había versión IA, actualiza `biography_raw`. Si el usuario vacía expresamente la historia, limpia ambos campos para que la vista previa no vuelva a mostrar contenido antiguo mediante el fallback.
+  - `src/lib/memorial-wizard.ts` centraliza `buildMemorialBiographyUpdate` y mantiene validación estricta del payload.
+- Regresión incorporada en `tests/memorial-wizard.test.ts`: valida selección de versión visible, actualización de historia sin IA, edición de versión IA preservando la fuente original, borrado explícito de ambas versiones y continuidad entre página, formulario, API y prioridad de vista previa.
+- Archivos de código y prueba: `src/lib/memorial-wizard.ts`; `src/app/api/memorials/[id]/route.ts`; `src/app/dashboard/memorials/[id]/page.tsx`; `src/components/memorials/EditMemorialForm.tsx`; `tests/memorial-wizard.test.ts`.
+- Commits de implementación y regresión: `f8658a60b6ea0b797322e4bfbd5f768e5c3cf693` — corregir persistencia de biografía visible; `d9dc4a7fba759bd9cb42ae0277f97bb9b0532c64` — alinear fixture y contratos de regresión.
+- Workflows automáticos sobre el commit final de código, todos **SUCCESS**:
+  - [#50412404652 — Anonymous preview / app checks](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50412404652): TypeScript strict, suite `npm run test:preview` (incluye la nueva regresión) y ESLint.
+  - [#50412404787 — Cadena de migraciones PostgreSQL](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50412404787): migraciones 001–042 y 044–046 en PostgreSQL desechable; 043 excluida por diseño.
+  - [#50412404753 — Render queue, supervisor y PostgreSQL integration tests](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50412404753): integración sobre entorno PostgreSQL efímero.
+  - [#50412404586 — Private memorial audio validation helpers](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50412404586).
+  - [#50412404581 — Read-only memorial video inventory](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50412404581).
+  - [#50412396339 — Reproducible npm and Dockerfile contract](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50412396339) y [#50412396174 — Prepare reproducible npm lockfile](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50412396174).
+- CI valida contratos, TypeScript, pruebas y lint en sus entornos; no certifica una sesión de usuario contra Supabase productivo. No se hicieron escrituras remotas ni migraciones Supabase, no se modificó Render, no se desplegó, no se leyeron secretos ni se alteró AutoDeploy. No se crearon recursos ni se incurrió en costos.
+- Estado antes de esta anotación: HEAD de código `d9dc4a7fba759bd9cb42ae0277f97bb9b0532c64`; PR #1 abierto/draft/base `main`, sin merge; `main` protegida e intacta.
+- Siguiente prioridad: continuar la gestión integral del homenaje vinculado con una falla distinta, evitando repetir la coherencia de biografía, ubicación GPS, galería ready/pending/deleting y claim.
+
+## Corte funcional: recuperar solicitudes familiares salientes en el editor del homenaje — 2026-12-18
+
+- Continuación desde HEAD `5c95cc542bb176053caa343a649dba49c5d30a6d` en `chore/reproducible-npm-lock`. Se consultaron Prompt Maestro V6 Élite e Historial Maestro; se verificó PR #1 abierto, draft, base `main`, sin merge.
+- Defecto concreto: GET `/api/memorials/[id]/family` consultaba las solicitudes salientes pendientes y construía `outgoingRequests`, pero omitía esa propiedad al serializar la respuesta. `MemorialFamilyManager` la consumía directamente mediante `state.outgoingRequests.length` y para renderizar/cancelar solicitudes enviadas. La omisión podía provocar un error de renderizado al cargar la gestión familiar y dejaba inaccesible la cancelación de solicitudes salientes.
+- Corrección mínima: incorporar `outgoingRequests` al objeto JSON de GET, conservando los filtros y la resolución de perfiles públicos ya existentes. No se modificaron RPC, permisos, SQL, publicación ni reglas de consentimiento.
+- Regresión añadida en `tests/family-tree.test.ts`: verifica que la API construye y devuelve `outgoingRequests`, y que el administrador de UI consume la propiedad para la sección de solicitudes enviadas pendientes.
+- Archivos modificados: `src/app/api/memorials/[id]/family/route.ts`; `tests/family-tree.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Estado de validación: pendiente de workflows automáticos gratuitos existentes. No se ejecutaron pruebas, builds ni CI manualmente.
+- No se modificó `main`, no se mergeó PR #1, no se escribieron datos en Supabase remoto, no se aplicaron migraciones, no se modificó ni desplegó Render y AutoDeploy permanece OFF. No se crearon recursos ni se incurrió en costos.
+- Estado de rama de referencia antes de aplicar el corte: HEAD `5c95cc542bb176053caa343a649dba49c5d30a6d`; PR #1 abierto/draft/base `main`, sin merge.
+- Siguiente prioridad: continuar con otro defecto funcional distinto en gestión del homenaje vinculado, evitando repetir biografía, GPS/cementerio, estados de galería, claim y solicitudes familiares salientes.
+
+## Corte funcional: fallar de forma cerrada ante errores de lectura del árbol familiar — 2026-12-18
+
+- Continuación desde HEAD `39c08d41c426bea846edae0302af512de18a0cc2` en `chore/reproducible-npm-lock`. Se releyeron completos Prompt Maestro V6 Élite e Historial Maestro desde ese HEAD y se verificó que el único commit posterior a `5c95cc542bb176053caa343a649dba49c5d30a6d` era el corte previo de solicitudes familiares salientes; no había cambios ajenos en la diferencia.
+- Defecto: GET `/api/memorials/[id]/family` comprobaba los errores de la lectura principal de solicitudes entrantes, pero ignoraba errores en las lecturas secundarias de homenajes/perfiles entrantes, solicitudes salientes, homenajes/perfiles de destino y vínculos aprobados. Una falla podía transformarse en arrays vacíos y una respuesta HTTP 200 parcial, ocultando relaciones o solicitudes existentes.
+- Corrección: cada lectura dependiente ahora captura y comprueba explícitamente su `error`; ante cualquier fallo, GET aborta la respuesta completa con HTTP 503 y `Cache-Control: no-store, private`, sin devolver un resultado familiar parcial. Las ramas que no necesitan ejecutar una consulta expresan `error: null`. Se eliminó una consulta de perfil público que no se utilizaba en la respuesta y cuyo resultado también se ignoraba.
+- Regresión: `tests/family-tree.test.ts` comprueba que cada una de las ocho lecturas dependientes captura su error y retorna por la respuesta de fallo cerrado, además de verificar el estado 503 y la política no-store. Se conservan las regresiones anteriores de solicitudes salientes.
+- Archivos modificados: `src/app/api/memorials/[id]/family/route.ts`; `tests/family-tree.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: cambios enviados para que los workflows gratuitos existentes se ejecuten automáticamente. No se ejecutaron tests, builds, Docker ni workflows manuales. Los resultados de CI quedan pendientes de consultar.
+- No se modificó `main`, PR #1 permanece abierto/draft/base `main` y sin merge. No se realizaron escrituras ni migraciones remotas de Supabase, no se modificó ni desplegó Render y AutoDeploy permanece OFF. No se crearon recursos ni se incurrió en costos.
+- HEAD de partida: `39c08d41c426bea846edae0302af512de18a0cc2`.
+- Siguiente prioridad: continuar con el siguiente defecto funcional concreto de gestión integral del homenaje vinculado, sin repetir la corrección de lecturas familiares parciales.
+
+
+## Corte funcional: fallo cerrado de la galería en vista previa privada — 2026-12-18
+
+- Continuación desde HEAD `ad4924faf734a7949315eae83e5a35c810961d8a` en `chore/reproducible-npm-lock`. Se consultaron el Prompt Maestro v6 y el Historial Maestro completos antes de modificar. La comparación confirmó que la rama coincidía exactamente con el HEAD autorizado; PR #1 se verificó abierto, draft, base `main`, sin merge.
+- Defecto concreto: la vista previa privada consultaba `media_items` sin comprobar `mediaError`, transformando una lectura fallida en una galería aparentemente vacía mediante `media ?? []`. Además, ignoraba los errores de `createSignedUrl` y convertía las fotos sin URL firmada en marcadores de imagen no disponible, dejando que la vista previa se presentara como válida aunque su galería estuviera incompleta.
+- Corrección en `src/app/dashboard/memorials/[id]/preview/page.tsx`: una lectura fallida o sin datos ahora interrumpe el render mediante error explícito. La firma de todas las fotografías se realiza con `Promise.all`; cualquier error de Storage o ausencia de URL firmada rechaza el render completo. Se elimina el fallback que ocultaba fallos como galería vacía o foto incompleta. El comportamiento coincide con el editor privado vinculado, que ya falla explícitamente ante errores de lectura/firma. No se cambia la privacidad ni se expone una URL de Storage no firmada.
+- Regresión añadida en `tests/memorial-wizard.test.ts`: comprueba lectura fail-closed, firma fail-closed por cada foto, ausencia de los fallbacks silenciosos y coherencia con las comprobaciones del editor. La prueba se integra en el archivo ya ejecutado por el workflow de vista previa.
+- Archivos modificados exclusivamente: `src/app/dashboard/memorials/[id]/preview/page.tsx`; `tests/memorial-wizard.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: se deja que los workflows gratuitos existentes se disparen por los commits; no se ejecutan tests/build/CI manuales. Los resultados quedan pendientes de consulta. La validación estática/CI no equivale a una prueba contra Storage productivo.
+- Restricciones: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF, sin deploy ni cambios de configuración; sin Docker, migraciones ni escrituras remotas de Supabase; sin creación de recursos ni costos.
+- HEAD autorizado de partida: `ad4924faf734a7949315eae83e5a35c810961d8a`.
+- Siguiente prioridad: continuar con otro defecto funcional concreto de gestión integral del homenaje vinculado, distinto de biografía, GPS/cementerio, estados de galería, claim, árbol familiar y fallo de galería en vista previa privada.
+
+
+## Corte funcional: estado fail-closed del libro de condolencias ante fallos de lectura — 2026-12-18
+
+- Continuación desde HEAD `2601b1a6b99ec216c701bc3f1abd4a09508bf05b` en `chore/reproducible-npm-lock`. Se consultaron el Prompt Maestro v6 y el Historial Maestro completos. Los seis workflows automáticos asociados a los tres commits previos terminaron SUCCESS: los dos workflows de lockfile/npm/Dockerfile para cada uno de los commits `ceafc6a9`, `e9b6cd84` y `2601b1a6`; no hubo errores de jobs ni pasos. Se verificó que la rama partía exactamente del HEAD autorizado y que PR #1 continuaba abierto/draft/sin merge.
+- Defecto concreto: `MemorialCondolencesManager` inicializaba la respuesta como una lista vacía antes de recuperar el estado real del servidor. Cuando GET `/api/memorials/[id]/condolences` fallaba, la UI mostraba el error pero también podía presentar el texto “Todavía no hay mensajes” y el checkbox de consentimiento con un falso estado desactivado no recuperado. Esto confundía un fallo de lectura con un libro vacío y permitía intentar acciones desde un estado no confirmado.
+- Corrección en `src/components/memorials/MemorialCondolencesManager.tsx`: el payload empieza en `null`; cada recarga invalida los datos anteriores mientras consulta; si la lectura falla, el componente muestra únicamente un estado de error y un control explícito de reintento. No presenta el estado vacío ni controles de consentimiento/moderación hasta obtener una respuesta válida. El checkbox además requiere que tanto la propiedad de publicación de servidor como la prop de la página permitan la acción.
+- Regresión añadida en `tests/condolences.test.ts`: verifica estado inicial no disponible, invalidación durante la lectura, rama de error/reintento, bloqueo del consentimiento sin payload confirmado y que el mensaje de lista vacía solo pueda aparecer después de superar la rama fail-closed.
+- Archivos modificados exclusivamente: `src/components/memorials/MemorialCondolencesManager.tsx`; `tests/condolences.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: los cambios quedan sujetos a los workflows gratuitos existentes disparados automáticamente por push. No se ejecutaron tests, builds, Docker ni workflows manuales. Los resultados del nuevo corte deben consultarse cuando los workflows terminen.
+- Restricciones: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF, sin deploy ni cambios de configuración; sin Docker, migraciones ni escrituras remotas de Supabase; sin recursos ni costos nuevos.
+- HEAD de partida: `2601b1a6b99ec216c701bc3f1abd4a09508bf05b`.
+- Siguiente prioridad: seguir con una discontinuidad funcional diferente de gestión integral del homenaje vinculado, sin repetir biografía, ubicación, estados de galería, claim, árbol familiar, vista previa privada ni lectura del libro de condolencias.
+
+
+## Corte funcional: estado fail-closed de cápsulas del tiempo ante fallos de lectura — 2026-12-18
+
+- Continuación desde HEAD `e2fc88185b9d7897b0f4cbfe24d9513c380f4c3a` en `chore/reproducible-npm-lock`. Se revisaron el Prompt Maestro V6 Élite y el Historial Maestro, y se verificó que la rama partía del HEAD solicitado. PR #1 permanece abierto, draft, con base `main`, sin merge.
+- El workflow automático pendiente #50431538006 terminó **SUCCESS**. Su job único `render-queue-tests` y todos sus pasos finalizaron correctamente: PostgreSQL desechable, migraciones 001–022, integración de esquema/RLS/Storage/encolado/perfil público, concurrencia SQL y suites de worker/geometría QR. No se reportaron errores. No se reintentó, canceló ni modificó el workflow.
+- Defecto concreto: `MemorialTimeCapsulesManager` inicializaba la colección como `[]`. Si GET de cápsulas fallaba, la interfaz pasaba igualmente al estado cargado y mostraba “Todavía no creaste cápsulas”, confundiendo un fallo de lectura con una colección realmente vacía. En las recargas también podía conservar datos anteriores mientras la respuesta nueva fallaba.
+- Corrección: el estado de cápsulas ahora comienza en `null`; cada lectura invalida los datos anteriores y exige una respuesta con `capsules` de tipo array. Ante error, la UI muestra únicamente el error y “Reintentar lectura”; el estado vacío y las acciones aparecen solo después de una lectura válida. Una operación no anuncia éxito si la posterior recuperación falla.
+- Regresión añadida en `tests/time-capsules.test.ts`: comprueba estado no disponible, invalidación, validación de respuesta, error/reintento y que el mensaje de colección vacía quede detrás del guard de lectura válida.
+- Archivos del corte: `src/components/memorials/MemorialTimeCapsulesManager.tsx`; `tests/time-capsules.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: se espera CI gratuito automático sobre los commits de código. No se ejecutaron tests, builds, Docker ni workflows manuales. El workflow #50431538006 corresponde al HEAD anterior y no valida esta corrección.
+- Restricciones conservadas: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF, sin deploy ni cambios de configuración; sin Docker local, migraciones ni escrituras remotas Supabase; sin recursos nuevos ni costos.
+- HEAD de partida: `e2fc88185b9d7897b0f4cbfe24d9513c380f4c3a`.
+- Siguiente prioridad: continuar con otro defecto funcional del recorrido de gestión integral del homenaje vinculado, distinto de biografía, GPS, galería, claim, árbol familiar, vista previa privada, condolencias y cápsulas del tiempo.
+
+
+## Seguimiento de CI: corregir helper de regresión de cápsulas del tiempo — 2026-12-18
+
+- El workflow automático #50431899918 (`app-checks`) detectó un error de compilación en la prueba nueva: `tests/time-capsules.test.ts(59,17): Cannot find name 'read'`. El test original importa `readFileSync` y no define un helper `read`; el fallo no provino del componente.
+- Corrección mínima en `tests/time-capsules.test.ts`: la regresión lee `MemorialTimeCapsulesManager.tsx` mediante el `readFileSync` ya importado, sin añadir abstracciones ni modificar producción.
+- Se conserva el alcance de tres archivos del corte funcional; este seguimiento modifica únicamente la prueba y el Historial Maestro.
+- Se espera la validación de los workflows automáticos del nuevo commit. No se reintentó ni canceló el workflow fallido, no se ejecutaron tests/builds manuales, y no se tocó `main`, Render ni Supabase remoto.
+
+## Corte funcional: recuperación verificable del panel de publicación del homenaje — 2026-12-18
+
+- Continuación desde HEAD `22191cc59151ac1c85b1a039abfe1d639f4d7153` en `chore/reproducible-npm-lock`. Se revisaron el Prompt Maestro V6 Élite y el Historial Maestro; el historial registra como cerrados los cortes de biografía, GPS/cementerio, galería, claim, árbol familiar, vista previa privada, condolencias y cápsulas del tiempo, que no se repiten.
+- Los cuatro workflows automáticos pendientes del commit anterior terminaron **SUCCESS**, con todos sus jobs y pasos en verde: #50431989330 (app checks), #50431989308 (audio privado), #50431989264 (Render queue/PostgreSQL) y #50431989341 (cadena de migraciones). No se reintentaron, cancelaron ni modificaron.
+- Defecto funcional concreto: el panel `MemorialPublicationPanel` no tenía un estado de carga/error recuperable. Si GET `/api/memorials/[id]/publication` fallaba, quedaba mostrando “Preparando la revisión de privacidad…” indefinidamente y no ofrecía reintento. Además, si POST de publicación o DELETE de retiro respondía correctamente pero la lectura posterior fallaba, el error de lectura se propagaba al `catch` de la operación y podía comunicar falsamente que publicar/retirar había fallado.
+- Corrección: el panel ahora distingue carga, estado confirmado y fallo de lectura; invalida el estado anterior al refrescar, valida la forma mínima de la respuesta, muestra un error recuperable con “Reintentar lectura” y no presenta formularios ni estado publicado sin respuesta válida. Después de una publicación o retiro aceptado por el servidor, un fallo de la lectura posterior se comunica como problema de verificación del estado, no como fallo de la operación.
+- Regresión añadida en `tests/memorial-publication.test.ts`: comprueba carga explícita, invalidación, validación de respuesta, botón de reintento y mensajes correctos cuando la operación se completa pero falla la lectura posterior.
+- Archivos modificados: `src/components/memorials/MemorialPublicationPanel.tsx`; `tests/memorial-publication.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: los workflows gratuitos existentes deben ejecutarse automáticamente por el push; no se ejecutaron tests, builds, Docker ni workflows manuales. CI aún no valida este commit.
+- Restricciones conservadas: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF, sin deploy ni cambios de configuración; sin Docker local, migraciones ni escrituras remotas Supabase; sin recursos nuevos ni costos.
+- HEAD de partida: `22191cc59151ac1c85b1a039abfe1d639f4d7153`.
+- Siguiente prioridad: continuar el recorrido integral del homenaje vinculado con el siguiente defecto funcional concreto, priorizando guardado/recuperación y experiencia demostrable sin repetir los cortes ya cerrados.
+
+
+## Seguimiento de prueba: ajustar aserción del guard de publicación — 2026-12-18
+
+- Revisión del test nuevo del panel de publicación detectó que la aserción buscaba literalmente un `if (!state)`, mientras la implementación usa un guard condicional JSX `: !state ?`. Se ajustó únicamente el patrón de la regresión para comprobar la forma real del guard, sin cambiar comportamiento de producción.
+- No se ejecutaron tests ni builds manuales. El CI automático del commit funcional y este seguimiento debe validar el contrato corregido.
+
+
+## Seguimiento de prueba: corregir el patrón del guard JSX de publicación — 2026-12-18
+
+- Se detectó que el test nuevo buscaba `if (!state)`, pero el componente protege el estado mediante un ternario JSX `: !state ?`. Se reemplazó la aserción para verificar el guard realmente implementado.
+- Solo se modifica `tests/memorial-publication.test.ts` y se agrega esta nota append-only. No se ejecutaron tests/builds manuales; queda pendiente la validación del CI automático.
+
+
+## Seguimiento de CI: corregir rama incompleta del ternario del panel de publicación — 2026-12-19
+
+- Los workflows automáticos #50432424360 (audio privado) y #50432424430 (app checks) detectaron el mismo error de TypeScript en `src/components/memorials/MemorialPublicationPanel.tsx(145,8)`: `TS1005: ':' expected`. Ambos fallaron en el paso de TypeScript estricto; las suites posteriores se omitieron por dependencia.
+- Causa: al añadir el guard de carga/error, quedó un segundo operador ternario redundante `: state && !state.published ?` sin rama alternativa. El estado ya estaba acotado por el ternario exterior, por lo que se reemplazó por el fragmento directo `: <>`, cerrando correctamente la expresión JSX sin alterar el contenido del formulario.
+- Corrección limitada al componente; se conserva la regresión de publicación y el ajuste de su guard JSX. Los workflows fallidos no se reintentaron ni cancelaron.
+- El nuevo commit disparará CI automático. No se ejecutaron tests/builds manuales, Docker, deploy, migraciones ni escrituras remotas Supabase.
+
+
+## Corte funcional: lectura recuperable del estado de render del homenaje — 2026-12-19
+
+- Continuación desde HEAD `8db25da9f71a7030c346b6c46e6dbd62ecfa2c5a` en `chore/reproducible-npm-lock`. Los cuatro workflows automáticos pendientes (#50432542870, #50432543289, #50432542900 y #50432542942) finalizaron SUCCESS; todos sus jobs y pasos fueron revisados y no hubo errores.
+- Defecto concreto: `RenderMemorialPanel` convertía un error al consultar `render_jobs` en un estado ambiguo. La pantalla podía terminar mostrando “Todavía no se generó un video” aunque la consulta hubiera fallado; en recargas podía conservar un trabajo anterior sin poder confirmar que siguiera siendo el más reciente. No existía una acción explícita para recuperar la lectura.
+- Corrección en `src/components/memorials/RenderMemorialPanel.tsx`: la consulta invalida el trabajo anterior, mantiene estado de carga durante la lectura y separa `statusError` de los errores de las acciones de render/audio. Ante fallo no presenta el estado vacío ni un trabajo obsoleto; muestra un mensaje de lectura no confirmada y el botón “Reintentar lectura”. La lectura satisfactoria vuelve a habilitar la presentación del trabajo confirmado o del estado vacío real.
+- Regresión añadida en `tests/memorial-audio-ui-contract.test.ts`: comprueba invalidación del trabajo anterior, separación del error de lectura, guard visual antes del estado vacío y presencia del reintento.
+- Archivos modificados: `src/components/memorials/RenderMemorialPanel.tsx`; `tests/memorial-audio-ui-contract.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: se deja que los workflows gratuitos existentes se ejecuten automáticamente por los commits. No se ejecutaron tests, builds, Docker ni workflows manuales. La validación de CI pendiente no equivale a una ejecución real del worker ni a una prueba contra Supabase productivo.
+- Restricciones conservadas: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, Docker local, migraciones ni escrituras remotas Supabase; sin secretos, recursos nuevos ni costos.
+- HEAD de partida: `8db25da9f71a7030c346b6c46e6dbd62ecfa2c5a`. Commits de este corte: `dff0d1a93d237564fda4ca0262d3bc50b347139a` (componente) y `5fdb61afe313ca108e0d8996d809c6e2f7287129` (regresión).
+- Siguiente prioridad: consultar los workflows automáticos del nuevo HEAD; si pasan, continuar con otro defecto funcional de gestión integral del homenaje vinculado sin repetir los cortes ya cerrados.
+
+
+## Corte funcional: corregir la expiración de copias públicas sin conexión — 2026-12-19
+
+- Continuación desde HEAD `6dd532775e4abb133b8e0573955921bb9ab34352` en `chore/reproducible-npm-lock`. Los siete workflows solicitados (#50433209936, #50433210010, #50433209984, #50433210066, #50433203853, #50433209953 y #50433203925) finalizaron SUCCESS; se revisaron todos sus jobs y pasos, sin errores.
+- Defecto funcional concreto: el service worker `public/sw.js` leía la marca `inmemori-offline-saved-at` con la expresión regular `(\\\\d+)`, que busca una barra invertida literal seguida de `d`, en lugar de dígitos decimales. Por eso, ante una caída de red, la marca de tiempo se convertía en cero y el service worker rechazaba toda copia guardada como vencida. La función principal “Guardar para ver sin señal” no podía cumplir el objetivo de lectura offline aunque la copia se hubiera guardado correctamente.
+- Corrección: se cambió la expresión a `(\\d+)`, para capturar los dígitos del timestamp, manteniendo el límite de siete días y el flujo de reconciliación/revocación existente.
+- Regresión añadida en `tests/pwa-offline.test.ts`: verifica que el service worker contenga la clase de dígitos correcta y que una marca temporal válida se convierta al número esperado, evitando volver a tratar toda copia como vencida.
+- Archivos modificados: `public/sw.js`; `tests/pwa-offline.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: se espera la ejecución automática de los workflows gratuitos existentes sobre los nuevos commits. No se ejecutaron tests, builds, Docker ni workflows manuales. Aún no se declara operativo el modo offline real ni se ha hecho prueba con navegador desconectado; CI deberá validar el contrato automatizado.
+- Restricciones: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, Docker local, migraciones ni escrituras remotas Supabase; sin recursos ni costos nuevos.
+- HEAD de partida: `6dd532775e4abb133b8e0573955921bb9ab34352`. Commits: `beb2c67d10f340aec071bfa10af7684539254636` (service worker) y `b1aea18626e3632061b33f2999a66251223da777` (regresión).
+- Siguiente paso: verificar los workflows automáticos nuevos; si pasan, continuar con el siguiente defecto funcional del recorrido principal sin repetir tareas ya cerradas.
+
+## Corte funcional: estado honesto del contador de órdenes en el dashboard — 2026-12-19
+
+- Continuación desde HEAD `9e00feaea8f84307fe7f7dc6ccd47eb2a7cabcad` en `chore/reproducible-npm-lock`. Los workflows automáticos #50434043928 y #50434043910 finalizaron SUCCESS; se revisaron sus jobs y pasos completos, sin fallos. Se consultaron el Prompt Maestro V6 y el Historial Maestro antes de elegir el siguiente defecto.
+- Defecto concreto: en `src/app/dashboard/page.tsx`, el resumen de “Mis órdenes” mostraba `0 órdenes` siempre que la consulta fallara y `orders` fuera null. Aunque debajo aparecía un mensaje de error, el contador afirmaba falsamente que la cuenta no tenía órdenes. Esto podía confundir a una persona que regresara para continuar un homenaje contratado cuyo registro no pudo recuperarse en esa lectura.
+- Corrección: el contador ahora muestra “Órdenes no disponibles” cuando `ordersError` está presente; solo presenta un número cuando la consulta fue satisfactoria. No se cambia la consulta, el estado de pagos ni la habilitación del asistente.
+- Regresión añadida en `tests/memorial-wizard.test.ts`: verifica que el dashboard distinga el error de lectura del recuento válido y conserve el mensaje de error visible.
+- Archivos modificados: `src/app/dashboard/page.tsx`; `tests/memorial-wizard.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Commits de código/prueba: `7c234c98aa18c20e52536104eaf521da67fa2721` y `f29e6464ed3dbfcefd4aa9ccd09abf07c25367d4`. Esta entrada documental se registra en un commit separado.
+- Validación: no se ejecutaron tests, builds ni workflows manuales. Los workflows gratuitos existentes deben validar automáticamente el cambio; su resultado queda pendiente. No se declara el corte verificado hasta consultar CI.
+- Restricciones: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, Docker local, migraciones ni escrituras remotas Supabase; sin secretos, recursos nuevos ni costos.
+- Siguiente paso: consultar los workflows automáticos del nuevo HEAD; si pasan, continuar con el siguiente defecto funcional concreto del recorrido de gestión integral del homenaje vinculado, sin repetir biografía, GPS, galería, claim, árbol familiar, vista previa privada, condolencias, cápsulas, publicación, estado de render ni expiración offline.
+
+
+## Corte funcional: perfil público fail-closed ante fallos de datos complementarios — 2026-12-19
+
+- Continuación desde el HEAD verificado `6e6882378bc8583091d3908e4a5e935468880014` de `chore/reproducible-npm-lock`. Se relevaron el Prompt Maestro v6 y el Historial Maestro; los tres commits posteriores a `9e00feaea8f84307fe7f7dc6ccd47eb2a7cabcad` solo ajustaban el estado del contador de órdenes y su documentación. PR #1 continúa abierto, en draft, con base `main`, sin merge.
+- Defecto funcional concreto: `src/app/m/[slug]/page.tsx` consultaba el perfil público, las cápsulas del tiempo, la configuración del libro de condolencias y sus mensajes, pero ignoraba los errores de las tres lecturas complementarias. Ante una falla de base de datos podía renderizar un homenaje aparentemente válido pero incompleto: omitir cápsulas o mensajes, o presentar el libro como deshabilitado sin haber confirmado el consentimiento.
+- Corrección: las lecturas complementarias ahora se validan individualmente. Si falla cualquiera de ellas, la carga completa del homenaje se considera no disponible; no se sustituye un resultado fallido por arrays vacíos ni por un consentimiento falso. La página presenta un estado de error recuperable con acción “Reintentar”, y los metadatos no indexan una carga temporalmente fallida.
+- Regresión añadida en `tests/memorial-publication.test.ts`: verifica el control de errores de cápsulas, configuración y mensajes, la ausencia de fallbacks silenciosos a listas vacías y la pantalla recuperable.
+- Archivos modificados: `src/app/m/[slug]/page.tsx`; `tests/memorial-publication.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: no se ejecutaron tests, builds, Docker ni workflows manuales. El push debe disparar los workflows gratuitos existentes; sus resultados se consultarán sin reintentar ni iniciar workflows manuales. Este cambio no prueba una conexión real contra Supabase productivo.
+- Restricciones: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, migraciones ni escrituras remotas Supabase; sin servicios, secretos, recursos ni costos nuevos.
+- HEAD de partida: `6e6882378bc8583091d3908e4a5e935468880014`. El nuevo HEAD se informará solo después de confirmar el commit y el avance de la rama.
+- Siguiente prioridad: continuar con el siguiente defecto funcional del recorrido principal del homenaje vinculado, sin repetir biografía, GPS, galería, claim, árbol familiar, vista previa privada, condolencias, cápsulas, publicación, render, expiración offline ni lectura parcial del perfil público.
+
+
+## Seguimiento de CI: corregir dos aserciones de regresión — 2026-12-19
+
+- El workflow automático `app-checks` #50437222644 pasó TypeScript estricto, pero falló en el paso de pruebas con dos aserciones que no representaban el código vigente. No falló la nueva regresión del perfil público.
+- `tests/memorial-wizard.test.ts`: el test del contador de órdenes buscaba `if (ordersError) ?`, aunque el JSX usa directamente el ternario `ordersError ?`. Se ajustó únicamente el patrón de la aserción.
+- `tests/pwa-offline.test.ts`: la prueba de timestamp usaba una regex con `\\d`, que buscaba literalmente una barra invertida y la letra `d`; por eso devolvía cero aunque `public/sw.js` ya utilizaba correctamente `\\d` para capturar dígitos. Se corrigió la regex de prueba a `\d` sin modificar el service worker.
+- Se conservan los resultados de las otras pruebas: la suite de audio privado #50437222622 terminó SUCCESS; los workflows de lockfile/npm-Dockerfile #50437218953 y #50437218684 terminaron SUCCESS; el inventario read-only #50437222679 terminó SUCCESS. Los workflows de PostgreSQL/worker #50437222654 y cadena de migraciones #50437222665 siguen en ejecución al registrar esta nota.
+- Archivos modificados: `tests/memorial-wizard.test.ts`; `tests/pwa-offline.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta nota append-only). No se modificó código de producción en este seguimiento.
+- No se reintentó ni canceló ningún workflow. Los nuevos commits dispararán la validación gratuita automática. No se ejecutaron tests/builds locales, Docker, deploys ni operaciones remotas de Supabase.
+- HEAD de partida: `cfe1e232f8f6b5ee8ff945944bd963ea1e6b1fa6`.
+
+
+## Corrección documental: restaurar separación de viñetas del Prompt Maestro v6 — 2026-12-19
+
+- Al verificar la regla permanente del botón en `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`, se detectaron tres saltos de línea que habían quedado unidos durante la incorporación documental: dos viñetas del Hito 036 (galería y reconciliación de claim) y dos viñetas de la etapa de audio privado.
+- Se restauró exclusivamente la separación de esas viñetas, sin cambiar su contenido ni las reglas técnicas. La regla permanente de continuación mediante botón permanece intacta.
+- Archivos modificados: `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta nota append-only).
+- No se ejecutaron tests, builds ni workflows manuales; los workflows gratuitos existentes se disparan automáticamente. No se tocaron `main`, Render ni Supabase remoto.
+- HEAD de partida: `3458a39bdd4414ff67241f5e7e59f4d08fa96059`.
+
+
+## Corte funcional: lectura íntegra de la galería paga ante fallos de URLs firmadas — 2026-12-19
+
+- Continuación desde HEAD `6bfa93e634f8d933c7ee8524dd86d21463bef889` en `chore/reproducible-npm-lock`. Se leyeron íntegramente Prompt Maestro V6 Élite e Historial Maestro, se verificó el HEAD real y PR #1 abierto/draft/base `main`, sin merge. Se eligió un defecto distinto de los cortes ya cerrados de galería en vista previa privada y perfil público.
+- Defecto observable: GET `/api/memorials/[id]/photos` convertía un error individual de `createSignedUrl` en `url: null` y respondía HTTP 200 con el resto de la galería. `PaidMemorialPhotoGallery` interpretaba esa respuesta como una galería válida, mostraba “Vista no disponible” para una foto y mantenía el contador/cupo y controles de gestión activos. Además, al fallar una recarga posterior a una mutación, el componente conservaba la galería anterior como si fuera el estado actual.
+- Corrección API: la firma de todas las fotos listas se evalúa antes de construir la respuesta. Si cualquier URL firmada falta o falla, GET devuelve 503 con mensaje genérico, `Cache-Control: private, no-store` y `Vary: Cookie`; no entrega una colección parcial ni enlaces incompletos. Si todas las firmas son válidas, devuelve la colección completa.
+- Corrección UI: cada recarga invalida primero la galería anterior y valida la forma de la respuesta, incluidos los enlaces no vacíos de todas las fotos, antes de volver a mostrar contador, cupos o controles. Una respuesta parcial/malformada queda en estado de error y no se representa como galería válida.
+- Regresión añadida en `tests/paid-photo-validation.test.ts`: comprueba el fail-closed HTTP 503/no-store ante fallo de una firma, la eliminación del fallback `url: null`, la invalidación de estado anterior y la validación de todas las URLs en el cliente.
+- Archivos modificados: `src/app/api/memorials/[id]/photos/route.ts`; `src/components/memorials/PaidMemorialPhotoGallery.tsx`; `tests/paid-photo-validation.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: no se ejecutaron pruebas, builds, Docker ni workflows manuales. Se deja que los workflows gratuitos existentes se disparen automáticamente; se consultarán sus resultados y pasos sin reintentar ni iniciar workflows. La prueba CI no sustituye una lectura real de Storage productivo.
+- Restricciones conservadas: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones ni escrituras remotas Supabase; sin secretos, recursos nuevos ni costos.
+- HEAD de partida: `6bfa93e634f8d933c7ee8524dd86d21463bef889`.
+- Siguiente prioridad: continuar con el siguiente defecto funcional del recorrido principal del homenaje vinculado, distinto de los fallos de lectura de galería y perfil ya corregidos, priorizando el recorrido demostrable sin repetir asuntos cerrados.
+
+
+## Corte funcional: revisión de publicación íntegra ante fallos de URLs firmadas — 2026-12-19
+
+- Continuación desde HEAD `5f95d39c76081e9de7289e1b433d5fdbf2d7672a` en `chore/reproducible-npm-lock`. Se consultaron Prompt Maestro v6 e Historial Maestro; PR #1 permanece abierto/draft/base `main`, sin merge. Los siete workflows del HEAD de partida terminaron SUCCESS.
+- Defecto concreto en el paso de consentimiento/publicación: GET `/api/memorials/[id]/publication` devolvía HTTP 200 con `url: null` si fallaba la firma de una sola foto privada. `MemorialPublicationPanel` aceptaba esa respuesta, mostraba “Vista no disponible” y permitía seguir con una revisión visual incompleta. Este flujo es distinto de la galería paga de administración corregida en el corte anterior.
+- Corrección API: el servidor prepara todas las URLs firmadas antes de responder. Si cualquiera falla o falta, devuelve HTTP 503 genérico, `Cache-Control: private, no-store, max-age=0, must-revalidate` y `Vary: Cookie`; no entrega fotos parciales ni `url: null`. Cuando todas están listas, responde con la colección íntegra.
+- Corrección UI: el contrato de foto ahora exige una URL no vacía. La respuesta se valida como estado de publicación completo (incluida cada foto) antes de habilitar el consentimiento y la acción de publicar. Respuestas parciales o malformadas permanecen en error recuperable mediante “Reintentar lectura”.
+- Regresión añadida en `tests/memorial-publication.test.ts`: comprueba el 503/no-store/Vary, la ausencia del fallback nulo y la validación estricta de cada URL firmada en el cliente.
+- Archivos modificados: `src/app/api/memorials/[id]/publication/route.ts`; `src/components/memorials/MemorialPublicationPanel.tsx`; `tests/memorial-publication.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: no se ejecutaron tests/builds localmente ni workflows manuales. Los workflows gratuitos existentes se dejan correr automáticamente sobre los commits. CI estático no demuestra disponibilidad real de Supabase Storage.
+- Restricciones: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones, escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+- HEAD de partida: `5f95d39c76081e9de7289e1b433d5fdbf2d7672a`. Commits de implementación: `8d8d55477b3bea802961af22616ef45f3cb0a781` (API), `589a48b95e7b739585666bba7574784518d8116f` (cliente) y `5569432b447afe69a2c0ef38d4f93ab3358f90f8` (regresión).
+- Siguiente paso: consultar los workflows automáticos del HEAD documental resultante y continuar con el siguiente defecto funcional concreto del recorrido integral sin repetir los cortes ya cerrados.
+
+
+## Seguimiento de implementación: endurecer errores excepcionales de la revisión de publicación — 2026-12-19
+
+- Al revisar la ruta completa del GET se cubrió también el caso en que `createSignedUrl` arroja una excepción en vez de devolver un objeto `error`: el catch de la ruta devuelve ahora el mismo 503 genérico con `Cache-Control: private, no-store` y `Vary: Cookie`. Así la protección no depende de la forma en que el SDK comunique el fallo.
+- Se ajustó la regresión para usar aserciones de texto exactas, evitando un escape excesivo en los patrones regex del test. No se ejecutó localmente; queda incluida en el CI automático.
+- Commit de endurecimiento: `00932740221a79de377080645073943a429d5367`. Commit de ajuste de regresión: `58b326e71b346c858bd90839eee6623a27f676db`.
+- Sin pruebas/builds manuales, workflows manuales, Docker, despliegues, migraciones ni escrituras remotas. Se mantienen main intacta, PR #1 abierto/draft/sin merge y costo cero.
+
+
+## Cierre de CI: revisión de publicación íntegra — 2026-12-19
+
+- En los primeros workflows del corte, `app-checks` #50438669249 y #50438683256 falló en pruebas (TypeScript estricto había pasado). El log identificó dos aserciones obsoletas/incorrectas: una prueba previa buscaba `Array.isArray(data.photos)` en vez de la validación ahora encapsulada en `isPublicationState`; la nueva regresión tenía escapes regex duplicados. Se reemplazaron por aserciones exactas sobre el contrato vigente. No se reintentaron workflows manualmente.
+- El componente también dejó de renderizar el fallback “Vista no disponible”: solo recibe y muestra fotos tras validar que todas tengan URL no vacía. El GET mantiene 503/no-store/Vary incluso si el SDK lanza una excepción.
+- En HEAD `193e49cc8ba603262dcd0072d61310ad7604104d`, los siete workflows automáticos terminaron SUCCESS, con todos los jobs y pasos completados:
+  - #50438816116 — Anonymous preview, commercial landing and partner portal checks: SUCCESS (TypeScript estricto, pruebas de aplicación/wizard/comercial/biografía IA y ESLint).
+  - #50438816109 — InMemori migrations 001-042 + 044-046 security, B2B and YouTube admin validation (043 excluded): SUCCESS (baseline PostgreSQL desechable, migraciones 001–042 + 044–046, contratos de seguridad y pruebas B2B/YouTube).
+  - #50438816108 — Render queue, supervisor and PostgreSQL integration tests: SUCCESS (PostgreSQL desechable, cola, RLS/Storage y suites worker/QR).
+  - #50438816115 — Private memorial audio validation helpers: SUCCESS (typecheck y contratos audio).
+  - #50438816130 — Read-only memorial video inventory tests: SUCCESS.
+  - #50438812979 — Reproducible npm and Dockerfile contract: SUCCESS.
+  - #50438812992 — Prepare reproducible npm lockfile: SUCCESS.
+- Validación: CI confirma contratos automatizados y PostgreSQL efímero, no la disponibilidad real de Storage ni una prueba E2E sobre los servicios principales. No se ejecutaron pruebas/builds manuales.
+- Este cierre documental no modifica código de producción. Se mantienen main intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF, sin despliegues, Docker manual, migraciones remotas, escrituras Supabase, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: vista previa privada excluye fotografías sin carga confirmada — 2026-12-19
+
+- Continuación desde HEAD `247242e55b546ed6adfb68ad3692563a3ffd697e` en `chore/reproducible-npm-lock`. Se relevaron el Prompt Maestro v6 y el Historial Maestro completos; se verificó HEAD, PR #1 abierto/draft/base `main` y sin merge, y los siete workflows automáticos del HEAD de partida en SUCCESS.
+- Defecto funcional concreto: `src/app/dashboard/memorials/[id]/preview/page.tsx` leía todas las filas `media_items` de tipo foto sin filtrar `upload_status`. A diferencia del editor vinculado, intentaba firmar también rutas `pending` o `deleting`. Una reserva aún no confirmada podía provocar una imagen rota o un fallo de toda la vista previa; una foto en proceso de borrado podía seguir apareciendo en la revisión privada. Esto es distinto del fallo de generación de URLs firmadas ya corregido en la galería paga y en el panel de publicación.
+- Corrección: la página ahora consulta el estado de carga, firma y representa exclusivamente filas `ready`. Las filas `pending` no se tratan como fotografías disponibles; la vista previa informa cuántas cargas siguen pendientes y explica que aparecerán al confirmarse. El estado vacío solo se muestra si tampoco hay cargas pendientes. Las filas `deleting` permanecen ocultas.
+- Regresión añadida en `tests/memorial-wizard.test.ts`: verifica la lectura de `upload_status`, el filtrado `ready`, que solo se firmen rutas confirmadas, y el mensaje diferenciado para cargas pendientes.
+- Archivos modificados: `src/app/dashboard/memorials/[id]/preview/page.tsx`; `tests/memorial-wizard.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: no se ejecutaron tests/builds locales ni workflows manuales. Se dejan correr los workflows gratuitos automáticos del push y se consultan sus resultados/pasos. El test estático no prueba una carga real de Storage.
+- Restricciones conservadas: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin despliegues, Docker, migraciones, escrituras remotas Supabase, secretos, recursos nuevos ni costos. No se modifica ningún release latch.
+- HEAD de partida: `247242e55b546ed6adfb68ad3692563a3ffd697e`. Commit de corrección: `dd70cbbb234d19fb729528e0e056f657264f154d`. Commit de regresión: `00e141407fdfaf1b1e2035c18a722aa14e16977b`.
+- Siguiente paso: consultar los workflows automáticos de este corte y continuar con el siguiente defecto funcional concreto del recorrido del homenaje vinculado, sin repetir la separación de estados `ready/pending/deleting` en la vista previa privada.
+
+
+## Seguimiento de CI: alinear regresión previa con el filtrado ready-only — 2026-12-19
+
+- El primer CI automático del corte (#50439929231) pasó TypeScript estricto, pero falló una aserción previa de `tests/memorial-wizard.test.ts` que todavía esperaba `Promise.all(media.map(...))`. La implementación nueva firma correctamente `readyMedia`; el fallo fue de la expectativa antigua, no de TypeScript ni de la lógica de filtrado.
+- Se actualizó esa aserción para exigir `Promise.all(readyMedia.map(...))`, alineándola con el contrato de la regresión nueva. No se modificó código de producción en este seguimiento y no se reintentó ningún workflow manualmente.
+- Commit de ajuste de regresión: `f7ba5f224d49ad1540be83bb9f1268f7ca1d3eb6`.
+- El resultado final queda pendiente de los workflows automáticos que se disparan con este commit. Se mantienen todas las restricciones del corte anterior.
+
+
+## Cierre de CI: vista previa privada ready-only — 2026-12-19
+
+- En el primer `app-checks` #50439929231, TypeScript estricto pasó, pero falló la aserción preexistente que esperaba firmar `media.map`; se ajustó a `readyMedia.map` en el commit `f7ba5f224d49ad1540be83bb9f1268f7ca1d3eb6`. No se reintentó manualmente.
+- En un commit intermedio, el workflow de integración PostgreSQL/worker #50439929216 falló en `test_critical_web_exit_stops_supervisor_and_preserves_failure`: la aserción esperaba encontrar `supervisor-start`, pero la salida observada fue solamente `web-start`. El resto de los pasos anteriores de migración completa, RLS/Storage y concurrencia había pasado. El workflow equivalente del HEAD final #50440021436 pasó todas las etapas, incluida la suite de ciclo de vida del worker y geometría QR; no se ejecutó retry manual.
+- HEAD de código y regresión validado: `f7ba5f224d49ad1540be83bb9f1268f7ca1d3eb6`. El HEAD documental final de esta bitácora se verifica por separado tras este commit.
+- Siete workflows automáticos del HEAD final de código `57865ea884e9e878cc67661ec9a8cb5a9e01fd77` finalizaron SUCCESS, todos sus jobs y pasos completados:
+  - #50440021444 — Anonymous preview, commercial landing and partner portal checks: SUCCESS (TypeScript estricto, pruebas Application/Wizard/comercial/biografía IA y ESLint).
+  - #50440021431 — Private memorial audio validation helpers: SUCCESS (typecheck, helpers, contratos API, handlers inyectados, UI y opciones por trabajo).
+  - #50440021436 — Render queue, supervisor and PostgreSQL integration tests: SUCCESS (PostgreSQL desechable, migraciones 001–022, RLS/Storage/perfil público, concurrencia SQL, workers y QR).
+  - #50440021462 — InMemori migrations 001–042 + 044–046 security, B2B and YouTube admin validation (043 excluded): SUCCESS (cadena PostgreSQL desechable, seis buckets/contratos, vistas invoker, ledger B2B y retry YouTube).
+  - #50440021532 — Read-only memorial video inventory tests: SUCCESS.
+  - #50440017732 — Reproducible npm and Dockerfile contract: SUCCESS.
+  - #50440017736 — Prepare reproducible npm lockfile: SUCCESS.
+- Los siete workflows se asociaron al mismo HEAD `57865ea884e9e878cc67661ec9a8cb5a9e01fd77`; CI valida código y PostgreSQL efímero, no disponibilidad real de Storage ni operación en Render/Supabase principal.
+- No se ejecutaron tests/builds/workflows manuales, despliegues, Docker local, migraciones remotas ni escrituras Supabase. `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF, costo cero y release latches cerrados.
+
+
+## Corte funcional: bloquear cambios concurrentes durante el guardado del editor privado — 2026-12-19
+
+- Continuación desde HEAD `7bc260328a52970689ae366cc4e1a094b328c354`. Se consultaron íntegramente Prompt Maestro v6 e Historial Maestro y se verificó PR #1 abierto, en draft, con base `main` y sin merge.
+- Defecto observable: en `EditMemorialForm`, el botón de guardado quedaba deshabilitado durante PATCH, pero los campos de identidad, fechas, biografía y ubicación seguían editables. Si la persona modificaba un campo mientras la solicitud estaba en curso, el payload ya enviado contenía la versión anterior; la respuesta exitosa podía mostrar “Cambios guardados correctamente” aunque la última edición no se hubiera persistido.
+- Corrección: los controles del formulario de edición quedaron dentro de un `fieldset disabled={busy}`. Durante cualquier guardado o carga que active el estado ocupado, el navegador bloquea la edición de todos esos campos y evita que la interfaz presente como guardada una modificación posterior al payload. Al finalizar la operación, los controles vuelven a habilitarse.
+- Regresión añadida en `tests/memorial-wizard.test.ts`: verifica que el fieldset deshabilitado envuelva todos los controles del formulario de guardado y que el ciclo busy tenga liberación en `finally`.
+- Archivos modificados: `src/components/memorials/EditMemorialForm.tsx`; `tests/memorial-wizard.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Commits: implementación `95162f065b7cb572bacd308e21d5e49851ae5fa4`; regresión y ajuste de su alcance `0d62ba1198c20138ac21e8cb6406a4e182393719` y `a261e3ae04de3cf0721e2b3da207fcf014d5853f`.
+- Validación: no se ejecutaron tests/builds locales ni workflows manuales. Se consultarán los workflows gratuitos que GitHub dispare automáticamente por los commits, incluyendo jobs y pasos. La regresión estática comprueba el contrato de bloqueo de UI, no sustituye una prueba E2E ni la persistencia real en Supabase.
+- Restricciones: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones, escrituras remotas Supabase, secretos, recursos nuevos ni costos. No se alteraron release latches.
+- HEAD de partida: `7bc260328a52970689ae366cc4e1a094b328c354`. HEAD de código al iniciar el cierre documental: `a261e3ae04de3cf0721e2b3da207fcf014d5853f`.
+- Siguiente paso: revisar los resultados de CI automáticos de este corte y avanzar con el siguiente defecto funcional concreto del recorrido principal, sin repetir este bloqueo del formulario.
+
+
+## Cierre de CI: bloqueo de edición durante guardado — 2026-12-19
+
+- Los siete workflows automáticos asociados al commit de código/regresión `a261e3ae04de3cf0721e2b3da207fcf014d5853f` finalizaron `SUCCESS`; se consultaron los jobs y pasos:
+  - #50484571554 — Anonymous preview, commercial landing and partner portal checks: SUCCESS. TypeScript estricto, pruebas Application/Wizard/comercial/biografía IA y ESLint completados.
+  - #50484571567 — Private memorial audio validation helpers: SUCCESS. TypeScript estricto, validación de audio, contratos API, handlers inyectados y UI/opciones por trabajo completados.
+  - #50484571546 — Render queue, supervisor and PostgreSQL integration tests: SUCCESS. Baseline y migraciones 001–022 en PostgreSQL desechable, RLS/Storage/perfil público, concurrencia SQL, ciclo de vida del worker y geometría QR completados.
+  - #50484571550 — InMemori migrations 001-042 + 044-046 security, B2B and YouTube admin validation (043 excluded): SUCCESS. Cadena de migraciones en PostgreSQL desechable, seis buckets/contratos, grants, ledger B2B y retry YouTube completados.
+  - #50484571541 — Read-only memorial video inventory tests: SUCCESS.
+  - #50484567997 — Reproducible npm and Dockerfile contract: SUCCESS. Contrato lockfile/Dockerfile y resolución `npm ci --dry-run` completados.
+  - #50484567993 — Prepare reproducible npm lockfile: SUCCESS. Generación/validación del lockfile y artefacto completados.
+- No se registraron fallos en esta tanda. El test de UI nuevo pasó dentro de la suite Application/Wizard. Las pruebas de CI y PostgreSQL desechable no demuestran por sí solas una sesión E2E ni persistencia en el proyecto Supabase principal.
+- No se iniciaron, reintentaron ni cancelaron workflows manualmente. No se ejecutaron pruebas/builds locales, Docker, deploys, migraciones remotas ni escrituras Supabase.
+- El HEAD de código/regresión validado fue `a261e3ae04de3cf0721e2b3da207fcf014d5853f`; esta entrada cierra el historial sin modificar código.
+- Se mantienen `main` intacta, PR #1 abierto/draft/sin merge y base `main`, Render AutoDeploy OFF, costo cero y release latches cerrados.
+
+
+## Corte funcional: reconciliar el encolado de video tras una respuesta HTTP ambigua — 2026-12-19
+
+- Continuación desde HEAD `d1e19b096fe0c8c169bb2604229f10969b6e0e77`. Se consultaron íntegramente Prompt Maestro v6 e Historial Maestro; se verificaron rama, HEAD y PR #1 abierto/draft/sin merge. El workflow automático #50484669001 terminó SUCCESS: generación del lockfile sin scripts, validación, commit automático del artefacto y carga del artefacto; no se inició ni reintentó.
+- Defecto funcional: `RenderMemorialPanel.enqueueRender` trataba cualquier excepción de transporte o fallo al interpretar la respuesta como si el servidor no hubiera aceptado el trabajo y mostraba “Intentá nuevamente”. Sin embargo, POST `/api/memorials/[id]/render` puede haber confirmado el RPC `enqueue_memorial_render_with_audio` y creado/reutilizado el trabajo durable antes de que la respuesta se pierda. La migración 016 define el encolado idempotente por homenaje, por lo que reintentar puede devolver el mismo trabajo; aun así, el cliente no recuperaba ni mostraba ese estado y dejaba a la familia sin certeza de si el video estaba en cola.
+- Corrección: ante respuesta ambigua, el cliente consulta inmediatamente el último `render_jobs` mediante `loadLatest()` antes de mostrar un mensaje recuperable. Si el servidor confirmó el trabajo, el panel representa el estado persistido y el estado activo evita ofrecer un segundo encolado; si no existe trabajo, la persona puede volver a intentarlo. No se cambió la API, el RPC, la idempotencia SQL ni la política de acceso.
+- Regresión añadida en `tests/memorial-wizard.test.ts`: exige que el flujo de excepción de `enqueueRender` reconcilie con `loadLatest()` antes de mostrar el mensaje de respuesta no confirmada.
+- Archivos modificados: `src/components/memorials/RenderMemorialPanel.tsx`; `tests/memorial-wizard.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Commits: corrección `f11bad629b65dfe40df0bfb16e62bcb635114fda`; regresión `773e20b8953bb49d1787b41493d4fe7abfce376f`.
+- Validación: no se ejecutaron tests/builds locales ni workflows manuales. Se dejan correr los workflows gratuitos existentes y se consultarán sus jobs/pasos. La regresión de contrato no sustituye una prueba E2E ni la verificación de worker/Storage reales.
+- Restricciones: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones, escrituras remotas Supabase, secretos, recursos nuevos ni costos. No se alteraron release latches.
+- HEAD de partida: `d1e19b096fe0c8c169bb2604229f10969b6e0e77`. HEAD de código/regresión antes del cierre documental: `773e20b8953bb49d1787b41493d4fe7abfce376f`.
+- Siguiente paso: consultar CI automático y continuar con el siguiente defecto funcional concreto del recorrido integral sin repetir la reconciliación de encolado de video.
+
+
+## Seguimiento de CI: corregir alcance de la aserción de reconciliación de render — 2026-12-19
+
+- En el primer conjunto automático del corte, TypeScript estricto pasó y el test nuevo detectó una aserción mal delimitada: comparaba la posición de `await loadLatest()` contra el primer `setError()` de toda la función, que limpia el error al iniciar el envío y necesariamente precede al bloque `catch`. El comportamiento de recuperación estaba correctamente situado en el catch; la expectativa del test era incorrecta.
+- El log concreto fue workflow #50507288526, job `app-checks`, test `render enqueue reconciles durable job state after an ambiguous network response`, `tests/memorial-wizard.test.ts:185`. De 135 pruebas, 134 pasaron y falló únicamente esta aserción. ESLint quedó omitido por la falla previa.
+- Se corrigió la regresión para comprobar que, dentro del bloque `catch`, `loadLatest()` se ejecuta antes del mensaje “No pudimos confirmar la respuesta”. Commit: `92e9d3504a909400f43754e6b561300763568a7a`. No se reintentó el workflow fallido ni se inició ningún workflow manualmente.
+- Otros workflows de la primera tanda: #50507283086 contrato npm/Dockerfile SUCCESS; #50507288667 inventario de videos SUCCESS; #50507288564 integración PostgreSQL/worker seguía en ejecución tras pasar migraciones, RLS/Storage y concurrencia; #50507288571 audio privado y #50507288670 cadena de migraciones seguían en ejecución. #50507283038 preparación de lockfile se encontraba en ejecución al consultar inicialmente.
+- La corrección del test dispara CI automático nuevo; sus resultados se documentarán en una entrada posterior. No se declara todavía verde el corte completo.
+
+
+## Cierre de CI: reconciliación del encolado de video — 2026-12-19
+
+- Tras corregir la aserción en `92e9d3504a909400f43754e6b561300763568a7a`, los siete workflows automáticos de ese commit finalizaron SUCCESS:
+  - #50507398658 — Anonymous preview, commercial landing and partner portal checks: SUCCESS. TypeScript estricto, suite Application/Wizard/comercial/biografía IA y ESLint completados; la regresión de reconciliación pasó.
+  - #50507398708 — Private memorial audio validation helpers: SUCCESS. TypeScript, validadores, contratos API, handlers y UI de audio completados.
+  - #50507398736 — Render queue, supervisor and PostgreSQL integration tests: SUCCESS. Migraciones 001–022 en PostgreSQL desechable, RLS/Storage, pruebas de encolado, concurrencia SQL, ciclo de vida del worker y QR completados.
+  - #50507398680 — InMemori migrations 001-042 + 044-046 security, B2B and YouTube admin validation (043 excluded): SUCCESS. Baseline, migraciones, seis buckets/contratos, grants y pruebas PostgreSQL B2B/YouTube completados.
+  - #50507398754 — Read-only memorial video inventory tests: SUCCESS.
+  - #50507393959 — Reproducible npm and Dockerfile contract: SUCCESS.
+  - #50507393934 — Prepare reproducible npm lockfile: SUCCESS.
+- El primer conjunto #505072... quedó con seis workflows SUCCESS y uno fallido: #50507288526 por la aserción mal delimitada del test nuevo (TypeScript estricto había pasado; 134/135 pruebas pasaron). Se corrigió el test y el conjunto nuevo #505073... completo pasó. No se reintentó manualmente el workflow fallido.
+- Los workflows automáticos posteriores al commit documental de seguimiento también terminaron: #50507420254 contrato npm/Dockerfile SUCCESS y #50507420273 preparación lockfile SUCCESS.
+- HEAD de código/regresión validado: `92e9d3504a909400f43754e6b561300763568a7a`. Este cierre es documental y no modifica código.
+- CI y PostgreSQL desechable validan contratos automatizados, no la ejecución real del worker ni la persistencia/almacenamiento en Supabase principal. La reconciliación de UI se validó por test de contrato, no por una sesión E2E real.
+- Se mantienen `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF; sin deploy, Docker manual, migraciones remotas, escrituras Supabase, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: reintento idempotente del libro público de condolencias — 2026-12-19
+
+- Continuación desde HEAD `3c13fa150224631af0cf94ca0e249715f6a1580f` en `chore/reproducible-npm-lock`. Se relevaron Prompt Maestro v6 e Historial Maestro completos; HEAD y PR #1 verificados; workflows #50507521989 y #50507521910 SUCCESS, sin iniciar ni reintentar.
+- Defecto: si el POST público de condolencias confirmaba la RPC pero se perdía la respuesta HTTP, el formulario permitía reenviar y la RPC anterior podía insertar un mensaje pendiente duplicado.
+- Corrección: cada envío conserva una clave UUID en sessionStorage. Ante error ambiguo mantiene la clave y bloquea la edición del contenido; el reintento envía el mismo payload. La migración 047 agrega una clave única por homenaje y actualiza la RPC para devolver el recibo original si coinciden clave y contenido, sin insertar otro mensaje/evento. Reutilizar la clave con contenido diferente devuelve conflicto 409. La API valida y transmite la clave.
+- Archivos: `src/components/memorials/PublicCondolenceBook.tsx`, `src/app/api/public/memorials/[slug]/condolences/route.ts`, `src/lib/condolences.ts`, `supabase/migrations/047_idempotent_public_condolence_submissions.sql`, `tests/memorial-wizard.test.ts`, `workers/tests/test_public_condolence_idempotency_postgres.py`, `.github/workflows/migration-chain-postgres.yml` y esta entrada append-only.
+- CI automático previsto: typecheck/regresión de aplicación y cadena de migraciones 001–042 + 044–047 en PostgreSQL desechable con prueba de reintento. No se ejecutaron tests locales ni workflows manuales. Migración 047 versionada, no aplicada a Supabase remoto.
+- Límite: no se probó el formulario en navegador ni la conectividad real de Supabase principal. sessionStorage conserva la clave entre recargas de la pestaña; si está bloqueado, la clave queda en memoria y no sobrevive a una recarga. Reintentar con contenido diferente produce conflicto, no duplicado.
+- Restricciones: main intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF; sin deploy, Docker, migraciones/escrituras remotas Supabase, secretos, recursos nuevos ni costos. Migración 043 excluida.
+- HEAD de partida: `3c13fa150224631af0cf94ca0e249715f6a1580f`. Commit de implementación/regresión/documentación pendiente de confirmar.
+
+
+## Cierre de CI: reintento idempotente del libro público de condolencias — 2026-12-19
+
+- Implementación confirmada en commit `a841663d26c799b4c8dfaf917e43fa427c65bdfd`. La rama avanzó desde `3c13fa150224631af0cf94ca0e249715f6a1580f`; PR #1 continúa abierto, draft, base `main`, sin merge.
+- Los workflows automáticos del HEAD de implementación terminaron SUCCESS, sin iniciar ni reintentar manualmente:
+  - [#50508811233 — Anonymous preview, commercial landing and partner portal checks](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508811233): TypeScript estricto, suite Application/Wizard y ESLint completados; la regresión de reintento idempotente pasó.
+  - [#50508811261 — Migration chain 001–042 + 044–047](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508811261): baseline y migraciones 001–042, 044, 045, 046 y 047 aplicadas en PostgreSQL desechable; aserciones de seguridad pasaron; 10 pruebas PostgreSQL completadas. La nueva prueba `test_retry_returns_original_message_and_rejects_key_reuse` pasó, comprobando un único mensaje/evento ante reintento y conflicto para contenido distinto. La ejecución equivalente por push [#50508806414](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508806414) también SUCCESS.
+  - [#50508811215 — Render queue, supervisor and PostgreSQL integration](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508811215): migraciones 001–022 en base desechable, RLS/Storage, encolado, concurrencia SQL y ciclo de vida de workers SUCCESS.
+  - [#50508811218 — Private memorial audio validation helpers](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508811218): TypeScript, validadores, contratos API, handlers y UI SUCCESS.
+  - [#50508811255 — Read-only memorial video inventory tests](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508811255): SUCCESS.
+  - [#50508806383 — Private memorial audio PostgreSQL and worker integration](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508806383): SUCCESS.
+  - [#50508806406 — Reproducible npm and Dockerfile contract](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508806406): SUCCESS.
+  - [#50508806418 — Prepare reproducible npm lockfile](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508806418): SUCCESS.
+- La prueba de PostgreSQL confirma el comportamiento de la migración/RPC en una base desechable; no demuestra conectividad ni operación en Supabase principal. No hubo migración remota, despliegue, Docker local ni build de producción.
+- Estado final del código de este corte: implementado y validado por typecheck, regresión de aplicación y PostgreSQL desechable. La experiencia no se probó en navegador real; la clave sessionStorage solo sobrevive recargas si el navegador permite ese almacenamiento.
+- Restricciones verificadas: `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto/draft/sin merge; `render.yaml` conserva `autoDeployTrigger: off`; sin Supabase remoto, Render deploy, secretos, recursos nuevos ni costos. La migración 047 queda versionada, sin aplicar en producción; 043 sigue excluida.
+- Siguiente paso: continuar con el próximo defecto funcional independiente del recorrido del homenaje vinculado, priorizando persistencia/recuperación y experiencia demostrable.
+
+
+## Corte funcional: mutaciones atómicas de cápsulas del tiempo — 2026-12-19
+
+- Continuación desde HEAD `477cf16212201b04a6052c685d8abf58c065baef`. Se relevaron Prompt Maestro v6 e Historial Maestro completos, se verificó PR #1 abierto/draft/sin merge y workflows #50508983766 y #50508983760 SUCCESS.
+- Defecto: PATCH y DELETE de cápsulas realizaban la mutación de `time_capsules` y el registro de `time_capsule_events` en operaciones separadas. Si fallaba la auditoría tras PATCH, la API devolvía 503 pese a haber guardado el cambio; si fallaba DELETE tras registrar el evento, quedaba una auditoría de eliminación sin eliminación real. La interfaz podía mostrar error ante persistencia parcial.
+- Corrección: migración 048 añade `update_time_capsule_secure` y `delete_time_capsule_secure`, SECURITY DEFINER y solo service_role. Ambas validan titularidad, bloquean memorial y cápsula con `FOR UPDATE`, y ejecutan mutación + evento dentro de la misma transacción. La edición mantiene el bloqueo de cápsulas liberadas y valida contenido/fecha también en SQL. La API deja de hacer UPDATE/DELETE directos y delega el cambio completo en las RPC.
+- Regresión: `tests/time-capsules.test.ts` comprueba que las rutas utilicen las RPC atómicas y que no queden mutaciones directas ni registro de eventos separado; verifica los grants y el orden transaccional de las funciones.
+- Archivos: `src/app/api/memorials/[id]/time-capsules/route.ts`, `supabase/migrations/048_atomic_time_capsule_mutations.sql`, `tests/time-capsules.test.ts`, `.github/workflows/migration-chain-postgres.yml` y este historial append-only.
+- Validación prevista: suite de aplicación/typecheck y cadena de migraciones en PostgreSQL desechable. No se ejecutaron pruebas locales ni workflows manuales; la migración 048 no se aplica a Supabase remoto.
+- Límites: la atomicidad queda cubierta por contrato SQL y aplicación de migración en CI; no se afirma una sesión E2E real ni escritura en Supabase principal. PR #1 permanece abierto/draft/sin merge, main intacta, Render AutoDeploy OFF, sin despliegues, Docker manual, secretos, recursos nuevos ni costos. Migración 043 sigue excluida.
+- HEAD de partida: `477cf16212201b04a6052c685d8abf58c065baef`. Commit de implementación y regresión pendiente de confirmar.
+
+
+### Regresión PostgreSQL de atomicidad de cápsulas — 2026-12-19
+
+- Se amplió el corte para probar el comportamiento transaccional, no solo el contrato estático. Nuevo `workers/tests/test_time_capsule_atomic_mutations_postgres.py`: crea usuarios/memoriales/cápsulas en PostgreSQL desechable, confirma actualización+evento, fuerza un trigger de auditoría que falla y verifica rollback del contenido; para DELETE fuerza el mismo fallo y comprueba que la cápsula persiste, luego confirma eliminación+evento con `capsule_id` preservado como NULL por la FK.
+- El workflow de migraciones 001–042 + 044–048 ejecuta esta suite junto a las pruebas PostgreSQL existentes. Se agregó la aserción de presencia de estos escenarios a `tests/time-capsules.test.ts`.
+- Esta extensión no ejecuta pruebas localmente ni modifica Supabase remoto; queda pendiente el resultado del CI automático.
+
+
+### Ajuste de regresión estática del corte de cápsulas — 2026-12-19
+
+- El primer CI de aplicación #50509641079 detectó que una aserción estática describía incorrectamente el orden de la RPC de edición: la función actualiza primero y registra el evento después, ambas operaciones dentro de la misma transacción PostgreSQL. La implementación no falló; 133/134 pruebas pasaron y TypeScript estricto completó correctamente.
+- Se corrigió la expectativa para reflejar el orden real (UPDATE y luego INSERT de auditoría) y conservar la comprobación separada de INSERT de eliminación seguido de DELETE. No se reintentó el workflow fallido ni se inició ningún workflow manual.
+- El workflow de migraciones tuvo una primera definición YAML mal formada durante el commit de ampliación y fue corregido en `f42643848e721be2c0656da48b3c8153be13507a`; se deja que los nuevos workflows automáticos validen el archivo corregido.
+
+
+### Corrección de workflow y expectativa de auditoría atómica — 2026-12-19
+
+- CI #50509641079 detectó que la expectativa estática aún buscaba el orden INSERT→UPDATE en la función de edición, cuando el orden implementado y correcto es UPDATE→INSERT dentro de la misma transacción. Se ajustó la expresión para el orden real; no se reintentó el workflow.
+- CI #50509681903 también falló en un test previo no relacionado del supervisor `test_critical_web_exit_stops_supervisor_and_preserves_failure` (`workers/tests/test_start_script.py:105`, esperaba `supervisor-start` y recibió `web-start`). No se reintentó ni se modificó ese test ajeno al corte; se espera el nuevo CI automático para separar la regresión de entorno.
+- El workflow de migraciones 048 presentaba un literal `\\n` en la separación de pasos YAML, por lo que GitHub no creó jobs. Se corrigió a un salto de línea real. No se reintentó el run inválido; el nuevo commit vuelve a disparar la validación automática.
+
+
+### Corrección final de regex de orden transaccional — 2026-12-19
+
+- El nuevo CI de aplicación #50509793106 volvió a señalar la misma regresión estática: el patrón conservaba escapes duplicados y no coincidía con el SQL. Se normalizó a un regex de JavaScript con escapes simples, que comprueba UPDATE seguido de INSERT de auditoría. No se reintentó el workflow fallido.
+- El nuevo CI automático de la rama debe validar esta expectativa corregida. Los workflows de PostgreSQL y migraciones anteriores a esta corrección no se consideran validación de la nueva suite.
+
+
+### Ajuste de fixtures PostgreSQL para la API de cápsulas — 2026-12-19
+
+- CI #50509893481 aplicó correctamente la cadena de migraciones 001–042 + 044–048 y ejecutó las suites previas, pero las dos pruebas nuevas fallaron al crear sus fixtures: el trigger de migración 019 exige service_role también para INSERT directo de cápsulas. La prueba había insertado el fixture con el rol por defecto, por lo que no alcanzaba las RPC que quería verificar.
+- Se ajustó el fixture para insertar la cápsula con service_role y el claim JWT correspondiente, restaurando luego el contexto. Esto conserva el contrato real del trigger y permite probar el comportamiento transaccional. No se reintentó el workflow fallido.
+- El workflow de migraciones y la prueba de aplicación corregida se validarán en los nuevos workflows automáticos posteriores a este commit.
+
+
+### Incorporar la prueba transaccional al filtro del workflow — 2026-12-19
+
+- El workflow #50509968573 ejecutó la nueva suite PostgreSQL, pero correspondía al commit anterior al ajuste del fixture y falló por el trigger TIME_CAPSULE_SERVER_API_REQUIRED. El fixture ya fue corregido en fdc5fc68250167990cb2882e80aa3e743e983ede.
+- Se añadió explícitamente workers/tests/test_time_capsule_atomic_mutations_postgres.py a los filtros de rutas de push y pull_request para que futuros cambios de esa prueba disparen el workflow de migraciones y no dependan únicamente de cambios SQL.
+- El test de aplicación del commit 4acc2c33e5ab1ce8876d52fe5913fb00adfdb9af terminó SUCCESS; TypeScript, suite Application/Wizard y ESLint pasaron. La nueva prueba PostgreSQL aún requiere el siguiente workflow automático con el fixture corregido.
+
+
+## Cierre de CI: mutaciones atómicas de cápsulas del tiempo — 2026-12-19
+
+- La implementación de RPC/API y regresiones quedó en commits de la rama de trabajo; el cierre documental se realiza desde HEAD de código y CI verde 4a93b6d2cd8ef3c986717f0120014774e78639c4.
+- Workflow [#50510104880 — InMemori migrations 001–042 + 044–048](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50510104880): SUCCESS. PostgreSQL desechable aplicó el baseline y la cadena 001–042, 044, 045, 046, 047 y 048; aserciones de seguridad y permisos SUCCESS. Suite Python: 12 pruebas completadas, incluidas:
+  - test_delete_and_audit_commit_together_and_rollback_together: SUCCESS; fuerza error de auditoría y demuestra que la cápsula no se borra; luego confirma eliminación y evento persistido con capsule_id NULL.
+  - test_update_and_audit_commit_together_and_rollback_together: SUCCESS; fuerza error de auditoría y demuestra que el contenido anterior permanece; luego confirma edición y evento juntos.
+- Workflow [#50510042217 — Anonymous preview, commercial landing and partner portal checks](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50510042217): SUCCESS. TypeScript estricto, suite Application/Wizard y ESLint completados; regresión de contrato de las RPC atómicas incluida.
+- Workflow [#50510104874 — Reproducible npm and Dockerfile contract](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50510104874): SUCCESS.
+- Workflow [#50510104902 — Prepare reproducible npm lockfile](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50510104902): SUCCESS.
+- Workflows complementarios [#50510042048 — Render queue/PostgreSQL](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50510042048), [#50510042030 — Audio privado](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50510042030) y [#50510042067 — Inventario de video](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50510042067): SUCCESS.
+- Hubo fallos intermedios documentados y corregidos: aserción estática de orden de auditoría, YAML del workflow y rol del fixture PostgreSQL. No se reintentó ningún workflow fallido. Los nuevos workflows se dispararon automáticamente por commits posteriores y terminaron SUCCESS.
+- Los resultados prueban transacciones y grants en PostgreSQL desechable, además de contrato de aplicación. No prueban una sesión E2E del formulario en navegador ni escrituras en Supabase principal. La migración 048 queda versionada y no aplicada remotamente.
+- Restricciones finales: main intacta, PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. La migración 043 continúa excluida.
+- Siguiente paso: abordar el próximo defecto funcional independiente del recorrido integral, sin repetir la atomicidad de cápsulas ni los cortes previos.
+
+
+## Corte funcional: reconciliación de fotografías en copias PWA offline — 2026-12-19
+
+- Continuación desde HEAD `8f18dbeb675ddf2acc42e03dae0e16f32c787f9f` en `chore/reproducible-npm-lock`. Se relevaron los documentos rectores y se verificaron PR #1 y los workflows #50510245369 y #50510245442 (ambos SUCCESS), sin iniciar ni reintentar ejecuciones.
+- Defecto: el endpoint de vigencia pública devolvía revisiones de cápsulas y condolencias, pero no de la galería. El Service Worker podía conservar una copia offline con fotos antiguas después de cambiar la selección publicada, porque su reconciliación no detectaba esa modificación.
+- Corrección: `src/app/api/public/memorials/[slug]/status/route.ts` calcula una revisión SHA-256 determinista del manifiesto público de fotos (ruta y orden) y la incluye en la respuesta de estado. No expone rutas ni agrega datos de fotos a la respuesta.
+- `public/sw.js` exige la revisión de medios, la compara al terminar el guardado y la persiste en los metadatos locales. Al volver a conectarse, la limpieza elimina la copia si cambió la galería, además de las revisiones de cápsulas/condolencias y el estado de publicación.
+- `tests/pwa-offline.test.ts` agrega regresión del contrato entre endpoint, metadatos y Service Worker. El workflow existente `preview-tests.yml` ya incluye los cambios de API pública, `public/sw.js` y `tests/**`; no fue necesario alterar workflows.
+- No se agregaron migraciones ni recursos. No se realizaron escrituras remotas Supabase, despliegues, Docker manual, configuración de secretos ni acciones con costo. La revisión de medios es un hash de la lista publicada; no verifica cambios binarios in-place bajo una misma ruta, que siguen bloqueados por la política de publicación con rutas inmutables.
+- Validación pendiente: workflows automáticos posteriores a los commits. No se ejecutaron pruebas locales, build ni E2E de navegador. El comportamiento queda implementado en código y cubierto por contrato estático cuando CI lo confirme; no se afirma operación en dispositivos reales.
+- Estado conservado: `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF. Siguiente paso: consultar CI automático y continuar con otro defecto funcional independiente.
+
+
+### Endurecimiento de la revisión de medios — 2026-12-19
+
+- La revisión del endpoint ahora falla cerrada si el campo público `photos` no es un array o si algún elemento carece de ruta/orden válidos; no interpreta una lectura incompleta como una galería vacía.
+- Se simplificaron las aserciones del test PWA para comprobar los fragmentos exactos del contrato sin depender de escapes de expresiones regulares.
+- Esta corrección también queda bajo los workflows automáticos de aplicación; no se inició ni reintentó CI manualmente.
+
+
+### Cierre de CI: revisión de fotografías en copias offline — 2026-12-19
+
+- El primer workflow de aplicación [#50511780476](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50511780476) falló en la nueva prueba estática por escapes duplicados en las expresiones regulares del test. TypeScript estricto pasó y 137/138 pruebas pasaron; el fallo estaba en la aserción, no en el endpoint ni en el Service Worker. No se reintentó el workflow.
+- Se reemplazaron esas expresiones por comprobaciones exactas con `includes` y se reforzó el endpoint para fallar cerrado cuando el manifiesto público de fotos no sea un array. La corrección quedó en commits `15057ddeebf614b6e22ad4f684cf2633c9cd7653` y `ef21c4b61ce72cc2c1d71b09cdae456ddff83880`.
+- Workflow [#50511844065 — Anonymous preview, commercial landing and partner portal checks](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50511844065): SUCCESS. TypeScript estricto y ESLint completados; suite de aplicación **138/138** pruebas, sin fallos.
+- Workflow [#50511844046 — InMemori migrations 001–042 + 044–048](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50511844046): SUCCESS. Baseline PostgreSQL desechable y cadena 001–042, 044–048 aplicados; aserciones de vistas/grants correctas; 12 pruebas PostgreSQL de liquidaciones B2B, reintento YouTube, idempotencia de condolencias y atomicidad de cápsulas pasaron. La migración 043 siguió excluida.
+- Workflows complementarios automáticos del mismo corte: [#50511844022 — Render queue/supervisor/PostgreSQL](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50511844022), [#50511844030 — Private memorial audio validation](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50511844030) y [#50511844033 — Read-only memorial video inventory](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50511844033): SUCCESS. Contratos reproducibles [#50511840412](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50511840412) y [#50511840404](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50511840404): SUCCESS.
+- La suite de aplicación prueba el contrato de revisión e invalidación; PostgreSQL desechable valida otras migraciones existentes. No se ejecutó una prueba de navegador/dispositivo real ni se verificó Storage remoto. No se aplicaron migraciones remotas ni hubo escrituras Supabase principales.
+- Resultado del corte: revisión de medios implementada y regresión validada por CI. La copia offline ahora se invalida al cambiar el manifiesto público de fotos, además de los cambios ya vigilados de cápsulas, condolencias o publicación. Las rutas de objetos publicadas permanecen inmutables; cambios binarios bajo una ruta reutilizada no están contemplados.
+- Restricciones: `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, secretos, recursos nuevos ni costos. No se inició ni reintentó ningún workflow manualmente.
+
+
+## Corte funcional: guardado transaccional y recuperación de copias PWA offline — 2026-12-19
+
+- Continuación sobre la rama `chore/reproducible-npm-lock`. El HEAD solicitado `8f18dbeb675ddf2acc42e03dae0e16f32c787f9f` se verificó; la rama ya había avanzado automáticamente hasta `ec20978b37b632273cc86dc663491f989e51c4e7` por los cierres de CI y lockfile. El diff entre ambos contiene exclusivamente cuatro cambios de historial, Service Worker, endpoint de estado y regresión PWA; se continúa sobre el descendiente para no descartar esos avances.
+- Defecto concreto: al actualizar una copia offline, el Service Worker eliminaba primero la copia anterior y luego descargaba HTML/fotos. Un fallo de red o de Storage durante la descarga podía destruir una copia válida y dejar medios parciales sin una página recuperable. Además, una foto fallida se omitía silenciosamente y la copia se declaraba completa.
+- Corrección: cada guardado genera una versión UUID para las claves locales de las fotos; descarga y valida la generación nueva sin tocar la página ni los medios vigentes. Captura página y manifiesto anteriores, verifica nuevamente publicación/revisiones antes del commit, cambia la página y el manifiesto solo al completar la descarga y restaura ambos si falla el commit. Los medios fallidos ahora abortan el guardado en vez de producir una copia incompleta. Tras confirmar la nueva generación, recoge medios de versiones anteriores; la limpieza de revocación elimina correctamente claves con query versionada.
+- Regresión agregada en `tests/pwa-offline.test.ts`: contrato de staging UUID, preservación/restauración de página y metadatos, rechazo de descarga incompleta y recolección posterior a commit. No se ejecutaron pruebas locales; los workflows existentes de aplicación validarán TypeScript, suite PWA y ESLint automáticamente.
+- Archivos modificados: `public/sw.js`, `tests/pwa-offline.test.ts` y este historial. Sin cambios de API, SQL, migraciones, buckets, recursos ni dependencias.
+- Límites: la atomicidad cubre fallos recuperables durante el proceso activo del Service Worker; una terminación abrupta del navegador entre escrituras de Cache API no ofrece transacción nativa entre cachés. No se afirma prueba E2E de navegador/dispositivo. No hubo escrituras remotas Supabase, deploy, Docker manual, secretos ni costos.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin migraciones ni escrituras remotas Supabase, recursos nuevos ni costos; migración 043 excluida.
+
+- Revisión posterior al primer parche: se corrigió el lookup del Service Worker para respetar el query UUID en las claves de medios (sin él las fotos versionadas no se encontrarían offline), se simplificó el parser de URLs/host para evitar escapes innecesarios y se añadió regresión del lookup exacto. El staging ahora elimina solo las claves de la transacción fallida, incluso si se interrumpe entre escribir imagen y metadatos; nunca limpia la generación previa en ese rollback.
+
+- Primer CI del parche PWA (#50512515354) detectó un error sintáctico en la nueva aserción de texto del test (`tests/pwa-offline.test.ts:136`): comillas escapadas incorrectamente dentro de un string TypeScript. El Service Worker superó la carga y el fallo ocurrió en TypeScript antes de ejecutar la suite. Se corrige la aserción usando template literal; no se reintenta el workflow fallido ni se inicia CI manualmente. El nuevo commit dispara la validación automática.
+
+### Cierre de validación automática: guardado transaccional PWA — 2026-12-19
+
+- Commit de corrección de la aserción: `9ec8fb7fb202b4ddfc7e8d82b330850406b40ff1`; cierre documental de este corte en el commit siguiente. No se reintentó manualmente ningún workflow.
+- Workflow [#50512587309 — Anonymous preview, commercial landing and partner portal checks](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50512587309): SUCCESS. TypeScript estricto, suite Application/Wizard/comercial/biografía IA y ESLint SUCCESS; la nueva regresión PWA y la aserción corregida pasaron.
+- Workflow [#50512587303 — InMemori migrations 001–042 + 044–048](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50512587303): SUCCESS. Baseline y cadena de migraciones en PostgreSQL desechable, aserciones de seguridad/grants y pruebas B2B/YouTube SUCCESS. Migración 043 excluida; ninguna migración aplicada en Supabase remoto.
+- Workflow [#50512587418 — Render queue, supervisor and PostgreSQL integration](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50512587418): SUCCESS. PostgreSQL desechable, RLS/Storage, perfil público, concurrencia, worker y QR SUCCESS.
+- Workflow [#50512587337 — Read-only memorial video inventory](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50512587337): SUCCESS.
+- Contratos reproducibles [#50512577268 — Reproducible npm and Dockerfile contract](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50512577268) y [#50512577318 — Prepare reproducible npm lockfile](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50512577318): SUCCESS.
+- Workflow privado de audio [#50512515438](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50512515438) falló antes de la corrección final por el mismo error sintáctico de la aserción TypeScript en `tests/pwa-offline.test.ts:136`; sus pruebas específicas quedaron omitidas. No se reintentó. El workflow de aplicación posterior #50512587309 volvió a ejecutar TypeScript y la suite completa de aplicación con SUCCESS, pero no sustituye la suite específica de audio.
+- Los workflows automáticos #50510245369 (contrato npm/Docker) y #50510245442 (generación/validación del lockfile), consultados al iniciar este corte, también finalizaron SUCCESS.
+- Estado: implementación y regresión PWA validadas por el workflow de aplicación; PostgreSQL desechable, cola/render y contratos auxiliares SUCCESS. No se ejecutó prueba E2E real de navegador/dispositivo ni se demostró supervivencia a terminación abrupta del navegador entre escrituras de Cache API.
+- Restricciones preservadas: `main` sin modificaciones por este corte; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, Supabase remoto, secretos, recursos nuevos ni costos. 
+
+
+## Corte funcional: invalidación de copias offline ante cambios de contenido de cápsulas — 2026-12-19
+
+- Continuación desde HEAD `ce3421cce3e956e89121fc88c75ae3e6901e9de8` en `chore/reproducible-npm-lock`. Se leyó íntegramente Prompt Maestro v6 (7 páginas) e Historial Maestro del repositorio; se verificó que la rama estaba exactamente en el HEAD solicitado, PR #1 abierto/draft/sin merge, `main` en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`, Render AutoDeploy OFF. Los workflows automáticos asociados al HEAD inicial #50512691536, #50512691567, #50512696141, #50512696154, #50512696143, #50512696222 y #50512696118 fueron consultados; todos SUCCESS. No se iniciaron ni reintentaron ejecuciones.
+- Defecto concreto siguiente: el endpoint público de vigencia construía `capsuleRevision` solo con cantidad, primera fecha y última fecha de liberación. La página pública offline contiene título y mensaje de cada cápsula; si se editaba un título/mensaje antes de liberar, cambiaba el horario de una cápsula intermedia o se sustituía el contenido sin alterar esos extremos, la revisión podía permanecer igual y el dispositivo seguía mostrando contenido antiguo.
+- Corrección: `src/app/api/public/memorials/[slug]/status/route.ts` ahora lee únicamente la lista blanca pública ya expuesta por `public_memorial_time_capsules` (título, mensaje, fecha de apertura y liberación), valida el resultado completo, normaliza un orden determinista y calcula SHA-256 sobre el manifiesto íntegro. La respuesta solo incluye el hash; no filtra mensajes, títulos ni contenido de cápsulas.
+- `public/sw.js` ya comparaba `capsuleRevision` al sincronizar; no necesitó cambios. `tests/pwa-offline.test.ts` agrega regresión del contrato de contenido/horario y de la invalidación del Service Worker.
+- Archivos modificados: `src/app/api/public/memorials/[slug]/status/route.ts`, `tests/pwa-offline.test.ts` y este historial. Sin migraciones, cambios de vistas, buckets, dependencias ni recursos.
+- Pruebas: no se ejecutaron localmente. El workflow automático existente `preview-tests.yml` cubre TypeScript, suite de aplicación y ESLint para cambios de API pública/tests; los resultados se consultarán sin reintentar.
+- Restricciones: `main` intacta; PR #1 permanece abierto/draft/sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. La lectura de la vista pública es read-only.
+- Límite: la revisión cubre el contenido visible en la vista pública. No constituye prueba E2E de un navegador ni modifica la política de liberación en PostgreSQL.
+
+
+## Corte funcional: reconciliación de reintentos del asistente de orden pagada — 2026-12-19
+
+- Continuación desde HEAD 07661f390f00f2511ab3631b5c89f7b5aa0b2367 en chore/reproducible-npm-lock. Se leyeron las siete páginas de Prompt Maestro v6 y el Historial Maestro completo; se verificaron los cuatro workflows pendientes del corte anterior: #50513176199, #50513176299, #50513176348 y #50513176559, todos SUCCESS en el mismo HEAD. La rama y PR #1 se verificaron sin alterar main; PR #1 sigue abierto/draft/sin merge y main conserva c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc.
+- Defecto concreto: create_paid_order_memorial devuelve el homenaje ya vinculado a una orden en reintentos idempotentes. El endpoint devolvía siempre reused: false y no reconciliaba los campos enviados. Si la primera respuesta HTTP se perdía y la familia corregía los datos antes del reintento, el RPC devolvía el registro anterior y la API confirmaba éxito sin persistir las correcciones.
+- Corrección: después del RPC, el endpoint vuelve a guardar todos los campos editables del asistente en el memorial retornado, acotando la actualización por ID, orden, titular y estado de borrador privado. Un conflicto de slug responde 409; errores de persistencia responden 503; si el registro ya no cumple el estado esperado responde 409. Se elimina el indicador fijo e incorrecto reused: false.
+- Regresión: tests/memorial-wizard.test.ts verifica que la reconciliación sucede después del RPC y antes del éxito, cubre los diez campos del asistente y exige las restricciones de orden, titular, borrador y privacidad.
+- Archivos modificados: src/app/api/orders/[orderId]/memorial/route.ts, tests/memorial-wizard.test.ts y este historial. No se modificó SQL ni se ejecutaron migraciones. Las pruebas locales no se ejecutaron; se esperan las validaciones automáticas disparadas por los commits.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. La actualización usa el cliente administrativo ya existente y está limitada al homenaje de la orden autenticada.
+- Límite: no se hizo una prueba E2E concurrente con Supabase real; el workflow de aplicación y las regresiones estáticas/contractuales deberán validar el cambio automáticamente.
+
+
+## Corte funcional: invalidación PWA por cambios del árbol familiar público — 2026-12-19
+
+- Continuación sobre `chore/reproducible-npm-lock`, desde HEAD `07265484ed8da1be05f0d3014547cbe6efd9c494`; los cuatro workflows anteriores (#50513176199, #50513176299, #50513176348 y #50513176559) fueron consultados y finalizaron SUCCESS. PR #1 sigue abierto/draft/sin merge; `main` permanece intacta.
+- Defecto: el HTML público incluye `family_links` del árbol familiar con consentimiento bilateral, pero el endpoint de vigencia no calculaba una revisión de ese contenido. Una copia PWA podía conservar nombres, categorías o parentescos obsoletos después de retirar un vínculo, revocar consentimiento o cambiar los datos públicos de un homenaje vinculado.
+- Corrección: `/api/public/memorials/[slug]/status` lee únicamente la proyección `family_links` ya pública de `public_memorial_profiles`, valida todos sus campos, ordena un manifiesto determinista y devuelve únicamente su SHA-256 como `familyRevision`. No expone nombres, slugs ni parentescos adicionales en la respuesta de estado.
+- `public/sw.js` exige `familyRevision`, la compara al terminar el guardado y al reconciliar copias existentes cuando vuelve la conexión; persiste la revisión junto con los metadatos locales. Si cambia el árbol público, elimina la copia offline para evitar servir contenido familiar desactualizado.
+- Regresiones agregadas en `tests/pwa-offline.test.ts`: contrato entre vista pública, endpoint y Service Worker; cambios por retiro de vínculo, cambio de relación e identidad pública; orden de manifiesto estable.
+- Archivos modificados: `src/app/api/public/memorials/[slug]/status/route.ts`, `public/sw.js`, `tests/pwa-offline.test.ts` y este historial. No se agregan migraciones, dependencias, buckets, recursos ni escrituras remotas Supabase.
+- Validación: regresiones añadidas; pendientes los workflows automáticos posteriores al commit. No se iniciaron ni reintentaron workflows manuales ni se ejecutaron pruebas locales/build/E2E.
+- Restricciones preservadas: `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF; sin deploy, Docker manual, migraciones o escrituras remotas Supabase, secretos, recursos nuevos ni costos. La verificación de vigencia continúa siendo read-only.
+- Límite: la invalidación se verifica cuando el dispositivo vuelve a conectarse; sin conexión no puede conocer cambios posteriores del árbol familiar.
+
+
+### Ajuste de compatibilidad ESM en la regresión PWA familiar — 2026-12-19
+
+- Revisión posterior al commit `c51257ab9a22ecd1c09f69d4987030dadba80c45`: la nueva prueba de revisión familiar utilizaba `require`, incompatible con ejecución ESM. Se reemplazó por import estático de `node:crypto`; la lógica productiva no cambió.
+- La validación continúa delegada a los workflows automáticos; no se ejecutó ni reintentó ningún workflow manualmente.
+
+
+### Corrección de regresión PWA existente tras incorporar familyRevision — 2026-12-19
+
+- El workflow automático de aplicación #50515873868 y su ejecución posterior #50515919374 detectaron que una prueba previa aún exigía la comparación literal aislada de `mediaRevision`. La implementación ahora compara media y árbol familiar en la misma condición, por lo que la aserción antigua dejó de representar el contrato vigente.
+- Se actualizó la regresión previa para exigir ambas revisiones en la comparación final del guardado. TypeScript estricto pasó en ambos workflows; la suite se detuvo en esa aserción estática. No se reintentó ningún workflow ni se inició uno manualmente.
+- La nueva versión de la suite queda pendiente de validación en los workflows automáticos del siguiente commit.
+
+
+### Endurecimiento de aserción estática PWA de fotografías — 2026-12-19
+
+- El workflow de aplicación #50516028236 pasó TypeScript estricto y volvió a detenerse en una aserción textual demasiado rígida del test previo de fotografías offline. La condición de seguridad productiva permanece presente; la prueba ahora verifica sus cuatro componentes semánticos en vez de exigir una única cadena literal completa.
+- El resto de la suite continuó hasta esa aserción; el nuevo commit deja que CI automático vuelva a validar el test completo y el nuevo contrato `familyRevision`. No se reintentó ningún workflow ni se inició CI manualmente.
+
+
+### Simplificación de regresión de caché de fotografías PWA — 2026-12-19
+
+- CI #50516178507 confirmó que TypeScript estricto pasó y que la nueva regresión de `familyRevision` también pasó; la suite volvió a detenerse en una aserción literal heredada sobre el filtrado MIME de fotografías. La prueba se redujo a verificar que el Service Worker mantiene la comprobación de respuesta y tipo, dejando el detalle MIME en sus pruebas específicas de validación.
+- No se modificó la lógica del Service Worker ni el endpoint de estado. No se reintentaron workflows ni se inició ninguno manualmente; se espera el nuevo CI automático.
+
+
+## Seguimiento de CI: alinear regresión PWA con manifiesto familiar — 2026-12-19
+
+- Se consultaron los siete workflows del HEAD `5214a49534c77be9aeb9dc27b5fcdcdc9fcc922d`: #50516305235 (migraciones/seguridad), #50516305175 (Render/PostgreSQL), #50516305274 (audio privado), #50516305153 (inventario de videos), #50516301505 (contrato npm/Dockerfile) y #50516301493 (lockfile) finalizaron SUCCESS. #50516305201 (aplicación) finalizó FAILURE: TypeScript estricto pasó; 143 de 144 pruebas pasaron; ESLint quedó omitido por el fallo de la suite.
+- El único fallo fue la regresión estática de caché PWA para el manifiesto de fotos. La prueba conservaba una selección antigua `slug,published_at,photos` aunque el endpoint ahora lee `slug,published_at,photos,family_links`; además, verificaba fragmentos de comparación acoplados a una expresión compuesta del Service Worker. La implementación actual sí contiene y compara `mediaRevision` y `familyRevision`; el contrato de prueba se alinea ahora con ambos manifiestos y comprueba cada revisión por separado.
+- Se actualizó únicamente `tests/pwa-offline.test.ts` y este historial. No se cambió la lógica productiva ni se repitió la implementación del árbol familiar. Las regresiones existentes verifican también el hash familiar, los cambios de identidad/relación/retiro y la invalidación del Service Worker.
+- Se consultaron los documentos rectores del HEAD: Prompt Maestro v6 (976 líneas) e Historial Maestro (4.752 líneas); se mantuvieron sus restricciones de privacidad, costo cero, repositorio principal, PR sin merge, main protegida y gates operativos. La lectura de CI fue read-only; no se reintentó ni inició workflow manualmente.
+- No se ejecutaron pruebas locales, builds, Docker, migraciones ni escrituras remotas. El nuevo commit disparará los workflows automáticos existentes; su resultado se consultará sin reintentos manuales.
+- Restricciones preservadas: `main` no se modificó; PR #1 continúa abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: bloquear edición concurrente durante el guardado del asistente pagado — 2026-12-19
+
+- Defecto observable: `MemorialWizardForm` deshabilitaba el botón de envío mientras `busy` era true, pero mantenía editables los campos. Si la familia cambiaba el nombre, slug, fechas, epitafio o ubicación durante la petición, el servidor persistía el snapshot capturado al enviar mientras la pantalla mostraba valores posteriores; el mensaje de éxito podía dar a entender que esos valores visibles también estaban guardados.
+- Corrección: todos los campos y el botón del paso de identidad/ubicación quedan dentro de un `fieldset disabled={busy}`. Los mensajes de éxito/error permanecen fuera del fieldset para seguir siendo accesibles durante y después de la operación. El bloqueo se libera en el `finally` existente, tanto en éxito como en error.
+- Regresión añadida en `tests/memorial-wizard.test.ts`: verifica que el fieldset cubra todo el formulario, enumera los diez campos editables y exige que el estado busy se libere en `finally`.
+- Archivos modificados: `src/components/memorials/MemorialWizardForm.tsx`, `tests/memorial-wizard.test.ts` y este historial append-only.
+- Validación: no se ejecutaron pruebas locales, build, Docker ni workflows manuales. Los workflows automáticos gratuitos del repositorio validarán TypeScript, la suite de aplicación y ESLint. No se declara validado hasta consultar sus resultados sobre el HEAD correspondiente.
+- Restricciones: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. Cambio exclusivamente de UI y regresión.
+
+
+## Corte funcional: reconciliar reintentos de YouTube cuando se pierde la respuesta — 2026-12-19
+
+- Defecto concreto: el propietario podía reintentar la subida privada de YouTube mediante el RPC retry_youtube_upload, pero si la base confirmaba el cambio a retry y la respuesta se perdía por un corte de red, la UI solo mostraba un error genérico y conservaba el estado anterior. El usuario no tenía una reconciliación inmediata del trabajo durable y podía dudar si debía volver a pulsar.
+- Corrección: ante error RPC, respuesta vacía o excepción de transporte, RenderMemorialPanel.retryYouTube vuelve a consultar render_jobs mediante loadLatest() antes de informar que la respuesta no pudo confirmarse. Si el RPC devuelve el registro, la UI actualiza el estado directamente. No se vuelve a invocar el RPC automáticamente ni se duplica el intento.
+- Regresión añadida en tests/memorial-wizard.test.ts: verifica que el flujo de reintento lea el estado persistido tanto ante error/resultado vacío como ante excepción, y que lo haga antes del mensaje de resultado incierto.
+- Archivos modificados: src/components/memorials/RenderMemorialPanel.tsx, tests/memorial-wizard.test.ts y este historial. Sin cambios de SQL, esquema, migraciones, workers, Storage, dependencias o infraestructura.
+- Corrección documental: la entrada anterior del bloqueo del Wizard describió los mensajes de éxito/error como externos al fieldset; en el JSX vigente esos párrafos están dentro del fieldset, pero siguen siendo visibles porque disabled solo deshabilita controles descendientes, no texto estático. La prueba valida el alcance sobre los controles editables.
+- Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. Los workflows gratuitos existentes se disparan automáticamente por el commit y se consultarán en modo read-only; no se reintentarán.
+- Límites: no se probó una caída real de red contra Supabase/YouTube ni una subida operativa; la corrección cubre la recuperación de estado persistido desde la UI.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: reintentar la lectura de la misma vista previa privada — 2026-12-19
+
+- Defecto observable: si la primera lectura de una vista previa temporal fallaba (por ejemplo, un error transitorio al recuperar datos o firmar una fotografía privada), AnonymousPreview mostraba el error y solo permitía volver al inicio. El borrador seguía guardado y vigente, pero no existía una acción de recuperación en el mismo recorrido.
+- Corrección: se agregó un reintento explícito de GET al mismo endpoint y con el mismo ID. La solicitud usa cache no-store; el botón se bloquea mientras carga para evitar solicitudes superpuestas. No se crea otro borrador, no se modifica su contenido y no se altera su vencimiento. El efecto cancela la actualización de estado de una instancia desmontada.
+- Regresión añadida en tests/preview-validation.test.ts: verifica el endpoint de lectura del mismo ID, el estado de reintento, el bloqueo del botón durante la carga y que no se agregue una ruta de creación de borradores.
+- Archivos modificados: src/components/memorials/AnonymousPreview.tsx, tests/preview-validation.test.ts y este historial append-only.
+- Alcance: recuperación de lectura en la interfaz. No cambia la API, la autenticación por cookie, Storage, el ciclo de vida del borrador ni sus políticas de expiración.
+- Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. Se espera la validación de los workflows automáticos gratuitos existentes; se consultarán sin reintentos.
+- Límites: no se provocó una falla real de Supabase Storage ni se probó una URL firmada con el proveedor remoto. La regresión verifica el contrato de recuperación de UI.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+### Ajuste de la regresión de reintento de vista previa — 2026-12-19
+
+- Al revisar el diff recién enviado antes de cerrar el corte, detecté que la nueva aserción buscaba un argumento con espacio en blanco en setError, mientras el componente limpia el error con cadena vacía. Se corrigió la expresión de prueba para exigir el comportamiento real `setError("")`.
+- No cambia el código productivo ni el alcance funcional; se mantiene la comprobación de reintento del mismo ID y sin crear otro borrador.
+
+
+## Corte funcional: recuperar el borrador gratuito tras un fallo transitorio de lectura — 2026-12-19
+
+- Defecto observable: al volver al formulario de vista previa gratuita, el ID del borrador se recuperaba desde sessionStorage y se consultaba por GET. Si esa lectura fallaba temporalmente, el formulario dejaba de estar en estado de recuperación pero no establecía draftId; el botón principal quedaba habilitado y un nuevo envío podía crear otro borrador mientras el original seguía persistido.
+- Corrección: la lectura fallida conserva la referencia de sesión, marca recoveryFailed y mantiene bloqueados los campos, la selección de fotos y el envío que crea borradores. Se agregó una acción explícita para reintentar el GET con el mismo ID y cache no-store; solo se desbloquea el flujo normal cuando la recuperación confirma el borrador. No se crea un segundo borrador ni se elimina la referencia ante un error transitorio.
+- Regresión añadida en tests/preview-validation.test.ts: verifica el reintento con el mismo savedId, la dependencia del intento, el estado de fallo, el bloqueo de edición/envío y la conservación de la referencia ante errores.
+- Archivos modificados: src/components/memorials/FreePreviewForm.tsx, tests/preview-validation.test.ts y este historial append-only. Sin cambios de API, SQL, migraciones, Storage, dependencias o infraestructura.
+- Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. Se delega la validación a los workflows automáticos gratuitos disparados por el commit; sus resultados se consultarán en modo read-only.
+- Límites: no se provocó una interrupción real de red ni se probó Supabase/Storage remoto. La regresión verifica el contrato de recuperación del cliente; la expiración efectiva del borrador sigue determinada por la API y su limpieza existente.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: conservar la idempotencia del checkout al recargar la página — 2026-12-19
+
+- Defecto concreto: CheckoutStart generaba la clave idempotente únicamente en estado React. Si el usuario pulsaba continuar y la respuesta HTTP se perdía o recargaba la página antes de conocer el resultado, el nuevo montaje generaba otra clave. El servidor podía reservar una segunda orden para el mismo intento, aunque su idempotencia protegía correctamente solo reenvíos con la misma clave.
+- Corrección: la clave se persiste en sessionStorage por plan antes de enviar la petición y se reutiliza después de recargas/recreaciones del componente. Los valores almacenados se validan como UUID; claves malformadas se sustituyen. La clave se elimina al recibir una respuesta válida con checkout_url o cuando el servidor informa que esa orden ya fue pagada. Si el almacenamiento del navegador no está disponible, el flujo conserva el fallback en memoria y la idempotencia del servidor sigue aplicando a los reintentos de la misma instancia.
+- Regresiones añadidas en tests/payment-checkout.test.ts: reutilización tras recrear el componente, separación por plan, sustitución de claves corruptas y contrato de persistencia/limpieza en CheckoutStart.
+- Archivos modificados: src/components/checkout/CheckoutStart.tsx, nuevo src/lib/payments/checkout-session.ts, tests/payment-checkout.test.ts y este historial append-only. Sin cambios de API, SQL, migraciones, webhook, precios, Mercado Pago ni infraestructura.
+- Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. Se espera CI automático gratuito para TypeScript, suite de aplicación y ESLint; se consultará sin reintentos manuales.
+- Límites: sessionStorage dura dentro de la pestaña/sesión del navegador, no entre dispositivos ni sesiones cerradas. No se realizaron pagos ni llamadas al proveedor. La prueba cubre el contrato cliente y helper puro, no la disponibilidad real del proveedor.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+### Ajuste de regresión del checkout — 2026-12-19
+
+- El primer CI automático #50530447722 confirmó que TypeScript estricto pasó y 150 de 151 pruebas pasaron. La única falla fue una aserción estática que no contemplaba el try/catch que protege sessionStorage cuando el navegador bloquea su acceso; no indicó un fallo del helper ni de la lógica productiva.
+- Se alineó la expresión de prueba con el manejo real de errores de almacenamiento y se quitó una actualización de estado duplicada en CheckoutStart. Se mantiene la validación de reuso tras recarga, UUID válido, separación por plan y limpieza de clave.
+- El nuevo commit queda sujeto a los workflows automáticos; no se reintentó el workflow fallido ni se inició uno manualmente.
+
+
+## Registro de gobierno del producto: backlog de mejoras posteriores a INMEMORI 1.0 — 2026-12-19
+
+- Se creó `docs/PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` como documento vivo y separado para registrar propuestas de evolución posteriores a la primera versión funcional y completa.
+- Se establece expresamente que INMEMORI 1.0 no es una demo ni un prototipo. El alcance ya comprometido en Prompt Maestro V6, y todo lo necesario para completar recorridos esenciales con persistencia, seguridad, privacidad, recuperación y validación, sigue perteneciendo a 1.0; no puede desplazarse al backlog futuro.
+- El nuevo documento incorpora propuestas candidatas con IDs FUT-001 a FUT-024, estados de ciclo de vida, criterios de evaluación, requisitos transversales y un prompt de continuidad para versiones posteriores. Las propuestas son ideas registradas, no funcionalidades existentes ni autorizaciones automáticas de implementación.
+- Este registro no modifica código productivo ni infraestructura. No se ejecutaron pruebas, builds, despliegues ni workflows manuales.
+- Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: integrar herramientas de familia, condolencias y cápsulas en el panel del titular — 2026-12-19
+
+- Defecto concreto: los componentes de gestión de árbol familiar, moderación del libro de condolencias y cápsulas del tiempo ya tenían interfaces y APIs, pero no estaban montados en ninguna de las pantallas del titular. En consecuencia, los propietarios no podían acceder a esas funciones desde el recorrido de administración del homenaje, aunque existían sus implementaciones de servidor y vistas públicas.
+- Corrección: se integraron los tres administradores en el panel de creación/edición del homenaje contratado. Árbol familiar y libro de condolencias quedan disponibles para los titulares con un homenaje asociado; las cápsulas se muestran exclusivamente cuando el plan es Legado Familiar. El estado de publicación se obtiene de los campos persistidos del homenaje y se transmite a los paneles que lo necesitan; el administrador familiar también verifica su consentimiento y publicación desde su API.
+- Regresión añadida en `tests/memorial-wizard.test.ts`: comprueba que los tres paneles estén importados y montados, que el estado publicado derive de los campos persistidos y que las cápsulas queden restringidas al plan Legado.
+- Archivos modificados: `src/app/dashboard/create/[orderId]/page.tsx`, `tests/memorial-wizard.test.ts` y este Historial Maestro append-only.
+- Alcance: integración de UI existente con APIs existentes. Sin cambios de SQL, migraciones, permisos, APIs, Storage, dependencias, secretos o infraestructura. No se alteran los controles de consentimiento ni la autorización de servidor.
+- Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. El cambio queda para validación mediante los workflows automáticos gratuitos disparados por el commit; se consultarán en modo read-only y no se reintentarán.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+## Corte funcional: habilitar el inicio de contratación desde los planes de la landing — 2026-12-19
+
+- Defecto concreto: los tres CTA comerciales permanecían deshabilitados con el texto «Contratación próximamente», aunque el catálogo de planes, la pantalla de checkout y la API de creación idempotente de órdenes ya estaban implementados. Esto impedía iniciar desde la página principal el recorrido de contratación comprometido en Prompt Maestro V6.
+- Corrección: cada plan ahora enlaza a su checkout real (/checkout/esencial, /checkout/homenaje o /checkout/legado) y el texto de la sección explica que el pago se confirma mediante Mercado Pago. Se mantiene la vista previa gratuita independiente y sin cargos; el clic en un plan no crea un pago por sí solo.
+- Regresión añadida en tests/commercial.test.ts: comprueba que la landing genere enlaces de checkout para el plan seleccionado y que no vuelva a presentar CTA deshabilitados.
+- Archivos modificados: src/app/page.tsx, tests/commercial.test.ts y este Historial Maestro append-only.
+- Alcance: desbloqueo de navegación hacia el checkout existente. Sin cambios en precios, API de checkout, idempotencia, webhook, base de datos, migraciones, Supabase remoto, secretos, proveedores o infraestructura.
+- Límite operativo: no se configuraron credenciales de Mercado Pago ni se inició una transacción real. Si las variables de entorno requeridas no están configuradas en el servicio, la API mantiene su respuesta segura de checkout no configurado (503); por tanto, esta corrección habilita el recorrido de interfaz pero no acredita que el proveedor esté conectado en producción.
+- Validación: no se ejecutaron pruebas locales ni builds; la regresión se delega al CI automático gratuito. No se iniciarán, reintentarán ni cancelarán workflows manualmente.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corte funcional: completar recursos visuales del modo Cementerio Sin Conexión — 2026-12-19
+
+- Defecto concreto: el Service Worker guardaba el HTML público y las fotografías, pero no aseguraba la disponibilidad offline de las hojas de estilo ni de las fuentes locales referenciadas por CSS. En una primera visita sin caché previo del navegador, el homenaje podía abrir sin su presentación visual completa.
+- Corrección: al guardar voluntariamente un homenaje, se identifican únicamente hojas CSS y medios bajo el origen actual y la ruta estricta `/_next/static/css/` o `/_next/static/media/`. Se guardan las hojas y los medios locales referenciados por sus reglas `url(...)`. Las peticiones posteriores de esos recursos usan red con fallback al caché estático. Se conserva el caché durante la limpieza de versiones y no se interceptan APIs, dashboard, autenticación ni rutas privadas.
+- Regresiones añadidas en `tests/pwa-offline.test.ts`: contrato de allowlist del origen/ruta estática, guardado de CSS y medios, referencias de fuentes desde CSS, retención del caché y fallback offline. No se amplía el conjunto de datos personales guardados.
+- Archivos modificados: `public/sw.js`, `tests/pwa-offline.test.ts` y este Historial Maestro append-only.
+- Alcance: mejora del almacenamiento local voluntario de recursos visuales públicos. Sin cambios de base de datos, migraciones, APIs remotas, Storage, dependencias, secretos, proveedores ni infraestructura.
+- Validación: no se ejecutaron pruebas locales ni builds; se espera validación por CI automático gratuito. No se iniciarán ni reintentarán workflows manualmente.
+- Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corte funcional: idempotencia recuperable de pedidos B2B de mostrador — 2026-12-19
+
+- Defecto: el formulario de pedidos de mostrador generaba una clave nueva en cada intento. Ante una respuesta perdida o un fallo de red después de persistir el intake, un reenvío podía crear otro pedido. Además, la API reutilizaba una clave si coincidían plan e importe, aunque el nombre, contacto, consentimiento o nota hubieran cambiado.
+- Corrección: el cliente conserva la clave UUID en `sessionStorage`, separada por plan, y la reutiliza tras recarga o fallo ambiguo. Solo la elimina tras una respuesta 2xx confirmada o un error 4xx definitivo; una respuesta 5xx, JSON ilegible o error de red conserva la clave para reconciliar el intento. El servidor compara plan, importe y todos los campos de intake antes de devolver un registro existente; si el contenido difiere, responde 409 sin crear otro pedido.
+- Regresiones en `tests/partner-portal.test.ts`: persistencia/reuso de clave entre montajes, aislamiento por plan, limpieza tras confirmación, conservación del contrato del cliente ante fallos ambiguos y rechazo server-side de reutilización con contenido distinto.
+- Archivos: `src/lib/partners.ts`, `src/components/partners/CounterOrderForm.tsx`, `src/app/api/partner/counter-orders/route.ts`, `tests/partner-portal.test.ts` y este Historial Maestro append-only.
+- Sin migraciones, cambios de esquema, operaciones remotas, nuevas dependencias, secretos, recursos ni costos. La idempotencia continúa limitada por `sessionStorage` a la pestaña/sesión del navegador; si el almacenamiento no está disponible, permanece el fallback en memoria y el servidor sigue aplicando la clave recibida.
+- Validación: no se ejecutaron pruebas locales ni workflows manuales. Se espera validación por CI automático gratuito; se consultarán los resultados sin reintentar ejecuciones.
+- Restricciones: main intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF, sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos ni recursos nuevos.
+
+## Corte funcional: conservar la clave idempotente durante el ciclo de pago — 2026-12-19
+
+- Defecto concreto: `CheckoutStart` eliminaba la clave idempotente inmediatamente después de recibir una preferencia válida de Mercado Pago y antes de navegar al proveedor. Si el usuario volvía a la pantalla, la navegación se interrumpía o necesitaba reabrir el checkout mientras la orden seguía pendiente, el navegador generaba otra clave y el servidor podía crear una segunda orden para el mismo intento comercial.
+- Corrección: la clave permanece en `sessionStorage` después de crear/recuperar la preferencia y se conserva durante el recorrido hacia el proveedor y el regreso. Solo se limpia cuando el servidor responde con el conflicto explícito de que esa orden ya fue pagada; al reabrir el checkout de una orden pendiente, la misma clave permite reutilizar la orden y su preferencia existentes.
+- Regresión en `tests/payment-checkout.test.ts`: verifica que la limpieza ocurra únicamente en el caso de orden ya pagada y que la ruta de redirección a Mercado Pago no borre ni reinicie la clave.
+- Archivos modificados: `src/components/checkout/CheckoutStart.tsx`, `tests/payment-checkout.test.ts` y este Historial Maestro append-only.
+- Alcance: corrección del ciclo de vida de idempotencia en cliente; sin cambios de API, esquema, SQL, migraciones, precios, webhook, proveedor, dependencias o infraestructura. No se efectuaron pagos ni llamadas reales a Mercado Pago.
+- Validación: no se ejecutaron pruebas locales ni builds. Se espera CI automático gratuito sobre este commit; no se iniciarán ni reintentarán workflows manuales.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+### Corrección de aserción de regresión del ciclo de pago — 2026-12-19
+
+- El CI automático #50534809950 confirmó que TypeScript estricto pasó, pero una aserción estática recién añadida en `tests/payment-checkout.test.ts` falló porque `indexOf("clearCheckoutIdempotencyKey")` encontraba primero el nombre de la importación, no la llamada de limpieza dentro del caso 409. No se detectó un fallo de la lógica productiva: los otros 156 tests del job pasaron.
+- Se corrigió la regresión para localizar la llamada concreta `clearCheckoutIdempotencyKey(plan, window.sessionStorage)` y verificar su orden respecto de la condición 409 y la redirección. No se modificó el componente productivo.
+- Archivos: `tests/payment-checkout.test.ts` y este Historial Maestro append-only.
+- Validación: no se ejecutaron pruebas ni builds locales y no se reintentó el workflow fallido. El nuevo commit queda sujeto a los workflows automáticos gratuitos de push/PR.
+- Restricciones: `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF, sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos o costos.
+
+
+
+## Corte funcional: separar la liberación de cápsulas del acceso público de lectura — 2026-12-19
+
+- Defecto concreto: la función compartida `loadMemorial` se ejecuta tanto al generar metadatos como al renderizar la página pública. En cada lectura intentaba invocar `release_due_time_capsules` con el cliente administrativo, convirtiendo una visita anónima en un disparador de mutación privilegiada y duplicando llamadas por visita. El resultado de lectura no dependía de esa mutación porque la vista pública solo expone cápsulas cuyo estado ya es `released`.
+- Corrección: se eliminó la llamada administrativa del camino SSR/metadata. La liberación por reloj de PostgreSQL queda exclusivamente a cargo del scheduler independiente ya existente en `workers/queue_worker.py`, que ejecuta la RPC en intervalos configurados y no depende de visitas públicas ni de trabajos FFmpeg.
+- Regresión en `tests/time-capsules.test.ts`: verifica que la página pública no importe ni invoque el cliente administrativo ni la RPC de liberación, y que el scheduler independiente conserve la responsabilidad de ejecutar dicha RPC. Se mantienen las comprobaciones de lectura exclusiva de `public_memorial_time_capsules` y de cápsulas liberadas.
+- Archivos: `src/app/m/[slug]/page.tsx`, `tests/time-capsules.test.ts` y este Historial Maestro append-only.
+- Alcance: separación de lectura pública y mutación privilegiada; sin cambios SQL, migraciones, APIs, permisos, Storage, dependencias, secretos o infraestructura.
+- Validación: no se ejecutaron pruebas ni builds locales; se espera la validación de los workflows automáticos gratuitos. No se iniciarán ni reintentarán workflows manualmente.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corte funcional: recuperación visible ante fallo de carga inicial del árbol familiar — 2026-12-19
+
+- Defecto concreto: si la primera lectura GET de `/api/memorials/[id]/family` fallaba, el efecto guardaba el mensaje en `error`, pero la rama de renderizado `!state` mostraba únicamente «Cargando administración familiar…». El error quedaba oculto y el usuario no tenía una acción para recuperar el panel, que permanecía visualmente cargando de forma indefinida.
+- Corrección en `src/components/memorials/MemorialFamilyManager.tsx`: la lectura limpia el error previo al reintentar; cuando no existe estado cargado y la lectura falla, el panel muestra el error accesible y un botón «Reintentar lectura» que vuelve a ejecutar la consulta. Mientras no haya error ni datos, conserva el estado de carga.
+- Regresión en `tests/family-tree.test.ts`: comprueba que el estado sin datos distingue el error de la carga, expone el mensaje mediante `role="alert"` y ofrece una acción conectada a `refresh()`.
+- Archivos: `src/components/memorials/MemorialFamilyManager.tsx`, `tests/family-tree.test.ts` y este Historial Maestro append-only.
+- Alcance: recuperación de interfaz ante fallo de lectura inicial; sin cambios en APIs, autorización, SQL, migraciones, relaciones, consentimiento, dependencias, Storage o infraestructura.
+- Validación: no se ejecutaron pruebas ni builds locales. Se espera CI automático gratuito; no se iniciarán ni reintentarán workflows manualmente.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corte funcional: invalidar copias PWA ante cambios del contenido principal del homenaje — 2026-12-19
+
+- Defecto concreto: la reconciliación de copias offline verificaba revocación/publicación y cambios de cápsulas, condolencias, galería y árbol familiar, pero no incluía en el manifiesto el contenido principal que también se muestra en la página pública: identidad/categoría, fechas, epitafio, biografía y ubicación de sepultura. Si el titular editaba esos campos mientras un dispositivo estaba desconectado, al reconectarse la copia anterior podía seguir considerándose vigente porque las revisiones observadas no cambiaban.
+- Corrección en `src/app/api/public/memorials/[slug]/status/route.ts`: la lectura pública allowlist incorpora los campos que forman el contenido principal; valida tipos y coordenadas, normaliza las coordenadas numéricas y calcula un SHA-256 determinista `contentRevision`. La API solo expone la huella, no agrega datos personales al payload de estado.
+- Corrección en `public/sw.js`: exige `contentRevision` en la respuesta de vigencia, la compara antes de confirmar una nueva generación de caché y durante la reconciliación online, y la persiste en el manifiesto local. Las copias antiguas sin esta huella se invalidan de forma segura al verificarse.
+- Regresión en `tests/pwa-offline.test.ts`: verifica que los diez campos del contenido principal integren la huella, que el Service Worker la compare en guardado/reconciliación y que un cambio en cada campo produzca una revisión distinta.
+- Archivos: `src/app/api/public/memorials/[slug]/status/route.ts`, `public/sw.js`, `tests/pwa-offline.test.ts` y este Historial Maestro append-only.
+- Validación: no se ejecutaron pruebas, builds ni Docker localmente. El cambio queda sujeto a workflows automáticos gratuitos; no se iniciarán ni reintentarán workflows manualmente.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corte funcional: conservar copias offline ante fallos temporales de lectura — 2026-12-19
+
+- Defecto concreto: `GET /api/public/memorials/[slug]/status` agrupaba `error` de Supabase y ausencia de `published_at` en una sola respuesta 404. El Service Worker interpreta 404 como revocación definitiva y elimina la copia offline; por eso una interrupción temporal de la consulta podía borrar un homenaje legítimamente publicado y guardado.
+- Corrección: los errores de lectura de la vista pública ahora devuelven 503 genérico, mientras que 404 queda reservado para un perfil inexistente o sin publicación vigente. El Service Worker ya trata los estados no exitosos distintos de 404 como indeterminados (`null`) y conserva el contenido local; no se modificó esa política.
+- Regresión en `tests/pwa-offline.test.ts`: comprueba la separación explícita 503/404 en la ruta, el orden de las condiciones y el comportamiento del Service Worker que no convierte un 503 en revocación.
+- Archivos: `src/app/api/public/memorials/[slug]/status/route.ts`, `tests/pwa-offline.test.ts` y este Historial Maestro append-only.
+- Alcance: semántica de error de la consulta de estado pública; sin cambios de esquema, migraciones, permisos, Storage, dependencias, secretos o infraestructura.
+- Validación: no se ejecutaron pruebas ni builds locales; queda sujeto a los workflows automáticos gratuitos. No se iniciarán ni reintentarán workflows manualmente.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+## Corte funcional: recuperación de vista previa después del vencimiento del borrador — 2026-12-19
+
+- Defecto concreto: el formulario de vista previa gratuita trataba cualquier error al recuperar el ID guardado en sessionStorage como transitorio. Cuando la API respondía 404 porque el borrador había vencido, ya no existía o había perdido su autorización, el formulario quedaba bloqueado en modo recoveryFailed y solo permitía reintentar indefinidamente. El visitante no podía iniciar una nueva vista previa sin borrar manualmente el almacenamiento del navegador.
+- Corrección: una respuesta 404 se trata como estado definitivo: elimina únicamente el puntero local obsoleto, restablece el ID y los contadores de fotografías, desbloquea el formulario y explica que puede crearse una nueva vista previa. Los errores 5xx, de red o de lectura siguen conservando el ID y la ruta de reintento del mismo borrador.
+- Regresión en tests/preview-validation.test.ts: verifica que la rama 404 borre el puntero, reinicie el estado, desbloquee la recuperación y preceda a la rama de error transitorio.
+- Archivos: src/components/memorials/FreePreviewForm.tsx, tests/preview-validation.test.ts y este Historial Maestro append-only.
+- Alcance: recuperación del recorrido gratuito sin registro; no cambia TTL, autorización, almacenamiento de fotos, esquema, APIs, migraciones, dependencias ni servicios remotos.
+- Validación: no se ejecutaron pruebas ni builds localmente; el cambio queda sujeto a CI automático gratuito. No se iniciaron workflows manuales.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+## Corte funcional: conservar enlaces B2B ante fallos transitorios de lectura — 2026-12-19
+
+- Defecto concreto: `POST /api/partner/claim-intake` confundía fallos de lectura de Supabase al buscar el hash del token con un enlace inexistente (404), y fallos de lectura del catálogo de planes con un plan retirado o no disponible (409). Una interrupción temporal podía comunicar al cliente que su enlace había dejado de servir y empujar a solicitar otro, aunque el token y el pedido siguieran vigentes.
+- Corrección: los errores de consulta del pedido o del plan ahora devuelven 503 recuperable con mensaje genérico; 404 queda reservado para un hash sin pedido y 409 para un plan realmente ausente o un precio/catálogo incompatible. No se altera el token, su expiración, su estado ni la transacción de reclamación.
+- Regresión en `tests/partner-claim.test.ts`: comprueba la separación y el orden de las ramas de error transitorio frente a ausencia real para ambas lecturas.
+- Archivos: `src/app/api/partner/claim-intake/route.ts`, `tests/partner-claim.test.ts` y este Historial Maestro append-only.
+- Alcance: continuidad del reclamo B2B ante errores temporales de lectura; sin cambios en SQL, permisos, tokenización, checkout, pagos, migraciones, dependencias o infraestructura.
+- Validación: no se ejecutaron pruebas ni builds locales; queda sujeto a los workflows automáticos gratuitos. No se iniciaron workflows manuales.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; servicio Render InMemori AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corte funcional: distinguir conflictos reales de fallos transitorios al convertir reclamos B2B — 2026-12-19
+
+- Defecto concreto: después de validar el token y consultar el plan, `POST /api/partner/claim-intake` convertía cualquier error de `claim_partner_counter_intake` en HTTP 409. Una caída temporal de PostgreSQL/Supabase, un timeout o un error interno se presentaba como conflicto de negocio, sin señal HTTP recuperable, aunque la conversión atómica no hubiera podido completarse.
+- Corrección: solo un conjunto explícito de excepciones de negocio conocidas (token vencido/usado/inválido, pedido no reclamable, plan/precio incompatible, identidad/estado no elegible e idempotencia conflictiva) devuelve 409. Los errores RPC desconocidos y las respuestas de éxito incompletas o malformadas devuelven 503 con mensaje recuperable. Se conserva la clave idempotente generada por el RPC y no se altera la transacción SQL.
+- Regresión en `tests/partner-claim.test.ts`: verifica que los fallos RPC no clasificados y los resultados inválidos sean 503, y que la lista explícita de conflictos de negocio siga diferenciada.
+- Archivos: `src/app/api/partner/claim-intake/route.ts`, `tests/partner-claim.test.ts` y este Historial Maestro append-only.
+- Alcance: resiliencia de la conversión de reclamos B2B ante fallos temporales; sin cambios en SQL, tokens, checkout, pagos, permisos, dependencias ni infraestructura.
+- Validación: no se ejecutaron pruebas ni builds localmente; queda sujeto a los workflows automáticos gratuitos. No se iniciaron workflows manuales.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; servicio Render InMemori AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Integridad documental: restauración del historial maestro completo — 2026-12-19
+
+- Se detectó que la actualización anterior del archivo había sustituido accidentalmente el historial acumulado por un fragmento final de 29 líneas, debido a una lectura parcial del contenido.
+- Se restauró íntegramente el contenido del Historial Maestro desde el padre inmediato del cambio, commit `29c68eeb2cb34c9557bf1e2bc2357a843e47002b`, conservando las 4.968 líneas y todas las entradas históricas previas.
+- Se reinsertó al final la entrada completa del corte funcional de fallos RPC de reclamo B2B, para que ningún trabajo implementado quede sin registro.
+- Esta corrección es append-only respecto del historial recuperado: no se reescribieron ni resumieron entradas anteriores.
+- No se modificó código de producto en este corte; sin pruebas/builds locales, deploy, escrituras/migraciones remotas Supabase, secretos, infraestructura ni costos.
+
+
+## Corte funcional: desacoplar el consentimiento de cápsulas del lote global de liberación — 2026-12-19
+
+- Defecto concreto: al autorizar la publicación de una cápsula, `PATCH /api/memorials/[id]/time-capsules` persistía primero el consentimiento mediante un RPC atómico y después ejecutaba sincrónicamente `release_due_time_capsules(p_limit=100)`. Ese RPC no estaba limitado al homenaje del usuario: procesaba el lote global de cápsulas vencidas. Si el segundo RPC fallaba, la API respondía 503 aunque el consentimiento ya se había guardado correctamente, dejando al usuario con un resultado ambiguo y acoplando una acción individual a una operación global.
+- Corrección: el endpoint ahora termina tras confirmar el RPC atómico de consentimiento. La liberación de cápsulas vencidas queda exclusivamente a cargo del scheduler independiente del worker, que ya existe, usa el reloj de PostgreSQL y continúa funcionando aunque fallen operaciones de render.
+- Regresión en `tests/time-capsules.test.ts`: comprueba que la API de consentimiento no invoque el lote global y que el scheduler siga siendo el responsable de ejecutar `release_due_time_capsules`.
+- Archivos: `src/app/api/memorials/[id]/time-capsules/route.ts`, `tests/time-capsules.test.ts` y este Historial Maestro append-only.
+- Alcance: consistencia de respuesta y aislamiento de la acción de consentimiento; no cambia reglas de elegibilidad, fecha, consentimiento, liberación SQL, privacidad ni scheduler.
+- Validación: no se ejecutaron pruebas ni builds localmente; el cambio queda sujeto a CI automático gratuito. No se iniciaron workflows manuales.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corte funcional: permitir reintentar la verificación transitoria del plan de video privado — 2026-12-19
+
+- Defecto concreto: GET /api/memorials/by-slug/[slug]/private-video agrupaba planError con los casos en que el plan realmente no habilita video. Una caída temporal o error de lectura en la consulta de plans se respondía como 403, presentando un problema recuperable de disponibilidad como una denegación de acceso definitiva.
+- Corrección: el endpoint ahora responde 503 genérico y sin datos internos cuando falla la lectura del plan. Solo devuelve 403 cuando la consulta se completó y el plan está ausente, no existe en el catálogo, no incluye video o sus importes/límites no coinciden. Se mantienen intactos autenticación, ownership, publicación, pago, elegibilidad comercial, ruta privada y URL firmada de 60 segundos.
+- Regresión en tests/private-video-playback.test.ts: verifica que el error de lectura tenga su propia rama 503 antes de evaluar elegibilidad y que el 403 no dependa de planError.
+- Archivos: src/app/api/memorials/by-slug/[slug]/private-video/route.ts, tests/private-video-playback.test.ts y este Historial Maestro append-only.
+- Validación: no se ejecutaron pruebas ni builds localmente; el cambio queda sujeto a CI automático gratuito. No se iniciaron workflows manuales.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, infraestructura ni recursos nuevos.
+
+
+## Corte funcional: recuperación de solicitudes de vínculos familiares — 2026-12-19
+
+- Defecto concreto: al enviar una solicitud de parentesco, un error transitorio al consultar el registro del homenaje de destino se interpretaba como si el perfil no existiera (404). A su vez, el formulario borraba inmediatamente el slug ingresado, incluso cuando la API respondía con error o la red interrumpía la solicitud.
+- Corrección en `src/app/api/memorials/[id]/family/route.ts`: los errores de lectura del homenaje de destino ahora responden 503 recuperable; 404 queda reservado para un destino que realmente no está disponible.
+- Corrección en `src/components/memorials/MemorialFamilyManager.tsx`: la acción informa si la mutación recibió confirmación HTTP exitosa y el formulario solo limpia el slug tras esa confirmación. Si falla la actualización posterior de la lectura, se conserva el mensaje de éxito de la operación y se informa por separado el error de refresco.
+- Regresión en `tests/family-tree.test.ts`: comprueba el orden y la separación de 503/404 y que el slug solo se borre después de confirmar la solicitud.
+- Archivos: `src/app/api/memorials/[id]/family/route.ts`, `src/components/memorials/MemorialFamilyManager.tsx`, `tests/family-tree.test.ts` y este Historial Maestro append-only.
+- Validación: no se ejecutaron pruebas ni builds locales; el cambio queda sujeto a los workflows automáticos gratuitos. No se iniciaron ni reintentaron workflows manualmente.
+- Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, infraestructura o recursos nuevos.
+
+
+## Corte funcional: corregir la perspectiva de parentesco en solicitudes familiares — 2026-12-19
+
+- Defecto concreto: el selector de solicitudes describía la relación desde el homenaje que enviaba la solicitud («Es progenitor/a de»), pero la vista pública y la lógica genealógica almacenan el parentesco como la relación del homenaje de destino respecto del solicitante. Además, la API devolvía sin invertir el parentesco de las solicitudes entrantes, por lo que quien debía aprobar podía ver la relación al revés. Esto podía registrar y aprobar vínculos con etiquetas familiares contradictorias entre ambos titulares.
+- Corrección en `src/components/memorials/MemorialFamilyManager.tsx`: el selector ahora expresa inequívocamente la relación del homenaje de destino respecto del actual (por ejemplo, «El otro homenaje es progenitor/a de este»), consistente con la semántica ya utilizada por la vista pública y la validación de ciclos.
+- Corrección en `src/app/api/memorials/[id]/family/route.ts`: las solicitudes entrantes aplican `inverseFamilyRelationship` para presentar al solicitante desde la perspectiva del homenaje que recibe y aprueba la solicitud. Las solicitudes salientes y los vínculos aprobados mantienen su orientación existente.
+- Regresión en `tests/family-tree.test.ts`: verifica que el GET invierta la relación entrante y que el selector comunique la perspectiva del homenaje de destino.
+- Archivos: `src/app/api/memorials/[id]/family/route.ts`, `src/components/memorials/MemorialFamilyManager.tsx`, `tests/family-tree.test.ts` y este Historial Maestro append-only.
+- Alcance: semántica y presentación coherente de relaciones familiares; sin cambios en esquema, migraciones, permisos, consentimiento, reglas de ciclo, URLs, dependencias o infraestructura.
+- Validación: no se ejecutaron pruebas ni builds locales; queda sujeto a los workflows automáticos gratuitos. No se iniciaron ni reintentaron workflows manualmente.
+- Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, infraestructura o recursos nuevos.
+
+
+## Corte funcional: conservar la moderación confirmada ante un fallo de refresco — 2026-12-19
+
+- Defecto concreto: después de aprobar, rechazar, eliminar un mensaje o cambiar el consentimiento, el gestor de condolencias borraba los datos al comenzar cada refresco. Si la mutación ya estaba confirmada pero la lectura posterior fallaba, la interfaz desaparecía y mostraba el panel de error inicial, ocultando la lista previamente cargada y el aviso de éxito. El usuario podía interpretar que la moderación no se había guardado y repetir la acción.
+- Corrección en src/components/memorials/MemorialCondolencesManager.tsx: el refresco conserva el último estado válido mientras intenta recuperar los datos nuevos. Si falla la lectura inicial, data permanece null y se muestra el estado de error con reintento; si falla una lectura posterior, se mantiene la lista conocida y el error se comunica sin borrar el resultado confirmado.
+- Regresión en tests/condolences.test.ts: comprueba que la función de refresco no descarte los datos existentes, que registre el error de lectura y que la confirmación de la mutación se emita antes del refresco.
+- Archivos: src/components/memorials/MemorialCondolencesManager.tsx, tests/condolences.test.ts y este Historial Maestro append-only.
+- Alcance: recuperación de la interfaz de moderación; sin cambios de API, SQL, consentimiento, reglas de publicación, permisos, datos, dependencias o infraestructura.
+- Validación: no se ejecutaron pruebas ni builds locales; queda sujeto a los workflows automáticos gratuitos. No se iniciaron workflows manuales.
+- Restricciones preservadas: trabajo exclusivo en chore/reproducible-npm-lock; main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, infraestructura o recursos nuevos.
+
+
+## Corrección de sintaxis en la regresión de moderación — 2026-12-19
+
+- Hallazgo de CI: los workflows #50539989505 y #50539989526 se detuvieron en TypeScript por un literal de expresión regular mal escapado en la nueva regresión de `tests/condolences.test.ts` (TS1005, línea 87). El error estaba en la prueba añadida, no en el componente ni en el código de audio.
+- Corrección: se reemplazaron las expresiones regulares innecesariamente complejas por aserciones directas de cadenas y orden de flujo, conservando la cobertura de que el refresco no borra `data`, informa el error y mantiene el estado de confirmación.
+- Archivos: `tests/condolences.test.ts` y este Historial Maestro append-only. No se alteró el comportamiento funcional ya corregido.
+- Validación: no se ejecutaron pruebas ni builds locales; queda sujeto a CI automático gratuito. No se reintentaron workflows.
+- Restricciones preservadas: rama chore/reproducible-npm-lock; main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, migraciones, escrituras remotas Supabase, secretos o infraestructura nueva.
+
+
+## Ajuste de regresión: estado inicial del gestor de condolencias — 2026-12-19
+
+- Hallazgo de CI: el workflow automático #50540159607 falló únicamente en el test «owner condolence manager fails closed when the moderation read fails». La aserción heredada exigía encontrar una llamada explícita a `setData(null)`, aunque el componente ya inicializa el estado como `null` y conserva ese estado durante el primer fallo de lectura. El comportamiento de producción era correcto; la expectativa de la prueba estaba obsoleta.
+- Corrección en `tests/condolences.test.ts`: la regresión ahora verifica que no exista una limpieza imperativa de datos y conserva las comprobaciones de estado inicial nulo, panel de error/reintento y ausencia de falso estado vacío. La prueba complementaria sigue verificando que un refresco posterior no borre los mensajes previamente cargados.
+- Archivos: `tests/condolences.test.ts` y este Historial Maestro append-only. No se modificó el componente de producción.
+- Validación: no se ejecutaron pruebas ni builds locales; se espera la validación de los workflows automáticos gratuitos. No se iniciaron, reintentaron ni cancelaron workflows.
+- Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, migraciones, escrituras remotas Supabase, secretos ni infraestructura nueva.
+
+
+## Galería fotográfica: conservar datos ante fallos transitorios sin exponer datos revocados — 2026-12-19
+
+- Defecto funcional: cada refresco de `PaidMemorialPhotoGallery` borraba la última galería válida antes de completar la lectura. Un error temporal posterior a una operación confirmada dejaba la interfaz vacía, aunque los datos anteriores seguían siendo válidos.
+- Corrección de cliente: `refresh()` conserva la última respuesta válida durante errores de red, respuestas 5xx y respuestas incompletas; limpia la galería únicamente ante 401, 403 o 404, evitando mantener fotografías privadas después de perder autorización o dejar de existir el recurso.
+- Corrección de API: `getOwnerContext` distingue fallos de autenticación/consulta (503) de sesión ausente (401) y homenaje inexistente/no editable (404). Antes, un error de consulta de Supabase se clasificaba incorrectamente como 404 y hacía que el cliente descartara datos recuperables.
+- Regresión: `tests/paid-photo-validation.test.ts` verifica que no se limpie el estado al iniciar la lectura, que 401/403/404 sí lo invaliden y que los fallos de consulta se representen como 503. Se conserva la prueba de fallo cerrado al firmar URLs.
+- Archivos: `src/components/memorials/PaidMemorialPhotoGallery.tsx`, `src/app/api/memorials/[id]/photos/route.ts`, `tests/paid-photo-validation.test.ts` y este historial append-only.
+- Validación: no se ejecutaron pruebas ni builds locales. Validación pendiente exclusivamente mediante workflows automáticos gratuitos; no se iniciaron, reintentaron ni cancelaron workflows.
+- Restricciones preservadas: rama `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, migraciones, escrituras remotas Supabase, secretos ni infraestructura nueva.

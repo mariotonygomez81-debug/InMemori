@@ -1,0 +1,253 @@
+name: InMemori migrations 001-042 + 044-048 security, B2B, YouTube, condolence and capsule validation (043 excluded)
+
+on:
+  push:
+    branches:
+      - chore/reproducible-npm-lock
+    paths:
+      - "supabase/migrations/**"
+      - "workers/tests/sql/postgres_queue_baseline.sql"
+      - "workers/tests/sql/public_view_security_assertions.sql"
+      - "workers/tests/test_partner_commission_settlements_postgres.py"
+      - "workers/tests/test_admin_youtube_retry_postgres.py"
+      - "workers/tests/test_time_capsule_atomic_mutations_postgres.py"
+      - ".github/workflows/migration-chain-postgres.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/migrations/**"
+      - "workers/tests/sql/postgres_queue_baseline.sql"
+      - "workers/tests/sql/public_view_security_assertions.sql"
+      - "workers/tests/test_partner_commission_settlements_postgres.py"
+      - "workers/tests/test_admin_youtube_retry_postgres.py"
+      - ".github/workflows/migration-chain-postgres.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migration-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: inmemori_migration_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d inmemori_migration_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inmemori_migration_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply Supabase-compatible disposable baseline
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f workers/tests/sql/postgres_queue_baseline.sql
+      - name: Apply every migration sequentially from 001 through 042
+        shell: bash
+        run: |
+          set -euo pipefail
+          for version in $(seq 1 42); do
+            printf -v prefix '%03d' "$version"
+            matches=(supabase/migrations/"${prefix}"_*.sql)
+            if [[ ! -f "${matches[0]}" || ${#matches[@]} -ne 1 ]]; then
+              echo "Expected exactly one migration for version ${prefix}; found ${#matches[@]}" >&2
+              exit 1
+            fi
+            migration="${matches[0]}"
+            echo "Applying ${migration} to disposable PostgreSQL"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Apply versioned public-view security correction 044 (043 intentionally excluded)
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/044_public_view_invoker_security.sql
+      - name: Assert full schema, all six Storage buckets and access contracts
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          select policyname,cmd,roles,qual,with_check
+          from pg_policies
+          where schemaname='storage' and tablename='objects'
+          order by policyname;
+          do $$
+          declare
+            bucket storage.buckets;
+          begin
+            -- Every Storage bucket provisioned by the application chain must exist
+            -- with its intended visibility, size and MIME allowlist.
+            if (select count(*) from storage.buckets where id in (
+              'memorial-uploads','memorial-public','memorial-videos',
+              'memorial-preview-temp','memorial-plates','memorial-audio'
+            )) <> 6 then
+              raise exception 'MEMORIAL_STORAGE_BUCKET_SET_INCOMPLETE';
+            end if;
+
+            select * into bucket from storage.buckets where id='memorial-uploads';
+            if not found or bucket.public is true
+              or bucket.file_size_limit is distinct from 5242880
+              or bucket.allowed_mime_types is distinct from array['image/jpeg','image/png','image/webp'] then
+              raise exception 'MEMORIAL_UPLOADS_BUCKET_CONTRACT_MISMATCH';
+            end if;
+
+            select * into bucket from storage.buckets where id='memorial-public';
+            if not found or bucket.public is not true
+              or bucket.file_size_limit is distinct from 5242880
+              or bucket.allowed_mime_types is distinct from array['image/jpeg','image/png','image/webp'] then
+              raise exception 'MEMORIAL_PUBLIC_BUCKET_CONTRACT_MISMATCH';
+            end if;
+
+            select * into bucket from storage.buckets where id='memorial-videos';
+            if not found or bucket.public is true then
+              raise exception 'MEMORIAL_VIDEOS_MUST_REMAIN_PRIVATE';
+            end if;
+
+            select * into bucket from storage.buckets where id='memorial-preview-temp';
+            if not found or bucket.public is true
+              or bucket.file_size_limit is distinct from 5242880
+              or bucket.allowed_mime_types is distinct from array['image/jpeg','image/png','image/webp'] then
+              raise exception 'MEMORIAL_PREVIEW_TEMP_BUCKET_CONTRACT_MISMATCH';
+            end if;
+
+            select * into bucket from storage.buckets where id='memorial-plates';
+            if not found or bucket.public is true
+              or bucket.file_size_limit is distinct from 5242880
+              or bucket.allowed_mime_types is distinct from array['model/stl','image/svg+xml'] then
+              raise exception 'MEMORIAL_PLATES_BUCKET_CONTRACT_MISMATCH';
+            end if;
+
+            select * into bucket from storage.buckets where id='memorial-audio';
+            if not found or bucket.public is true
+              or bucket.file_size_limit is distinct from 52428800
+              or bucket.allowed_mime_types is distinct from array['audio/mpeg','audio/mp4','audio/aac','audio/wav','audio/ogg','audio/flac'] then
+              raise exception 'MEMORIAL_AUDIO_BUCKET_CONTRACT_MISMATCH';
+            end if;
+
+            -- Owner-only draft uploads remain authenticated and scoped to the draft.
+            if not exists (select 1 from pg_policies where schemaname='storage'
+              and tablename='objects' and policyname='memorial_uploads_draft_owner_read'
+              and cmd='SELECT' and array_position(roles,'authenticated'::name) is not null) then
+              raise exception 'MEMORIAL_UPLOADS_OWNER_READ_POLICY_MISSING';
+            end if;
+            if not exists (select 1 from pg_policies where schemaname='storage'
+              and tablename='objects' and policyname='memorial_uploads_free_preview_owner_insert'
+              and cmd='INSERT' and array_position(roles,'authenticated'::name) is not null) then
+              raise exception 'MEMORIAL_UPLOADS_OWNER_INSERT_POLICY_MISSING';
+            end if;
+            if not exists (select 1 from pg_policies where schemaname='storage'
+              and tablename='objects' and policyname='memorial_uploads_free_preview_owner_delete'
+              and cmd='DELETE' and array_position(roles,'authenticated'::name) is not null
+              and position('order_id' in coalesce(qual,'')) > 0) then
+              raise exception 'MEMORIAL_UPLOADS_FREE_DELETE_POLICY_MISSING';
+            end if;
+            if not exists (select 1 from pg_policies where schemaname='storage'
+              and tablename='objects' and policyname='memorial_uploads_free_preview_owner_insert'
+              and position('order_id' in coalesce(with_check,'')) > 0) then
+              raise exception 'MEMORIAL_UPLOADS_INSERT_NOT_RESTRICTED_TO_FREE_DRAFTS';
+            end if;
+            if exists (select 1 from pg_policies
+              where schemaname='storage' and tablename='objects'
+                and cmd in ('UPDATE','ALL')
+                and position('memorial-uploads' in coalesce(qual,'') || ' ' || coalesce(with_check,'')) > 0) then
+              raise exception 'MEMORIAL_UPLOADS_CLIENT_UPDATE_POLICY_PRESENT';
+            end if;
+
+            -- Public bucket exposes reads, never direct client writes.
+            if not exists (select 1 from pg_policies where schemaname='storage'
+              and tablename='objects' and policyname='memorial_public_read' and cmd='SELECT' and array_position(roles,'anon'::name) is not null) then
+              raise exception 'MEMORIAL_PUBLIC_READ_POLICY_MISSING';
+            end if;
+            if exists (select 1 from pg_policies
+              where schemaname='storage' and tablename='objects'
+                and cmd in ('INSERT','UPDATE','ALL')
+                and position('memorial-public' in coalesce(qual,'') || ' ' || coalesce(with_check,'')) > 0) then
+              raise exception 'MEMORIAL_PUBLIC_CLIENT_WRITE_POLICY_PRESENT';
+            end if;
+
+            -- Audio client deny is restrictive and the RPC surface remains server-only.
+            if not exists (select 1 from pg_policies where schemaname='storage'
+              and tablename='objects' and policyname='memorial_audio_client_deny'
+              and permissive='RESTRICTIVE') then
+              raise exception 'PRIVATE_AUDIO_STORAGE_DENY_POLICY_MISSING';
+            end if;
+
+            -- Server-only buckets have no client-facing Storage policies.
+            if exists (select 1 from pg_policies
+              where schemaname='storage' and tablename='objects'
+                and roles && array['public','anon','authenticated']::name[]
+                and (
+                  position('memorial-videos' in coalesce(qual,'') || ' ' || coalesce(with_check,'')) > 0
+                  or position('memorial-preview-temp' in coalesce(qual,'') || ' ' || coalesce(with_check,'')) > 0
+                  or position('memorial-plates' in coalesce(qual,'') || ' ' || coalesce(with_check,'')) > 0
+                )) then
+              raise exception 'PRIVATE_SERVER_BUCKET_CLIENT_POLICY_PRESENT';
+            end if;
+
+            -- The public bucket is not permission to expose source tables.
+            if has_table_privilege('anon','public.memorials','SELECT')
+              or has_table_privilege('anon','public.media_items','SELECT')
+              or not has_table_privilege('anon','public.public_memorial_profiles','SELECT') then
+              raise exception 'PUBLIC_MEMORIAL_DATA_ACCESS_CONTRACT_MISMATCH';
+            end if;
+
+            if has_function_privilege('anon','public.claim_pending_public_storage_cleanup(integer)','EXECUTE')
+              or not has_function_privilege('service_role','public.claim_pending_public_storage_cleanup(integer)','EXECUTE')
+              or has_function_privilege('anon','public.reserve_memorial_audio_track(uuid,uuid,text,bigint,text)','EXECUTE')
+              or not has_function_privilege('service_role','public.reserve_memorial_audio_track(uuid,uuid,text,bigint,text)','EXECUTE') then
+              raise exception 'STORAGE_WORKER_RPC_GRANTS_MISMATCH';
+            end if;
+
+            if to_regclass('public.public_api_rate_limits') is null
+              or to_regclass('public.memorial_publication_reservations') is null
+              or to_regclass('public.paid_photo_storage_cleanup') is null
+              or to_regclass('public.memorial_audio_tracks') is null
+              or to_regclass('public.memorial_audio_storage_cleanup') is null
+              or to_regclass('public.preview_claim_transfers') is null
+              or to_regclass('public.preview_claim_transfer_items') is null
+              or to_regclass('public.memorial_qr_plates') is null then
+              raise exception 'FULL_MIGRATION_SCHEMA_OBJECT_MISSING';
+            end if;
+
+            if to_regprocedure('public.claim_pending_public_storage_cleanup(integer)') is null
+              or to_regprocedure('public.stage_memorial_publication_media_path(uuid,uuid,uuid,uuid,text)') is null
+              or to_regprocedure('public.enqueue_paid_photo_storage_cleanup(uuid,uuid)') is null
+              or to_regprocedure('public.reserve_free_memorial_photo(uuid,uuid,text,text,bigint)') is null
+              or to_regprocedure('public.finalize_memorial_audio_track(uuid,uuid)') is null
+              or to_regprocedure('public.claim_memorial_audio_storage_cleanup(integer)') is null then
+              raise exception 'FULL_MIGRATION_RPC_MISSING';
+            end if;
+
+            if not exists (select 1 from pg_trigger where tgrelid='public.preview_claim_transfers'::regclass
+              and tgname='preview_claim_transfer_snapshot_guard' and not tgisinternal)
+              or not exists (select 1 from pg_trigger where tgrelid='public.preview_claim_transfer_items'::regclass
+              and tgname='preview_claim_transfer_item_snapshot_guard' and not tgisinternal) then
+              raise exception 'MIGRATION_040_SNAPSHOT_GUARDS_MISSING';
+            end if;
+
+            -- Migration 043 is intentionally outside this approved 001-042 validation.
+            if exists (select 1 from information_schema.columns where table_schema='public'
+              and table_name='render_jobs' and column_name='render_claim_token') then
+              raise exception 'UNAPPROVED_MIGRATION_043_EFFECT_PRESENT';
+            end if;
+          end $$;
+          select 'Full InMemori migration chain 001-042 + six Storage buckets: OK; 043 excluded' as result;
+          SQL
+      - name: Apply partner commission settlement ledger 045 (043 remains excluded)
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/045_partner_commission_settlements.sql
+      - name: Apply audited private YouTube retry 046 (043 remains excluded)
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/046_admin_youtube_upload_retry.sql
+      - name: Apply idempotent public condolence submissions 047 (043 remains excluded)
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/047_idempotent_public_condolence_submissions.sql
+      - name: Apply atomic time capsule mutations 048 (043 remains excluded)
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/048_atomic_time_capsule_mutations.sql
+      - name: Assert public invoker views, consent whitelist and SECURITY DEFINER grants
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f workers/tests/sql/public_view_security_assertions.sql
+      - name: Run isolated B2B commission and admin YouTube retry PostgreSQL tests
+        run: |
+          python -m pip install "psycopg2-binary==2.9.10"
+          INMEMORI_PG_MIGRATIONS_APPLIED=1 python -m unittest -v workers.tests.test_partner_commission_settlements_postgres workers.tests.test_admin_youtube_retry_postgres workers.tests.test_public_condolence_idempotency_postgres workers.tests.test_time_capsule_atomic_mutations_postgres

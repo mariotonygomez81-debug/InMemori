@@ -32,9 +32,12 @@ on:
       - "src/components/admin/**"
       - "src/lib/admin/**"
       - "supabase/migrations/021_secure_admin_console.sql"
+      - "supabase/migrations/045_partner_commission_settlements.sql"
+      - "supabase/migrations/046_admin_youtube_upload_retry.sql"
       - "src/app/dashboard/**"
       - "src/components/memorials/MemorialWizardForm.tsx"
       - "src/lib/memorial-wizard.ts"
+      - "src/lib/render-audio-options.ts"
       - "supabase/migrations/013_paid_order_memorial_wizard.sql"
       - "supabase/migrations/014_paid_memorial_photo_gallery.sql"
       - "supabase/migrations/015_biography_ai_consent_and_quota.sql"
@@ -53,6 +56,7 @@ on:
       - "src/app/partner/**"
       - "src/components/partners/**"
       - "src/lib/partners.ts"
+      - "src/lib/partner-commissions.ts"
       - "middleware.ts"
       - "supabase/migrations/011_partner_b2b_portal.sql"
       - "src/app/api/webhooks/mercadopago/**"
@@ -82,6 +86,20 @@ on:
       - "tests/**"
       - "package.json"
       - "tsconfig.json"
+      - ".github/workflows/preview-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/app/admin/**"
+      - "src/app/api/admin/**"
+      - "src/components/admin/**"
+      - "src/app/partner/**"
+      - "src/app/api/partner/**"
+      - "src/lib/partners.ts"
+      - "src/lib/partner-commissions.ts"
+      - "supabase/migrations/045_partner_commission_settlements.sql"
+      - "tests/**"
+      - "package.json"
       - ".github/workflows/preview-tests.yml"
   workflow_dispatch:
 

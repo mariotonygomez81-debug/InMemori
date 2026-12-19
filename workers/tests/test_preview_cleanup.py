@@ -185,18 +185,54 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertEqual(db.removed, ["draft-claimed/a.jpg"])
         self.assertIn("claimed_photo_rows.delete", db.events)
 
-    def test_ambiguous_preview_upload_keeps_storage_reference_until_expiry_cleanup(self):
+    def test_preview_photo_reservation_is_released_only_before_storage_upload_starts(self):
         route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text()
-        migration = " ".join((ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower().split())
         catch = route.split("} catch {", 1)[1]
-        self.assertIn('rpc("finalize_preview_photo_upload"', route)
+        upload_start = route.index("storageUploadStarted = true;")
+        upload_call = route.index(".upload(activeStoragePath, file")
+        release_guard = "if (admin && reservedId && !storageUploadStarted && !reusedPendingReservation)"
+        self.assertLess(upload_start, upload_call)
+        self.assertIn(release_guard, catch)
         self.assertIn('rpc("release_preview_photo"', catch)
         self.assertNotIn(".storage.from(PREVIEW_BUCKET).remove", catch)
-        self.assertIn("upload_status='deleting'", migration)
-        self.assertIn("from public.preview_draft_photos where draft_id=p_draft_id and upload_status <> 'ready'", migration)
-        self.assertIn("upload_status='ready'", migration)
+
+    def test_ambiguous_preview_upload_keeps_durable_reference_for_expiry_cleanup(self):
+        route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text()
+        migration = " ".join((ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower().split())
+        worker = (ROOT / "workers/preview_cleanup.py").read_text()
+        catch = route.split("} catch {", 1)[1]
+        self.assertIn("storageUploadStarted = true;", route)
+        self.assertIn("provider timeout/error is ambiguous", catch)
+        self.assertIn("durable storage_path", catch)
         self.assertIn("upload_status='pending'", migration)
+        self.assertIn("upload_status='deleting'", migration)
         self.assertIn("expired-draft cleanup owns the eventual remove", migration)
+        self.assertIn('.select("storage_path")', worker)
+        self.assertIn("db.storage.from_(BUCKET).remove(paths)", worker)
+        self.assertIn("complete_expired_preview_draft_cleanup", worker)
+
+    def test_preview_draft_get_signs_only_finalized_photos_and_reports_pending_count(self):
+        route = (ROOT / "src/app/api/preview-drafts/[id]/route.ts").read_text()
+        self.assertIn('upload_status").eq("draft_id", params.id)', route)
+        self.assertIn('photo.upload_status === "ready"', route)
+        self.assertIn('photo.upload_status === "pending"', route)
+        self.assertIn("pending_photo_count: pendingPhotoCount", route)
+        self.assertIn("readyPhotos.map(async photo", route)
+        self.assertNotIn("photoRows.map(async photo", route)
+
+    def test_pending_preview_photo_retry_reuses_path_and_verifies_exact_storage_bytes(self):
+        route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text()
+        self.assertIn('.select("id,storage_path,mime_type,byte_size,sort_order,upload_status")', route)
+        self.assertIn('.eq("draft_id", params.id).order("sort_order")', route)
+        self.assertIn("const pending = nonReadyRows[0]", route)
+        self.assertIn("reusedPendingReservation = true", route)
+        self.assertIn(".download(pendingStoragePath)", route)
+        self.assertIn(".download(activeStoragePath)", route)
+        self.assertIn("samePhotoBytes(storedBytes, submittedBytes)", route)
+        self.assertIn("upsert: false", route)
+        self.assertIn("!storageUploadStarted && !reusedPendingReservation", route)
+        self.assertIn('rpc("finalize_preview_photo_upload"', route)
+
 
 
     def test_preview_claim_registers_durable_destinations_before_storage_upload(self):

@@ -1,0 +1,26 @@
+name: Read-only memorial video inventory tests
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "workers/memorial_video_inventory.py"
+      - "workers/tests/test_memorial_video_inventory.py"
+      - ".github/workflows/memorial-video-inventory.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify read-only MP4 inventory
+        run: python -m unittest -v workers.tests.test_memorial_video_inventory

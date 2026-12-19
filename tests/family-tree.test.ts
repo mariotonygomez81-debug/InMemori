@@ -60,3 +60,74 @@ test("la API familiar exige sesión y delega escrituras en RPC restringidos", ()
   assert.match(route,/revoke_memorial_family_link/);
   assert.match(route,/set_memorial_family_consent/);
 });
+
+test("la respuesta GET de administración familiar incluye solicitudes salientes que consume la UI", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/family/route.ts","utf8");
+  const manager = readFileSync("src/components/memorials/MemorialFamilyManager.tsx","utf8");
+  assert.match(route,/const outgoingRequests =/);
+  assert.match(route,/familyLinks,\s*incomingRequests,\s*outgoingRequests/);
+  assert.match(manager,/state\.outgoingRequests\.length/);
+  assert.match(manager,/Solicitudes enviadas pendientes/);
+});
+
+
+test("GET familiar falla cerrado ante errores de cada lectura dependiente", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/family/route.ts", "utf8");
+  const reads = [
+    "requesterRows",
+    "publicRequesters",
+    "outgoingPending",
+    "outgoingRows",
+    "outgoingProfiles",
+    "approvedLinks",
+    "otherRows",
+    "otherProfiles"
+  ];
+  for (const name of reads) {
+    assert.ok(route.includes(`error: ${name}Error`), `la lectura ${name} debe capturar error`);
+    assert.ok(route.includes(`if (${name}Error) return familyReadErrorResponse();`), `la lectura ${name} debe abortar con 503`);
+  }
+  assert.ok(route.includes("function familyReadErrorResponse()"));
+  assert.ok(route.includes('status: 503, headers: { "Cache-Control": "no-store, private" }'));
+  assert.doesNotMatch(route, /const \\{ data: (?:requesterRows|publicRequesters|outgoingPending|outgoingRows|outgoingProfiles|approvedLinks|otherRows|otherProfiles) \\} =/);
+});
+
+test("la administración familiar muestra el error inicial de lectura y permite reintentar", () => {
+  const manager = readFileSync("src/components/memorials/MemorialFamilyManager.tsx", "utf8");
+  assert.match(manager, /if \(!state\) return <section/);
+  assert.match(manager, /error \? <div className="space-y-3">/);
+  assert.match(manager, /role="alert" className="text-red-700">\{error\}/);
+  assert.match(manager, /Reintentar lectura/);
+  assert.match(manager, /onClick=\{\(\) => refresh\(\)\.catch/);
+  assert.ok(manager.indexOf("if (!state) return <section") < manager.indexOf("Reintentar lectura"));
+});
+
+
+test("la solicitud familiar distingue un fallo transitorio del destino inexistente y conserva el slug", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/family/route.ts", "utf8");
+  const manager = readFileSync("src/components/memorials/MemorialFamilyManager.tsx", "utf8");
+  const targetRead = route.indexOf('const { data: target, error: targetError }');
+  const targetFailure = route.indexOf('if (targetError) return NextResponse.json', targetRead);
+  const targetMissing = route.indexOf('if (!target) return NextResponse.json', targetRead);
+  assert.ok(targetRead >= 0 && targetFailure > targetRead && targetMissing > targetFailure);
+  assert.match(route.slice(targetFailure, targetMissing), /status: 503/);
+  assert.match(route.slice(targetMissing, route.indexOf('const { data, error } = await ctx.admin.rpc("request_memorial_family_link"', targetMissing)), /status: 404/);
+  const submit = manager.slice(manager.indexOf('<form className="mt-4'), manager.indexOf('</form>', manager.indexOf('<form className="mt-4')));
+  assert.match(submit, /const confirmed = await act/);
+  assert.ok(submit.indexOf('if (confirmed) setTargetSlug("")') > submit.indexOf('await act'));
+  assert.match(manager, /async function act\([\s\S]*?\): Promise<boolean>/);
+  assert.match(manager, /return false;/);
+});
+
+
+test("las relaciones entrantes se muestran desde la perspectiva del homenaje que las recibe", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/family/route.ts", "utf8");
+  const manager = readFileSync("src/components/memorials/MemorialFamilyManager.tsx", "utf8");
+  const incomingStart = route.indexOf("const incomingRequests =");
+  const incomingEnd = route.indexOf("const { data: outgoingPending", incomingStart);
+  assert.ok(incomingStart >= 0 && incomingEnd > incomingStart);
+  assert.match(route.slice(incomingStart, incomingEnd), /relationship: inverseFamilyRelationship\(row\.relationship_type as FamilyRelationship\)/);
+  assert.match(manager, /Relación del otro homenaje respecto de este/);
+  assert.match(manager, /El otro homenaje es progenitor\/a de este/);
+  assert.match(manager, /El otro homenaje es hijo\/a de este/);
+});

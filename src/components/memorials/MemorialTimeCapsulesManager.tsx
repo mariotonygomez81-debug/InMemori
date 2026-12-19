@@ -12,7 +12,7 @@ const dateLabel=(value:string)=>new Intl.DateTimeFormat("es-AR",{dateStyle:"medi
 const localInput=(value:string)=>{const date=new Date(value);return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};
 
 export default function MemorialTimeCapsulesManager({memorialId,published}:{memorialId:string;published:boolean}) {
-  const [capsules,setCapsules]=useState<Capsule[]>([]);
+  const [capsules,setCapsules]=useState<Capsule[]|null>(null);
   const [loaded,setLoaded]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
@@ -23,12 +23,21 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
   const [editing,setEditing]=useState<string|null>(null);
 
   const refresh=useCallback(async()=>{
-    const response=await fetch(`/api/memorials/${memorialId}/time-capsules`,{cache:"no-store"});
-    const data=await response.json();
-    if(!response.ok)throw new Error(data.error||"No se pudieron cargar las cápsulas.");
-    setCapsules((data as Payload).capsules||[]);
+    setLoaded(false);setError("");setCapsules(null);
+    try{
+      const response=await fetch(`/api/memorials/${memorialId}/time-capsules`,{cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"No se pudieron cargar las cápsulas.");
+      if(!data||!Array.isArray(data.capsules))throw new Error("La respuesta de cápsulas no es válida.");
+      setCapsules(data.capsules as Capsule[]);
+      return true;
+    }catch(e){
+      setCapsules(null);
+      setError(e instanceof Error?e.message:"No se pudieron cargar las cápsulas.");
+      return false;
+    }finally{setLoaded(true);}
   },[memorialId]);
-  useEffect(()=>{refresh().catch(e=>setError(e instanceof Error?e.message:"No se pudieron cargar las cápsulas.")).finally(()=>setLoaded(true));},[refresh]);
+  useEffect(()=>{void refresh();},[refresh]);
 
   async function act(method:string,bodyData:unknown,success:string):Promise<boolean> {
     setBusy(true);setError("");setMessage("");
@@ -36,7 +45,9 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
       const response=await fetch(`/api/memorials/${memorialId}/time-capsules`,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(bodyData),cache:"no-store"});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"No se pudo completar la operación.");
-      setMessage(success);await refresh();return true;
+      const refreshed=await refresh();
+      if(!refreshed)return false;
+      setMessage(success);return true;
     }catch(e){setError(e instanceof Error?e.message:"No se pudo completar la operación.");return false;}
     finally{setBusy(false);}
   }
@@ -52,6 +63,10 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
     if(saved)resetForm();
   }
   if(!loaded)return <section className="mt-4 rounded-xl border border-slate-200 p-4 text-sm text-slate-500">Cargando cápsulas del tiempo…</section>;
+  if(!capsules)return <section className="mt-4 rounded-xl border border-red-200 bg-white p-4 text-sm text-red-800" role="alert">
+    <p>{error||"No se pudieron cargar las cápsulas del tiempo."}</p>
+    <button type="button" onClick={()=>{void refresh();}} className="mt-3 rounded-full border border-red-300 px-4 py-2 font-semibold">Reintentar lectura</button>
+  </section>;
   return <section className="mt-4 rounded-xl border border-amber-200 bg-white p-4 sm:p-5" aria-labelledby={`capsules-title-${memorialId}`}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div><h4 id={`capsules-title-${memorialId}`} className="font-semibold">Cápsulas del tiempo</h4><p className="mt-1 text-xs text-slate-500">Hasta 10 cápsulas por homenaje · Solo el titular puede leerlas antes de su apertura.</p></div>

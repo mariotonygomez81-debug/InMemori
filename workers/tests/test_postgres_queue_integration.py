@@ -24,6 +24,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
                     "004_youtube_private_uploads.sql",
                     "007_render_progress_monotonic.sql",
                     "008_youtube_upload_retry_ceiling.sql",
+                    "043_fence_render_execution_attempts.sql",
                 ):
                     cur.execute((ROOT / "supabase/migrations" / migration).read_text())
 
@@ -78,11 +79,21 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             )
             cur.execute("ALTER TABLE public.render_jobs ENABLE TRIGGER render_jobs_set_updated_at")
 
+    def set_render_due_for_fixture(self, job_id):
+        with self.admin.cursor() as cur:
+            cur.execute("ALTER TABLE public.render_jobs DISABLE TRIGGER render_jobs_guard_execution_writes")
+            try:
+                cur.execute("UPDATE public.render_jobs SET render_next_attempt_at=now()-interval '1 second' WHERE id=%s", (job_id,))
+            finally:
+                cur.execute("ALTER TABLE public.render_jobs ENABLE TRIGGER render_jobs_guard_execution_writes")
+
     def test_real_migrations_install_expected_service_role_only_functions(self):
         checks = [
             ("public.claim_next_youtube_upload(integer)",),
             ("public.complete_youtube_upload(uuid,text)",),
-            ("public.advance_render_progress(uuid,integer,text)",),
+            ("public.advance_render_progress(uuid,uuid,integer,text)",),
+            ("public.complete_render_job(uuid,uuid,text)",),
+            ("public.fail_render_job(uuid,uuid,integer,text)",),
             ("public.claim_next_render_job(integer)",),
         ]
         with self.admin.cursor() as cur:
@@ -135,7 +146,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         _, future_id = self.add_job(render_due="future")
         self.assertIsNone(self.call_one("SELECT id FROM public.claim_next_render_job(3)"))
         with self.admin.cursor() as cur:
-            cur.execute("UPDATE public.render_jobs SET render_next_attempt_at=now()-interval '1 second' WHERE id=%s", (future_id,))
+            self.set_render_due_for_fixture(future_id)
         self.assertEqual(str(self.call_one("SELECT id FROM public.claim_next_render_job(3)")["id"]), future_id)
 
         _, stale_id = self.add_job(render_status="processing", render_attempts=1, progress=72)
@@ -181,22 +192,95 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             self.assertIsNone(next_attempt)
 
     def test_progress_is_monotonic_and_rejects_non_processing_jobs(self):
-        _, job_id = self.add_job(render_status="processing", progress=10)
+        memorial_id, job_id = self.add_job()
+        claim = self.call_one("SELECT id, render_claim_token FROM public.claim_next_render_job(5)")
+        token = str(claim["render_claim_token"])
         with self.admin.cursor() as cur:
-            cur.execute("SELECT public.advance_render_progress(%s, 70, 'FFmpeg')", (job_id,))
-            cur.execute("SELECT public.advance_render_progress(%s, 35, 'late event')", (job_id,))
+            cur.execute("SELECT public.advance_render_progress(%s, %s, 70, 'FFmpeg')", (job_id, token))
+            cur.execute("SELECT public.advance_render_progress(%s, %s, 35, 'late event')", (job_id, token))
             cur.execute("SELECT progress, current_step FROM public.render_jobs WHERE id=%s", (job_id,))
             self.assertEqual(cur.fetchone(), (70, "FFmpeg"))
             with self.assertRaises(psycopg2.Error):
-                cur.execute("SELECT public.advance_render_progress(%s, 101, 'invalid')", (job_id,))
+                cur.execute("SELECT public.advance_render_progress(%s, %s, 101, 'invalid')", (job_id, token))
             cur.execute("ROLLBACK")
-            cur.execute("UPDATE public.render_jobs SET status='completed' WHERE id=%s", (job_id,))
+            cur.execute("SELECT public.complete_render_job(%s, %s, %s)",
+                        (job_id, token, f"{memorial_id}/{job_id}/{token}.mp4"))
             with self.assertRaises(psycopg2.Error):
-                cur.execute("SELECT public.advance_render_progress(%s, 80, 'late')", (job_id,))
+                cur.execute("SELECT public.advance_render_progress(%s, %s, 80, 'late')", (job_id, token))
             cur.execute("ROLLBACK")
 
+    def test_recovered_execution_fences_old_worker_progress_failure_and_completion(self):
+        memorial_id, job_id = self.add_job()
+        first = self.call_one("SELECT id, render_claim_token FROM public.claim_next_render_job(5)")
+        old_token = str(first["render_claim_token"])
+        self.age_job(job_id, 21)
+        second = self.call_one("SELECT id, render_claim_token FROM public.claim_next_render_job(5)")
+        new_token = str(second["render_claim_token"])
+        self.assertNotEqual(old_token, new_token)
+
+        with self.admin.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.advance_render_progress(%s, %s, 90, 'stale')", (job_id, old_token))
+            cur.execute("ROLLBACK")
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.fail_render_job(%s, %s, 5, 'stale failure')", (job_id, old_token))
+            cur.execute("ROLLBACK")
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.complete_render_job(%s, %s, %s)", (job_id, old_token, f"{memorial_id}/{job_id}/{old_token}.mp4"))
+            cur.execute("ROLLBACK")
+
+            cur.execute("SELECT public.advance_render_progress(%s, %s, 75, 'vigente')", (job_id, new_token))
+            cur.execute("SELECT public.complete_render_job(%s, %s, %s)", (job_id, new_token, f"{memorial_id}/{job_id}/{new_token}.mp4"))
+            cur.execute("SELECT status, progress, render_claim_token, youtube_upload_status FROM public.render_jobs WHERE id=%s", (job_id,))
+            self.assertEqual(cur.fetchone(), ("completed", 85, new_token, "pending"))
+
+    def test_stale_worker_cannot_write_after_new_attempt_requeues_job(self):
+        _, job_id = self.add_job()
+        first = self.call_one("SELECT render_claim_token FROM public.claim_next_render_job(5)")
+        old_token = str(first["render_claim_token"])
+        self.age_job(job_id, 21)
+        second = self.call_one("SELECT render_claim_token FROM public.claim_next_render_job(5)")
+        new_token = str(second["render_claim_token"])
+        self.assertNotEqual(old_token, new_token)
+        self.call_one("SELECT public.fail_render_job(%s, %s, 5, 'retryable')", (job_id, new_token))
+
+        with self.admin.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    "UPDATE public.render_jobs SET status='completed', generated_video_storage_path='stale.mp4' WHERE id=%s",
+                    (job_id,),
+                )
+            cur.execute("ROLLBACK")
+            cur.execute("SELECT status, render_claim_token FROM public.render_jobs WHERE id=%s", (job_id,))
+            status, stored_token = cur.fetchone()
+            self.assertEqual(status, "pending")
+            self.assertEqual(str(stored_token), new_token)
+
+    def test_legacy_direct_update_cannot_bypass_render_claim_fencing(self):
+        _, job_id = self.add_job()
+        claim = self.call_one("SELECT id, render_claim_token FROM public.claim_next_render_job(5)")
+        token = str(claim["render_claim_token"])
+        with self.admin.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    "UPDATE public.render_jobs SET status='completed', generated_video_storage_path='legacy.mp4' WHERE id=%s",
+                    (job_id,),
+                )
+            cur.execute("ROLLBACK")
+            cur.execute("SELECT status, render_claim_token FROM public.render_jobs WHERE id=%s", (job_id,))
+            status, stored_token = cur.fetchone()
+            self.assertEqual(status, "processing")
+            self.assertEqual(str(stored_token), token)
+
     def test_youtube_completion_persists_job_and_memorial_in_one_transaction(self):
-        memorial_id, job_id = self.add_job(youtube_status="processing")
+        memorial_id, job_id = self.add_job()
+        claim = self.call_one("SELECT id, render_claim_token FROM public.claim_next_render_job(5)")
+        token = str(claim["render_claim_token"])
+        with self.admin.cursor() as cur:
+            cur.execute("SELECT public.complete_render_job(%s,%s,%s)",
+                        (job_id, token, f"{memorial_id}/{job_id}/{token}.mp4"))
+        youtube_claim = self.call_one("SELECT id FROM public.claim_next_youtube_upload(5)")
+        self.assertEqual(str(youtube_claim["id"]), job_id)
         with self.admin.cursor() as cur:
             cur.execute("SELECT public.complete_youtube_upload(%s, 'yt-private-123')", (job_id,))
             cur.execute("SELECT youtube_upload_status, youtube_video_id, youtube_video_url FROM public.render_jobs WHERE id=%s", (job_id,))

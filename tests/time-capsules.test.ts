@@ -43,6 +43,11 @@ test("public SSR reads only allowlisted released capsules and the offline worker
   const worker=readFileSync("public/sw.js","utf8");
   const api=readFileSync("src/app/api/memorials/[id]/time-capsules/route.ts","utf8");
   assert.match(page,/public_memorial_time_capsules/);
+  // Public SSR and metadata generation are read-only; the independent worker owns release mutations.
+  assert.doesNotMatch(page,/createAdminClient|release_due_time_capsules/);
+  const queueWorker = readFileSync("workers/queue_worker.py", "utf8");
+  assert.match(queueWorker,/def capsule_release_scheduler\(\)/);
+  assert.match(queueWorker,/release_due_time_capsules\(capsule_db\)/);
   assert.match(migration,/set_time_capsule_public_consent/);
   assert.match(migration,/release_status='released'/);
   assert.match(migration,/tc\.unlock_date <= now\(\)/);
@@ -53,4 +58,46 @@ test("public SSR reads only allowlisted released capsules and the offline worker
   assert.match(worker,/\/m\//);
   assert.match(worker,/capsuleRevision/);
   assert.match(worker,/valid\.capsuleRevision !== profile\.capsuleRevision/);
+});
+
+test("time capsule owner manager fails closed when the read fails or refresh invalidates stale data",()=>{
+  const ownerUi=readFileSync("src/components/memorials/MemorialTimeCapsulesManager.tsx","utf8");
+  assert.match(ownerUi,/useState<Capsule\[\]\|null>\(null\)/);
+  assert.match(ownerUi,/setCapsules\(null\)/);
+  assert.match(ownerUi,/if\(!capsules\)return <section/);
+  assert.match(ownerUi,/Reintentar lectura/);
+  assert.match(ownerUi,/Array\.isArray\(data\.capsules\)/);
+  assert.match(ownerUi,/Todavía no creaste cápsulas/);
+  assert.ok(ownerUi.indexOf("if(!capsules)return <section")<ownerUi.indexOf("Todavía no creaste cápsulas"));
+});
+
+
+test("capsule edits and deletes use atomic database operations with their audit events", () => {
+  const api = readFileSync("src/app/api/memorials/[id]/time-capsules/route.ts", "utf8");
+  const migration = readFileSync("supabase/migrations/048_atomic_time_capsule_mutations.sql", "utf8");
+  const postgresTest = readFileSync("workers/tests/test_time_capsule_atomic_mutations_postgres.py", "utf8");
+  assert.match(api, /rpc\("update_time_capsule_secure"/);
+  assert.match(api, /rpc\("delete_time_capsule_secure"/);
+  assert.doesNotMatch(api, /from\("time_capsules"\)\.update/);
+  assert.doesNotMatch(api, /from\("time_capsules"\)\.delete/);
+  assert.doesNotMatch(api, /recordEvent\(/);
+  assert.match(migration, /create or replace function public\.update_time_capsule_secure/);
+  assert.match(migration, /create or replace function public\.delete_time_capsule_secure/);
+  assert.match(migration, /update public\.time_capsules[\s\S]*?insert into public\.time_capsule_events/);
+  assert.match(migration, /insert into public\.time_capsule_events[\s\S]*?delete from public\.time_capsules/);
+  assert.match(migration, /for update/);
+  assert.match(migration, /revoke all on function public\.update_time_capsule_secure/);
+  assert.match(migration, /revoke all on function public\.delete_time_capsule_secure/);
+});
+
+
+test("owner consent mutation does not run the global capsule release batch inline", () => {
+  const api = readFileSync("src/app/api/memorials/[id]/time-capsules/route.ts", "utf8");
+  const worker = readFileSync("workers/queue_worker.py", "utf8");
+  const consent = api.indexOf('rpc("set_time_capsule_public_consent"');
+  const response = api.indexOf("return json(data)", consent);
+  assert.ok(consent >= 0 && response > consent);
+  assert.doesNotMatch(api, /release_due_time_capsules/);
+  assert.match(worker, /def capsule_release_scheduler\(\)/);
+  assert.match(worker, /release_due_time_capsules\(capsule_db\)/);
 });

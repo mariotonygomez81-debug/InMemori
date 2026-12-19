@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   PUBLICATION_CONSENT_VERSION,
   memorialPublicationRequestSchema,
@@ -50,4 +51,46 @@ test("server refuses to expose fields that do not exist on the memorial", () => 
   assert.equal(publicationFieldsAreAvailable({ ...base, showGps: true }, memorial), true);
   assert.equal(publicationFieldsAreAvailable({ ...base, showBiography: true }, memorial), true);
   assert.equal(publicationFieldsAreAvailable({ ...base, showSectorNotes: true }, memorial), false);
+});
+
+
+test("publication panel exposes retry and never leaves a failed review in an endless loading state", () => {
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  assert.match(panel, /const \[loading, setLoading\] = useState\(true\)/);
+  assert.match(panel, /setState\(null\)/);
+  assert.ok(panel.includes("Array.isArray(candidate.photos)"));
+  assert.match(panel, /Reintentar lectura/);
+  assert.match(panel, /: !state \?/);
+  assert.match(panel, /return false/);
+  assert.match(panel, /El retiro se completó, pero no se pudo verificar el estado actualizado/);
+  assert.match(panel, /La publicación se completó, pero no se pudo verificar el estado actualizado/);
+});
+
+
+test("public memorial never renders partial family-facing content when a secondary read fails", () => {
+  const page = readFileSync("src/app/m/[slug]/page.tsx", "utf8");
+  assert.match(page, /capsulesError \|\| !Array\.isArray\(capsules\)/);
+  assert.match(page, /settingsError\) throw new Error\("PUBLIC_MEMORIAL_CONDOLENCE_SETTINGS_READ_FAILED"\)/);
+  assert.match(page, /result\.error \|\| !Array\.isArray\(result\.data\)/);
+  assert.match(page, /PUBLIC_MEMORIAL_CONDOLENCES_READ_FAILED/);
+  assert.match(page, /No pudimos cargar el homenaje/);
+  assert.match(page, /No mostramos una versión incompleta de esta memoria/);
+  assert.match(page, />Reintentar</);
+  assert.doesNotMatch(page, /time_capsules: \(capsules \?\? \[\]\)/);
+  assert.doesNotMatch(page, /condolences: \(condolences \?\? \[\]\)/);
+});
+
+
+test("publication review fails closed when any private photo signed URL is missing", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/publication/route.ts", "utf8");
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  assert.ok(route.includes('signedPhotos.some(item => item.error || typeof item.signedUrl !== "string" || !item.signedUrl)'));
+  assert.ok(route.includes("status: 503"));
+  assert.ok(route.includes('"Cache-Control": "private, no-store'));
+  assert.ok(route.includes('"Vary": "Cookie"'));
+  assert.equal(route.includes("url: signedError ? null"), false);
+  assert.ok(panel.includes("function isPublicationState(value: unknown)"));
+  assert.ok(panel.includes('typeof item.url === "string" && item.url.length > 0'));
+  assert.ok(panel.includes("if (!isPublicationState(data))"));
+  assert.equal(panel.includes("url: string | null"), false);
 });

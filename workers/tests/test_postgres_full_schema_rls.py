@@ -1064,7 +1064,9 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         signatures = [
             "public.claim_next_youtube_upload(integer)",
             "public.complete_youtube_upload(uuid,text)",
-            "public.advance_render_progress(uuid,integer,text)",
+            "public.advance_render_progress(uuid,uuid,integer,text)",
+            "public.complete_render_job(uuid,uuid,text)",
+            "public.fail_render_job(uuid,uuid,integer,text)",
             "public.claim_next_render_job(integer)",
         ]
         with self.db.cursor() as cur:
@@ -1582,12 +1584,26 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual(cur.fetchone()[0],"pending")
             cur.execute("SELECT status FROM public.orders WHERE id=%s",(str(order_id),))
             self.assertEqual(cur.fetchone()[0],"queued_render")
-            cur.execute("UPDATE public.render_jobs SET status='failed',error_log='simulated failure' WHERE id=%s",(str(first),))
+            cur.execute("UPDATE public.render_jobs SET created_at=now()-interval '100 years' WHERE id=%s",(str(first),))
+            cur.execute("SELECT id,render_claim_token FROM public.claim_next_render_job(5)")
+            claimed_id, claim_token = cur.fetchone()
+            self.assertEqual(str(claimed_id), str(first))
+            cur.execute("SELECT public.fail_render_job(%s,%s,1,'simulated failure')",
+                        (str(first), str(claim_token)))
+            cur.execute("SELECT status,render_claim_token FROM public.render_jobs WHERE id=%s",(str(first),))
+            failed_status, retained_token = cur.fetchone()
+            self.assertEqual(failed_status, "failed")
+            self.assertEqual(str(retained_token), str(claim_token))
         retried = self._enqueue_render(memorial_id,self.owner_a)
         self.assertEqual(first,retried)
         with self.db.cursor() as cur:
             cur.execute("SELECT count(*),min(status) FROM public.render_jobs WHERE memorial_id=%s",(str(memorial_id),))
             self.assertEqual(cur.fetchone(),(1,"pending"))
+            cur.execute("SELECT id,render_claim_token FROM public.claim_next_render_job(5)")
+            cleanup_id, cleanup_token = cur.fetchone()
+            self.assertEqual(str(cleanup_id), str(first))
+            cur.execute("SELECT public.fail_render_job(%s,%s,1,'fixture cleanup')",
+                        (str(first), str(cleanup_token)))
 
     def test_render_enqueue_concurrent_requests_return_same_job(self):
         _, memorial_id = self._create_render_fixture("legado")
@@ -1618,12 +1634,16 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 (str(memorial_id), str(self.owner_a), "queue-" + str(memorial_id)),
             )
             cur.execute(
-                """INSERT INTO public.render_jobs(id,memorial_id,status,generated_video_storage_path,youtube_upload_status)
-                   VALUES (%s,%s,'pending','private/video.mp4','processing')""",
+                """INSERT INTO public.render_jobs(id,memorial_id,status,youtube_upload_status)
+                   VALUES (%s,%s,'pending','not_required')""",
                 (str(job_id), str(memorial_id)),
             )
-            cur.execute("SELECT id FROM public.claim_next_render_job(5)")
-            self.assertEqual(str(cur.fetchone()[0]), str(job_id))
+            cur.execute("SELECT id,render_claim_token FROM public.claim_next_render_job(5)")
+            claimed_id, claim_token = cur.fetchone()
+            self.assertEqual(str(claimed_id), str(job_id))
+            storage_path = f"{memorial_id}/{job_id}/{claim_token}.mp4"
+            cur.execute("SELECT public.complete_render_job(%s,%s,%s)",
+                        (str(job_id), str(claim_token), storage_path))
             cur.execute("SELECT public.complete_youtube_upload(%s,'private-video-id')", (str(job_id),))
             cur.execute("SELECT youtube_video_privacy,youtube_video_id FROM public.memorials WHERE id=%s",
                         (str(memorial_id),))

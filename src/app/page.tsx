@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowRight, Heart, MapPin, ShieldCheck, Sparkles, QrCode, Handshake, PackageCheck, WifiOff } from "lucide-react";
 import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 import { FreePreviewForm } from "@/components/memorials/FreePreviewForm";
@@ -63,14 +64,14 @@ export default function HomePage() {
       </section>
 
       <section id="planes" className="mx-auto max-w-7xl scroll-mt-8 px-5 py-20 sm:px-8">
-        <div className="text-center"><p className="text-xs font-bold uppercase tracking-[.18em] text-gold">Planes InMemori</p><h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">Elegí cómo contar su historia</h2><p className="mt-3 text-sm text-slate/60">Precios de referencia del blueprint comercial v6. Sin pagos en esta etapa.</p></div>
+        <div className="text-center"><p className="text-xs font-bold uppercase tracking-[.18em] text-gold">Planes InMemori</p><h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">Elegí cómo contar su historia</h2><p className="mt-3 text-sm text-slate/60">Elegí un plan para iniciar la contratación segura. El pago se confirma mediante Mercado Pago.</p></div>
         <div className="mt-10 grid items-stretch gap-5 md:grid-cols-3">
           {commercialPlans.map((plan) => <article key={plan.slug} className={`flex flex-col rounded-2xl border bg-white p-7 shadow-sm ${plan.slug === "homenaje" ? "border-gold/60 shadow-lg shadow-amber-900/5" : "border-slate/10"}`}>
             <div className="flex items-center justify-between gap-3"><h3 className="font-display text-2xl font-semibold">{plan.name}</h3>{plan.slug === "homenaje" && <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">Más elegido</span>}</div>
             <p className="mt-4 text-4xl font-semibold tracking-tight">{money(plan.priceArs)}</p><p className="mt-1 text-xs text-slate/50">ARS · precio de referencia</p>
             <p className="mt-4 text-sm font-medium text-slate/75">{plan.plaques} placa(s) 3D · hasta {plan.maxPhotos} fotografías</p>
             <ul className="mt-5 flex-1 space-y-3 text-sm leading-6 text-slate/70">{plan.features.map((feature) => <li key={feature} className="flex gap-2"><span aria-hidden="true" className="font-bold text-gold">✓</span><span>{feature}</span></li>)}</ul>
-            <a href={`/checkout/${plan.slug}`} className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-slate px-5 py-3 text-sm font-semibold text-white hover:bg-slate/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold">Contratar plan <ArrowRight size={16} /></a>
+            <Link href={`/checkout/${plan.slug}`} className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-slate px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold">Contratar plan <ArrowRight size={16} /></Link>
           </article>)}
         </div>
         <p className="mt-6 text-center text-xs leading-5 text-slate/50">La vista previa gratuita no activa un plan ni genera cargos. Los límites de fotos de cada paquete se aplican al homenaje contratado.</p>

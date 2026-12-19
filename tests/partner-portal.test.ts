@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { partnerCounterIntakeSchema, summarizePartnerOrders } from "../src/lib/partners";
+import { clearPartnerCounterOrderIdempotencyKey, getPartnerCounterOrderIdempotencyKey, partnerCounterIntakeSchema, summarizePartnerOrders } from "../src/lib/partners";
+import { readFileSync } from "node:fs";
 
 test("counter intake requires a customer reference and explicit consent for contact data", () => {
   const base = { plan: "homenaje", idempotencyKey: "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88" };
@@ -20,6 +21,48 @@ test("partner metrics count sales and accrued commissions only after paid state"
     { status: "shipped", amount_ars: 35000, commission_ars: 7000 }
   ]);
   assert.deepEqual(result, {
-    orderCount: 4, paidOrderCount: 2, paidSalesArs: 105000, accruedCommissionArs: 21000
+    orderCount: 4, paidOrderCount: 2, paidSalesArs: 105000, accruedCommissionArs: 21000,
+    settledCommissionArs: 0, pendingCommissionArs: 21000
   });
+  assert.deepEqual(summarizePartnerOrders([
+    { status: "paid", amount_ars: 50000, commission_ars: 10000 },
+    { status: "shipped", amount_ars: 50000, commission_ars: 10000 }
+  ], 12000), {
+    orderCount: 2, paidOrderCount: 2, paidSalesArs: 100000,
+    accruedCommissionArs: 20000, settledCommissionArs: 12000, pendingCommissionArs: 8000
+  });
+});
+
+test("counter-order retries reuse a session key scoped to the selected plan", () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+    removeItem: (key: string) => { values.delete(key); }
+  };
+  const first = getPartnerCounterOrderIdempotencyKey("homenaje", storage, () => "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88");
+  const afterReload = getPartnerCounterOrderIdempotencyKey("homenaje", storage, () => { throw new Error("must reuse saved key"); });
+  const otherPlan = getPartnerCounterOrderIdempotencyKey("legado", storage, () => "5c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88");
+  assert.equal(first, afterReload);
+  assert.notEqual(first, otherPlan);
+  clearPartnerCounterOrderIdempotencyKey("homenaje", storage);
+  assert.equal(values.has("inmemori:partner-counter-order:idempotency:homenaje"), false);
+});
+
+test("counter-order client retains idempotency on ambiguous failures and clears after definitive outcomes", () => {
+  const component = readFileSync("src/components/partners/CounterOrderForm.tsx", "utf8");
+  assert.ok(component.includes("getPartnerCounterOrderIdempotencyKey(plan, window.sessionStorage"));
+  assert.ok(component.includes("clearPartnerCounterOrderIdempotencyKey(plan, window.sessionStorage)"));
+  assert.ok(component.includes("if (response.status < 500)"));
+  assert.ok(component.includes("fallbackKeys[plan]"));
+  assert.ok(component.includes("setFallbackKeys((current) => ({ ...current, [plan]: idempotencyKey }))"));
+  assert.ok(component.includes("Reintentá sin cambiar los datos para evitar duplicar el pedido."));
+});
+
+test("counter-order server rejects idempotency-key reuse when any intake content changes", () => {
+  const route = readFileSync("src/app/api/partner/counter-orders/route.ts", "utf8");
+  for (const field of ["customer_name", "customer_contact", "contact_consent", "customer_note"]) {
+    assert.ok(route.includes("existing." + field + " !== payload." + field));
+  }
+  assert.ok(route.includes("status: 409"));
 });

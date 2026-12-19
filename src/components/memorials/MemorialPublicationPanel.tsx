@@ -10,8 +10,25 @@ type Preview = {
   epitaph: string | null; biography: string | null; cemetery_name: string | null; grave_lat: number | null;
   grave_lng: number | null; grave_sector_notes: string | null;
 };
-type Photo = { id: string; sort_order: number; mime_type: string | null; byte_size: number | null; caption: string | null; url: string | null };
+type Photo = { id: string; sort_order: number; mime_type: string | null; byte_size: number | null; caption: string | null; url: string };
 type PublicationState = { published: true; slug: string; url: string } | { published: false; consentVersion: string; memorial: Preview; photos: Photo[] };
+
+function isPublicationState(value: unknown): value is PublicationState {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  if (candidate.published === true) {
+    return typeof candidate.slug === "string" && typeof candidate.url === "string";
+  }
+  if (candidate.published !== false || typeof candidate.consentVersion !== "string" ||
+      !candidate.memorial || typeof candidate.memorial !== "object" || !Array.isArray(candidate.photos)) {
+    return false;
+  }
+  return candidate.photos.every((photo: unknown) => {
+    if (!photo || typeof photo !== "object") return false;
+    const item = photo as Record<string, unknown>;
+    return typeof item.id === "string" && typeof item.url === "string" && item.url.length > 0;
+  });
+}
 
 const fields: Array<{ key: FieldKey; label: string; value: (m: Preview) => string | null }> = [
   { key: "showBirthDate", label: "Fecha de nacimiento", value: m => m.birth_date },
@@ -32,16 +49,36 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
   const [selectedPhotos, setSelectedPhotos] = useState<string[]>([]);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const refresh = useCallback(async () => {
-    const response = await fetch(`/api/memorials/${memorialId}/publication`, { cache: "no-store" });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "No se pudo preparar la publicación.");
-    setState(data as PublicationState);
+  const refresh = useCallback(async (failureMessage?: string) => {
+    setLoading(true);
+    setState(null);
+    setError("");
+    try {
+      const response = await fetch(`/api/memorials/${memorialId}/publication`, { cache: "no-store" });
+      const data: unknown = await response.json();
+      if (!response.ok) {
+        const message = data && typeof data === "object" && "error" in data && typeof data.error === "string"
+          ? data.error : "No se pudo preparar la publicación.";
+        throw new Error(message);
+      }
+      if (!isPublicationState(data)) {
+        throw new Error("La revisión de publicación está incompleta. No se puede continuar hasta recuperar todas las fotografías.");
+      }
+      setState(data);
+      return true;
+    } catch (e) {
+      setState(null);
+      setError(failureMessage || (e instanceof Error ? e.message : "No se pudo cargar la publicación."));
+      return false;
+    } finally {
+      setLoading(false);
+    }
   }, [memorialId]);
 
-  useEffect(() => { refresh().catch(e => setError(e instanceof Error ? e.message : "No se pudo cargar la publicación.")); }, [refresh]);
+  useEffect(() => { void refresh(); }, [refresh]);
 
   async function withdraw() {
     if (!state?.published) return;
@@ -51,7 +88,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
       const response = await fetch(`/api/memorials/${memorialId}/publication`, { method: "DELETE" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo retirar el perfil público.");
-      await refresh();
+      await refresh("El retiro se completó, pero no se pudo verificar el estado actualizado. Reintentá la lectura.");
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo retirar el perfil público."); }
     finally { setBusy(false); }
   }
@@ -76,7 +113,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo publicar el homenaje.");
-      await refresh();
+      await refresh("La publicación se completó, pero no se pudo verificar el estado actualizado. Reintentá la lectura.");
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo publicar el homenaje."); }
     finally { setBusy(false); }
   }
@@ -84,11 +121,14 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
   return <section className="mt-9 border-t border-slate/10 pt-7" aria-labelledby="publication-title">
     <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">Paso final · Publicación</p>
     <h2 id="publication-title" className="mt-1 font-display text-2xl font-semibold">Perfil público del homenaje</h2>
-    {state?.published ? <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+    {loading ? <p className="mt-3 text-sm text-slate-500">Preparando la revisión de privacidad…</p> : !state ? <div className="mt-3 rounded-xl border border-red-200 bg-white p-4 text-sm text-red-800" role="alert">
+      <p>{error || "No se pudo preparar la revisión de publicación."}</p>
+      <button type="button" onClick={() => { void refresh(); }} className="mt-3 rounded-full border border-red-300 px-4 py-2 font-semibold">Reintentar lectura</button>
+    </div> : state.published ? <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
       <p className="font-semibold text-emerald-900">Este homenaje ya está publicado.</p>
       <Link className="mt-2 inline-flex font-semibold text-emerald-900 underline" href={state.url}>Abrir perfil público /m/{state.slug}</Link>
       <div><button type="button" onClick={withdraw} disabled={busy} className="mt-4 rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-800 disabled:opacity-40">{busy ? "Retirando…" : "Retirar perfil público"}</button></div>
-    </div> : state && !state.published ? <>
+    </div> : <>
       <p className="mt-2 text-sm leading-6 text-slate-600">El homenaje sigue privado. Elegí qué información y fotografías autorizás a mostrar. El nombre siempre será visible; los demás datos y las fotos son opcionales.</p>
       <div className="mt-4 rounded-xl border border-slate/10 bg-white p-4">
         <p className="font-semibold">{state.memorial.full_name}</p>
@@ -109,7 +149,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
         <p className="mt-1 text-xs text-slate-500">Solo se copiarán las fotos que selecciones. Las demás permanecerán en el bucket privado.</p>
         {state.photos.length ? <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {state.photos.map(photo => <label key={photo.id} className="overflow-hidden rounded-xl border border-slate/15 bg-white">
-            {photo.url ? <Image src={photo.url} alt="Vista previa de fotografía para publicar" width={480} height={480} unoptimized className="aspect-square w-full object-cover" /> : <div className="flex aspect-square items-center justify-center text-xs text-slate-500">Vista no disponible</div>}
+            <Image src={photo.url} alt="Vista previa de fotografía para publicar" width={480} height={480} unoptimized className="aspect-square w-full object-cover" />
             <span className="flex items-center gap-2 p-3 text-sm"><input type="checkbox" checked={selectedPhotos.includes(photo.id)} disabled={busy || !photo.url}
               onChange={e => setSelectedPhotos(current => e.target.checked ? [...current, photo.id] : current.filter(id => id !== photo.id))} /> Publicar esta foto</span>
           </label>)}
@@ -122,7 +162,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
       <button type="button" onClick={publish} disabled={busy || !consent} className="mt-4 rounded-full bg-[#0F172A] px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">
         {busy ? "Publicando de forma segura…" : "Confirmar y publicar homenaje"}
       </button>
-    </> : <p className="mt-3 text-sm text-slate-500">Preparando la revisión de privacidad…</p>}
-    {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+    </>}
+    {error && state && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
   </section>;
 }

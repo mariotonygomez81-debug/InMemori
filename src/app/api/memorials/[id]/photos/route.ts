@@ -35,11 +35,13 @@ async function readBoundedPhotoForm(request: Request): Promise<FormData | null> 
 async function getOwnerContext(memorialId: string) {
   const userClient = await createClient();
   const { data: { user }, error: authError } = await userClient.auth.getUser();
-  if (authError || !user) return { response: NextResponse.json({ error: "Iniciá sesión." }, { status: 401 }) };
+  if (authError) return { response: NextResponse.json({ error: "No se pudo verificar la sesión." }, { status: 503 }) };
+  if (!user) return { response: NextResponse.json({ error: "Iniciá sesión." }, { status: 401 }) };
   const { data: memorial, error } = await userClient.from("memorials")
     .select("id,user_id,order_id,is_public,is_preview_draft,orders(id,user_id,status,paid_at,mp_payment_id,mp_provider_status,amount_ars,plans(slug,max_photos,price_ars))")
     .eq("id", memorialId).eq("user_id", user.id).maybeSingle();
-  if (error || !memorial || !memorial.order_id || memorial.is_public || !memorial.is_preview_draft) {
+  if (error) return { response: NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 }) };
+  if (!memorial || !memorial.order_id || memorial.is_public || !memorial.is_preview_draft) {
     return { response: NextResponse.json({ error: "No se encontró un homenaje pago propio editable." }, { status: 404 }) };
   }
   const order = Array.isArray(memorial.orders) ? memorial.orders[0] : memorial.orders;
@@ -71,11 +73,21 @@ export async function GET(_request: Request, { params }: Context) {
     const { data, error } = await admin.from("media_items").select("id,storage_path,sort_order,created_at,mime_type,byte_size")
       .eq("memorial_id", params.id).eq("owner_id", ctx.user.id).eq("media_type", "photo").eq("upload_status", "ready").order("sort_order", { ascending: true });
     if (error) return NextResponse.json({ error: "No se pudo recuperar la galería." }, { status: 500 });
-    const photos = await Promise.all((data ?? []).map(async photo => {
+    const signedPhotos = await Promise.all((data ?? []).map(async photo => {
       const { data: signed, error: signedError } = await admin.storage.from(BUCKET).createSignedUrl(photo.storage_path, 900);
-      return { id: photo.id, sort_order: photo.sort_order, created_at: photo.created_at, mime_type: photo.mime_type, byte_size: photo.byte_size, url: signedError ? null : signed?.signedUrl ?? null };
+      return { photo, signedUrl: signed?.signedUrl, error: signedError };
     }));
-    return NextResponse.json({ photos, limit: ctx.limit, count: photos.length, remaining: Math.max(0, ctx.limit - photos.length), plan: ctx.plan.slug }, { headers: { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" } });
+    if (signedPhotos.some(item => item.error || typeof item.signedUrl !== "string" || !item.signedUrl)) {
+      return NextResponse.json({ error: "No se pudieron preparar todas las fotografías de la galería." }, {
+        status: 503,
+        headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" }
+      });
+    }
+    const photos = signedPhotos.map(({ photo, signedUrl }) => ({
+      id: photo.id, sort_order: photo.sort_order, created_at: photo.created_at,
+      mime_type: photo.mime_type, byte_size: photo.byte_size, url: signedUrl as string
+    }));
+    return NextResponse.json({ photos, limit: ctx.limit, count: photos.length, remaining: Math.max(0, ctx.limit - photos.length), plan: ctx.plan.slug }, { headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" } });
   } catch { return NextResponse.json({ error: "La galería no está disponible." }, { status: 503 }); }
 }
 

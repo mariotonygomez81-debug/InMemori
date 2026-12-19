@@ -1,0 +1,45 @@
+name: Reproducible npm and Dockerfile contract
+
+on:
+  push:
+    branches:
+      - chore/reproducible-npm-lock
+
+permissions:
+  contents: read
+
+jobs:
+  npm-lockfile-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify npm lockfile and Docker builder contract
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const dockerfile = fs.readFileSync('Dockerfile', 'utf8');
+          if (lock.lockfileVersion !== 3) throw new Error('package-lock.json must use lockfileVersion 3');
+          if (lock.name !== pkg.name || lock.version !== pkg.version) throw new Error('lockfile identity differs from package.json');
+          for (const section of ['dependencies', 'devDependencies', 'optionalDependencies']) {
+            const expected = pkg[section] || {};
+            const actual = lock.packages?.['']?.[section] || {};
+            if (JSON.stringify(Object.keys(expected).sort().map(k => [k, expected[k]])) !== JSON.stringify(Object.keys(actual).sort().map(k => [k, actual[k]]))) {
+              throw new Error('root ' + section + ' differs between package.json and package-lock.json');
+            }
+          }
+          const builder = dockerfile.split('FROM node:20-slim AS builder', 2)[1]?.split('FROM node:20-slim AS runtime', 1)[0] || '';
+          if (!builder.includes('COPY package.json package-lock.json ./')) throw new Error('builder must copy package.json and package-lock.json together');
+          if (!builder.includes('RUN npm ci --no-audit --no-fund')) throw new Error('builder must use npm ci');
+          if (builder.includes('RUN npm install')) throw new Error('builder must not use npm install');
+          console.log('npm lockfile v3 and Docker builder contract: OK');
+          NODE
+      - name: Verify npm ci resolution without installing or running scripts
+        run: npm ci --dry-run --ignore-scripts --no-audit --no-fund

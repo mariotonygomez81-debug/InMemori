@@ -46,11 +46,15 @@ export async function POST(request: Request) {
       .insert(payload).select("id,status,amount_ars,created_at").single();
     if (insertError) {
       const { data: existing } = await admin.from("partner_counter_intakes")
-        .select("id,status,amount_ars,plan_id,created_at")
+        .select("id,status,amount_ars,plan_id,customer_name,customer_contact,contact_consent,customer_note,created_at")
         .eq("partner_id", user.id).eq("idempotency_key", parsed.data.idempotencyKey).maybeSingle();
       if (!existing) return NextResponse.json({ error: "No se pudo guardar el pedido de mostrador." }, { status: 503 });
-      if (existing.plan_id !== dbPlan.id || Number(existing.amount_ars) !== plan.priceArs) {
-        return NextResponse.json({ error: "La clave de idempotencia ya fue utilizada para otro plan." }, { status: 409 });
+      if (existing.plan_id !== dbPlan.id || Number(existing.amount_ars) !== plan.priceArs ||
+          existing.customer_name !== payload.customer_name ||
+          existing.customer_contact !== payload.customer_contact ||
+          existing.contact_consent !== payload.contact_consent ||
+          existing.customer_note !== payload.customer_note) {
+        return NextResponse.json({ error: "La clave de idempotencia ya fue utilizada para otro contenido." }, { status: 409 });
       }
       return NextResponse.json({ intake: existing, reused: true });
     }

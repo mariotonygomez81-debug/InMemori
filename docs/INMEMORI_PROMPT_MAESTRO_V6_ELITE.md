@@ -609,3 +609,367 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Hallazgo: aunque el journal documenta items como snapshot inmutable, no había triggers que impidieran reescribir identidad/rutas/metadatos o revertir estados terminales mediante UPDATE privilegiado.
 - Migración versionada 040 agrega guards BEFORE UPDATE. Transferencias: identidad y conteo inmutables; solo preparing→committed/quarantined; committed y quarantined quedan terminales. Items: transfer_id, photo_id, rutas, MIME, tamaño, orden e identidad temporal inmutables; solo reserved→uploading y uploading→uploaded/ambiguous.
 - Se conservan las transiciones que usan las RPC actuales. Migración NO aplicada remotamente; CI estático no prueba ejecución PostgreSQL real.
+
+
+
+---
+
+## Addendum operativo — continuidad de construcción (2026-12-18)
+
+Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus requisitos funcionales, comerciales o de producto.
+
+### Fuente de verdad y continuidad
+- Antes de iniciar cualquier sesión de construcción, leer el Prompt Maestro v6 y el Historial Maestro. Consultar la matriz de seguridad solo cuando el cambio toque rutas API, autorización, CSRF, caché, límites de cuerpo o controles transversales.
+- El Historial Maestro registra cada hito real: objetivo, archivos/commits, decisiones, pruebas y límites de validación. El Prompt Maestro conserva requisitos rectores y agrega únicamente decisiones operativas duraderas que no contradigan el blueprint.
+- No reiniciar auditorías ya cerradas ni repetir inventarios completos sin un hallazgo concreto o cambio que los invalide. Prioridad: construir la siguiente funcionalidad pendiente del roadmap y verificarla con pruebas acotadas al cambio.
+- Al retomar, comprobar SHA de la rama y CI más reciente; continuar desde el último estado registrado, no desde un resumen antiguo. No declarar completado un hito sin evidencia verificable.
+
+### Estado de infraestructura y límites de ejecución
+- Repositorio activo: `mariotonygomez81-debug/InMemori`, rama de producción `main`; rama aislada de trabajo `chore/reproducible-npm-lock`.
+- Servicio Render independiente InMemori: Auto-Deploy OFF y Health Check Path `/api/health`, confirmados visualmente por el usuario el 2026-12-18. No iniciar despliegues manuales ni automáticos sin autorización expresa.
+- No ejecutar Docker build, contenedores, migraciones remotas, escrituras en Supabase ni llamadas a proveedores externos sin autorización expresa y específica. No pedir ni exponer secretos por chat.
+- Las migraciones 036–040 están versionadas en Git y no aplicadas remotamente. Los contratos estáticos no equivalen a validación runtime de PostgreSQL/Storage.
+
+### Reproducibilidad de dependencias Node/Docker
+- El proyecto usa Node 20 y npm; `package-lock.json` debe estar versionado con `lockfileVersion: 3`.
+- El Dockerfile del builder debe copiar `package.json` y `package-lock.json` antes de instalar y usar `npm ci`, nunca `npm install` sin lockfile. No fabricar ni editar manualmente el lockfile: generarlo con npm y validar su correspondencia con `package.json`.
+- El lockfile se genera en CI aislado, sin ejecutar scripts de instalación durante la generación. La instalación normal del builder puede ejecutar scripts requeridos por dependencias.
+- El runtime conserva el árbol de dependencias producido por el builder; no necesita copiar el lockfile para ejecutar la aplicación.
+- La validación de este cambio es estática y de contrato npm; no autoriza ni implica construir la imagen Docker o desplegar Render.
+
+### Estado conocido al 2026-12-18
+- CI de generación de lockfile #50330695242: SUCCESS; validó lockfile v3 y publicó artefacto. El primer intento #50324782877 falló porque `setup-node` configuró caché npm antes de existir lockfile; se quitó ese prerrequisito.
+- La rama de trabajo aislada conserva los cambios hasta su validación. No fusionar a `main` hasta revisar el contrato y confirmar que Render continúa con Auto-Deploy OFF.
+- La matriz API Hito 036 permanece sin cambios en este trabajo porque no se modifican rutas API ni controles de seguridad.
+
+
+
+### Estado de implementación del contrato npm/Docker (2026-12-18)
+- Lockfile real versionado en la rama aislada: `package-lock.json`, npm `lockfileVersion: 3`, identidad `inmemori@0.1.0`. Generado por npm en GitHub Actions, no fabricado manualmente.
+- Docker builder ya usa `COPY package.json package-lock.json ./` y `RUN npm ci --no-audit --no-fund`; se conserva el stage runtime existente.
+- CI #50331266271 SUCCESS: regeneración, validación y persistencia del lockfile.
+- CI #50331266198 SUCCESS: comprobación de lockfile v3, identidad y dependencias raíz contra package.json, contrato Dockerfile y `npm ci --dry-run --ignore-scripts`.
+- Resultado validado solo en la rama `chore/reproducible-npm-lock`. No se ejecutó Docker build, `npm run build`, despliegue ni migración. No fusionar a `main` hasta revisión/autorización.
+
+
+
+### Etapa 3 — mezcla instrumental opcional del video homenaje (2026-12-18)
+- El renderizador admite una pista instrumental local opcional mediante `RENDER_MUSIC_PATH`; solo archivos absolutos locales, formatos mp3/m4a/aac/wav/ogg/flac, máximo 50 MiB. Se rechazan URLs y rutas inexistentes.
+- Con voz y música: FFmpeg reproduce la pista en loop, limita la música al 18% y aplica sidechain compression para atenuarla durante la narración; mezcla ambas pistas y corta al final del slideshow.
+- Solo música: la mezcla instrumental se mantiene al 18%. Sin pista configurada: conserva el comportamiento previo de voz sola o video sin audio.
+- La pista debe ser propia o contar con licencia de uso; no se descarga ni incorpora música de terceros automáticamente. En Render se configura una ruta local disponible en la imagen o disco montado; no se subió audio ni se modificaron secretos.
+- La función queda inactiva hasta que el propietario suministre y configure una pista autorizada. Pruebas unitarias mock verifican el grafo FFmpeg y validación de rutas; no se ejecutó render real ni FFmpeg sobre contenido de usuario.
+
+
+
+### Verificación CI — mezcla instrumental de Etapa 3 (2026-12-18)
+- CI focalizado #50332337184 SUCCESS: 16 pruebas de `workers.tests.test_queue_worker`, incluyendo validación de pista local, rechazo de URL/ruta ausente/formato inválido, mezcla con sidechain ducking, música sin narración y compatibilidad de voz sola.
+- CI npm/Docker contract #50332336961 SUCCESS; CI de generación/persistencia lockfile #50332336885 SUCCESS.
+- La función de música permanece opcional hasta que el titular incorpore una pista propia/licenciada y configure `RENDER_MUSIC_PATH`. La prueba mock verifica argumentos/grafo FFmpeg, no decodificación ni render real.
+- Sin Docker build, FFmpeg real sobre un video, configuración de secretos, Supabase, migraciones ni deploy.
+
+
+### Etapa 3 — configuración de audio por trabajo (2026-12-18)
+- El wizard permite elegir voz argentina Elena o Tomás, activar/desactivar narración y activar/desactivar la pista instrumental predeterminada propia/licenciada.
+- API Zod valida el contrato estricto; el cliente nunca envía rutas ni URLs. La opción instrumental se rechaza si no está configurada localmente.
+- La RPC versionada enqueue_memorial_render_with_audio valida whitelist/tipos y persiste voice_id, include_narration y music_track en render_jobs.options dentro de la transacción de enqueue. No cambia jobs ya reclamados.
+- El worker revalida las opciones; trabajos históricos reciben defaults compatibles y los reintentos conservan su snapshot. Migración 041 solo versionada, no aplicada remotamente.
+
+
+### Verificación CI — opciones de audio por trabajo (2026-12-18)
+- CI #50334688540 SUCCESS: TypeScript strict check y pruebas focalizadas de esquema Zod y contrato SQL.
+- CI #50334688540 job render-audio-mix SUCCESS: suite workers.tests.test_queue_worker, incluida whitelist de opciones persistidas y compatibilidad de jobs históricos.
+- CI #50334688587 SUCCESS: contrato npm/lockfile/Dockerfile; CI #50334688451 SUCCESS: generación y validación de lockfile.
+- Un primer intento #50334557851 detectó un error de sintaxis en el fixture Python antes de ejecutar la suite. Se corrigió y el CI #50334688540 confirmó el resultado verde; no era un fallo del worker.
+- Migración 041 sigue versionada/no aplicada. No se ejecutó PostgreSQL real, FFmpeg, Docker build, deploy ni proveedor externo. La prueba SQL es estática.
+- Rama aislada chore/reproducible-npm-lock; commit funcional validado 1aaac96480f7f0f408cc668c2dab75c8b7ec99fd; main permanece en 87d1da1f2020076445e424382187ba60b87caac8.
+
+
+### Etapa 3 — diseño de pistas instrumentales privadas por homenaje (2026-12-18)
+- Diseño durable: `docs/PRIVATE_MEMORIAL_AUDIO_STORAGE_DESIGN.md`. Define bucket separado `memorial-audio` privado, escrituras exclusivamente backend, autorización titular/pago/plan Homenaje o Legado, límite 50 MiB, allowlist MIME + firma binaria + SHA-256, ruta UUID inmutable, reserva durable, tombstones y limpieza por leases/reconciliación.
+- El cliente nunca envía ni recibe rutas de Storage; los jobs guardarán `music_track_id` UUID y opciones, no paths. El worker resolverá el ID y volverá a validar titular, memorial, estado, tamaño y hash.
+- Los uploads ambiguos conservan tombstone y ruta opaca. No se considera definitiva una eliminación Storage única: se requiere reconciliación periódica ante respuestas tardías. No purgar tombstones automáticamente hasta definir retención segura.
+- Reemplazo crea un nuevo objeto/ruta; no sobrescribe. Una pista referenciada por jobs pending/processing no se elimina. Los jobs históricos conservan compatibilidad.
+- Estado de esta sesión: solo diseño versionado. No se habilitó upload, no se creó bucket, no se aplicó migración 042 ni 041, no se modificó Storage remoto, no se subió audio ni se contactó proveedor. Próximo paso de construcción: migración 042 y pruebas estáticas de sus RPC/constraints/policies; después API, UI y worker en incrementos.
+
+
+### Etapa 3 — migración 042 de catálogo privado de audio (2026-12-18)
+- Se versionó `supabase/migrations/042_private_memorial_audio_tracks.sql` y pruebas focalizadas `tests/private-memorial-audio-migration.test.ts`.
+- Catálogo `memorial_audio_tracks`: identidad/ruta/attempt UUID inmutables, tamaño 1–50 MiB, MIME allowlist, SHA-256, estados pending/ready/deleting, máximo una reserva pending y una selección ready por homenaje. El propietario queda como UUID opaco sin FK a Auth para conservar tombstones.
+- `memorial_audio_storage_cleanup` es journal permanente: leases 15 min con SKIP LOCKED/token; DELETE confirmado vuelve a programarse cada 15 min para reconciliar cargas Storage tardías. Tombstones y rutas no se eliminan. No se reclama limpieza mientras jobs pending/processing referencien la pista.
+- RPC de reserva/finalización/retiro/claim/completion/release y enqueue quedan service_role-only. Reserva verifica memorial privado del propietario, orden pagada y aprobada, plan Homenaje/Legado con video, MIME/tamaño/hash; la ruta se genera en SQL con UUID, nunca la aporta el navegador.
+- Se agregó FK restrictiva `render_jobs.music_track_id`; se amplió el contrato enqueue para `memorial_track` manteniendo compatibilidad de opciones históricas none/default_instrumental y snapshot por UUID, no ruta.
+- Bucket `memorial-audio` queda declarado privado con límite 50 MiB y MIME allowlist; política Storage restrictiva deniega acceso anon/authenticated. Solo se crea al aplicar la migración manualmente.
+- Límite: CI estático verifica texto/contrato, no ejecuta PostgreSQL ni Storage. La migración requiere revisión y autorización antes de aplicarse. No se habilitó API/UI/upload/worker ni se creó bucket remoto. No modificar matriz Hito 036 salvo que una ruta nueva cambie controles; no hay rutas nuevas en este paso.
+
+
+### Etapa 3 — paso A completado: migración 042 de audio privado (2026-12-18)
+- Migración candidata versionada: `supabase/migrations/042_private_memorial_audio_tracks.sql`. Catálogo de pistas, identidad y path inmutables, UUID de intento/path coincidentes, allowlist MIME, tamaño 1–50 MiB, SHA-256, estado pending/ready/deleting y selección única por homenaje.
+- RPC service_role-only: reserva con verificación de titular, memorial privado, pago aprobado y plan Homenaje/Legado con video; finalización, retiro, claim SKIP LOCKED con lease token, completion y release. La ruta opaca se deriva en SQL; el navegador no aporta ni recibe paths. El bucket `memorial-audio` se declara privado, 50 MiB y MIME allowlist; RLS restrictiva bloquea clientes.
+- Journal de limpieza conserva tombstones y paths de forma permanente. Los deletes confirmados se vuelven a reconciliar cada 15 minutos; no se eliminan filas de catálogo/journal, para cubrir Storage writes tardíos. No se reclama una pista referenciada por jobs pending/processing.
+- FK restrictiva `render_jobs.music_track_id` y trigger garantizan que el track sea ready/seleccionado y corresponda al mismo memorial/titular. El enqueue admite `memorial_track` con UUID, sin romper opciones históricas none/default_instrumental.
+- Prueba focalizada: 5 contratos estáticos SQL/Storage; CI #50338514105 SUCCESS. Contrato npm/Docker #50338514120 SUCCESS y bootstrap lockfile #50338514144 SUCCESS, todos sobre commit `16bfd7b338b8d98e22692440fdcc65cf44fd0993`. El CI previo #50338295829 falló por una aserción obsoleta del test que esperaba la expresión UUID anterior; se corrigió el fixture para verificar que attempt_uuid sea la misma clave usada en el path, y la ejecución final quedó verde.
+- Estas pruebas no ejecutan PostgreSQL/Storage real. Migración 042 solo versionada; bucket no creado remotamente. Migración 041 tampoco aplicada. No API, UI, upload ni worker de pistas todavía. No Docker build, FFmpeg, secretos, escrituras Supabase ni deploy. `main` sigue en `87d1da1f2020076445e424382187ba60b87caac8`; Render Auto-Deploy OFF. Matriz Hito 036 sin cambios porque no se añadieron rutas.
+- Paso C implementado y verificado por CI en la rama aislada. Próximo paso D (UI) permanece pendiente de autorización separada; no habilitar la experiencia de usuario ni workers.
+
+
+## Etapa 3 — validación pura de pistas privadas de audio (paso B, 2026-12-18)
+
+- Helpers Node puros en `src/lib/memorial-audio-validation.ts`; no crean endpoints ni dependen de Supabase/Storage.
+- Allowlist alineada con migración 042: `audio/mpeg → .mp3`, `audio/mp4 → .m4a`, `audio/aac → .aac`, `audio/wav → .wav`, `audio/ogg → .ogg`, `audio/flac → .flac`. Se rechazan aliases MIME, formatos no permitidos y extensiones discrepantes.
+- Se comprueba la firma binaria real: MP3 MPEG frame/ID3 seguido de frame; M4A caja inicial `ftyp` con marca M4A/B/P; AAC ADTS; WAV RIFF/WAVE con chunks `fmt ` y `data`; OGG con paquete OpusHead/Vorbis; FLAC con STREAMINFO y sync de frame.
+- Límites sobre bytes reales: 1 MiB mínimo y 50 MiB máximo, inclusivos. Si se informa tamaño declarado, debe coincidir con `Uint8Array.byteLength`.
+- SHA-256 se calcula con `node:crypto` sobre los bytes exactos; digest hexadecimal lowercase de 64 caracteres. No se muta el buffer.
+- Pruebas: `tests/memorial-audio-validation.test.ts`; comando `npm run test:memorial-audio`; workflow `.github/workflows/private-memorial-audio-validation.yml`. Se verifican formatos permitidos, MP3 con/sin ID3, límites, vacío, tamaño declarado discrepante, MIME/extensión discrepantes, firmas manipuladas, formatos rechazados y hash.
+- CI #50340481992 SUCCESS: instalación locked sin lifecycle scripts, TypeScript estricto PASS y suite focalizada 6/6 PASS. CI #50340481994 SUCCESS: contrato npm/lockfile. Ambos commits verificados; el segundo no ejecuta Docker build.
+- Los fixtures son binarios sintéticos: validan cabeceras/contenedores, no decodificación completa ni integridad semántica del audio. El worker deberá volver a verificar tamaño/hash y decodificar antes de procesar.
+- No API, UI, multipart, upload, selección, Storage, bucket remoto, worker de pistas, migración 042 remota, secretos, FFmpeg real, Docker build ni deploy. La migración 042 continúa versionada/no aplicada. No se agregaron rutas; matriz Hito 036 sin cambios. Mantener Render Auto-Deploy OFF y `main` intacta.
+- Próximo paso: C (API privada) solo con autorización separada, conservando reserva durable antes de Storage, errores genéricos y tombstones reconciliables.
+
+## Etapa 3 — API privada de pistas de audio (paso C, 2026-12-18)
+
+- Ruta nueva src/app/api/memorials/[id]/audio/route.ts: solo GET/POST/DELETE, runtime Node. La sesión se obtiene con Supabase SSR; el servidor deriva owner_id desde auth.getUser(). Memorial privado/editable, orden propia con pago aprobado, estado de pago, importe, catálogo del plan, máximo de fotos y elegibilidad de video se verifican en servidor. La RPC vuelve a validar titular/pago/plan de forma transaccional.
+- GET lista únicamente metadatos de pistas ready del mismo memorial/titular. No selecciona storage_path, hash, URL permanente, bucket ni token.
+- POST acepta multipart con exactamente un campo file; el cuerpo completo se limita a 50 MiB + 256 KiB de overhead, incluyendo streaming sin Content-Length. Middleware eleva el límite declarado solo para POST exacto /api/memorials/:id/audio; el resto de APIs conserva 10 MiB. Se valida MIME/extensión/firma/tamaño real/SHA-256 mediante Paso B.
+- Orden estricto: reserve_memorial_audio_track → upload al bucket privado memorial-audio con ruta generada por SQL y upsert:false → finalize_memorial_audio_track → relectura autoritativa del track. Nunca se deriva la ruta desde el navegador.
+- Ante error/timeout ambiguo de Storage o finalización, no se hace DELETE ni se libera la reserva desde el endpoint. El registro pending queda durable para que claim_memorial_audio_storage_cleanup lo convierta en tombstone luego de la gracia SQL de 15 minutos. No se ejecuta limpieza desde el handler.
+- DELETE exige trackId UUID único en query y delega al RPC request_delete_memorial_audio_track; no devuelve queue ID/path y no borra Storage. El SQL rechaza retiro mientras un render job está pending/processing.
+- POST/DELETE aplican defensa CSRF same-origin en ruta además del middleware transversal. Todas las respuestas del handler son private/no-store y los errores externos se convierten en mensajes genéricos.
+- Middleware, helper de request body, route handler, workflow y tests contractuales quedan versionados. No se añadieron UI ni workers ni modificación de render enqueue.
+- Pruebas focalizadas: tests/memorial-audio-api-contract.test.ts, 8 contratos estáticos. Workflow private-memorial-audio-validation.yml ejecuta npm ci con scripts deshabilitados, TypeScript estricto, 6 pruebas de helpers y 8 contratos API.
+- Commit funcional inicial ccaa6db1b944db7fe6d832c6fa8efeecbed41dc6; corrección TypeScript/test 9ee0c8bcc4132eda7bb5ffcfbbbb7a8bb4a543f9. CI #50346593848 SUCCESS: TypeScript PASS, helpers 6/6, contratos API 8/8. CI #50346593797 SUCCESS: contrato npm/lockfile. CI #50346593819 SUCCESS: bootstrap lockfile sin cambios en la rama. Los fallos iniciales de typecheck (iterador FormData no soportado por target y regex de test mal escapada) se corrigieron antes de cerrar el paso.
+- PR #1 quedó en borrador para ejecutar CI/revisión; base main SHA 87d1da1f2020076445e424382187ba60b87caac8, contiene el commit funcional 9ee0c8bcc4132eda7bb5ffcfbbbb7a8bb4a543f9. No está fusionado.
+- No migración 042 remota ni SQL remoto; bucket remoto no creado; sin cargas reales ni pruebas PostgreSQL/Storage. Sin UI, workers, Docker build, FFmpeg real, deploy, secretos ni cambios de Render. La ruta solo existe en la rama/PR no fusionado. main intacta; Auto-Deploy OFF.
+- La matriz API se amplía con un addendum de esta ruta; el inventario histórico de 36 rutas en main se conserva como fotografía de main.
+- Paso D implementado y versionado: UI de gestión privada dentro del panel de video, integrada con opciones de audio por trabajo y protegida por un release latch de código permanentemente cerrado en esta etapa y dos banderas runtime. No habilita operaciones aunque las variables se configuren: el latch solo podrá abrirse en una autorización posterior tras verificar migración 042 y bucket.
+- Próximo paso: worker de render y worker de limpieza/reconciliación (diseño pasos F/G), sujeto a autorización separada y a que la migración 042 y bucket privado estén autorizados y disponibles.
+
+## Etapa 3 — Paso D: UI de pistas privadas y opciones por trabajo (2026-12-18)
+
+- Se incorporó el panel de música al wizard de video: lista metadatos de pistas ready, carga de un archivo único, retiro con confirmación, estado de pista seleccionada y actualización manual. No muestra nombre original, ruta, hash, URL de Storage ni tokens.
+- La carga nueva queda seleccionada por la RPC de finalización existente; el reemplazo crea otro objeto y la pista anterior pasa a retiro/tombstone. La UI bloquea carga/retiro mientras hay un render activo para evitar carreras; SQL sigue siendo la autoridad final.
+- Integración por trabajo: el esquema Zod admite none, default_instrumental o memorial_track + music_track_id UUID. El cliente envía solo ese UUID junto con voice_id/include_narration. El endpoint existente /api/memorials/[id]/render valida el esquema y bloquea custom track cuando el feature gate está cerrado. La RPC de migración 042 valida que el UUID sea pista ready/selected del mismo memorial/owner y persiste render_jobs.music_track_id en la misma transacción.
+- Protección operativa fail-closed: la bandera de UI/API solo es true cuando INMEMORI_MEMORIAL_AUDIO_ENABLED=true e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY=true. Sin ambas, la página no consulta catálogo ni expone controles activos; GET/POST/DELETE de audio responden 503 y el endpoint de render rechaza memorial_track. Las banderas no se configuraron en Render.
+- Se corrigió compatibilidad con el editor anterior: RenderMemorialPanel mantiene audioFeatureEnabled=false por defecto; el wizard de creación pasa el valor calculado en servidor.
+- Pruebas nuevas: tests/memorial-audio-ui-contract.test.ts (4), ampliación de tests/render-audio-options.test.ts y tests/memorial-audio-api-contract.test.ts (9 contratos). Workflow ejecuta typecheck, helpers, API y UI.
+- CI #50348050497 SUCCESS sobre HEAD 68622282952ce63d77716238b3334362e1ca42d1: TypeScript PASS, audio validation 6/6, API 9/9, UI/options 4/4. CI #50348050507 SUCCESS (npm/lockfile), #50348050506 SUCCESS (bootstrap lockfile). CI #50348005442 SUCCESS (mezcla de audio y opciones de aplicación) y #50348005362 SUCCESS (suite audio focalizada) sobre commit 0b24e504e36d3708b80220247208b7aa4dc533e4.
+- Primera ejecución de typecheck del paso D falló porque EditMemorialForm utilizaba RenderMemorialPanel sin la nueva prop; se corrigió haciendo la prop opcional con default false. El CI posterior en la rama verificó el código corregido.
+- No se aplicó 042 ni SQL remoto; bucket no creado; sin cargas reales, worker, Docker build, FFmpeg real, deploy, secretos ni cambios Render. Las banderas operativas siguen sin configurar; UI/API permanecen bloqueadas. main intacta.
+- No se agregaron rutas. La matriz Hito 036 mantiene su inventario histórico y recibe addendum sobre la evolución del body del endpoint render y las banderas de la UI.
+- Estado: Paso D implementado a nivel de código y CI; no validado contra PostgreSQL/Storage real. Próximo trabajo: workers/reconciliación según autorización independiente.
+
+### Endurecimiento de no activación operativa — Etapa 3 Paso D
+- El helper src/lib/memorial-audio-feature.ts mantiene MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false. La UI y GET/POST/DELETE de audio permanecen bloqueados aunque INMEMORI_MEMORIAL_AUDIO_ENABLED e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY estuvieran en true.
+- El endpoint existente de render rechaza music_track=memorial_track mientras el release latch siga cerrado. No se configuraron variables en Render ni se intentó comprobar infraestructura remota.
+- Para habilitar en el futuro se requerirá una autorización nueva, verificar/aplicar migración 042, crear/verificar bucket privado, preparar worker de reconciliación y luego modificar el latch en un commit explícitamente autorizado. No alcanza con configurar variables.
+- CI #50348443832 SUCCESS sobre commit 20ba78d4469a48ea7593f63128c28c407723a350: TypeScript PASS, audio 6/6, API 9/9, UI 4/4. CI #50348444061 y #50348443759 SUCCESS para npm/lockfile.
+
+
+### Etapa 3 — pasos F/G: integración del render y limpieza de audio privado (2026-12-18)
+
+- Paso F implementado en el worker existente: el trabajo usa exclusivamente el campo render_jobs.music_track_id; el worker resuelve la pista por ID, titular, memorial, estado ready y selección vigente. Verifica ruta opaca generada por SQL, MIME/extensión, tamaño real (1–50 MiB), firma binaria y SHA-256 antes de guardarla en el directorio temporal del trabajo con permisos 0600. El archivo se consume mediante el mezclador existente y se elimina al cerrar el directorio temporal.
+- Paso G implementado como scheduler independiente dentro del proceso del worker de render, con cliente Supabase propio y reconexión ante fallos. Reclama lotes acotados mediante claim_memorial_audio_storage_cleanup, elimina únicamente rutas UUID con forma permitida y confirma usando track_id, ruta y lease_token. Los fallos liberan el lease con código controlado y backoff; si se pierde la respuesta de completion, el lease o el journal permiten recuperar. Los tombstones nunca se purgan y un DELETE confirmado se vuelve a reconciliar cada 15 minutos.
+- La limpieza de reservas pending vencidas a los 15 minutos crea el tombstone y lo deja inmediatamente reclamable; los retiros explícitos conservan la gracia inicial de 15 minutos antes del primer DELETE.
+- Migración 042 corregida: delimitadores PL/pgSQL válidos; enqueue de audio adquiere locks en orden memorial → pista → trabajo, compatible con reserva/finalización/retiro; validación JSON rechaza tipos nulos/no válidos; el conflicto del claim usa la constraint nombrada para evitar ambigüedad con el parámetro de salida track_id.
+- Se incorporó un release latch independiente en el worker: MEMORIAL_AUDIO_WORKER_RELEASED = false. El latch de aplicación MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED también permanece false. La integración está versionada y probada, no habilitada operativamente.
+- Validación CI: PostgreSQL 16 desechable aplicó las dependencias reales 001–016 y 041–042 y ejecutó 6 pruebas SQL; 12 pruebas de validación/limpieza privada y 19 pruebas del worker de render. CI #50351952862 SUCCESS. Contrato SQL #50351952877 SUCCESS; contrato npm/Dockerfile #50351952907 SUCCESS; generación lockfile #50351952874 SUCCESS. Suites de mezcla de audio #50351736598 y helpers privados #50351747073 SUCCESS.
+- El workflow PostgreSQL queda limitado deliberadamente a migraciones necesarias para audio (001–016, 041 y 042). La primera prueba de cadena completa 001–042 se detuvo en la migración 024, ajena a este alcance; no se modificó esa migración ni se reabrió Hito 036.
+- No se aplicaron migraciones remotas, no se creó el bucket remoto, no hubo cargas reales, no se ejecutaron workers operativos, Docker build, FFmpeg real, deploy ni cambios de secretos. No se modificó la matriz Hito 036 porque no se agregaron rutas API.
+- Rama aislada chore/reproducible-npm-lock; commit de cierre de código/CI ef918dcc30a54268404e5da225e5b96e1ed5d9e4. main permanece en 87d1da1f2020076445e424382187ba60b87caac8; PR #1 sigue draft y sin merge; Render AutoDeploy OFF.
+- Límite heredado no resuelto por este alcance: la cola general de render conserva su recuperación de trabajos processing por antigüedad de updated_at (20 minutos), sin token de fencing por ejecución. Este cambio no altera ese contrato de cola general.
+- Siguiente paso permitido: preparar una verificación operativa separada de migraciones 041/042 y configuración privada del bucket, sin abrir ninguno de los dos release latches hasta autorización específica.
+
+
+## ETAPA 3 — fencing durable de la cola general de render (2026-12-18)
+
+La cola general debe cercar cada ejecución, no solo cada trabajo. La recuperación por `updated_at` a los 20 minutos se conserva como detector de abandono, pero deja de ser una autorización de escritura.
+
+Reglas obligatorias:
+1. Cada claim exitoso genera un `render_claim_token` UUID nuevo dentro de la misma transacción `FOR UPDATE SKIP LOCKED`; recuperar un trabajo reemplaza el token anterior.
+2. Toda mutación de ejecución —progreso, completion y fallo/reintento— exige `job_id + render_claim_token` vigente y estado `processing`. Un token ausente, viejo o reemplazado falla con `RENDER_CLAIM_STALE` y no cambia ninguna fila.
+3. El token se conserva como último token de fencing también después de completion/failure; la propiedad activa se determina por `status='processing'` más el token. El siguiente claim rota el token. No limpiarlo en estados terminales permite que el trigger siga rechazando escrituras directas de una ejecución vieja incluso si el trabajo ya pasó a `pending`, `failed` o `completed`. El backoff y el techo de intentos se calculan en SQL.
+4. Cada intento renderiza a un path privado distinto derivado de `memorial_id/job_id/claim_token.mp4`; Storage upload usa `upsert:false`. No se reutiliza ni sobrescribe la ruta de una ejecución anterior.
+5. El worker solo puede marcar el MP4 como disponible mediante la RPC fenced de completion. Si un intento viejo termina después de que otro worker recuperó el job, su progreso/fallo/completion se rechazan. Un objeto Storage tardío en su path único no se asocia al job ni sobrescribe el archivo vigente. El inventario read-only existente no incluye memorial-videos: el objeto puede quedar huérfano y no se borra automáticamente; una futura reconciliación específica del bucket debe localizarlo sin borrar por inferencia.
+6. Los jobs históricos conservan opciones, progreso monotónico, política de backoff y compatibilidad de YouTube. El claim token no es una credencial de usuario; solo el worker service_role lo maneja.
+7. CI debe cubrir PostgreSQL desechable: claim nuevo tras recuperación, tokens distintos, rechazo de progreso/fallo/completion del token antiguo, aceptación del token vigente, paths únicos y permisos service_role-only. Tests unitarios verifican el contrato del worker. Ninguna suite mock se presenta como prueba del proveedor Storage.
+8. Un trigger SQL bloquea también las escrituras REST directas heredadas sobre campos de ejecución mientras el job está processing; solo acepta los marcadores transaccionales emitidos por las RPC fenced. Para rollout futuro, detener/drenar todos los workers antiguos antes de aplicar 043 y arrancar únicamente la versión nueva. La migración 043 queda versionada y no aplicada remotamente. No desplegar, no activar workers, no cambiar secretos ni abrir los release latches de audio. Render AutoDeploy OFF; main intacta; PR #1 sin merge.
+
+Criterios de aceptación:
+- Un worker antiguo no puede mutar progreso, estado, ruta de video ni reintentos después de un nuevo claim.
+- Una ejecución vigente puede completar o reintentar exactamente una vez bajo su token.
+- Las rutas Storage son únicas por intento y no se sobrescriben.
+- Un token viejo nunca puede confirmar el path de otro intento.
+- La recuperación y el máximo de intentos siguen siendo atómicos y acotados.
+
+
+### Estado de aceptación — fencing durable (2026-12-18)
+
+Los criterios de aceptación del fencing durable de la cola general de render quedaron validados por CI #50359604622 (PostgreSQL 16: 61 pruebas full-schema/RLS/enqueue, 10 pruebas de cola y concurrencia, 85 pruebas de worker/QR). CI auxiliar #50359604762, #50359592084 y #50359592074 también SUCCESS. Esto valida código y PostgreSQL desechable; no autoriza aplicar 043 remotamente ni desplegar workers. Mantener main intacta, PR #1 sin merge y Render AutoDeploy OFF.
+
+
+## Inventario read-only de MP4 privados (2026-12-18)
+
+- El bucket privado `memorial-videos` se puede inspeccionar únicamente mediante listado paginado de Storage y lectura paginada de `render_jobs`; no descargar contenido, generar URL firmada, cargar, actualizar, eliminar ni invocar RPC.
+- Comparar dos recorridos completos de SQL y Storage. Si cualquiera cambia entre recorridos, el inventario queda incompleto y no presenta candidatos.
+- Respetar límites explícitos de páginas, filas, entradas y profundidad; ante error, esquema ausente, paginación incompleta o límite excedido, fallar cerrado.
+- Una ruta referenciada por `render_jobs.generated_video_storage_path` siempre se conserva. Un objeto que coincide con el token del intento actualmente `processing` se clasifica como intento activo, nunca como huérfano.
+- Objetos no referenciados, intentos anteriores, jobs desconocidos o rutas malformadas se presentan únicamente como revisión manual. Storage no permite probar que una petición de carga ya enviada haya terminado; por eso ningún inventario, por estable que sea, autoriza borrado ni cuarentena automática.
+- La función de inventario es manual y no se integra a un scheduler/worker operativo. No se habilita acceso remoto, no se aplica migración 043 ni se ejecuta Storage real sin autorización separada.
+
+
+## PRIORIDAD P0 TRANSVERSAL — BOTÓN INTERACTIVO OBLIGATORIO AL FINAL DE CADA AVANCE
+
+Esta regla es una prioridad P0 transversal, de cumplimiento obligatorio y no negociable en todas las sesiones y respuestas de continuidad de INMEMORI. Tiene que respetarse incluso cuando el avance sea exclusivamente documental, una auditoría, una validación fallida o un bloqueo. Ninguna respuesta de cierre de un avance se considera completa si no termina con el botón interactivo real:
+
+1. Al terminar cada avance, tarea, auditoría, corrección, validación o bloqueo, incluir siempre al final de la respuesta un botón interactivo visible para continuar. No alcanza con ofrecer continuar en texto ni con preguntar si el usuario quiere seguir.
+2. El botón debe ejecutar una acción real de continuación mediante el control interactivo de ChatGPT (por ejemplo, enviar el siguiente mensaje con la instrucción completa usando una acción interactiva real como issueNewTurn). No mostrar botones decorativos o sin acción; no reemplazarlo por un enlace, una pregunta textual ni una promesa de continuar.
+3. Si existe un siguiente paso que ya está dentro de las autorizaciones vigentes, el botón debe decir claramente “Continuar con el siguiente paso” y enviar una instrucción concreta que conserve el último HEAD, rama, restricciones, documentos rectores y pendientes ya completados.
+4. Si el siguiente paso exige una autorización nueva (por ejemplo, migraciones remotas, Storage real, secretos, Docker build, deploy, apertura de release latches o merge), el botón debe identificar explícitamente la acción que requiere autorización y enviar una solicitud clara de autorización. Nunca interpretar el clic como autorización más amplia que la expresamente descrita.
+5. Si el paso bloqueado no está autorizado, no detener la continuidad innecesariamente: cuando exista trabajo útil dentro del alcance actual, ofrecer el botón para continuar con ese trabajo permitido. Si no existe, ofrecer el botón de autorización del bloqueo real.
+6. Mantener un único botón principal al cierre, salvo que haya dos caminos genuinamente distintos y útiles. El texto del botón debe describir el siguiente paso real, no una promesa genérica.
+7. El botón va después del resumen, resultados, enlaces y advertencias, como último elemento de la respuesta. No omitirlo por haber actualizado solo documentación, por una ejecución fallida, por un bloqueo o por no haber cambios de código.
+8. No repetir la pregunta “¿querés continuar?” si el botón ya permite hacerlo. No pedir al usuario que vuelva a copiar la instrucción de continuidad.
+
+Esta regla es permanente y debe respetarse en todas las conversaciones futuras de INMEMORI, junto con la obligación de releer Prompt Maestro v6 e Historial Maestro antes de retomar trabajo.
+
+---
+
+## PROTOCOLO RECTOR DE CONSTRUCCIÓN Y PUESTA EN MARCHA — V6.1 (2026-12-18)
+
+Este protocolo complementa y ordena la ejecución del Blueprint V6. No elimina funciones, requisitos de producto ni controles de seguridad del documento original. Ante contradicción, prevalece la decisión específica más reciente registrada en este protocolo y en el Historial Maestro; el historial documenta hechos, pero nunca convierte una tarea pendiente en completada.
+
+### 1. Fuentes de verdad y arranque de cada continuación
+1. Leer íntegramente este Prompt Maestro y el Historial Maestro antes de intervenir. No basta con leer sus últimas entradas.
+2. Verificar el HEAD real de la rama de trabajo, la rama base, el PR y el estado de CI. No asumir que un SHA de una conversación anterior sigue siendo el HEAD.
+3. El estado implementado se determina por el código del HEAD verificado; el estado validado, por los resultados de pruebas/CI correspondientes a ese mismo SHA; el estado operativo, por comprobaciones explícitas del entorno. El historial es la bitácora cronológica y no sustituye esas comprobaciones.
+4. Después de leer, construir una matriz breve de requisitos del Blueprint: completado y probado, implementado sin validación suficiente, pendiente de código, bloqueado por dependencia externa o desplegado/operativo. Cada requisito conserva su evidencia y referencia; no volver a auditar un punto cerrado salvo que cambie el código, falle CI o aparezca evidencia nueva.
+5. No repetir tareas ya completadas ni crear pruebas equivalentes con otros nombres. Antes de modificar, localizar la implementación y las pruebas existentes.
+
+### 2. Prioridad absoluta: construir producto funcional, no acumular auditorías
+1. Trabajar en cortes verticales pequeños que entreguen una capacidad utilizable de punta a punta: interfaz → API → autorización → persistencia → procesamiento → resultado visible → prueba.
+2. Orden de prioridad: (a) bloqueos reales del flujo comercial y de creación de homenajes; (b) pago y atribución B2B; (c) generación, almacenamiento y disponibilidad segura del video; (d) perfil memorial, galería, audio, PWA offline y QR/STL; (e) operación administrativa y soporte; (f) mejoras visuales no bloqueantes.
+3. Elegir el siguiente requisito explícito aún incompleto del Blueprint que pueda implementarse con las autorizaciones y recursos disponibles. Si un subtramo depende de un entorno externo no disponible, registrar únicamente ese bloqueo concreto y avanzar inmediatamente con otro requisito independiente. No detener todo el proyecto por una dependencia aislada.
+4. No realizar auditorías generales repetidas, refactorizaciones cosméticas, nuevas capas de abstracción ni documentación extensa sin un resultado funcional o un bloqueo que lo justifique.
+5. Para cada corte: definir el comportamiento observable esperado, revisar lo existente, implementar el mínimo alcance completo, agregar pruebas de regresión, ejecutar CI focalizado y actualizar el Historial Maestro. Agrupar cambios relacionados en commits coherentes.
+
+### 3. Definición verificable de terminado
+Un requisito solo puede marcarse:
+- **Implementado:** existe código conectado al flujo real; no basta un componente aislado, comentario, mock o migración sin consumidor.
+- **Validado:** pasan las pruebas relevantes sobre el mismo HEAD; identificar expresamente si son unitarias, mocks, PostgreSQL desechable, integración de proveedor o E2E.
+- **Operativo:** se comprobó en el entorno destino autorizado, con resultado observable. CI estático o una prueba simulada nunca demuestra operación real.
+- **Bloqueado:** falta un prerequisito externo concreto; indicar cuál, por qué es necesario y cuál es el paso exacto para resolverlo.
+
+No usar “completo”, “listo para producción” o “puesto en marcha” para código que solo pasó pruebas locales/CI. Mantener una lista corta de pendientes reales, no listas históricas de tareas ya cerradas.
+
+### 4. Ejecución autónoma dentro del alcance permitido
+1. Se considera autorizado avanzar con lectura, análisis, cambios de código en la rama de trabajo, pruebas aisladas y CI no productivo que no requieran recursos externos, secretos, despliegues ni mutaciones remotas.
+2. No detenerse a pedir aprobación para cada edición de código o prueba aislada incluida en el alcance. Ejecutar directamente y registrar el resultado.
+3. Una autorización general para “concretar el proyecto” no abre por sí sola release latches ni autoriza acciones irreversibles sobre producción. Aplicar migraciones remotas, crear/modificar buckets u objetos, configurar secretos, ejecutar workers contra servicios reales, construir/ejecutar Docker, desplegar, activar AutoDeploy, fusionar PR o abrir release latches requiere autorización específica para esa operación y su destino.
+4. Mantener la rama de trabajo y PR existentes; no modificar `main`, no fusionar y no cambiar el estado de AutoDeploy sin autorización explícita. El `render.yaml` es configuración declarativa versionada: no es permiso para activar despliegues automáticos.
+5. No pedir ni imprimir secretos. Usar únicamente secretos ya configurados en un entorno autorizado; nunca usar claves anon/service_role como sustituto de Management API ni como autorización implícita.
+
+### 5. Reglas de producto que no deben degradarse para acelerar
+1. YouTube: subir solo al canal expresamente autorizado, con OAuth 2.0 y privacidad `private`; no cambiar a público/no listado como fallback. Un video privado no es visible para visitantes generales. La interfaz debe explicarlo y no prometer reproducción pública. Guardar ID/URL/estado/errores de forma coherente; los reintentos deben ser idempotentes y reconciliar cargas cuyo resultado se perdió, sin crear videos duplicados. Si no hay autorización o falla YouTube, conservar el MP4 en Storage privado y ofrecer reintento administrativo.
+2. Storage: preservar los contratos de reserva, leases, fencing, rutas únicas, no-overwrite, reconciliación y limpieza segura ya documentados. No introducir borrados inline ni fallbacks inseguros para “destrabar” una etapa.
+3. Audio privado: mantener cerrados `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED` y `MEMORIAL_AUDIO_WORKER_RELEASED` hasta completar los prerequisitos y la autorización de activación correspondiente.
+4. Pagos y comisiones: verificar el pago con el proveedor; no inferir aprobación desde el navegador. El ledger B2B registra liquidaciones externas y no ejecuta transferencias.
+5. Privacidad: respetar RLS, ownership, consentimiento, permisos administrativos y minimización de datos. No exponer contenido memorial privado, rutas internas, tokens ni errores sensibles.
+6. IA: respetar el proveedor/modelo y las variables definidos por la configuración vigente del proyecto; no agregar proveedores alternativos ni credenciales no solicitados.
+
+### 6. Camino crítico de puesta en marcha
+Cerrar en este orden, manteniendo cada gate explícito:
+1. **Producto y datos:** flujos comerciales, wizard, persistencia, pagos/webhooks, perfiles, galerías, QR/STL y administración funcionales.
+2. **Procesamiento:** render asíncrono, almacenamiento privado, estado de video, integración YouTube idempotente y recuperación de errores.
+3. **Experiencia pública:** privacidad del memorial, reproducción compatible con privacidad elegida, PWA offline, GPS, condolencias y cápsulas.
+4. **Calidad:** typecheck, lint, pruebas unitarias, PostgreSQL desechable, pruebas de proveedor en staging y E2E del recorrido comercial completo. Informar qué nivel de prueba se ejecutó.
+5. **Preparación operativa:** staging aislado identificado, Environment protegido con aprobación, secretos configurados fuera del chat, migraciones revisadas y procedimiento de rollback/observabilidad.
+6. **Producción:** aplicar únicamente migraciones autorizadas, configurar servicios/buckets/secrets autorizados, habilitar workers y latches por separado, ejecutar smoke tests, comprobar métricas/errores y recién entonces autorizar despliegue y apertura al público.
+7. No declarar el proyecto puesto en marcha hasta que el recorrido real cliente → borrador → pago → homenaje → render → entrega/visualización haya sido verificado en el destino autorizado.
+
+### 7. Continuidad y comunicación
+1. Cada entrega debe informar: requisito del Blueprint cerrado, cambios concretos, pruebas y CI con enlaces, HEAD resultante, estado de main/PR, y bloqueos operativos reales.
+2. El Historial Maestro se actualiza después de cada corte de trabajo; no reescribir entradas anteriores. Registrar decisiones nuevas y corregir explícitamente estados que hayan quedado obsoletos.
+3. Al finalizar, dejar un único siguiente paso concreto y un botón funcional que envíe la instrucción completa, conservando HEAD, rama, documentos rectores, restricciones y requisitos ya completados.
+4. Si el siguiente paso está permitido, el botón continúa la construcción; si requiere una autorización externa, el botón debe pedir solo esa autorización concreta. Nunca detener el avance independiente por un bloqueo parcial.
+
+### Aclaración funcional V6.1 — reproducción privada alternativa para el titular (2026-12-18)
+
+Cuando un homenaje tenga un MP4 generado en `memorial-videos` y YouTube esté privado, pendiente o no disponible:
+1. La página pública nunca debe reproducir el video para visitantes ni revelar el ID, URL, ruta de Storage o enlace firmado.
+2. El titular autenticado puede solicitar una URL firmada de vida corta (60 segundos) mediante una API server-side. Revalidar sesión, ownership actual, publicación, orden y pago aprobado, plan con video, job completado y ruta exacta ligada a memorial/job.
+3. La API no devuelve rutas internas; responde `private, no-store` y `Vary: Cookie`. No insertar URLs firmadas en SSR, HTML, metadatos sociales, caché PWA, localStorage ni Service Worker.
+4. El cliente solo solicita el enlace al pulsar reproducir, mantiene el enlace en memoria y permite renovarlo al vencer. No descargar ni guardar el MP4 offline.
+5. Este fallback no cambia la privacidad de YouTube, no convierte el video en público/no listado y no concede acceso a terceros. La reproducción requiere sesión del titular; una URL temporal compartida puede funcionar hasta su expiración y por eso su TTL debe permanecer mínimo.
+
+## CONDICIÓN FUNDAMENTAL DE COSTO CERO — PRIORIDAD ABSOLUTA (2026-12-18)
+
+Esta condición es obligatoria y prevalece sobre cualquier etapa, hito, requisito técnico, conveniencia operativa o propuesta de aceleración del proyecto:
+
+1. **GitHub, Supabase y Render deben mantenerse exclusivamente en sus planes gratuitos vigentes.** No contratar, activar ni migrar a planes pagos; no habilitar add-ons, compute adicional, recursos premium, servicios facturables ni pruebas gratuitas que puedan convertirse automáticamente en suscripciones pagas.
+2. No crear ni mantener recursos cuyo uso genere cargos fuera de la cuota gratuita, incluidos —sin limitarse a ellos— ramas/entornos Supabase con compute facturable, instancias, bases de datos, almacenamiento, transferencia, backups, workers, servicios Render, minutos/artefactos de CI o funciones premium de GitHub.
+3. Antes de crear, activar, escalar o ejecutar cualquier recurso, comprobar que la operación permanece dentro del plan gratuito y sus límites actuales. No asumir que un recurso es gratuito por estar disponible en el panel, por ser temporal o por tener una cuota inicial.
+4. **Prohibido generar cargos, incluso pequeños, por iniciativa propia.** Si una capacidad necesaria no está disponible en el plan gratuito, detener únicamente ese subtramo, conservar los servicios existentes sin cambios y explicar qué función queda bloqueada. No buscar atajos que impliquen facturación.
+5. No solicitar ni aceptar autorización de pago implícita. Cualquier cambio futuro de esta condición requerirá una modificación expresa del usuario al Prompt Maestro; una autorización técnica anterior para crear recursos, staging, ramas, workers, Storage, CI o deploy no anula esta regla.
+6. Priorizar alternativas gratuitas, locales, efímeras y de bajo consumo que no ocasionen cargos en los tres proveedores. Los recursos de CI efímeros solo se utilizarán si se confirma que caben en las cuotas gratuitas; limitar ejecuciones repetidas y evitar workflows redundantes.
+7. Antes de recomendar una arquitectura o un siguiente paso, incluir una comprobación de costo/plan. Si el precio o la clasificación gratuita no pueden verificarse con certeza, tratar el recurso como potencialmente facturable y no crearlo ni activarlo hasta aclararlo con el usuario.
+8. Esta condición no autoriza a degradar seguridad, privacidad, integridad, backups requeridos ni controles de acceso. Si no es posible cumplir simultáneamente costo cero y seguridad, mantener el sistema en estado seguro/no activado y explicar el bloqueo.
+
+**Regla de decisión:** ante cualquier duda entre avanzar con una función y preservar el costo cero, prevalece costo cero. No se incurre en cargos ni se activa un plan pago para completar InMemori sin una nueva instrucción expresa del usuario que reemplace esta condición fundamental.
+
+
+## REGLA P0 DE INFRAESTRUCTURA REAL Y REPOSITORIOS PRINCIPALES — 2026-12-18
+
+1. Todo el desarrollo, historial, pruebas y evolución de InMemori se realiza exclusivamente sobre los repositorios, proyectos y servicios reales y principales ya existentes: el repositorio GitHub oficial InMemori, el proyecto Supabase InMemori y el servicio Render InMemori.
+2. Queda prohibido crear repositorios alternativos, forks, repositorios de prueba, proyectos Supabase adicionales, servicios/proyectos Render paralelos o infraestructura sustituta. No duplicar ni trasladar el proyecto a otro destino.
+3. No reemplazar las integraciones reales por simulaciones, entornos ficticios o pruebas que se presenten como validación real. Las pruebas unitarias, mocks y PostgreSQL efímero de CI pueden utilizarse únicamente como pruebas automatizadas de código/contratos y deben identificarse claramente como tales; nunca equivalen a una validación del proveedor real.
+4. La falta de staging no autoriza a crear un proyecto, repositorio o servicio nuevo. Continuar todo trabajo de código, revisión focalizada y CI gratuito que sea seguro dentro del repositorio principal y la rama de trabajo existente. Mantener bloqueada únicamente la operación real que requiera aislamiento y autorización específica.
+5. No crear entornos paralelos dentro de los proveedores si ello implica recursos nuevos o potencialmente facturables. Cualquier uso de recursos ya existentes debe preservar separación de producción, seguridad, costo cero y autorizaciones vigentes. Si no se puede demostrar que una operación es segura y gratuita dentro de la infraestructura actual, no ejecutarla.
+6. Esta regla prevalece sobre propuestas anteriores de staging aislado, repositorios auxiliares o simulaciones. No modifica la obligación de mantener main intacta, PR sin merge, Render AutoDeploy OFF y release latches cerrados.
+
+## PRIORIDAD RECTORA P0 — CONSTRUCCIÓN DE UNA VERSIÓN FUNCIONAL Y COMPLETA DE INMEMORI (2026-12-18)
+
+**Objetivo principal e invariable:** priorizar la construcción y entrega de una versión integral, funcional, estable y demostrable de InMemori que el usuario pueda abrir y probar sobre el repositorio, proyecto Supabase y servicio Render principales existentes. El trabajo debe producir capacidades reales conectadas entre sí y resultados utilizables; no debe quedar atrapado en auditorías, revisiones de parches, refactorizaciones o documentación que no acerquen la plataforma a ese objetivo.
+
+### Orden obligatorio de ejecución
+
+1. **Recorrido principal del usuario y producto:** cerrar el camino Inicio → Crear homenaje → Vista previa privada → registro/autenticación cuando corresponda → contratación/pago → edición y gestión del homenaje → publicación/consulta conforme a privacidad. Priorizar primero el recorrido gratuito de demostración que no exige registro ni pago.
+2. **Persistencia real:** completar la creación, carga, almacenamiento, recuperación y actualización de borradores, fotos, datos del homenaje y estados asociados. Verificar que la experiencia sobreviva a la recarga y a una nueva sesión cuando el contrato lo requiera.
+3. **Autenticación, autorización y privacidad:** conectar los flujos de identidad, ownership, permisos, RLS y acceso privado necesarios para los recorridos. No debilitar controles para acelerar.
+4. **Funciones de negocio integradas:** completar pagos/webhooks, planes, pedidos, generación y disponibilidad de video, YouTube privado, administración, QR/STL y demás módulos del Blueprint según dependencias y valor del recorrido.
+5. **Estabilidad y operación:** resolver arranque web/worker, configuración, health checks, errores recuperables, observabilidad y compatibilidad con el servicio principal. Mantener Render AutoDeploy OFF y no desplegar sin autorización específica.
+6. **Validación proporcional:** ejecutar pruebas focalizadas y CI gratuito para el corte funcional; después, verificar integraciones reales únicamente dentro de los servicios principales existentes, con seguridad, costo cero y autorizaciones vigentes. Diferenciar siempre pruebas automatizadas de operación real.
+7. **Pulido visual y documentación:** atender mejoras visuales y documentación después de asegurar el comportamiento funcional, salvo que una deficiencia visual impida completar el recorrido.
+
+### Reglas anti-dispersión y anti-repetición
+
+- Antes de comenzar un nuevo trabajo, consultar el estado vigente del código y el Historial Maestro para identificar qué ya está implementado, probado, operativo o bloqueado. No volver a auditar desde cero ni repetir comprobaciones ya registradas si no existe un cambio de HEAD, una evidencia nueva o una razón técnica concreta.
+- Elegir el siguiente corte vertical que más acerque a una experiencia demostrable de extremo a extremo. Cada corte debe integrar interfaz, API, persistencia y permisos necesarios; no acumular componentes aislados.
+- Un bloqueo externo afecta únicamente al subtramo que realmente depende de él. Continuar inmediatamente con tareas independientes que puedan realizarse de forma segura y gratuita en la rama y servicios principales existentes.
+- No convertir cada hallazgo secundario en una nueva etapa P0. Resolver primero defectos que impidan usar, guardar, recuperar, autenticar, pagar, generar o visualizar los homenajes. Registrar los riesgos secundarios sin permitir que desplacen el camino crítico.
+- No crear parches descargables como sustituto habitual de la implementación. Si existe autorización para modificar código en la rama de trabajo, implementar el cambio en el repositorio principal y validarlo dentro del alcance permitido. Los parches solo se usarán cuando el usuario los solicite o exista una limitación concreta de escritura que deba explicarse.
+- No cerrar un avance con una lista de auditorías futuras si ya existe una tarea de construcción autorizada y ejecutable. La continuación debe proponer y ejecutar el siguiente cambio funcional concreto.
+- Mantener el Historial Maestro append-only: agregar resultados reales, corregir explícitamente conclusiones erróneas y evitar reabrir asuntos ya resueltos sin evidencia nueva.
+
+### Criterio de entrega
+
+La meta no es declarar que el código está completo, sino entregar una plataforma que pueda abrirse y probarse. Para cada recorrido, informar de manera breve:
+- qué puede hacer el usuario de punta a punta;
+- qué datos y archivos persisten realmente;
+- qué roles y controles protegen el acceso;
+- qué pruebas pasaron y en qué entorno;
+- qué partes están operativas en los servicios principales;
+- qué bloqueo concreto permanece y qué función afecta.
+
+No declarar una función operativa por tener solamente código, mocks, pruebas unitarias o CI. No declarar la plataforma completa mientras falte un recorrido esencial del Blueprint. La condición de costo cero, el uso exclusivo de repositorios/servicios principales, la privacidad, la seguridad, las autorizaciones específicas, main protegida, PR sin merge y Render AutoDeploy OFF permanecen vigentes y no se relajan por esta prioridad.
+
+**Regla de decisión:** ante tareas concurrentes, elegir primero la que más contribuya a una versión funcional y demostrable de InMemori, siempre que pueda ejecutarse dentro de las restricciones vigentes.
+
+
+## REGLA PERMANENTE DE CONTINUACIÓN MEDIANTE BOTÓN — 2026-12-18
+
+1. Cuando el usuario escriba exactamente **“Botón”** o solicite el botón de continuación, la respuesta debe incluir un **botón interactivo real** al final, no solo una instrucción textual, una URL ni una promesa de que se agregará después.
+2. El botón debe usar la acción de continuación disponible en la interfaz de ChatGPT y enviar una instrucción completa para reanudar InMemori desde el último HEAD verificado de la rama de trabajo, conservando la rama, el estado del PR, los documentos rectores, el último corte cerrado, los pendientes concretos y todas las restricciones vigentes.
+3. El texto del botón será **“CONTINUAR INMEMORI”**. Su acción debe pedir que se consulte el Prompt Maestro v6 y el Historial Maestro, se verifique el HEAD vigente y se avance con el siguiente corte funcional autorizado, sin repetir auditorías ni tareas ya cerradas.
+4. Si existe una autorización pendiente indispensable, el botón debe solicitar únicamente esa autorización concreta. Si el siguiente paso ya está autorizado, debe continuar directamente con la construcción y validación proporcional.
+5. No presentar como realizado un cambio en GitHub hasta que el commit y el nuevo HEAD hayan sido confirmados. Esta regla es obligatoria en todas las conversaciones y prevalece sobre cualquier hábito de cerrar respuestas sin un control interactivo de continuidad.
+

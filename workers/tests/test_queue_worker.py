@@ -64,6 +64,7 @@ class FakeQuery:
     def execute(self):
         if self.table_name == "memorials" and not self.fields:
             return FakeResponse({
+                "user_id": "owner-123",
                 "full_name": "Memoria de prueba",
                 "epitaph": "Siempre presente",
                 "biography_ai_enhanced": "Una historia",
@@ -109,8 +110,8 @@ class FakeRpc:
                 return FakeResponse([dict(self.db.claim_row)])
         if self.name == "advance_render_progress":
             with self.db.progress_lock:
-                if self.db.job["status"] != "processing":
-                    raise RuntimeError("job is not processing")
+                if self.db.job["status"] != "processing" or self.args.get("p_claim_token") != self.db.job["render_claim_token"]:
+                    raise RuntimeError("RENDER_CLAIM_STALE")
                 requested = self.args["p_progress"]
                 if not 0 <= requested <= 100:
                     raise ValueError("invalid progress")
@@ -119,6 +120,35 @@ class FakeRpc:
                 self.db.job["progress"] = max(self.db.job["progress"], requested)
                 self.db.progress_values.append(self.db.job["progress"])
             return FakeResponse(None)
+        if self.name == "complete_render_job":
+            if self.db.job["status"] != "processing" or self.args["p_claim_token"] != self.db.job["render_claim_token"]:
+                raise RuntimeError("RENDER_CLAIM_STALE")
+            self.db.job.update({"status":"completed", "progress":85, "generated_video_storage_path":self.args["p_storage_path"], "youtube_upload_status":"pending", "render_claim_token":self.db.job["render_claim_token"]})
+            self.db.updates.append({
+                "status": "completed", "progress": 85,
+                "generated_video_storage_path": self.args["p_storage_path"],
+                "youtube_upload_status": "pending",
+            })
+            return FakeResponse(None)
+        if self.name == "fail_render_job":
+            if self.db.job["status"] != "processing" or self.args["p_claim_token"] != self.db.job["render_claim_token"]:
+                raise RuntimeError("RENDER_CLAIM_STALE")
+            attempts = int(self.db.job.get("render_attempts") or 1)
+            terminal = attempts >= self.args["p_max_attempts"]
+            self.db.job.update({
+                "status": "failed" if terminal else "pending",
+                "render_claim_token": self.db.job["render_claim_token"],
+                "error_log": self.args["p_error_message"],
+                "current_step": "Render detenido: máximo de intentos alcanzado" if terminal else "Error de render; reintento programado",
+                "render_next_attempt_at": None if terminal else "retry-at",
+            })
+            self.db.updates.append({
+                "status": self.db.job["status"],
+                "current_step": self.db.job["current_step"],
+                "error_log": self.db.job["error_log"],
+                "render_next_attempt_at": self.db.job["render_next_attempt_at"],
+            })
+            return FakeResponse(self.db.job["status"])
         raise AssertionError(f"Unexpected RPC: {self.name}")
 
 
@@ -129,6 +159,7 @@ class FakeDatabase:
             "id": "job-123",
             "memorial_id": "memorial-456",
             "status": "processing",
+            "render_claim_token": "12345678-1234-1234-1234-123456789abc",
             "progress": 1,
             "render_attempts": 1,
             "current_step": "Iniciando render",
@@ -215,7 +246,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         db = FakeDatabase()
         with mock.patch.object(worker, "write_heartbeat"):
             for value, step in [(10, "Fotos"), (55, "Render"), (35, "Narración"), (82, "Storage"), (100, "Fin")]:
-                worker.progress(db, "job-123", value, step)
+                worker.progress(db, "job-123", db.job["render_claim_token"], value, step)
 
         self.assertEqual(db.job["progress"], 100)
         self.assertEqual(db.job["current_step"], "Fin")
@@ -225,7 +256,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         db = FakeDatabase()
         with mock.patch.object(worker, "write_heartbeat"):
             with self.assertRaises(ValueError):
-                worker.progress(db, "job-123", 101, "Fuera de rango")
+                worker.progress(db, "job-123", db.job["render_claim_token"], 101, "Fuera de rango")
         self.assertEqual(db.progress_values, [])
 
     def test_failed_render_is_requeued_with_backoff_without_resetting_progress(self):
@@ -262,21 +293,141 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, mock.patch.object(
             worker, "download_photos", return_value=[Path("photo.jpg")]
         ), mock.patch.object(worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)), mock.patch.object(
-            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder: output.write_bytes(b"x" * 2048)
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"x" * 2048)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
             first_update = dict(db.updates[-1])
-            # A retry/duplicate execution must first be reclaimed into processing.
-            db.job["status"] = "processing"
-            worker.process_job(db, dict(db.job))
+
 
         self.assertEqual(first_update["status"], "completed")
         self.assertEqual(first_update["progress"], 85)
         self.assertEqual(first_update["youtube_upload_status"], "pending")
-        self.assertEqual(first_update["generated_video_storage_path"], "memorial-456/job-123.mp4")
-        self.assertEqual(len(db.uploads), 2)
-        self.assertEqual(db.uploads[0][0], db.uploads[1][0])
-        self.assertEqual(db.uploads[0][2], {"content-type": "video/mp4", "upsert": "true"})
+        self.assertEqual(first_update["generated_video_storage_path"], "memorial-456/job-123/12345678-1234-1234-1234-123456789abc.mp4")
+        self.assertEqual(len(db.uploads), 1)
+        self.assertEqual(db.uploads[0][2], {"content-type": "video/mp4", "upsert": "false"})
+
+    def test_per_job_audio_options_apply_safe_defaults_and_reject_tampering(self):
+        self.assertEqual(worker.render_audio_options({})["include_narration"], True)
+        self.assertEqual(worker.render_audio_options({"options": {
+            "voice_id": "es-AR-TomasNeural", "include_narration": False, "music_track": "none",
+        }}), {"voice_id": "es-AR-TomasNeural", "include_narration": False, "music_track": "none"})
+        for invalid in [{"voice_id": "untrusted"}, {"include_narration": "false"}, {"music_track": "https://example.invalid/a.mp3"}]:
+            with self.assertRaises(RuntimeError):
+                worker.render_audio_options({"options": invalid})
+        track_id = "12345678-1234-1234-1234-123456789abc"
+        memorial_track = {
+            "options": {
+                "voice_id": "es-AR-ElenaNeural",
+                "include_narration": False,
+                "music_track": "memorial_track",
+            },
+            "music_track_id": track_id,
+        }
+        with self.assertRaises(RuntimeError):
+            worker.render_audio_options(memorial_track)
+        with mock.patch.object(worker, "MEMORIAL_AUDIO_WORKER_RELEASED", True):
+            self.assertEqual(worker.render_audio_options(memorial_track)["music_track"], "memorial_track")
+            with self.assertRaises(RuntimeError):
+                worker.render_audio_options({"options": memorial_track["options"]})
+        with self.assertRaises(RuntimeError):
+            worker.render_audio_options({"options": {"music_track": "none"}, "music_track_id": track_id})
+
+    def test_private_memorial_track_is_downloaded_into_the_job_temp_folder_and_mixed(self):
+        db = FakeDatabase()
+        track_id = "12345678-1234-1234-1234-123456789abc"
+        job = dict(db.job)
+        job["music_track_id"] = track_id
+        job["options"] = {
+            "voice_id": "es-AR-TomasNeural",
+            "include_narration": False,
+            "music_track": "memorial_track",
+        }
+        private_track = Path("private-track.mp3")
+        with mock.patch.object(
+            worker, "download_photos", return_value=[Path("photo.jpg")]
+        ), mock.patch.object(
+            worker, "download_memorial_audio_track", return_value=private_track
+        ) as download_track, mock.patch.object(
+            worker, "render_slideshow",
+            side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"x" * 2048),
+        ) as render, mock.patch.object(worker, "write_heartbeat"), mock.patch.object(
+            worker, "MEMORIAL_AUDIO_WORKER_RELEASED", True
+        ):
+            worker.process_job(db, job)
+
+        download_track.assert_called_once()
+        self.assertEqual(download_track.call_args.args[0], db)
+        self.assertEqual(download_track.call_args.args[1]["music_track_id"], track_id)
+        self.assertEqual(download_track.call_args.args[2], "owner-123")
+        self.assertIs(render.call_args.args[4], private_track)
+        self.assertIsNone(render.call_args.args[2])
+        self.assertEqual(db.updates[-1]["status"], "completed")
+
+    def test_private_memorial_audio_worker_release_latch_stays_closed_by_default(self):
+        self.assertFalse(worker.MEMORIAL_AUDIO_WORKER_RELEASED)
+        with self.assertRaises(RuntimeError):
+            worker.render_audio_options({
+                "options": {"music_track": "memorial_track"},
+                "music_track_id": "12345678-1234-1234-1234-123456789abc",
+            })
+
+    def test_music_track_requires_an_existing_absolute_local_audio_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            track = Path(temp) / "instrumental.mp3"
+            track.write_bytes(b"audio")
+            self.assertEqual(worker.resolve_music_track(str(track)), track.resolve())
+            self.assertIsNone(worker.resolve_music_track(""))
+            with self.assertRaises(RuntimeError):
+                worker.resolve_music_track("https://example.invalid/music.mp3")
+            with self.assertRaises(RuntimeError):
+                worker.resolve_music_track(str(Path(temp) / "missing.mp3"))
+            unsupported = Path(temp) / "track.exe"
+            unsupported.write_bytes(b"audio")
+            with self.assertRaises(RuntimeError):
+                worker.resolve_music_track(str(unsupported))
+
+    def test_slideshow_mixes_and_ducks_instrumental_under_narration(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            photo = folder / "photo.jpg"; photo.write_bytes(b"photo")
+            narration = folder / "voice.mp3"; narration.write_bytes(b"voice")
+            music = folder / "music.mp3"; music.write_bytes(b"music")
+            output = folder / "output.mp4"
+            with mock.patch.object(worker, "run") as run_mock:
+                worker.render_slideshow([photo], output, narration, folder, music)
+            final_command = run_mock.call_args_list[-1].args[0]
+            filter_graph = final_command[final_command.index("-filter_complex") + 1]
+            self.assertIn("volume=0.18", filter_graph)
+            self.assertIn("sidechaincompress", filter_graph)
+            self.assertIn("attack=20:release=500", filter_graph)
+            self.assertIn("amix=inputs=2", filter_graph)
+            self.assertIn(str(music), final_command)
+            self.assertIn("-shortest", final_command)
+
+    def test_slideshow_can_use_instrumental_without_narration(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            photo = folder / "photo.jpg"; photo.write_bytes(b"photo")
+            music = folder / "music.mp3"; music.write_bytes(b"music")
+            output = folder / "output.mp4"
+            with mock.patch.object(worker, "run") as run_mock:
+                worker.render_slideshow([photo], output, None, folder, music)
+            final_command = run_mock.call_args_list[-1].args[0]
+            self.assertIn("[1:a]volume=0.18[aout]", final_command)
+            self.assertIn(str(music), final_command)
+            self.assertIn("-shortest", final_command)
+
+    def test_slideshow_without_configured_music_keeps_narration_only_path(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            photo = folder / "photo.jpg"; photo.write_bytes(b"photo")
+            narration = folder / "voice.mp3"; narration.write_bytes(b"voice")
+            output = folder / "output.mp4"
+            with mock.patch.object(worker, "run") as run_mock:
+                worker.render_slideshow([photo], output, narration, folder)
+            final_command = run_mock.call_args_list[-1].args[0]
+            self.assertIn("1:a:0", final_command)
+            self.assertNotIn("-filter_complex", final_command)
 
     def test_monotonic_progress_migration_uses_atomic_greatest_and_locked_claim(self):
         migration = (
@@ -291,6 +442,25 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertIn("grant execute on function public.advance_render_progress", migration.lower())
         self.assertIn("to service_role", migration.lower())
 
+    def test_fencing_migration_requires_claim_token_for_every_render_mutation(self):
+        migration = (
+            Path(__file__).resolve().parents[2]
+            / "supabase"
+            / "migrations"
+            / "043_fence_render_execution_attempts.sql"
+        ).read_text(encoding="utf-8").lower()
+        self.assertIn("render_claim_token = new_claim_token", migration)
+        self.assertIn("and render_claim_token = p_claim_token", migration)
+        self.assertIn("guard_render_job_execution_writes", migration)
+        self.assertIn("render_claim_required", migration)
+        self.assertIn("set_config('inmemori.render_claim_operation'", migration)
+        self.assertIn("create or replace function public.complete_render_job", migration)
+        self.assertIn("create or replace function public.fail_render_job", migration)
+        self.assertIn("new.render_claim_token is not distinct from old.render_claim_token", migration)
+        self.assertIn("upsert", Path(__file__).resolve().parents[1].joinpath("queue_worker.py").read_text(encoding="utf-8").lower())
+        self.assertIn("to service_role", migration)
+        self.assertIn("revoke all on function public.advance_render_progress(uuid, uuid, integer, text)", migration)
+
     def test_queue_migration_preserves_atomic_recovery_and_attempt_ceiling(self):
         migration = (
             Path(__file__).resolve().parents[2]
@@ -303,6 +473,44 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertIn("updated_at < now() - interval '20 minutes'", migration)
         self.assertIn("render_attempts < p_max_attempts", migration)
         self.assertIn("render_next_attempt_at <= now()", migration)
+
+
+    def test_private_audio_cleanup_latch_closed_performs_zero_database_or_storage_work(self):
+        db = FakeDatabase()
+        with mock.patch.object(worker, "MEMORIAL_AUDIO_WORKER_RELEASED", False):
+            with mock.patch.object(worker, "db_client", side_effect=AssertionError("DB client must not be created")) as create_db:
+                with mock.patch.object(worker, "cleanup_private_memorial_audio") as cleanup:
+                    metrics, retained_db = worker.run_private_memorial_audio_cleanup_cycle()
+        self.assertIsNone(metrics)
+        self.assertIsNone(retained_db)
+        create_db.assert_not_called()
+        cleanup.assert_not_called()
+        self.assertEqual(db.uploads, [])
+        self.assertEqual(db.capsule_release_calls, [])
+
+    def test_private_audio_cleanup_latch_closed_skips_rpc_and_storage_even_with_cached_db(self):
+        db = FakeDatabase()
+        with mock.patch.object(worker, "MEMORIAL_AUDIO_WORKER_RELEASED", False):
+            with mock.patch.object(worker, "cleanup_private_memorial_audio") as cleanup:
+                metrics, retained_db = worker.run_private_memorial_audio_cleanup_cycle(db)
+        self.assertIsNone(metrics)
+        self.assertIs(retained_db, db)
+        cleanup.assert_not_called()
+        self.assertEqual(db.queries, [])
+        self.assertEqual(db.uploads, [])
+        self.assertEqual(db.capsule_release_calls, [])
+
+    def test_private_audio_cleanup_latch_open_runs_one_bounded_cleanup_cycle(self):
+        db = FakeDatabase()
+        expected = {"checked": 1, "removed": 1, "failed": 0, "oldest_pending_hours": 0.5}
+        with mock.patch.object(worker, "MEMORIAL_AUDIO_WORKER_RELEASED", True):
+            with mock.patch.object(worker, "db_client", return_value=db) as create_db:
+                with mock.patch.object(worker, "cleanup_private_memorial_audio", return_value=expected) as cleanup:
+                    metrics, retained_db = worker.run_private_memorial_audio_cleanup_cycle()
+        self.assertEqual(metrics, expected)
+        self.assertIs(retained_db, db)
+        create_db.assert_called_once_with()
+        cleanup.assert_called_once_with(db, limit=100)
 
 
 if __name__ == "__main__":

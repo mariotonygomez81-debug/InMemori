@@ -80,3 +80,25 @@ test("admin console keeps personal moderation and consent outside administrative
   assert.match(ui,/consentimientos de cada homenaje permanecen bajo control de sus titulares/);
   assert.doesNotMatch(ui,/Aprobar condolencia|Retirar consentimiento|Editar biografía/);
 });
+
+
+test("B2B commission settlement is durable, append-only, verified and audited",()=>{
+  const sql=read("supabase/migrations/045_partner_commission_settlements.sql");
+  const api=read("src/app/api/admin/commissions/route.ts");
+  const ui=read("src/components/admin/PartnerCommissionSettlementPanel.tsx");
+  const consoleUi=read("src/components/admin/AdminConsole.tsx");
+  assert.match(sql,/create table public\.partner_commission_settlements/);
+  assert.match(sql,/create table public\.partner_commission_settlement_items/);
+  assert.match(sql,/unique\(order_id\)/);
+  assert.match(sql,/mp_provider_status is distinct from 'approved'/);
+  assert.match(sql,/order_row\.paid_at is null/);
+  assert.match(sql,/partner\.commission\.settlement_recorded/);
+  assert.match(sql,/reject_partner_commission_settlement_mutation/);
+  assert.match(sql,/grant execute on function public\.admin_record_partner_commission_settlement/);
+  assert.match(api,/getAdminContext\(\)/);
+  assert.match(api,/admin_record_partner_commission_settlement/);
+  assert.match(api,/readJsonBodyLimited/);
+  assert.match(ui,/Registrar liquidación realizada/);
+  assert.match(ui,/no transfiere dinero/);
+  assert.match(consoleUi,/Comisiones B2B/);
+});
