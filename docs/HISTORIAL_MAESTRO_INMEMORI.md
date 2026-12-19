@@ -4422,3 +4422,16 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
   - #50438812992 — Prepare reproducible npm lockfile: SUCCESS.
 - Validación: CI confirma contratos automatizados y PostgreSQL efímero, no la disponibilidad real de Storage ni una prueba E2E sobre los servicios principales. No se ejecutaron pruebas/builds manuales.
 - Este cierre documental no modifica código de producción. Se mantienen main intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF, sin despliegues, Docker manual, migraciones remotas, escrituras Supabase, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: vista previa privada excluye fotografías sin carga confirmada — 2026-12-19
+
+- Continuación desde HEAD `247242e55b546ed6adfb68ad3692563a3ffd697e` en `chore/reproducible-npm-lock`. Se relevaron el Prompt Maestro v6 y el Historial Maestro completos; se verificó HEAD, PR #1 abierto/draft/base `main` y sin merge, y los siete workflows automáticos del HEAD de partida en SUCCESS.
+- Defecto funcional concreto: `src/app/dashboard/memorials/[id]/preview/page.tsx` leía todas las filas `media_items` de tipo foto sin filtrar `upload_status`. A diferencia del editor vinculado, intentaba firmar también rutas `pending` o `deleting`. Una reserva aún no confirmada podía provocar una imagen rota o un fallo de toda la vista previa; una foto en proceso de borrado podía seguir apareciendo en la revisión privada. Esto es distinto del fallo de generación de URLs firmadas ya corregido en la galería paga y en el panel de publicación.
+- Corrección: la página ahora consulta el estado de carga, firma y representa exclusivamente filas `ready`. Las filas `pending` no se tratan como fotografías disponibles; la vista previa informa cuántas cargas siguen pendientes y explica que aparecerán al confirmarse. El estado vacío solo se muestra si tampoco hay cargas pendientes. Las filas `deleting` permanecen ocultas.
+- Regresión añadida en `tests/memorial-wizard.test.ts`: verifica la lectura de `upload_status`, el filtrado `ready`, que solo se firmen rutas confirmadas, y el mensaje diferenciado para cargas pendientes.
+- Archivos modificados: `src/app/dashboard/memorials/[id]/preview/page.tsx`; `tests/memorial-wizard.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: no se ejecutaron tests/builds locales ni workflows manuales. Se dejan correr los workflows gratuitos automáticos del push y se consultan sus resultados/pasos. El test estático no prueba una carga real de Storage.
+- Restricciones conservadas: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin despliegues, Docker, migraciones, escrituras remotas Supabase, secretos, recursos nuevos ni costos. No se modifica ningún release latch.
+- HEAD de partida: `247242e55b546ed6adfb68ad3692563a3ffd697e`. Commit de corrección: `dd70cbbb234d19fb729528e0e056f657264f154d`. Commit de regresión: `00e141407fdfaf1b1e2035c18a722aa14e16977b`.
+- Siguiente paso: consultar los workflows automáticos de este corte y continuar con el siguiente defecto funcional concreto del recorrido del homenaje vinculado, sin repetir la separación de estados `ready/pending/deleting` en la vista previa privada.
