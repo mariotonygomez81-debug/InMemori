@@ -4312,3 +4312,16 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Restricciones conservadas: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, Docker local, migraciones ni escrituras remotas Supabase; sin secretos, recursos nuevos ni costos.
 - HEAD de partida: `8db25da9f71a7030c346b6c46e6dbd62ecfa2c5a`. Commits de este corte: `dff0d1a93d237564fda4ca0262d3bc50b347139a` (componente) y `5fdb61afe313ca108e0d8996d809c6e2f7287129` (regresión).
 - Siguiente prioridad: consultar los workflows automáticos del nuevo HEAD; si pasan, continuar con otro defecto funcional de gestión integral del homenaje vinculado sin repetir los cortes ya cerrados.
+
+
+## Corte funcional: corregir la expiración de copias públicas sin conexión — 2026-12-19
+
+- Continuación desde HEAD `6dd532775e4abb133b8e0573955921bb9ab34352` en `chore/reproducible-npm-lock`. Los siete workflows solicitados (#50433209936, #50433210010, #50433209984, #50433210066, #50433203853, #50433209953 y #50433203925) finalizaron SUCCESS; se revisaron todos sus jobs y pasos, sin errores.
+- Defecto funcional concreto: el service worker `public/sw.js` leía la marca `inmemori-offline-saved-at` con la expresión regular `(\\\\d+)`, que busca una barra invertida literal seguida de `d`, en lugar de dígitos decimales. Por eso, ante una caída de red, la marca de tiempo se convertía en cero y el service worker rechazaba toda copia guardada como vencida. La función principal “Guardar para ver sin señal” no podía cumplir el objetivo de lectura offline aunque la copia se hubiera guardado correctamente.
+- Corrección: se cambió la expresión a `(\\d+)`, para capturar los dígitos del timestamp, manteniendo el límite de siete días y el flujo de reconciliación/revocación existente.
+- Regresión añadida en `tests/pwa-offline.test.ts`: verifica que el service worker contenga la clase de dígitos correcta y que una marca temporal válida se convierta al número esperado, evitando volver a tratar toda copia como vencida.
+- Archivos modificados: `public/sw.js`; `tests/pwa-offline.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: se espera la ejecución automática de los workflows gratuitos existentes sobre los nuevos commits. No se ejecutaron tests, builds, Docker ni workflows manuales. Aún no se declara operativo el modo offline real ni se ha hecho prueba con navegador desconectado; CI deberá validar el contrato automatizado.
+- Restricciones: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, Docker local, migraciones ni escrituras remotas Supabase; sin recursos ni costos nuevos.
+- HEAD de partida: `6dd532775e4abb133b8e0573955921bb9ab34352`. Commits: `beb2c67d10f340aec071bfa10af7684539254636` (service worker) y `b1aea18626e3632061b33f2999a66251223da777` (regresión).
+- Siguiente paso: verificar los workflows automáticos nuevos; si pasan, continuar con el siguiente defecto funcional del recorrido principal sin repetir tareas ya cerradas.
