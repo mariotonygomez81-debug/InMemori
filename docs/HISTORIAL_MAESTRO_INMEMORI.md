@@ -5206,3 +5206,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance: resiliencia del recorrido de pago confirmado → webhook → orden; no cambia importes, firma, consulta al proveedor, atribución B2B, RPC SQL, migraciones ni estados de negocio.
 - Validación: no se ejecutaron pruebas ni builds locales. La regresión queda incorporada a la suite de pagos de Application checks y pendiente de CI automático. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
 - Restricciones preservadas: `main` intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; costo cero; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corte funcional: no perder idempotencia ni atribución ante lecturas transitorias del checkout — 2026-12-19
+
+- Defecto concreto: POST /api/checkout ignoraba el campo `error` al recuperar una orden existente por su clave de idempotencia y al consultar el partner asociado al referido firmado. Una falla transitoria podía interpretarse como ausencia de orden o partner; el flujo podía intentar reservar de nuevo una orden o continuar sin capturar la atribución del referido, aun cuando el cliente debía poder reintentar conservando ambas garantías.
+- Corrección en `src/app/api/checkout/route.ts`: el lookup de orden existente ahora devuelve 503 recuperable antes de insertar si la lectura falla; la consulta del partner también devuelve 503 antes de insertar la orden si no puede verificar la atribución. El usuario puede reintentar con la misma clave, sin modificar precios, validación de firma, reglas de comisión ni estados de pago.
+- Regresión en `tests/payment-checkout.test.ts`: verifica que los errores de ambas lecturas se distingan de la ausencia legítima y que se corten con 503 antes de insertar la orden o aplicar la atribución.
+- Archivos: `src/app/api/checkout/route.ts`, `tests/payment-checkout.test.ts` y este Historial Maestro append-only.
+- Alcance: checkout autenticado, idempotencia y conservación de referido B2B; no cambia el contrato de Mercado Pago, webhook, RPC transaccional, esquema SQL, migraciones ni datos remotos.
+- Validación: no se ejecutaron pruebas ni builds locales. La regresión queda incorporada a `npm run test:preview` y pendiente de workflows automáticos. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
+- Restricciones preservadas: `main` intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
