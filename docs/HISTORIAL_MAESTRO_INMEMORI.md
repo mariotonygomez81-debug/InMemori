@@ -5294,3 +5294,17 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Validación de este commit pendiente de los workflows automáticos; no se ejecutaron pruebas/builds locales ni se reintentaron workflows manualmente.
 - Estado antes del registro: main `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, draft, sin merge y mergeable=true. Mantener main intacta y PR sin merge.
 - Restricciones: sin deploy, Docker manual, migraciones/escrituras remotas Supabase, secretos, recursos nuevos ni costos. Render AutoDeploy no fue modificado.
+
+
+## Galería de fotografías: distinguir fallos transitorios de sesión/propiedad — 2026-12-19
+
+- Corte anterior validado sobre HEAD `b7820fa99c9babe1004bca6afb530f4f9ce36f5d`: #50552215556 Render queue/PostgreSQL SUCCESS; #50552215479 audio privado SUCCESS; #50552215476 Application checks SUCCESS; #50552215516 migraciones SUCCESS; #50552215529 inventario SUCCESS; #50552211437 lockfile SUCCESS; #50552211432 contrato npm/Dockerfile SUCCESS.
+- Application checks #50552215476 confirmó la regresión `paid biography AI plan lookup failures are retryable and distinct from catalog conflicts` como `ok 16`. Suite: 175 pruebas, 175 pass, 0 fail. TypeScript estricto y ESLint completaron correctamente; ESLint conserva advertencias preexistentes de imagen y no bloqueantes.
+- Los jobs Render queue y migraciones completaron sus pruebas PostgreSQL desechables. Los logs contienen excepciones SQL/YouTube esperadas por pruebas negativas; los workflows terminaron SUCCESS. No son escrituras a Supabase remoto.
+- Estado PR #1 reconsultado: open, draft, sin merge, mergeable=true. HEAD `b7820fa99c9babe1004bca6afb530f4f9ce36f5d`; main `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`, intacta. Compare main...rama: 475 ahead / 2 behind. La lectura anterior transitoria mergeable=false no persistió; no se modificó el PR ni main.
+- Siguiente defecto concreto: POST `src/app/api/memorials/[id]/photos/route.ts` devolvía 401 cuando `auth.getUser()` retornaba un error transitorio y 404 cuando fallaba la consulta de propiedad del borrador. Esto confundía indisponibilidad con sesión ausente/recurso inexistente y podía hacer que el usuario abandonara o reiniciara la carga.
+- Corrección: error de verificación de sesión ahora responde 503 reintentable; ausencia real de usuario conserva 401. Error al consultar el borrador propio ahora responde 503; borrador inexistente/no editable conserva 404. No se cambian límites, validación binaria, reservas, Storage ni políticas de propiedad.
+- Regresión añadida en `tests/paid-photo-validation.test.ts`: verifica el orden de ramas y los códigos 503/401/503/404.
+- Commits: `5142a0f31c337109d9edcaa348bfba873bcbf73a` (ruta); `96ad578f0c9b475150fb8a58b04c8d1d52c322e9` (regresión).
+- CI del nuevo corte pendiente de ejecución automática; no se ejecutaron pruebas ni builds locales.
+- Restricciones: main intacta; PR #1 abierto en draft y sin merge; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. Render AutoDeploy no fue modificado.
