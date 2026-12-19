@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import type { CommercialPlanSlug } from "@/lib/commercial";
+import { clearCheckoutIdempotencyKey, getCheckoutIdempotencyKey } from "@/lib/payments/checkout-session";
 
 export function CheckoutStart({ plan, name, priceArs }: {
   plan: CommercialPlanSlug; name: string; priceArs: number;
@@ -17,7 +18,15 @@ export function CheckoutStart({ plan, name, priceArs }: {
     setBusy(true);
     setError("");
     try {
-      const stableKey = idempotencyKey ?? crypto.randomUUID();
+      let stableKey = idempotencyKey;
+      if (!stableKey) {
+        try {
+          stableKey = getCheckoutIdempotencyKey(plan, window.sessionStorage, () => crypto.randomUUID());
+        } catch {
+          stableKey = crypto.randomUUID();
+        }
+        setIdempotencyKey(stableKey);
+      }
       if (!idempotencyKey) setIdempotencyKey(stableKey);
       const response = await fetch("/api/checkout", {
         method: "POST",
@@ -30,8 +39,14 @@ export function CheckoutStart({ plan, name, priceArs }: {
         return;
       }
       if (!response.ok || typeof result.checkout_url !== "string") {
+        if (response.status === 409 && String(result.error ?? "").includes("ya fue pagada")) {
+          try { clearCheckoutIdempotencyKey(plan, window.sessionStorage); } catch { /* storage may be unavailable */ }
+          setIdempotencyKey(null);
+        }
         throw new Error(result.error || "No se pudo iniciar el checkout.");
       }
+      try { clearCheckoutIdempotencyKey(plan, window.sessionStorage); } catch { /* storage may be unavailable */ }
+      setIdempotencyKey(null);
       window.location.assign(result.checkout_url);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo iniciar el checkout.");

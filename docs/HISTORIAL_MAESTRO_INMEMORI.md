@@ -4810,3 +4810,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. Se delega la validación a los workflows automáticos gratuitos disparados por el commit; sus resultados se consultarán en modo read-only.
 - Límites: no se provocó una interrupción real de red ni se probó Supabase/Storage remoto. La regresión verifica el contrato de recuperación del cliente; la expiración efectiva del borrador sigue determinada por la API y su limpieza existente.
 - Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: conservar la idempotencia del checkout al recargar la página — 2026-12-19
+
+- Defecto concreto: CheckoutStart generaba la clave idempotente únicamente en estado React. Si el usuario pulsaba continuar y la respuesta HTTP se perdía o recargaba la página antes de conocer el resultado, el nuevo montaje generaba otra clave. El servidor podía reservar una segunda orden para el mismo intento, aunque su idempotencia protegía correctamente solo reenvíos con la misma clave.
+- Corrección: la clave se persiste en sessionStorage por plan antes de enviar la petición y se reutiliza después de recargas/recreaciones del componente. Los valores almacenados se validan como UUID; claves malformadas se sustituyen. La clave se elimina al recibir una respuesta válida con checkout_url o cuando el servidor informa que esa orden ya fue pagada. Si el almacenamiento del navegador no está disponible, el flujo conserva el fallback en memoria y la idempotencia del servidor sigue aplicando a los reintentos de la misma instancia.
+- Regresiones añadidas en tests/payment-checkout.test.ts: reutilización tras recrear el componente, separación por plan, sustitución de claves corruptas y contrato de persistencia/limpieza en CheckoutStart.
+- Archivos modificados: src/components/checkout/CheckoutStart.tsx, nuevo src/lib/payments/checkout-session.ts, tests/payment-checkout.test.ts y este historial append-only. Sin cambios de API, SQL, migraciones, webhook, precios, Mercado Pago ni infraestructura.
+- Validación: no se ejecutaron pruebas locales, builds ni workflows manuales. Se espera CI automático gratuito para TypeScript, suite de aplicación y ESLint; se consultará sin reintentos manuales.
+- Límites: sessionStorage dura dentro de la pestaña/sesión del navegador, no entre dispositivos ni sesiones cerradas. No se realizaron pagos ni llamadas al proveedor. La prueba cubre el contrato cliente y helper puro, no la disponibilidad real del proveedor.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { createReferralCookieValue, readReferralCookieValue, REFERRAL_TTL_SECONDS } from "../src/lib/referrals";
 import { checkoutRequestSchema, getCheckoutPricing } from "../src/lib/payments/checkout";
+import { clearCheckoutIdempotencyKey, getCheckoutIdempotencyKey } from "../src/lib/payments/checkout-session";
+import { readFileSync } from "node:fs";
 import {
   paymentPayloadDigest, validateMercadoPagoPayment, verifyMercadoPagoWebhookSignature,
   type MercadoPagoPayment
@@ -116,4 +118,40 @@ test("paid orders accept only the same payment id for idempotent delivery", () =
 test("provider payload digest is stable and changes when verified fields change", () => {
   assert.equal(paymentPayloadDigest(payment), paymentPayloadDigest({ ...payment }));
   assert.notEqual(paymentPayloadDigest(payment), paymentPayloadDigest({ ...payment, status: "pending" }));
+});
+
+
+test("checkout reuses a persisted idempotency key after the page is recreated", () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+    removeItem: (key: string) => { values.delete(key); }
+  };
+  const first = getCheckoutIdempotencyKey("homenaje", storage, () => "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88");
+  const afterReload = getCheckoutIdempotencyKey("homenaje", storage, () => {
+    throw new Error("must reuse the saved key");
+  });
+  assert.equal(first, afterReload);
+  assert.equal(values.size, 1);
+});
+
+test("checkout replaces malformed saved keys and scopes keys by plan", () => {
+  const values = new Map<string, string>([["inmemori:checkout:idempotency:homenaje", "invalid"]]);
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+    removeItem: (key: string) => { values.delete(key); }
+  };
+  const key = getCheckoutIdempotencyKey("homenaje", storage, () => "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88");
+  const otherPlan = getCheckoutIdempotencyKey("legado", storage, () => "5c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88");
+  assert.equal(key, "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88");
+  assert.notEqual(key, otherPlan);
+});
+
+test("checkout clears the saved key only after a confirmed preference response or paid-order conflict", () => {
+  const component = readFileSync("src/components/checkout/CheckoutStart.tsx", "utf8");
+  assert.match(component, /getCheckoutIdempotencyKey\(plan, window\.sessionStorage/);
+  assert.match(component, /response\.status === 409[\s\S]*ya fue pagada[\s\S]*clearCheckoutIdempotencyKey/);
+  assert.match(component, /clearCheckoutIdempotencyKey\(plan, window\.sessionStorage\);\s*setIdempotencyKey\(null\);\s*window\.location\.assign/);
 });
