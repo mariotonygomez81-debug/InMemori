@@ -4244,3 +4244,17 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Restricciones: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF, sin deploy ni cambios de configuración; sin Docker, migraciones ni escrituras remotas de Supabase; sin recursos ni costos nuevos.
 - HEAD de partida: `2601b1a6b99ec216c701bc3f1abd4a09508bf05b`.
 - Siguiente prioridad: seguir con una discontinuidad funcional diferente de gestión integral del homenaje vinculado, sin repetir biografía, ubicación, estados de galería, claim, árbol familiar, vista previa privada ni lectura del libro de condolencias.
+
+
+## Corte funcional: estado fail-closed de cápsulas del tiempo ante fallos de lectura — 2026-12-18
+
+- Continuación desde HEAD `e2fc88185b9d7897b0f4cbfe24d9513c380f4c3a` en `chore/reproducible-npm-lock`. Se revisaron el Prompt Maestro V6 Élite y el Historial Maestro, y se verificó que la rama partía del HEAD solicitado. PR #1 permanece abierto, draft, con base `main`, sin merge.
+- El workflow automático pendiente #50431538006 terminó **SUCCESS**. Su job único `render-queue-tests` y todos sus pasos finalizaron correctamente: PostgreSQL desechable, migraciones 001–022, integración de esquema/RLS/Storage/encolado/perfil público, concurrencia SQL y suites de worker/geometría QR. No se reportaron errores. No se reintentó, canceló ni modificó el workflow.
+- Defecto concreto: `MemorialTimeCapsulesManager` inicializaba la colección como `[]`. Si GET de cápsulas fallaba, la interfaz pasaba igualmente al estado cargado y mostraba “Todavía no creaste cápsulas”, confundiendo un fallo de lectura con una colección realmente vacía. En las recargas también podía conservar datos anteriores mientras la respuesta nueva fallaba.
+- Corrección: el estado de cápsulas ahora comienza en `null`; cada lectura invalida los datos anteriores y exige una respuesta con `capsules` de tipo array. Ante error, la UI muestra únicamente el error y “Reintentar lectura”; el estado vacío y las acciones aparecen solo después de una lectura válida. Una operación no anuncia éxito si la posterior recuperación falla.
+- Regresión añadida en `tests/time-capsules.test.ts`: comprueba estado no disponible, invalidación, validación de respuesta, error/reintento y que el mensaje de colección vacía quede detrás del guard de lectura válida.
+- Archivos del corte: `src/components/memorials/MemorialTimeCapsulesManager.tsx`; `tests/time-capsules.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: se espera CI gratuito automático sobre los commits de código. No se ejecutaron tests, builds, Docker ni workflows manuales. El workflow #50431538006 corresponde al HEAD anterior y no valida esta corrección.
+- Restricciones conservadas: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF, sin deploy ni cambios de configuración; sin Docker local, migraciones ni escrituras remotas Supabase; sin recursos nuevos ni costos.
+- HEAD de partida: `e2fc88185b9d7897b0f4cbfe24d9513c380f4c3a`.
+- Siguiente prioridad: continuar con otro defecto funcional del recorrido de gestión integral del homenaje vinculado, distinto de biografía, GPS, galería, claim, árbol familiar, vista previa privada, condolencias y cápsulas del tiempo.

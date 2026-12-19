@@ -54,3 +54,14 @@ test("public SSR reads only allowlisted released capsules and the offline worker
   assert.match(worker,/capsuleRevision/);
   assert.match(worker,/valid\.capsuleRevision !== profile\.capsuleRevision/);
 });
+
+test("time capsule owner manager fails closed when the read fails or refresh invalidates stale data",()=>{
+  const ownerUi=read("src/components/memorials/MemorialTimeCapsulesManager.tsx");
+  assert.match(ownerUi,/useState<Capsule\[\]\|null>\(null\)/);
+  assert.match(ownerUi,/setCapsules\(null\)/);
+  assert.match(ownerUi,/if\(!capsules\)return <section/);
+  assert.match(ownerUi,/Reintentar lectura/);
+  assert.match(ownerUi,/Array\.isArray\(data\.capsules\)/);
+  assert.match(ownerUi,/Todavía no creaste cápsulas/);
+  assert.ok(ownerUi.indexOf("if(!capsules)return <section")<ownerUi.indexOf("Todavía no creaste cápsulas"));
+});
