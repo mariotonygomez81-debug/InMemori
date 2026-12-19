@@ -10,8 +10,25 @@ type Preview = {
   epitaph: string | null; biography: string | null; cemetery_name: string | null; grave_lat: number | null;
   grave_lng: number | null; grave_sector_notes: string | null;
 };
-type Photo = { id: string; sort_order: number; mime_type: string | null; byte_size: number | null; caption: string | null; url: string | null };
+type Photo = { id: string; sort_order: number; mime_type: string | null; byte_size: number | null; caption: string | null; url: string };
 type PublicationState = { published: true; slug: string; url: string } | { published: false; consentVersion: string; memorial: Preview; photos: Photo[] };
+
+function isPublicationState(value: unknown): value is PublicationState {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
+  if (candidate.published === true) {
+    return typeof candidate.slug === "string" && typeof candidate.url === "string";
+  }
+  if (candidate.published !== false || typeof candidate.consentVersion !== "string" ||
+      !candidate.memorial || typeof candidate.memorial !== "object" || !Array.isArray(candidate.photos)) {
+    return false;
+  }
+  return candidate.photos.every((photo: unknown) => {
+    if (!photo || typeof photo !== "object") return false;
+    const item = photo as Record<string, unknown>;
+    return typeof item.id === "string" && typeof item.url === "string" && item.url.length > 0;
+  });
+}
 
 const fields: Array<{ key: FieldKey; label: string; value: (m: Preview) => string | null }> = [
   { key: "showBirthDate", label: "Fecha de nacimiento", value: m => m.birth_date },
@@ -41,13 +58,16 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
     setError("");
     try {
       const response = await fetch(`/api/memorials/${memorialId}/publication`, { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "No se pudo preparar la publicación.");
-      if (!data || typeof data.published !== "boolean" ||
-          (!data.published && (!data.memorial || !Array.isArray(data.photos)))) {
-        throw new Error("La respuesta de publicación no es válida.");
+      const data: unknown = await response.json();
+      if (!response.ok) {
+        const message = data && typeof data === "object" && "error" in data && typeof data.error === "string"
+          ? data.error : "No se pudo preparar la publicación.";
+        throw new Error(message);
       }
-      setState(data as PublicationState);
+      if (!isPublicationState(data)) {
+        throw new Error("La revisión de publicación está incompleta. No se puede continuar hasta recuperar todas las fotografías.");
+      }
+      setState(data);
       return true;
     } catch (e) {
       setState(null);
