@@ -19,14 +19,12 @@ export default function MemorialCondolencesManager({ memorialId, published }: { 
   const refresh = useCallback(async () => {
     setLoading(true);
     setError("");
-    setData(null);
     try {
       const response = await fetch(`/api/memorials/${memorialId}/condolences`,{cache:"no-store"});
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "No se pudieron cargar los mensajes.");
       setData(body);
     } catch (e) {
-      setData(null);
       setError(e instanceof Error ? e.message : "No se pudieron cargar los mensajes.");
     }
     finally { setLoading(false); }

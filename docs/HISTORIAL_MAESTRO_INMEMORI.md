@@ -5029,3 +5029,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance: semántica y presentación coherente de relaciones familiares; sin cambios en esquema, migraciones, permisos, consentimiento, reglas de ciclo, URLs, dependencias o infraestructura.
 - Validación: no se ejecutaron pruebas ni builds locales; queda sujeto a los workflows automáticos gratuitos. No se iniciaron ni reintentaron workflows manualmente.
 - Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, infraestructura o recursos nuevos.
+
+
+## Corte funcional: conservar la moderación confirmada ante un fallo de refresco — 2026-12-19
+
+- Defecto concreto: después de aprobar, rechazar, eliminar un mensaje o cambiar el consentimiento, el gestor de condolencias borraba los datos al comenzar cada refresco. Si la mutación ya estaba confirmada pero la lectura posterior fallaba, la interfaz desaparecía y mostraba el panel de error inicial, ocultando la lista previamente cargada y el aviso de éxito. El usuario podía interpretar que la moderación no se había guardado y repetir la acción.
+- Corrección en src/components/memorials/MemorialCondolencesManager.tsx: el refresco conserva el último estado válido mientras intenta recuperar los datos nuevos. Si falla la lectura inicial, data permanece null y se muestra el estado de error con reintento; si falla una lectura posterior, se mantiene la lista conocida y el error se comunica sin borrar el resultado confirmado.
+- Regresión en tests/condolences.test.ts: comprueba que la función de refresco no descarte los datos existentes, que registre el error de lectura y que la confirmación de la mutación se emita antes del refresco.
+- Archivos: src/components/memorials/MemorialCondolencesManager.tsx, tests/condolences.test.ts y este Historial Maestro append-only.
+- Alcance: recuperación de la interfaz de moderación; sin cambios de API, SQL, consentimiento, reglas de publicación, permisos, datos, dependencias o infraestructura.
+- Validación: no se ejecutaron pruebas ni builds locales; queda sujeto a los workflows automáticos gratuitos. No se iniciaron workflows manuales.
+- Restricciones preservadas: trabajo exclusivo en chore/reproducible-npm-lock; main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, infraestructura o recursos nuevos.

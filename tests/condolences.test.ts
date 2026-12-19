@@ -75,3 +75,16 @@ test("owner condolence manager fails closed when the moderation read fails",()=>
   assert.match(ownerUi,/Todavía no hay mensajes/);
   assert.ok(ownerUi.indexOf("if (!data) return <section") < ownerUi.indexOf("Todavía no hay mensajes"));
 });
+
+
+test("la moderación conserva los mensajes cargados si falla el refresco posterior",()=>{
+  const ownerUi=read("src/components/memorials/MemorialCondolencesManager.tsx");
+  const refreshStart=ownerUi.indexOf("const refresh = useCallback");
+  const refreshEnd=ownerUi.indexOf("useEffect(() =>",refreshStart);
+  assert.ok(refreshStart>=0 && refreshEnd>refreshStart);
+  const refresh=ownerUi.slice(refreshStart,refreshEnd);
+  assert.doesNotMatch(refresh,/setData\\(null\\)/);
+  assert.match(refresh,/setError\\(e instanceof Error\\?e\\.message/);
+  assert.match(ownerUi,/setNotice\\("Cambios guardados\\."\\);\\s*await refresh\\(\\);/);
+  assert.match(ownerUi,/if \\(!data\\) return <section/);
+});
