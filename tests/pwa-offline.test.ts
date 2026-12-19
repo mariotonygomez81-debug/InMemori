@@ -121,8 +121,8 @@ test("offline copies are invalidated when the published photo and family manifes
   assert.ok(statusRoute.includes("if (!Array.isArray(data.photos))"));
   assert.ok(statusRoute.includes("mediaRevision"));
   assert.ok(statusRoute.includes("familyRevision"));
-  assert.ok(worker.includes('typeof body?.mediaRevision === "string"'));
-  assert.ok(worker.includes('typeof body?.familyRevision === "string"'));
+  assert.ok(worker.includes('typeof body?.mediaRevision !== "string"'));
+  assert.ok(worker.includes('typeof body?.familyRevision !== "string"'));
   assert.ok(worker.includes("finalStatus.mediaRevision !== status.mediaRevision"));
   assert.ok(worker.includes("finalStatus.familyRevision !== status.familyRevision"));
   assert.ok(worker.includes("valid.mediaRevision !== profile.mediaRevision"));
@@ -188,7 +188,7 @@ test("offline copies are invalidated when the publicly consented family tree cha
   assert.ok(statusRoute.includes('createHash("sha256").update(JSON.stringify(familyManifest))'));
   assert.ok(statusRoute.includes("familyRevision"));
   assert.ok(publicPage.includes("memorial.family_links"));
-  assert.ok(worker.includes('typeof body?.familyRevision === "string"'));
+  assert.ok(worker.includes('typeof body?.familyRevision !== "string"'));
   assert.ok(worker.includes("finalStatus.familyRevision !== status.familyRevision"));
   assert.ok(worker.includes("familyRevision: status.familyRevision"));
   assert.ok(worker.includes("valid.familyRevision !== profile.familyRevision"));
