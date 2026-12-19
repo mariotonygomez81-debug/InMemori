@@ -171,3 +171,16 @@ test("linked memorial editor locks every editable field during an in-flight save
   assert.match(editor, /setBusy\(true\)/);
   assert.match(editor, /finally \{ setBusy\(false\); \}/);
 });
+
+
+test("render enqueue reconciles durable job state after an ambiguous network response", () => {
+  const panel = readFileSync("src/components/memorials/RenderMemorialPanel.tsx", "utf8");
+  const enqueueStart = panel.indexOf("async function enqueueRender()");
+  const enqueueEnd = panel.indexOf("async function retryYouTube()", enqueueStart);
+  assert.ok(enqueueStart >= 0 && enqueueEnd > enqueueStart);
+  const enqueue = panel.slice(enqueueStart, enqueueEnd);
+  assert.match(enqueue, /await loadLatest\(\)/);
+  assert.match(enqueue, /No pudimos confirmar la respuesta/);
+  assert.match(enqueue, /revisá si ya está en cola antes de volver a solicitarlo/);
+  assert.ok(enqueue.indexOf("await loadLatest()") < enqueue.indexOf("setError("));
+});
