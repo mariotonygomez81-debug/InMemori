@@ -197,3 +197,16 @@ test("family-tree revision changes for consent withdrawal, link removal, and pub
   assert.notEqual(revision(original), revision([{ ...original[0], full_name: "María del Carmen Gómez" }]));
   assert.equal(revision(original), revision([...original].reverse()));
 });
+
+
+test("offline save caches only same-origin Next CSS and media assets, including CSS font references", () => {
+  const worker = readFileSync("public/sw.js", "utf8");
+  assert.ok(worker.includes('const STATIC_CACHE = VERSION + "-static"'));
+  assert.ok(worker.includes("css|media"));
+  assert.ok(worker.includes("async function cacheStaticAssets(html)"));
+  assert.ok(worker.includes("await cacheStaticAssets(html)"));
+  assert.ok(worker.includes("name !== STATIC_CACHE"));
+  assert.ok(worker.includes("isSafeStaticAsset(url.href)"));
+  assert.ok(worker.includes("return (await cache.match(event.request))"));
+  assert.ok(worker.includes("css.matchAll"));
+});

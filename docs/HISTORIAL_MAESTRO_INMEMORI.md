@@ -4859,3 +4859,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Límite operativo: no se configuraron credenciales de Mercado Pago ni se inició una transacción real. Si las variables de entorno requeridas no están configuradas en el servicio, la API mantiene su respuesta segura de checkout no configurado (503); por tanto, esta corrección habilita el recorrido de interfaz pero no acredita que el proveedor esté conectado en producción.
 - Validación: no se ejecutaron pruebas locales ni builds; la regresión se delega al CI automático gratuito. No se iniciarán, reintentarán ni cancelarán workflows manualmente.
 - Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corte funcional: completar recursos visuales del modo Cementerio Sin Conexión — 2026-12-19
+
+- Defecto concreto: el Service Worker guardaba el HTML público y las fotografías, pero no aseguraba la disponibilidad offline de las hojas de estilo ni de las fuentes locales referenciadas por CSS. En una primera visita sin caché previo del navegador, el homenaje podía abrir sin su presentación visual completa.
+- Corrección: al guardar voluntariamente un homenaje, se identifican únicamente hojas CSS y medios bajo el origen actual y la ruta estricta `/_next/static/css/` o `/_next/static/media/`. Se guardan las hojas y los medios locales referenciados por sus reglas `url(...)`. Las peticiones posteriores de esos recursos usan red con fallback al caché estático. Se conserva el caché durante la limpieza de versiones y no se interceptan APIs, dashboard, autenticación ni rutas privadas.
+- Regresiones añadidas en `tests/pwa-offline.test.ts`: contrato de allowlist del origen/ruta estática, guardado de CSS y medios, referencias de fuentes desde CSS, retención del caché y fallback offline. No se amplía el conjunto de datos personales guardados.
+- Archivos modificados: `public/sw.js`, `tests/pwa-offline.test.ts` y este Historial Maestro append-only.
+- Alcance: mejora del almacenamiento local voluntario de recursos visuales públicos. Sin cambios de base de datos, migraciones, APIs remotas, Storage, dependencias, secretos, proveedores ni infraestructura.
+- Validación: no se ejecutaron pruebas locales ni builds; se espera validación por CI automático gratuito. No se iniciarán ni reintentarán workflows manualmente.
+- Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.

@@ -5,6 +5,42 @@ const MEDIA_CACHE = VERSION + "-media";
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const META_PREFIX = "/__inmemori_offline_meta__/";
 const MEDIA_PREFIX = "/__inmemori_offline_media__/";
+const STATIC_CACHE = VERSION + "-static";
+
+function isSafeStaticAsset(raw) {
+  try {
+    const url = new URL(raw, self.location.origin);
+    return url.origin === self.location.origin && !url.search && !url.hash &&
+      /^\\/_next\\/static\\/(?:css|media)\\/[a-z0-9._/-]+$/i.test(url.pathname) &&
+      !url.pathname.split("/").includes("..");
+  } catch { return false; }
+}
+async function cacheStaticAssets(html) {
+  const links = [...html.matchAll(/<link\\b[^>]*href="([^"]+)"[^>]*>/gi)]
+    .map(match => new URL(match[1].replaceAll("&amp;", "&"), self.location.origin).href)
+    .filter(url => isSafeStaticAsset(url) && url.includes("/css/"));
+  const cache = await caches.open(STATIC_CACHE);
+  const queue = [...new Set(links)];
+  const visited = new Set();
+  while (queue.length) {
+    const assetUrl = queue.shift();
+    if (visited.has(assetUrl)) continue;
+    visited.add(assetUrl);
+    const response = await fetch(assetUrl, { credentials: "omit", cache: "no-store" });
+    if (!response.ok) throw new Error("No se pudo guardar el diseño necesario para consultar el homenaje sin conexión.");
+    const contentType = response.headers.get("content-type") || "";
+    if (assetUrl.includes("/css/") && !contentType.includes("text/css")) throw new Error("La hoja de estilos del homenaje no se pudo validar.");
+    await cache.put(assetUrl, response.clone());
+    if (assetUrl.includes("/css/")) {
+      const css = await response.text();
+      const referenced = [...css.matchAll(/url\\(([^)]+)\\)/gi)]
+        .map(match => match[1].trim().replace(/^["']|["']$/g, ""))
+        .map(raw => new URL(raw, assetUrl).href)
+        .filter(url => isSafeStaticAsset(url) && url.includes("/media/"));
+      queue.push(...referenced);
+    }
+  }
+}
 
 function validSlug(slug) { return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length <= 80; }
 function isPublicPhoto(raw, host) {
@@ -115,6 +151,7 @@ async function saveProfile(slug, client) {
       done++;
       await notify(client, { type: "SAVE_PROGRESS", slug, progress: 15 + Math.round(70 * done / Math.max(photoUrls.length, 1)), message: "Guardando fotografías autorizadas…" });
     }
+    await cacheStaticAssets(html);
     const marker = '<meta name="inmemori-offline-saved-at" content="' + Date.now() + '">';
     html = html.replace("</head>", marker + "</head>");
     await notify(client, { type: "SAVE_PROGRESS", slug, progress: 95, message: "Finalizando y verificando vigencia…" });
@@ -153,7 +190,7 @@ async function listProfiles() {
   return result;
 }
 async function cleanup() {
-  for (const name of await caches.keys()) if (name.startsWith("inmemori-public-") && name !== PAGE_CACHE && name !== MEDIA_CACHE) await caches.delete(name);
+  for (const name of await caches.keys()) if (name.startsWith("inmemori-public-") && name !== PAGE_CACHE && name !== MEDIA_CACHE && name !== STATIC_CACHE) await caches.delete(name);
   const profiles = await listProfiles();
   for (const profile of profiles) {
     if (profile.expiresAt <= Date.now()) await removeProfile(profile.slug);
@@ -176,6 +213,21 @@ self.addEventListener("message", event => {
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET") return;
+  if (event.request.method === "GET" && url.origin === self.location.origin && isSafeStaticAsset(url.href)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(STATIC_CACHE);
+      try {
+        const response = await fetch(event.request);
+        if (response.ok) await cache.put(event.request, response.clone());
+        return response;
+      } catch {
+        return (await cache.match(event.request)) || new Response("Recurso visual no disponible sin conexión.", {
+          status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      }
+    })());
+    return;
+  }
   if (url.origin === self.location.origin && url.pathname.startsWith(MEDIA_PREFIX)) {
     event.respondWith((async () => (await caches.open(MEDIA_CACHE)).match(event.request) || fetch(event.request))());
     return;
