@@ -5238,3 +5238,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Estado CI del HEAD anterior: Application checks #50550780087 SUCCESS (172 pruebas, 0 fallos, ESLint 0 errores y 4 warnings); migraciones #50550780085 SUCCESS; audio privado #50550780103 SUCCESS; inventario de video #50550780152 SUCCESS; contratos push #50550776382 y #50550776426 SUCCESS. Cola/render #50550780099 FAILURE únicamente por la carrera de fixture descrita.
 - Estado de repositorio comprobado: rama chore/reproducible-npm-lock; main en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; PR #1 abierto, draft, sin merge y con head coincidente con el HEAD del corte previo. GitHub reporta mergeable=true en esta consulta.
 - Restricciones: main intacta; PR #1 abierto en draft y sin merge; sin despliegues, cambios de Render, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. Render AutoDeploy no fue modificado.
+
+
+## Asegurar ejecución automática de la regresión del entrypoint — 2026-12-19
+
+- Revisión del disparador CI: el workflow render-queue-tests.yml ya ejecutaba workers/tests/test_start_script.py dentro de su paso de ciclo de vida, pero su filtro pull_request.paths no incluía ese archivo. Por ello, un cambio aislado en la prueba podía no disparar ese workflow, aunque tests/** sí activara Application checks.
+- Corrección: se añadió workers/tests/test_start_script.py al filtro de rutas del workflow render-queue-tests.yml. El propio cambio del workflow también activa el flujo PR existente. No se añadió ningún workflow nuevo ni se ejecutó manualmente.
+- La regresión de test_start_script.py espera 100 ms antes de que el mock web termine, para garantizar que el mock supervisor alcance el marcador de arranque y que la prueba verifique la detención del proceso hermano realmente iniciado.
+- Commits del corte: 5f6c2a90b725a6fa8737696b9cd74e280d18d846 (fixture de prueba), seguido por el commit de este registro previo ef6a9ea43d14d755f90c33caa8096c32fe39c8bf; el cambio del filtro CI se registra en el commit siguiente.
+- Validación: pendiente de workflows automáticos asociados al nuevo HEAD; sin pruebas ni builds locales, y sin iniciar, reintentar ni cancelar ejecuciones manualmente.
+- Restricciones: main intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy sin modificar; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
