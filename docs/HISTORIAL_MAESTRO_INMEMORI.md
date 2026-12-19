@@ -4490,3 +4490,17 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - No se iniciaron, reintentaron ni cancelaron workflows manualmente. No se ejecutaron pruebas/builds locales, Docker, deploys, migraciones remotas ni escrituras Supabase.
 - El HEAD de código/regresión validado fue `a261e3ae04de3cf0721e2b3da207fcf014d5853f`; esta entrada cierra el historial sin modificar código.
 - Se mantienen `main` intacta, PR #1 abierto/draft/sin merge y base `main`, Render AutoDeploy OFF, costo cero y release latches cerrados.
+
+
+## Corte funcional: reconciliar el encolado de video tras una respuesta HTTP ambigua — 2026-12-19
+
+- Continuación desde HEAD `d1e19b096fe0c8c169bb2604229f10969b6e0e77`. Se consultaron íntegramente Prompt Maestro v6 e Historial Maestro; se verificaron rama, HEAD y PR #1 abierto/draft/sin merge. El workflow automático #50484669001 terminó SUCCESS: generación del lockfile sin scripts, validación, commit automático del artefacto y carga del artefacto; no se inició ni reintentó.
+- Defecto funcional: `RenderMemorialPanel.enqueueRender` trataba cualquier excepción de transporte o fallo al interpretar la respuesta como si el servidor no hubiera aceptado el trabajo y mostraba “Intentá nuevamente”. Sin embargo, POST `/api/memorials/[id]/render` puede haber confirmado el RPC `enqueue_memorial_render_with_audio` y creado/reutilizado el trabajo durable antes de que la respuesta se pierda. La migración 016 define el encolado idempotente por homenaje, por lo que reintentar puede devolver el mismo trabajo; aun así, el cliente no recuperaba ni mostraba ese estado y dejaba a la familia sin certeza de si el video estaba en cola.
+- Corrección: ante respuesta ambigua, el cliente consulta inmediatamente el último `render_jobs` mediante `loadLatest()` antes de mostrar un mensaje recuperable. Si el servidor confirmó el trabajo, el panel representa el estado persistido y el estado activo evita ofrecer un segundo encolado; si no existe trabajo, la persona puede volver a intentarlo. No se cambió la API, el RPC, la idempotencia SQL ni la política de acceso.
+- Regresión añadida en `tests/memorial-wizard.test.ts`: exige que el flujo de excepción de `enqueueRender` reconcilie con `loadLatest()` antes de mostrar el mensaje de respuesta no confirmada.
+- Archivos modificados: `src/components/memorials/RenderMemorialPanel.tsx`; `tests/memorial-wizard.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Commits: corrección `f11bad629b65dfe40df0bfb16e62bcb635114fda`; regresión `773e20b8953bb49d1787b41493d4fe7abfce376f`.
+- Validación: no se ejecutaron tests/builds locales ni workflows manuales. Se dejan correr los workflows gratuitos existentes y se consultarán sus jobs/pasos. La regresión de contrato no sustituye una prueba E2E ni la verificación de worker/Storage reales.
+- Restricciones: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones, escrituras remotas Supabase, secretos, recursos nuevos ni costos. No se alteraron release latches.
+- HEAD de partida: `d1e19b096fe0c8c169bb2604229f10969b6e0e77`. HEAD de código/regresión antes del cierre documental: `773e20b8953bb49d1787b41493d4fe7abfce376f`.
+- Siguiente paso: consultar CI automático y continuar con el siguiente defecto funcional concreto del recorrido integral sin repetir la reconciliación de encolado de video.
