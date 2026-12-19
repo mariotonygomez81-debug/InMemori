@@ -4384,3 +4384,17 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Restricciones conservadas: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones ni escrituras remotas Supabase; sin secretos, recursos nuevos ni costos.
 - HEAD de partida: `6bfa93e634f8d933c7ee8524dd86d21463bef889`.
 - Siguiente prioridad: continuar con el siguiente defecto funcional del recorrido principal del homenaje vinculado, distinto de los fallos de lectura de galería y perfil ya corregidos, priorizando el recorrido demostrable sin repetir asuntos cerrados.
+
+
+## Corte funcional: revisión de publicación íntegra ante fallos de URLs firmadas — 2026-12-19
+
+- Continuación desde HEAD `5f95d39c76081e9de7289e1b433d5fdbf2d7672a` en `chore/reproducible-npm-lock`. Se consultaron Prompt Maestro v6 e Historial Maestro; PR #1 permanece abierto/draft/base `main`, sin merge. Los siete workflows del HEAD de partida terminaron SUCCESS.
+- Defecto concreto en el paso de consentimiento/publicación: GET `/api/memorials/[id]/publication` devolvía HTTP 200 con `url: null` si fallaba la firma de una sola foto privada. `MemorialPublicationPanel` aceptaba esa respuesta, mostraba “Vista no disponible” y permitía seguir con una revisión visual incompleta. Este flujo es distinto de la galería paga de administración corregida en el corte anterior.
+- Corrección API: el servidor prepara todas las URLs firmadas antes de responder. Si cualquiera falla o falta, devuelve HTTP 503 genérico, `Cache-Control: private, no-store, max-age=0, must-revalidate` y `Vary: Cookie`; no entrega fotos parciales ni `url: null`. Cuando todas están listas, responde con la colección íntegra.
+- Corrección UI: el contrato de foto ahora exige una URL no vacía. La respuesta se valida como estado de publicación completo (incluida cada foto) antes de habilitar el consentimiento y la acción de publicar. Respuestas parciales o malformadas permanecen en error recuperable mediante “Reintentar lectura”.
+- Regresión añadida en `tests/memorial-publication.test.ts`: comprueba el 503/no-store/Vary, la ausencia del fallback nulo y la validación estricta de cada URL firmada en el cliente.
+- Archivos modificados: `src/app/api/memorials/[id]/publication/route.ts`; `src/components/memorials/MemorialPublicationPanel.tsx`; `tests/memorial-publication.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: no se ejecutaron tests/builds localmente ni workflows manuales. Los workflows gratuitos existentes se dejan correr automáticamente sobre los commits. CI estático no demuestra disponibilidad real de Supabase Storage.
+- Restricciones: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones, escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+- HEAD de partida: `5f95d39c76081e9de7289e1b433d5fdbf2d7672a`. Commits de implementación: `8d8d55477b3bea802961af22616ef45f3cb0a781` (API), `589a48b95e7b739585666bba7574784518d8116f` (cliente) y `5569432b447afe69a2c0ef38d4f93ab3358f90f8` (regresión).
+- Siguiente paso: consultar los workflows automáticos del HEAD documental resultante y continuar con el siguiente defecto funcional concreto del recorrido integral sin repetir los cortes ya cerrados.
