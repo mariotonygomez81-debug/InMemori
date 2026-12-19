@@ -5111,3 +5111,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance: recuperación del estado de render en la interfaz del titular; sin cambios en RPC, SQL, worker, cola, almacenamiento, audio, YouTube, permisos, dependencias o infraestructura.
 - Validación: no se ejecutaron pruebas ni builds locales. Los workflows gratuitos se disparan automáticamente por los commits y quedan pendientes; no se iniciaron, reintentaron ni cancelaron workflows manualmente.
 - Restricciones preservadas: rama `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+## Ajuste de contrato de regresión tras conservar el estado de render — 2026-12-19
+
+- Workflow afectado: #50543552498 (`Private memorial audio validation helpers`), job `memorial-audio-validation`, paso `Run private audio UI and per-job option contracts`.
+- Causa real: el test preexistente `tests/memorial-audio-ui-contract.test.ts` todavía exigía que `loadLatest()` ejecutara `setJob(null)` antes de consultar `render_jobs`. Esa expectativa era incompatible con el comportamiento corregido y deseado: conservar el último trabajo confirmado ante fallos transitorios. No se detectó un fallo de producción en el log; falló una aserción obsoleta del contrato de UI.
+- Corrección: se actualizó la regresión preexistente para exigir que `loadLatest()` no borre el trabajo, que siga diferenciando errores de consulta, que conserve el camino de reintento y que identifique visualmente el último estado confirmado. Se mantienen las tres pruebas nuevas en `tests/render-status-recovery.test.ts`.
+- Archivo modificado: `tests/memorial-audio-ui-contract.test.ts`. Commit: `e4171e96f742252db5bed90e4e0931303d3169d8`.
+- Estado de workflows consultados: #50543552474 inventario de video SUCCESS; #50543552494 migraciones SUCCESS; #50543552498 audio privado FAILURE por la aserción obsoleta descrita; #50543552510 Application checks y #50543552529 cola/supervisor permanecían in_progress al consultar. No se iniciaron, reintentaron ni cancelaron workflows.
+- Validación posterior del ajuste pendiente de los workflows automáticos disparados por el commit. No se ejecutaron pruebas ni builds locales.
+- Restricciones: no se modificaron `main`, PR #1 permanece abierto en draft y sin merge, no se realizaron despliegues, cambios de Render, Docker manual, migraciones ni escrituras remotas Supabase, ni se añadieron secretos, recursos o costos.
