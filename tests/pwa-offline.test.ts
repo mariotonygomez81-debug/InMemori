@@ -96,3 +96,17 @@ test("offline cached page timestamp marker is parsed as decimal digits by the se
   const stamp = Number(marker.match(/name="inmemori-offline-saved-at" content="(\d+)"/)?.[1] || 0);
   assert.equal(stamp, 1766000000000);
 });
+
+
+test("offline copies are invalidated when the published photo manifest changes", () => {
+  const statusRoute = readFileSync("src/app/api/public/memorials/[slug]/status/route.ts", "utf8");
+  const worker = readFileSync("public/sw.js", "utf8");
+
+  assert.match(statusRoute, /select\\("slug,published_at,photos"\\)/);
+  assert.match(statusRoute, /createHash\\("sha256"\\)/);
+  assert.match(statusRoute, /mediaRevision/);
+  assert.match(worker, /typeof body\\?\\.mediaRevision === "string"/);
+  assert.match(worker, /finalStatus\\.mediaRevision !== status\\.mediaRevision/);
+  assert.match(worker, /valid\\.mediaRevision !== profile\\.mediaRevision/);
+  assert.match(worker, /mediaRevision: status\\.mediaRevision/);
+});
