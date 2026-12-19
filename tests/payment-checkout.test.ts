@@ -160,3 +160,15 @@ test("checkout retains the key after preference creation and clears it only for 
   assert.match(component, /window\.location\.assign\(result\.checkout_url\)/);
   assert.doesNotMatch(component, /setIdempotencyKey\(null\);\s*window\.location\.assign/);
 });
+
+test("Mercado Pago webhook distinguishes a transient order lookup failure from a missing order", () => {
+  const webhook = readFileSync("src/app/api/webhooks/mercadopago/route.ts", "utf8");
+  const lookup = webhook.indexOf('.select("id,amount_ars,status,mp_payment_id")');
+  const transientFailure = webhook.indexOf("if (orderError)", lookup);
+  const missingOrder = webhook.indexOf("if (!order)", transientFailure);
+  assert.ok(lookup >= 0);
+  assert.ok(transientFailure > lookup);
+  assert.ok(missingOrder > transientFailure);
+  assert.match(webhook.slice(transientFailure, missingOrder), /status:\s*503/);
+  assert.match(webhook.slice(missingOrder, webhook.indexOf("const validation", missingOrder)), /status:\s*404/);
+});
