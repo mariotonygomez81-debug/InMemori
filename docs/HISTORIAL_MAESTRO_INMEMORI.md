@@ -5227,3 +5227,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Archivos: `src/app/api/orders/[orderId]/memorial/route.ts`, `tests/memorial-wizard.test.ts` y este Historial Maestro append-only.
 - Validación: no se ejecutaron pruebas ni builds locales. La regresión queda incorporada a Application checks y pendiente de CI automático. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
 - Restricciones preservadas: `main` intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; costo cero; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corrección de carrera en la prueba del entrypoint dual — 2026-12-19
+
+- Workflow de evidencia: #50550780099 (render-queue-tests), job render-queue-tests / ID 155979210451. Las pruebas de esquema PostgreSQL, concurrencia de cola y la primera prueba del entrypoint pasaron; falló únicamente test_critical_web_exit_stops_supervisor_and_preserves_failure.
+- Error exacto: AssertionError: 'supervisor-start' not found in 'web-start\\n'. El mock de npm finalizaba inmediatamente con código 7, por lo que el proceso supervisor podía recibir la señal de cierre antes de que el scheduler ejecutara su mock y registrara supervisor-start. La prueba estaba comprobando la parada de un hermano que no había tenido tiempo de arrancar.
+- Corrección acotada en workers/tests/test_start_script.py: el mock web espera 100 ms antes de salir con código 7. Esto permite que el segundo proceso llegue al marcador de inicio y hace que la prueba mida el contrato que declara: detener el supervisor ya iniciado y preservar el código de salida del proceso web. No se cambia start.sh, el supervisor ni el comportamiento de producción.
+- No se ejecutaron pruebas ni builds locales. La corrección queda pendiente de los workflows automáticos; no se iniciaron, reintentaron ni cancelaron ejecuciones manualmente.
+- Estado CI del HEAD anterior: Application checks #50550780087 SUCCESS (172 pruebas, 0 fallos, ESLint 0 errores y 4 warnings); migraciones #50550780085 SUCCESS; audio privado #50550780103 SUCCESS; inventario de video #50550780152 SUCCESS; contratos push #50550776382 y #50550776426 SUCCESS. Cola/render #50550780099 FAILURE únicamente por la carrera de fixture descrita.
+- Estado de repositorio comprobado: rama chore/reproducible-npm-lock; main en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; PR #1 abierto, draft, sin merge y con head coincidente con el HEAD del corte previo. GitHub reporta mergeable=true en esta consulta.
+- Restricciones: main intacta; PR #1 abierto en draft y sin merge; sin despliegues, cambios de Render, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. Render AutoDeploy no fue modificado.
