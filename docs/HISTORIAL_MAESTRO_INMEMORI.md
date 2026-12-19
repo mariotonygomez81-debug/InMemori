@@ -5185,3 +5185,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Los workflows push #50544712345 y #50544712380 también finalizaron SUCCESS. No se inició, reintentó ni canceló ninguna ejecución.
 - La regresión PWA queda validada por CI. El siguiente corte funcional puede avanzar a un defecto diferente del modo offline, manteniendo las restricciones y sin repetir las correcciones ya cerradas.
 - Este registro es append-only. main permanece intacta; PR #1 sigue abierto, draft y sin merge; no hubo despliegues, cambios de Render, escrituras remotas Supabase, secretos, recursos ni costos.
+
+## Corte funcional: reintentar la vinculación de la vista previa después del registro — 2026-12-19
+
+- Defecto concreto: cuando el registro creaba una sesión pero la solicitud de claim del borrador gratuito fallaba de forma transitoria, AuthForm mostraba el error y conservaba al usuario autenticado, pero no ofrecía una acción para reintentar la vinculación. En el camino de confirmación por correo, PreviewClaimClient también terminaba en error sin un control de reintento. El usuario podía quedar con cuenta creada y borrador aún sin vincular, sin una recuperación directa en pantalla.
+- Corrección: AuthForm conserva el ID del borrador cuya vinculación quedó pendiente y ofrece «Reintentar guardar mi vista previa» sin volver a ejecutar el registro ni repetir el inicio de sesión. El mismo helper se utiliza en los caminos de registro con sesión inmediata e inicio de sesión. PreviewClaimClient agrega reintento de la solicitud tras confirmación de correo y restablece el estado de carga/error de forma consistente.
+- Regresión: tests/preview-claim-transfer.test.ts comprueba la existencia del estado pendiente, el reintento autenticado y el control de recuperación de la página posterior a confirmación de correo.
+- Archivos: src/components/auth/AuthForm.tsx, src/app/preview-claim/PreviewClaimClient.tsx, tests/preview-claim-transfer.test.ts y este Historial Maestro append-only.
+- Alcance: recuperación del recorrido gratuito → autenticación → claim; no cambia autenticación, ownership, cookies, permisos, SQL, migraciones, Storage, transferencias durables ni reglas de privacidad.
+- Validación: no se ejecutaron pruebas ni builds locales; la regresión se incorpora al comando gratuito npm run test:preview y queda pendiente de workflows automáticos. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
+- Restricciones preservadas: main intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
