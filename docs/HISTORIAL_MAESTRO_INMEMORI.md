@@ -4504,3 +4504,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Restricciones: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones, escrituras remotas Supabase, secretos, recursos nuevos ni costos. No se alteraron release latches.
 - HEAD de partida: `d1e19b096fe0c8c169bb2604229f10969b6e0e77`. HEAD de código/regresión antes del cierre documental: `773e20b8953bb49d1787b41493d4fe7abfce376f`.
 - Siguiente paso: consultar CI automático y continuar con el siguiente defecto funcional concreto del recorrido integral sin repetir la reconciliación de encolado de video.
+
+
+## Seguimiento de CI: corregir alcance de la aserción de reconciliación de render — 2026-12-19
+
+- En el primer conjunto automático del corte, TypeScript estricto pasó y el test nuevo detectó una aserción mal delimitada: comparaba la posición de `await loadLatest()` contra el primer `setError()` de toda la función, que limpia el error al iniciar el envío y necesariamente precede al bloque `catch`. El comportamiento de recuperación estaba correctamente situado en el catch; la expectativa del test era incorrecta.
+- El log concreto fue workflow #50507288526, job `app-checks`, test `render enqueue reconciles durable job state after an ambiguous network response`, `tests/memorial-wizard.test.ts:185`. De 135 pruebas, 134 pasaron y falló únicamente esta aserción. ESLint quedó omitido por la falla previa.
+- Se corrigió la regresión para comprobar que, dentro del bloque `catch`, `loadLatest()` se ejecuta antes del mensaje “No pudimos confirmar la respuesta”. Commit: `92e9d3504a909400f43754e6b561300763568a7a`. No se reintentó el workflow fallido ni se inició ningún workflow manualmente.
+- Otros workflows de la primera tanda: #50507283086 contrato npm/Dockerfile SUCCESS; #50507288667 inventario de videos SUCCESS; #50507288564 integración PostgreSQL/worker seguía en ejecución tras pasar migraciones, RLS/Storage y concurrencia; #50507288571 audio privado y #50507288670 cadena de migraciones seguían en ejecución. #50507283038 preparación de lockfile se encontraba en ejecución al consultar inicialmente.
+- La corrección del test dispara CI automático nuevo; sus resultados se documentarán en una entrada posterior. No se declara todavía verde el corte completo.
