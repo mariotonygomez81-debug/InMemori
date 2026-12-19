@@ -121,3 +121,19 @@ test("linked memorial editor round-trips the biography currently shown without s
   assert.match(route, /buildMemorialBiographyUpdate\(existing\.biography_ai_enhanced, biography\)/);
   assert.match(preview, /memorial\.biography_ai_enhanced \|\| memorial\.biography_raw/);
 });
+
+
+test("private preview fails closed when gallery retrieval or any signed photo URL fails", () => {
+  const preview = readFileSync("src/app/dashboard/memorials/[id]/preview/page.tsx", "utf8");
+  const editor = readFileSync("src/app/dashboard/memorials/[id]/page.tsx", "utf8");
+
+  assert.match(preview, /if \(mediaError \|\| !media\) throw new Error/);
+  assert.match(preview, /Promise\.all\(media\.map\(async item =>/);
+  assert.match(preview, /error: signedError/);
+  assert.match(preview, /if \(signedError \|\| !data\?\.signedUrl\) throw new Error/);
+  assert.match(preview, /url: data\.signedUrl/);
+  assert.doesNotMatch(preview, /media \?\? \[\]/);
+  assert.doesNotMatch(preview, /data\?\.signedUrl \?\? null/);
+  assert.match(editor, /if \(mediaError \|\| !media\) throw new Error/);
+  assert.match(editor, /if \(signedError \|\| !data\?\.signedUrl\) throw new Error/);
+});
