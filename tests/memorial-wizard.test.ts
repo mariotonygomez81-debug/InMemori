@@ -187,3 +187,24 @@ test("render enqueue reconciles durable job state after an ambiguous network res
   const uncertainMessageIndex = enqueue.indexOf("No pudimos confirmar la respuesta", catchStart);
   assert.ok(catchStart >= 0 && reconcileIndex > catchStart && uncertainMessageIndex > reconcileIndex);
 });
+
+
+test("public condolence retries reuse an idempotency key and never create a duplicate after an ambiguous response", () => {
+  const component = readFileSync("src/components/memorials/PublicCondolenceBook.tsx", "utf8");
+  const route = readFileSync("src/app/api/public/memorials/[slug]/condolences/route.ts", "utf8");
+  const schema = readFileSync("src/lib/condolences.ts", "utf8");
+  const migration = readFileSync("supabase/migrations/047_idempotent_public_condolence_submissions.sql", "utf8");
+  assert.match(component, /sessionStorage\.getItem\(storageKey\)/);
+  assert.match(component, /sessionStorage\.setItem\(storageKey,key\)/);
+  assert.match(component, /submissionKey:key/);
+  assert.match(component, /setUncertain\(true\)/);
+  assert.match(component, /Reenviá el mismo contenido para comprobarlo sin duplicarlo/);
+  assert.match(component, /disabled=\{busy\|\|uncertain\}/);
+  assert.match(route, /p_submission_key: parsed\.data\.submissionKey/);
+  assert.match(route, /CONDOLENCE_IDEMPOTENCY_CONFLICT/);
+  assert.match(schema, /submissionKey: z\.string\(\)\.uuid\(\)/);
+  assert.match(migration, /unique index if not exists condolences_memorial_submission_key_uidx/);
+  assert.match(migration, /where memorial_id=v_memorial\.id and submission_key=p_submission_key/);
+  assert.match(migration, /v_existing\.message is distinct from btrim\(p_message\)/);
+  assert.match(migration, /return jsonb_build_object\('id',v_existing\.id/);
+});

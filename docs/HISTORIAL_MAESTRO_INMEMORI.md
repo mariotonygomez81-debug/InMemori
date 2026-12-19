@@ -4530,3 +4530,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - HEAD de código/regresión validado: `92e9d3504a909400f43754e6b561300763568a7a`. Este cierre es documental y no modifica código.
 - CI y PostgreSQL desechable validan contratos automatizados, no la ejecución real del worker ni la persistencia/almacenamiento en Supabase principal. La reconciliación de UI se validó por test de contrato, no por una sesión E2E real.
 - Se mantienen `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF; sin deploy, Docker manual, migraciones remotas, escrituras Supabase, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: reintento idempotente del libro público de condolencias — 2026-12-19
+
+- Continuación desde HEAD `3c13fa150224631af0cf94ca0e249715f6a1580f` en `chore/reproducible-npm-lock`. Se relevaron Prompt Maestro v6 e Historial Maestro completos; HEAD y PR #1 verificados; workflows #50507521989 y #50507521910 SUCCESS, sin iniciar ni reintentar.
+- Defecto: si el POST público de condolencias confirmaba la RPC pero se perdía la respuesta HTTP, el formulario permitía reenviar y la RPC anterior podía insertar un mensaje pendiente duplicado.
+- Corrección: cada envío conserva una clave UUID en sessionStorage. Ante error ambiguo mantiene la clave y bloquea la edición del contenido; el reintento envía el mismo payload. La migración 047 agrega una clave única por homenaje y actualiza la RPC para devolver el recibo original si coinciden clave y contenido, sin insertar otro mensaje/evento. Reutilizar la clave con contenido diferente devuelve conflicto 409. La API valida y transmite la clave.
+- Archivos: `src/components/memorials/PublicCondolenceBook.tsx`, `src/app/api/public/memorials/[slug]/condolences/route.ts`, `src/lib/condolences.ts`, `supabase/migrations/047_idempotent_public_condolence_submissions.sql`, `tests/memorial-wizard.test.ts`, `workers/tests/test_public_condolence_idempotency_postgres.py`, `.github/workflows/migration-chain-postgres.yml` y esta entrada append-only.
+- CI automático previsto: typecheck/regresión de aplicación y cadena de migraciones 001–042 + 044–047 en PostgreSQL desechable con prueba de reintento. No se ejecutaron tests locales ni workflows manuales. Migración 047 versionada, no aplicada a Supabase remoto.
+- Límite: no se probó el formulario en navegador ni la conectividad real de Supabase principal. sessionStorage conserva la clave entre recargas de la pestaña; si está bloqueado, la clave queda en memoria y no sobrevive a una recarga. Reintentar con contenido diferente produce conflicto, no duplicado.
+- Restricciones: main intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF; sin deploy, Docker, migraciones/escrituras remotas Supabase, secretos, recursos nuevos ni costos. Migración 043 excluida.
+- HEAD de partida: `3c13fa150224631af0cf94ca0e249715f6a1580f`. Commit de implementación/regresión/documentación pendiente de confirmar.
