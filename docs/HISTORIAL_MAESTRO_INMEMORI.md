@@ -4291,3 +4291,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 - Se detectó que el test nuevo buscaba `if (!state)`, pero el componente protege el estado mediante un ternario JSX `: !state ?`. Se reemplazó la aserción para verificar el guard realmente implementado.
 - Solo se modifica `tests/memorial-publication.test.ts` y se agrega esta nota append-only. No se ejecutaron tests/builds manuales; queda pendiente la validación del CI automático.
+
+
+## Seguimiento de CI: corregir rama incompleta del ternario del panel de publicación — 2026-12-19
+
+- Los workflows automáticos #50432424360 (audio privado) y #50432424430 (app checks) detectaron el mismo error de TypeScript en `src/components/memorials/MemorialPublicationPanel.tsx(145,8)`: `TS1005: ':' expected`. Ambos fallaron en el paso de TypeScript estricto; las suites posteriores se omitieron por dependencia.
+- Causa: al añadir el guard de carga/error, quedó un segundo operador ternario redundante `: state && !state.published ?` sin rama alternativa. El estado ya estaba acotado por el ternario exterior, por lo que se reemplazó por el fragmento directo `: <>`, cerrando correctamente la expresión JSX sin alterar el contenido del formulario.
+- Corrección limitada al componente; se conserva la regresión de publicación y el ajuste de su guard JSX. Los workflows fallidos no se reintentaron ni cancelaron.
+- El nuevo commit disparará CI automático. No se ejecutaron tests/builds manuales, Docker, deploy, migraciones ni escrituras remotas Supabase.
