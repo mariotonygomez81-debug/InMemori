@@ -4460,3 +4460,17 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
   - #50440017736 — Prepare reproducible npm lockfile: SUCCESS.
 - Los siete workflows se asociaron al mismo HEAD `57865ea884e9e878cc67661ec9a8cb5a9e01fd77`; CI valida código y PostgreSQL efímero, no disponibilidad real de Storage ni operación en Render/Supabase principal.
 - No se ejecutaron tests/builds/workflows manuales, despliegues, Docker local, migraciones remotas ni escrituras Supabase. `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF, costo cero y release latches cerrados.
+
+
+## Corte funcional: bloquear cambios concurrentes durante el guardado del editor privado — 2026-12-19
+
+- Continuación desde HEAD `7bc260328a52970689ae366cc4e1a094b328c354`. Se consultaron íntegramente Prompt Maestro v6 e Historial Maestro y se verificó PR #1 abierto, en draft, con base `main` y sin merge.
+- Defecto observable: en `EditMemorialForm`, el botón de guardado quedaba deshabilitado durante PATCH, pero los campos de identidad, fechas, biografía y ubicación seguían editables. Si la persona modificaba un campo mientras la solicitud estaba en curso, el payload ya enviado contenía la versión anterior; la respuesta exitosa podía mostrar “Cambios guardados correctamente” aunque la última edición no se hubiera persistido.
+- Corrección: los controles del formulario de edición quedaron dentro de un `fieldset disabled={busy}`. Durante cualquier guardado o carga que active el estado ocupado, el navegador bloquea la edición de todos esos campos y evita que la interfaz presente como guardada una modificación posterior al payload. Al finalizar la operación, los controles vuelven a habilitarse.
+- Regresión añadida en `tests/memorial-wizard.test.ts`: verifica que el fieldset deshabilitado envuelva todos los controles del formulario de guardado y que el ciclo busy tenga liberación en `finally`.
+- Archivos modificados: `src/components/memorials/EditMemorialForm.tsx`; `tests/memorial-wizard.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Commits: implementación `95162f065b7cb572bacd308e21d5e49851ae5fa4`; regresión y ajuste de su alcance `0d62ba1198c20138ac21e8cb6406a4e182393719` y `a261e3ae04de3cf0721e2b3da207fcf014d5853f`.
+- Validación: no se ejecutaron tests/builds locales ni workflows manuales. Se consultarán los workflows gratuitos que GitHub dispare automáticamente por los commits, incluyendo jobs y pasos. La regresión estática comprueba el contrato de bloqueo de UI, no sustituye una prueba E2E ni la persistencia real en Supabase.
+- Restricciones: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones, escrituras remotas Supabase, secretos, recursos nuevos ni costos. No se alteraron release latches.
+- HEAD de partida: `7bc260328a52970689ae366cc4e1a094b328c354`. HEAD de código al iniciar el cierre documental: `a261e3ae04de3cf0721e2b3da207fcf014d5853f`.
+- Siguiente paso: revisar los resultados de CI automáticos de este corte y avanzar con el siguiente defecto funcional concreto del recorrido principal, sin repetir este bloqueo del formulario.
