@@ -94,3 +94,13 @@ test("publication review fails closed when any private photo signed URL is missi
   assert.ok(panel.includes("if (!isPublicationState(data))"));
   assert.equal(panel.includes("url: string | null"), false);
 });
+
+test("publication plan lookup failures are retryable and distinct from catalog conflicts", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/publication/route.ts", "utf8");
+  const planErrorBranch = route.indexOf("if (planError)");
+  const catalogConflictBranch = route.indexOf("El plan o importe de la orden no coincide con el catálogo vigente.");
+  assert.ok(planErrorBranch >= 0);
+  assert.match(route.slice(planErrorBranch, catalogConflictBranch), /status: 503/);
+  assert.ok(catalogConflictBranch > planErrorBranch);
+  assert.match(route.slice(catalogConflictBranch - 500, catalogConflictBranch + 250), /status: 409/);
+});
