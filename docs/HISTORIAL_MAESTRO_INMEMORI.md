@@ -5017,3 +5017,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Archivos: `src/app/api/memorials/[id]/family/route.ts`, `src/components/memorials/MemorialFamilyManager.tsx`, `tests/family-tree.test.ts` y este Historial Maestro append-only.
 - Validación: no se ejecutaron pruebas ni builds locales; el cambio queda sujeto a los workflows automáticos gratuitos. No se iniciaron ni reintentaron workflows manualmente.
 - Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, infraestructura o recursos nuevos.
+
+
+## Corte funcional: corregir la perspectiva de parentesco en solicitudes familiares — 2026-12-19
+
+- Defecto concreto: el selector de solicitudes describía la relación desde el homenaje que enviaba la solicitud («Es progenitor/a de»), pero la vista pública y la lógica genealógica almacenan el parentesco como la relación del homenaje de destino respecto del solicitante. Además, la API devolvía sin invertir el parentesco de las solicitudes entrantes, por lo que quien debía aprobar podía ver la relación al revés. Esto podía registrar y aprobar vínculos con etiquetas familiares contradictorias entre ambos titulares.
+- Corrección en `src/components/memorials/MemorialFamilyManager.tsx`: el selector ahora expresa inequívocamente la relación del homenaje de destino respecto del actual (por ejemplo, «El otro homenaje es progenitor/a de este»), consistente con la semántica ya utilizada por la vista pública y la validación de ciclos.
+- Corrección en `src/app/api/memorials/[id]/family/route.ts`: las solicitudes entrantes aplican `inverseFamilyRelationship` para presentar al solicitante desde la perspectiva del homenaje que recibe y aprueba la solicitud. Las solicitudes salientes y los vínculos aprobados mantienen su orientación existente.
+- Regresión en `tests/family-tree.test.ts`: verifica que el GET invierta la relación entrante y que el selector comunique la perspectiva del homenaje de destino.
+- Archivos: `src/app/api/memorials/[id]/family/route.ts`, `src/components/memorials/MemorialFamilyManager.tsx`, `tests/family-tree.test.ts` y este Historial Maestro append-only.
+- Alcance: semántica y presentación coherente de relaciones familiares; sin cambios en esquema, migraciones, permisos, consentimiento, reglas de ciclo, URLs, dependencias o infraestructura.
+- Validación: no se ejecutaron pruebas ni builds locales; queda sujeto a los workflows automáticos gratuitos. No se iniciaron ni reintentaron workflows manualmente.
+- Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, infraestructura o recursos nuevos.

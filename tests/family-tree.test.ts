@@ -118,3 +118,16 @@ test("la solicitud familiar distingue un fallo transitorio del destino inexisten
   assert.match(manager, /async function act\([\s\S]*?\): Promise<boolean>/);
   assert.match(manager, /return false;/);
 });
+
+
+test("las relaciones entrantes se muestran desde la perspectiva del homenaje que las recibe", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/family/route.ts", "utf8");
+  const manager = readFileSync("src/components/memorials/MemorialFamilyManager.tsx", "utf8");
+  const incomingStart = route.indexOf("const incomingRequests =");
+  const incomingEnd = route.indexOf("const { data: outgoingPending", incomingStart);
+  assert.ok(incomingStart >= 0 && incomingEnd > incomingStart);
+  assert.match(route.slice(incomingStart, incomingEnd), /relationship: inverseFamilyRelationship\(row\.relationship_type as FamilyRelationship\)/);
+  assert.match(manager, /Relación del otro homenaje respecto de este/);
+  assert.match(manager, /El otro homenaje es progenitor\/a de este/);
+  assert.match(manager, /El otro homenaje es hijo\/a de este/);
+});

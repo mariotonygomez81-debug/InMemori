@@ -71,7 +71,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     const incomingRequests = (pending ?? []).flatMap(row => {
       const slug = slugById.get(row.requester_memorial_id);
       const profile = slug ? bySlug.get(slug) : null;
-      return profile ? [{ id: row.id, slug: profile.slug, full_name: profile.full_name, category: profile.category, relationship: row.relationship_type, created_at: row.created_at }] : [];
+      return profile ? [{ id: row.id, slug: profile.slug, full_name: profile.full_name, category: profile.category, relationship: inverseFamilyRelationship(row.relationship_type as FamilyRelationship), created_at: row.created_at }] : [];
     });
 
     const { data: outgoingPending, error: outgoingPendingError } = await ctx.admin.from("memorial_family_links")

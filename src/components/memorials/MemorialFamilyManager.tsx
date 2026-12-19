@@ -6,8 +6,8 @@ type PublicLink = { id: string; slug: string; full_name: string; category: strin
 type Incoming = { id: string; slug: string; full_name: string; category: string; relationship: string; created_at: string };
 type State = { published: boolean; consentEnabled: boolean; familyLinks: PublicLink[]; incomingRequests: Incoming[]; outgoingRequests: Incoming[] };
 const relationships = [
-  ["parent","Es progenitor/a de"],["child","Es hijo/a de"],["spouse","Es cónyuge de"],
-  ["sibling","Es hermano/a de"],["grandparent","Es abuelo/a de"],["grandchild","Es nieto/a de"],["other","Otro vínculo"]
+  ["parent","El otro homenaje es progenitor/a de este"],["child","El otro homenaje es hijo/a de este"],["spouse","El otro homenaje es cónyuge de este"],
+  ["sibling","El otro homenaje es hermano/a de este"],["grandparent","El otro homenaje es abuelo/a de este"],["grandchild","El otro homenaje es nieto/a de este"],["other","Otro vínculo"]
 ] as const;
 const labels: Record<string,string> = Object.fromEntries(relationships);
 
@@ -63,7 +63,7 @@ export default function MemorialFamilyManager({ memorialId }: { memorialId: stri
           <label className="text-xs text-slate-600">Slug del otro homenaje público
             <input value={targetSlug} onChange={e => setTargetSlug(e.target.value.toLowerCase())} maxLength={80} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="ej. maria-gomez" required className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </label>
-          <label className="text-xs text-slate-600">Relación desde este homenaje
+          <label className="text-xs text-slate-600">Relación del otro homenaje respecto de este
             <select value={relationship} onChange={e => setRelationship(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
               {relationships.map(([value,label]) => <option key={value} value={value}>{label}</option>)}
             </select>
