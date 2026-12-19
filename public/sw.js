@@ -37,13 +37,15 @@ async function cleanupStagedPhotoEntries(slug, transactionId) {
   const cache = await caches.open(MEDIA_CACHE);
   for (const key of await cache.keys()) {
     const keyUrl = new URL(key.url);
-    if (!keyUrl.searchParams.has("meta") || keyUrl.pathname.startsWith(META_PREFIX)) continue;
-    const entry = await cache.match(key);
-    const meta = entry ? await entry.json().catch(() => null) : null;
-    if (meta?.slug !== slug || meta.transactionId !== transactionId) continue;
-    await cache.delete(key);
-    keyUrl.searchParams.delete("meta");
-    await cache.delete(keyUrl.href);
+    if (keyUrl.pathname.startsWith(META_PREFIX) || keyUrl.searchParams.get("v") !== transactionId) continue;
+    if (keyUrl.searchParams.has("meta")) {
+      await cache.delete(key);
+      keyUrl.searchParams.delete("meta");
+      await cache.delete(keyUrl.href);
+    } else {
+      await cache.delete(key);
+      await cache.delete(photoMetaKey(key.url));
+    }
   }
 }
 async function notify(client, payload) { if (client) client.postMessage(payload); }
