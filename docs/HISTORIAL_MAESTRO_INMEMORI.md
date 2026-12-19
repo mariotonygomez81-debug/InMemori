@@ -5195,3 +5195,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance: recuperación del recorrido gratuito → autenticación → claim; no cambia autenticación, ownership, cookies, permisos, SQL, migraciones, Storage, transferencias durables ni reglas de privacidad.
 - Validación: no se ejecutaron pruebas ni builds locales; la regresión se incorpora al comando gratuito npm run test:preview y queda pendiente de workflows automáticos. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
 - Restricciones preservadas: main intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: conservar reintentos de Mercado Pago ante fallos transitorios de lectura de órdenes — 2026-12-19
+
+- Defecto concreto: el webhook de Mercado Pago agrupaba `orderError` y `!order` en una misma respuesta HTTP 404. Si PostgreSQL/Supabase devolvía un error transitorio al consultar la orden, el handler comunicaba falsamente que la orden no existía. Eso podía impedir una recuperación correcta del evento de pago y dejar la orden sin aplicar aunque Mercado Pago hubiera confirmado el pago.
+- Corrección en `src/app/api/webhooks/mercadopago/route.ts`: un error explícito de lectura ahora devuelve 503 genérico y recuperable, indicando que el proveedor puede reintentar; 404 queda reservado exclusivamente para una consulta exitosa sin orden coincidente. La validación del pago y la RPC transaccional no cambian.
+- Regresión en `tests/payment-checkout.test.ts`: comprueba que la rama de error de consulta preceda a la rama de ausencia real, que responda 503 ante `orderError` y que 404 permanezca para `!order`.
+- Archivos: `src/app/api/webhooks/mercadopago/route.ts`, `tests/payment-checkout.test.ts` y este Historial Maestro append-only.
+- Alcance: resiliencia del recorrido de pago confirmado → webhook → orden; no cambia importes, firma, consulta al proveedor, atribución B2B, RPC SQL, migraciones ni estados de negocio.
+- Validación: no se ejecutaron pruebas ni builds locales. La regresión queda incorporada a la suite de pagos de Application checks y pendiente de CI automático. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
+- Restricciones preservadas: `main` intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; costo cero; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
