@@ -10,6 +10,7 @@ on:
       - "workers/tests/sql/public_view_security_assertions.sql"
       - "workers/tests/test_partner_commission_settlements_postgres.py"
       - "workers/tests/test_admin_youtube_retry_postgres.py"
+      - "workers/tests/test_time_capsule_atomic_mutations_postgres.py"
       - ".github/workflows/migration-chain-postgres.yml"
   pull_request:
     branches:

@@ -4606,3 +4606,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - CI #50509893481 aplicó correctamente la cadena de migraciones 001–042 + 044–048 y ejecutó las suites previas, pero las dos pruebas nuevas fallaron al crear sus fixtures: el trigger de migración 019 exige service_role también para INSERT directo de cápsulas. La prueba había insertado el fixture con el rol por defecto, por lo que no alcanzaba las RPC que quería verificar.
 - Se ajustó el fixture para insertar la cápsula con service_role y el claim JWT correspondiente, restaurando luego el contexto. Esto conserva el contrato real del trigger y permite probar el comportamiento transaccional. No se reintentó el workflow fallido.
 - El workflow de migraciones y la prueba de aplicación corregida se validarán en los nuevos workflows automáticos posteriores a este commit.
+
+
+### Incorporar la prueba transaccional al filtro del workflow — 2026-12-19
+
+- El workflow #50509968573 ejecutó la nueva suite PostgreSQL, pero correspondía al commit anterior al ajuste del fixture y falló por el trigger TIME_CAPSULE_SERVER_API_REQUIRED. El fixture ya fue corregido en fdc5fc68250167990cb2882e80aa3e743e983ede.
+- Se añadió explícitamente workers/tests/test_time_capsule_atomic_mutations_postgres.py a los filtros de rutas de push y pull_request para que futuros cambios de esa prueba disparen el workflow de migraciones y no dependan únicamente de cambios SQL.
+- El test de aplicación del commit 4acc2c33e5ab1ce8876d52fe5913fb00adfdb9af terminó SUCCESS; TypeScript, suite Application/Wizard y ESLint pasaron. La nueva prueba PostgreSQL aún requiere el siguiente workflow automático con el fixture corregido.
