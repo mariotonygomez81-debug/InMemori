@@ -4299,3 +4299,16 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Causa: al añadir el guard de carga/error, quedó un segundo operador ternario redundante `: state && !state.published ?` sin rama alternativa. El estado ya estaba acotado por el ternario exterior, por lo que se reemplazó por el fragmento directo `: <>`, cerrando correctamente la expresión JSX sin alterar el contenido del formulario.
 - Corrección limitada al componente; se conserva la regresión de publicación y el ajuste de su guard JSX. Los workflows fallidos no se reintentaron ni cancelaron.
 - El nuevo commit disparará CI automático. No se ejecutaron tests/builds manuales, Docker, deploy, migraciones ni escrituras remotas Supabase.
+
+
+## Corte funcional: lectura recuperable del estado de render del homenaje — 2026-12-19
+
+- Continuación desde HEAD `8db25da9f71a7030c346b6c46e6dbd62ecfa2c5a` en `chore/reproducible-npm-lock`. Los cuatro workflows automáticos pendientes (#50432542870, #50432543289, #50432542900 y #50432542942) finalizaron SUCCESS; todos sus jobs y pasos fueron revisados y no hubo errores.
+- Defecto concreto: `RenderMemorialPanel` convertía un error al consultar `render_jobs` en un estado ambiguo. La pantalla podía terminar mostrando “Todavía no se generó un video” aunque la consulta hubiera fallado; en recargas podía conservar un trabajo anterior sin poder confirmar que siguiera siendo el más reciente. No existía una acción explícita para recuperar la lectura.
+- Corrección en `src/components/memorials/RenderMemorialPanel.tsx`: la consulta invalida el trabajo anterior, mantiene estado de carga durante la lectura y separa `statusError` de los errores de las acciones de render/audio. Ante fallo no presenta el estado vacío ni un trabajo obsoleto; muestra un mensaje de lectura no confirmada y el botón “Reintentar lectura”. La lectura satisfactoria vuelve a habilitar la presentación del trabajo confirmado o del estado vacío real.
+- Regresión añadida en `tests/memorial-audio-ui-contract.test.ts`: comprueba invalidación del trabajo anterior, separación del error de lectura, guard visual antes del estado vacío y presencia del reintento.
+- Archivos modificados: `src/components/memorials/RenderMemorialPanel.tsx`; `tests/memorial-audio-ui-contract.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: se deja que los workflows gratuitos existentes se ejecuten automáticamente por los commits. No se ejecutaron tests, builds, Docker ni workflows manuales. La validación de CI pendiente no equivale a una ejecución real del worker ni a una prueba contra Supabase productivo.
+- Restricciones conservadas: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, Docker local, migraciones ni escrituras remotas Supabase; sin secretos, recursos nuevos ni costos.
+- HEAD de partida: `8db25da9f71a7030c346b6c46e6dbd62ecfa2c5a`. Commits de este corte: `dff0d1a93d237564fda4ca0262d3bc50b347139a` (componente) y `5fdb61afe313ca108e0d8996d809c6e2f7287129` (regresión).
+- Siguiente prioridad: consultar los workflows automáticos del nuevo HEAD; si pasan, continuar con otro defecto funcional de gestión integral del homenaje vinculado sin repetir los cortes ya cerrados.
