@@ -43,3 +43,23 @@ test("paid gallery preserves verified photos on transient refresh errors and cle
   assert.match(gallery, /if \(!isGalleryState\(result\)\)/);
   assert.match(gallery, /typeof item\.url === "string" && item\.url\.length > 0/);
 });
+
+
+test("paid photo POST distinguishes transient session and ownership reads from missing access", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/photos/route.ts", "utf8");
+  const postStart = route.indexOf("export async function POST(");
+  const authError = route.indexOf("if (authError)", postStart);
+  const unauthenticated = route.indexOf("if (!user)", authError);
+  const ownedLookup = route.indexOf('.select("id,order_id,is_preview_draft,is_public")', unauthenticated);
+  const ownedError = route.indexOf("if (ownedError)", ownedLookup);
+  const notFound = route.indexOf("if (!ownedMemorial ||", ownedError);
+  const freePreview = route.indexOf("if (!ownedMemorial.order_id)", notFound);
+  assert.ok(postStart >= 0 && authError > postStart);
+  assert.ok(authError < unauthenticated && unauthenticated < ownedLookup);
+  assert.match(route.slice(authError, unauthenticated), /status: 503/);
+  assert.match(route.slice(unauthenticated, ownedLookup), /status: 401/);
+  assert.ok(ownedError > ownedLookup && ownedError < notFound);
+  assert.match(route.slice(ownedError, notFound), /status: 503/);
+  assert.ok(notFound > ownedError && notFound < freePreview);
+  assert.match(route.slice(notFound, freePreview), /status: 404/);
+});
