@@ -99,18 +99,23 @@ test("offline cached page timestamp marker is parsed as decimal digits by the se
 });
 
 
-test("offline copies are invalidated when the published photo manifest changes", () => {
+test("offline copies are invalidated when the published photo and family manifests change", () => {
   const statusRoute = readFileSync("src/app/api/public/memorials/[slug]/status/route.ts", "utf8");
   const worker = readFileSync("public/sw.js", "utf8");
 
-  assert.ok(statusRoute.includes('select("slug,published_at,photos")'));
+  assert.ok(statusRoute.includes('select("slug,published_at,photos,family_links")'));
   assert.ok(statusRoute.includes('createHash("sha256")'));
   assert.ok(statusRoute.includes("if (!Array.isArray(data.photos))"));
   assert.ok(statusRoute.includes("mediaRevision"));
+  assert.ok(statusRoute.includes("familyRevision"));
   assert.ok(worker.includes('typeof body?.mediaRevision === "string"'));
-  assert.ok(worker.includes("finalStatus.mediaRevision !== status.mediaRevision || finalStatus.familyRevision !== status.familyRevision"));
+  assert.ok(worker.includes('typeof body?.familyRevision === "string"'));
+  assert.ok(worker.includes("finalStatus.mediaRevision !== status.mediaRevision"));
+  assert.ok(worker.includes("finalStatus.familyRevision !== status.familyRevision"));
   assert.ok(worker.includes("valid.mediaRevision !== profile.mediaRevision"));
+  assert.ok(worker.includes("valid.familyRevision !== profile.familyRevision"));
   assert.ok(worker.includes("mediaRevision: status.mediaRevision"));
+  assert.ok(worker.includes("familyRevision: status.familyRevision"));
 });
 
 

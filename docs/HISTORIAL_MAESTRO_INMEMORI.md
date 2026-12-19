@@ -4749,3 +4749,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 - CI #50516178507 confirmó que TypeScript estricto pasó y que la nueva regresión de `familyRevision` también pasó; la suite volvió a detenerse en una aserción literal heredada sobre el filtrado MIME de fotografías. La prueba se redujo a verificar que el Service Worker mantiene la comprobación de respuesta y tipo, dejando el detalle MIME en sus pruebas específicas de validación.
 - No se modificó la lógica del Service Worker ni el endpoint de estado. No se reintentaron workflows ni se inició ninguno manualmente; se espera el nuevo CI automático.
+
+
+## Seguimiento de CI: alinear regresión PWA con manifiesto familiar — 2026-12-19
+
+- Se consultaron los siete workflows del HEAD `5214a49534c77be9aeb9dc27b5fcdcdc9fcc922d`: #50516305235 (migraciones/seguridad), #50516305175 (Render/PostgreSQL), #50516305274 (audio privado), #50516305153 (inventario de videos), #50516301505 (contrato npm/Dockerfile) y #50516301493 (lockfile) finalizaron SUCCESS. #50516305201 (aplicación) finalizó FAILURE: TypeScript estricto pasó; 143 de 144 pruebas pasaron; ESLint quedó omitido por el fallo de la suite.
+- El único fallo fue la regresión estática de caché PWA para el manifiesto de fotos. La prueba conservaba una selección antigua `slug,published_at,photos` aunque el endpoint ahora lee `slug,published_at,photos,family_links`; además, verificaba fragmentos de comparación acoplados a una expresión compuesta del Service Worker. La implementación actual sí contiene y compara `mediaRevision` y `familyRevision`; el contrato de prueba se alinea ahora con ambos manifiestos y comprueba cada revisión por separado.
+- Se actualizó únicamente `tests/pwa-offline.test.ts` y este historial. No se cambió la lógica productiva ni se repitió la implementación del árbol familiar. Las regresiones existentes verifican también el hash familiar, los cambios de identidad/relación/retiro y la invalidación del Service Worker.
+- Se consultaron los documentos rectores del HEAD: Prompt Maestro v6 (976 líneas) e Historial Maestro (4.752 líneas); se mantuvieron sus restricciones de privacidad, costo cero, repositorio principal, PR sin merge, main protegida y gates operativos. La lectura de CI fue read-only; no se reintentó ni inició workflow manualmente.
+- No se ejecutaron pruebas locales, builds, Docker, migraciones ni escrituras remotas. El nuevo commit disparará los workflows automáticos existentes; su resultado se consultará sin reintentos manuales.
+- Restricciones preservadas: `main` no se modificó; PR #1 continúa abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, secretos, recursos nuevos ni costos.
