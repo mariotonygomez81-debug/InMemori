@@ -88,3 +88,11 @@ test("la revocación elimina metadatos y entradas asociadas al perfil", () => {
   for (const key of Array.from(cache.keys())) if (key.includes(":ana")) cache.delete(key);
   assert.deepEqual(Array.from(cache.keys()), ["page:luis"]);
 });
+
+test("offline cached page timestamp marker is parsed as decimal digits by the service worker", () => {
+  const worker = readFileSync("public/sw.js", "utf8");
+  assert.ok(worker.includes('content="(\\d+)"'), "service worker must use a digit class, not a literal backslash-d");
+  const marker = '<meta name="inmemori-offline-saved-at" content="1766000000000">';
+  const stamp = Number(marker.match(/name="inmemori-offline-saved-at" content="(\\d+)"/)?.[1] || 0);
+  assert.equal(stamp, 1766000000000);
+});
