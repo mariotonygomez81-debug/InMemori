@@ -108,7 +108,7 @@ test("offline copies are invalidated when the published photo manifest changes",
   assert.ok(statusRoute.includes("if (!Array.isArray(data.photos))"));
   assert.ok(statusRoute.includes("mediaRevision"));
   assert.ok(worker.includes('typeof body?.mediaRevision === "string"'));
-  assert.ok(worker.includes("finalStatus.mediaRevision !== status.mediaRevision"));
+  assert.ok(worker.includes("finalStatus.mediaRevision !== status.mediaRevision || finalStatus.familyRevision !== status.familyRevision"));
   assert.ok(worker.includes("valid.mediaRevision !== profile.mediaRevision"));
   assert.ok(worker.includes("mediaRevision: status.mediaRevision"));
 });

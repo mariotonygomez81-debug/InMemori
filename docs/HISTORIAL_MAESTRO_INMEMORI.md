@@ -4730,3 +4730,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 - Revisión posterior al commit `c51257ab9a22ecd1c09f69d4987030dadba80c45`: la nueva prueba de revisión familiar utilizaba `require`, incompatible con ejecución ESM. Se reemplazó por import estático de `node:crypto`; la lógica productiva no cambió.
 - La validación continúa delegada a los workflows automáticos; no se ejecutó ni reintentó ningún workflow manualmente.
+
+
+### Corrección de regresión PWA existente tras incorporar familyRevision — 2026-12-19
+
+- El workflow automático de aplicación #50515873868 y su ejecución posterior #50515919374 detectaron que una prueba previa aún exigía la comparación literal aislada de `mediaRevision`. La implementación ahora compara media y árbol familiar en la misma condición, por lo que la aserción antigua dejó de representar el contrato vigente.
+- Se actualizó la regresión previa para exigir ambas revisiones en la comparación final del guardado. TypeScript estricto pasó en ambos workflows; la suite se detuvo en esa aserción estática. No se reintentó ningún workflow ni se inició uno manualmente.
+- La nueva versión de la suite queda pendiente de validación en los workflows automáticos del siguiente commit.
