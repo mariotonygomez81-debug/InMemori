@@ -4279,3 +4279,9 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Restricciones conservadas: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF, sin deploy ni cambios de configuración; sin Docker local, migraciones ni escrituras remotas Supabase; sin recursos nuevos ni costos.
 - HEAD de partida: `22191cc59151ac1c85b1a039abfe1d639f4d7153`.
 - Siguiente prioridad: continuar el recorrido integral del homenaje vinculado con el siguiente defecto funcional concreto, priorizando guardado/recuperación y experiencia demostrable sin repetir los cortes ya cerrados.
+
+
+## Seguimiento de prueba: ajustar aserción del guard de publicación — 2026-12-18
+
+- Revisión del test nuevo del panel de publicación detectó que la aserción buscaba literalmente un `if (!state)`, mientras la implementación usa un guard condicional JSX `: !state ?`. Se ajustó únicamente el patrón de la regresión para comprobar la forma real del guard, sin cambiar comportamiento de producción.
+- No se ejecutaron tests ni builds manuales. El CI automático del commit funcional y este seguimiento debe validar el contrato corregido.
