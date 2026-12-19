@@ -52,8 +52,11 @@ test("render request binds per-job custom music to the selected track UUID and s
 
 test("render status read failures never masquerade as an empty job list and can be retried", () => {
   assert.match(component, /const \[statusError, setStatusError\] = useState\(""\)/);
-  assert.match(component, /setJob\(null\);[\s\S]*?const \{ data, error: queryError \}/);
-  assert.match(component, /if \(queryError\) \{[\s\S]*?setStatusError\([\s\S]*?setLoading\(false\);[\s\S]*?return;/);
+  const loadLatest = component.slice(component.indexOf("const loadLatest = useCallback"), component.indexOf("const loadAudioTracks"));
+  assert.doesNotMatch(loadLatest, /setJob\(null\)/);
+  assert.match(loadLatest, /const \{ data, error: queryError \}/);
+  assert.match(loadLatest, /if \(queryError\) \{[\s\S]*?setStatusError\([\s\S]*?setLoading\(false\);[\s\S]*?return;/);
   assert.match(component, /: statusError \? \([\s\S]*?Reintentar lectura[\s\S]*?\) : job \?/);
+  assert.match(component, /Último estado confirmado: \{statusLabels\[job\.status\]\}/);
   assert.doesNotMatch(component, /if \(queryError\) \{ setError\("No se pudo consultar el estado del video\."\); return; \}/);
 });
