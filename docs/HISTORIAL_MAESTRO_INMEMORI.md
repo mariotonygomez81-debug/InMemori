@@ -5259,3 +5259,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Commits: b5931201941a9427f8e89eae049f916ba843aabf (ruta) y d1f1802e33452be58fb5d23e7e5be1c44e38f2d5 (regresión).
 - Validación CI pendiente; no se ejecutaron pruebas ni builds locales. Los workflows automáticos del corte previo #50551111169, #50551111301, #50551111208, #50551111081 y #50551111131 finalizaron SUCCESS; los contratos push #50551106019 y #50551106086 también SUCCESS.
 - Restricciones: main intacta, PR #1 abierto en draft y sin merge, Render AutoDeploy sin modificar; sin deploys, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Reintento seguro al verificar el plan durante la edición del homenaje pago — 2026-12-19
+
+- Siguiente defecto concreto encontrado en PATCH src/app/api/memorials/[id]/wizard/route.ts, recorrido de edición del homenaje pago desde el asistente.
+- Defecto: una lectura fallida de plans (planError) se agrupaba con ausencia real del plan y discrepancias del catálogo, devolviendo 409. Un fallo transitorio de Supabase podía mostrarse como conflicto permanente y bloquear el guardado de datos del homenaje.
+- Corrección: planError ahora responde 503 reintentable e indica expresamente no volver a pagar. Fila ausente, slug no reconocido y discrepancias de precio continúan en 409. El update protegido por usuario, orden y borrador privado no se altera.
+- Regresión añadida en tests/memorial-wizard.test.ts para verificar orden y códigos 503/409 antes de la actualización.
+- Commits: 85c64ccec86a4c5d059ecea95db683209ed41cef (ruta) y 41add99358d385434ac0e464f162bdb65d756dcc (regresión).
+- CI pendiente de ejecución automática. No se ejecutaron pruebas ni builds locales.
+- El corte anterior fbc4e17 quedó validado: Application checks #50551441999 SUCCESS (173/173); Render queue #50551441881 SUCCESS; migraciones #50551441905 SUCCESS; audio #50551441883 SUCCESS; inventario #50551441887 SUCCESS; push #50551438213 y #50551438237 SUCCESS.
+- Estado de control: main c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc intacta; PR #1 abierto, draft, sin merge y mergeable=true en última lectura; Render AutoDeploy no modificado. Sin despliegues, Docker manual, migraciones/escrituras remotas Supabase, secretos, recursos nuevos ni costos.
