@@ -242,7 +242,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/046_admin_youtube_upload_retry.sql
       - name: Apply idempotent public condolence submissions 047 (043 remains excluded)
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/047_idempotent_public_condolence_submissions.sql
-      - name: Apply atomic time capsule mutations 048 (043 remains excluded)\n        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/048_atomic_time_capsule_mutations.sql\n      - name: Apply atomic time capsule mutations 048 (043 remains excluded)\n        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/048_atomic_time_capsule_mutations.sql\n      - name: Assert public invoker views, consent whitelist and SECURITY DEFINER grants
+      - name: Apply atomic time capsule mutations 048 (043 remains excluded)
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/048_atomic_time_capsule_mutations.sql\n      - name: Assert public invoker views, consent whitelist and SECURITY DEFINER grants
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f workers/tests/sql/public_view_security_assertions.sql
       - name: Run isolated B2B commission and admin YouTube retry PostgreSQL tests
         run: |
