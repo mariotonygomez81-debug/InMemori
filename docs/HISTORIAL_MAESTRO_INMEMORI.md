@@ -4218,3 +4218,16 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - No se modificó `main`, PR #1 permanece abierto/draft/base `main` y sin merge. No se realizaron escrituras ni migraciones remotas de Supabase, no se modificó ni desplegó Render y AutoDeploy permanece OFF. No se crearon recursos ni se incurrió en costos.
 - HEAD de partida: `39c08d41c426bea846edae0302af512de18a0cc2`.
 - Siguiente prioridad: continuar con el siguiente defecto funcional concreto de gestión integral del homenaje vinculado, sin repetir la corrección de lecturas familiares parciales.
+
+
+## Corte funcional: fallo cerrado de la galería en vista previa privada — 2026-12-18
+
+- Continuación desde HEAD `ad4924faf734a7949315eae83e5a35c810961d8a` en `chore/reproducible-npm-lock`. Se consultaron el Prompt Maestro v6 y el Historial Maestro completos antes de modificar. La comparación confirmó que la rama coincidía exactamente con el HEAD autorizado; PR #1 se verificó abierto, draft, base `main`, sin merge.
+- Defecto concreto: la vista previa privada consultaba `media_items` sin comprobar `mediaError`, transformando una lectura fallida en una galería aparentemente vacía mediante `media ?? []`. Además, ignoraba los errores de `createSignedUrl` y convertía las fotos sin URL firmada en marcadores de imagen no disponible, dejando que la vista previa se presentara como válida aunque su galería estuviera incompleta.
+- Corrección en `src/app/dashboard/memorials/[id]/preview/page.tsx`: una lectura fallida o sin datos ahora interrumpe el render mediante error explícito. La firma de todas las fotografías se realiza con `Promise.all`; cualquier error de Storage o ausencia de URL firmada rechaza el render completo. Se elimina el fallback que ocultaba fallos como galería vacía o foto incompleta. El comportamiento coincide con el editor privado vinculado, que ya falla explícitamente ante errores de lectura/firma. No se cambia la privacidad ni se expone una URL de Storage no firmada.
+- Regresión añadida en `tests/memorial-wizard.test.ts`: comprueba lectura fail-closed, firma fail-closed por cada foto, ausencia de los fallbacks silenciosos y coherencia con las comprobaciones del editor. La prueba se integra en el archivo ya ejecutado por el workflow de vista previa.
+- Archivos modificados exclusivamente: `src/app/dashboard/memorials/[id]/preview/page.tsx`; `tests/memorial-wizard.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: se deja que los workflows gratuitos existentes se disparen por los commits; no se ejecutan tests/build/CI manuales. Los resultados quedan pendientes de consulta. La validación estática/CI no equivale a una prueba contra Storage productivo.
+- Restricciones: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF, sin deploy ni cambios de configuración; sin Docker, migraciones ni escrituras remotas de Supabase; sin creación de recursos ni costos.
+- HEAD autorizado de partida: `ad4924faf734a7949315eae83e5a35c810961d8a`.
+- Siguiente prioridad: continuar con otro defecto funcional concreto de gestión integral del homenaje vinculado, distinto de biografía, GPS/cementerio, estados de galería, claim, árbol familiar y fallo de galería en vista previa privada.
