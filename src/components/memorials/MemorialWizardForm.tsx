@@ -63,6 +63,7 @@ export function MemorialWizardForm({ orderId, initialMemorial }: {
 
   return (
     <form onSubmit={save} className="space-y-7">
+      <fieldset disabled={busy} className="space-y-7">
       <div className="flex items-center gap-3 text-sm">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0F172A] font-semibold text-white">1</span>
         <div><p className="font-semibold">Identidad y recuerdo</p><p className="text-xs text-slate-500">Primer paso del asistente · borrador privado</p></div>
@@ -132,6 +133,7 @@ export function MemorialWizardForm({ orderId, initialMemorial }: {
         </button>
       </div>
       <p className="text-xs leading-5 text-slate-500">Este paso no publica el homenaje, no genera contenido con IA y no inicia la cola de video.</p>
+      </fieldset>
     </form>
   );
 }

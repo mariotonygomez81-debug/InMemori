@@ -4759,3 +4759,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se consultaron los documentos rectores del HEAD: Prompt Maestro v6 (976 líneas) e Historial Maestro (4.752 líneas); se mantuvieron sus restricciones de privacidad, costo cero, repositorio principal, PR sin merge, main protegida y gates operativos. La lectura de CI fue read-only; no se reintentó ni inició workflow manualmente.
 - No se ejecutaron pruebas locales, builds, Docker, migraciones ni escrituras remotas. El nuevo commit disparará los workflows automáticos existentes; su resultado se consultará sin reintentos manuales.
 - Restricciones preservadas: `main` no se modificó; PR #1 continúa abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: bloquear edición concurrente durante el guardado del asistente pagado — 2026-12-19
+
+- Defecto observable: `MemorialWizardForm` deshabilitaba el botón de envío mientras `busy` era true, pero mantenía editables los campos. Si la familia cambiaba el nombre, slug, fechas, epitafio o ubicación durante la petición, el servidor persistía el snapshot capturado al enviar mientras la pantalla mostraba valores posteriores; el mensaje de éxito podía dar a entender que esos valores visibles también estaban guardados.
+- Corrección: todos los campos y el botón del paso de identidad/ubicación quedan dentro de un `fieldset disabled={busy}`. Los mensajes de éxito/error permanecen fuera del fieldset para seguir siendo accesibles durante y después de la operación. El bloqueo se libera en el `finally` existente, tanto en éxito como en error.
+- Regresión añadida en `tests/memorial-wizard.test.ts`: verifica que el fieldset cubra todo el formulario, enumera los diez campos editables y exige que el estado busy se libere en `finally`.
+- Archivos modificados: `src/components/memorials/MemorialWizardForm.tsx`, `tests/memorial-wizard.test.ts` y este historial append-only.
+- Validación: no se ejecutaron pruebas locales, build, Docker ni workflows manuales. Los workflows automáticos gratuitos del repositorio validarán TypeScript, la suite de aplicación y ESLint. No se declara validado hasta consultar sus resultados sobre el HEAD correspondiente.
+- Restricciones: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. Cambio exclusivamente de UI y regresión.

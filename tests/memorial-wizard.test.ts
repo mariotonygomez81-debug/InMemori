@@ -227,3 +227,21 @@ test("paid order memorial retries persist the latest wizard fields before acknow
   assert.ok(guardedUpdate.includes("if (!savedMemorial)"));
   assert.ok(!route.includes("reused: false"));
 });
+
+
+test("paid order wizard locks every editable field while a save is in flight", () => {
+  const form = readFileSync("src/components/memorials/MemorialWizardForm.tsx", "utf8");
+  const formStart = form.indexOf('<form onSubmit={save}');
+  const fieldsetStart = form.indexOf('<fieldset disabled={busy}', formStart);
+  const fieldsetEnd = form.indexOf("</fieldset>", fieldsetStart);
+  const formEnd = form.indexOf("</form>", fieldsetEnd);
+  assert.ok(formStart >= 0 && fieldsetStart > formStart && fieldsetEnd > fieldsetStart && formEnd > fieldsetEnd);
+
+  const guardedForm = form.slice(formStart, formEnd);
+  assert.match(guardedForm, /<fieldset disabled=\{busy\}/);
+  for (const field of ["value={category}", "value={fullName}", "value={slug}", "value={birthDate}", "value={deathDate}", "value={epitaph}", "value={cemeteryName}", "value={latitude}", "value={longitude}", "value={sectorNotes}"]) {
+    assert.ok(guardedForm.includes(field), "expected editable field inside the busy fieldset: " + field);
+  }
+  assert.match(guardedForm, /disabled=\{busy \|\| !fullName\.trim\(\) \|\| !slug\.trim\(\)\}/);
+  assert.match(form, /finally \{ setBusy\(false\); \}/);
+});
