@@ -11,10 +11,16 @@ function allowedPhoto(raw: string, host: string) {
       /^\/storage\/v1\/object\/public\/memorial-public\/[a-f0-9-]+\/[a-f0-9-]+\.(jpg|png|webp)$/i.test(url.pathname);
   } catch { return false; }
 }
-function statusMeansPublished(status: number, body: { published?: boolean; slug?: string } | null, slug: string) {
+function statusMeansPublished(status: number, body: {
+  published?: boolean; slug?: string; capsuleRevision?: string; condolenceRevision?: string;
+  mediaRevision?: string; familyRevision?: string; contentRevision?: string;
+} | null, slug: string) {
   if (status === 404) return false;
   if (status !== 200 || !body) return null;
-  return body.published === true && body.slug === slug;
+  return body.published === true && body.slug === slug &&
+    typeof body.capsuleRevision === "string" && typeof body.condolenceRevision === "string" &&
+    typeof body.mediaRevision === "string" && typeof body.familyRevision === "string" &&
+    typeof body.contentRevision === "string" ? true : null;
 }
 function canCacheProfile(status: number, contentType: string, hasMarker: boolean, hasCookie: boolean) {
   return status === 200 && contentType.includes("text/html") && hasMarker && !hasCookie;
@@ -53,11 +59,14 @@ test("expiración de siete días y limpieza se calculan con marca de tiempo", ()
   assert.equal(savedAt+maxAge <= savedAt+maxAge+1,true);
 });
 
-test("la reconciliación distingue revocación 404 de errores temporales", () => {
-  assert.equal(statusMeansPublished(200,{published:true,slug:"ana" },"ana"),true);
+test("la reconciliación elimina solo ante 404 y conserva copias ante estados 200 incompletos", () => {
+  const valid = { published:true, slug:"ana", capsuleRevision:"c1", condolenceRevision:"d1", mediaRevision:"m1", familyRevision:"f1", contentRevision:"p1" };
+  assert.equal(statusMeansPublished(200,valid,"ana"),true);
   assert.equal(statusMeansPublished(404,null,"ana"),false);
   assert.equal(statusMeansPublished(503,null,"ana"),null);
-  assert.equal(statusMeansPublished(200,{published:false,slug:"ana"},"ana"),false);
+  assert.equal(statusMeansPublished(200,{published:false,slug:"ana"}, "ana"),null);
+  assert.equal(statusMeansPublished(200,{...valid,contentRevision:undefined},"ana"),null);
+  assert.equal(statusMeansPublished(200,{...valid,slug:"otro"},"ana"),null);
 });
 
 test("manifest declara instalación standalone e iconos con tamaños esperados", () => {
@@ -220,7 +229,11 @@ test("status endpoint distinguishes transient profile read failures from unpubli
   assert.ok(statusRoute.indexOf("if (error)") < statusRoute.indexOf("if (!data?.published_at)"));
   const worker = readFileSync("public/sw.js", "utf8");
   assert.ok(worker.includes("if (response.status === 404) return false;"));
-  assert.ok(worker.includes("if (!response.ok) return null;"), "temporary 503 responses must preserve cached profiles");
+  assert.ok(worker.includes("if (!response.ok) return null;"), "temporary 5xx responses must preserve cached profiles");
+  const statusCheck = worker.slice(worker.indexOf("async function profileStillPublic"), worker.indexOf("async function saveProfile"));
+  assert.ok(statusCheck.includes("if (body?.published !== true || body?.slug !== slug"));
+  assert.ok(statusCheck.includes("typeof body?.contentRevision !== \"string\") return null;"));
+  assert.ok(!statusCheck.includes(": false;"), "malformed 200 payloads are indeterminate, not proof of revocation");
 });
 
 test("offline copies are invalidated when public identity, biography, epitaph, or burial location changes", () => {
