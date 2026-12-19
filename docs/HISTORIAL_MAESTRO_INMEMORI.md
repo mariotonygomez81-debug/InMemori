@@ -4579,3 +4579,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se amplió el corte para probar el comportamiento transaccional, no solo el contrato estático. Nuevo `workers/tests/test_time_capsule_atomic_mutations_postgres.py`: crea usuarios/memoriales/cápsulas en PostgreSQL desechable, confirma actualización+evento, fuerza un trigger de auditoría que falla y verifica rollback del contenido; para DELETE fuerza el mismo fallo y comprueba que la cápsula persiste, luego confirma eliminación+evento con `capsule_id` preservado como NULL por la FK.
 - El workflow de migraciones 001–042 + 044–048 ejecuta esta suite junto a las pruebas PostgreSQL existentes. Se agregó la aserción de presencia de estos escenarios a `tests/time-capsules.test.ts`.
 - Esta extensión no ejecuta pruebas localmente ni modifica Supabase remoto; queda pendiente el resultado del CI automático.
+
+
+### Ajuste de regresión estática del corte de cápsulas — 2026-12-19
+
+- El primer CI de aplicación #50509641079 detectó que una aserción estática describía incorrectamente el orden de la RPC de edición: la función actualiza primero y registra el evento después, ambas operaciones dentro de la misma transacción PostgreSQL. La implementación no falló; 133/134 pruebas pasaron y TypeScript estricto completó correctamente.
+- Se corrigió la expectativa para reflejar el orden real (UPDATE y luego INSERT de auditoría) y conservar la comprobación separada de INSERT de eliminación seguido de DELETE. No se reintentó el workflow fallido ni se inició ningún workflow manual.
+- El workflow de migraciones tuvo una primera definición YAML mal formada durante el commit de ampliación y fue corregido en `f42643848e721be2c0656da48b3c8153be13507a`; se deja que los nuevos workflows automáticos validen el archivo corregido.
