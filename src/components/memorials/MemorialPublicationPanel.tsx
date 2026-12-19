@@ -149,7 +149,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
         <p className="mt-1 text-xs text-slate-500">Solo se copiarán las fotos que selecciones. Las demás permanecerán en el bucket privado.</p>
         {state.photos.length ? <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {state.photos.map(photo => <label key={photo.id} className="overflow-hidden rounded-xl border border-slate/15 bg-white">
-            {photo.url ? <Image src={photo.url} alt="Vista previa de fotografía para publicar" width={480} height={480} unoptimized className="aspect-square w-full object-cover" /> : <div className="flex aspect-square items-center justify-center text-xs text-slate-500">Vista no disponible</div>}
+            <Image src={photo.url} alt="Vista previa de fotografía para publicar" width={480} height={480} unoptimized className="aspect-square w-full object-cover" />
             <span className="flex items-center gap-2 p-3 text-sm"><input type="checkbox" checked={selectedPhotos.includes(photo.id)} disabled={busy || !photo.url}
               onChange={e => setSelectedPhotos(current => e.target.checked ? [...current, photo.id] : current.filter(id => id !== photo.id))} /> Publicar esta foto</span>
           </label>)}
