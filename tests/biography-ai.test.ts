@@ -45,8 +45,8 @@ test("paid biography AI plan lookup failures are retryable and distinct from cat
   const featureGate = route.indexOf("if (!planIncludesAiBiography(plan.slug))", catalogConflict);
   assert.ok(planLookup >= 0);
   assert.ok(planError > planLookup && planError < catalogConflict);
-  assert.match(route.slice(planError, catalogConflict), /status:\\s*503/);
+  assert.match(route.slice(planError, catalogConflict), /status:\s*503/);
   assert.match(route.slice(planError, catalogConflict), /sin volver a pagar/);
   assert.ok(catalogConflict > planError && catalogConflict < featureGate);
-  assert.match(route.slice(catalogConflict, featureGate), /status:\\s*409/);
+  assert.match(route.slice(catalogConflict, featureGate), /status:\s*409/);
 });
