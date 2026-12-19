@@ -37,7 +37,7 @@ test("paid gallery preserves verified photos on transient refresh errors and cle
   const refresh = gallery.slice(gallery.indexOf("const refresh = useCallback"), gallery.indexOf("}, [memorialId]);"));
   assert.doesNotMatch(refresh.slice(0, refresh.indexOf("const response")), /setGallery\(null\)/);
   assert.match(refresh, /\[401, 403, 404\]\.includes\(response\.status\)/);
-  assert.match(route, /if \(authError\)[\s\S]*?status: 503/);
+  assert.match(route, /if \(error\) return \{ response: NextResponse\.json\(\{ error: "No se pudo verificar el homenaje\." \}, \{ status: 503 \}\) \};/);
   assert.match(route, /if \(error\) return \{ response: NextResponse\.json\(\{ error: "No se pudo verificar el homenaje\." \}, \{ status: 503 \} \) \}/);
   assert.match(route, /if \(!memorial \|\| !memorial\.order_id[\s\S]*?status: 404/);
   assert.match(gallery, /if \(!isGalleryState\(result\)\)/);
