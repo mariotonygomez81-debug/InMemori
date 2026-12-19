@@ -5283,3 +5283,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Validación del nuevo corte: pendiente de workflows automáticos. No se ejecutaron pruebas ni builds locales. No declarar esta corrección validada hasta revisar Application checks y los demás workflows que se disparen automáticamente.
 - Estado comprobado antes de estos dos commits: main `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`, sin modificaciones; PR #1 abierto, draft, sin merge, mergeable=true; compare main...rama 470 ahead / 2 behind. El nuevo HEAD debe confirmarse tras el registro documental.
 - Restricciones preservadas: no se inició, reintentó ni canceló workflow manualmente; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. Render AutoDeploy no fue modificado.
+
+
+## Corrección de regresión de biografía IA: expresión regular de la prueba — 2026-12-19
+
+- Consulta de workflows solicitados sobre HEAD `ef56b5bc24a485ba36ad1bd6a73491866e7649d5`: #50551968707 Render queue/PostgreSQL SUCCESS; #50551968711 migraciones SUCCESS; #50551968770 audio privado SUCCESS; #50551968708 inventario SUCCESS; #50551964529 contrato npm/Dockerfile SUCCESS; #50551964547 lockfile SUCCESS. Jobs y pasos de estos seis workflows completados sin fallos.
+- Application checks #50551968728 FAILURE. El log demuestra un único fallo en `tests/biography-ai.test.ts`, subtest `paid biography AI plan lookup failures are retryable and distinct from catalog conflicts`: el test esperaba la regex literal incorrecta `/status:\\s*503/`, que buscaba una barra invertida en el texto. La ruta sí mostraba `{ status: 503 }`; la suite registró 174 pass y 1 fail. TypeScript strict pasó; ESLint quedó skipped por el fallo previo del paso de pruebas.
+- Corrección limitada a la prueba: se corrigió la expresión regular para reconocer espacios reales entre `status:` y el código HTTP, tanto para 503 como para 409. No se alteró la implementación de la ruta ni el comportamiento funcional.
+- Commit: `484a97195018877d79ef177af49c4bdeeaeb7337`.
+- Validación de este commit pendiente de los workflows automáticos; no se ejecutaron pruebas/builds locales ni se reintentaron workflows manualmente.
+- Estado antes del registro: main `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, draft, sin merge y mergeable=true. Mantener main intacta y PR sin merge.
+- Restricciones: sin deploy, Docker manual, migraciones/escrituras remotas Supabase, secretos, recursos nuevos ni costos. Render AutoDeploy no fue modificado.
