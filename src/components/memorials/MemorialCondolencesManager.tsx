@@ -10,7 +10,7 @@ type Message = {
 type Payload = { messages: Message[]; showCondolences: boolean; published: boolean };
 
 export default function MemorialCondolencesManager({ memorialId, published }: { memorialId: string; published: boolean }) {
-  const [data,setData] = useState<Payload>({ messages:[],showCondolences:false,published });
+  const [data,setData] = useState<Payload | null>(null);
   const [loading,setLoading] = useState(true);
   const [busy,setBusy] = useState<string | null>(null);
   const [error,setError] = useState("");
@@ -18,12 +18,17 @@ export default function MemorialCondolencesManager({ memorialId, published }: { 
 
   const refresh = useCallback(async () => {
     setLoading(true);
+    setError("");
+    setData(null);
     try {
       const response = await fetch(`/api/memorials/${memorialId}/condolences`,{cache:"no-store"});
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "No se pudieron cargar los mensajes.");
       setData(body);
-    } catch (e) { setError(e instanceof Error ? e.message : "No se pudieron cargar los mensajes."); }
+    } catch (e) {
+      setData(null);
+      setError(e instanceof Error ? e.message : "No se pudieron cargar los mensajes.");
+    }
     finally { setLoading(false); }
   },[memorialId]);
 
@@ -43,6 +48,14 @@ export default function MemorialCondolencesManager({ memorialId, published }: { 
     finally {setBusy(null);}
   }
 
+  if (!data) return <section className="mt-4 rounded-xl border border-amber-200 bg-white p-4" aria-labelledby={`condolences-${memorialId}`}>
+    <h4 id={`condolences-${memorialId}`} className="font-semibold">Libro de condolencias</h4>
+    {loading ? <p className="mt-3 text-sm text-slate-500">Cargando mensajes…</p> : <>
+      <p role="alert" className="mt-3 text-sm text-red-700">{error || "No se pudieron recuperar los mensajes. No se muestra un estado vacío hasta completar la lectura."}</p>
+      <button type="button" onClick={() => void refresh()} className="mt-3 rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold">Reintentar lectura</button>
+    </>}
+  </section>;
+
   const pending=data.messages.filter(item=>item.moderation_status==="pending");
   const approved=data.messages.filter(item=>item.moderation_status==="approved");
   const rejected=data.messages.filter(item=>item.moderation_status==="rejected");
@@ -55,7 +68,7 @@ export default function MemorialCondolencesManager({ memorialId, published }: { 
     </div>
     <label className="mt-4 flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm">
       <input type="checkbox" className="mt-1 h-4 w-4 accent-amber-700" checked={data.showCondolences}
-        disabled={!published || busy==="consent"} onChange={event=>void act("consent","PATCH",{action:"consent",enabled:event.target.checked})}/>
+        disabled={!data.published || !published || busy==="consent"} onChange={event=>void act("consent","PATCH",{action:"consent",enabled:event.target.checked})}/>
       <span><strong>Habilitar el libro público</strong><span className="mt-1 block text-xs text-slate-600">Autoriza recibir mensajes y mostrar solamente los que apruebes. Podés retirar este consentimiento cuando quieras.</span>
       {!published && <span className="mt-1 block text-xs text-amber-800">Publicá primero el homenaje.</span>}</span>
     </label>
