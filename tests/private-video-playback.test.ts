@@ -39,3 +39,14 @@ test("public profile keeps the signed URL out of SSR/PWA cache and offers an own
   assert.doesNotMatch(component, /localStorage|serviceWorker\.controller\.postMessage/);
   assert.doesNotMatch(worker, /private-video|memorial-videos/);
 });
+
+test("private video plan lookup failures are retryable and distinct from genuine plan ineligibility", () => {
+  const route = read("src/app/api/memorials/by-slug/[slug]/private-video/route.ts");
+  const lookupError = route.indexOf('if (planError) return response({ error: "No se pudo verificar el plan contratado." }, 503)');
+  const planEligibility = route.indexOf('if (!planRow || !plan || !planIncludesVideo(plan.slug)');
+  assert.ok(lookupError >= 0, "transient plan read failures must return 503");
+  assert.ok(planEligibility > lookupError, "plan eligibility must be evaluated only after a successful read");
+  const eligibilityBranch = route.slice(planEligibility, route.indexOf("const { data: job", planEligibility));
+  assert.match(eligibilityBranch, /return response\\(\\{ error: "El plan contratado no habilita el video homenaje\\." \\}, 403\\)/);
+  assert.doesNotMatch(eligibilityBranch, /planError/);
+});

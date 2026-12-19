@@ -67,8 +67,9 @@ export async function GET(_request: Request, { params }: Context) {
       .select("slug,price_ars,max_photos,includes_ai_video")
       .eq("id", order.plan_id)
       .maybeSingle();
+    if (planError) return response({ error: "No se pudo verificar el plan contratado." }, 503);
     const plan = planRow ? getCommercialPlan(planRow.slug) : null;
-    if (planError || !planRow || !plan || !planIncludesVideo(plan.slug) ||
+    if (!planRow || !plan || !planIncludesVideo(plan.slug) ||
         planRow.includes_ai_video !== true ||
         Number(planRow.price_ars) !== plan.priceArs ||
         Number(order.amount_ars) !== plan.priceArs ||

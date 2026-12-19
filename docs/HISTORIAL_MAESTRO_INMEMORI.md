@@ -4996,3 +4996,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance: consistencia de respuesta y aislamiento de la acción de consentimiento; no cambia reglas de elegibilidad, fecha, consentimiento, liberación SQL, privacidad ni scheduler.
 - Validación: no se ejecutaron pruebas ni builds localmente; el cambio queda sujeto a CI automático gratuito. No se iniciaron workflows manuales.
 - Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corte funcional: permitir reintentar la verificación transitoria del plan de video privado — 2026-12-19
+
+- Defecto concreto: GET /api/memorials/by-slug/[slug]/private-video agrupaba planError con los casos en que el plan realmente no habilita video. Una caída temporal o error de lectura en la consulta de plans se respondía como 403, presentando un problema recuperable de disponibilidad como una denegación de acceso definitiva.
+- Corrección: el endpoint ahora responde 503 genérico y sin datos internos cuando falla la lectura del plan. Solo devuelve 403 cuando la consulta se completó y el plan está ausente, no existe en el catálogo, no incluye video o sus importes/límites no coinciden. Se mantienen intactos autenticación, ownership, publicación, pago, elegibilidad comercial, ruta privada y URL firmada de 60 segundos.
+- Regresión en tests/private-video-playback.test.ts: verifica que el error de lectura tenga su propia rama 503 antes de evaluar elegibilidad y que el 403 no dependa de planError.
+- Archivos: src/app/api/memorials/by-slug/[slug]/private-video/route.ts, tests/private-video-playback.test.ts y este Historial Maestro append-only.
+- Validación: no se ejecutaron pruebas ni builds localmente; el cambio queda sujeto a CI automático gratuito. No se iniciaron workflows manuales.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, infraestructura ni recursos nuevos.
