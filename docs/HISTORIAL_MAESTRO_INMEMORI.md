@@ -4542,3 +4542,21 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Límite: no se probó el formulario en navegador ni la conectividad real de Supabase principal. sessionStorage conserva la clave entre recargas de la pestaña; si está bloqueado, la clave queda en memoria y no sobrevive a una recarga. Reintentar con contenido diferente produce conflicto, no duplicado.
 - Restricciones: main intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF; sin deploy, Docker, migraciones/escrituras remotas Supabase, secretos, recursos nuevos ni costos. Migración 043 excluida.
 - HEAD de partida: `3c13fa150224631af0cf94ca0e249715f6a1580f`. Commit de implementación/regresión/documentación pendiente de confirmar.
+
+
+## Cierre de CI: reintento idempotente del libro público de condolencias — 2026-12-19
+
+- Implementación confirmada en commit `a841663d26c799b4c8dfaf917e43fa427c65bdfd`. La rama avanzó desde `3c13fa150224631af0cf94ca0e249715f6a1580f`; PR #1 continúa abierto, draft, base `main`, sin merge.
+- Los workflows automáticos del HEAD de implementación terminaron SUCCESS, sin iniciar ni reintentar manualmente:
+  - [#50508811233 — Anonymous preview, commercial landing and partner portal checks](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508811233): TypeScript estricto, suite Application/Wizard y ESLint completados; la regresión de reintento idempotente pasó.
+  - [#50508811261 — Migration chain 001–042 + 044–047](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508811261): baseline y migraciones 001–042, 044, 045, 046 y 047 aplicadas en PostgreSQL desechable; aserciones de seguridad pasaron; 10 pruebas PostgreSQL completadas. La nueva prueba `test_retry_returns_original_message_and_rejects_key_reuse` pasó, comprobando un único mensaje/evento ante reintento y conflicto para contenido distinto. La ejecución equivalente por push [#50508806414](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508806414) también SUCCESS.
+  - [#50508811215 — Render queue, supervisor and PostgreSQL integration](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508811215): migraciones 001–022 en base desechable, RLS/Storage, encolado, concurrencia SQL y ciclo de vida de workers SUCCESS.
+  - [#50508811218 — Private memorial audio validation helpers](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508811218): TypeScript, validadores, contratos API, handlers y UI SUCCESS.
+  - [#50508811255 — Read-only memorial video inventory tests](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508811255): SUCCESS.
+  - [#50508806383 — Private memorial audio PostgreSQL and worker integration](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508806383): SUCCESS.
+  - [#50508806406 — Reproducible npm and Dockerfile contract](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508806406): SUCCESS.
+  - [#50508806418 — Prepare reproducible npm lockfile](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50508806418): SUCCESS.
+- La prueba de PostgreSQL confirma el comportamiento de la migración/RPC en una base desechable; no demuestra conectividad ni operación en Supabase principal. No hubo migración remota, despliegue, Docker local ni build de producción.
+- Estado final del código de este corte: implementado y validado por typecheck, regresión de aplicación y PostgreSQL desechable. La experiencia no se probó en navegador real; la clave sessionStorage solo sobrevive recargas si el navegador permite ese almacenamiento.
+- Restricciones verificadas: `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto/draft/sin merge; `render.yaml` conserva `autoDeployTrigger: off`; sin Supabase remoto, Render deploy, secretos, recursos nuevos ni costos. La migración 047 queda versionada, sin aplicar en producción; 043 sigue excluida.
+- Siguiente paso: continuar con el próximo defecto funcional independiente del recorrido del homenaje vinculado, priorizando persistencia/recuperación y experiencia demostrable.
