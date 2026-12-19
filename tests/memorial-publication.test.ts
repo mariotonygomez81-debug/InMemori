@@ -60,7 +60,7 @@ test("publication panel exposes retry and never leaves a failed review in an end
   assert.match(panel, /setState\(null\)/);
   assert.match(panel, /Array\.isArray\(data\.photos\)/);
   assert.match(panel, /Reintentar lectura/);
-  assert.match(panel, /if \(!state\)/);
+  assert.match(panel, /: !state \?/);
   assert.match(panel, /return false/);
   assert.match(panel, /El retiro se completó, pero no se pudo verificar el estado actualizado/);
   assert.match(panel, /La publicación se completó, pero no se pudo verificar el estado actualizado/);

@@ -4285,3 +4285,9 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 - Revisión del test nuevo del panel de publicación detectó que la aserción buscaba literalmente un `if (!state)`, mientras la implementación usa un guard condicional JSX `: !state ?`. Se ajustó únicamente el patrón de la regresión para comprobar la forma real del guard, sin cambiar comportamiento de producción.
 - No se ejecutaron tests ni builds manuales. El CI automático del commit funcional y este seguimiento debe validar el contrato corregido.
+
+
+## Seguimiento de prueba: corregir el patrón del guard JSX de publicación — 2026-12-18
+
+- Se detectó que el test nuevo buscaba `if (!state)`, pero el componente protege el estado mediante un ternario JSX `: !state ?`. Se reemplazó la aserción para verificar el guard realmente implementado.
+- Solo se modifica `tests/memorial-publication.test.ts` y se agrega esta nota append-only. No se ejecutaron tests/builds manuales; queda pendiente la validación del CI automático.
