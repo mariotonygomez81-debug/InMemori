@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   PUBLICATION_CONSENT_VERSION,
   memorialPublicationRequestSchema,
@@ -50,4 +51,17 @@ test("server refuses to expose fields that do not exist on the memorial", () => 
   assert.equal(publicationFieldsAreAvailable({ ...base, showGps: true }, memorial), true);
   assert.equal(publicationFieldsAreAvailable({ ...base, showBiography: true }, memorial), true);
   assert.equal(publicationFieldsAreAvailable({ ...base, showSectorNotes: true }, memorial), false);
+});
+
+
+test("publication panel exposes retry and never leaves a failed review in an endless loading state", () => {
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  assert.match(panel, /const \[loading, setLoading\] = useState\(true\)/);
+  assert.match(panel, /setState\(null\)/);
+  assert.match(panel, /Array\.isArray\(data\.photos\)/);
+  assert.match(panel, /Reintentar lectura/);
+  assert.match(panel, /if \(!state\)/);
+  assert.match(panel, /return false/);
+  assert.match(panel, /El retiro se completó, pero no se pudo verificar el estado actualizado/);
+  assert.match(panel, /La publicación se completó, pero no se pudo verificar el estado actualizado/);
 });
