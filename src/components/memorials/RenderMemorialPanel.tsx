@@ -45,9 +45,8 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
   const selectedTrack = audioTracks.find(track => track.is_selected) ?? null;
 
   const loadLatest = useCallback(async () => {
-    setLoading(true);
+    // Keep the last confirmed job visible while refreshing; a failed read must not erase durable state.
     setStatusError("");
-    setJob(null);
     const fields = "id,status,progress,current_step,error_log,youtube_upload_status,youtube_video_url,created_at,options";
     const { data, error: queryError } = await supabase.from("render_jobs")
       .select(audioFeatureEnabled ? `${fields},music_track_id` : fields)
@@ -250,6 +249,9 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
       {loading ? <p className="text-sm text-slate-500">Consultando estado…</p> : statusError ? (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4">
           <p role="alert" className="text-sm text-red-800">{statusError}</p>
+          {job && <p className="mt-2 text-sm text-slate-700">
+            Último estado confirmado: {statusLabels[job.status]} ({job.progress}%). Este dato se conserva, pero no pudimos verificar si hubo cambios posteriores.
+          </p>}
           <button type="button" onClick={() => void loadLatest()} className="mt-3 rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-900">Reintentar lectura</button>
         </div>
       ) : job ? (
