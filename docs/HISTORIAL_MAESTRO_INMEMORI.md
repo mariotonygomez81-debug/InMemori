@@ -4743,3 +4743,9 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 - El workflow de aplicación #50516028236 pasó TypeScript estricto y volvió a detenerse en una aserción textual demasiado rígida del test previo de fotografías offline. La condición de seguridad productiva permanece presente; la prueba ahora verifica sus cuatro componentes semánticos en vez de exigir una única cadena literal completa.
 - El resto de la suite continuó hasta esa aserción; el nuevo commit deja que CI automático vuelva a validar el test completo y el nuevo contrato `familyRevision`. No se reintentó ningún workflow ni se inició CI manualmente.
+
+
+### Simplificación de regresión de caché de fotografías PWA — 2026-12-19
+
+- CI #50516178507 confirmó que TypeScript estricto pasó y que la nueva regresión de `familyRevision` también pasó; la suite volvió a detenerse en una aserción literal heredada sobre el filtrado MIME de fotografías. La prueba se redujo a verificar que el Service Worker mantiene la comprobación de respuesta y tipo, dejando el detalle MIME en sus pruebas específicas de validación.
+- No se modificó la lógica del Service Worker ni el endpoint de estado. No se reintentaron workflows ni se inició ninguno manualmente; se espera el nuevo CI automático.
