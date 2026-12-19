@@ -4258,3 +4258,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Restricciones conservadas: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF, sin deploy ni cambios de configuración; sin Docker local, migraciones ni escrituras remotas Supabase; sin recursos nuevos ni costos.
 - HEAD de partida: `e2fc88185b9d7897b0f4cbfe24d9513c380f4c3a`.
 - Siguiente prioridad: continuar con otro defecto funcional del recorrido de gestión integral del homenaje vinculado, distinto de biografía, GPS, galería, claim, árbol familiar, vista previa privada, condolencias y cápsulas del tiempo.
+
+
+## Seguimiento de CI: corregir helper de regresión de cápsulas del tiempo — 2026-12-18
+
+- El workflow automático #50431899918 (`app-checks`) detectó un error de compilación en la prueba nueva: `tests/time-capsules.test.ts(59,17): Cannot find name 'read'`. El test original importa `readFileSync` y no define un helper `read`; el fallo no provino del componente.
+- Corrección mínima en `tests/time-capsules.test.ts`: la regresión lee `MemorialTimeCapsulesManager.tsx` mediante el `readFileSync` ya importado, sin añadir abstracciones ni modificar producción.
+- Se conserva el alcance de tres archivos del corte funcional; este seguimiento modifica únicamente la prueba y el Historial Maestro.
+- Se espera la validación de los workflows automáticos del nuevo commit. No se reintentó ni canceló el workflow fallido, no se ejecutaron tests/builds manuales, y no se tocó `main`, Render ni Supabase remoto.
