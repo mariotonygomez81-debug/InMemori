@@ -5100,3 +5100,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Archivos modificados: `tests/paid-photo-validation.test.ts` y este Historial Maestro append-only. Commit de prueba: `48d607d788de52f8eb01b1db2a66fd513219a687`.
 - Validación: queda pendiente la ejecución de los workflows automáticos gratuitos disparados por los commits; no se ejecutaron pruebas locales ni se iniciaron/reintentaron workflows manualmente.
 - Restricciones preservadas: rama `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Corte funcional: conservar el último estado confirmado del render ante fallos de lectura — 2026-12-19
+
+- Defecto concreto: `RenderMemorialPanel.loadLatest()` borraba `job` al iniciar cada consulta. Si una lectura posterior fallaba (por ejemplo, durante una reconexión Realtime o un reintento), la interfaz perdía el último estado duradero conocido y solo mostraba el error; el titular podía interpretar que el trabajo de video había desaparecido o que debía volver a generarlo.
+- Corrección: la consulta conserva el último `job` confirmado y no reinicia el estado de carga durante refrescos posteriores. Si la lectura falla, la UI muestra el error y, cuando existe, el último estado confirmado con una advertencia explícita de que no se pudieron verificar cambios posteriores. El botón «Reintentar lectura» sigue disponible. Una lectura exitosa sin fila continúa reemplazando el estado anterior por `null`, por lo que no se conserva un trabajo que la base ya no devuelve.
+- Regresión nueva en `tests/render-status-recovery.test.ts`: comprueba que `loadLatest()` no borre el trabajo ni reactive una pantalla de carga que oculte el estado previo, que los fallos de lectura mantengan el camino de error recuperable, que el último estado se identifique como no actualizado y que una lectura exitosa vacía siga limpiando el estado.
+- Archivos: `src/components/memorials/RenderMemorialPanel.tsx`, `tests/render-status-recovery.test.ts` y este Historial Maestro append-only.
+- Alcance: recuperación del estado de render en la interfaz del titular; sin cambios en RPC, SQL, worker, cola, almacenamiento, audio, YouTube, permisos, dependencias o infraestructura.
+- Validación: no se ejecutaron pruebas ni builds locales. Los workflows gratuitos se disparan automáticamente por los commits y quedan pendientes; no se iniciaron, reintentaron ni cancelaron workflows manualmente.
+- Restricciones preservadas: rama `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
