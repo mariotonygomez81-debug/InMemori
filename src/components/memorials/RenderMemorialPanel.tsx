@@ -31,6 +31,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
   const [job, setJob] = useState<RenderJob | null>(null);
   const [realtimeState, setRealtimeState] = useState("CONNECTING");
   const [loading, setLoading] = useState(true);
+  const [statusError, setStatusError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [audioOptions, setAudioOptions] = useState<RenderAudioOptions>(DEFAULT_RENDER_AUDIO_OPTIONS);
@@ -44,13 +45,21 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
   const selectedTrack = audioTracks.find(track => track.is_selected) ?? null;
 
   const loadLatest = useCallback(async () => {
+    setLoading(true);
+    setStatusError("");
+    setJob(null);
     const fields = "id,status,progress,current_step,error_log,youtube_upload_status,youtube_video_url,created_at,options";
     const { data, error: queryError } = await supabase.from("render_jobs")
       .select(audioFeatureEnabled ? `${fields},music_track_id` : fields)
       .eq("memorial_id", memorialId).order("created_at", { ascending: false }).limit(1).maybeSingle();
-    if (queryError) { setError("No se pudo consultar el estado del video."); return; }
+    if (queryError) {
+      setStatusError("No se pudo consultar el estado del video. No podemos confirmar si existe un trabajo.");
+      setLoading(false);
+      return;
+    }
     const nextJob = data as unknown as RenderJob | null;
     setJob(nextJob);
+    setLoading(false);
     if (nextJob?.options) {
       const stored = nextJob.options;
       const trackId = nextJob.music_track_id ?? (typeof stored.music_track_id === "string" ? stored.music_track_id : null);
@@ -223,7 +232,12 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
         </label>
       </fieldset>}
 
-      {loading ? <p className="text-sm text-slate-500">Consultando estado…</p> : job ? (
+      {loading ? <p className="text-sm text-slate-500">Consultando estado…</p> : statusError ? (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4">
+          <p role="alert" className="text-sm text-red-800">{statusError}</p>
+          <button type="button" onClick={() => void loadLatest()} className="mt-3 rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-900">Reintentar lectura</button>
+        </div>
+      ) : job ? (
         <div className="rounded-xl border border-slate/10 bg-slate-50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><strong>{statusLabels[job.status]}</strong><span className="text-slate-500">{job.progress}%</span></div>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-amber-600 transition-all" style={{ width: `${job.progress}%` }} /></div>
