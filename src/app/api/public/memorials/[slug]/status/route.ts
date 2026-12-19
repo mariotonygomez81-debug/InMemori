@@ -14,7 +14,8 @@ export async function GET(_request: Request, { params }: { params: { slug: strin
   try {
     const supabase = createPublicClient();
     const { data, error } = await supabase.from("public_memorial_profiles").select("slug,published_at,category,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links").eq("slug", slug).maybeSingle();
-    if (error || !data?.published_at) return NextResponse.json({ published: false }, { status: 404, headers });
+    if (error) return NextResponse.json({ error: "No se pudo verificar la publicación del homenaje." }, { status: 503, headers });
+    if (!data?.published_at) return NextResponse.json({ published: false }, { status: 404, headers });
     const validNullableString = (value: unknown) => value === null || typeof value === "string";
     const validCoordinate = (value: unknown) => value === null || (value !== undefined && Number.isFinite(Number(value)));
     if (!["person", "pet", "historical"].includes(String(data.category)) ||

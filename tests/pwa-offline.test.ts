@@ -213,6 +213,16 @@ test("offline save caches only same-origin Next CSS and media assets, including 
 });
 
 
+test("status endpoint distinguishes transient profile read failures from unpublished memorials", () => {
+  const statusRoute = readFileSync("src/app/api/public/memorials/[slug]/status/route.ts", "utf8");
+  assert.ok(statusRoute.includes('if (error) return NextResponse.json({ error: "No se pudo verificar la publicación del homenaje." }, { status: 503, headers });'));
+  assert.ok(statusRoute.includes('if (!data?.published_at) return NextResponse.json({ published: false }, { status: 404, headers });'));
+  assert.ok(statusRoute.indexOf("if (error)") < statusRoute.indexOf("if (!data?.published_at)"));
+  const worker = readFileSync("public/sw.js", "utf8");
+  assert.ok(worker.includes("if (response.status === 404) return false;"));
+  assert.ok(worker.includes("if (!response.ok) return null;"), "temporary 503 responses must preserve cached profiles");
+});
+
 test("offline copies are invalidated when public identity, biography, epitaph, or burial location changes", () => {
   const statusRoute = readFileSync("src/app/api/public/memorials/[slug]/status/route.ts", "utf8");
   const worker = readFileSync("public/sw.js", "utf8");

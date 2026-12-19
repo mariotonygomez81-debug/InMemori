@@ -4934,3 +4934,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Archivos: `src/app/api/public/memorials/[slug]/status/route.ts`, `public/sw.js`, `tests/pwa-offline.test.ts` y este Historial Maestro append-only.
 - Validación: no se ejecutaron pruebas, builds ni Docker localmente. El cambio queda sujeto a workflows automáticos gratuitos; no se iniciarán ni reintentarán workflows manualmente.
 - Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corte funcional: conservar copias offline ante fallos temporales de lectura — 2026-12-19
+
+- Defecto concreto: `GET /api/public/memorials/[slug]/status` agrupaba `error` de Supabase y ausencia de `published_at` en una sola respuesta 404. El Service Worker interpreta 404 como revocación definitiva y elimina la copia offline; por eso una interrupción temporal de la consulta podía borrar un homenaje legítimamente publicado y guardado.
+- Corrección: los errores de lectura de la vista pública ahora devuelven 503 genérico, mientras que 404 queda reservado para un perfil inexistente o sin publicación vigente. El Service Worker ya trata los estados no exitosos distintos de 404 como indeterminados (`null`) y conserva el contenido local; no se modificó esa política.
+- Regresión en `tests/pwa-offline.test.ts`: comprueba la separación explícita 503/404 en la ruta, el orden de las condiciones y el comportamiento del Service Worker que no convierte un 503 en revocación.
+- Archivos: `src/app/api/public/memorials/[slug]/status/route.ts`, `tests/pwa-offline.test.ts` y este Historial Maestro append-only.
+- Alcance: semántica de error de la consulta de estado pública; sin cambios de esquema, migraciones, permisos, Storage, dependencias, secretos o infraestructura.
+- Validación: no se ejecutaron pruebas ni builds locales; queda sujeto a los workflows automáticos gratuitos. No se iniciarán ni reintentarán workflows manualmente.
+- Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
