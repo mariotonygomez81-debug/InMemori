@@ -5069,3 +5069,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Archivos: `src/components/memorials/PaidMemorialPhotoGallery.tsx`, `src/app/api/memorials/[id]/photos/route.ts`, `tests/paid-photo-validation.test.ts` y este historial append-only.
 - Validación: no se ejecutaron pruebas ni builds locales. Validación pendiente exclusivamente mediante workflows automáticos gratuitos; no se iniciaron, reintentaron ni cancelaron workflows.
 - Restricciones preservadas: rama `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, migraciones, escrituras remotas Supabase, secretos ni infraestructura nueva.
+
+
+## Corrección de expresiones regulares en la regresión de galería paga — 2026-12-19
+
+- Hallazgo en los workflows automáticos #50540493526 (Application checks) y #50540493488 (Private memorial audio validation): ambos se detuvieron durante TypeScript strict en `tests/paid-photo-validation.test.ts:42` con `TS1005: ')' expected`. Las suites funcionales no llegaron a ejecutarse; no era evidencia de un fallo del worker de audio ni de la lógica de galería.
+- Causa: expresiones regulares literales nuevas contenían escapes duplicados (`\\\\`) copiados como si fueran cadenas JavaScript. En regex literal, esos escapes alteraban la estructura del patrón y dejaban un paréntesis de grupo abierto.
+- Corrección: normalizados los escapes en las aserciones regex de `tests/paid-photo-validation.test.ts` para que expresen los caracteres y grupos previstos. No se modificó la implementación de galería ni el código de audio.
+- Commit de corrección: `df8ad0ad79194f29e47af2ad4779f3bee19a7fc8`.
+- Validación: el cambio quedó versionado en `chore/reproducible-npm-lock`; se esperan los workflows automáticos gratuitos disparados por el commit. No se iniciaron, reintentaron ni cancelaron workflows manualmente. Hasta que finalicen, la regresión y los checks de audio permanecen pendientes.
+- Restricciones preservadas: `main` intacta; PR #1 abierto en draft y sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
