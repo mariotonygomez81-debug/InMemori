@@ -4870,3 +4870,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance: mejora del almacenamiento local voluntario de recursos visuales públicos. Sin cambios de base de datos, migraciones, APIs remotas, Storage, dependencias, secretos, proveedores ni infraestructura.
 - Validación: no se ejecutaron pruebas locales ni builds; se espera validación por CI automático gratuito. No se iniciarán ni reintentarán workflows manualmente.
 - Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+
+## Corte funcional: idempotencia recuperable de pedidos B2B de mostrador — 2026-12-19
+
+- Defecto: el formulario de pedidos de mostrador generaba una clave nueva en cada intento. Ante una respuesta perdida o un fallo de red después de persistir el intake, un reenvío podía crear otro pedido. Además, la API reutilizaba una clave si coincidían plan e importe, aunque el nombre, contacto, consentimiento o nota hubieran cambiado.
+- Corrección: el cliente conserva la clave UUID en `sessionStorage`, separada por plan, y la reutiliza tras recarga o fallo ambiguo. Solo la elimina tras una respuesta 2xx confirmada o un error 4xx definitivo; una respuesta 5xx, JSON ilegible o error de red conserva la clave para reconciliar el intento. El servidor compara plan, importe y todos los campos de intake antes de devolver un registro existente; si el contenido difiere, responde 409 sin crear otro pedido.
+- Regresiones en `tests/partner-portal.test.ts`: persistencia/reuso de clave entre montajes, aislamiento por plan, limpieza tras confirmación, conservación del contrato del cliente ante fallos ambiguos y rechazo server-side de reutilización con contenido distinto.
+- Archivos: `src/lib/partners.ts`, `src/components/partners/CounterOrderForm.tsx`, `src/app/api/partner/counter-orders/route.ts`, `tests/partner-portal.test.ts` y este Historial Maestro append-only.
+- Sin migraciones, cambios de esquema, operaciones remotas, nuevas dependencias, secretos, recursos ni costos. La idempotencia continúa limitada por `sessionStorage` a la pestaña/sesión del navegador; si el almacenamiento no está disponible, permanece el fallback en memoria y el servidor sigue aplicando la clave recibida.
+- Validación: no se ejecutaron pruebas locales ni workflows manuales. Se espera validación por CI automático gratuito; se consultarán los resultados sin reintentar ejecuciones.
+- Restricciones: main intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF, sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos ni recursos nuevos.
