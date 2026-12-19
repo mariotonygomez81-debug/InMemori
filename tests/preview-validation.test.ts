@@ -107,3 +107,20 @@ test("free preview keeps the saved draft locked after a failed recovery and retr
   assert.ok(recoveryCatch.includes("setRecoveryFailed(true)"));
   assert.equal(recoveryCatch.includes("removeItem(DRAFT_SESSION_KEY)"), false);
 });
+
+
+test("expired or unavailable preview drafts clear the stale session pointer and allow a new draft", () => {
+  const component = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
+  const notFound = component.indexOf("if (!response.ok && response.status === 404)");
+  const stalePointerClear = component.indexOf("window.sessionStorage.removeItem(DRAFT_SESSION_KEY)", notFound);
+  const unlock = component.indexOf("setRecoveryFailed(false)", stalePointerClear);
+  const transientFailure = component.indexOf("if (!response.ok) throw new Error", unlock);
+  assert.ok(notFound >= 0);
+  assert.ok(stalePointerClear > notFound);
+  assert.ok(unlock > stalePointerClear);
+  assert.ok(transientFailure > unlock);
+  assert.match(component, /setDraftId\(null\)/);
+  assert.match(component, /setUploadedPhotoCount\(0\)/);
+  assert.match(component, /setPendingPhotoCount\(0\)/);
+  assert.match(component, /El borrador anterior venció o ya no está disponible/);
+});

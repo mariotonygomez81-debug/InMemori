@@ -55,6 +55,18 @@ export function FreePreviewForm() {
     fetch(`/api/preview-drafts/${savedId}`, { cache: "no-store" })
       .then(async response => {
         const result = await response.json() as PreviewDraftResponse & { error?: string };
+        if (!response.ok && response.status === 404) {
+          // A missing, expired or no-longer-owned draft is definitive, not a transient read failure.
+          // Clear only the stale local pointer so the visitor can start a fresh preview.
+          try { window.sessionStorage.removeItem(DRAFT_SESSION_KEY); } catch { /* storage may be unavailable */ }
+          if (!active) return;
+          setDraftId(null);
+          setUploadedPhotoCount(0);
+          setPendingPhotoCount(0);
+          setRecoveryFailed(false);
+          setError("El borrador anterior venció o ya no está disponible. Podés crear una nueva vista previa.");
+          return;
+        }
         if (!response.ok) throw new Error(result.error || "No se pudo recuperar el borrador.");
         if (!active) return;
         setDraftId(savedId);

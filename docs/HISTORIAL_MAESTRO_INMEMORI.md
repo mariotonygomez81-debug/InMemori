@@ -4945,3 +4945,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance: semántica de error de la consulta de estado pública; sin cambios de esquema, migraciones, permisos, Storage, dependencias, secretos o infraestructura.
 - Validación: no se ejecutaron pruebas ni builds locales; queda sujeto a los workflows automáticos gratuitos. No se iniciarán ni reintentarán workflows manualmente.
 - Restricciones preservadas: `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
+
+## Corte funcional: recuperación de vista previa después del vencimiento del borrador — 2026-12-19
+
+- Defecto concreto: el formulario de vista previa gratuita trataba cualquier error al recuperar el ID guardado en sessionStorage como transitorio. Cuando la API respondía 404 porque el borrador había vencido, ya no existía o había perdido su autorización, el formulario quedaba bloqueado en modo recoveryFailed y solo permitía reintentar indefinidamente. El visitante no podía iniciar una nueva vista previa sin borrar manualmente el almacenamiento del navegador.
+- Corrección: una respuesta 404 se trata como estado definitivo: elimina únicamente el puntero local obsoleto, restablece el ID y los contadores de fotografías, desbloquea el formulario y explica que puede crearse una nueva vista previa. Los errores 5xx, de red o de lectura siguen conservando el ID y la ruta de reintento del mismo borrador.
+- Regresión en tests/preview-validation.test.ts: verifica que la rama 404 borre el puntero, reinicie el estado, desbloquee la recuperación y preceda a la rama de error transitorio.
+- Archivos: src/components/memorials/FreePreviewForm.tsx, tests/preview-validation.test.ts y este Historial Maestro append-only.
+- Alcance: recuperación del recorrido gratuito sin registro; no cambia TTL, autorización, almacenamiento de fotos, esquema, APIs, migraciones, dependencias ni servicios remotos.
+- Validación: no se ejecutaron pruebas ni builds localmente; el cambio queda sujeto a CI automático gratuito. No se iniciaron workflows manuales.
+- Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos o recursos nuevos.
