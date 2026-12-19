@@ -4828,3 +4828,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - El primer CI automático #50530447722 confirmó que TypeScript estricto pasó y 150 de 151 pruebas pasaron. La única falla fue una aserción estática que no contemplaba el try/catch que protege sessionStorage cuando el navegador bloquea su acceso; no indicó un fallo del helper ni de la lógica productiva.
 - Se alineó la expresión de prueba con el manejo real de errores de almacenamiento y se quitó una actualización de estado duplicada en CheckoutStart. Se mantiene la validación de reuso tras recarga, UUID válido, separación por plan y limpieza de clave.
 - El nuevo commit queda sujeto a los workflows automáticos; no se reintentó el workflow fallido ni se inició uno manualmente.
+
+
+## Registro de gobierno del producto: backlog de mejoras posteriores a INMEMORI 1.0 — 2026-12-19
+
+- Se creó `docs/PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` como documento vivo y separado para registrar propuestas de evolución posteriores a la primera versión funcional y completa.
+- Se establece expresamente que INMEMORI 1.0 no es una demo ni un prototipo. El alcance ya comprometido en Prompt Maestro V6, y todo lo necesario para completar recorridos esenciales con persistencia, seguridad, privacidad, recuperación y validación, sigue perteneciendo a 1.0; no puede desplazarse al backlog futuro.
+- El nuevo documento incorpora propuestas candidatas con IDs FUT-001 a FUT-024, estados de ciclo de vida, criterios de evaluación, requisitos transversales y un prompt de continuidad para versiones posteriores. Las propuestas son ideas registradas, no funcionalidades existentes ni autorizaciones automáticas de implementación.
+- Este registro no modifica código productivo ni infraestructura. No se ejecutaron pruebas, builds, despliegues ni workflows manuales.
+- Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos.
