@@ -137,7 +137,7 @@ self.addEventListener("fetch", event => {
       } catch {
         const cached = await cache.match(event.request);
         if (!cached) return new Response("Este homenaje no está guardado en este dispositivo.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
-        const stamp = Number((await cached.clone().text()).match(/name="inmemori-offline-saved-at" content="(\\d+)"/)?.[1] || 0);
+        const stamp = Number((await cached.clone().text()).match(/name="inmemori-offline-saved-at" content="(\d+)"/)?.[1] || 0);
         if (!stamp || Date.now() - stamp > MAX_AGE_MS) { await removeProfile(slug); return new Response("La copia sin conexión venció. Conectate para volver a guardarla.", { status: 503 }); }
         return cached;
       }
