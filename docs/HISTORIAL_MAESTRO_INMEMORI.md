@@ -4572,3 +4572,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Validación prevista: suite de aplicación/typecheck y cadena de migraciones en PostgreSQL desechable. No se ejecutaron pruebas locales ni workflows manuales; la migración 048 no se aplica a Supabase remoto.
 - Límites: la atomicidad queda cubierta por contrato SQL y aplicación de migración en CI; no se afirma una sesión E2E real ni escritura en Supabase principal. PR #1 permanece abierto/draft/sin merge, main intacta, Render AutoDeploy OFF, sin despliegues, Docker manual, secretos, recursos nuevos ni costos. Migración 043 sigue excluida.
 - HEAD de partida: `477cf16212201b04a6052c685d8abf58c065baef`. Commit de implementación y regresión pendiente de confirmar.
+
+
+### Regresión PostgreSQL de atomicidad de cápsulas — 2026-12-19
+
+- Se amplió el corte para probar el comportamiento transaccional, no solo el contrato estático. Nuevo `workers/tests/test_time_capsule_atomic_mutations_postgres.py`: crea usuarios/memoriales/cápsulas en PostgreSQL desechable, confirma actualización+evento, fuerza un trigger de auditoría que falla y verifica rollback del contenido; para DELETE fuerza el mismo fallo y comprueba que la cápsula persiste, luego confirma eliminación+evento con `capsule_id` preservado como NULL por la FK.
+- El workflow de migraciones 001–042 + 044–048 ejecuta esta suite junto a las pruebas PostgreSQL existentes. Se agregó la aserción de presencia de estos escenarios a `tests/time-capsules.test.ts`.
+- Esta extensión no ejecuta pruebas localmente ni modifica Supabase remoto; queda pendiente el resultado del CI automático.

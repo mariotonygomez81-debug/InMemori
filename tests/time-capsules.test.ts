@@ -70,6 +70,7 @@ test("time capsule owner manager fails closed when the read fails or refresh inv
 test("capsule edits and deletes use atomic database operations with their audit events", () => {
   const api = readFileSync("src/app/api/memorials/[id]/time-capsules/route.ts", "utf8");
   const migration = readFileSync("supabase/migrations/048_atomic_time_capsule_mutations.sql", "utf8");
+  const postgresTest = readFileSync("workers/tests/test_time_capsule_atomic_mutations_postgres.py", "utf8");
   assert.match(api, /rpc\("update_time_capsule_secure"/);
   assert.match(api, /rpc\("delete_time_capsule_secure"/);
   assert.doesNotMatch(api, /from\("time_capsules"\)\.update/);
