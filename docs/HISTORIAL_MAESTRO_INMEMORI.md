@@ -4513,3 +4513,20 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se corrigió la regresión para comprobar que, dentro del bloque `catch`, `loadLatest()` se ejecuta antes del mensaje “No pudimos confirmar la respuesta”. Commit: `92e9d3504a909400f43754e6b561300763568a7a`. No se reintentó el workflow fallido ni se inició ningún workflow manualmente.
 - Otros workflows de la primera tanda: #50507283086 contrato npm/Dockerfile SUCCESS; #50507288667 inventario de videos SUCCESS; #50507288564 integración PostgreSQL/worker seguía en ejecución tras pasar migraciones, RLS/Storage y concurrencia; #50507288571 audio privado y #50507288670 cadena de migraciones seguían en ejecución. #50507283038 preparación de lockfile se encontraba en ejecución al consultar inicialmente.
 - La corrección del test dispara CI automático nuevo; sus resultados se documentarán en una entrada posterior. No se declara todavía verde el corte completo.
+
+
+## Cierre de CI: reconciliación del encolado de video — 2026-12-19
+
+- Tras corregir la aserción en `92e9d3504a909400f43754e6b561300763568a7a`, los siete workflows automáticos de ese commit finalizaron SUCCESS:
+  - #50507398658 — Anonymous preview, commercial landing and partner portal checks: SUCCESS. TypeScript estricto, suite Application/Wizard/comercial/biografía IA y ESLint completados; la regresión de reconciliación pasó.
+  - #50507398708 — Private memorial audio validation helpers: SUCCESS. TypeScript, validadores, contratos API, handlers y UI de audio completados.
+  - #50507398736 — Render queue, supervisor and PostgreSQL integration tests: SUCCESS. Migraciones 001–022 en PostgreSQL desechable, RLS/Storage, pruebas de encolado, concurrencia SQL, ciclo de vida del worker y QR completados.
+  - #50507398680 — InMemori migrations 001-042 + 044-046 security, B2B and YouTube admin validation (043 excluded): SUCCESS. Baseline, migraciones, seis buckets/contratos, grants y pruebas PostgreSQL B2B/YouTube completados.
+  - #50507398754 — Read-only memorial video inventory tests: SUCCESS.
+  - #50507393959 — Reproducible npm and Dockerfile contract: SUCCESS.
+  - #50507393934 — Prepare reproducible npm lockfile: SUCCESS.
+- El primer conjunto #505072... quedó con seis workflows SUCCESS y uno fallido: #50507288526 por la aserción mal delimitada del test nuevo (TypeScript estricto había pasado; 134/135 pruebas pasaron). Se corrigió el test y el conjunto nuevo #505073... completo pasó. No se reintentó manualmente el workflow fallido.
+- Los workflows automáticos posteriores al commit documental de seguimiento también terminaron: #50507420254 contrato npm/Dockerfile SUCCESS y #50507420273 preparación lockfile SUCCESS.
+- HEAD de código/regresión validado: `92e9d3504a909400f43754e6b561300763568a7a`. Este cierre es documental y no modifica código.
+- CI y PostgreSQL desechable validan contratos automatizados, no la ejecución real del worker ni la persistencia/almacenamiento en Supabase principal. La reconciliación de UI se validó por test de contrato, no por una sesión E2E real.
+- Se mantienen `main` intacta, PR #1 abierto/draft/sin merge, Render AutoDeploy OFF; sin deploy, Docker manual, migraciones remotas, escrituras Supabase, secretos, recursos nuevos ni costos.
