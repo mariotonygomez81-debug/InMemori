@@ -69,7 +69,37 @@ export async function POST(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "No se pudo reservar el homenaje para esta orden." }, { status: 503 });
     }
 
-    return NextResponse.json({ memorialId, reused: false }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    // The RPC is idempotent and may return a memorial created by an earlier request
+    // whose HTTP response was lost. Persist the latest submitted wizard fields before
+    // acknowledging success, instead of silently discarding edits from a retry.
+    const { data: savedMemorial, error: saveError } = await admin.from("memorials")
+      .update({
+        slug: input.slug,
+        category: input.category,
+        full_name: input.full_name,
+        birth_date: input.birth_date,
+        death_date: input.death_date,
+        epitaph: input.epitaph,
+        cemetery_name: input.cemetery_name,
+        grave_lat: input.grave_lat,
+        grave_lng: input.grave_lng,
+        grave_sector_notes: input.grave_sector_notes
+      })
+      .eq("id", memorialId)
+      .eq("order_id", params.orderId)
+      .eq("user_id", user.id)
+      .eq("is_preview_draft", true)
+      .eq("is_public", false)
+      .select("id")
+      .maybeSingle();
+
+    if (saveError?.code === "23505") {
+      return NextResponse.json({ error: "Ese enlace ya está ocupado. Elegí otro." }, { status: 409 });
+    }
+    if (saveError) return NextResponse.json({ error: "No se pudieron guardar los datos del homenaje." }, { status: 503 });
+    if (!savedMemorial) return NextResponse.json({ error: "El borrador dejó de estar disponible para esta orden." }, { status: 409 });
+
+    return NextResponse.json({ memorialId: savedMemorial.id }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "El servicio de creación de homenajes no está disponible." }, { status: 503 });
   }
