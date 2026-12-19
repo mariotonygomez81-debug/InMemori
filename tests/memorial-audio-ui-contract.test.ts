@@ -50,3 +50,10 @@ test("render request binds per-job custom music to the selected track UUID and s
   assert.equal(renderAudioOptionsSchema.safeParse({voice_id:"es-AR-ElenaNeural",include_narration:true,music_track:"memorial_track",music_track_id:"123e4567-e89b-42d3-a456-426614174000"}).success,true);
 });
 
+test("render status read failures never masquerade as an empty job list and can be retried", () => {
+  assert.match(component, /const \[statusError, setStatusError\] = useState\(""\)/);
+  assert.match(component, /setJob\(null\);[\s\S]*?const \{ data, error: queryError \}/);
+  assert.match(component, /if \(queryError\) \{[\s\S]*?setStatusError\([\s\S]*?setLoading\(false\);[\s\S]*?return;/);
+  assert.match(component, /: statusError \? \([\s\S]*?Reintentar lectura[\s\S]*?\) : job \?/);
+  assert.doesNotMatch(component, /if \(queryError\) \{ setError\("No se pudo consultar el estado del video\."\); return; \}/);
+});
