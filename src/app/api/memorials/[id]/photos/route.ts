@@ -71,11 +71,21 @@ export async function GET(_request: Request, { params }: Context) {
     const { data, error } = await admin.from("media_items").select("id,storage_path,sort_order,created_at,mime_type,byte_size")
       .eq("memorial_id", params.id).eq("owner_id", ctx.user.id).eq("media_type", "photo").eq("upload_status", "ready").order("sort_order", { ascending: true });
     if (error) return NextResponse.json({ error: "No se pudo recuperar la galería." }, { status: 500 });
-    const photos = await Promise.all((data ?? []).map(async photo => {
+    const signedPhotos = await Promise.all((data ?? []).map(async photo => {
       const { data: signed, error: signedError } = await admin.storage.from(BUCKET).createSignedUrl(photo.storage_path, 900);
-      return { id: photo.id, sort_order: photo.sort_order, created_at: photo.created_at, mime_type: photo.mime_type, byte_size: photo.byte_size, url: signedError ? null : signed?.signedUrl ?? null };
+      return { photo, signedUrl: signed?.signedUrl, error: signedError };
     }));
-    return NextResponse.json({ photos, limit: ctx.limit, count: photos.length, remaining: Math.max(0, ctx.limit - photos.length), plan: ctx.plan.slug }, { headers: { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" } });
+    if (signedPhotos.some(item => item.error || typeof item.signedUrl !== "string" || !item.signedUrl)) {
+      return NextResponse.json({ error: "No se pudieron preparar todas las fotografías de la galería." }, {
+        status: 503,
+        headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" }
+      });
+    }
+    const photos = signedPhotos.map(({ photo, signedUrl }) => ({
+      id: photo.id, sort_order: photo.sort_order, created_at: photo.created_at,
+      mime_type: photo.mime_type, byte_size: photo.byte_size, url: signedUrl as string
+    }));
+    return NextResponse.json({ photos, limit: ctx.limit, count: photos.length, remaining: Math.max(0, ctx.limit - photos.length), plan: ctx.plan.slug }, { headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" } });
   } catch { return NextResponse.json({ error: "La galería no está disponible." }, { status: 503 }); }
 }
 

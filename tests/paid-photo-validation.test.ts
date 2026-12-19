@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { paidPhotoExtension, paidPhotoPlanLimit, validPaidPhotoHeader, PAID_PHOTO_MAX_BYTES } from "../src/lib/paid-photo-validation";
+import { readFileSync } from "node:fs";
 
 test("paid gallery plan quotas are exact and cannot be overridden by a client-supplied number", () => {
   assert.equal(paidPhotoPlanLimit("esencial",15),15);
@@ -25,4 +26,15 @@ test("binary signatures reject mislabeled or malformed image uploads", () => {
   assert.equal(validPaidPhotoHeader("image/jpeg",new Uint8Array([0x89,0x50,0x4e,0x47])),false);
   assert.equal(validPaidPhotoHeader("image/png",new Uint8Array([0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00])),false);
   assert.equal(validPaidPhotoHeader("image/gif",new Uint8Array(16)),false);
+});
+
+test("paid gallery fails closed when any ready photo cannot receive a signed URL", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/photos/route.ts", "utf8");
+  const gallery = readFileSync("src/components/memorials/PaidMemorialPhotoGallery.tsx", "utf8");
+  assert.match(route, /signedPhotos\.some\(item => item\.error \|\| typeof item\.signedUrl !== "string" \|\| !item\.signedUrl\)/);
+  assert.match(route, /status: 503,[\s\S]*"Cache-Control": "private, no-store/);
+  assert.doesNotMatch(route, /url: signedError \? null/);
+  assert.match(gallery, /setGallery\(null\);/);
+  assert.match(gallery, /if \(!isGalleryState\(result\)\)/);
+  assert.match(gallery, /typeof item\.url === "string" && item\.url\.length > 0/);
 });

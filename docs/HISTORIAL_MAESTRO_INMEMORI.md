@@ -4370,3 +4370,17 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Archivos modificados: `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta nota append-only).
 - No se ejecutaron tests, builds ni workflows manuales; los workflows gratuitos existentes se disparan automáticamente. No se tocaron `main`, Render ni Supabase remoto.
 - HEAD de partida: `3458a39bdd4414ff67241f5e7e59f4d08fa96059`.
+
+
+## Corte funcional: lectura íntegra de la galería paga ante fallos de URLs firmadas — 2026-12-19
+
+- Continuación desde HEAD `6bfa93e634f8d933c7ee8524dd86d21463bef889` en `chore/reproducible-npm-lock`. Se leyeron íntegramente Prompt Maestro V6 Élite e Historial Maestro, se verificó el HEAD real y PR #1 abierto/draft/base `main`, sin merge. Se eligió un defecto distinto de los cortes ya cerrados de galería en vista previa privada y perfil público.
+- Defecto observable: GET `/api/memorials/[id]/photos` convertía un error individual de `createSignedUrl` en `url: null` y respondía HTTP 200 con el resto de la galería. `PaidMemorialPhotoGallery` interpretaba esa respuesta como una galería válida, mostraba “Vista no disponible” para una foto y mantenía el contador/cupo y controles de gestión activos. Además, al fallar una recarga posterior a una mutación, el componente conservaba la galería anterior como si fuera el estado actual.
+- Corrección API: la firma de todas las fotos listas se evalúa antes de construir la respuesta. Si cualquier URL firmada falta o falla, GET devuelve 503 con mensaje genérico, `Cache-Control: private, no-store` y `Vary: Cookie`; no entrega una colección parcial ni enlaces incompletos. Si todas las firmas son válidas, devuelve la colección completa.
+- Corrección UI: cada recarga invalida primero la galería anterior y valida la forma de la respuesta, incluidos los enlaces no vacíos de todas las fotos, antes de volver a mostrar contador, cupos o controles. Una respuesta parcial/malformada queda en estado de error y no se representa como galería válida.
+- Regresión añadida en `tests/paid-photo-validation.test.ts`: comprueba el fail-closed HTTP 503/no-store ante fallo de una firma, la eliminación del fallback `url: null`, la invalidación de estado anterior y la validación de todas las URLs en el cliente.
+- Archivos modificados: `src/app/api/memorials/[id]/photos/route.ts`; `src/components/memorials/PaidMemorialPhotoGallery.tsx`; `tests/paid-photo-validation.test.ts`; `docs/HISTORIAL_MAESTRO_INMEMORI.md` (esta entrada append-only).
+- Validación: no se ejecutaron pruebas, builds, Docker ni workflows manuales. Se deja que los workflows gratuitos existentes se disparen automáticamente; se consultarán sus resultados y pasos sin reintentar ni iniciar workflows. La prueba CI no sustituye una lectura real de Storage productivo.
+- Restricciones conservadas: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin deploy, Docker, migraciones ni escrituras remotas Supabase; sin secretos, recursos nuevos ni costos.
+- HEAD de partida: `6bfa93e634f8d933c7ee8524dd86d21463bef889`.
+- Siguiente prioridad: continuar con el siguiente defecto funcional del recorrido principal del homenaje vinculado, distinto de los fallos de lectura de galería y perfil ya corregidos, priorizando el recorrido demostrable sin repetir asuntos cerrados.
