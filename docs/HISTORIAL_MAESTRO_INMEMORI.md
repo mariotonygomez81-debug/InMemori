@@ -4599,3 +4599,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 - El nuevo CI de aplicación #50509793106 volvió a señalar la misma regresión estática: el patrón conservaba escapes duplicados y no coincidía con el SQL. Se normalizó a un regex de JavaScript con escapes simples, que comprueba UPDATE seguido de INSERT de auditoría. No se reintentó el workflow fallido.
 - El nuevo CI automático de la rama debe validar esta expectativa corregida. Los workflows de PostgreSQL y migraciones anteriores a esta corrección no se consideran validación de la nueva suite.
+
+
+### Ajuste de fixtures PostgreSQL para la API de cápsulas — 2026-12-19
+
+- CI #50509893481 aplicó correctamente la cadena de migraciones 001–042 + 044–048 y ejecutó las suites previas, pero las dos pruebas nuevas fallaron al crear sus fixtures: el trigger de migración 019 exige service_role también para INSERT directo de cápsulas. La prueba había insertado el fixture con el rol por defecto, por lo que no alcanzaba las RPC que quería verificar.
+- Se ajustó el fixture para insertar la cápsula con service_role y el claim JWT correspondiente, restaurando luego el contexto. Esto conserva el contrato real del trigger y permite probar el comportamiento transaccional. No se reintentó el workflow fallido.
+- El workflow de migraciones y la prueba de aplicación corregida se validarán en los nuevos workflows automáticos posteriores a este commit.

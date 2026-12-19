@@ -29,12 +29,16 @@ class TimeCapsuleAtomicMutationTests(unittest.TestCase):
                    values (%s,%s,%s,'person','Atomic capsule test')""",
                 (memorial_id, owner_id, "capsule-" + memorial_id[:12]),
             )
+            cur.execute("set role service_role")
+            cur.execute("select set_config('request.jwt.claim.role','service_role',false)")
             cur.execute(
                 """insert into public.time_capsules
                    (id,memorial_id,owner_id,title,message,unlock_date)
                    values (%s,%s,%s,'Original','Original message',now()+interval '2 days')""",
                 (capsule_id, memorial_id, owner_id),
             )
+            cur.execute("reset role")
+            cur.execute("select set_config('request.jwt.claim.role','',false)")
         return owner_id, memorial_id, capsule_id
 
     def as_service(self, cursor):
