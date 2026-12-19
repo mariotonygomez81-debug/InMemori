@@ -177,7 +177,7 @@ self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET") return;
   if (url.origin === self.location.origin && url.pathname.startsWith(MEDIA_PREFIX)) {
-    event.respondWith((async () => (await caches.open(MEDIA_CACHE)).match(url.pathname) || fetch(event.request))());
+    event.respondWith((async () => (await caches.open(MEDIA_CACHE)).match(event.request) || fetch(event.request))());
     return;
   }
   if (url.origin === self.location.origin && /^\/m\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(url.pathname) && !url.search) {
