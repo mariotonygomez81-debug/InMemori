@@ -4435,3 +4435,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Restricciones conservadas: `main` intacta; PR #1 abierto/draft/base `main`, sin merge; Render AutoDeploy OFF; sin despliegues, Docker, migraciones, escrituras remotas Supabase, secretos, recursos nuevos ni costos. No se modifica ningún release latch.
 - HEAD de partida: `247242e55b546ed6adfb68ad3692563a3ffd697e`. Commit de corrección: `dd70cbbb234d19fb729528e0e056f657264f154d`. Commit de regresión: `00e141407fdfaf1b1e2035c18a722aa14e16977b`.
 - Siguiente paso: consultar los workflows automáticos de este corte y continuar con el siguiente defecto funcional concreto del recorrido del homenaje vinculado, sin repetir la separación de estados `ready/pending/deleting` en la vista previa privada.
+
+
+## Seguimiento de CI: alinear regresión previa con el filtrado ready-only — 2026-12-19
+
+- El primer CI automático del corte (#50439929231) pasó TypeScript estricto, pero falló una aserción previa de `tests/memorial-wizard.test.ts` que todavía esperaba `Promise.all(media.map(...))`. La implementación nueva firma correctamente `readyMedia`; el fallo fue de la expectativa antigua, no de TypeScript ni de la lógica de filtrado.
+- Se actualizó esa aserción para exigir `Promise.all(readyMedia.map(...))`, alineándola con el contrato de la regresión nueva. No se modificó código de producción en este seguimiento y no se reintentó ningún workflow manualmente.
+- Commit de ajuste de regresión: `f7ba5f224d49ad1540be83bb9f1268f7ca1d3eb6`.
+- El resultado final queda pendiente de los workflows automáticos que se disparan con este commit. Se mantienen todas las restricciones del corte anterior.
