@@ -4613,3 +4613,19 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - El workflow #50509968573 ejecutó la nueva suite PostgreSQL, pero correspondía al commit anterior al ajuste del fixture y falló por el trigger TIME_CAPSULE_SERVER_API_REQUIRED. El fixture ya fue corregido en fdc5fc68250167990cb2882e80aa3e743e983ede.
 - Se añadió explícitamente workers/tests/test_time_capsule_atomic_mutations_postgres.py a los filtros de rutas de push y pull_request para que futuros cambios de esa prueba disparen el workflow de migraciones y no dependan únicamente de cambios SQL.
 - El test de aplicación del commit 4acc2c33e5ab1ce8876d52fe5913fb00adfdb9af terminó SUCCESS; TypeScript, suite Application/Wizard y ESLint pasaron. La nueva prueba PostgreSQL aún requiere el siguiente workflow automático con el fixture corregido.
+
+
+## Cierre de CI: mutaciones atómicas de cápsulas del tiempo — 2026-12-19
+
+- La implementación de RPC/API y regresiones quedó en commits de la rama de trabajo; el cierre documental se realiza desde HEAD de código y CI verde 4a93b6d2cd8ef3c986717f0120014774e78639c4.
+- Workflow [#50510104880 — InMemori migrations 001–042 + 044–048](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50510104880): SUCCESS. PostgreSQL desechable aplicó el baseline y la cadena 001–042, 044, 045, 046, 047 y 048; aserciones de seguridad y permisos SUCCESS. Suite Python: 12 pruebas completadas, incluidas:
+  - test_delete_and_audit_commit_together_and_rollback_together: SUCCESS; fuerza error de auditoría y demuestra que la cápsula no se borra; luego confirma eliminación y evento persistido con capsule_id NULL.
+  - test_update_and_audit_commit_together_and_rollback_together: SUCCESS; fuerza error de auditoría y demuestra que el contenido anterior permanece; luego confirma edición y evento juntos.
+- Workflow [#50510042217 — Anonymous preview, commercial landing and partner portal checks](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50510042217): SUCCESS. TypeScript estricto, suite Application/Wizard y ESLint completados; regresión de contrato de las RPC atómicas incluida.
+- Workflow [#50510104874 — Reproducible npm and Dockerfile contract](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50510104874): SUCCESS.
+- Workflow [#50510104902 — Prepare reproducible npm lockfile](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50510104902): SUCCESS.
+- Workflows complementarios [#50510042048 — Render queue/PostgreSQL](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50510042048), [#50510042030 — Audio privado](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50510042030) y [#50510042067 — Inventario de video](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50510042067): SUCCESS.
+- Hubo fallos intermedios documentados y corregidos: aserción estática de orden de auditoría, YAML del workflow y rol del fixture PostgreSQL. No se reintentó ningún workflow fallido. Los nuevos workflows se dispararon automáticamente por commits posteriores y terminaron SUCCESS.
+- Los resultados prueban transacciones y grants en PostgreSQL desechable, además de contrato de aplicación. No prueban una sesión E2E del formulario en navegador ni escrituras en Supabase principal. La migración 048 queda versionada y no aplicada remotamente.
+- Restricciones finales: main intacta, PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. La migración 043 continúa excluida.
+- Siguiente paso: abordar el próximo defecto funcional independiente del recorrido integral, sin repetir la atomicidad de cápsulas ni los cortes previos.
