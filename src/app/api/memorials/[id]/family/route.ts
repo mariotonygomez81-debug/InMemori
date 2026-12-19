@@ -152,7 +152,8 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (!targetProfile) return NextResponse.json({ error: "Solo podés solicitar vínculos con un homenaje actualmente público." }, { status: 404 });
     const { data: target, error: targetError } = await ctx.admin.from("memorials")
       .select("id").eq("slug", parsed.data.targetSlug).eq("is_public", true).eq("is_preview_draft", false).not("published_at", "is", null).maybeSingle();
-    if (targetError || !target) return NextResponse.json({ error: "Solo podés solicitar vínculos con un homenaje actualmente público." }, { status: 404 });
+    if (targetError) return NextResponse.json({ error: "No se pudo verificar el homenaje de destino." }, { status: 503 });
+    if (!target) return NextResponse.json({ error: "Solo podés solicitar vínculos con un homenaje actualmente público." }, { status: 404 });
     const { data, error } = await ctx.admin.rpc("request_memorial_family_link", {
       p_requester_memorial_id: params.id, p_target_memorial_id: target.id,
       p_owner_id: ctx.user.id, p_relationship_type: parsed.data.relationship

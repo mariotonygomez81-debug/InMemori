@@ -5006,3 +5006,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Archivos: src/app/api/memorials/by-slug/[slug]/private-video/route.ts, tests/private-video-playback.test.ts y este Historial Maestro append-only.
 - Validación: no se ejecutaron pruebas ni builds localmente; el cambio queda sujeto a CI automático gratuito. No se iniciaron workflows manuales.
 - Restricciones preservadas: main intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, infraestructura ni recursos nuevos.
+
+
+## Corte funcional: recuperación de solicitudes de vínculos familiares — 2026-12-19
+
+- Defecto concreto: al enviar una solicitud de parentesco, un error transitorio al consultar el registro del homenaje de destino se interpretaba como si el perfil no existiera (404). A su vez, el formulario borraba inmediatamente el slug ingresado, incluso cuando la API respondía con error o la red interrumpía la solicitud.
+- Corrección en `src/app/api/memorials/[id]/family/route.ts`: los errores de lectura del homenaje de destino ahora responden 503 recuperable; 404 queda reservado para un destino que realmente no está disponible.
+- Corrección en `src/components/memorials/MemorialFamilyManager.tsx`: la acción informa si la mutación recibió confirmación HTTP exitosa y el formulario solo limpia el slug tras esa confirmación. Si falla la actualización posterior de la lectura, se conserva el mensaje de éxito de la operación y se informa por separado el error de refresco.
+- Regresión en `tests/family-tree.test.ts`: comprueba el orden y la separación de 503/404 y que el slug solo se borre después de confirmar la solicitud.
+- Archivos: `src/app/api/memorials/[id]/family/route.ts`, `src/components/memorials/MemorialFamilyManager.tsx`, `tests/family-tree.test.ts` y este Historial Maestro append-only.
+- Validación: no se ejecutaron pruebas ni builds locales; el cambio queda sujeto a los workflows automáticos gratuitos. No se iniciaron ni reintentaron workflows manualmente.
+- Restricciones preservadas: trabajo exclusivo en `chore/reproducible-npm-lock`; `main` intacta; PR #1 abierto/draft/sin merge; Render AutoDeploy OFF; costo cero; sin deploy, Docker manual, migraciones ni escrituras remotas Supabase, secretos, infraestructura o recursos nuevos.

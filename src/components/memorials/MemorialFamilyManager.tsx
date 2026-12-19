@@ -28,15 +28,20 @@ export default function MemorialFamilyManager({ memorialId }: { memorialId: stri
   },[memorialId]);
   useEffect(() => { refresh().catch(e => setError(e instanceof Error ? e.message : "No se pudo cargar el árbol familiar.")); },[refresh]);
 
-  async function act(url:string,method:string,body:unknown,success:string) {
+  async function act(url:string,method:string,body:unknown,success:string): Promise<boolean> {
     setBusy(true); setError(""); setMessage("");
     try {
       const response = await fetch(url,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo completar la operación.");
-      setMessage(success); await refresh();
-    } catch(e) { setError(e instanceof Error ? e.message : "No se pudo completar la operación."); }
-    finally { setBusy(false); }
+      setMessage(success);
+      try { await refresh(); }
+      catch(e) { setError(e instanceof Error ? e.message : "La operación se confirmó, pero no se pudo actualizar la lectura."); }
+      return true;
+    } catch(e) {
+      setError(e instanceof Error ? e.message : "No se pudo completar la operación.");
+      return false;
+    } finally { setBusy(false); }
   }
 
   if (!state) return <section className="mt-4 rounded-xl border border-slate-200 p-4 text-sm text-slate-500">
@@ -54,7 +59,7 @@ export default function MemorialFamilyManager({ memorialId }: { memorialId: stri
         <span><strong>Autorizo mostrar el árbol familiar de este homenaje.</strong><span className="block text-xs text-slate-500">Los vínculos solo serán visibles cuando ambos titulares hayan habilitado esta opción, ambos homenajes sigan publicados y la relación haya sido aprobada.</span></span>
       </label>
       {state.consentEnabled && <>
-        <form className="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={e => { e.preventDefault(); void act(`/api/memorials/${memorialId}/family`,"POST",{targetSlug:targetSlug.trim(),relationship},"Solicitud familiar enviada para aprobación."); setTargetSlug(""); }}>
+        <form className="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={async e => { e.preventDefault(); const confirmed = await act(`/api/memorials/${memorialId}/family`,"POST",{targetSlug:targetSlug.trim(),relationship},"Solicitud familiar enviada para aprobación."); if (confirmed) setTargetSlug(""); }}>
           <label className="text-xs text-slate-600">Slug del otro homenaje público
             <input value={targetSlug} onChange={e => setTargetSlug(e.target.value.toLowerCase())} maxLength={80} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="ej. maria-gomez" required className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </label>

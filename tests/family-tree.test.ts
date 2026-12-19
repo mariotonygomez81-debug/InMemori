@@ -101,3 +101,20 @@ test("la administración familiar muestra el error inicial de lectura y permite 
   assert.match(manager, /onClick=\{\(\) => refresh\(\)\.catch/);
   assert.ok(manager.indexOf("if (!state) return <section") < manager.indexOf("Reintentar lectura"));
 });
+
+
+test("la solicitud familiar distingue un fallo transitorio del destino inexistente y conserva el slug", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/family/route.ts", "utf8");
+  const manager = readFileSync("src/components/memorials/MemorialFamilyManager.tsx", "utf8");
+  const targetRead = route.indexOf('const { data: target, error: targetError }');
+  const targetFailure = route.indexOf('if (targetError) return NextResponse.json', targetRead);
+  const targetMissing = route.indexOf('if (!target) return NextResponse.json', targetRead);
+  assert.ok(targetRead >= 0 && targetFailure > targetRead && targetMissing > targetFailure);
+  assert.match(route.slice(targetFailure, targetMissing), /status: 503/);
+  assert.match(route.slice(targetMissing, route.indexOf('const { data, error } = await ctx.admin.rpc("request_memorial_family_link"', targetMissing)), /status: 404/);
+  const submit = manager.slice(manager.indexOf('<form className="mt-4'), manager.indexOf('</form>', manager.indexOf('<form className="mt-4')));
+  assert.match(submit, /const confirmed = await act/);
+  assert.ok(submit.indexOf('if (confirmed) setTargetSlug("")') > submit.indexOf('await act'));
+  assert.match(manager, /async function act\([\s\S]*?\): Promise<boolean>/);
+  assert.match(manager, /return false;/);
+});
