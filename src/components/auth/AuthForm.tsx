@@ -15,7 +15,30 @@ export function AuthForm({ mode, previewId, nextPath }: { mode: AuthMode; previe
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [pendingPreviewClaimId, setPendingPreviewClaimId] = useState<string | null>(null);
 
+  async function claimPreview(id: string) {
+    setPendingPreviewClaimId(id);
+    const claim = await fetch("/api/preview-drafts/" + id + "/claim", { method: "POST" });
+    const result = await claim.json();
+    if (!claim.ok) throw new Error(result.error || "No se pudo vincular la vista previa.");
+    setPendingPreviewClaimId(null);
+    router.replace("/dashboard/memorials/" + result.memorial_id);
+    router.refresh();
+  }
+
+  async function retryPreviewClaim() {
+    if (!pendingPreviewClaimId || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await claimPreview(pendingPreviewClaimId);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo vincular la vista previa. Podés reintentar.");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -50,14 +73,11 @@ export function AuthForm({ mode, previewId, nextPath }: { mode: AuthMode; previe
         if (authError) throw authError;
         if (data.session) {
           if (previewId) {
-            const claim = await fetch("/api/preview-drafts/" + previewId + "/claim", { method: "POST" });
-            const result = await claim.json();
-            if (!claim.ok) throw new Error(result.error || "La cuenta se creó, pero no se pudo vincular la vista previa.");
-            router.replace("/dashboard/memorials/" + result.memorial_id);
+            await claimPreview(previewId);
           } else {
             router.replace(nextPath ?? "/dashboard");
+            router.refresh();
           }
-          router.refresh();
         } else {
           setMessage(previewId
             ? "Cuenta creada. Confirmá tu correo; después vincularemos automáticamente tu vista previa."
@@ -70,14 +90,11 @@ export function AuthForm({ mode, previewId, nextPath }: { mode: AuthMode; previe
         });
         if (authError) throw authError;
         if (previewId) {
-          const claim = await fetch("/api/preview-drafts/" + previewId + "/claim", { method: "POST" });
-          const result = await claim.json();
-          if (!claim.ok) throw new Error(result.error || "Ingresaste, pero no se pudo vincular la vista previa.");
-          router.replace("/dashboard/memorials/" + result.memorial_id);
+          await claimPreview(previewId);
         } else {
           router.replace(nextPath ?? "/dashboard");
+          router.refresh();
         }
-        router.refresh();
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No pudimos completar la operación. Intentá nuevamente.");
@@ -114,6 +131,7 @@ export function AuthForm({ mode, previewId, nextPath }: { mode: AuthMode; previe
         </label>
 
         {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+        {pendingPreviewClaimId && <button type="button" onClick={retryPreviewClaim} disabled={busy} className="w-full rounded-full border border-amber-300 px-5 py-3 text-sm font-semibold text-amber-950 disabled:opacity-50">{busy ? "Reintentando vinculación..." : "Reintentar guardar mi vista previa"}</button>}
         {message && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</p>}
 
         <button type="submit" disabled={busy} className="flex w-full items-center justify-center rounded-full bg-slate px-5 py-3.5 font-semibold text-white transition hover:bg-slate/90 disabled:cursor-not-allowed disabled:opacity-60">
