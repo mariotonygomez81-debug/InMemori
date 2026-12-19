@@ -276,3 +276,17 @@ test("paid owner dashboard mounts family and condolence management, and gates ti
   assert.match(page, /is_public,published_at/);
   assert.match(page, /const published = Boolean\(memorial\?\.is_public && memorial\.published_at\)/);
 });
+
+
+test("paid order wizard distinguishes transient plan lookup failures from catalog conflicts", () => {
+  const route = readFileSync("src/app/api/orders/[orderId]/memorial/route.ts", "utf8");
+  const planLookup = route.indexOf('.select("slug,price_ars").eq("id", order.plan_id).maybeSingle()');
+  const planError = route.indexOf("if (planError)", planLookup);
+  const catalogConflict = route.indexOf("if (!planRow || !plan ||", planError);
+  const rpc = route.indexOf('admin.rpc("create_paid_order_memorial"', catalogConflict);
+  assert.ok(planLookup >= 0);
+  assert.ok(planError > planLookup && planError < catalogConflict);
+  assert.ok(catalogConflict > planError && catalogConflict < rpc);
+  assert.match(route.slice(planError, catalogConflict), /status:\s*503/);
+  assert.match(route.slice(catalogConflict, rpc), /status:\s*409/);
+});
