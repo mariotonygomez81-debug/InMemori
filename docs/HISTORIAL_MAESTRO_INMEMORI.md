@@ -5500,3 +5500,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Los mensajes SQL `ERROR` observados en logs corresponden a casos negativos intencionales de permisos, pago, idempotencia, transiciones y claims; los jobs terminaron SUCCESS. Los contenedores de CI fueron efímeros y se detuvieron. No se ejecutaron pruebas/builds locales ni se inició, reintentó o canceló workflow manualmente.
 - El commit documental que registra esta evidencia no disparó workflows: `9a07de586230cd8eaf81848fa81926c2b2330d3b`.
 - Sin cambios en `main`, merge ni deploy; sin escrituras/migraciones remotas Supabase, cambios Render/AutoDeploy, secretos, recursos nuevos ni costos.
+
+
+## Aclaración append-only — workflows del commit documental de evidencia — 2026-12-20
+
+- Corrección de precisión del párrafo anterior: el commit documental `9a07de586230cd8eaf81848fa81926c2b2330d3b` **sí** disparó siete workflows automáticos (push y pull_request), no cero. La consulta inicial por SHA antes de terminar el despacho automático devolvió cero; la consulta posterior por rama confirmó los runs asociados al mismo HEAD. Se conserva el registro anterior como evidencia cronológica y esta nota corrige explícitamente su conclusión.
+- Los siete runs #50673809320, #50673809332, #50673809300, #50673809456, #50673809290, #50673804649 y #50673804680 finalizaron SUCCESS. Se revisaron todos sus jobs, pasos y logs. Application checks #50673809290: TypeScript estricto PASS, 187 pruebas aprobadas, 0 fallidas y ESLint 0 errores/4 advertencias no bloqueantes. Migraciones 001–042 + 044–048 (043 excluida) SUCCESS; PostgreSQL efímero detenido. Inventario MP4: 10 pruebas. Audio privado: suites 6/10/7/5 aprobadas. Cola/worker/PostgreSQL SUCCESS. Lockfile v3 y Docker contract SUCCESS.
+- Los errores SQL registrados en los logs son rechazos intencionales de casos negativos (permisos, idempotencia, pagos y estados), no fallos de los jobs. No se inició, reintentó ni canceló workflow manualmente ni se ejecutaron pruebas/builds locales.
