@@ -23,7 +23,7 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
   const [editing,setEditing]=useState<string|null>(null);
 
   const refresh=useCallback(async()=>{
-    setLoaded(false);setError("");setCapsules(null);
+    setError("");
     try{
       const response=await fetch(`/api/memorials/${memorialId}/time-capsules`,{cache:"no-store"});
       const data=await response.json();
@@ -32,7 +32,7 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
       setCapsules(data.capsules as Capsule[]);
       return true;
     }catch(e){
-      setCapsules(null);
+      // Keep the last confirmed snapshot visible if a post-mutation refresh fails.
       setError(e instanceof Error?e.message:"No se pudieron cargar las cápsulas.");
       return false;
     }finally{setLoaded(true);}
@@ -45,9 +45,11 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
       const response=await fetch(`/api/memorials/${memorialId}/time-capsules`,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(bodyData),cache:"no-store"});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"No se pudo completar la operación.");
-      const refreshed=await refresh();
-      if(!refreshed)return false;
-      setMessage(success);return true;
+      // The mutation is confirmed by the server; a failed follow-up read must not
+      // turn it into a retryable failure (especially for capsule creation).
+      setMessage(success);
+      await refresh();
+      return true;
     }catch(e){setError(e instanceof Error?e.message:"No se pudo completar la operación.");return false;}
     finally{setBusy(false);}
   }
