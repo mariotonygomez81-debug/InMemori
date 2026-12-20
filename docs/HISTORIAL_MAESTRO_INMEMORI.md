@@ -5376,3 +5376,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Commits: `e09c60dc69c8421b036c5ed0da17d412eccf1b10` (componente de reproducción); `45f082459d13e52a31a5d8628d5c39f0167b31fb` (destino seguro de login); `adad6d969b2c94ddcfb1608cefaab42c0240bd8c` (regresión).
 - Este cambio no fue probado localmente. Los workflows automáticos del nuevo HEAD deben ejecutarse por el disparador normal y revisarse antes de declarar la corrección validada. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
 - Restricciones preservadas: main intacta; PR #1 permanece abierto, draft y sin merge; sin builds ni pruebas locales, deploys, cambios de Render, migraciones/escrituras remotas Supabase, secretos, recursos nuevos ni costos. Render AutoDeploy no fue modificado.
+
+
+## Cápsulas del tiempo: conservar el éxito confirmado ante fallo de refresco — 2026-12-20
+
+- Continuación desde HEAD `64bbf70703de968b53e7a5e4dfa817a5ea3719ec` en `chore/reproducible-npm-lock`. Se releen Prompt Maestro V6, este Historial Maestro y Prompt Maestro de Mejoras Futuras antes de seleccionar el siguiente defecto de INMEMORI 1.0.
+- Defecto funcional demostrado en `MemorialTimeCapsulesManager.tsx`: `act()` recibía una respuesta exitosa de la API (mutación ya confirmada en el servidor), pero devolvía `false` si fallaba el GET de refresco posterior. En creación, `submit()` interpretaba ese `false` como fallo de guardado y no limpiaba el formulario; un nuevo envío podía crear una segunda cápsula. Además, `refresh()` borraba el snapshot cargado antes de consultar y también al fallar, ocultando datos confirmados por la lectura anterior.
+- Corrección acotada: el refresco conserva el último snapshot disponible y muestra el error de lectura sin vaciar la lista; el estado inicial sigue siendo fail-closed cuando todavía no existe snapshot. Tras una respuesta HTTP exitosa de la mutación, `act()` informa éxito y devuelve `true` aunque el refresco falle, de modo que el formulario de creación/edición se limpia y no invita a repetir una operación ya confirmada.
+- No se modificaron API, RPC, migraciones, auditoría, idempotencia de base de datos, autorización, consentimiento ni publicación de cápsulas.
+- Regresión agregada en `tests/time-capsules.test.ts`: comprueba que la lectura inicial falle cerrada, que un refresco fallido no borre el snapshot y que la mutación confirmada mantenga resultado exitoso aunque el GET posterior falle.
+- Cambio de implementación y regresión registrados en commits separados; CI automático del nuevo HEAD pendiente. No se ejecutaron pruebas/builds locales ni se inició, reintentó o canceló ningún workflow.
+- Restricciones preservadas: main intacta; PR #1 abierto, draft y sin merge; sin deploys, cambios de Render, migraciones/escrituras remotas Supabase, secretos, recursos nuevos ni costos. Render AutoDeploy no fue modificado.
