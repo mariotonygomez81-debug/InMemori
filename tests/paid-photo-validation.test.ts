@@ -85,5 +85,5 @@ test("paid photo gallery access errors also carry private no-store headers", () 
   assert.match(getRoute, /const privateHeaders = \{ "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" \}/);
   assert.match(getRoute, /if \("response" in ctx && ctx\.response\) \{/);
   assert.match(getRoute, /if \(!uuidSchema\.safeParse\(params\.id\)\.success\) return NextResponse\.json\(\{ error: "Identificador inválido\." \}, \{ status: 400, headers: privateHeaders \}\)/);
-  assert.match(getRoute, /if \("response" in ctx\) \{[\s\S]*?ctx\.response\.headers\.set\(name, value\)[\s\S]*?return ctx\.response/);
+  assert.match(getRoute, /if \("response" in ctx && ctx\.response\) \{[\s\S]*?ctx\.response\.headers\.set\(name, value\)[\s\S]*?return ctx\.response/);
 });
