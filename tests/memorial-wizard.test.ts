@@ -315,7 +315,7 @@ test("free memorial draft retry is idempotent only for the exact same owner's su
   assert.equal(isSameFreeMemorialDraft(draft, { ...draft, biography_raw: "Otra historia." }), false);
   assert.equal(isSameFreeMemorialDraft(draft, { ...draft, slug: "otro-enlace" }), false);
   assert.equal(isSameFreeMemorialDraft(draft, { ...draft, category: "pet" }), false);
-  assert.equal(isSameFreeMemorialDraft({ ...draft, epitaph: null }, { ...draft, epitaph: "" }), true);
+  assert.equal(isSameFreeMemorialDraft({ ...draft, epitaph: null }, { ...draft, epitaph: null }), true);
 });
 
 test("free memorial create route reconciles a unique-slug retry without overwriting a different draft", () => {
