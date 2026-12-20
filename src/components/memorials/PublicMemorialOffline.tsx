@@ -27,15 +27,15 @@ export default function PublicMemorialOffline({ slug }: { slug: string }) {
     setSupported(true);
     let deferred: Event | null = null;
     const onInstall = (event: Event) => { event.preventDefault(); deferred = event; setInstallPrompt(event); };
-    const onOnline = () => { void navigator.serviceWorker.ready.then(registration => registration.active?.postMessage({ type: "CLEANUP" })); };
+    const onOnline = () => { void navigator.serviceWorker.ready.then(registration => registration.active?.postMessage({ type: "CLEANUP" })).catch(() => setMessage("No se pudo verificar la vigencia de las copias locales.")); };
     window.addEventListener("beforeinstallprompt", onInstall);
     window.addEventListener("online", onOnline);
     const onMessage = (event: MessageEvent<WorkerMessage>) => {
       const data = event.data;
       if (data.type === "SAVE_PROGRESS") { setBusy(true); setProgress(data.progress || 0); setMessage(data.message || "Guardando…"); }
-      if (data.type === "SAVE_COMPLETE") { setBusy(false); setProgress(100); setMessage("Homenaje guardado en este dispositivo. " + (data.photos || 0) + " fotografías disponibles sin conexión."); refresh(); }
+      if (data.type === "SAVE_COMPLETE") { setBusy(false); setProgress(100); setMessage("Homenaje guardado en este dispositivo. " + (data.photos || 0) + " fotografías disponibles sin conexión."); void refresh().catch(() => setMessage("La copia se guardó, pero no se pudo actualizar la lista local.")); }
       if (data.type === "SAVE_ERROR") { setBusy(false); setMessage(data.message || "No se pudo guardar el homenaje."); }
-      if (data.type === "DELETE_COMPLETE") { setMessage("Copia local eliminada."); refresh(); }
+      if (data.type === "DELETE_COMPLETE") { setMessage("Copia local eliminada."); void refresh().catch(() => setMessage("La copia se eliminó, pero no se pudo actualizar la lista local.")); }
       if (data.type === "PROFILE_LIST") setSaved(data.profiles || []);
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
@@ -46,12 +46,23 @@ export default function PublicMemorialOffline({ slug }: { slug: string }) {
   const save = async () => {
     if (!navigator.onLine) { setMessage("Necesitás conexión para guardar el homenaje por primera vez."); return; }
     setBusy(true); setProgress(1); setMessage("Preparando copia segura…");
-    const registration = await navigator.serviceWorker.ready;
-    registration.active?.postMessage({ type: "SAVE_PROFILE", slug });
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      if (!registration.active) throw new Error("No hay un servicio activo para guardar la copia.");
+      registration.active.postMessage({ type: "SAVE_PROFILE", slug });
+    } catch {
+      setBusy(false);
+      setMessage("No se pudo iniciar el guardado sin conexión. Verificá la conexión e intentá nuevamente.");
+    }
   };
   const remove = async (target: string) => {
-    const registration = await navigator.serviceWorker.ready;
-    registration.active?.postMessage({ type: "DELETE_PROFILE", slug: target });
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      if (!registration.active) throw new Error("No hay un servicio activo para eliminar la copia.");
+      registration.active.postMessage({ type: "DELETE_PROFILE", slug: target });
+    } catch {
+      setMessage("No se pudo solicitar la eliminación de la copia local. Intentá nuevamente.");
+    }
   };
   const install = async () => {
     const prompt = installPrompt as (Event & { prompt?: () => Promise<void> }) | null;
