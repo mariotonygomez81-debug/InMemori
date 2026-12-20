@@ -64,3 +64,27 @@ export function buildMemorialBiographyUpdate(currentAiBiography: string | null, 
     ? { biography_ai_enhanced: biography }
     : { biography_raw: biography };
 }
+
+
+export type FreeMemorialDraftIdentity = {
+  slug: string;
+  category: "person" | "pet" | "historical";
+  full_name: string;
+  birth_date: string | null;
+  death_date: string | null;
+  epitaph: string | null;
+  biography_raw: string | null;
+};
+
+export function isSameFreeMemorialDraft(
+  existing: FreeMemorialDraftIdentity,
+  submitted: FreeMemorialDraftIdentity
+): boolean {
+  return existing.slug === submitted.slug
+    && existing.category === submitted.category
+    && existing.full_name === submitted.full_name
+    && existing.birth_date === submitted.birth_date
+    && existing.death_date === submitted.death_date
+    && (existing.epitaph ?? null) === (submitted.epitaph ?? null)
+    && (existing.biography_raw ?? null) === (submitted.biography_raw ?? null);
+}
