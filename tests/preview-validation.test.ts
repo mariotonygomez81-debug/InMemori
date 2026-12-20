@@ -165,3 +165,21 @@ test("portable preview recovery exchanges the fragment token for a scoped HttpOn
   assert.ok(component.includes("Copiar enlace seguro"));
   assert.ok(component.includes("Cualquiera que tenga el enlace"));
 });
+
+
+test("resuming an existing local draft issues a fresh portable recovery link before leaving the form", () => {
+  const component = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
+  const route = readFileSync("src/app/api/preview-drafts/[id]/recovery-link/route.ts", "utf8");
+  assert.match(component, /if \(!recoveryToken\)/);
+  assert.match(component, /\/api\/preview-drafts\/\$\{activeDraftId\}\/recovery-link/);
+  assert.match(component, /#recover=/);
+  assert.match(route, /getOwnedPreviewDraft\(params\.id\)/);
+  assert.match(route, /newPreviewToken\(\)/);
+  assert.match(route, /hashPreviewToken\(token\)/);
+  assert.match(route, /\.eq\("token_hash", draft\.token_hash\)/);
+  assert.match(route, /\.is\("claimed_at", null\)/);
+  assert.match(route, /\.is\("cleanup_lease_token", null\)/);
+  assert.match(route, /\.is\("claim_lease_token", null\)/);
+  assert.match(route, /httpOnly: true/);
+  assert.match(route, /Cache-Control.*no-store/);
+});

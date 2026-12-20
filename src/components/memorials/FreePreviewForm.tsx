@@ -150,8 +150,18 @@ export function FreePreviewForm() {
         completedPhotoCount += 1;
         setUploadedPhotoCount(completedPhotoCount);
       }
+      if (!recoveryToken) {
+        const recovery = await fetch(`/api/preview-drafts/${activeDraftId}/recovery-link`, {
+          method: "POST", cache: "no-store"
+        });
+        const issued = await recovery.json();
+        if (!recovery.ok || typeof issued.recovery_token !== "string") {
+          throw new Error(issued.error || "No se pudo preparar el enlace para recuperar el borrador.");
+        }
+        recoveryToken = issued.recovery_token;
+      }
       try { window.localStorage.removeItem(DRAFT_STORAGE_KEY); } catch { /* no persistent session state */ }
-      router.push("/preview/" + activeDraftId + (recoveryToken ? "#recover=" + encodeURIComponent(recoveryToken) : ""));
+      router.push("/preview/" + activeDraftId + "#recover=" + encodeURIComponent(recoveryToken));
     } catch (cause) {
       if (activeDraftId) await refreshUploadedPhotoCount(activeDraftId);
       setError(cause instanceof Error ? cause.message : "No se pudo crear la vista previa.");
