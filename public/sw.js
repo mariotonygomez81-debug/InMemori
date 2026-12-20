@@ -214,7 +214,7 @@ self.addEventListener("message", event => {
   const data = event.data || {};
   const client = event.source;
   if (data.type === "SAVE_PROFILE") event.waitUntil(saveProfile(String(data.slug || ""), client).catch(error => notify(client, { type: "SAVE_ERROR", slug: data.slug, message: error instanceof Error ? error.message : "No se pudo guardar." })));
-  if (data.type === "DELETE_PROFILE" && validSlug(String(data.slug || ""))) event.waitUntil(removeProfile(data.slug).then(() => notify(client, { type: "DELETE_COMPLETE", slug: data.slug })));
+  if (data.type === "DELETE_PROFILE" && validSlug(String(data.slug || ""))) event.waitUntil(removeProfile(data.slug).then(() => notify(client, { type: "DELETE_COMPLETE", slug: data.slug })).catch(() => notify(client, { type: "DELETE_ERROR", slug: data.slug, message: "No se pudo eliminar la copia local. Intentá nuevamente." })));
   if (data.type === "LIST_PROFILES") event.waitUntil(listProfiles().then(profiles => notify(client, { type: "PROFILE_LIST", profiles })));
   if (data.type === "CLEANUP") event.waitUntil(cleanup().then(() => notify(client, { type: "CLEANUP_COMPLETE" })));
 });
