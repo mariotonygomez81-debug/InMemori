@@ -87,3 +87,36 @@ test("paid photo gallery access errors also carry private no-store headers", () 
   assert.match(getRoute, /if \(!uuidSchema\.safeParse\(params\.id\)\.success\) return NextResponse\.json\(\{ error: "Identificador inválido\." \}, \{ status: 400, headers: privateHeaders \}\)/);
   assert.match(getRoute, /if \("response" in ctx && ctx\.response\) \{[\s\S]*?ctx\.response\.headers\.set\(name, value\)[\s\S]*?return ctx\.response/);
 });
+
+
+test("confirmed paid photo mutations remain successful when the follow-up gallery refresh fails", () => {
+  const gallery = readFileSync("src/components/memorials/PaidMemorialPhotoGallery.tsx", "utf8");
+  const helperStart = gallery.indexOf("async function refreshAfterConfirmedMutation");
+  const helperEnd = gallery.indexOf("\n  async function uploadFile", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const helper = gallery.slice(helperStart, helperEnd);
+  assert.match(helper, /setMessage\(successMessage\)/);
+  assert.match(helper, /try \{[\s\S]*await refresh\(\);[\s\S]*catch \(e\)/);
+  assert.match(helper, /setError\(refreshErrorMessage \+ " " \+ detail\)/);
+
+  const uploadStart = gallery.indexOf("async function uploadFile");
+  const uploadEnd = gallery.indexOf("\n  async function upload(", uploadStart);
+  const upload = gallery.slice(uploadStart, uploadEnd);
+  assert.match(upload, /if \(!response\.ok\) throw new Error/);
+  assert.match(upload, /await refreshAfterConfirmedMutation\(/);
+  assert.doesNotMatch(upload, /await refresh\(\)/);
+
+  const reorderStart = gallery.indexOf("async function reorder");
+  const reorderEnd = gallery.indexOf("\n  async function remove", reorderStart);
+  const reorder = gallery.slice(reorderStart, reorderEnd);
+  assert.match(reorder, /if \(!response\.ok\) throw new Error/);
+  assert.match(reorder, /await refreshAfterConfirmedMutation\(/);
+  assert.doesNotMatch(reorder, /await refresh\(\)/);
+
+  const removeStart = gallery.indexOf("async function remove");
+  const removeEnd = gallery.indexOf("\n\n  return <section", removeStart);
+  const remove = gallery.slice(removeStart, removeEnd);
+  assert.match(remove, /if \(!response\.ok\) throw new Error/);
+  assert.match(remove, /await refreshAfterConfirmedMutation\(/);
+  assert.doesNotMatch(remove, /await refresh\(\)/);
+});
