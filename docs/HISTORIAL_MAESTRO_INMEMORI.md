@@ -5355,3 +5355,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Commits: la corrección de ruta y la regresión se registraron secuencialmente en la rama `chore/reproducible-npm-lock`; CI automático de este nuevo HEAD pendiente. No se ejecutaron pruebas ni builds locales.
 - Los workflows SUCCESS confirmaron sus jobs y pasos completos: inventario MP4 de solo lectura; cadena de migraciones sobre PostgreSQL desechable; cola/worker/PostgreSQL; contrato npm/Dockerfile y lockfile. Ninguna de estas validaciones implica escritura remota en Supabase.
 - Restricciones preservadas: main intacta; PR #1 abierto en draft y sin merge; sin despliegues, cambios de Render, Docker manual, migraciones/escrituras remotas Supabase, secretos, recursos nuevos ni costos. Render AutoDeploy no fue modificado.
+
+
+## Galería paga: ajustar regresión de encabezados al estrechamiento seguro — 2026-12-20
+
+- Se consultaron los siete workflows del HEAD `c5787dc86a87dc344ed844c455c1b763fa1d7b9d`, incluidos todos sus jobs, pasos y logs completos. Seis workflows SUCCESS y uno FAILURE: #50583437066 npm/Docker contract SUCCESS; #50583437183 lockfile SUCCESS; #50583440249 migration chain SUCCESS; #50583440260 video inventory SUCCESS; #50583440267 Render queue/PostgreSQL SUCCESS; #50583440292 audio validation SUCCESS; #50583440263 Application checks FAILURE.
+- La comprobación TypeScript del job Application checks sí pasó en este HEAD. Falló el test 78 `paid photo gallery access errors also carry private no-store headers`: una aserción conservaba la expresión anterior `if ("response" in ctx)`, aunque el código corregido exige `ctx.response` no nulo. La ruta y los tests 76/77 de fallos de lectura y promesas rechazadas pasaron; el único fallo de la suite fue esta aserción desactualizada. ESLint se omitió por el fallo previo de la suite.
+- Se actualizó la aserción para verificar el guard correcto `if ("response" in ctx && ctx.response)` y mantener las comprobaciones de encabezados privados para errores de acceso y UUID inválido. Cambio limitado a la regresión; no modifica comportamiento de producción.
+- Commit de test: registrado inmediatamente después del HEAD anterior. CI automático pendiente. No se ejecutaron pruebas/builds locales. Ningún workflow se inició, reintentó o canceló.
+- Se mantienen las restricciones: main intacta, PR #1 abierto en draft sin merge, sin deploy, sin cambios de Render ni escrituras remotas Supabase.
