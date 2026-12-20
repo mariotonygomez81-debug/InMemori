@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { countUploadedPreviewPhotos, pendingPreviewPhotos } from "@/lib/preview-upload-progress";
 
-const DRAFT_SESSION_KEY = "inmemori:pending-preview-draft";
+const DRAFT_STORAGE_KEY = "inmemori:pending-preview-draft";
 
 type PreviewDraftResponse = {
   draft: {
@@ -42,12 +42,12 @@ export function FreePreviewForm() {
     setRecovering(true);
     let savedId: string | null = null;
     try {
-      savedId = window.sessionStorage.getItem(DRAFT_SESSION_KEY);
+      savedId = window.localStorage.getItem(DRAFT_STORAGE_KEY);
     } catch {
       savedId = null;
     }
     if (!savedId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(savedId)) {
-      try { window.sessionStorage.removeItem(DRAFT_SESSION_KEY); } catch { /* storage may be unavailable */ }
+      try { window.localStorage.removeItem(DRAFT_STORAGE_KEY); } catch { /* storage may be unavailable */ }
       setRecovering(false);
       return () => { active = false; };
     }
@@ -58,7 +58,7 @@ export function FreePreviewForm() {
         if (!response.ok && response.status === 404) {
           // A missing, expired or no-longer-owned draft is definitive, not a transient read failure.
           // Clear only the stale local pointer so the visitor can start a fresh preview.
-          try { window.sessionStorage.removeItem(DRAFT_SESSION_KEY); } catch { /* storage may be unavailable */ }
+          try { window.localStorage.removeItem(DRAFT_STORAGE_KEY); } catch { /* storage may be unavailable */ }
           if (!active) return;
           setDraftId(null);
           setUploadedPhotoCount(0);
@@ -124,6 +124,7 @@ export function FreePreviewForm() {
     }
     setBusy(true);
     let activeDraftId = draftId;
+    let recoveryToken: string | null = null;
     let completedPhotoCount = uploadedPhotoCount;
     try {
       if (!activeDraftId) {
@@ -134,8 +135,9 @@ export function FreePreviewForm() {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "No se pudo crear el borrador.");
         activeDraftId = result.id as string;
+        recoveryToken = typeof result.recovery_token === "string" ? result.recovery_token : null;
         setDraftId(activeDraftId);
-        try { window.sessionStorage.setItem(DRAFT_SESSION_KEY, activeDraftId); } catch { /* in-memory retry remains available */ }
+        try { window.localStorage.setItem(DRAFT_STORAGE_KEY, activeDraftId); } catch { /* in-memory retry remains available */ }
       }
 
       const selectedPhotos = Array.from(photos ?? []);
@@ -148,8 +150,8 @@ export function FreePreviewForm() {
         completedPhotoCount += 1;
         setUploadedPhotoCount(completedPhotoCount);
       }
-      try { window.sessionStorage.removeItem(DRAFT_SESSION_KEY); } catch { /* no persistent session state */ }
-      router.push(`/preview/${activeDraftId}`);
+      try { window.localStorage.removeItem(DRAFT_STORAGE_KEY); } catch { /* no persistent session state */ }
+      router.push("/preview/" + activeDraftId + (recoveryToken ? "#recover=" + encodeURIComponent(recoveryToken) : ""));
     } catch (cause) {
       if (activeDraftId) await refreshUploadedPhotoCount(activeDraftId);
       setError(cause instanceof Error ? cause.message : "No se pudo crear la vista previa.");

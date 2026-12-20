@@ -101,13 +101,13 @@ test("free preview keeps the saved draft locked after a failed recovery and retr
   const finallyStart = component.indexOf(".finally", catchStart);
   const recoveryCatch = component.slice(catchStart, finallyStart);
   assert.ok(recoveryCatch.includes("setRecoveryFailed(true)"));
-  assert.equal(recoveryCatch.includes("removeItem(DRAFT_SESSION_KEY)"), false);
+  assert.equal(recoveryCatch.includes("removeItem(DRAFT_STORAGE_KEY)"), false);
 });
 
-test("expired or unavailable preview drafts clear the stale session pointer and allow a new draft", () => {
+test("expired or unavailable preview drafts clear the stale local pointer and allow a new draft", () => {
   const component = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
   const notFound = component.indexOf("if (!response.ok && response.status === 404)");
-  const stalePointerClear = component.indexOf("window.sessionStorage.removeItem(DRAFT_SESSION_KEY)", notFound);
+  const stalePointerClear = component.indexOf("window.localStorage.removeItem(DRAFT_STORAGE_KEY)", notFound);
   const unlock = component.indexOf("setRecoveryFailed(false)", stalePointerClear);
   const transientFailure = component.indexOf("if (!response.ok) throw new Error", unlock);
   assert.ok(notFound >= 0);
@@ -138,4 +138,30 @@ test("public preview blocks account claiming while any photo is incomplete", () 
   const claimLink = component.indexOf("Crear cuenta y guardar");
   assert.ok(incompleteBranch >= 0 && claimLink > incompleteBranch);
   assert.ok(component.indexOf("Volver y completar fotografías") < claimLink);
+});
+
+
+test("free preview survives browser sessions without persisting the bearer recovery token", () => {
+  const component = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
+  const createRoute = readFileSync("src/app/api/preview-drafts/route.ts", "utf8");
+  assert.ok(component.includes("window.localStorage.getItem(DRAFT_STORAGE_KEY)"));
+  assert.ok(component.includes("window.localStorage.setItem(DRAFT_STORAGE_KEY, activeDraftId)"));
+  assert.equal(component.includes("sessionStorage"), false);
+  assert.ok(createRoute.includes("recovery_token: token"));
+  assert.ok(component.includes("#recover="));
+  assert.equal(component.includes("localStorage.setItem(DRAFT_STORAGE_KEY, recoveryToken)"), false);
+});
+
+test("portable preview recovery exchanges the fragment token for a scoped HttpOnly cookie", () => {
+  const route = readFileSync("src/app/api/preview-drafts/[id]/recover/route.ts", "utf8");
+  const component = readFileSync("src/components/memorials/AnonymousPreview.tsx", "utf8");
+  assert.ok(route.includes("hashPreviewToken"));
+  assert.ok(route.includes("timingSafeEqual"));
+  assert.ok(route.includes("httpOnly: true"));
+  assert.ok(route.includes("previewCookieName(params.id)"));
+  assert.ok(route.includes("expires_at") && route.includes("claimed_at"));
+  assert.ok(component.includes("window.location.hash.slice(1)"));
+  assert.ok(component.includes("/recover"));
+  assert.ok(component.includes("Copiar enlace seguro"));
+  assert.ok(component.includes("Cualquiera que tenga el enlace"));
 });
