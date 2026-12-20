@@ -104,3 +104,10 @@ test("publication plan lookup failures are retryable and distinct from catalog c
   assert.ok(catalogConflictBranch > planErrorBranch);
   assert.match(route.slice(catalogConflictBranch - 500, catalogConflictBranch + 250), /status: 409/);
 });
+ 
+test("public memorial page supports and labels historical profiles", () => {
+  const page = readFileSync("src/app/m/[slug]/page.tsx", "utf8");
+  assert.match(page, /category: "person" \| "pet" \| "historical"/);
+  assert.match(page, /memorial\.category === "historical" && <p[^>]*>Figura histórica<\/p>/);
+  assert.match(page, /memorial\.category === "pet" && <p[^>]*>Un compañero de vida inolvidable<\/p>/);
+});
