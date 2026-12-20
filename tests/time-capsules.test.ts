@@ -60,15 +60,30 @@ test("public SSR reads only allowlisted released capsules and the offline worker
   assert.match(worker,/valid\.capsuleRevision !== profile\.capsuleRevision/);
 });
 
-test("time capsule owner manager fails closed when the read fails or refresh invalidates stale data",()=>{
+test("time capsule owner manager fails closed on the initial read and preserves its last snapshot on refresh failure",()=>{
   const ownerUi=readFileSync("src/components/memorials/MemorialTimeCapsulesManager.tsx","utf8");
   assert.match(ownerUi,/useState<Capsule\[\]\|null>\(null\)/);
-  assert.match(ownerUi,/setCapsules\(null\)/);
+  assert.doesNotMatch(ownerUi,/setCapsules\(null\)/);
   assert.match(ownerUi,/if\(!capsules\)return <section/);
   assert.match(ownerUi,/Reintentar lectura/);
   assert.match(ownerUi,/Array\.isArray\(data\.capsules\)/);
   assert.match(ownerUi,/Todavía no creaste cápsulas/);
   assert.ok(ownerUi.indexOf("if(!capsules)return <section")<ownerUi.indexOf("Todavía no creaste cápsulas"));
+});
+
+test("a confirmed capsule mutation remains successful when its follow-up refresh fails",()=>{
+  const ownerUi=readFileSync("src/components/memorials/MemorialTimeCapsulesManager.tsx","utf8");
+  const actStart=ownerUi.indexOf("async function act(");
+  const actEnd=ownerUi.indexOf("function resetForm()",actStart);
+  assert.ok(actStart>=0 && actEnd>actStart);
+  const act=ownerUi.slice(actStart,actEnd);
+  const confirmed=act.indexOf("if(!response.ok)");
+  const success=act.indexOf("setMessage(success)",confirmed);
+  const refresh=act.indexOf("await refresh()",success);
+  const returned=act.indexOf("return true",refresh);
+  assert.ok(confirmed>=0 && success>confirmed && refresh>success && returned>refresh);
+  assert.doesNotMatch(act.slice(refresh,returned),/return false/);
+  assert.match(ownerUi,/if\(saved\)resetForm\(\)/);
 });
 
 
