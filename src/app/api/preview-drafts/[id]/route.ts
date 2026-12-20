@@ -15,9 +15,10 @@ export async function GET(_request: Request, { params }: Context) {
       .select("id,storage_path,mime_type,sort_order,upload_status").eq("draft_id", params.id).order("sort_order");
     if (error || !Array.isArray(photoRows)) return NextResponse.json({ error: "No se pudieron recuperar las fotografías." }, { status: 503 });
     // Only a finalized row is evidence that its private object is ready to display.
-    // A signed URL for a pending reservation does not prove that Storage has the object.
+    // Every other state (pending upload, deleting, or future non-ready states) must
+    // remain visible to the preview UI so it cannot offer a misleading complete draft.
     const readyPhotos = photoRows.filter(photo => photo.upload_status === "ready");
-    const pendingPhotoCount = photoRows.filter(photo => photo.upload_status === "pending").length;
+    const pendingPhotoCount = photoRows.filter(photo => photo.upload_status !== "ready").length;
     const signedPhotos = await Promise.all(readyPhotos.map(async photo => {
       const { data, error: signedUrlError } = await admin.storage.from(PREVIEW_BUCKET).createSignedUrl(photo.storage_path, 600);
       if (signedUrlError || !data?.signedUrl) throw new Error("PREVIEW_PHOTO_SIGNING_FAILED");

@@ -29,7 +29,6 @@ test("checks real JPEG, PNG and WebP signatures, not only MIME labels", () => {
   assert.equal(validImageHeader("image/gif", new Uint8Array([0x47,0x49,0x46])), false);
 });
 
-
 test("preserves a valid preview claim after email confirmation", () => {
   const id = "a1b2c3d4-e5f6-4789-8abc-0123456789ab";
   assert.equal(safeAuthNextPath("/preview-claim?id=" + id), "/preview-claim?id=" + id);
@@ -51,7 +50,6 @@ test("keeps only existing safe continuation routes and blocks external redirects
   assert.equal(safeAuthNextPath("/\\\\attacker.example/path"), "/dashboard");
   assert.equal(safeAuthNextPath("https://attacker.example"), "/dashboard");
 });
-
 
 test("resumes anonymous preview uploads without re-sending acknowledged photos", () => {
   const selected = ["first.jpg", "second.jpg", "third.jpg"];
@@ -77,7 +75,6 @@ test("compares resumed photo bytes exactly before acknowledging an existing Stor
   assert.equal(samePhotoBytes(new Uint8Array(), new Uint8Array()), true);
 });
 
-
 test("anonymous preview offers a same-draft retry after a temporary read failure", () => {
   const component = readFileSync("src/components/memorials/AnonymousPreview.tsx", "utf8");
   assert.match(component, /fetch\(\`\/api\/preview-drafts\/\$\{id\}\`, \{ cache: "no-store" \}\)/);
@@ -85,10 +82,9 @@ test("anonymous preview offers a same-draft retry after a temporary read failure
   assert.match(component, /setRetryAttempt\(attempt => attempt \+ 1\)/);
   assert.match(component, /Reintentar vista previa/);
   assert.match(component, /disabled=\{loading\}/);
-  assert.match(component, /setError\(""\)/);
+  assert.match(component, /setError\(""/);
   assert.doesNotMatch(component, /fetch\("\/api\/preview-drafts"/);
 });
-
 
 test("free preview keeps the saved draft locked after a failed recovery and retries the same ID", () => {
   const component = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
@@ -108,7 +104,6 @@ test("free preview keeps the saved draft locked after a failed recovery and retr
   assert.equal(recoveryCatch.includes("removeItem(DRAFT_SESSION_KEY)"), false);
 });
 
-
 test("expired or unavailable preview drafts clear the stale session pointer and allow a new draft", () => {
   const component = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
   const notFound = component.indexOf("if (!response.ok && response.status === 404)");
@@ -123,4 +118,24 @@ test("expired or unavailable preview drafts clear the stale session pointer and 
   assert.match(component, /setUploadedPhotoCount\(0\)/);
   assert.match(component, /setPendingPhotoCount\(0\)/);
   assert.match(component, /El borrador anterior venció o ya no está disponible/);
+});
+
+test("preview API counts every photo that is not ready for display or claim", () => {
+  const route = readFileSync("src/app/api/preview-drafts/[id]/route.ts", "utf8");
+  assert.match(route, /photo\.upload_status !== "ready"/);
+  assert.match(route, /pending_photo_count: pendingPhotoCount/);
+  assert.doesNotMatch(route, /photo\.upload_status === "pending"/);
+});
+
+test("public preview blocks account claiming while any photo is incomplete", () => {
+  const component = readFileSync("src/components/memorials/AnonymousPreview.tsx", "utf8");
+  assert.match(component, /pending_photo_count\?: number/);
+  assert.match(component, /const hasIncompletePhotos = \(draft\.pending_photo_count \?\? 0\) > 0/);
+  assert.match(component, /role="status"/);
+  assert.match(component, /Todavía hay fotografías sin confirmar/);
+  assert.match(component, /Volver y completar fotografías/);
+  const incompleteBranch = component.indexOf("{hasIncompletePhotos ?");
+  const claimLink = component.indexOf("Crear cuenta y guardar");
+  assert.ok(incompleteBranch >= 0 && claimLink > incompleteBranch);
+  assert.ok(component.indexOf("Volver y completar fotografías") < claimLink);
 });

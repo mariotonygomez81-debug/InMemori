@@ -8,6 +8,7 @@ type Draft = {
   id: string; category: "person" | "pet"; full_name: string; birth_date: string | null;
   death_date: string | null; epitaph: string | null; biography_raw: string | null;
   expires_at: string; photos: { id: string; url: string | null; sort_order: number }[];
+  pending_photo_count?: number;
 };
 
 export function AnonymousPreview({ id }: { id: string }) {
@@ -33,6 +34,7 @@ export function AnonymousPreview({ id }: { id: string }) {
 
   const fmt = (value: string | null) => value ? new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z")) : null;
   const birth = fmt(draft.birth_date), death = fmt(draft.death_date);
+  const hasIncompletePhotos = (draft.pending_photo_count ?? 0) > 0;
   return <main className="min-h-screen bg-[#FAF9F6] text-[#0F172A]"><div className="mx-auto max-w-5xl px-4 py-6 sm:px-8">
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><Link href="/" className="text-sm font-semibold text-amber-800">← InMemori</Link><span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">VISTA PREVIA PRIVADA · TEMPORAL</span></div>
     <article className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
@@ -41,6 +43,6 @@ export function AnonymousPreview({ id }: { id: string }) {
       {draft.biography_raw && <section className="border-t border-slate-100 px-6 py-10 sm:px-16 sm:py-14"><h2 className="text-center font-display text-3xl">Su historia</h2><div className="mx-auto mt-7 max-w-2xl whitespace-pre-wrap text-base leading-8 text-slate-700">{draft.biography_raw}</div></section>}
       <footer className="border-t border-slate-100 px-6 py-7 text-center"><p className="font-display text-lg italic text-slate-500">Sus historias viven para siempre.</p><p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">INMEMORI · HOMENAJES DIGITALES</p></footer>
     </article>
-    <section className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5"><h2 className="font-semibold">¿Querés conservar este homenaje?</h2><p className="mt-1 text-sm leading-6 text-amber-950">Creá tu cuenta para vincular el borrador y sus fotografías. No vas a tener que volver a cargarlos.</p><Link href={buildPreviewRegistrationUrl(id)} className="mt-4 inline-flex rounded-full bg-slate px-5 py-3 text-sm font-semibold text-white">Crear cuenta y guardar</Link><p className="mt-3 text-sm text-amber-950">¿Ya tenés cuenta? <Link href={`/login?preview=${id}`} className="font-semibold underline">Ingresá para guardar este homenaje</Link>.</p><p className="mt-3 text-xs text-amber-900">Esta vista previa vence el {new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(draft.expires_at))}.</p><Link href="/#planes" className="mt-4 inline-block text-sm font-semibold text-amber-900 underline">Comparar planes sin perder este borrador</Link></section>
+    {hasIncompletePhotos ? <section role="status" className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-5"><h2 className="font-semibold">Todavía hay fotografías sin confirmar</h2><p className="mt-1 text-sm leading-6 text-amber-950">{draft.pending_photo_count} fotografía(s) todavía no están listas para incluirse. Para no perder recuerdos ni intentar guardar un homenaje incompleto, volvé al formulario y reanudá la carga. Cuando estén confirmadas, podrás vincular el homenaje a tu cuenta.</p><Link href="/" className="mt-4 inline-flex rounded-full bg-slate px-5 py-3 text-sm font-semibold text-white">Volver y completar fotografías</Link></section> : <section className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5"><h2 className="font-semibold">¿Querés conservar este homenaje?</h2><p className="mt-1 text-sm leading-6 text-amber-950">Creá tu cuenta para vincular el borrador y sus fotografías. No vas a tener que volver a cargarlos.</p><Link href={buildPreviewRegistrationUrl(id)} className="mt-4 inline-flex rounded-full bg-slate px-5 py-3 text-sm font-semibold text-white">Crear cuenta y guardar</Link><p className="mt-3 text-sm text-amber-950">¿Ya tenés cuenta? <Link href={`/login?preview=${id}`} className="font-semibold underline">Ingresá para guardar este homenaje</Link>.</p><p className="mt-3 text-xs text-amber-900">Esta vista previa vence el {new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(draft.expires_at))}.</p><Link href="/#planes" className="mt-4 inline-block text-sm font-semibold text-amber-900 underline">Comparar planes sin perder este borrador</Link></section>}
   </div></main>;
 }
