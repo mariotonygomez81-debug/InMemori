@@ -5419,3 +5419,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - No se ejecutaron pruebas/builds locales. Los contenedores y PostgreSQL fueron recursos efímeros de los jobs automáticos; no se modificó Supabase remoto.
 - Estado comprobado después del cambio: rama `chore/reproducible-npm-lock` en `a7ed7f4bd7f021114d3ddba35e7132fc1504d754`; `main` intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, draft y sin merge. Compare main...rama: 503 ahead / 2 behind.
 - Restricciones preservadas: sin deploy, sin cambios de Render/AutoDeploy, sin escrituras remotas Supabase, sin secretos, recursos nuevos ni costos.
+
+
+## PWA: recuperación de controles cuando el Service Worker no está disponible — 2026-12-20
+
+- Continuación desde HEAD `e99b6b12ff113fae6c12a6675cec0873b50dbaa8` en `chore/reproducible-npm-lock`. Se revisaron el Prompt Maestro V6, el Historial Maestro y el Prompt Maestro de Mejoras Futuras antes de elegir el siguiente defecto de INMEMORI 1.0.
+- Defecto demostrado en `PublicMemorialOffline.tsx`: las acciones de guardar y eliminar aguardaban `navigator.serviceWorker.ready` sin manejo de rechazo y utilizaban `registration.active?.postMessage` sin verificar que existiera un worker activo. En el guardado, un rechazo o worker ausente dejaba `busy=true` indefinidamente y el botón inutilizable. La limpieza al reconectar y los refrescos posteriores a operaciones también podían producir rechazos no gestionados.
+- Corrección: el inicio de guardado y la solicitud de eliminación ahora verifican la disponibilidad del worker activo y capturan errores, mostrando mensajes recuperables. Si no puede iniciarse el guardado, se libera `busy`. La limpieza al reconectar y las lecturas posteriores a guardar/eliminar manejan sus rechazos sin prometer que una acción local se completó cuando no hay confirmación.
+- Regresión agregada en `tests/pwa-offline.test.ts`: cubre el fallo de disponibilidad del worker, la liberación del estado de guardado, el manejo del error de eliminación y la captura de rechazos de refresco/limpieza.
+- Commits: `6038651f2e7fa5d1da0a6c282f222af1679f864a` (corrección PWA) y `e7faed0e6f2222face2f5c369cc37c1519358661` (regresiones).
+- CI automático del HEAD documental pendiente. No se ejecutaron pruebas/builds locales ni se inició, reintentó o canceló workflow alguno.
+- Restricciones preservadas: sin cambios en `main`; PR #1 permanece abierto, draft y sin merge; sin deploy, cambios de Render/AutoDeploy, escrituras o migraciones remotas Supabase, secretos, recursos nuevos ni costos.
