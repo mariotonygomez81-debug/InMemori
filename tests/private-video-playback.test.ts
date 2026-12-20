@@ -67,6 +67,6 @@ test("private video URL outlives the longest supported memorial render", () => {
   const ttl = read("src/lib/private-video-playback.ts");
   assert.match(commercial, /slug: "legado"[\s\S]*?maxPhotos: 60/);
   assert.match(worker, /"-t", "5"/);
-  assert.match(ttl, /PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS = 15 \\* 60/);
+  assert.ok(ttl.includes("PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS = 15 * 60"));
   assert.ok(15 * 60 > 60 * 5, "signed URL must outlive 60 photos rendered for five seconds each");
 });
