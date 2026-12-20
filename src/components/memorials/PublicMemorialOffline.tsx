@@ -36,6 +36,7 @@ export default function PublicMemorialOffline({ slug }: { slug: string }) {
       if (data.type === "SAVE_COMPLETE") { setBusy(false); setProgress(100); setMessage("Homenaje guardado en este dispositivo. " + (data.photos || 0) + " fotografías disponibles sin conexión."); void refresh().catch(() => setMessage("La copia se guardó, pero no se pudo actualizar la lista local.")); }
       if (data.type === "SAVE_ERROR") { setBusy(false); setMessage(data.message || "No se pudo guardar el homenaje."); }
       if (data.type === "DELETE_COMPLETE") { setMessage("Copia local eliminada."); void refresh().catch(() => setMessage("La copia se eliminó, pero no se pudo actualizar la lista local.")); }
+      if (data.type === "DELETE_ERROR") setMessage(data.message || "No se pudo eliminar la copia local. Intentá nuevamente.");
       if (data.type === "PROFILE_LIST") setSaved(data.profiles || []);
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
