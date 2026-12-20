@@ -5308,3 +5308,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Commits: `5142a0f31c337109d9edcaa348bfba873bcbf73a` (ruta); `96ad578f0c9b475150fb8a58b04c8d1d52c322e9` (regresión).
 - CI del nuevo corte pendiente de ejecución automática; no se ejecutaron pruebas ni builds locales.
 - Restricciones: main intacta; PR #1 abierto en draft y sin merge; sin despliegues, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. Render AutoDeploy no fue modificado.
+
+## Galería paga: lectura transitoria de filas de fotografías — 2026-12-20
+
+- Continuación desde HEAD `0b4be307646bf8bfa93a1a61220cff579ab6584c`. Se consultaron Prompt Maestro V6 e Historial Maestro íntegros antes de avanzar.
+- CI del corte anterior: #50552361951 (contrato npm/Dockerfile) SUCCESS; #50552361948 (preparación de lockfile) SUCCESS; #50552365960 (inventario de video) SUCCESS; #50552365967 (cadena de migraciones) SUCCESS; #50552365962 (validación de audio privado) SUCCESS; #50552366011 (Application checks) SUCCESS; #50552365953 (Render queue/PostgreSQL) SUCCESS. En Application checks: 176 pruebas aprobadas, 0 fallidas; TypeScript estricto pasó; ESLint 0 errores y 4 advertencias no bloqueantes.
+- Defecto concreto siguiente: GET `src/app/api/memorials/[id]/photos/route.ts` devolvía HTTP 500 cuando fallaba la lectura de `media_items` para la galería paga. Aunque el cliente conserva su última respuesta válida ante respuestas 5xx, el endpoint no distinguía una indisponibilidad temporal del servicio de un error interno genérico y omitía el encabezado explícito de no-cache en esa rama.
+- Corrección: la lectura fallida responde ahora HTTP 503 con mensaje reintentable y `Cache-Control: private, no-store, max-age=0, must-revalidate` más `Vary: Cookie`. No se altera la consulta de propiedad, URLs firmadas, cuota, orden ni mutaciones de fotografías.
+- Regresión añadida en `tests/paid-photo-validation.test.ts`: comprueba que la rama de error de lectura de galería devuelve 503 y mantiene la respuesta privada/no-cache.
+- Commits: `5e8ddc9752d0a290f76eec1b06503aff9e50e692` (ruta) y `30c9851a8e881acd4c4daa1294a6dca09d2f886a` (regresión).
+- CI del nuevo HEAD pendiente de los workflows automáticos; no se ejecutaron pruebas ni builds locales, ni se iniciaron/reintentaron/cancelaron workflows manualmente.
+- Restricciones preservadas: main intacta; PR #1 abierto, draft y sin merge; sin deploys, cambios de Render, Docker manual, migraciones ni escrituras remotas Supabase, secretos, recursos nuevos ni costos. Render AutoDeploy no fue modificado.
