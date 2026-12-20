@@ -5481,3 +5481,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Los logs PostgreSQL incluyen errores esperados de casos negativos (pago/propiedad/claims/RLS, intentos administrativos y mutaciones inválidas); no representan fallos de los jobs. Se mantienen advertencias de deprecación de Node 20 en acciones de GitHub y cuatro advertencias ESLint preexistentes no bloqueantes.
 - No se ejecutaron pruebas ni builds locales. Los workflows corrieron automáticamente; ninguno fue iniciado, reintentado ni cancelado manualmente. No se aplicaron migraciones remotas ni se usó Supabase remoto; los contenedores/PostgreSQL de CI fueron efímeros y se detuvieron al finalizar.
 - Estado de infraestructura y ramas: sin deploy ni cambios en Render/AutoDeploy; `main` permanece intacta; PR #1 sigue abierto en draft y sin merge. Sin secretos, recursos nuevos ni costos.
+
+
+## Libro público de condolencias: fecha local del mensaje — 2026-12-20
+
+- **Defecto funcional demostrado:** `PublicCondolenceBook.tsx` formateaba `created_at` (timestamp UTC de PostgreSQL) con `Intl.DateTimeFormat` forzando `timeZone: "UTC"`, aunque la interfaz solo muestra una fecha de calendario. En lectores con zona horaria distinta de UTC, la fecha visible podía no coincidir con el día local en que se recibió el mensaje (por ejemplo, Argentina UTC−3 cerca de medianoche).
+- **Corrección:** se quitó la zona UTC forzada. El navegador ahora formatea la fecha con la zona horaria local del lector, manteniendo locale `es-AR` y formato de fecha breve. No cambia el timestamp almacenado ni el orden cronológico de los mensajes.
+- **Regresión:** `tests/condolences.test.ts` ahora exige el formateador local y rechaza una configuración que fuerce UTC en la UI pública.
+- **Commit:** `d9ae85ab9b2e9c4c9412193fc0a26153eb25ca10`.
+- No se ejecutaron pruebas ni builds locales. Se esperan los workflows automáticos; se revisarán todos sus jobs, pasos y logs. No iniciar, reintentar ni cancelar workflows manualmente.
+- Sin cambios en `main`, sin merge ni deploy; sin escrituras/migraciones remotas Supabase, cambios de Render/AutoDeploy, secretos, recursos nuevos ni costos.
