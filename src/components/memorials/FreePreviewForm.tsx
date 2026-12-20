@@ -161,7 +161,7 @@ export function FreePreviewForm() {
         recoveryToken = issued.recovery_token;
       }
       try { window.localStorage.removeItem(DRAFT_STORAGE_KEY); } catch { /* no persistent session state */ }
-      router.push("/preview/" + activeDraftId + "#recover=" + encodeURIComponent(recoveryToken));
+      router.push("/preview/" + activeDraftId + "#recover=" + encodeURIComponent(recoveryToken!));
     } catch (cause) {
       if (activeDraftId) await refreshUploadedPhotoCount(activeDraftId);
       setError(cause instanceof Error ? cause.message : "No se pudo crear la vista previa.");
