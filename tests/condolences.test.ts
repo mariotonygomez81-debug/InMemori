@@ -59,7 +59,8 @@ test("virtual candle is submitted as persisted consented state and rendered only
   const ownerUi=read("src/components/memorials/MemorialCondolencesManager.tsx");
   assert.match(publicUi,/lightCandle/);
   assert.match(publicUi,/Vela encendida/);
-  assert.match(publicUi,/timeZone:"UTC"/);
+  assert.match(publicUi,/new Intl\.DateTimeFormat\("es-AR",\{dateStyle:"medium"\}\)/);
+  assert.doesNotMatch(publicUi,/timeZone:\s*["\x27]UTC["\x27]/);
   assert.match(publicUi,/revisará antes de publicarlo/);
   assert.match(ownerUi,/Aprobar/);
 });

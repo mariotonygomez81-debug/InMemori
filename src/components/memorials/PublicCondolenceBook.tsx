@@ -72,7 +72,7 @@ export default function PublicCondolenceBook({
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold text-slate-900">{item.author_name}</p>
         {item.candle_lit && <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900" aria-label="Vela virtual encendida">🕯️ Vela encendida</span>}</div>
       <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-slate-700">{item.message}</p>
-      <p className="mt-2 text-xs text-slate-500">{new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeZone:"UTC"}).format(new Date(item.created_at))}</p>
+      <p className="mt-2 text-xs text-slate-500">{new Intl.DateTimeFormat("es-AR",{dateStyle:"medium"}).format(new Date(item.created_at))}</p>
     </li>)}</ul> : <p className="mt-5 rounded-xl bg-[#FAF9F6] p-4 text-sm text-slate-600">Todavía no hay mensajes publicados. Podés ser la primera persona en dejar unas palabras.</p>}
     {acceptingMessages ? <form onSubmit={submit} className="mt-6 space-y-4 border-t border-slate-100 pt-5">
       <h3 className="font-semibold">Dejá tu mensaje</h3>
