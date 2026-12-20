@@ -88,7 +88,7 @@ export async function GET(_request: Request, { params }: Context) {
       mime_type: photo.mime_type, byte_size: photo.byte_size, url: signedUrl as string
     }));
     return NextResponse.json({ photos, limit: ctx.limit, count: photos.length, remaining: Math.max(0, ctx.limit - photos.length), plan: ctx.plan.slug }, { headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" } });
-  } catch { return NextResponse.json({ error: "La galería no está disponible." }, { status: 503 }); }
+  } catch { return NextResponse.json({ error: "La galería no está disponible." }, { status: 503, headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" } }); }
 }
 
 async function postFreePreviewPhoto(request: Request, memorialId: string, userId: string, userClient: Awaited<ReturnType<typeof createClient>>) {
