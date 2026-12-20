@@ -2,6 +2,7 @@ import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/re
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { isSameFreeMemorialDraft } from "@/lib/memorial-wizard";
 
 const dateSchema = z.string().date().nullable();
 
@@ -69,6 +70,23 @@ export async function POST(request: Request) {
 
     if (insertError) {
       if (insertError.code === "23505") {
+        // A retry after a lost HTTP response may collide with the draft this
+        // same owner already created. Confirm exact identity; never overwrite it.
+        const { data: existing, error: existingError } = await supabase.from("memorials")
+          .select("id,slug,category,full_name,birth_date,death_date,epitaph,biography_raw,created_at")
+          .eq("user_id", user.id).eq("slug", input.slug).maybeSingle();
+        if (existingError) {
+          return NextResponse.json({ error: "No se pudo verificar si el borrador ya había sido guardado. Reintentá la lectura." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+        }
+        if (existing && isSameFreeMemorialDraft(existing, input)) {
+          return NextResponse.json({
+            memorial: {
+              id: existing.id, slug: existing.slug, category: existing.category, full_name: existing.full_name,
+              birth_date: existing.birth_date, death_date: existing.death_date, created_at: existing.created_at
+            },
+            alreadyCreated: true
+          }, { status: 200, headers: { "Cache-Control": "no-store" } });
+        }
         return NextResponse.json({ error: "Ese enlace ya está en uso. Elegí otro." }, { status: 409 });
       }
       if (insertError.code === "42501") {
