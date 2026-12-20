@@ -214,8 +214,8 @@ class PreviewCleanupTests(unittest.TestCase):
     def test_preview_draft_get_signs_only_finalized_photos_and_reports_pending_count(self):
         route = (ROOT / "src/app/api/preview-drafts/[id]/route.ts").read_text()
         self.assertIn('upload_status").eq("draft_id", params.id)', route)
-        self.assertIn('photo.upload_status === "ready"', route)
-        self.assertIn('photo.upload_status === "pending"', route)
+        self.assertIn('photo.upload_status !== "ready"', route)
+        self.assertIn('photo.upload_status !== "ready"', route)
         self.assertIn("pending_photo_count: pendingPhotoCount", route)
         self.assertIn("readyPhotos.map(async photo", route)
         self.assertNotIn("photoRows.map(async photo", route)

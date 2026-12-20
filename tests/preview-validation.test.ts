@@ -82,7 +82,7 @@ test("anonymous preview offers a same-draft retry after a temporary read failure
   assert.match(component, /setRetryAttempt\(attempt => attempt \+ 1\)/);
   assert.match(component, /Reintentar vista previa/);
   assert.match(component, /disabled=\{loading\}/);
-  assert.match(component, /setError\("")/);
+  assert.ok(component.includes('setError("")'));
   assert.doesNotMatch(component, /fetch\("\/api\/preview-drafts"/);
 });
 
