@@ -5540,3 +5540,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Migraciones 001–042 y 044–048 (043 excluida) completadas en PostgreSQL desechable; 12 pruebas de integración aprobadas. Los `ERROR` SQL del log son rechazos esperados de pruebas negativas (límites, propiedad, permisos, pagos, claims, estados, YouTube y auditoría), no fallos de CI. Se registraron advertencias no bloqueantes de Node 20 deprecado y wal_level.
 - Se inspeccionaron todos los jobs, pasos y logs de los cinco runs. No se inició, reintentó ni canceló workflow manualmente y no se ejecutaron pruebas/builds locales. Los dos workflows de push #50674797001 y #50674796910 del mismo HEAD documental ya constan SUCCESS en la sección anterior.
 - La verificación final de rama/PR se realiza después del registro append-only. Sin deploy ni escrituras/migraciones remotas Supabase; sin cambios de Render/AutoDeploy, secretos, recursos nuevos ni costos.
+
+
+## PWA: informar fallos reales al eliminar una copia local — 2026-12-20
+
+- Continuación desde HEAD `7048ddf1faf24264fd2ae22355045e4b25f922f2` en `chore/reproducible-npm-lock`. Se consultaron los documentos rectores y el historial reciente antes de elegir un defecto observable del recorrido de consulta offline.
+- **Defecto demostrado:** en `public/sw.js`, el mensaje `DELETE_PROFILE` notificaba `DELETE_COMPLETE` únicamente cuando `removeProfile()` resolvía. Si Cache API rechazaba la operación (por ejemplo, error del almacenamiento local), la promesa quedaba rechazada sin enviar mensaje al cliente. El componente solo podía informar fallos al obtener el registro del Service Worker, no el fallo real de borrado, por lo que el usuario podía no saber que la copia seguía presente.
+- **Corrección:** el Service Worker captura el rechazo de `removeProfile()` y envía `DELETE_ERROR` con un mensaje genérico; el componente presenta ese mensaje al usuario. La confirmación `DELETE_COMPLETE` y el refresco posterior se conservan únicamente en la rama de éxito. No se modifica ninguna API, dato remoto, autorización ni política de publicación.
+- **Regresión:** `tests/pwa-offline.test.ts` verifica que el handler mantenga la confirmación de éxito, capture el rechazo asíncrono y que el cliente muestre el error.
+- **Commits:** `35dd13529262326a4bc1a472092b9ed6aec0f9ac` (handler del Service Worker); `05f0d4bc0ab870c00c0ea7fd58da8619612181b5` (mensaje en UI); `b4e8e4462ea005feceabe9396357cad586ead1ab` (regresión).
+- No se ejecutaron pruebas ni builds locales. Los workflows automáticos se revisarán después de que GitHub complete sus disparadores; no iniciar, reintentar ni cancelar ejecuciones manualmente.
+- Restricciones preservadas: `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, escrituras/migraciones remotas Supabase, cambios de Render/AutoDeploy, secretos, recursos nuevos ni costos.
