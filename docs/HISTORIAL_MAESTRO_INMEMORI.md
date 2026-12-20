@@ -5551,3 +5551,18 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** `35dd13529262326a4bc1a472092b9ed6aec0f9ac` (handler del Service Worker); `05f0d4bc0ab870c00c0ea7fd58da8619612181b5` (mensaje en UI); `b4e8e4462ea005feceabe9396357cad586ead1ab` (regresión).
 - No se ejecutaron pruebas ni builds locales. Los workflows automáticos se revisarán después de que GitHub complete sus disparadores; no iniciar, reintentar ni cancelar ejecuciones manualmente.
 - Restricciones preservadas: `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, escrituras/migraciones remotas Supabase, cambios de Render/AutoDeploy, secretos, recursos nuevos ni costos.
+
+
+## Evidencia CI — errores asíncronos de eliminación PWA — 2026-12-20
+
+- Se revisaron los **28 workflows automáticos** correspondientes a los cuatro commits de implementación, UI, regresión e historial. Todos finalizaron SUCCESS:
+  - Commit `35dd13529262326a4bc1a472092b9ed6aec0f9ac`: #50678491021 (contrato npm/Dockerfile), #50678490994 (lockfile), #50678495242 (cola/worker/PostgreSQL), #50678495260 (audio privado), #50678495244 (inventario MP4), #50678495248 (migraciones/seguridad/B2B/YouTube/condolencias/cápsulas) y #50678495291 (preview/comercial/portal).
+  - Commit `05f0d4bc0ab870c00c0ea7fd58da8619612181b5`: #50678498700, #50678498690, #50678502599, #50678502561, #50678502627, #50678502625 y #50678502581; todos SUCCESS.
+  - Commit `b4e8e4462ea005feceabe9396357cad586ead1ab`: #50678509959, #50678509950, #50678513700, #50678513702, #50678513696, #50678513679 y #50678513678; todos SUCCESS.
+  - Commit documental `a7fd43d316f5151e28a263ceed6e5b047a23c0f4`: #50678529419, #50678529425, #50678533263, #50678533207, #50678533220, #50678533208 y #50678533292; todos SUCCESS.
+- Se inspeccionaron los jobs, pasos y logs de cada uno de los 28 workflows. Application checks #50678513679 y #50678533208 confirmaron TypeScript estricto, **189 pruebas aprobadas y 0 fallidas**; la regresión nueva `PWA reports asynchronous cache deletion failures to the user` pasó como subtest 160. ESLint terminó con 0 errores y 4 advertencias no bloqueantes preexistentes.
+- Audio privado: cuatro suites de 6, 10, 7 y 5 pruebas aprobadas. Inventario MP4 de solo lectura: 10 pruebas aprobadas. Cola/worker/PostgreSQL y migraciones completaron sus pasos; la cadena de migraciones 001–042 y 044–048 (043 excluida) y 12 pruebas de integración finalizaron SUCCESS en PostgreSQL desechable. Lockfile npm v3, `npm ci` de contrato y Docker builder finalizaron SUCCESS; el artefacto se cargó correctamente y el lockfile ya estaba actualizado.
+- Los mensajes SQL `ERROR` de los logs corresponden a rechazos esperados de pruebas negativas (propiedad, RLS, límites, pagos, claims, idempotencia, auditoría y transiciones), no a fallos de workflow. Se registraron advertencias no bloqueantes de Node 20 deprecado, wal_level y cuatro advertencias ESLint. Los contenedores efímeros se detuvieron al terminar.
+- No se ejecutaron pruebas/builds locales ni se iniciaron, reintentaron o cancelaron workflows manualmente. Las suites PostgreSQL fueron exclusivamente CI efímero; no hubo escrituras ni migraciones remotas Supabase.
+- Estado comprobado antes de este registro: rama `chore/reproducible-npm-lock` en `a7fd43d316f5151e28a263ceed6e5b047a23c0f4`; `main` intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, draft y sin merge, apuntando al HEAD de la rama. Compare: 537 ahead / 2 behind.
+- Restricciones preservadas: sin deploy, sin cambios de Render/AutoDeploy, secretos, recursos nuevos ni costos.
