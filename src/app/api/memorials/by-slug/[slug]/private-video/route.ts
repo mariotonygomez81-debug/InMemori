@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCommercialPlan, planIncludesVideo } from "@/lib/commercial";
 import { isPaidOrder } from "@/lib/memorial-wizard";
+import { PRIVATE_VIDEO_PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS } from "@/lib/private-video-playback";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -11,7 +12,6 @@ const NO_STORE = {
   "Cache-Control": "private, no-store, max-age=0, must-revalidate",
   "Vary": "Cookie"
 };
-const SIGNED_URL_TTL_SECONDS = 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Context = { params: { slug: string } };
@@ -93,14 +93,14 @@ export async function GET(_request: Request, { params }: Context) {
 
     const { data: signed, error: storageError } = await admin.storage
       .from("memorial-videos")
-      .createSignedUrl(job.generated_video_storage_path, SIGNED_URL_TTL_SECONDS);
+      .createSignedUrl(job.generated_video_storage_path, PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS);
     if (storageError || !signed?.signedUrl) {
       return response({ error: "No se pudo habilitar la reproducción privada temporal." }, 503);
     }
 
     // The Storage path is never returned. The signed URL exists only in this
     // no-store response and is intentionally not embedded in cached public HTML.
-    return response({ url: signed.signedUrl, expiresIn: SIGNED_URL_TTL_SECONDS });
+    return response({ url: signed.signedUrl, expiresIn: PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS });
   } catch {
     return response({ error: "El servicio de reproducción privada no está disponible." }, 503);
   }

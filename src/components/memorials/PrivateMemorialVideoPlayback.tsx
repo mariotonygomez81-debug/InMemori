@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS } from "@/lib/private-video-playback";
 
 export default function PrivateMemorialVideoPlayback({ slug }: { slug: string }) {
   const [url, setUrl] = useState("");
@@ -24,7 +25,7 @@ export default function PrivateMemorialVideoPlayback({ slug }: { slug: string })
       });
       const result = await response.json();
       if (response.status === 401) setLoginRequired(true);
-      if (!response.ok || typeof result.url !== "string" || result.expiresIn !== 60) {
+      if (!response.ok || typeof result.url !== "string" || result.expiresIn !== PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS) {
         throw new Error(result.error || "No se pudo habilitar el video privado.");
       }
       setUrl(result.url);

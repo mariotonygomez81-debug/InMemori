@@ -20,7 +20,8 @@ test("private video links are short-lived, path-bound and never expose Storage p
   const route = read("src/app/api/memorials/by-slug/[slug]/private-video/route.ts");
   assert.match(route, /safeVideoPath\(job\.generated_video_storage_path, memorial\.id, job\.id\)/);
   assert.match(route, /createSignedUrl\(job\.generated_video_storage_path, SIGNED_URL_TTL_SECONDS\)/);
-  assert.match(route, /SIGNED_URL_TTL_SECONDS = 60/);
+  const ttl = read("src/lib/private-video-playback.ts");
+  assert.match(ttl, /PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS = 15 \* 60/);
   assert.match(route, /private, no-store/);
   assert.match(route, /return response\(\{ url: signed\.signedUrl, expiresIn: SIGNED_URL_TTL_SECONDS \}\)/);
   assert.doesNotMatch(route, /return response\(\{\s*generated_video_storage_path/);
@@ -57,4 +58,15 @@ test("private video plan lookup failures are retryable and distinct from genuine
   const eligibilityBranch = route.slice(planEligibility, route.indexOf("const { data: job", planEligibility));
   assert.ok(eligibilityBranch.includes('return response({ error: "El plan contratado no habilita el video homenaje." }, 403)'));
   assert.doesNotMatch(eligibilityBranch, /planError/);
+});
+
+
+test("private video URL outlives the longest supported memorial render", () => {
+  const commercial = read("src/lib/commercial.ts");
+  const worker = read("workers/queue_worker.py");
+  const ttl = read("src/lib/private-video-playback.ts");
+  assert.match(commercial, /slug: "legado"[\\s\\S]*?maxPhotos: 60/);
+  assert.match(worker, /"-t", "5"/);
+  assert.match(ttl, /PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS = 15 \\* 60/);
+  assert.ok(15 * 60 > 60 * 5, "signed URL must outlive 60 photos rendered for five seconds each");
 });

@@ -1,0 +1,1 @@
+export const PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS = 15 * 60;
