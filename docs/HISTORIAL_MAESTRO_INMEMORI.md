@@ -5619,3 +5619,16 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Archivos:** `src/app/api/preview-drafts/[id]/recovery-link/route.ts` (nuevo); `src/components/memorials/FreePreviewForm.tsx`; `tests/preview-validation.test.ts`.
 - CI automático pendiente de finalización y revisión de jobs, pasos y logs. No se ejecutaron pruebas ni builds locales; no se inició, reintentó ni canceló ningún workflow manualmente.
 - Restricciones preservadas: `main` intacta; PR #1 abierto en draft y sin merge; sin deploy, sin escrituras ni migraciones remotas Supabase desde esta tarea, sin cambios de Render/AutoDeploy, secretos, recursos nuevos ni costos.
+
+
+## Evidencia CI — recuperación portátil de borradores reanudados — 2026-12-20
+
+- El primer conjunto automático para el commit `f90a2ec262277de487a30b65948c4930596bb5b2` detectó un error de narrowing TypeScript: `recoveryToken` mantenía tipo `string | null` en el argumento de `encodeURIComponent`. El job `app-checks` #50697457185 y `memorial-audio-validation` #50697457060 fallaron únicamente en el paso TypeScript; no se ejecutaron sus suites posteriores. No se reintentaron manualmente.
+- **Corrección de compilación:** commit `c6e74bb848d3401486b1756400b013051aceab16` estrecha explícitamente el token tras la validación de respuesta, manteniendo el flujo fail-closed.
+- Los siete workflows automáticos del HEAD final `c6e74bb848d3401486b1756400b013051aceab16` finalizaron SUCCESS: #50697530472 (contrato npm/Dockerfile), #50697530542 (generación lockfile), #50697536141 (Application checks), #50697536192 (cola/worker/PostgreSQL), #50697536238 (migraciones/seguridad), #50697536253 (audio privado) y #50697536291 (inventario MP4).
+- Application checks #50697536141: TypeScript estricto PASS; **194 pruebas aprobadas, 0 fallidas**. La regresión `resuming an existing local draft issues a fresh portable recovery link before leaving the form` pasó como subtest 136. ESLint: 0 errores y 4 advertencias no bloqueantes preexistentes (uso de `img` y dependencia de hook).
+- Cola/worker/PostgreSQL #50697536192: suites de 61, 10 y 91 pruebas aprobadas; migraciones 001–022, integración RLS/Storage, concurrencia, worker y geometría QR completadas. Contenedor PostgreSQL efímero detenido.
+- Migraciones #50697536238: migraciones 001–042 y 044–048 completadas secuencialmente en PostgreSQL desechable; 043 se mantuvo excluida; 12 pruebas de integración aprobadas. Inventario MP4 #50697536291: 10 pruebas aprobadas, lectura solamente.
+- Audio privado #50697536253: TypeScript estricto y suites de validación, API, handlers y UI/opciones aprobados (6, 10, 7 y 5 pruebas). Contrato npm/Dockerfile y generación del lockfile SUCCESS; el lockfile ya estaba actualizado y el artefacto se cargó correctamente.
+- Los mensajes SQL ERROR en los logs de PostgreSQL son rechazos esperados de pruebas negativas (RLS, propiedad, leases, límites y transiciones), no fallos de workflows. Advertencias no bloqueantes: Node 20 deprecado en actions y dependencias npm deprecadas. No se ejecutaron pruebas/builds locales ni se inició, reintentó o canceló ningún workflow manualmente.
+- Restricciones preservadas: `main` intacta; PR #1 abierto en draft y sin merge; sin deploy, escrituras/migraciones remotas Supabase, cambios Render/AutoDeploy, secretos, recursos nuevos ni costos.
