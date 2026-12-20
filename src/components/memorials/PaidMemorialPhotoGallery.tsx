@@ -51,6 +51,16 @@ export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string })
     if (restoredPreview) URL.revokeObjectURL(restoredPreview.url);
   }, [restoredPreview]);
 
+  async function refreshAfterConfirmedMutation(successMessage: string, refreshErrorMessage: string) {
+    setMessage(successMessage);
+    try {
+      await refresh();
+    } catch (e) {
+      const detail = e instanceof Error ? e.message : "No se pudo actualizar la lectura.";
+      setError(refreshErrorMessage + " " + detail);
+    }
+  }
+
   async function uploadFile(file: File, replaceMediaId?: string) {
     setBusy(true); setError(""); setMessage("");
     try {
@@ -59,9 +69,11 @@ export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string })
       const response = await fetch("/api/memorials/" + memorialId + "/photos", { method: "POST", body });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo cargar la fotografía.");
-      setMessage(result.message || (replaceMediaId ? "Fotografía reemplazada. La original quedó en la cola de limpieza segura." : "Fotografía guardada."));
       if (replaceMediaId && restoredPreview?.photoId === replaceMediaId) setRestoredPreview(null);
-      await refresh();
+      await refreshAfterConfirmedMutation(
+        result.message || (replaceMediaId ? "Fotografía reemplazada. La original quedó en la cola de limpieza segura." : "Fotografía guardada."),
+        "La fotografía se guardó, pero no se pudo actualizar la galería."
+      );
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo cargar la fotografía."); }
     finally { setBusy(false); }
   }
@@ -117,7 +129,7 @@ export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string })
       const response = await fetch("/api/memorials/" + memorialId + "/photos", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ photoIds: next.map(photo => photo.id) }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo ordenar la galería.");
-      await refresh();
+      await refreshAfterConfirmedMutation("Orden de fotografías guardado.", "El orden se guardó, pero no se pudo actualizar la galería.");
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo ordenar la galería."); }
     finally { setBusy(false); }
   }
@@ -130,7 +142,7 @@ export function PaidMemorialPhotoGallery({ memorialId }: { memorialId: string })
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo eliminar la fotografía.");
       if (restoredPreview?.photoId === mediaId) setRestoredPreview(null);
-      setMessage("Fotografía eliminada."); await refresh();
+      await refreshAfterConfirmedMutation("Eliminación de fotografía programada.", "La eliminación quedó programada, pero no se pudo actualizar la galería.");
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo eliminar la fotografía."); }
     finally { setBusy(false); }
   }
