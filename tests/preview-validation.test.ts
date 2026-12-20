@@ -77,7 +77,7 @@ test("compares resumed photo bytes exactly before acknowledging an existing Stor
 
 test("anonymous preview offers a same-draft retry after a temporary read failure", () => {
   const component = readFileSync("src/components/memorials/AnonymousPreview.tsx", "utf8");
-  assert.match(component, /fetch\(\`\/api\/preview-drafts\/\$\{id\}\`, \{ cache: "no-store" \}\)/);
+  assert.ok(component.includes('fetch("/api/preview-drafts/" + id, { cache: "no-store" })'));
   assert.match(component, /retryAttempt/);
   assert.match(component, /setRetryAttempt\(attempt => attempt \+ 1\)/);
   assert.match(component, /Reintentar vista previa/);
