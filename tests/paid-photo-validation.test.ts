@@ -76,3 +76,13 @@ test("paid photo gallery rejected reads also return a private no-store 503", () 
   const getRoute = route.slice(getStart, getEnd);
   assert.match(getRoute, /catch \{ return NextResponse\.json\(\{ error: "La galería no está disponible\." \}, \{ status: 503, headers: \{ "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" \} \}\); \}/);
 });
+
+test("paid photo gallery access errors also carry private no-store headers", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/photos/route.ts", "utf8");
+  const getStart = route.indexOf("export async function GET(");
+  const getEnd = route.indexOf("async function postFreePreviewPhoto", getStart);
+  const getRoute = route.slice(getStart, getEnd);
+  assert.match(getRoute, /const privateHeaders = \{ "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" \}/);
+  assert.match(getRoute, /if \(!uuidSchema\.safeParse\(params\.id\)\.success\) return NextResponse\.json\(\{ error: "Identificador inválido\." \}, \{ status: 400, headers: privateHeaders \}\)/);
+  assert.match(getRoute, /if \("response" in ctx\) \{[\s\S]*?ctx\.response\.headers\.set\(name, value\)[\s\S]*?return ctx\.response/);
+});
