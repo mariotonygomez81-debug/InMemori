@@ -72,7 +72,7 @@ export async function GET(_request: Request, { params }: Context) {
     const admin = createAdminClient();
     const { data, error } = await admin.from("media_items").select("id,storage_path,sort_order,created_at,mime_type,byte_size")
       .eq("memorial_id", params.id).eq("owner_id", ctx.user.id).eq("media_type", "photo").eq("upload_status", "ready").order("sort_order", { ascending: true });
-    if (error) return NextResponse.json({ error: "No se pudo recuperar la galería." }, { status: 500 });
+    if (error) return NextResponse.json({ error: "No se pudo recuperar la galería. Intentá nuevamente." }, { status: 503, headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" } });
     const signedPhotos = await Promise.all((data ?? []).map(async photo => {
       const { data: signed, error: signedError } = await admin.storage.from(BUCKET).createSignedUrl(photo.storage_path, 900);
       return { photo, signedUrl: signed?.signedUrl, error: signedError };
