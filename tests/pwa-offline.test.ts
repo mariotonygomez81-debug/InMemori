@@ -266,3 +266,26 @@ test("offline copies are invalidated when public identity, biography, epitaph, o
     assert.notEqual(revision(original), revision({ ...original, [field]: field === "grave_lat" ? -26.9 : "actualizado" }), field);
   }
 });
+
+
+test("PWA releases the save control and reports errors when the service worker cannot start", () => {
+  const component = readProjectFile("src/components/memorials/PublicMemorialOffline.tsx");
+  const save = component.slice(component.indexOf("const save = async"), component.indexOf("const remove = async"));
+  assert.match(save, /try \{/);
+  assert.match(save, /await navigator\.serviceWorker\.ready/);
+  assert.match(save, /if \(!registration\.active\) throw/);
+  assert.match(save, /catch \{/);
+  assert.match(save, /setBusy\(false\)/);
+  assert.match(save, /No se pudo iniciar el guardado sin conexión/);
+});
+
+test("PWA handles failed local-copy removal and post-operation refreshes without unhandled rejections", () => {
+  const component = readProjectFile("src/components/memorials/PublicMemorialOffline.tsx");
+  const remove = component.slice(component.indexOf("const remove = async"), component.indexOf("const install = async"));
+  assert.match(remove, /try \{/);
+  assert.match(remove, /if \(!registration\.active\) throw/);
+  assert.match(remove, /catch \{/);
+  assert.match(remove, /No se pudo solicitar la eliminación/);
+  assert.match(component, /void refresh\(\)\.catch\(/);
+  assert.match(component, /No se pudo verificar la vigencia de las copias locales/);
+});
