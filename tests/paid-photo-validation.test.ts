@@ -68,3 +68,11 @@ test("paid photo gallery read failures return a retryable 503 without caching", 
   const route = readFileSync("src/app/api/memorials/[id]/photos/route.ts", "utf8");
   assert.match(route, /if \(error\) return NextResponse\.json\(\{ error: "No se pudo recuperar la galería\. Intentá nuevamente\." \}, \{ status: 503, headers: \{ "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" \} \}\);/);
 });
+
+test("paid photo gallery rejected reads also return a private no-store 503", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/photos/route.ts", "utf8");
+  const getStart = route.indexOf("export async function GET(");
+  const getEnd = route.indexOf("async function postFreePreviewPhoto", getStart);
+  const getRoute = route.slice(getStart, getEnd);
+  assert.match(getRoute, /catch \{ return NextResponse\.json\(\{ error: "La galería no está disponible\." \}, \{ status: 503, headers: \{ "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" \} \}\); \}/);
+});
