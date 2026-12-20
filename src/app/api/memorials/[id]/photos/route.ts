@@ -69,7 +69,7 @@ export async function GET(_request: Request, { params }: Context) {
   if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400, headers: privateHeaders });
   try {
     const ctx = await getOwnerContext(params.id);
-    if ("response" in ctx) {
+    if ("response" in ctx && ctx.response) {
       for (const [name, value] of Object.entries(privateHeaders)) ctx.response.headers.set(name, value);
       return ctx.response;
     }
