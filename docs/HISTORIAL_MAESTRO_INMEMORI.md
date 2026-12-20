@@ -5491,3 +5491,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commit:** `d9ae85ab9b2e9c4c9412193fc0a26153eb25ca10`.
 - No se ejecutaron pruebas ni builds locales. Se esperan los workflows automáticos; se revisarán todos sus jobs, pasos y logs. No iniciar, reintentar ni cancelar workflows manualmente.
 - Sin cambios en `main`, sin merge ni deploy; sin escrituras/migraciones remotas Supabase, cambios de Render/AutoDeploy, secretos, recursos nuevos ni costos.
+
+
+## Evidencia CI — fecha local del libro público de condolencias — 2026-12-20
+
+- Los siete workflows automáticos del commit funcional `d9ae85ab9b2e9c4c9412193fc0a26153eb25ca10` finalizaron SUCCESS: #50673776552 (Reproducible npm and Dockerfile contract), #50673776518 (Prepare reproducible npm lockfile), #50673780563 (Application checks), #50673780583 (migraciones/seguridad/B2B/YouTube/condolencias/cápsulas 001–042 + 044–048, 043 excluida), #50673780544 (inventario MP4 de solo lectura), #50673780568 (cola/worker/supervisor/PostgreSQL) y #50673780550 (audio privado).
+- Se inspeccionaron los jobs, pasos y logs de los siete workflows. Application checks #50673780563: TypeScript estricto PASS, **187 pruebas aprobadas y 0 fallidas**, ESLint **0 errores y 4 advertencias no bloqueantes**. La regresión de `tests/condolences.test.ts` quedó incluida en la suite; el test `virtual candle is submitted as persisted consented state and rendered only with approved message` pasó. Inventario MP4: 10 pruebas; audio privado: suites 6/6, 10/10, 7/7 y 5/5. Migraciones 001–042 y 044–048 aplicadas en PostgreSQL efímero, sin 043; 12 pruebas de integración B2B/YouTube completadas. Cola/worker/PostgreSQL completó la cadena 001–022 y sus suites. Lockfile npm v3 y contrato Docker: SUCCESS.
+- Los mensajes SQL `ERROR` observados en logs corresponden a casos negativos intencionales de permisos, pago, idempotencia, transiciones y claims; los jobs terminaron SUCCESS. Los contenedores de CI fueron efímeros y se detuvieron. No se ejecutaron pruebas/builds locales ni se inició, reintentó o canceló workflow manualmente.
+- El commit documental que registra esta evidencia no disparó workflows: `9a07de586230cd8eaf81848fa81926c2b2330d3b`.
+- Sin cambios en `main`, merge ni deploy; sin escrituras/migraciones remotas Supabase, cambios Render/AutoDeploy, secretos, recursos nuevos ni costos.
