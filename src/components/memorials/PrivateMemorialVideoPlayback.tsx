@@ -1,18 +1,21 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 export default function PrivateMemorialVideoPlayback({ slug }: { slug: string }) {
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [expiresIn, setExpiresIn] = useState<number | null>(null);
+  const [loginRequired, setLoginRequired] = useState(false);
 
   async function requestPlayback() {
     setBusy(true);
     setError("");
     setUrl("");
     setExpiresIn(null);
+    setLoginRequired(false);
     try {
       const response = await fetch(`/api/memorials/by-slug/${encodeURIComponent(slug)}/private-video`, {
         method: "GET",
@@ -20,6 +23,7 @@ export default function PrivateMemorialVideoPlayback({ slug }: { slug: string })
         credentials: "same-origin"
       });
       const result = await response.json();
+      if (response.status === 401) setLoginRequired(true);
       if (!response.ok || typeof result.url !== "string" || result.expiresIn !== 60) {
         throw new Error(result.error || "No se pudo habilitar el video privado.");
       }
@@ -42,6 +46,9 @@ export default function PrivateMemorialVideoPlayback({ slug }: { slug: string })
         {busy ? "Verificando titularidad…" : url ? "Renovar acceso temporal" : "Reproducir MP4 privado"}
       </button>
       {error && <p role="alert" className="mt-3 text-sm text-red-800">{error}</p>}
+      {loginRequired && <Link href={`/login?next=${encodeURIComponent(`/m/${slug}`)}`} className="mt-3 inline-flex rounded-full border border-amber-800 px-4 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-100">
+        Iniciar sesión como titular y volver al homenaje
+      </Link>}
       {url && <div className="mt-4 space-y-2">
         <video controls playsInline preload="none" src={url} className="w-full rounded-xl bg-black" onError={() => setError("El enlace temporal venció o el archivo no pudo reproducirse. Solicitá un acceso nuevo.")}>
           Tu navegador no puede reproducir este video.
