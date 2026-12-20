@@ -289,3 +289,16 @@ test("PWA handles failed local-copy removal and post-operation refreshes without
   assert.match(component, /void refresh\(\)\.catch\(/);
   assert.match(component, /No se pudo verificar la vigencia de las copias locales/);
 });
+
+test("PWA reports asynchronous cache deletion failures to the user", () => {
+  const worker = readProjectFile("public/sw.js");
+  const component = readProjectFile("src/components/memorials/PublicMemorialOffline.tsx");
+  const deleteHandler = worker.slice(
+    worker.indexOf('if (data.type === "DELETE_PROFILE"'),
+    worker.indexOf('if (data.type === "LIST_PROFILES"')
+  );
+  assert.match(deleteHandler, /removeProfile\(data\.slug\)[\s\S]*\.catch\(\(\) => notify\(client, \{ type: "DELETE_ERROR"/);
+  assert.match(deleteHandler, /type: "DELETE_COMPLETE"/);
+  assert.match(component, /data\.type === "DELETE_ERROR"/);
+  assert.match(component, /No se pudo eliminar la copia local/);
+});
