@@ -65,10 +65,14 @@ function rpcStatus(message: string): number {
 }
 
 export async function GET(_request: Request, { params }: Context) {
-  if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+  const privateHeaders = { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" };
+  if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400, headers: privateHeaders });
   try {
     const ctx = await getOwnerContext(params.id);
-    if ("response" in ctx) return ctx.response;
+    if ("response" in ctx) {
+      for (const [name, value] of Object.entries(privateHeaders)) ctx.response.headers.set(name, value);
+      return ctx.response;
+    }
     const admin = createAdminClient();
     const { data, error } = await admin.from("media_items").select("id,storage_path,sort_order,created_at,mime_type,byte_size")
       .eq("memorial_id", params.id).eq("owner_id", ctx.user.id).eq("media_type", "photo").eq("upload_status", "ready").order("sort_order", { ascending: true });
