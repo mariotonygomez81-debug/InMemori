@@ -63,3 +63,8 @@ test("paid photo POST distinguishes transient session and ownership reads from m
   assert.ok(notFound > ownedError && notFound < freePreview);
   assert.match(route.slice(notFound, freePreview), /status: 404/);
 });
+
+test("paid photo gallery read failures return a retryable 503 without caching", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/photos/route.ts", "utf8");
+  assert.match(route, /if \(error\) return NextResponse\.json\(\{ error: "No se pudo recuperar la galería\. Intentá nuevamente\." \}, \{ status: 503, headers: \{ "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" \} \}\);/);
+});
