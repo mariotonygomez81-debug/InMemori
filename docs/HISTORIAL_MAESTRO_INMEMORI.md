@@ -5530,3 +5530,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Para el commit documental `2417adce86933951a82dd2780791e8a2604bce8d`, los workflows automáticos de push #50674622525 y #50674622542 finalizaron SUCCESS. Se revisaron sus jobs, pasos y logs; npm lockfile v3 validado, sin cambio adicional de `package-lock.json`, artefacto generado correctamente.
 - Se revisaron todos los jobs, pasos y logs de los 11 workflows enumerados. Ninguno fue iniciado, reintentado ni cancelado manualmente. No se ejecutaron pruebas/builds locales.
 - Restricciones preservadas: sin cambios en `main`, sin merge ni deploy, sin escrituras/migraciones remotas Supabase, sin cambios de Render/AutoDeploy, secretos, recursos nuevos ni costos.
+
+
+## Evidencia CI de pull request — HEAD con historial de homenajes históricos — 2026-12-20
+
+- La actualización documental `ef336c195fd00bcbef7b8f595b4e5d748e88afa6` disparó automáticamente cinco workflows de pull_request: #50674802197 (Application checks), #50674802205 (audio privado), #50674802207 (inventario MP4), #50674802198 (cola/worker/PostgreSQL) y #50674802214 (migraciones/seguridad/B2B/YouTube/condolencias/cápsulas). Los cinco finalizaron SUCCESS.
+- Application checks #50674802197: TypeScript estricto PASS; **188 pruebas aprobadas, 0 fallidas**; el subtest `public memorial page supports and labels historical profiles` pasó como subtest 51; ESLint 0 errores y 4 advertencias no bloqueantes.
+- Audio privado: 6, 10, 7 y 5 pruebas aprobadas. Inventario MP4 de solo lectura: 10 pruebas aprobadas. Cola/worker/PostgreSQL: todos los pasos de inicialización, migración 001–022, integración de esquema/RLS/Storage, concurrencia, worker y QR finalizaron SUCCESS; PostgreSQL efímero detenido.
+- Migraciones 001–042 y 044–048 (043 excluida) completadas en PostgreSQL desechable; 12 pruebas de integración aprobadas. Los `ERROR` SQL del log son rechazos esperados de pruebas negativas (límites, propiedad, permisos, pagos, claims, estados, YouTube y auditoría), no fallos de CI. Se registraron advertencias no bloqueantes de Node 20 deprecado y wal_level.
+- Se inspeccionaron todos los jobs, pasos y logs de los cinco runs. No se inició, reintentó ni canceló workflow manualmente y no se ejecutaron pruebas/builds locales. Los dos workflows de push #50674797001 y #50674796910 del mismo HEAD documental ya constan SUCCESS en la sección anterior.
+- La verificación final de rama/PR se realiza después del registro append-only. Sin deploy ni escrituras/migraciones remotas Supabase; sin cambios de Render/AutoDeploy, secretos, recursos nuevos ni costos.
