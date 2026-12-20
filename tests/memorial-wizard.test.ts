@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMemorialBiographyUpdate, isPaidOrder, memorialEditSchema, memorialWizardSchema, slugifyMemorialName } from "../src/lib/memorial-wizard";
+import { buildMemorialBiographyUpdate, isPaidOrder, isSameFreeMemorialDraft, memorialEditSchema, memorialWizardSchema, slugifyMemorialName } from "../src/lib/memorial-wizard";
 
 const valid = {
   slug: "maria-del-carmen",
@@ -302,4 +302,31 @@ test("paid wizard plan lookup failures are retryable and distinct from catalog c
   assert.match(route.slice(planError, catalogConflict), /status:\s*503/);
   assert.ok(catalogConflict > planError && catalogConflict < update);
   assert.match(route.slice(catalogConflict, update), /status:\s*409/);
+});
+
+
+test("free memorial draft retry is idempotent only for the exact same owner's submitted data", () => {
+  const draft = {
+    slug: "maria-del-carmen", category: "person" as const, full_name: "María del Carmen",
+    birth_date: "1940-02-10", death_date: "2020-04-15",
+    epitaph: "Siempre en nuestros corazones", biography_raw: "Historia familiar."
+  };
+  assert.equal(isSameFreeMemorialDraft(draft, { ...draft }), true);
+  assert.equal(isSameFreeMemorialDraft(draft, { ...draft, biography_raw: "Otra historia." }), false);
+  assert.equal(isSameFreeMemorialDraft(draft, { ...draft, slug: "otro-enlace" }), false);
+  assert.equal(isSameFreeMemorialDraft(draft, { ...draft, category: "pet" }), false);
+  assert.equal(isSameFreeMemorialDraft({ ...draft, epitaph: null }, { ...draft, epitaph: "" }), true);
+});
+
+test("free memorial create route reconciles a unique-slug retry without overwriting a different draft", () => {
+  const route = readFileSync("src/app/api/memorials/route.ts", "utf8");
+  const duplicate = route.indexOf('if (insertError.code === "23505")');
+  const read = route.indexOf('.eq("user_id", user.id).eq("slug", input.slug).maybeSingle()', duplicate);
+  const compare = route.indexOf("isSameFreeMemorialDraft(existing, input)", read);
+  const success = route.indexOf("alreadyCreated: true", compare);
+  const conflict = route.indexOf("Ese enlace ya está en uso", success);
+  assert.ok(duplicate >= 0 && read > duplicate && compare > read && success > compare && conflict > success);
+  assert.match(route.slice(read, compare), /if \(existingError\)[\s\S]*?status: 503/);
+  assert.match(route.slice(compare, conflict), /status: 200/);
+  assert.doesNotMatch(route.slice(duplicate, conflict), /\.update\(/);
 });
