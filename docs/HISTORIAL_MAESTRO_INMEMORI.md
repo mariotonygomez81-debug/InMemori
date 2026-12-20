@@ -5451,3 +5451,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Regresiones añadidas en `tests/memorial-wizard.test.ts`: equivalencia exacta de reintento, diferencias de contenido/slug/categoría, y contrato de reconciliación con lectura acotada al titular, sin UPDATE ni apropiación de borradores ajenos.
 - Commits: `81ca7d1ac2cc49ae0fd74938a12e7f000476fa71` (comparador tipado); `6e60fcf00a16f60f8d62f274023a835e1f826a56` (reconciliación API); `058029eb248ab5d5f06fb84297d7f77d0bffe7eb` (regresión); `a7711886a5d272ba28592edbf0bad7d7ddea9f19` (ajuste de expectativa de null); CI automático pendiente.
 - No se ejecutaron pruebas/builds locales. No se iniciaron, reintentaron ni cancelaron workflows manualmente. No se cambió `main`, no se fusionó PR #1, no se desplegó ni se modificó Render/AutoDeploy; no hubo escrituras ni migraciones remotas Supabase, secretos, recursos nuevos ni costos.
+
+
+## Ajuste de regresión de identidad de borrador gratuito — 2026-12-20
+
+- El workflow automático Application checks #50671797236 del commit `058029eb248ab5d5f06fb84297d7f77d0bffe7eb` falló únicamente en la regresión nueva `free memorial draft retry is idempotent only for the exact same owner's submitted data`, aserción de igualdad redundante de campos nullable. TypeScript estricto había pasado; 185 pruebas pasaron y 1 falló. La segunda regresión de contrato de ruta pasó. No fue un fallo de producción detectado por CI.
+- Se retiró la aserción redundante que no agregaba cobertura de comportamiento; permanecen las comprobaciones de coincidencia exacta, cambio de biografía, slug y categoría, además del contrato API de reconciliación segura. Cambio en commit `1264e6187f9e7639305b7c83a94fb43e8ab67f73`.
+- Los workflows automáticos ya observados para los commits de implementación, API y pruebas se consultaron sin iniciarlos manualmente. La validación del commit corregido queda pendiente de su ejecución automática natural; no se reintentó el workflow fallido.
+- Se preservan las restricciones de infraestructura, privacidad y ramas: sin cambios en `main`, sin merge, deploy, escrituras/migraciones remotas Supabase, cambios Render/AutoDeploy, secretos, recursos nuevos ni costos; sin pruebas/builds locales.
