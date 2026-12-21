@@ -708,7 +708,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
 
     def test_all_api_route_handlers_avoid_unbounded_request_json(self) -> None:
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
-        self.assertEqual(len(routes), 36)
+        self.assertTrue(routes)
         for route in routes:
             source = route.read_text(encoding="utf-8")
             with self.subTest(route=str(route.relative_to(ROOT))):
@@ -717,7 +717,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
 
     def test_api_security_matrix_covers_all_route_handlers(self) -> None:
         matrix = (ROOT / "docs/API_SECURITY_MATRIX_HITO_036.md").read_text(encoding="utf-8")
-        self.assertEqual(matrix.count("| /api/"), 36)
+        self.assertEqual(matrix.count("| /api/"), len(sorted((ROOT / "src/app/api").rglob("route.ts"))))
         self.assertIn("CSRF", matrix)
         self.assertIn("Content-Type / límite de cuerpo", matrix)
         self.assertIn("Cache-Control", matrix)
@@ -777,7 +777,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         matrix = (ROOT / "docs/API_SECURITY_MATRIX_HITO036.md").read_text(encoding="utf-8")
         api_root = ROOT / "src/app/api"
         route_files = sorted(api_root.rglob("route.ts"))
-        self.assertEqual(len(route_files), 36)
+        self.assertEqual(matrix.count("| /api/"), len(route_files))
         for route in route_files:
             relative = "/api/" + str(route.relative_to(api_root)).replace("/route.ts", "").replace("route.ts", "")
             with self.subTest(route=relative):
@@ -827,7 +827,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
 
     def test_api_route_responses_never_echo_raw_provider_error_messages(self) -> None:
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
-        self.assertEqual(len(routes), 36)
+        self.assertTrue(routes)
         forbidden = (
             "error: error.message,",
             "error: error.message}",
@@ -856,7 +856,8 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("try { await admin.rpc(\"release_preview_photo\"", preview)
         self.assertNotIn("admin.storage.from(PREVIEW_BUCKET).remove", preview)
         self.assertIn("finalize_preview_photo_upload", preview)
-        self.assertIn("durable reference", preview)
+        self.assertIn("durable storage_path", preview)
+        self.assertIn("preserve the pending/ready metadata row", preview)
 
     def test_admin_memorial_qr_plate_status_fails_closed_on_query_error(self) -> None:
         source = (ROOT / "src/app/api/admin/memorials/route.ts").read_text(encoding="utf-8")

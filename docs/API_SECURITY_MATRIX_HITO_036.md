@@ -727,11 +727,16 @@ El inventario inventory_stale_preparing_preview_claim_transfers ahora incluye it
 
 ## Addendum — Etapa 3 Paso C: ruta privada de audio (rama chore/reproducible-npm-lock, 2026-12-18)
 
-Este addendum documenta la nueva ruta que existe únicamente en la rama aislada/PR #1; no altera la fotografía histórica de 36 rutas que contiene main. No está desplegada ni habilitada operativamente porque la migración 042 y el bucket siguen sin aplicar/crear.
+Este addendum documenta la nueva ruta que existe únicamente en la rama aislada/PR #1; no altera la fotografía histórica de 36 rutas que contiene main; la rama ya tiene 42 handlers (36 originales + 6 rutas nuevas) y la tabla extendida los documenta. No está desplegada ni habilitada operativamente porque la migración 042 y el bucket siguen sin aplicar/crear.
 
 | Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
 |---|---|---|---|---|---|
 | /api/memorials/[id]/audio | GET, POST, DELETE | Sesión SSR obligatoria; owner_id derivado de auth.getUser; memorial propio privado y editable; orden propia con pago aprobado; importe, catálogo de plan, max_photos y elegibilidad de video cotejados; RPC service_role-only vuelve a validar owner/pago/plan/estado | GET no aplica; POST/DELETE same-origin en middleware y defensa en handler | GET sin cuerpo; POST multipart/form-data, exactamente un archivo, 50 MiB + 256 KiB overhead (bytes streaming); DELETE sin cuerpo y trackId UUID único en query | private/no-store |
+| /api/admin/commissions | GET, POST | Sesión + contexto admin | Lectura de comisiones acotada; liquidación vía RPC con actor autenticado, aliado/órdenes/pago validados | M en POST | POST JSON 16 KiB | no-store |
+| /api/admin/videos | GET, POST | Sesión + contexto admin | Inventario limitado de subidas privadas; reintento YouTube por RPC con actor superadmin/admin autorizado y job validado | M en POST | POST JSON 4 KiB | no-store |
+| /api/memorials/by-slug/[slug]/private-video | GET | Sesión Supabase | Solo titular; memorial publicado propio, pago y plan de video cotejados; job completado y ruta validada; URL firmada temporal del bucket privado | — | — | private/no-store |
+| /api/preview-drafts/[id]/recover | POST | Token bearer de recuperación | Rate limit por IP, hash comparado en tiempo constante; rechaza vencidos, reclamados y leases activos; emite cookie HttpOnly | M | JSON 2 KiB | no-store |
+| /api/preview-drafts/[id]/recovery-link | POST | Cookie HttpOnly del borrador | Solo titular de cookie; rota token mediante compare-and-swap y fences de claim/cleanup/vencimiento | M | Sin cuerpo | no-store |
 
 ### Contratos específicos de audio
 

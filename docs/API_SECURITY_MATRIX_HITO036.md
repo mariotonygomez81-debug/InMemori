@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-Base revisada: main, 2026-12-17. Matriz estática de 36 route handlers. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
+Base revisada: main, 2026-12-17. Matriz estática del inventario histórico de 36 rutas de main; la rama aislada suma seis handlers y queda documentada en la tabla extendida (42 rutas). La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
 
 ## Convenciones
 - CSRF M: middleware aplica a métodos mutadores. Rechaza Sec-Fetch-Site cross-site, Origin distinto y Referer distinto. Sin Origin/Referer exige Bearer o x-signature + x-request-id (firma verificada por el webhook). GET/HEAD/OPTIONS no requieren CSRF.
@@ -46,6 +46,12 @@ Base revisada: main, 2026-12-17. Matriz estática de 36 route handlers. La autor
 | /api/public/memorials/[slug]/status | GET | Anónimo | Solo perfil público publicado; GET read-only, sin liberar cápsulas | — | — | no-store |
 | /api/referrals/capture | POST | Anónimo + rate limit | Código aliado activo consultado en DB; cookie firmada | M | JSON 2 KiB | no-store |
 | /api/webhooks/mercadopago | POST | Firma HMAC + consulta API proveedor | Pago, referencia, importe, moneda y estado reconciliados; no confía en body para aprobar | M; excepción headers firma/ID, firma obligatoria | JSON 64 KiB | no-store |
+| /api/admin/commissions | GET, POST | Sesión + contexto admin | Lectura de comisiones acotada; liquidación vía RPC con actor autenticado, aliado/órdenes/pago validados | M en POST | POST JSON 16 KiB | no-store |
+| /api/admin/videos | GET, POST | Sesión + contexto admin | Inventario limitado de subidas privadas; reintento YouTube por RPC con actor superadmin/admin autorizado y job validado | M en POST | POST JSON 4 KiB | no-store |
+| /api/memorials/[id]/audio | GET, POST, DELETE | Sesión Supabase | Titular del memorial privado; orden propia paga y plan elegible; reserva/finalización/retiro por RPC service-role | M en POST/DELETE | POST multipart 50 MiB + 256 KiB; resto sin cuerpo | private/no-store |
+| /api/memorials/by-slug/[slug]/private-video | GET | Sesión Supabase | Solo titular; memorial publicado propio, pago y plan de video cotejados; job completado y ruta validada; URL firmada temporal del bucket privado | — | — | private/no-store |
+| /api/preview-drafts/[id]/recover | POST | Token bearer de recuperación | Rate limit por IP, hash comparado en tiempo constante; rechaza vencidos, reclamados y leases activos; emite cookie HttpOnly | M | JSON 2 KiB | no-store |
+| /api/preview-drafts/[id]/recovery-link | POST | Cookie HttpOnly del borrador | Solo titular de cookie; rota token mediante compare-and-swap y fences de claim/cleanup/vencimiento | M | Sin cuerpo | no-store |
 
 ## Hallazgos y límites residuales
 1. El límite global middleware de 10 MiB valida Content-Length declarado; los lectores streaming por endpoint protegen también cuerpos chunked. Multipart conserva 6 MiB.
