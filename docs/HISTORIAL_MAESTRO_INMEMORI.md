@@ -5674,3 +5674,8 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Pendiente explícito:** gestión de planes y precios, configuración/integraciones, seguridad/infraestructura, backups, feature flags, soporte y despliegues requieren APIs reales, permisos dedicados, auditoría y pruebas antes de exponerse.
 - **Commits de construcción:** AuthForm 2d74789aa57eb3fb7c7b3f64c765638ff181085f; allowlist 9fa99b053e42f9a02fb8427b319745ad982a92d7; formularios de recuperación 5c285618bcc42c0e9c1bf6977afa0a9c7f371466; páginas f0143efbbaed9a97f776ca4f8f4b4506df0d1b97 y 76ac3cec9dd6dfb337143dd97ce1701c7579d6a5; prueba Auth 63dacf3731692ff282a2fdcda4dac0013135b4ec; panel administrativo c252f7589ceb0d31d9b7641a0e61fc6d84158fd8.
 - **Estado:** código y documentación modificados exclusivamente en la rama de trabajo; CI automático pendiente de confirmación. No se declara despliegue ni validación E2E real.
+
+### Nota de cierre Hito 049 — ajustes de consistencia
+- Se corrigió la expresión de validación de correo en el formulario de recuperación para reconocer correctamente espacios y separadores; se agregó el encabezado visible «Centro de herramientas» al panel administrativo.
+- Commits de documentación y regresiones: Prompt Maestro Hito 049 bd544724da49bafc6f910afc238ea8c473cadb67; backlog FUT-038–FUT-043 ca95202fbda15bec07eb72396fa41133c505e977; test administrativo 89e6746cd9dd2e3a5c54f0a48be1da1d6329e3f0; ajuste de validación Auth f91e72242b296443a787d33c9d950b9ad1f7a9c1; rótulo de herramientas 83dc53424249e14b1414e967969a0cf012960f13.
+- Los workflows automáticos asociados al HEAD de esta nota están en ejecución; sus resultados deben consultarse antes de declarar validación completa.
