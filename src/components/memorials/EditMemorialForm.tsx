@@ -78,86 +78,149 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
     finally { setBusy(false); }
   }
 
-  return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 p-4">
-        <p className="text-sm text-amber-950">Revisá cómo se verá tu homenaje sin publicarlo.</p>
-        <Link href={`/dashboard/memorials/${memorial.id}/preview`} className="rounded-full bg-slate px-5 py-2.5 text-sm font-semibold text-white">Ver vista previa</Link>
-      </div>
-      <form onSubmit={save}>
-        <fieldset disabled={busy} className="space-y-5">
-        <label className="block text-sm font-medium">Nombre
-          <input required minLength={2} maxLength={120} value={fullName} onChange={e => setFullName(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
-        </label>
-        <label className="block text-sm font-medium">Enlace
-          <input required minLength={3} maxLength={80} value={slug} onChange={e => setSlug(toSlug(e.target.value))} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
-        </label>
-        <label className="block text-sm font-medium">Categoría
-          <select value={category} onChange={e => setCategory(e.target.value as Memorial["category"])} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3">
-            <option value="person">Persona</option><option value="pet">Mascota</option><option value="historical">Figura histórica</option>
-          </select>
-        </label>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm font-medium">Nacimiento
-            <input type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
-          </label>
-          <label className="block text-sm font-medium">Fallecimiento
-            <input type="date" value={deathDate} onChange={e => setDeathDate(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
-          </label>
-        </div>
-        <label className="block text-sm font-medium">Epitafio
-          <input maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
-        </label>
-        <label className="block text-sm font-medium">Historia que se muestra en la vista previa
-          <p className="mt-1 text-xs font-normal text-slate-500">Se abre con la versión visible actual. Si existe una propuesta IA, el texto fuente original se conserva al editarla.</p>
-          <textarea rows={6} maxLength={10000} value={biography} onChange={e => setBiography(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
-        </label>
-        <section className="space-y-4 border-t border-slate/10 pt-6">
-          <div>
-            <h2 className="font-display text-2xl font-semibold">Ubicación de la sepultura</h2>
-            <p className="mt-1 text-sm text-slate-500">Podés completar o actualizar estos datos cuando quieras.</p>
-          </div>
-          <label className="block text-sm font-medium">Cementerio
-            <input maxLength={180} value={cemeteryName} onChange={e => setCemeteryName(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Nombre del cementerio" />
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm font-medium">Latitud GPS
-              <input type="number" step="any" min="-90" max="90" value={latitude} onChange={e => setLatitude(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="-26.8241" />
-            </label>
-            <label className="block text-sm font-medium">Longitud GPS
-              <input type="number" step="any" min="-180" max="180" value={longitude} onChange={e => setLongitude(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="-65.2226" />
-            </label>
-          </div>
-          <label className="block text-sm font-medium">Sector, manzana, parcela y referencias
-            <textarea rows={3} maxLength={1000} value={sectorNotes} onChange={e => setSectorNotes(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Indicaciones para encontrar la sepultura..." />
-          </label>
-          <p className="text-xs text-slate-500">Ingresá latitud y longitud juntas, o dejá ambas vacías.</p>
-        </section>
-        <button disabled={busy} className="rounded-full bg-slate px-6 py-3 font-semibold text-white disabled:opacity-50">{busy ? "Guardando..." : "Guardar cambios"}</button>
-        </fieldset>
-      </form>
+  const datesInvalid = Boolean(birthDate && deathDate && birthDate > deathDate);
+  const gpsIncomplete = Boolean(latitude.trim()) !== Boolean(longitude.trim());
 
-      <section className="border-t border-slate/10 pt-7">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-2xl font-semibold">Fotografías</h2>
-          <span className="text-sm text-slate/60">{photos.length} listas de 3{pendingPhotoCount > 0 ? ` · ${pendingPhotoCount} pendiente(s)` : ""}</span>
+  return (
+    <div className="space-y-6 text-[#0F172A]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="min-w-0 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+            <div>
+              <p className="text-sm font-semibold text-amber-950">Tu homenaje, siempre privado</p>
+              <p className="mt-1 text-xs leading-5 text-amber-900/80">Podés revisar los cambios antes de compartirlo. Nada se publica desde esta pantalla.</p>
+            </div>
+            <Link href={`/dashboard/memorials/${memorial.id}/preview`} className="inline-flex min-h-11 items-center rounded-full bg-[#0F172A] px-5 text-sm font-semibold text-white transition hover:bg-slate-700">Ver vista previa</Link>
+          </div>
+
+          <form onSubmit={save} className="space-y-5">
+            <section id="identidad" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">01 · Identidad</p>
+              <h2 className="mt-1 font-display text-2xl font-semibold">¿A quién recordamos?</h2>
+              <div className="mt-5 space-y-4">
+                <label className="block text-sm font-semibold">Nombre
+                  <input required minLength={2} maxLength={120} value={fullName} onChange={e => setFullName(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base outline-none transition focus:border-[#D97706] focus:ring-2 focus:ring-amber-100" />
+                </label>
+                <label className="block text-sm font-semibold">Enlace del homenaje
+                  <span className="mt-1 block text-xs font-normal text-slate-500">Será parte de la dirección de tu homenaje.</span>
+                  <div className="mt-2 flex min-h-12 items-center overflow-hidden rounded-xl border border-slate-300 focus-within:border-[#D97706]">
+                    <span className="whitespace-nowrap bg-slate-50 px-3 py-3 text-xs text-slate-500">/m/</span>
+                    <input required minLength={3} maxLength={80} value={slug} onChange={e => setSlug(toSlug(e.target.value))} className="min-w-0 flex-1 px-3 py-3 text-base outline-none" />
+                  </div>
+                </label>
+                <label className="block text-sm font-semibold">Categoría
+                  <select value={category} onChange={e => setCategory(e.target.value as Memorial["category"])} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base">
+                    <option value="person">Persona</option><option value="pet">Mascota</option><option value="historical">Figura histórica</option>
+                  </select>
+                </label>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-semibold">Nacimiento
+                    <input type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base" />
+                  </label>
+                  <label className="block text-sm font-semibold">Fallecimiento
+                    <input type="date" value={deathDate} onChange={e => setDeathDate(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base" />
+                  </label>
+                </div>
+                {datesInvalid && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">La fecha de fallecimiento no puede ser anterior al nacimiento.</p>}
+              </div>
+            </section>
+
+            <section id="historia" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">02 · Palabras que permanecen</p>
+              <h2 className="mt-1 font-display text-2xl font-semibold">Su historia</h2>
+              <div className="mt-5 space-y-4">
+                <label className="block text-sm font-semibold">Epitafio
+                  <input maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} placeholder="Una frase que lo/la represente" className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 px-4 text-base" />
+                  <span className="mt-1 block text-right text-xs font-normal text-slate-500">{epitaph.length}/180</span>
+                </label>
+                <label className="block text-sm font-semibold">Historia para compartir
+                  <span className="mt-1 block text-xs font-normal leading-5 text-slate-500">Se muestra la versión actual de tu homenaje. Podés corregirla o ampliarla cuando quieras.</span>
+                  <textarea rows={8} maxLength={10000} value={biography} onChange={e => setBiography(e.target.value)} placeholder="Compartí recuerdos, momentos y aquello que merece permanecer..." className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-base leading-7" />
+                  <span className="mt-1 block text-right text-xs font-normal text-slate-500">{biography.length}/10.000 caracteres</span>
+                </label>
+              </div>
+            </section>
+
+            <section id="ubicacion" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">03 · Ubicación</p>
+              <h2 className="mt-1 font-display text-2xl font-semibold">Encontrar el lugar de descanso</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-500">Estos datos son opcionales y permanecen dentro del borrador privado.</p>
+              <div className="mt-5 space-y-4">
+                <label className="block text-sm font-semibold">Cementerio
+                  <input maxLength={180} value={cemeteryName} onChange={e => setCemeteryName(e.target.value)} placeholder="Nombre del cementerio" className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 px-4 text-base" />
+                </label>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-semibold">Latitud GPS
+                    <input type="number" step="any" min="-90" max="90" value={latitude} onChange={e => setLatitude(e.target.value)} placeholder="-26.8241" className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 px-4 text-base" />
+                  </label>
+                  <label className="block text-sm font-semibold">Longitud GPS
+                    <input type="number" step="any" min="-180" max="180" value={longitude} onChange={e => setLongitude(e.target.value)} placeholder="-65.2226" className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 px-4 text-base" />
+                  </label>
+                </div>
+                {gpsIncomplete && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">Completá latitud y longitud juntas, o dejá ambas vacías.</p>}
+                <label className="block text-sm font-semibold">Sector, manzana y parcela
+                  <textarea rows={3} maxLength={1000} value={sectorNotes} onChange={e => setSectorNotes(e.target.value)} placeholder="Indicaciones para encontrar la sepultura..." className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-base" />
+                </label>
+              </div>
+            </section>
+
+            <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur">
+              <p className="hidden text-xs text-slate-500 sm:block">Tu borrador sigue siendo privado.</p>
+              <button type="submit" disabled={busy || datesInvalid || gpsIncomplete} className="ml-auto inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#0F172A] px-7 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">{busy ? "Guardando cambios..." : "Guardar cambios"}</button>
+            </div>
+          </form>
         </div>
-        {pendingPhotoCount > 0 && <p role="status" className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{pendingPhotoCount} fotografía(s) todavía están en proceso. No se muestran como cargadas hasta que su almacenamiento quede confirmado. Actualizá esta página en unos minutos para consultar el estado.</p>}
+
+        <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="border-b border-slate-100 px-4 py-3">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">Vista rápida</p>
+              <p className="mt-1 text-xs text-slate-500">Se actualiza mientras editás</p>
+            </div>
+            <div className="px-5 py-7 text-center">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D97706]">{category === "pet" ? "En recuerdo de" : category === "historical" ? "Homenaje a" : "En memoria de"}</p>
+              <h3 className="mt-3 break-words font-display text-2xl font-semibold">{fullName || "Nombre del homenaje"}</h3>
+              {(birthDate || deathDate) && <p className="mt-3 text-xs text-slate-500">{birthDate || " "} {birthDate && deathDate ? "—" : ""} {deathDate || " "}</p>}
+              {epitaph && <p className="mt-5 font-display text-base italic leading-7 text-slate-600">“{epitaph}”</p>}
+              {biography && <p className="mt-5 line-clamp-5 whitespace-pre-wrap text-left text-sm leading-6 text-slate-600">{biography}</p>}
+              {!biography && !epitaph && <p className="mt-5 text-sm text-slate-400">Tu historia aparecerá aquí.</p>}
+            </div>
+            <div className="border-t border-slate-100 px-4 py-3 text-center">
+              <Link href={`/dashboard/memorials/${memorial.id}/preview`} className="text-sm font-semibold text-amber-800 hover:underline">Abrir vista previa completa →</Link>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <h3 className="text-sm font-semibold">Contenido del borrador</h3>
+            <div className="mt-3 flex items-center justify-between text-sm text-slate-600"><span>Fotografías listas</span><span className="font-semibold tabular-nums">{photos.length}/3</span></div>
+            {pendingPhotoCount > 0 && <p className="mt-2 text-xs text-amber-800">{pendingPhotoCount} fotografía(s) en proceso.</p>}
+          </div>
+        </aside>
+      </div>
+
+      <section id="fotografias" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">04 · Galería</p><h2 className="mt-1 font-display text-2xl font-semibold">Fotografías</h2></div>
+          <span className="text-sm text-slate-500">{photos.length} listas de 3{pendingPhotoCount > 0 ? ` · ${pendingPhotoCount} pendiente(s)` : ""}</span>
+        </div>
+        {pendingPhotoCount > 0 && <p role="status" className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{pendingPhotoCount} fotografía(s) todavía están en proceso. No se muestran como cargadas hasta que su almacenamiento quede confirmado. Actualizá esta página en unos minutos para consultar el estado.</p>}
         {photos.length > 0 && <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {photos.map(photo => <div key={photo.id} className="overflow-hidden rounded-xl border border-slate/10">
+          {photos.map(photo => <div key={photo.id} className="overflow-hidden rounded-xl border border-slate-200">
             {photo.signedUrl ? <img src={photo.signedUrl} alt="Fotografía del homenaje" className="aspect-square w-full object-cover" /> : <p className="p-3 text-xs">Imagen privada</p>}
           </div>)}
         </div>}
-        {photos.length + pendingPhotoCount < 3 && <form onSubmit={uploadPhoto} className="mt-5 space-y-3">
-          <label className="block text-sm font-medium">Agregar fotografía (JPG, PNG o WebP; máximo 5 MB)
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setFile(e.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm" />
+        {photos.length + pendingPhotoCount < 3 && <form onSubmit={uploadPhoto} className="mt-5 space-y-3 rounded-xl border border-dashed border-slate-300 p-4">
+          <label className="block text-sm font-semibold">Agregar fotografía
+            <span className="mt-1 block text-xs font-normal text-slate-500">JPG, PNG o WebP · máximo 5 MB</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setFile(e.target.files?.[0] ?? null)} className="mt-3 block min-h-11 w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-semibold" />
           </label>
-          <button disabled={busy || !file} className="rounded-full border border-slate/20 px-5 py-2.5 text-sm font-semibold disabled:opacity-50">{busy ? "Procesando..." : "Cargar fotografía"}</button>
+          <button disabled={busy || !file} className="min-h-11 rounded-full border border-slate-300 px-5 text-sm font-semibold disabled:opacity-50">{busy ? "Procesando..." : "Cargar fotografía"}</button>
         </form>}
       </section>
+
       <RenderMemorialPanel memorialId={memorial.id} />
       {message && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</p>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
     </div>
+  );
   );
 }
