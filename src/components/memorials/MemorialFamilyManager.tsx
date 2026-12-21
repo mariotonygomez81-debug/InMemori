@@ -53,7 +53,7 @@ export default function MemorialFamilyManager({ memorialId }: { memorialId: stri
       refreshVersion.current += 1;
       if (activeMemorialId.current === memorialId) activeMemorialId.current = null;
     };
-  },[refresh]);
+  },[refresh,memorialId]);
 
   async function act(url:string,method:string,body:unknown,success:string): Promise<boolean> {
     setBusy(true); setError(""); setMessage("");
