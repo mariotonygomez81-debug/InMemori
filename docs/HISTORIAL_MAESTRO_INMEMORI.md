@@ -5834,3 +5834,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** selector QR 751b2661926b8bd0b86c5f38da4c2174c9865521; selector de vista previa bcab234916dfcda6fa6e327806ce1d5a21f9865c.
 - **Validación posterior:** los workflows automáticos de contrato npm/Docker y generación de lockfile fueron detectados para ambos commits (#50706755762, #50706755792, #50706760317 y #50706760334). Al registrar esta entrada, #50706755762 estaba en progreso y los otros tres en cola. Estos workflows no ejecutan la suite de aplicación; por tanto, la corrección de las dos regresiones queda pendiente de una ejecución automática de la suite que las incluya. No se reintentó ni inició ningún workflow manual.
 - **Estado y límites:** la rama de trabajo contiene ambos commits y la actualización de historial que sigue; main no se modifica, PR #1 permanece abierto/draft/sin merge, Render AutoDeploy permanece OFF y no se desplegó. Sin escrituras ni migraciones remotas Supabase, secretos, recursos ni costos nuevos.
+
+
+## Consistencia de identidad en la recarga del panel de administración — 2026-12-20
+
+- **Defecto funcional demostrado por CI:** ESLint del workflow de aplicación #50706763686 informó que el callback `load` de `src/components/admin/AdminConsole.tsx` leía `currentUserId` para excluir al superadministrador actual de la selección de usuarios, pero omitía esa variable de dependencias de `useCallback`. Si la identidad cambiaba mientras el componente permanecía montado, el callback podía conservar el ID anterior y seleccionar al usuario equivocado.
+- **Corrección:** se incorporó `currentUserId` al array de dependencias de `load`, de modo que la recarga y su efecto asociado se reconstruyan con la identidad vigente.
+- **Regresión:** `tests/admin-console.test.ts` ahora comprueba que el callback incluya `currentUserId` en sus dependencias.
+- **Commits:** corrección `0fe9a5426a06c99ef4567613b4deec489f65f85f`; prueba `6bc41aa511a6baba5bf4d75797b726132bccbc5d`.
+- **Validación CI:** pendiente de consultar los workflows automáticos que se disparen por los commits de componente y prueba, incluyendo todos sus jobs, pasos y logs. No se inició ni reintentó ningún workflow manual.
+- **Contexto de la etapa anterior:** los workflows #50706763686, #50706763650, #50706763647 y #50706763731 finalizaron success; sus cuatro jobs y pasos fueron revisados. Persisten advertencias no bloqueantes por dependencias/actions deprecadas, uso de `<img>` y el aviso WAL de la base PostgreSQL descartable. Los mensajes SQL ERROR observados corresponden a escenarios negativos cubiertos por pruebas exitosas.
+- **Límites:** `main` no se modifica, PR #1 no se fusiona, no se despliega ni se toca Render/AutoDeploy; sin escrituras ni migraciones remotas Supabase, secretos, recursos ni costos nuevos.
