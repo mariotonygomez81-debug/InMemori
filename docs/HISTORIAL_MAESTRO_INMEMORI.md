@@ -5780,3 +5780,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance: estos workflows no ejecutaron la suite completa de aplicación ni validaron el comportamiento en navegador. La regresión quedó versionada, pero no se afirma que el test de aplicación se haya ejecutado.
 - Estado de repositorio al validar: rama `chore/reproducible-npm-lock` en `44666f6730b1bc60d17837c442960d6b588a4c56`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 continúa abierto, draft y sin merge.
 - Se mantienen todas las restricciones: sin deploy, sin cambios de Render/AutoDeploy, sin escrituras/migraciones remotas Supabase, sin secretos ni recursos/costos nuevos.
+
+
+## Exclusión de envíos duplicados del formulario de vista previa gratuita — 2026-12-20
+
+- **Defecto funcional demostrado por código:** `FreePreviewForm.submit` dependía de `setBusy(true)` y del atributo visual `disabled` para evitar envíos repetidos. Como el estado de React se refleja tras el evento, dos invocaciones antes del siguiente render podían entrar ambas al flujo. Cuando aún no existía `draftId`, ambas podían enviar `POST /api/preview-drafts` y crear borradores distintos; al reanudar un borrador podían competir por las cargas y por la emisión del enlace de recuperación.
+- **Corrección:** se añadió un cerrojo síncrono `useRef(false)`, comprobado y adquirido inmediatamente después de `preventDefault`, antes de cualquier `await`; se libera en `finally` y se conserva `busy` para el estado visual.
+- **Regresión:** `tests/preview-validation.test.ts` incorpora `free preview form fences duplicate submissions before React rerenders`, verificando adquisición previa a la operación y liberación en `finally`.
+- **Commits:** componente `1d5cb94e08eaef46541f9a9acf9f25135974ba8a`; regresión `31e55193c05e81fabf71a39fce4513a096f7805c`.
+- **Validación CI pendiente:** consultar workflows automáticos de ambos commits, revisar jobs, pasos y logs y agregar evidencia antes de cerrar.
+- **Restricciones:** no se modifica `main`, no se fusiona PR, no se despliega ni se toca Render/AutoDeploy; sin escrituras/migraciones remotas Supabase, secretos, recursos ni costos nuevos.
