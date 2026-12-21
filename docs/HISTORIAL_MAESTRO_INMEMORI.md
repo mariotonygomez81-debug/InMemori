@@ -6523,3 +6523,6 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **CI del Hito 063:** los cinco workflows push consultados finalizaron completed/success: audio SQL (#50858374558), validación audio (#50858374375), generación lockfile (#50858374702), contrato npm/Docker (#50858374355) y pruebas mezcla audio (#50858374378). Sus jobs y pasos figuran completados con éxito. Esta CI valida sus respectivos contratos; no constituye por sí sola una ejecución de la nueva prueba del editor.
 - **Validación del Hito 064:** los cambios de interfaz y prueba quedaron versionados. La nueva prueba debe ser confirmada por los workflows automáticos disparados por los commits; no se ejecutó ni reintentó CI manualmente. No se declara aún la prueba como aprobada.
 - **Límites:** sin migraciones/escrituras Supabase remotas, sin llamadas a Storage real, sin Render/AutoDeploy, sin despliegue, sin merge, sin secretos ni servicios pagos.
+
+
+- **Ajuste de integración del Hito 064:** al revisar el contenido versionado del componente se detectó un cierre JSX duplicado introducido en la primera edición. Se corrigió inmediatamente en un commit separado antes de dar por cerrado el hito. La CI automática del nuevo estado debe confirmar TypeScript y la prueba focalizada; no se ejecutó manualmente.
