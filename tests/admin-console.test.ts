@@ -123,7 +123,7 @@ test("admin stale refreshes cannot change the default selected user",()=>{
   assert.ok(loadStart>=0&&loadEnd>loadStart);
   const load=ui.slice(loadStart,loadEnd);
   const responseGuard=load.indexOf("if(requestId!==loadRequestId.current)return;");
-  assert.ok(load.includes('setSelectedUser(eligible?.id??"");'));
+  const selectedUserMutation=load.indexOf('setSelectedUser(eligible?.id??"");');
   assert.ok(responseGuard>=0&&selectedUserMutation>responseGuard,"only the latest refresh may initialize the selected user");
 });
 
