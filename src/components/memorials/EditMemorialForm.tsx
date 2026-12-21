@@ -93,7 +93,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
             <Link href={`/dashboard/memorials/${memorial.id}/preview`} className="inline-flex min-h-11 items-center rounded-full bg-[#0F172A] px-5 text-sm font-semibold text-white transition hover:bg-slate-700">Ver vista previa</Link>
           </div>
 
-          <form onSubmit={save} className="space-y-5">
+          <form onSubmit={save} className="space-y-5">\n            <fieldset disabled={busy} className="contents">
             <section id="identidad" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">01 · Identidad</p>
               <h2 className="mt-1 font-display text-2xl font-semibold">¿A quién recordamos?</h2>
@@ -168,7 +168,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
               <p className="hidden text-xs text-slate-500 sm:block">Tu borrador sigue siendo privado.</p>
               <button type="submit" disabled={busy || datesInvalid || gpsIncomplete} className="ml-auto inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#0F172A] px-7 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">{busy ? "Guardando cambios..." : "Guardar cambios"}</button>
             </div>
-          </form>
+            </fieldset>\n          </form>
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">

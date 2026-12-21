@@ -62,7 +62,7 @@ test("publication panel exposes retry and never leaves a failed review in an end
   assert.match(panel, /Reintentar lectura/);
   assert.match(panel, /: !state \?/);
   assert.match(panel, /return false/);
-  assert.match(panel, /El retiro fue confirmado por el servidor, pero no se pudo verificar el estado actualizado/);
+  assert.match(panel, /El servidor confirmó el retiro, pero no se pudo verificar el estado actualizado/);
   assert.match(panel, /La publicación fue confirmada por el servidor, pero no se pudo verificar el estado actualizado/);
 });
 
@@ -140,7 +140,7 @@ test("withdrawal UI distinguishes immediate revocation from asynchronous public-
   assert.match(panel, /typeof result\.cleanupPending !== "boolean"/);
   assert.match(panel, /La limpieza de las copias públicas de fotografías continúa en segundo plano/);
   assert.match(panel, /role="status" aria-live="polite"/);
-  assert.match(panel, /El retiro fue confirmado por el servidor, pero no se pudo verificar el estado actualizado/);
+  assert.match(panel, /El servidor confirmó el retiro, pero no se pudo verificar el estado actualizado/);
   assert.doesNotMatch(panel, /las copias de fotografías del bucket público se eliminarán\./);
 });
 
@@ -163,7 +163,7 @@ test("publication notice resolves from the refreshed server state instead of rem
   assert.ok(panel.includes("const refreshed = await refresh("));
   assert.ok(panel.includes("if (refreshed?.published === true)"));
   assert.ok(panel.includes("else if (refreshed?.published === false)"));
-  assert.ok(panel.includes("Publicación confirmada; falta verificar el estado actualizado."));
+  assert.ok(panel.includes("Publicación confirmada por el servidor; falta verificar el estado actualizado."));
   assert.equal(panel.includes("Publicación confirmada por el servidor. Actualizando el estado del homenaje"), false);
 });
 
@@ -214,4 +214,21 @@ test("only the latest overlapping publication review can update visible state", 
   const refresh = panel.slice(refreshStart, refreshEnd);
   assert.ok(refresh.indexOf("requestId !== refreshRequest.current") < refresh.indexOf("setState(data)"));
   assert.ok(refresh.indexOf("requestId !== refreshRequest.current") < refresh.indexOf("setError(failureMessage"));
+});
+
+
+test("publication and withdrawal responses cannot update a different memorial after navigation", () => {
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  assert.match(panel, /const publicationContext = useRef\(0\)/);
+  assert.match(panel, /const contextId = \+\+publicationContext\.current/);
+  assert.match(panel, /return \(\) => \{/);
+  assert.match(panel, /refreshRequest\.current \+= 1/);
+  for (const operation of ["async function publish()", "async function withdraw()"]) {
+    const start = panel.indexOf(operation);
+    const end = panel.indexOf("\n  async function ", start + operation.length);
+    const body = panel.slice(start, end > start ? end : undefined);
+    assert.ok(body.includes("const contextId = publicationContext.current"));
+    assert.ok(body.includes("contextId !== publicationContext.current"));
+    assert.ok(body.includes("contextId === publicationContext.current) setBusy(false)"));
+  }
 });

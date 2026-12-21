@@ -160,7 +160,7 @@ test("private preview exposes only ready photos and clearly reports pending uplo
 
 test("linked memorial editor locks every editable field during an in-flight save", () => {
   const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
-  const formStart = editor.indexOf('<form onSubmit={save}>');
+  const formStart = editor.indexOf('<form onSubmit={save}');
   const fieldsetStart = editor.indexOf('<fieldset disabled={busy}', formStart);
   const fieldsetEnd = editor.indexOf('</fieldset>', fieldsetStart);
   const formEnd = editor.indexOf('</form>', fieldsetEnd);

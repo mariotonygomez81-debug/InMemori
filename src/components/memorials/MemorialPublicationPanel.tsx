@@ -42,6 +42,7 @@ const fields: Array<{ key: FieldKey; label: string; value: (m: Preview) => strin
 
 export function MemorialPublicationPanel({ memorialId }: { memorialId: string }) {
   const refreshRequest = useRef(0);
+  const publicationContext = useRef(0);
   const [state, setState] = useState<PublicationState | null>(null);
   const [flags, setFlags] = useState<Record<FieldKey, boolean>>({
     showBirthDate: false, showDeathDate: false, showEpitaph: false, showBiography: false,
@@ -90,15 +91,24 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
     }
   }, [memorialId]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const contextId = ++publicationContext.current;
+    void refresh();
+    return () => {
+      if (publicationContext.current === contextId) publicationContext.current += 1;
+      refreshRequest.current += 1;
+    };
+  }, [refresh]);
 
   async function withdraw() {
     if (!state?.published) return;
+    const contextId = publicationContext.current;
     if (!window.confirm("El perfil dejará de estar disponible públicamente de inmediato. La limpieza de las copias públicas de fotografías puede continuar en segundo plano; las fotos originales seguirán privadas en tu galería. ¿Querés retirar el homenaje?")) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch(`/api/memorials/${memorialId}/publication`, { method: "DELETE" });
       const result: unknown = await response.json();
+      if (contextId !== publicationContext.current) return;
       if (!response.ok) {
         const message = result && typeof result === "object" && "error" in result && typeof result.error === "string"
           ? result.error : "No se pudo retirar el perfil público.";
@@ -109,6 +119,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
         throw new Error("El servidor no confirmó el retiro. Volvé a consultar el estado antes de continuar.");
       }
       const refreshed = await refresh("El servidor confirmó el retiro, pero no se pudo verificar el estado actualizado. Reintentá la lectura.");
+      if (contextId !== publicationContext.current) return;
       if (refreshed?.published === false) {
         setNotice(result.cleanupPending
           ? "Retiro confirmado: la lectura actual muestra el homenaje privado. La limpieza de las copias públicas de fotografías continúa en segundo plano; los originales permanecen privados."
@@ -118,12 +129,13 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
       } else {
         setNotice("El servidor confirmó el retiro; falta verificar que el perfil ya no esté disponible públicamente.");
       }
-    } catch (e) { setError(e instanceof Error ? e.message : "No se pudo retirar el perfil público."); }
-    finally { setBusy(false); }
+    } catch (e) { if (contextId === publicationContext.current) setError(e instanceof Error ? e.message : "No se pudo retirar el perfil público."); }
+    finally { if (contextId === publicationContext.current) setBusy(false); }
   }
 
   async function publish() {
     if (!state || state.published || !consent) return;
+    const contextId = publicationContext.current;
     const photoCount = selectedPhotos.length;
     const visibleFields = fields.filter(f => flags[f.key] && f.value(state.memorial) !== null).map(f => f.label);
     const summary = [
@@ -141,6 +153,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
         body: JSON.stringify({ consent: true, consentVersion: state.consentVersion, ...flags, photoIds: selectedPhotos })
       });
       const result: unknown = await response.json();
+      if (contextId !== publicationContext.current) return;
       if (!response.ok) {
         const message = result && typeof result === "object" && "error" in result && typeof result.error === "string"
           ? result.error : "No se pudo publicar el homenaje.";
@@ -151,6 +164,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
         throw new Error("El servidor no confirmó la publicación. Volvé a consultar el estado antes de continuar.");
       }
       const refreshed = await refresh("La publicación fue confirmada por el servidor, pero no se pudo verificar el estado actualizado. Reintentá la lectura.");
+      if (contextId !== publicationContext.current) return;
       if (refreshed?.published === true) {
         setNotice("Publicación confirmada. El estado actualizado ya muestra el homenaje como público.");
       } else if (refreshed?.published === false) {
@@ -158,8 +172,8 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
       } else {
         setNotice("Publicación confirmada por el servidor; falta verificar el estado actualizado.");
       }
-    } catch (e) { setError(e instanceof Error ? e.message : "No se pudo publicar el homenaje."); }
-    finally { setBusy(false); }
+    } catch (e) { if (contextId === publicationContext.current) setError(e instanceof Error ? e.message : "No se pudo publicar el homenaje."); }
+    finally { if (contextId === publicationContext.current) setBusy(false); }
   }
 
   return <section className="mt-9 border-t border-slate/10 pt-7" aria-labelledby="publication-title">
