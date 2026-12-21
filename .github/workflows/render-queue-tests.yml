@@ -13,6 +13,7 @@ on:
       - "supabase/migrations/043_fence_render_execution_attempts.sql"
       - "supabase/migrations/050_durable_render_storage_upload_intents.sql"
       - "supabase/migrations/051_reconcile_completed_render_storage_upload_intents.sql"
+      - "supabase/migrations/052_render_storage_upload_manual_review.sql"
       - "workers/render_upload_reconciliation.py"
       - "workers/tests/test_render_upload_reconciliation.py"
       - ".github/workflows/render-queue-tests.yml"
@@ -64,6 +65,8 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/050_durable_render_storage_upload_intents.sql
           echo "Applying supabase/migrations/051_reconcile_completed_render_storage_upload_intents.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/051_reconcile_completed_render_storage_upload_intents.sql
+          echo "Applying supabase/migrations/052_render_storage_upload_manual_review.sql"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/052_render_storage_upload_manual_review.sql
       - name: Run full-schema RLS, storage, biography AI, render enqueue and public profile integration tests
         env:
           INMEMORI_PG_MIGRATIONS_APPLIED: "1"

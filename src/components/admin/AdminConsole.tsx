@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PartnerCommissionSettlementPanel } from "@/components/admin/PartnerCommissionSettlementPanel";
 import { YoutubeVideoManagementPanel } from "@/components/admin/YoutubeVideoManagementPanel";
+import { RenderUploadReviewPanel } from "@/components/admin/RenderUploadReviewPanel";
 
 type Metrics = {
   totalOrders:number; verifiedPaidOrders:number; pendingPaymentOrders:number;
@@ -52,7 +53,7 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
   const [usersLoadingMore,setUsersLoadingMore]=useState(false);
   const [audit,setAudit]=useState<AuditEvent[]>([]);
   const [query,setQuery]=useState("");
-  const [tab,setTab]=useState<"overview"|"orders"|"memorials"|"commissions"|"videos"|"users"|"access"|"audit"|"tools">("overview");
+  const [tab,setTab]=useState<"overview"|"orders"|"memorials"|"commissions"|"videos"|"users"|"access"|"audit"|"render-review"|"tools">("overview");
   const [selectedUser,setSelectedUser]=useState("");
   const [grantLevel,setGrantLevel]=useState<"admin"|"superadmin">("admin");
   const [busy,setBusy]=useState(false);
@@ -187,7 +188,7 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
 
   const filteredOrders=orders.filter(o=>!query||[o.id,o.status,o.customer?.full_name,o.customer?.email,o.tracking_code].some(v=>String(v??"").toLowerCase().includes(query.toLowerCase())));
   const filteredMemorials=memorials.filter(m=>!query||[m.slug,m.full_name,m.ownerName,m.category].some(v=>String(v??"").toLowerCase().includes(query.toLowerCase())));
-  const tabs=[["overview","Resumen"],["orders","Órdenes"],["memorials","Homenajes"],["commissions","Comisiones B2B"],["videos","Videos YouTube"],...(accessLevel==="superadmin"?[["users","Usuarios"],["access","Permisos"],["audit","Auditoría"]]:[]),["tools","Herramientas"]] as Array<[typeof tab,string]>;
+  const tabs=[["overview","Resumen"],["orders","Órdenes"],["memorials","Homenajes"],["commissions","Comisiones B2B"],["videos","Videos YouTube"],...(accessLevel==="superadmin"?[["users","Usuarios"],["access","Permisos"],["audit","Auditoría"],["render-review","Revisión MP4"]]:[]),["tools","Herramientas"]] as Array<[typeof tab,string]>;
 
   return <div className="mt-8">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -224,6 +225,7 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
     {tab==="commissions"&&<PartnerCommissionSettlementPanel />}
     {tab==="videos"&&<YoutubeVideoManagementPanel />}
     {tab==="access"&&accessLevel==="superadmin"&&<section className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"><article className="rounded-2xl border border-slate/10 bg-white p-5"><h2 className="font-display text-2xl font-semibold">Conceder acceso</h2><p className="mt-2 text-sm text-slate/60">Solo usuarios existentes. El acceso operativo no incluye facultades sobre consentimientos ni pagos.</p><label className="mt-5 block text-sm font-medium">Usuario</label><select value={selectedUser} onChange={e=>setSelectedUser(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 p-3 text-sm">{users.map(u=><option key={u.id} value={u.id}>{u.full_name||u.email||u.id} · {u.email||u.id}</option>)}</select><label className="mt-4 block text-sm font-medium">Nivel</label><select value={grantLevel} onChange={e=>setGrantLevel(e.target.value as "admin"|"superadmin")} className="mt-2 w-full rounded-xl border border-slate/15 p-3 text-sm"><option value="admin">Administrador · Operaciones</option><option value="superadmin">Superadministrador · Global</option></select><button disabled={busy||!selectedUser} onClick={()=>{const reasonCode=requestAccessReason("grant");if(reasonCode)void runAction("/api/admin/access","POST",{userId:selectedUser,accessLevel:grantLevel,reasonCode});}} className="mt-5 rounded-full bg-slate px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">Conceder acceso</button></article><article className="rounded-2xl border border-slate/10 bg-white p-5"><h2 className="font-display text-2xl font-semibold">Usuarios y permisos activos</h2><div className="mt-4 space-y-3">{users.filter(u=>u.adminAccess&&!u.adminAccess.revoked_at).map(u=><div key={u.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate/10 pb-3"><div><p className="font-semibold">{u.full_name||"Usuario"}</p><p className="text-xs text-slate/55">{u.email} · {u.adminAccess?.access_level==="superadmin"?"Global":"Operaciones"}</p><p className="font-mono text-[10px] text-slate/45">{u.id}</p></div><button disabled={busy||u.id===currentUserId} onClick={()=>{const reasonCode=requestAccessReason("revoke");if(reasonCode)void runAction("/api/admin/access","DELETE",{userId:u.id,reasonCode});}} className="rounded-full border border-red-200 px-3 py-2 text-xs font-semibold text-red-800 disabled:opacity-40">{u.id===currentUserId?"Tu acceso": "Revocar"}</button></div>)}</div></article></section>}
+    {tab==="render-review"&&accessLevel==="superadmin"&&<RenderUploadReviewPanel />}
     {tab==="audit"&&accessLevel==="superadmin"&&<section className="mt-6 rounded-2xl border border-slate/10 bg-white p-5"><h2 className="font-display text-2xl font-semibold">Auditoría administrativa</h2><p className="mt-2 text-sm text-slate/60">Registro append-only de cambios de acceso y transiciones logísticas. No contiene mensajes ni contenido privado.</p><div className="mt-4 divide-y divide-slate/10">{audit.map(event=><div key={event.id} className="py-3"><p className="font-semibold">{event.action}</p><p className="text-xs text-slate/55">{event.target_type} · {event.target_id??"—"} · {date(event.created_at)}</p><p className="mt-1 text-xs text-slate/65">{JSON.stringify(event.details)}</p></div>)}</div>{!audit.length&&<p className="py-5 text-sm text-slate/55">Todavía no hay eventos administrativos.</p>}</section>}
   </div>;
 }

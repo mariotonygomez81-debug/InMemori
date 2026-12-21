@@ -20,6 +20,13 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         if os.environ.get("INMEMORI_PG_MIGRATIONS_APPLIED") != "1":
             with cls.admin.cursor() as cur:
                 cur.execute((ROOT / "workers/tests/sql/postgres_queue_baseline.sql").read_text())
+                cur.execute("""CREATE TABLE IF NOT EXISTS public.admin_access_grants (
+                    user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE RESTRICT,
+                    access_level text NOT NULL,
+                    scope text NOT NULL,
+                    revoked_at timestamptz,
+                    reason_code text NOT NULL DEFAULT 'test_fixture'
+                )""")
                 for migration in (
                     "004_youtube_private_uploads.sql",
                     "007_render_progress_monotonic.sql",
@@ -27,6 +34,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
                     "043_fence_render_execution_attempts.sql",
                     "050_durable_render_storage_upload_intents.sql",
                     "051_reconcile_completed_render_storage_upload_intents.sql",
+                    "052_render_storage_upload_manual_review.sql",
                 ):
                     cur.execute((ROOT / "supabase/migrations" / migration).read_text())
 
@@ -116,6 +124,8 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             ("public.confirm_render_storage_upload(uuid,uuid,text,text,bigint)",),
             ("public.claim_completed_render_storage_upload_intents(integer,uuid,integer,timestamp with time zone,uuid,text)",),
             ("public.record_completed_render_storage_reconciliation(uuid,text,uuid,text,text,bigint,text)",),
+            ("public.list_render_storage_upload_reviews(uuid,text,integer,timestamp with time zone,uuid)",),
+            ("public.resolve_render_storage_upload_review(uuid,uuid,integer,uuid,text,text)",),
         ]
         with self.admin.cursor() as cur:
             for (signature,) in checks:
@@ -527,6 +537,48 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             cur.execute("SELECT reconciliation_attempts FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
                         (job_id, old_path))
             self.assertEqual(cur.fetchone()[0], 5)
+
+
+    def test_render_review_lease_fencing_and_optimistic_version_reject_stale_reviewer(self):
+        job_id, old_path = self.create_manual_review("different")
+        actor = self.add_review_actor()
+        review = self.call_one("SELECT review_id FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
+                               (job_id, old_path))
+        review_id = str(review["review_id"])
+        with self.admin.cursor() as cur:
+            cur.execute("UPDATE public.render_storage_upload_intents SET reconciliation_lease_token=%s,reconciliation_lease_expires_at=now()+interval '5 minutes' WHERE review_id=%s",
+                        (str(uuid.uuid4()), review_id))
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.resolve_render_storage_upload_review(%s,%s,0,%s,'acknowledge_preserve_evidence','preserve_evidence')",
+                            (actor, review_id, str(uuid.uuid4())))
+            cur.execute("ROLLBACK")
+            cur.execute("UPDATE public.render_storage_upload_intents SET reconciliation_lease_expires_at=now()-interval '1 second' WHERE review_id=%s",
+                        (review_id,))
+        escalated = self.resolve_review(actor, review_id, decision="escalate", reason="needs_second_review")
+        self.assertEqual(escalated["review_version"], 1)
+        with self.admin.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.resolve_render_storage_upload_review(%s,%s,0,%s,'acknowledge_preserve_evidence','preserve_evidence')",
+                            (actor, review_id, str(uuid.uuid4())))
+            cur.execute("ROLLBACK")
+        resolved = self.resolve_review(actor, review_id, expected_version=1)
+        self.assertEqual(resolved["review_status"], "resolved")
+
+    def test_render_review_never_lists_or_resolves_a_now_referenced_output_path(self):
+        job_id, old_path = self.create_manual_review("identical")
+        actor = self.add_review_actor()
+        review = self.call_one("SELECT review_id FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
+                               (job_id, old_path))
+        with self.admin.cursor() as cur:
+            cur.execute("ALTER TABLE public.render_jobs DISABLE TRIGGER render_jobs_guard_execution_writes")
+            cur.execute("UPDATE public.render_jobs SET generated_video_storage_path=%s WHERE id=%s", (old_path, job_id))
+            cur.execute("ALTER TABLE public.render_jobs ENABLE TRIGGER render_jobs_guard_execution_writes")
+            cur.execute("SELECT count(*) FROM public.list_render_storage_upload_reviews(%s,'open',10,NULL,NULL)", (actor,))
+            self.assertEqual(cur.fetchone()[0], 0)
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.resolve_render_storage_upload_review(%s,%s,0,%s,'acknowledge_preserve_evidence','preserve_evidence')",
+                            (actor, str(review["review_id"]), str(uuid.uuid4())))
+            cur.execute("ROLLBACK")
 
 
 if __name__ == "__main__":
