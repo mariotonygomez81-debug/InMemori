@@ -145,5 +145,4 @@ export default async function PrivateMemorialPreview({ params }: { params: { id:
       </div>
     </main>
   );
-  );
 }
