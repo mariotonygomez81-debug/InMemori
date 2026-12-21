@@ -6482,3 +6482,23 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 - **Resultados intermedios de la CI automática sobre 0ee9123f32614de9e1957e21a63bd66efa40aac1:** TypeScript estricto del workflow de audio pasó; Docker runtime estático y matriz de 43 rutas pasaron; inventario MP4 read-only pasó; PostgreSQL completo/RLS pasó con 61 pruebas; cola SQL de render/revisión pasó con 31 pruebas; workers/QR pasaron con 114 pruebas. La prueba administrativa de UI detectó un falso positivo: el test prohibía cualquier método .delete(), pero el componente usa Map.delete para limpiar el ID de idempotencia en memoria y no para Storage. Se acotó la aserción para prohibir storage.from/upload/remove y referencias internas, sin prohibir Map.delete. El workflow de aplicación/portal tuvo 225 pruebas correctas y una sola aserción estática fallida; la nueva ejecución debe validar el ajuste.
 - La cadena de migraciones 001-049 (sin 043) y sus pruebas de B2B/admin seguían ejecutándose al registrar esta nota. La migración 052 fue aplicada en el workflow de cola únicamente sobre PostgreSQL efímero. No hubo escrituras remotas ni acceso a Storage real.
+
+
+### Cierre del Hito 061 — validación automática final — 21/12/2026
+
+- Commit de código validado: e28afa343069a11936e2970400dcceb23be8283d. Este cierre queda registrado append-only.
+- Ocho workflows automáticos sobre el commit de código finalizaron completed/success:
+  - Render queue, supervisor y PostgreSQL #50841590159 — https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50841590159
+  - Docker runtime estático #50841590175 — https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50841590175
+  - Validación de audio privado #50841590161 — https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50841590161
+  - Aplicación, portal y pruebas administrativas #50841590895 — https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50841590895
+  - Cadena de migraciones/seguridad #50841590393 — https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50841590393
+  - Inventario MP4 read-only #50841590148 — https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50841590148
+  - Lockfile reproducible #50841577287 — https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50841577287
+  - Contrato npm/Docker reproducible #50841577302 — https://github.com/mariotonygomez81-debug/InMemori/actions/runs/50841577302
+- Pruebas PostgreSQL del render queue: migraciones 043, 050, 051 y 052 aplicadas en PostgreSQL efímero. Esquema completo/RLS: 61 pruebas OK. Cola SQL y fencing: 31 pruebas OK, incluyendo nueve contratos de revisión humana (superadmin/admin/revocado, paginación, concurrencia, idempotencia, evidencia inmutable, confirmación de ausencia, leases/versiones y ruta referenciada). Workers/QR: 114 pruebas OK.
+- Pruebas de aplicación: TypeScript estricto OK; 226 pruebas OK, cero fallos; ESLint sin errores, con tres advertencias preexistentes de imágenes HTML.
+- Pruebas adicionales: Docker runtime estático 243 OK; inventario MP4 read-only 10 OK; migraciones/seguridad 25 OK; audio privado 6 + 10 + 7 + 5 pruebas OK; npm lockfile v3 y contrato Docker OK.
+- Correcciones intermedias verificadas: matrices de seguridad con 43 rutas; regex del test ajustadas al target TypeScript; fixture PostgreSQL con helper completo; falsa alarma del método de limpieza Map confundido con una mutación Storage corregida. Los workflows finales se ejecutaron automáticamente; no se despacharon ni reintentaron manualmente.
+- Estado Git al cierre del código: rama chore/reproducible-npm-lock en e28afa343069a11936e2970400dcceb23be8283d; main sin cambios en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; PR #1 abierto, draft y sin merge.
+- Restricciones: migración 052 solo aplicada en PostgreSQL descartable de CI. Sin escrituras/migraciones Supabase remotas, Storage real ni mutaciones de objetos, deploy, Render/AutoDeploy, merge, secretos ni recursos pagos.
