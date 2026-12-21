@@ -197,3 +197,30 @@ test("free preview form fences duplicate submissions before React rerenders", ()
   assert.ok(finallyStart > submit.indexOf("submitInFlight.current = true;"));
   assert.ok(submit.indexOf("submitInFlight.current = false;", finallyStart) > finallyStart);
 });
+
+
+test("free preview validation failures do not acquire the submit in-flight guard", () => {
+  const component = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
+  const start = component.indexOf("async function submit(event: FormEvent<HTMLFormElement>)");
+  const end = component.indexOf("\\n  const draftStarted", start);
+  assert.ok(start >= 0 && end > start);
+  const submit = component.slice(start, end);
+  const guard = submit.indexOf("submitInFlight.current = true;");
+  const validations = [
+    'if (photos && photos.length > 3)',
+    'if (!draftId && birth && death && birth > death)',
+    'if (draftId && uploadedPhotoCount > (photos?.length ?? 0))',
+    'if (draftId && pendingPhotoCount > 0 && (photos?.length ?? 0) <= uploadedPhotoCount)'
+  ];
+  for (const validation of validations) {
+    const position = submit.indexOf(validation);
+    assert.ok(position >= 0, "missing validation: " + validation);
+    assert.ok(position < guard, "validation must run before acquiring the in-flight guard: " + validation);
+  }
+  assert.ok(submit.indexOf("if (submitInFlight.current) return;") < guard);
+  const tryStart = submit.indexOf("    try {", guard);
+  const finallyStart = submit.indexOf("} finally {", tryStart);
+  assert.ok(tryStart > guard);
+  assert.ok(finallyStart > tryStart);
+  assert.ok(submit.indexOf("submitInFlight.current = false;", finallyStart) > finallyStart);
+});
