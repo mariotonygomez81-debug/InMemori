@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type PublicLink = { id: string; slug: string; full_name: string; category: string; relationship: string };
 type Incoming = { id: string; slug: string; full_name: string; category: string; relationship: string; created_at: string };
@@ -18,15 +18,36 @@ export default function MemorialFamilyManager({ memorialId }: { memorialId: stri
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
   const [error,setError] = useState("");
+  const refreshVersion = useRef(0);
 
   const refresh = useCallback(async () => {
+    const requestVersion = ++refreshVersion.current;
+    const requestedMemorialId = memorialId;
     setError("");
-    const response = await fetch(`/api/memorials/${memorialId}/family`,{cache:"no-store"});
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "No se pudo cargar el árbol familiar.");
-    setState(data as State);
+    try {
+      const response = await fetch(`/api/memorials/${requestedMemorialId}/family`,{cache:"no-store"});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudo cargar el árbol familiar.");
+      if (requestVersion !== refreshVersion.current) return;
+      setState(data as State);
+    } catch (e) {
+      if (requestVersion !== refreshVersion.current) return;
+      throw e;
+    }
   },[memorialId]);
-  useEffect(() => { refresh().catch(e => setError(e instanceof Error ? e.message : "No se pudo cargar el árbol familiar.")); },[refresh]);
+  useEffect(() => {
+    refreshVersion.current += 1;
+    setState(null);
+    setTargetSlug("");
+    setRelationship("sibling");
+    setBusy(false);
+    setMessage("");
+    setError("");
+    void refresh().catch(e => {
+      if (refreshVersion.current > 0) setError(e instanceof Error ? e.message : "No se pudo cargar el árbol familiar.");
+    });
+    return () => { refreshVersion.current += 1; };
+  },[refresh]);
 
   async function act(url:string,method:string,body:unknown,success:string): Promise<boolean> {
     setBusy(true); setError(""); setMessage("");
