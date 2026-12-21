@@ -37,150 +37,40 @@ Cada propuesta debe:
 
 No duplicar funcionalidades existentes ni crear una segunda fuente de verdad. Antes de proponer o ejecutar algo, revisar el Prompt Maestro V6, el Historial Maestro, el código y el estado real del producto.
 
-## 3. Candidatas de evolución
 
-Las siguientes ideas son propuestas para versiones posteriores. No representan funcionalidades ya construidas, contratadas ni aprobadas.
+## 2.1 Bloqueo explícito de ejecución antes de la autorización del usuario
 
-### 3.1 Experiencia familiar y comunidad
+**Este prompt NO se ejecuta durante la construcción de INMEMORI 1.0.** Mientras la primera versión funcional y completa no esté terminada, el asistente solo puede incorporar, ordenar, aclarar o depurar ideas en este documento cuando el usuario lo solicite. No puede convertir propuestas de este backlog en hitos de desarrollo, tareas técnicas, cambios de código, migraciones, pruebas de producto ni refactorizaciones de la versión 1.0.
 
-| ID | Propuesta | Beneficio | Complejidad inicial |
-|---|---|---|---|
-| FUT-001 | Espacios familiares privados con permisos granulares por persona y por sección | Permitir que cada familia decida quién puede ver, aportar o administrar contenidos | Alta |
-| FUT-002 | Invitaciones familiares con roles temporales y vencimiento configurable | Facilitar colaboración sin compartir credenciales ni conceder acceso permanente | Media |
-| FUT-003 | Línea de tiempo con hitos, fechas y recuerdos relacionados | Organizar la historia de vida y facilitar su exploración | Media |
-| FUT-004 | Libro de recuerdos colaborativo, con revisión y aprobación antes de publicar | Reunir aportes de familiares preservando control editorial | Alta |
-| FUT-005 | Recordatorios opcionales de aniversarios y fechas significativas | Ayudar a recordar fechas elegidas por la familia, sin notificaciones invasivas | Media |
+La ejecución de este prompt queda reservada para después de que INMEMORI 1.0 haya alcanzado y demostrado sus criterios de aceptación. Incluso entonces, **solo comienza cuando el usuario lo indique expresamente**. La finalización de 1.0 no constituye por sí sola autorización automática para iniciar una versión posterior.
 
-### 3.2 Conservación, portabilidad y legado
+Hasta recibir esa autorización:
+- no implementar ninguna propuesta FUT;
+- no interrumpir ni ampliar el alcance de 1.0 por estas propuestas;
+- no crear tareas de desarrollo a partir de este backlog;
+- sí se permite registrar nuevas ideas futuras y mantener este documento organizado;
+- ante una duda sobre si algo pertenece a 1.0 o al backlog, prevalece el alcance del Prompt Maestro V6 y la prioridad de terminar 1.0; no reclasificar silenciosamente una función comprometida en V6 como futura.
 
-| ID | Propuesta | Beneficio | Complejidad inicial |
-|---|---|---|---|
-| FUT-006 | Exportación integral del homenaje en formatos legibles y portables | Facilitar conservación familiar independiente de la plataforma | Alta |
-| FUT-007 | Paquete de archivo de largo plazo con manifiesto, hashes y verificación de integridad | Mejorar preservación y detección de corrupción | Alta |
-| FUT-008 | Herramienta de transferencia de titularidad y sucesión con controles reforzados | Resolver cambios de responsables de forma trazable | Alta |
-| FUT-009 | Políticas configurables de conservación, descarga y eliminación de datos | Dar control transparente sobre el ciclo de vida de la información | Alta |
 
-### 3.3 Accesibilidad e internacionalización
+
+## 10. Nuevas oportunidades para evaluar en versiones posteriores
+
+Las siguientes propuestas se agregan como ideas de evolución. Permanecen en estado **propuesta** y no autorizan trabajo de implementación.
 
 | ID | Propuesta | Beneficio | Complejidad inicial |
 |---|---|---|---|
-| FUT-010 | Interfaz multilingüe con gestión de traducciones y contenido localizado | Ampliar el acceso a familias de distintos idiomas | Alta |
-| FUT-011 | Preferencias de lectura accesible: tamaño, contraste, movimiento reducido y lectura asistida | Mejorar el uso para personas con distintas necesidades | Media |
-| FUT-012 | Revisión integral de accesibilidad con auditorías automatizadas y pruebas manuales | Detectar barreras en formularios, navegación y contenidos multimedia | Media |
+| FUT-044 | Verificación de autenticidad y procedencia de archivos con historial de versiones y huellas criptográficas | Ayudar a distinguir originales, restauraciones y ediciones sin alterar el recuerdo fuente | Alta |
+| FUT-045 | Reglas familiares de publicación y revisión colaborativa con resolución de desacuerdos | Evitar publicaciones no consentidas y ofrecer un proceso claro cuando hay varios titulares | Alta |
+| FUT-046 | Modo de consulta de bajo consumo y conectividad limitada para homenajes públicos | Facilitar el acceso desde dispositivos modestos o redes inestables | Media |
+| FUT-047 | Monitor de disponibilidad de QR y enlaces públicos con alertas de enlaces rotos | Detectar placas o códigos que dejaron de dirigir al contenido esperado | Media |
+| FUT-048 | Panel de transparencia para titulares: accesos, descargas, cambios y permisos concedidos | Dar visibilidad comprensible sobre el uso de sus contenidos | Alta |
+| FUT-049 | Políticas regionales configurables de residencia, retención y exportación de datos | Adaptar la operación a requisitos legales y contractuales de distintos países | Alta |
+| FUT-050 | Entorno de pruebas de integraciones para aliados, con datos ficticios y credenciales separadas | Permitir validar integraciones sin tocar recuerdos ni cuentas reales | Alta |
+| FUT-051 | Catálogo de temas visuales y plantillas con controles de legibilidad y personalización | Ampliar la expresión visual sin sacrificar accesibilidad ni coherencia | Media |
+| FUT-052 | Herramientas de migración y verificación de QR ya distribuidos, incluyendo redirecciones seguras | Facilitar cambios de infraestructura sin inutilizar placas existentes | Alta |
+| FUT-053 | Informes de sostenibilidad operativa y costos por servicio, con datos agregados | Controlar crecimiento y evitar costos inesperados | Media |
+| FUT-054 | Centro de preferencias de comunicación por canal, frecuencia y tipo de evento | Evitar comunicaciones excesivas y respetar preferencias familiares | Media |
+| FUT-055 | Detección asistida de contenido duplicado o archivos dañados en galerías | Reducir desorden y mejorar la conservación de archivos | Media |
+| FUT-056 | Mecanismos de delegación temporal de administración con doble confirmación para acciones críticas | Facilitar continuidad familiar sin compartir cuentas ni credenciales | Alta |
 
-### 3.4 Administración, operación y aliados
-
-| ID | Propuesta | Beneficio | Complejidad inicial |
-|---|---|---|---|
-| FUT-013 | Panel de métricas agregadas de uso, salud operativa y calidad de servicio | Facilitar decisiones sin exponer datos personales innecesarios | Alta |
-| FUT-014 | Centro de soporte con tickets, seguimiento y trazabilidad de resolución | Ordenar la atención a familias y aliados | Media |
-| FUT-015 | Portal de aliados ampliado con catálogo, órdenes y seguimiento de servicios | Mejorar coordinación con funerarias, marmolerías y prestadores | Alta |
-| FUT-016 | Herramientas de marca y dominios personalizados para instituciones autorizadas | Ofrecer experiencias institucionales configurables | Alta |
-| FUT-017 | Gestión avanzada de planes, facturación, comprobantes y conciliación | Mejorar la administración comercial cuando el volumen lo justifique | Alta |
-
-### 3.5 Contenido e inteligencia asistida
-
-| ID | Propuesta | Beneficio | Complejidad inicial |
-|---|---|---|---|
-| FUT-018 | Asistente de organización de recuerdos con consentimiento y revisión humana | Ayudar a ordenar materiales sin publicar automáticamente | Alta |
-| FUT-019 | Búsqueda semántica dentro de un homenaje y sus archivos autorizados | Encontrar recuerdos por contexto, no solo por nombre de archivo | Alta |
-| FUT-020 | Herramientas de transcripción y subtitulado accesible para audio/video | Hacer el contenido multimedia más accesible y consultable | Media |
-| FUT-021 | Curaduría de álbumes y colecciones sugeridas, siempre sujetas a aprobación | Facilitar organización de grandes galerías | Media |
-
-### 3.6 Integraciones y ecosistema
-
-| ID | Propuesta | Beneficio | Complejidad inicial |
-|---|---|---|---|
-| FUT-022 | API pública documentada con claves, scopes, límites y auditoría | Habilitar integraciones externas controladas | Alta |
-| FUT-023 | Integraciones opcionales con proveedores de impresión y productos conmemorativos | Conectar contenidos digitales con productos físicos | Alta |
-| FUT-024 | Importadores guiados desde plataformas y archivos de terceros | Reducir el trabajo de migración de homenajes existentes | Alta |
-
-## 4. Requisitos transversales obligatorios para cualquier mejora
-
-Toda mejora futura debe respetar, como mínimo:
-- **Privacidad por defecto:** no hacer público contenido familiar, audio, fotos, ubicación o datos personales sin autorización explícita.
-- **Autorización en servidor:** nunca confiar exclusivamente en ocultar controles de interfaz.
-- **Consentimiento y transparencia:** explicar qué datos se procesan, para qué y durante cuánto tiempo.
-- **Seguridad y trazabilidad:** validar entradas, limitar permisos, auditar acciones sensibles y evitar exposición de secretos.
-- **Persistencia y recuperación:** contemplar fallos de red, respuestas ambiguas, reintentos, concurrencia, idempotencia y restauración.
-- **Accesibilidad:** navegación por teclado, etiquetas, contraste, estados comprensibles y alternativas a medios.
-- **Portabilidad:** evitar dependencias innecesarias que bloqueen la exportación o conservación de recuerdos.
-- **Costo sostenible:** no incorporar servicios pagos, infraestructura nueva ni consumo variable sin aprobación explícita.
-- **Compatibilidad:** no degradar datos existentes, QR ya impresos, URLs públicas, APIs ni experiencias móviles.
-- **Pruebas:** añadir regresiones y criterios de aceptación verificables; no declarar terminado por una revisión visual solamente.
-
-## 5. Plantilla para incorporar una nueva sugerencia
-
-Copiar este bloque al final de la sección de propuestas y asignar el siguiente ID disponible:
-
-```markdown
-### FUT-XXX — Nombre breve de la mejora
-- Estado: propuesta
-- Versión candidata: posterior a 1.0
-- Problema/oportunidad:
-- Usuarios beneficiados:
-- Comportamiento esperado:
-- Dependencias:
-- Riesgos de privacidad y seguridad:
-- Impacto operativo/costo:
-- Complejidad estimada: baja / media / alta
-- Criterios de aceptación:
-- Pruebas necesarias:
-- Decisión del usuario:
-- Evidencia / PR / commit:
-```
-
-## 6. Estados y priorización
-
-- **Propuesta:** idea registrada; no autoriza implementación.
-- **A evaluar:** análisis de valor, viabilidad, dependencias, riesgos y costos.
-- **Planificada:** aprobada por el usuario para una versión futura.
-- **En curso:** implementación autorizada y acotada.
-- **Implementada:** código integrado en la rama de trabajo y validado según criterios definidos.
-- **Descartada:** no se realizará; conservar motivo y fecha.
-
-La prioridad de las mejoras futuras se determina después de alcanzar los criterios de INMEMORI 1.0. Entre propuestas aprobadas, priorizar impacto familiar, preservación de recuerdos, seguridad, accesibilidad, confiabilidad y sostenibilidad antes que novedades superficiales.
-
-## 7. Prompt de continuidad para futuras versiones
-
-Cuando INMEMORI 1.0 esté terminada y aceptada, utilizar este prompt:
-
-> INMEMORI: iniciar planificación de mejoras para una versión posterior a 1.0. Leer íntegramente el Prompt Maestro V6, el Historial Maestro y este Prompt Maestro de Mejoras Pendientes. Verificar el estado real del producto, las propuestas existentes, sus dependencias y si alguna ya fue implementada por otro cambio. No duplicar funcionalidades ni asumir que una propuesta está aprobada. Presentar y justificar la siguiente mejora de mayor valor, con alcance, riesgos, costo, criterios de aceptación y pruebas. Implementar únicamente con autorización y dentro de las restricciones vigentes del usuario. Actualizar este backlog y el Historial Maestro con estados y evidencia. Mantener intactas las reglas de privacidad, seguridad, costo, infraestructura y continuidad.
-
-## 8. Regla de separación entre 1.0 y versiones futuras
-
-Este documento **no reduce, reemplaza ni modifica** el alcance del Prompt Maestro V6 ni las tareas necesarias para que INMEMORI 1.0 sea funcional y completa. Si una capacidad ya está comprometida en V6 o es necesaria para que un recorrido esencial funcione de punta a punta, permanece en el trabajo de 1.0.
-
-La primera versión se considera lista solo cuando sus recorridos esenciales estén implementados, integrados, persistentes, protegidos, recuperables y validados con evidencia. Las mejoras de este backlog comienzan a priorizarse como evolución posterior, sin convertir la versión 1.0 en una demo permanente.
-
-
----
-
-## 9. Ampliación del ecosistema: vida, mascotas, comunidad y objetos conectados
-
-**Alineación de visión — 2026-12-20.** La visión ampliada está incorporada en el Prompt Maestro V6. Este backlog conserva las evoluciones que requieren planificación específica; no debe utilizarse para postergar capacidades esenciales de la visión que el usuario priorice para InMemori 1.0.
-
-| ID | Propuesta | Beneficio | Complejidad inicial |
-|---|---|---|---|
-| FUT-025 | Red de historias en vida con perfiles personales, hitos y publicaciones controladas por el titular | Permitir celebrar y preservar la propia historia antes de un homenaje póstumo | Alta |
-| FUT-026 | Ecosistema Huellitas para perfiles de mascotas vivas y fallecidas, álbumes, hitos y recuerdos | Incluir el vínculo con animales como parte central de la memoria familiar | Media/Alta |
-| FUT-027 | Círculos privados de familia, amistades y comunidades con roles, invitaciones y revocación | Crear espacios de encuentro seguros y colaborativos | Alta |
-| FUT-028 | Feed de historias y momentos con controles de descubrimiento, moderación y bienestar | Conectar historias sin copiar mecánicas adictivas de redes sociales | Alta |
-| FUT-029 | Portarretratos 3D configurables con QR integrado, soporte/encastre y zonas para fotografía | Convertir una historia digital en un objeto físico cotidiano | Alta |
-| FUT-030 | Catálogo paramétrico de objetos con QR: placas, marcos, medallones, llaveros y soportes | Ampliar fabricación y comercialización B2C/B2B | Alta |
-| FUT-031 | Pruebas de legibilidad QR en prototipos físicos, tolerancias y fichas de impresión | Reducir fallos de escaneo y fabricación | Media |
-| FUT-032 | Álbum vivo colaborativo, línea de tiempo y momentos familiares | Preservar recuerdos compartidos durante la vida | Media/Alta |
-| FUT-033 | Eventos y encuentros vinculados a historias, perfiles y círculos | Crear puntos de encuentro digitales y presenciales | Media |
-| FUT-034 | Mapa voluntario de recuerdos y lugares significativos con precisión configurable | Vincular historias con lugares sin revelar ubicaciones sensibles | Alta |
-| FUT-035 | Mensajes y cápsulas de legado en vida con destinatarios, fechas y recuperación segura | Permitir preparar recuerdos para el futuro con control del titular | Alta |
-| FUT-036 | Identificadores QR para mascotas con información de contacto opcional y acceso protegido | Ayudar a reunir mascotas extraviadas con sus responsables | Media |
-| FUT-037 | Moderación, denuncia, bloqueo y prevención de suplantación para la comunidad | Proteger a titulares, familias, menores y mascotas | Alta |
-
-Estas propuestas deben evaluarse con las reglas de la sección 4, especialmente privacidad por defecto, consentimiento, protección de menores, ubicación segura, accesibilidad, exportación, moderación y costo sostenible. La apertura de perfiles o feed públicos nunca debe ser requisito para utilizar InMemori.
-
-| FUT-038 | Centro de configuración global de plataforma con valores versionados y rollback | Administrar parámetros sin editar secretos ni desplegar manualmente | Alta |
-| FUT-039 | Gestión segura de planes, precios, catálogo y vigencia comercial | Actualizar oferta con historial, validación y auditoría | Alta |
-| FUT-040 | Consola de salud operativa: colas, workers, Storage y servicios conectados | Diagnóstico y soporte con métricas agregadas sin exponer secretos | Alta |
-| FUT-041 | Gestión de soporte y solicitudes de titulares con permisos y trazabilidad | Resolver incidencias sin acceder indiscriminadamente a recuerdos privados | Media |
-| FUT-042 | Centro de seguridad: sesiones, alertas, políticas y revisiones de acceso | Reforzar protección y respuesta ante incidentes | Alta |
-| FUT-043 | Gestión de respaldos, restauraciones y retención con simulacros verificables | Asegurar continuidad y recuperación operativa | Alta |
+Las propuestas nuevas deben pasar por la plantilla de evaluación y por los requisitos transversales antes de cualquier aprobación. No se debe priorizar por novedad tecnológica: el valor real, la seguridad, la accesibilidad, la preservación y el costo sostenible tienen precedencia.
