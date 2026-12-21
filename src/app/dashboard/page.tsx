@@ -8,6 +8,7 @@ import { CreateMemorialForm } from "@/components/memorials/CreateMemorialForm";
 import MemorialFamilyManager from "@/components/memorials/MemorialFamilyManager";
 import MemorialTimeCapsulesManager from "@/components/memorials/MemorialTimeCapsulesManager";
 import MemorialCondolencesManager from "@/components/memorials/MemorialCondolencesManager";
+import { OwnerQrPlatePanel } from "@/components/memorials/OwnerQrPlatePanel";
 import { createClient } from "@/lib/supabase/server";
 
 const categoryLabels: Record<string, string> = {
@@ -165,6 +166,7 @@ export default async function DashboardPage() {
                     {memorial.is_preview_draft && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">{memorial.order_id ? <Link href={`/dashboard/create/${memorial.order_id}`} className="text-sm font-semibold text-amber-800 hover:underline">Continuar asistente</Link> : <Link href={`/dashboard/memorials/${memorial.id}`} className="text-sm font-semibold text-amber-800 hover:underline">Editar vista previa</Link>}<Link href={`/dashboard/memorials/${memorial.id}/preview`} className="text-sm font-semibold text-slate-700 hover:underline">Ver vista previa</Link></div>}
                     {memorial.is_public && !memorial.is_preview_draft && <div className="mt-3"><Link href={`/m/${memorial.slug}`} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">Abrir homenaje público <ArrowUpRight size={15} aria-hidden="true" className="ml-2" /></Link></div>}
                     {memorial.order_id && verifiedPaidOrderIds.has(memorial.order_id) && !memorial.is_preview_draft && <div className="mt-2"><Link href={`/dashboard/create/${memorial.order_id}`} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">Administrar homenaje</Link></div>}
+                    {memorial.order_id && verifiedPaidOrderIds.has(memorial.order_id) && !memorial.is_preview_draft && <OwnerQrPlatePanel memorialId={memorial.id} />}
                     {memorial.epitaph && <p className="mt-3 border-l-2 border-amber-400 pl-3 text-sm italic text-slate-600">{memorial.epitaph}</p>}
                     {memorial.is_public && !memorial.is_preview_draft && <MemorialFamilyManager memorialId={memorial.id} />}
                     {memorial.order_id && capsuleEligibleOrderIds.has(memorial.order_id) && <MemorialTimeCapsulesManager memorialId={memorial.id} published={Boolean(memorial.is_public && !memorial.is_preview_draft && memorial.published_at)} />}
