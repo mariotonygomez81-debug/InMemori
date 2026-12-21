@@ -67,7 +67,24 @@ class Bucket:
     def remove(self, paths):
         self.db.removed.extend(paths)
         self.db.events.append("storage.remove")
-        return Response(None if self.db.storage_none else paths, RuntimeError("storage unavailable") if self.db.storage_error else None)
+        for index, path in enumerate(paths):
+            if self.db.storage_error or (self.db.storage_partial and index == len(paths) - 1):
+                continue
+            self.db.storage_objects.discard(path)
+        if self.db.storage_lost_response:
+            raise RuntimeError("response lost after delete")
+        return Response(paths, RuntimeError("storage unavailable") if self.db.storage_error else None)
+    def list(self, folder, options):
+        self.db.events.append("storage.list")
+        if self.db.storage_list_error:
+            return Response(error=RuntimeError("list unavailable"))
+        filename = options["search"]
+        matches = [
+            {"name": path.rsplit("/", 1)[-1]}
+            for path in sorted(self.db.storage_objects)
+            if path.rsplit("/", 1)[0] == folder and filename in path.rsplit("/", 1)[-1]
+        ]
+        return Response(matches)
 
 
 class Storage:
@@ -81,7 +98,7 @@ class Database:
     def __init__(self, storage_error=False, complete_error=False, complete_result=True, claim_error=None,
                  claimed_rows=None, remnant_rows=None, remnant_select_error=None, remnant_delete_error=None,
                  photo_metadata_none=False, photo_metadata_malformed=False, remnant_metadata_none=False, storage_none=False,
-                 transfer_rows=None):
+                 transfer_rows=None, storage_partial=False, storage_lost_response=False, storage_list_error=False):
         self.storage_error, self.complete_error = storage_error, complete_error
         self.complete_result, self.claim_error = complete_result, claim_error
         self.claimed_rows = [{"draft_id": "draft-1", "lease_token": "lease-1"}] if claimed_rows is None else claimed_rows
@@ -91,6 +108,10 @@ class Database:
         self.photo_metadata_malformed = photo_metadata_malformed
         self.remnant_metadata_none = remnant_metadata_none
         self.storage_none = storage_none
+        self.storage_partial = storage_partial
+        self.storage_lost_response = storage_lost_response
+        self.storage_list_error = storage_list_error
+        self.storage_objects = {"draft-1/a.jpg", "draft-1/b.png"}
         self.transfer_rows = [] if transfer_rows is None else transfer_rows
         self.removed, self.calls, self.events = [], [], []
         self.storage, self.bucket_name = Storage(self), None
@@ -110,6 +131,25 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertEqual(db.calls[0][1], {"p_limit": 25})
         self.assertEqual(db.calls[1][1], {"p_draft_id": "draft-1", "p_lease_token": "lease-1"})
         self.assertLess(db.events.index("storage.remove"), db.events.index("lease.complete"))
+
+    def test_partial_storage_removal_keeps_durable_draft_and_releases_lease(self):
+        db = Database(storage_partial=True)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        self.assertNotIn("lease.complete", db.events)
+        self.assertIn("lease.release", db.events)
+        self.assertEqual(db.storage_objects, {"draft-1/b.png"})
+
+    def test_lost_remove_response_is_reconciled_by_exact_storage_listing(self):
+        db = Database(storage_lost_response=True)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 1)
+        self.assertEqual(db.storage_objects, set())
+        self.assertIn("lease.complete", db.events)
+
+    def test_storage_listing_failure_keeps_durable_draft(self):
+        db = Database(storage_list_error=True)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        self.assertNotIn("lease.complete", db.events)
+        self.assertIn("lease.release", db.events)
 
     def test_storage_failure_releases_only_current_lease(self):
         db = Database(storage_error=True)
@@ -177,6 +217,15 @@ class PreviewCleanupTests(unittest.TestCase):
             cleanup_expired_preview_drafts(db)
         self.assertEqual(db.removed, [])
 
+    def test_claimed_remnant_rows_are_deleted_only_after_exact_storage_absence(self):
+        db = Database(
+            claimed_rows=[],
+            remnant_rows=[{"id": "claimed-1", "preview_draft_photos": [{"storage_path": "draft-claimed/a.jpg"}]}],
+            storage_partial=True,
+        )
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        self.assertNotIn("claimed_photo_rows.delete", db.events)
+
     def test_claimed_remnant_metadata_delete_error_is_not_reported_as_removed(self):
         db = Database(
             claimed_rows=[],
@@ -212,6 +261,8 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertIn('.select("storage_path")', worker)
         self.assertIn("db.storage.from_(BUCKET).remove(paths)", worker)
         self.assertIn("complete_expired_preview_draft_cleanup", worker)
+        self.assertIn("_remove_and_confirm_absent", worker)
+        self.assertIn('bucket.list(folder, {"limit": 1000, "search": filename})', worker)
 
     def test_preview_draft_get_signs_only_finalized_photos_and_reports_pending_count(self):
         route = (ROOT / "src/app/api/preview-drafts/[id]/route.ts").read_text()
