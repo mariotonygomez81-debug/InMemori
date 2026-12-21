@@ -178,6 +178,6 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
     </>}
     {busy && <p className="mt-3 text-sm text-slate-600" role="status" aria-live="polite">Esperando confirmación del servidor…</p>}
     {notice && <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
-    {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+    {error && state && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
   </section>;
 }
