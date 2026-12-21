@@ -48,7 +48,7 @@ begin
       and i.reconciliation_next_attempt_at<=now()
       and (i.reconciliation_lease_expires_at is null or i.reconciliation_lease_expires_at<=now())
       and (p_after_created_at is null or (i.created_at,i.job_id,i.storage_path)>(p_after_created_at,p_after_job_id,p_after_storage_path))
-    order by i.created_at,i.job_id,i.storage_path for update of i skip locked limit p_limit
+    order by i.created_at,i.job_id,i.storage_path limit p_limit for update of i skip locked
   ), claimed as (
     update public.render_storage_upload_intents i
     set reconciliation_lease_token=p_lease_token,
