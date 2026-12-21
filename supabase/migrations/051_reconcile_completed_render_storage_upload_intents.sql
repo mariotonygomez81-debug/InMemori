@@ -78,10 +78,15 @@ begin
      or (p_observed_byte_size is not null and p_observed_byte_size<0) then
     raise exception 'RENDER_UPLOAD_RECONCILIATION_RESULT_INVALID';
   end if;
-  select i,j.generated_video_storage_path into v_intent,v_reference
-  from public.render_storage_upload_intents i join public.render_jobs j on j.id=i.job_id
-  where i.job_id=p_job_id and i.storage_path=p_storage_path and j.status='completed'
-  for update of i,j;
+  select j.generated_video_storage_path into v_reference
+  from public.render_jobs j
+  where j.id=p_job_id and j.status='completed'
+  for update;
+  if not found then raise exception 'RENDER_UPLOAD_RECONCILIATION_NOT_FOUND'; end if;
+  select i.* into v_intent
+  from public.render_storage_upload_intents i
+  where i.job_id=p_job_id and i.storage_path=p_storage_path
+  for update;
   if not found then raise exception 'RENDER_UPLOAD_RECONCILIATION_NOT_FOUND'; end if;
   if v_intent.reconciliation_lease_token is distinct from p_lease_token
      or v_intent.reconciliation_lease_expires_at is null
