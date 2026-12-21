@@ -349,3 +349,22 @@ test("memorial editor presents a responsive live editing workspace and blocks in
   assert.match(editor, /onSubmit=\{save\}/);
   assert.match(editor, /onSubmit=\{uploadPhoto\}/);
 });
+
+
+test("private preview provides a responsive pre-sharing review without exposing a publish action", () => {
+  const preview = readFileSync("src/app/dashboard/memorials/[id]/preview/page.tsx", "utf8");
+  assert.match(preview, /BORRADOR PRIVADO · NO PUBLICADO/);
+  assert.match(preview, /Antes de compartir/);
+  assert.match(preview, /aria-label="Lista de revisión del homenaje"/);
+  assert.match(preview, /role="progressbar"/);
+  assert.match(preview, /completedItems/);
+  assert.match(preview, /Identidad y fechas/);
+  assert.match(preview, /Historia y dedicatoria/);
+  assert.match(preview, /Galería de recuerdos/);
+  assert.match(preview, /sm:hidden/);
+  assert.match(preview, /Volver al editor/);
+  assert.match(preview, /\/dashboard\/memorials\/\$\{memorial\.id\}/);
+  assert.match(preview, /\.eq\("user_id", user\.id\)/);
+  assert.match(preview, /\.eq\("is_preview_draft", true\)\.eq\("is_public", false\)/);
+  assert.doesNotMatch(preview, /Publicar homenaje|Hacer público|is_public:\s*true|\.update\(/);
+});
