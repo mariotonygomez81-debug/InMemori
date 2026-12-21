@@ -5945,3 +5945,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** corrección `064d991fd55fac46af0a5d90a5b641ba7c4a4712`; prueba `68a5600acc0d662b15baa8dc776730b15259953a`.
 - **Validación CI de esta corrección:** pendiente de los workflows automáticos asociados a los commits nuevos; no se declara aprobada hasta consultar sus resultados finales, jobs, pasos y logs.
 - **Estado y restricciones:** Prompt Maestro V6 y Prompt Maestro de Mejoras Futuras no se modifican; main no se modifica ni se fusiona PR #1. Sin deploy, sin cambios de Render/AutoDeploy y sin escrituras ni migraciones remotas Supabase, secretos, recursos externos o costos.
+
+
+
+## Prioridad de eventos Realtime frente a lecturas de estado pendientes — 2026-12-21
+
+- **Validación de la etapa anterior:** los workflows automáticos #50709235192 (aplicación/portal comercial), #50709235301 (inventario MP4 read-only), #50709235135 (audio privado), #50709235141 (cola/PostgreSQL) y #50709235108 (migraciones/seguridad) finalizaron `success`. Se inspeccionaron sus jobs, pasos y logs. La suite principal registró 205 pruebas aprobadas y 0 fallidas; los tests de audio, inventario, integración PostgreSQL y cadena de migraciones también finalizaron correctamente.
+- **Defecto funcional demostrado por código:** en `RenderMemorialPanel`, una consulta `loadLatest()` podía permanecer pendiente mientras llegaba un evento Realtime válido. El callback aplicaba el evento al estado, pero no invalidaba la consulta anterior; si esa lectura retrasada se resolvía después, su snapshot más antiguo podía sobrescribir el estado más reciente mostrado por Realtime.
+- **Corrección:** al recibir un evento Realtime válido para el homenaje activo se incrementa `latestRequest.current` antes de actualizar el trabajo. Esto invalida lógicamente las lecturas previas aún pendientes, que ya no pueden hacer rollback visual del estado.
+- **Regresión:** `tests/render-status-recovery.test.ts` comprueba que el callback de Realtime invalida la solicitud anterior antes de llamar a `setJob`.
+- **Commits:** corrección `00a914ca4c5a9daa8fa5d906ec469605d8ef81a2`; prueba `1cbaec549ed3d0b93af4e7c32c7ca73f912d55c1`.
+- **Validación CI:** pendiente de consultar los workflows automáticos asociados; no se declara aprobada la nueva regresión hasta revisar resultados finales, jobs, pasos y logs.
+- **Estado y restricciones:** Prompt Maestro V6 y Prompt Maestro de Mejoras Futuras no se modifican; main no se modifica ni se fusiona PR #1. Sin deploy, sin cambios de Render/AutoDeploy y sin escrituras ni migraciones remotas Supabase, secretos, recursos externos o costos.
