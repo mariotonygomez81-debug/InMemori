@@ -6155,3 +6155,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** interfaz `c7fa390770a270c45e07b3a3baf57d0b4e8a87ff`; prueba `a87237b51a10cd066463ba6fb8696ef127829db6`.
 - **Validación del nuevo corte:** pendiente de workflows automáticos; no se ejecutaron pruebas manuales ni workflows manuales.
 - **Restricciones:** no se añadió migración, no se escribió en Supabase remoto, no hubo despliegue ni cambios de Render/AutoDeploy; no se fusionó PR #1.
+
+
+### Seguimiento de CI automático — motivo explícito de acceso administrativo — 21/12/2026
+
+- Para el commit de código `a87237b51a10cd066463ba6fb8696ef127829db6`, workflows push #50720324435 (lockfile reproducible) y #50720324442 (contrato npm/Docker) finalizaron `completed/success`.
+- Workflows PR automáticos observados: #50720328252 (migraciones/seguridad), #50720328229 (cola/render/PostgreSQL), #50720328274 (audio privado), #50720328402 (aplicación) y #50720328275 (inventario MP4). Al último sondeo, seguían en cola o ejecución; no se registra éxito ni fallo final. En particular, las pruebas de aplicación aún no habían terminado, por lo que la regresión de motivo explícito todavía no cuenta con aprobación CI.
+- No se iniciaron ni reintentaron workflows. Los logs de un job aún sin artefacto disponible devolvieron BlobNotFound; no se interpreta como fallo del workflow.
+- La evidencia final queda pendiente de nueva consulta de los mismos workflows automáticos.
