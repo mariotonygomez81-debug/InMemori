@@ -1413,3 +1413,20 @@ El modelo unificado de cuentas y la migración 054 quedaron implementados y vali
 - La primera CI del Hito 087 ejecutó 270 pruebas de aplicación aprobadas y TypeScript estricto sin errores; ESLint detectó una expresión regular con escapes duplicados en la extracción del título público del homenaje desde el Service Worker.
 - Se corrige el patrón para reconocer correctamente espacios y el cierre de `</title>`. La corrección no modifica los datos almacenados ni el alcance de la biblioteca.
 - Los workflows automáticos posteriores al commit correctivo quedan pendientes de consulta; no se reintenta ningún workflow manualmente.
+
+
+### Hito 087 — cierre de validación CI automática (21/12/2026)
+
+- Commit funcional y correctivo validado: `7703d2732a7ed665a6f9ad4a7e231e31cef20cfa`. Los ocho workflows automáticos asociados finalizaron `completed/success`, con jobs completados correctamente:
+  - `50926200072` — Prepare reproducible npm lockfile.
+  - `50926200105` — Reproducible npm and Dockerfile contract.
+  - `50926208385` — Anonymous preview, commercial landing and partner portal checks.
+  - `50926208433` — Docker runtime contract checks (no container execution).
+  - `50926208462` — Migration-chain (PostgreSQL desechable; migración 043 excluida según contrato).
+  - `50926208260` — Render queue, supervisor and PostgreSQL integration tests (infraestructura desechable).
+  - `50926208273` — Private memorial audio validation helpers.
+  - `50926208491` — Read-only memorial video inventory tests.
+- En el workflow de aplicación pasaron TypeScript estricto y 270 pruebas: 270 aprobadas, 0 fallidas y 0 omitidas. ESLint terminó con 0 errores y 3 advertencias preexistentes por elementos `<img>` en componentes ajenos al Hito 087.
+- La primera ejecución de CI para el cambio intermedio detectó el patrón de expresión regular inválido; se corrigió en el commit funcional/correctivo citado. No se iniciaron ni reintentaron workflows manualmente. La validación verde corresponde al commit correctivo, no al commit intermedio.
+- Los workflows de PostgreSQL/migraciones utilizaron únicamente infraestructura desechable de CI; el workflow Docker verificó contratos estáticos sin ejecutar contenedores. No se aplicaron migraciones ni escrituras remotas Supabase/Storage, no se desplegó y no se modificó Render/AutoDeploy.
+- La verificación final de la rama antes de este cierre documental mostró `chore/reproducible-npm-lock` en `7703d2732a7ed665a6f9ad4a7e231e31cef20cfa`, `main` intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`, y PR #1 abierto, Draft, sin merge y mergeable. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
