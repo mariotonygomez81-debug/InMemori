@@ -6265,3 +6265,7 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 - En la revisión del segundo corte se detectó que la extracción del predicado puro había dejado una declaración local duplicada en preview-drafts.ts y que la ruta recover debía importarlo desde preview-validation.ts. Se eliminó la declaración duplicada y se alineó la importación; getOwnedPreviewDraft y el endpoint portable comparten ahora la misma función sin importar módulos server-only en la suite unitaria.
 - Los workflows automáticos del corte anterior registraron fallos: aplicación por importación de server-only en la prueba y cola/render por una aserción Python que esperaba el acceso literal anterior al lease. Ambos puntos se corrigieron y se activó una nueva ejecución automática en el commit siguiente. No se reintentó manualmente ningún workflow.
+
+### Regresión de consolidación del lease compartido — Hito 053 — 21/12/2026
+
+- Se agregó una comprobación explícita a tests/preview-validation.test.ts para exigir que la lectura del borrador y el endpoint portable importen el único predicado desde preview-validation.ts y evitar declaraciones locales duplicadas o imports de módulos server-only en el runner. Este cambio de test activa la suite de aplicación en el siguiente workflow automático del HEAD vigente.

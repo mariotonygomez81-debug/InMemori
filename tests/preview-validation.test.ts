@@ -280,6 +280,9 @@ test("expired preview claim leases no longer block portable recovery, while acti
   const recoveryLink = readFileSync("src/app/api/preview-drafts/[id]/recovery-link/route.ts", "utf8");
   assert.match(draftLib, /claim_lease_expires_at/);
   assert.match(draftLib, /activeClaimLease && !options\.allowClaimLease/);
+  assert.match(draftLib, /import \{ isPreviewClaimLeaseActive \} from "@\/lib\/preview-validation"/);
+  assert.doesNotMatch(draftLib, /export function isPreviewClaimLeaseActive/);
+  assert.match(recover, /import \{ isPreviewClaimLeaseActive \} from "@\/lib\/preview-validation"/);
   assert.match(recover, /isPreviewClaimLeaseActive\(data\.claim_lease_token, data\.claim_lease_expires_at\)/);
   assert.match(recoveryLink, /claim_lease_expires_at\.lte\.\$\{claimLeaseCutoff\}/);
   assert.match(recoveryLink, /cleanup_lease_token", null/);
