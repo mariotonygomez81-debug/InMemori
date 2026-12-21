@@ -6010,3 +6010,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - La primera ejecución de validaciones tuvo 206 pruebas correctas y 1 fallo atribuible al escape incorrecto de la prueba. Los flujos de migraciones/seguridad, Render/PostgreSQL, audio privado, inventario de video y contrato reproducible npm/Docker finalizaron correctamente.
 - La validación de la prueba corregida queda pendiente de los workflows automáticos disparados por el commit; no se iniciaron ni reintentaron workflows manualmente.
 - Sin despliegues, cambios de Render/AutoDeploy ni escrituras o migraciones remotas de Supabase.
+
+
+## Ajuste de dependencias del efecto de administración familiar — 21/12/2026
+
+- La ejecución de ESLint del workflow #50715960109 detectó una dependencia omitida en el efecto de `MemorialFamilyManager`: `memorialId` no estaba declarado explícitamente, aunque `refresh` ya dependía de ese identificador.
+- Se añadió `memorialId` a la lista de dependencias del efecto para que su ciclo de vida y limpieza queden declarados de forma explícita. La prueba de regresión verifica ahora esa dependencia y mantiene el chequeo del cambio de homenaje.
+- Commits: `f0efe77f67a3ed369f8e2ef911d4f85c19b632d5` (componente), `e6cd0441d9582de9ea4bb7abda19757823b22e5b` (prueba).
+- La validación automática de este ajuste queda pendiente. No se iniciaron workflows manuales ni se realizaron despliegues, cambios de Render/AutoDeploy o escrituras/migraciones remotas Supabase.
