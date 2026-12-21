@@ -5969,3 +5969,16 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** corrección `ed8c92cb3a99f8872406ce65e19bf5be55fb9a65`; prueba `eec69c3c24d3726476f6acef63854dc1b9fef41e`.
 - **Validación CI:** pendiente de consultar los workflows automáticos asociados a la prueba; no se declara aprobada hasta revisar resultados finales, jobs, pasos y logs.
 - **Estado y restricciones:** Prompt Maestro V6 y Prompt Maestro de Mejoras Futuras no se modifican; main no se modifica ni se fusiona PR #1. Sin deploy, sin cambios de Render/AutoDeploy y sin escrituras ni migraciones remotas Supabase, secretos, recursos externos o costos.
+
+
+
+## Aislamiento de vista previa al cambiar de homenaje — 2026-12-21
+
+- **Validación de la etapa anterior:** los workflows automáticos #50709624724 (audio privado), #50709624731 (cola/PostgreSQL), #50709624750 (inventario MP4 read-only), #50709624732 (aplicación/portal comercial) y #50709624727 (migraciones/seguridad) finalizaron `success`. Se inspeccionaron sus jobs, pasos y logs. Las pruebas de audio registraron 5/5; inventario MP4 10/10; las suites de aplicación, PostgreSQL y migraciones terminaron correctamente. ESLint: 0 errores y 3 advertencias preexistentes de uso de `img`.
+- **Regresión Realtime aprobada:** la corrección de reconciliación del evento con el último trabajo durable quedó cubierta por CI en la suite de aplicación y los cinco workflows finalizaron correctamente.
+- **Defecto funcional siguiente demostrado por código:** `AnonymousPreview` conservaba el objeto `draft` de la ruta anterior al recibir un nuevo `id`. El efecto cargaba el borrador nuevo de forma asíncrona, pero el render podía seguir mostrando temporalmente el homenaje privado anterior, incluso bajo la URL del nuevo identificador.
+- **Corrección:** al iniciar la carga se limpian el borrador, el enlace de recuperación y el mensaje de copia. Además, la vista de contenido exige que `draft.id` coincida con el `id` actual de la ruta, por lo que nunca se renderiza un borrador perteneciente a otro identificador.
+- **Regresión:** `tests/preview-validation.test.ts` verifica el reinicio de estado y la barrera de coincidencia de identificadores.
+- **Commits:** corrección `002c02313bd091dc2746aa24522e82a8faf32288`; prueba `35f44b524d7189cab63b2ad4295243a335a59d07`; ajuste explícito de aserciones `2f390ff99b8586e2f3b49c1bb38e31481e765fb2`.
+- **Validación CI de esta nueva corrección:** pendiente. No se declara aprobada hasta consultar resultados finales, jobs, pasos y logs.
+- **Estado y restricciones:** Prompt Maestro V6 y Prompt Maestro de Mejoras Futuras no se modifican; main no se modifica ni se fusiona PR #1. Sin deploy, sin cambios de Render/AutoDeploy y sin escrituras ni migraciones remotas Supabase, secretos, recursos externos o costos.
