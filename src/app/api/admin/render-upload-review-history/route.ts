@@ -22,7 +22,7 @@ export async function GET(request:Request){
     return NextResponse.json({error:"La consulta histórica no es válida."},{status:400,headers:noStore});
   try{
     const {data,error}=await context.admin.rpc("list_render_storage_upload_review_events",{
-      p_actor_id:context.user.id,p_review_id,p_limit:Number(rawLimit)+1,
+      p_actor_id:context.user.id,p_review_id:reviewId,p_limit:Number(rawLimit)+1,
       p_after_created_at:afterCreatedAt,p_after_event_id:afterEventId
     });
     if(error||!Array.isArray(data))
