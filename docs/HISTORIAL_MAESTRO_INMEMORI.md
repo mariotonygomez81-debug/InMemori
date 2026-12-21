@@ -6000,3 +6000,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - La prueba de regresión ahora exige explícitamente la barrera de identidad activa y la limpieza en cleanup.
 - **Commits de refuerzo:** componente `302f5338a609322619d1066600b74bcea763f07f`; prueba `12b4d11cc6acefab6b3ed72fd9bb133db75afa80` y aserciones finales `5c42bebee4c48a367828f314cb57094c2bc3549f`.
 - **CI:** los workflows automáticos de esta etapa siguen pendientes; no se han iniciado ni reintentado manualmente.
+
+
+## Corrección de regresión de administración familiar — 21/12/2026
+
+- La validación automática #50715436364 detectó que la prueba de regresión de `MemorialFamilyManager` estaba expresando con doble escape los patrones RegExp; la implementación TypeScript pasó el chequeo estricto, pero la prueba falló al buscar literalmente barras invertidas.
+- Se corrigieron los patrones de la prueba `tests/family-tree.test.ts` para comprobar la inicialización de la versión de refresh, el identificador activo, la invalidación de respuestas y callbacks obsoletos, la limpieza al cambiar de homenaje y la protección de identidad.
+- Commit de corrección de prueba: `ebfb6f900f200467afef0146cd9b294f4bc54c58`.
+- La primera ejecución de validaciones tuvo 206 pruebas correctas y 1 fallo atribuible al escape incorrecto de la prueba. Los flujos de migraciones/seguridad, Render/PostgreSQL, audio privado, inventario de video y contrato reproducible npm/Docker finalizaron correctamente.
+- La validación de la prueba corregida queda pendiente de los workflows automáticos disparados por el commit; no se iniciaron ni reintentaron workflows manualmente.
+- Sin despliegues, cambios de Render/AutoDeploy ni escrituras o migraciones remotas de Supabase.
