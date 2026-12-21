@@ -16,7 +16,6 @@ on:
       - "supabase/migrations/046_admin_youtube_upload_retry.sql"
       - "supabase/migrations/047_idempotent_public_condolence_submissions.sql"
       - "supabase/migrations/048_atomic_time_capsule_mutations.sql"
-      - "supabase/migrations/049_resume_quarantined_preview_claim_transfers.sql"
       - "supabase/migrations/050_durable_render_storage_upload_intents.sql"
       - "supabase/migrations/051_reconcile_completed_render_storage_upload_intents.sql"
       - "supabase/migrations/052_render_storage_upload_manual_review.sql"
@@ -79,8 +78,6 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/047_idempotent_public_condolence_submissions.sql
           echo "Applying supabase/migrations/048_atomic_time_capsule_mutations.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/048_atomic_time_capsule_mutations.sql
-          echo "Applying supabase/migrations/049_resume_quarantined_preview_claim_transfers.sql"
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/049_resume_quarantined_preview_claim_transfers.sql
           echo "Applying supabase/migrations/050_durable_render_storage_upload_intents.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/050_durable_render_storage_upload_intents.sql
           echo "Applying supabase/migrations/051_reconcile_completed_render_storage_upload_intents.sql"

@@ -32,8 +32,8 @@ export async function GET() {
     const partners = (partnersResult.data ?? []).map(partner => ({
       id: partner.user_id,
       partner_code: partner.partner_code,
-      full_name: partner.profiles?.full_name ?? null,
-      email: partner.profiles?.email ?? null
+      full_name: partner.profiles?.[0]?.full_name ?? null,
+      email: partner.profiles?.[0]?.email ?? null
     }));
     const partnerNames = new Map(partners.map(partner => [
       partner.id, partner.full_name || partner.email || partner.partner_code

@@ -22,7 +22,8 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
                 cur.execute((ROOT / "workers/tests/sql/postgres_queue_baseline.sql").read_text())
                 migrations = ROOT / "supabase/migrations"
                 prefixes = [*(f"{number:03d}_" for number in range(1, 23)),
-                            *(f"{number:03d}_" for number in range(43, 55))]
+                            *(f"{number:03d}_" for number in range(43, 49)),
+                            *(f"{number:03d}_" for number in range(50, 55))]
                 for prefix in prefixes:
                     for path in sorted(migrations.glob(f"{prefix}*.sql")):
                         cur.execute(path.read_text())

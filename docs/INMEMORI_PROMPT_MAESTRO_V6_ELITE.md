@@ -1204,3 +1204,8 @@ La relación B2B canónica es partner_accounts. Los atributos comerciales duplic
 ### Alcance exacto de la validación PostgreSQL del Hito 079
 
 El workflow PR-scoped de render/cola debe aplicar explícitamente las migraciones 001–022 y 043–054, en orden, sobre PostgreSQL desechable. Debe mantener excluidas las migraciones 023–027 y no utilizar un glob indiscriminado de todas las migraciones. Las pruebas de esquema completo y cola deben preparar exactamente ese mismo conjunto cuando se ejecutan fuera del workflow. Esta regla de CI no autoriza despliegues ni migraciones remotas.
+
+
+### Dependencias de CI: exclusión de migración 049
+
+La validación PR-scoped del Hito 079 aplica 001–022, 043–048 y 050–054. La migración 049 no se aplica en este conjunto porque depende de preview_claim_transfers, que proviene de una migración excluida del workflow de render/cola. No incluir 049 ni ampliar el conjunto para incorporar migraciones excluidas solo para satisfacerla: INMEMORI 1.0 debe conservar las exclusiones vigentes. La migración 054 no depende de 049.

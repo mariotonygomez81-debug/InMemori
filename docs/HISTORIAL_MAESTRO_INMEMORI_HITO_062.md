@@ -239,3 +239,11 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - Los tests de preparación PostgreSQL de esquema y cola aplican el mismo conjunto seleccionado cuando se ejecutan de forma independiente. Se actualizó el test de CI para verificar que las exclusiones permanecen intactas.
 - Corrección de precisión: la frase anterior “cadena completa 001–054” describía incorrectamente el conjunto del workflow. Se trata del conjunto de dependencias aprobado 001–022 y 043–054; no representa todas las migraciones numeradas.
 - El run automático del commit 2c3cf4324dd3f841d1a15044350b93a0a6c27e7b falló por la ampliación indiscriminada del workflow. El fallo fue identificado y se corrigió el alcance antes de considerar validado el Hito 079.
+
+
+### Hito 079 — ajuste de dependencias de CI — 21/12/2026
+
+- El workflow corregido mantuvo fuera 023–027, pero la primera prueba PostgreSQL falló al intentar aplicar 049: esa migración depende de preview_claim_transfers, objeto creado por una migración que el conjunto render/cola excluye. El fallo ocurrió antes de ejecutar 054.
+- Se retiró 049 del conjunto seleccionado y de sus tests de preparación. El conjunto final de render/cola es 001–022, 043–048 y 050–054. Se mantienen las exclusiones previas y la migración 054 no requiere 049.
+- El workflow conserva pasos explícitos, no usa un glob de todas las migraciones y sigue siendo PR-scoped. Los tests de esquema y cola aplican el mismo conjunto.
+- Queda pendiente la nueva ejecución automática para confirmar que el conjunto seleccionado instala 054 y que pasan las pruebas PostgreSQL, TypeScript y contratos. No se hicieron pruebas locales ni workflows manuales.
