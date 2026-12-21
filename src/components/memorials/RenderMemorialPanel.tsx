@@ -201,6 +201,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
         // The retry RPC may have committed even when its response was lost.
         // Re-read the durable row before asking the owner to retry again.
         await loadLatest();
+        if (contextId !== memorialContext.current) return;
         setError("No pudimos confirmar la respuesta. Actualizamos el estado guardado; si la subida sigue en error, podés volver a intentarlo.");
       } else {
         setJob(data as RenderJob);
