@@ -144,3 +144,13 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 
 
 - **Ajuste de cierre del Hito 073:** la revisión posterior del cambio de contexto detectó que, aunque la respuesta antigua ya no podía liberar `busy` en el panel nuevo, el nuevo contexto debía reiniciar explícitamente ese indicador para no heredar un estado ocupado. El efecto de cambio/desmontaje ahora libera `busy` al entrar en el nuevo contexto antes del GET; se agrega prueba focalizada para el orden de reinicio e invalidación. Este ajuste evita tanto la contaminación de respuestas antiguas como un bloqueo visual persistente.
+
+
+### Hito 074 — aislamiento síncrono de revisión al cambiar de homenaje — 21/12/2026
+
+- Verificación inicial: HEAD `c854971fa17616fcc40d053aab12f11a27bc0206` coincide con `chore/reproducible-npm-lock`; `main` = `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 sigue abierto, Draft y sin merge. Comparación: 786 adelante / 2 detrás.
+- CI del Hito 073 consultada sin iniciar ni reintentar: 8 workflows completados success, con jobs, pasos y logs revisados. `app-checks` ejecutó 240/240 pruebas, incluidas las pruebas de GET fuera de orden (ok 83), aislamiento POST/DELETE (ok 84) y reinicio de busy al cambiar contexto (ok 85). TypeScript strict y ESLint success.
+- Defecto funcional demostrado por el ciclo de render: al cambiar `memorialId`, el componente conserva los estados React del homenaje anterior durante el render previo a que `useEffect` inicie el GET siguiente. Eso podía mostrar temporalmente datos, URL pública, fotografías, avisos o errores del homenaje anterior.
+- Corrección: se etiqueta el estado de revisión con el `memorialId` al que pertenece y se deriva el estado visible sincrónicamente en cada render. Si el identificador de revisión no coincide con la ruta actual, la UI muestra el estado de carga y oculta estado, datos, avisos y errores anteriores antes de que corra el efecto. La lectura nueva sigue limpiando y reemplazando los datos al comenzar.
+- Prueba focalizada: `isCurrentPublicationReview` verifica coincidencia exacta de identificadores; contrato de componente comprueba que la UI deriva `visibleState`, `visibleLoading`, `visibleNotice` y `visibleError` del contexto actual, sin renderizar datos antiguos.
+- No se modifican endpoints, autorización, consentimiento, Storage, RPC ni datos. Sin escrituras remotas Supabase, migraciones, Render, despliegue, merge ni workflows manuales. El commit/push activa únicamente CI automática según las reglas del repositorio.

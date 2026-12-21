@@ -6,7 +6,8 @@ import {
   memorialPublicationRequestSchema,
   publicPhotoExtension,
   publicPhotoPath,
-  publicationFieldsAreAvailable
+  publicationFieldsAreAvailable,
+  isCurrentPublicationReview
 } from "../src/lib/memorial-publication";
 
 const base = {
@@ -242,4 +243,21 @@ test("switching memorial contexts releases the previous operation's busy state",
   const effect = panel.slice(effectStart, effectEnd);
   assert.ok(effect.indexOf("setBusy(false)") < effect.indexOf("void refresh()"));
   assert.match(effect, /refreshRequest\.current \+= 1/);
+});
+
+
+test("publication review hides previous memorial state synchronously when the route memorial changes", () => {
+  const previousMemorialId = "memorial-a";
+  const nextMemorialId = "memorial-b";
+  assert.equal(isCurrentPublicationReview(previousMemorialId, previousMemorialId), true);
+  assert.equal(isCurrentPublicationReview(previousMemorialId, nextMemorialId), false);
+  assert.equal(isCurrentPublicationReview(null, nextMemorialId), false);
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  assert.match(panel, /const reviewIsCurrent = isCurrentPublicationReview\(reviewMemorialId, memorialId\)/);
+  assert.match(panel, /const visibleState = reviewIsCurrent \? state : null/);
+  assert.match(panel, /const visibleLoading = !reviewIsCurrent \|\| loading/);
+  assert.match(panel, /const visibleNotice = reviewIsCurrent \? notice : ""/);
+  assert.match(panel, /const visibleError = reviewIsCurrent \? error : ""/);
+  assert.match(panel, /setReviewMemorialId\(memorialId\)/);
+  assert.doesNotMatch(panel.slice(panel.indexOf("  return <section")), /\{state\.memorial\./);
 });

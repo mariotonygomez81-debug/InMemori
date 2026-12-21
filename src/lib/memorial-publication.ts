@@ -49,3 +49,8 @@ export function publicationFieldsAreAvailable(
     && (!request.showGps || (memorial.grave_lat !== null && memorial.grave_lng !== null))
     && (!request.showSectorNotes || Boolean(memorial.grave_sector_notes?.trim()));
 }
+
+/** Prevent a previous memorial's review state from being rendered for a new route parameter. */
+export function isCurrentPublicationReview(reviewMemorialId: string | null, memorialId: string): boolean {
+  return reviewMemorialId === memorialId;
+}
