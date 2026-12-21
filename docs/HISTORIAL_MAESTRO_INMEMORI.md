@@ -5810,3 +5810,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** corrección 006da125fcc3c185bbc90f8e91ef49f73e7ff76f; regresión 22927377f7e853eb65ec28d8869d1269c4f3bda6.
 - **Validación CI:** pendiente de consultar los workflows automáticos disparados por estos commits, revisar todos los jobs, pasos y logs y registrar la evidencia final.
 - **Restricciones:** no modificar main, no fusionar PR, no desplegar ni tocar Render/AutoDeploy; sin escrituras ni migraciones remotas Supabase, secretos, recursos ni costos nuevos.
+
+
+### Validación CI — recuperación del formulario después de errores de validación
+
+- Los workflows automáticos de la corrección 006da125fcc3c185bbc90f8e91ef49f73e7ff76f finalizaron correctamente: #50706179772 (generate-lockfile) y #50706179200 (npm-lockfile-contract).
+- Los workflows automáticos de la regresión 22927377f7e853eb65ec28d8869d1269c4f3bda6 finalizaron correctamente: #50706191071 (generate-lockfile) y #50706191095 (npm-lockfile-contract).
+- El workflow automático del primer registro de historial 310bf61f278152d6b2fb6c56825aa2ffabfad346 finalizó correctamente: #50706217735 (npm-lockfile-contract).
+- Jobs revisados: 156466094770, 156466093192, 156466129461, 156466129835 y 156466205174; todos finalizaron success. Se inspeccionaron los pasos y logs de cada job; no se detectaron fallos.
+- Los logs contienen advertencias no bloqueantes por acciones que migran de Node.js 20 a Node.js 24 y por el módulo deprecado punycode. El workflow de contrato también informa de la deprecación de url.parse().
+- **Alcance:** estos workflows validan generación reproducible del lockfile y contrato npm/Docker; no ejecutan la suite de aplicación ni pruebas de navegador. La regresión quedó agregada al repositorio, pero no se afirma que haya sido ejecutada por CI.
+- Se mantiene intacta main; no se fusionó PR #1, no se desplegó ni se modificó Render/AutoDeploy. No hubo escrituras/migraciones remotas Supabase, uso de secretos ni creación de recursos/costos.
