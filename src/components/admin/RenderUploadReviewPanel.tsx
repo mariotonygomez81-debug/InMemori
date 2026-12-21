@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { RenderUploadReviewHistory } from "./RenderUploadReviewHistory";
 
 type Review = {
   review_id:string; job_id:string; storage_status:"pending"|"verified";
@@ -101,6 +102,7 @@ export function RenderUploadReviewPanel(){
           {busyId===review.review_id&&<span className="self-center text-xs text-slate/55">Guardando…</span>}
         </div>}
         {review.review_status==="resolved"&&<p className="mt-3 text-xs text-slate/55">Decisión {review.review_decision} · {formatDate(review.reviewed_at)} · {review.review_reason_code}</p>}
+        <RenderUploadReviewHistory reviewId={review.review_id}/>
       </article>)}</div>}
     {hasMore&&<button type="button" onClick={()=>void load(false,cursor)} disabled={loadingMore} className="mt-4 rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">{loadingMore?"Cargando…":"Cargar más revisiones"}</button>}
     <p className="mt-4 text-xs leading-5 text-slate/50">No se muestran rutas de Storage ni tokens de ejecución. Confirmar ausencia describe únicamente la última observación y no activa borrado. Toda decisión requiere permiso superadministrador y queda en un historial append-only.</p>
