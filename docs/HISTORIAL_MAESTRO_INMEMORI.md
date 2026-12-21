@@ -6333,3 +6333,22 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Pruebas:** workers/tests/test_preview_cleanup.py incorpora regresiones para eliminación parcial, respuesta perdida después de borrar, error de listado y protección de metadata de remanentes reclamados. Se mantiene la prueba de error de borrado y la de fallo al retirar metadata. El workflow de cola/render incluye este archivo; se comprobará su ejecución automática sin iniciar ni reintentar workflows.
 - **Validación de implementación:** todavía pendiente de los workflows automáticos del commit. No se realizó ninguna operación real en Storage/Supabase remoto.
 - **Restricciones:** main intacta, PR #1 sin merge, sin deploy, sin cambios Render/AutoDeploy, sin escrituras/migraciones remotas Supabase, sin dependencias nuevas y sin recursos pagos.
+
+
+### Cierre final de CI automático — Hito 055, limpieza de fotografías temporales — 21/12/2026
+
+- El commit `168128d9c4af3a716387219a75bd47221992ce52` quedó validado por los siete workflows automáticos: cola/render/PostgreSQL #50727501001; migraciones/seguridad #50727501003; aplicación #50727500967; audio privado #50727500960; inventario MP4 read-only #50727501016; contrato npm/Docker #50727495613; lockfile reproducible #50727495512. Todos finalizaron `completed/success`.
+- La suite de worker ejecutó 96 pruebas, 96 aprobadas y 0 fallidas. En `workers.tests.test_preview_cleanup` aprobaron eliminación parcial, reintento idempotente, respuesta perdida reconciliada por listado exacto, fallo de listado, conservación de referencias de remanentes reclamados y respuestas Storage nulas. TypeScript estricto, suite de aplicación, ESLint, integración PostgreSQL/RLS/Storage, concurrencia SQL, migraciones 001–042 y 044–049 en PostgreSQL descartable, audio privado, inventario MP4, contrato npm/Docker y lockfile también finalizaron correctamente.
+- Los mensajes SQL de rechazo en logs de integración corresponden a escenarios negativos esperados; no representan fallos de jobs. ESLint conservó tres advertencias preexistentes de `<img>` y GitHub informó advertencias de deprecación de Node/actions, sin errores.
+- Esta evidencia valida el commit de código/pruebas `168128d9c4af3a716387219a75bd47221992ce52`; no hubo ejecución manual de workflows. La migración 049 solo se aplicó en PostgreSQL efímero de CI; no hubo Storage real ni escrituras/migraciones Supabase remotas.
+- Se mantienen `main` intacta, PR #1 abierto en borrador y sin merge, sin despliegue ni cambios Render/AutoDeploy, sin nuevas dependencias ni recursos pagos.
+
+
+## Hito 056 — confirmación de ausencia en la limpieza de fotografías de galerías pagas — 21/12/2026
+
+- **Defecto funcional demostrado:** `workers/paid_photo_cleanup.py` consideraba suficiente que `Storage.remove([path])` devolviera una lista sin error para llamar a `complete_paid_photo_storage_cleanup`. Una respuesta parcial o una respuesta ambigua podía dejar un objeto privado en `memorial-uploads` mientras la RPC borraba metadata y cola durable.
+- **Corrección:** el worker ahora usa `_remove_and_confirm_absent`: intenta eliminar el objeto y después consulta su carpeta mediante `Storage.list` con búsqueda por nombre exacto. Solo permite completar la RPC fenced cuando el objeto ya no aparece. Una respuesta perdida se reconcilia si la lectura confirma ausencia; un objeto presente, respuesta malformada, lista truncada o fallo de lectura conserva metadata/cola y libera el lease para reintento.
+- **Idempotencia y alcance:** se mantiene claim/complete/release por media_id, storage_path y lease_token. Solo se procesa el bucket privado `memorial-uploads`; no se accede a `memorial-public` ni a destinos ajenos a la fila reclamada.
+- **Pruebas:** `workers/tests/test_paid_photo_cleanup.py` incorpora regresiones para eliminación parcial, reintento, respuesta perdida y error de listado; las pruebas existentes de respuesta nula, error de Storage, error de completion y token vencido se conservan.
+- **Validación:** pendiente de los workflows automáticos del commit. No se ejecutó Storage real ni Supabase remoto.
+- **Restricciones:** sin migraciones, dependencias, servicios ni recursos pagos; sin escrituras remotas Supabase, sin deploy ni cambios Render/AutoDeploy, `main` intacta y PR #1 sin merge.
