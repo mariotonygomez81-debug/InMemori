@@ -6040,3 +6040,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Commit de prueba: aa445b849951a14377fb536ee3a424f81d48cb1d.
 - Validación de la corrección pendiente de workflows automáticos; no se inicia ni reintenta manualmente ningún workflow.
 - Sin cambios en main, sin merge del PR #1, sin deploy, sin cambios Render/AutoDeploy y sin escrituras/migraciones remotas Supabase.
+
+
+## Aislamiento de reproducción MP4 privada al cambiar de homenaje — 21/12/2026
+
+- **Validación de la etapa anterior:** workflows automáticos #50718038588 (audio privado), #50718038642 (aplicación/portal), #50718038612 (inventario de video), #50718038635 (cola Render/PostgreSQL) y #50718038608 (migraciones/seguridad) finalizaron success. Se inspeccionaron resultados, jobs, pasos y logs sin iniciar ni reintentar workflows.
+- **Evidencia:** suite de aplicación: 208 pruebas aprobadas, 0 fallidas; TypeScript estricto aprobado; ESLint 0 errores y 3 advertencias por uso de img. Audio privado: 5/5. Inventario MP4: 10/10. Pruebas PostgreSQL de comisiones, reintento YouTube, condolencias idempotentes y cápsulas: 12/12; además finalizaron correctamente las pruebas de integración de RLS/Storage/perfiles, concurrencia de cola, ciclo de vida worker y geometría QR. La cadena de migraciones 001–042, 044–048 se aplicó secuencialmente en PostgreSQL desechable y las aserciones de seguridad finalizaron OK; 043 quedó excluida intencionalmente. Los mensajes ERROR de PostgreSQL en los logs corresponden a escenarios negativos esperados y assertions de rollback.
+- **Siguiente defecto funcional demostrado:** PrivateMemorialVideoPlayback podía conservar un enlace firmado MP4 del homenaje anterior si el componente recibía otro slug; además, una respuesta de reproducción o autenticación tardía del slug anterior podía escribir URL/error/estado de acceso en el homenaje nuevo. El enlace firmado temporal habilita acceso al archivo privado, por lo que no debe sobrevivir al cambio de identidad del homenaje.
+- **Corrección:** versión monotónica de solicitud; invalidación al cambiar slug y en cleanup; limpieza de URL, expiración, estado de carga, error y acceso de login; respuestas tardías descartadas; URL y enlace de login renderizados solo cuando su slug coincide con el actual.
+- **Prueba de regresión:** tests/private-video-playback.test.ts verifica versión/identidad de solicitud, invalidación, limpieza de URL y barreras de render por slug.
+- **Commits:** componente 06832d7ea5ff9af549cd76570646a386485315cb; prueba 6e594b8801f64fbd50311a597659239f20fc1857.
+- **Validación de esta corrección:** pendiente de workflows automáticos asociados; no se declara aprobada hasta consultar resultados finales, jobs, pasos y logs.
+- **Límites:** main sin cambios; PR #1 sin fusionar; sin deploy, cambios Render/AutoDeploy, escrituras/migraciones remotas Supabase, secretos ni recursos externos.
