@@ -33,3 +33,11 @@ test("published memorial cards provide a direct public-profile action without ex
   assert.match(dashboard, /Abrir homenaje público/);
   assert.match(dashboard, /memorial\.is_preview_draft && <div/);
 });
+
+
+test("paid private and published memorial cards provide a direct owner-management route", () => {
+  assert.match(dashboard, /const verifiedPaidOrderIds = new Set\(\(orders \?\? \[\]\)\.filter\(isVerifiedPaid\)\.map\(order => order\.id\)\)/);
+  assert.match(dashboard, /memorial\.order_id && verifiedPaidOrderIds\.has\(memorial\.order_id\) && !memorial\.is_preview_draft/);
+  assert.match(dashboard, /href=\{`\/dashboard\/create\/\$\{memorial\.order_id\}`\}/);
+  assert.match(dashboard, /Administrar homenaje/);
+});

@@ -53,6 +53,7 @@ export default async function DashboardPage() {
   const firstName = displayName.trim().split(/\s+/)[0] || "bienvenido";
   const draftCount = (memorials ?? []).filter(memorial => memorial.is_preview_draft).length;
   const paidOrderCount = (orders ?? []).filter(isVerifiedPaid).length;
+  const verifiedPaidOrderIds = new Set((orders ?? []).filter(isVerifiedPaid).map(order => order.id));
 
   return (
     <main className="min-h-screen bg-[#FAF9F6] text-[#0F172A]">
@@ -163,6 +164,7 @@ export default async function DashboardPage() {
                     <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h3 className="truncate font-semibold">{memorial.full_name}</h3><p className="mt-1 text-xs text-slate-500">{categoryLabels[memorial.category] ?? memorial.category} · /m/{memorial.slug}</p></div><span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">{memorial.is_preview_draft ? "Borrador privado" : memorial.is_public ? "Publicado" : "Privado"}</span></div>
                     {memorial.is_preview_draft && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">{memorial.order_id ? <Link href={`/dashboard/create/${memorial.order_id}`} className="text-sm font-semibold text-amber-800 hover:underline">Continuar asistente</Link> : <Link href={`/dashboard/memorials/${memorial.id}`} className="text-sm font-semibold text-amber-800 hover:underline">Editar vista previa</Link>}<Link href={`/dashboard/memorials/${memorial.id}/preview`} className="text-sm font-semibold text-slate-700 hover:underline">Ver vista previa</Link></div>}
                     {memorial.is_public && !memorial.is_preview_draft && <div className="mt-3"><Link href={`/m/${memorial.slug}`} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">Abrir homenaje público <ArrowUpRight size={15} aria-hidden="true" className="ml-2" /></Link></div>}
+                    {memorial.order_id && verifiedPaidOrderIds.has(memorial.order_id) && !memorial.is_preview_draft && <div className="mt-2"><Link href={`/dashboard/create/${memorial.order_id}`} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">Administrar homenaje</Link></div>}
                     {memorial.epitaph && <p className="mt-3 border-l-2 border-amber-400 pl-3 text-sm italic text-slate-600">{memorial.epitaph}</p>}
                     {memorial.is_public && !memorial.is_preview_draft && <MemorialFamilyManager memorialId={memorial.id} />}
                     {memorial.order_id && capsuleEligibleOrderIds.has(memorial.order_id) && <MemorialTimeCapsulesManager memorialId={memorial.id} published={Boolean(memorial.is_public && !memorial.is_preview_draft && memorial.published_at)} />}
