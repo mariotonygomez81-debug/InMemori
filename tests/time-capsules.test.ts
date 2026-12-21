@@ -116,3 +116,19 @@ test("owner consent mutation does not run the global capsule release batch inlin
   assert.match(worker, /def capsule_release_scheduler\(\)/);
   assert.match(worker, /release_due_time_capsules\(capsule_db\)/);
 });
+
+
+test("capsule manager isolates snapshots and pending operations when the memorial changes",()=>{
+  const ownerUi=readFileSync("src/components/memorials/MemorialTimeCapsulesManager.tsx","utf8");
+  assert.match(ownerUi,/const requestVersion=useRef\(0\)/);
+  assert.match(ownerUi,/const activeMemorialId=useRef<string\|null>\(null\)/);
+  assert.match(ownerUi,/loadedMemorialId!==memorialId/);
+  assert.match(ownerUi,/setCapsules\(null\)/);
+  assert.match(ownerUi,/setLoadedMemorialId\(null\)/);
+  assert.match(ownerUi,/setMessage\("?"?\)/);
+  assert.match(ownerUi,/requestVersion\.current\+=1/);
+  assert.match(ownerUi,/activeMemorialId\.current===requestedMemorialId/);
+  assert.match(ownerUi,/version!==requestVersion\.current\|\|activeMemorialId\.current!==requestedMemorialId/);
+  assert.match(ownerUi,/if\(activeMemorialId\.current!==requestedMemorialId\)return false/);
+  assert.match(ownerUi,/if\(!loaded\|\|loadedMemorialId!==memorialId\)return <section/);
+});
