@@ -5893,3 +5893,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Estado de repositorio verificado después:** rama `chore/reproducible-npm-lock` en `4a19ca70758e2b6e9201bb85acd717f150bc416c`; `main` en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, draft, sin merge, con head coincidente con la rama. No se fusionó ni modificó main.
 - **Especificación:** Prompt Maestro V6 permanece sin cambios; no hubo cambios de requisitos. Historial Maestro actualizado append-only.
 - **Restricciones:** sin despliegues, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin manipulación de secretos ni creación de recursos/costos.
+
+
+## Aislamiento del estado de render al cambiar de homenaje — 2026-12-20
+
+- **Defecto funcional demostrado por código:** `RenderMemorialPanel` conservaba el trabajo anterior cuando cambiaba `memorialId`. Además, una consulta iniciada para el homenaje anterior podía resolverse después de la nueva y sobrescribir el estado visible; un evento Realtime ya encolado también podía actualizar el panel después de desmontar la suscripción. Esto podía mostrar en un homenaje el progreso/estado de otro.
+- **Corrección:** al cambiar el contexto se limpia el trabajo anterior y se vuelve al estado de carga; cada lectura lleva un identificador incremental y descarta resultados obsoletos; el cleanup invalida las lecturas pendientes y los eventos Realtime solo se aplican mientras su efecto siga activo.
+- **Regresión:** `tests/render-status-recovery.test.ts` incorpora una prueba que exige invalidación de lecturas anteriores, limpieza al cambiar de homenaje, guardia de eventos Realtime y cancelación lógica al desmontar. Se conservan las pruebas existentes de retención del último estado confirmado ante fallos transitorios y de resultado vacío confirmado.
+- **Commits:** implementación `a0931ec77649458453ada162832e0f1ac9625659`; prueba `c7432300c758f726cf059f4340c08ab9362e8aa0`.
+- **Validación CI:** pendiente de consultar los workflows automáticos que se generen por los commits de implementación y prueba. No se inició ni reintentó ningún workflow manual y no se declara la regresión aprobada hasta revisar jobs, pasos y logs finales.
+- **Restricciones:** Prompt Maestro V6 y Prompt Maestro de Mejoras Futuras permanecen sin cambios; main no se modifica ni se fusiona PR #1. No se desplegó ni se tocó Render/AutoDeploy; no se realizaron escrituras/migraciones remotas Supabase, ni se manipularon secretos o recursos externos.
