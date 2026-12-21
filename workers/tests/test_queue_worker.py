@@ -187,6 +187,8 @@ class FakeRpc:
                 "generated_video_storage_path": self.args["p_storage_path"],
                 "youtube_upload_status": "pending",
             })
+            if self.db.complete_error:
+                raise RuntimeError("completion response lost after commit")
             return FakeResponse(None)
         if self.name == "fail_render_job":
             if self.db.job["status"] != "processing" or self.args["p_claim_token"] != self.db.job["render_claim_token"]:
@@ -233,6 +235,7 @@ class FakeDatabase:
         self.intents = []
         self.upload_error = None
         self.download_error = False
+        self.complete_error = False
         self.capsule_release_calls = []
         self.capsules_released = 2
         self.storage = FakeStorage(self)
@@ -525,6 +528,20 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertEqual(db.job["render_claim_token"], "dddddddd-dddd-dddd-dddd-dddddddddddd")
         self.assertEqual(db.job["generated_video_storage_path"], old_path)
 
+
+
+    def test_completion_response_lost_after_commit_never_fails_confirmed_render(self):
+        db = FakeDatabase()
+        db.complete_error = True
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(
+            worker, "download_photos", return_value=[Path("photo.jpg")]
+        ), mock.patch.object(
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"completion mp4" * 200)
+        ), mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, dict(db.job))
+        self.assertEqual(db.job["status"], "completed")
+        self.assertEqual(db.intents[0]["status"], "completed")
+        self.assertFalse(any(update.get("status") in {"pending", "failed"} for update in db.updates))
 
     def test_per_job_audio_options_apply_safe_defaults_and_reject_tampering(self):
         self.assertEqual(worker.render_audio_options({})["include_narration"], True)

@@ -305,6 +305,26 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
                 )
             cur.execute("ROLLBACK")
 
+
+    def test_render_upload_intent_path_and_digest_are_immutable_per_claim(self):
+        memorial_id, job_id = self.add_job()
+        claim = self.call_one("SELECT render_claim_token FROM public.claim_next_render_job(5)")
+        token = str(claim["render_claim_token"])
+        path = f"{memorial_id}/{job_id}/{token}.mp4"
+        with self.admin.cursor() as cur:
+            cur.execute(
+                "SELECT public.prepare_render_storage_upload(%s,%s,%s,%s,%s)",
+                (job_id, token, path, "a" * 64, 2048),
+            )
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    "SELECT public.prepare_render_storage_upload(%s,%s,%s,%s,%s)",
+                    (job_id, token, path, "b" * 64, 2048),
+                )
+            cur.execute("ROLLBACK")
+            cur.execute("SELECT sha256 FROM public.render_storage_upload_intents WHERE job_id=%s", (job_id,))
+            self.assertEqual(cur.fetchone()[0], "a" * 64)
+
     def test_old_upload_intent_survives_lease_expiry_and_is_adopted_by_new_token(self):
         memorial_id, job_id = self.add_job()
         first = self.call_one("SELECT render_claim_token FROM public.claim_next_render_job(5)")
