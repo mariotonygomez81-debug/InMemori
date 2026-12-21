@@ -387,3 +387,12 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - ESLint finalizó sin errores; conservó tres advertencias existentes por elementos `<img>` en la vista previa, AnonymousPreview y EditMemorialForm. No se agregaron advertencias nuevas.
 - Los workflows PostgreSQL y migraciones usaron entornos desechables. No hubo migraciones ni escrituras en Supabase remoto/Storage, pagos reales, build o despliegue de producción. El contrato Docker no ejecutó contenedores.
 - PR #1 sigue abierto, Draft y sin merge; `main` permanece intacta. No se iniciaron ni reintentaron workflows manualmente.
+
+
+## Hito 084 — acceso directo al homenaje publicado desde Mi espacio (21/12/2026)
+
+- Se retoma desde HEAD documental `80c8d151f867209c4e3c17021628f8200a257ecb` en `chore/reproducible-npm-lock`. Se consultaron Prompt Maestro V6 y ambos Historiales Maestros íntegros. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+- En «Mis homenajes», los borradores ya permitían editar y revisar; los homenajes publicados no ofrecían una acción directa y solo exponían el slug.
+- Se agrega el CTA «Abrir homenaje público» condicionado a `is_public=true` y `is_preview_draft=false`, con destino `/m/[slug]`. Los borradores y homenajes privados no reciben ese enlace. La interfaz se adapta a móvil y escritorio, mantiene área táctil mínima y foco visible.
+- La acción reutiliza los datos cargados y la ruta pública existente; no introduce mutaciones, endpoints, consultas ni permisos nuevos. La regresión en `tests/dashboard-workspace.test.ts` verifica condición, destino y conservación del flujo privado de borradores.
+- Commits funcionales: `c5baa27b1f4bb780c6f8f88714efb9ee2817f30a` y `161d7fcd5eaeb0a4ae50eacd86d42c0b8f93aee5`. CI automática pendiente de consulta. Sin pruebas/workflows manuales, deploy, merge, migraciones ni escrituras remotas.
