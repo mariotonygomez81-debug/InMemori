@@ -65,3 +65,21 @@ test("preview claim persists only acknowledged photos and keeps retries bound to
   assert.match(migration, /if t\.status=\x27committed\x27 then/);
   assert.match(migration, /return t\.memorial_id/);
 });
+
+test("quarantined claim retries resume the same memorial and reconcile exact destination bytes", () => {
+  const migration = readFileSync("supabase/migrations/049_resume_quarantined_preview_claim_transfers.sql", "utf8").toLowerCase();
+  assert.match(migration, /old\.status='quarantined'/);
+  assert.match(migration, /new\.generation<=old\.generation/);
+  assert.match(migration, /new\.status<>'preparing'/);
+  assert.match(migration, /i\.status in \('reserved','ambiguous'\)/);
+  assert.match(migration, /p\.storage_path<>i\.source_storage_path/);
+  assert.match(migration, /p\.mime_type<>i\.mime_type/);
+  assert.match(migration, /p\.byte_size<>i\.byte_size/);
+  assert.match(migration, /p\.sort_order<>i\.sort_order/);
+  assert.match(route, /rpc\("resume_preview_claim_transfer"/);
+  assert.match(route, /memorialId = resumed\.memorial_id/);
+  assert.match(route, /if \(item\.status === "uploaded"\) continue/);
+  assert.match(route, /samePhotoBytes\(storedBytes, submittedBytes\)/);
+  assert.match(route, /upsert: false/);
+  assert.match(route, /item\.destination_storage_path !== destination/);
+});
