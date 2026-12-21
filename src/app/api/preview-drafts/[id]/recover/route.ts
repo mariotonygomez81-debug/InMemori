@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { hashPreviewToken, PREVIEW_TTL_SECONDS, previewCookieName } from "@/lib/preview-drafts";
+import { hashPreviewToken, isPreviewClaimLeaseActive, PREVIEW_TTL_SECONDS, previewCookieName } from "@/lib/preview-drafts";
 import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { consumePublicRateLimit } from "@/lib/security/public-rate-limit";
 
@@ -39,9 +39,9 @@ export async function POST(request: Request, { params }: Context) {
   try {
     const admin = createAdminClient();
     const { data, error } = await admin.from("preview_drafts")
-      .select("token_hash,expires_at,claimed_at,cleanup_lease_token,claim_lease_token")
+      .select("token_hash,expires_at,claimed_at,cleanup_lease_token,claim_lease_token,claim_lease_expires_at")
       .eq("id", params.id).gt("expires_at", new Date().toISOString()).maybeSingle();
-    if (error || !data || data.claimed_at || data.cleanup_lease_token || data.claim_lease_token) {
+    if (error || !data || data.claimed_at || data.cleanup_lease_token || isPreviewClaimLeaseActive(data.claim_lease_token, data.claim_lease_expires_at)) {
       return NextResponse.json({ error: "El borrador no existe, venció o ya no se puede recuperar." }, { status: 404, headers: { "Cache-Control": "no-store" } });
     }
     const expected = Buffer.from(data.token_hash, "hex");

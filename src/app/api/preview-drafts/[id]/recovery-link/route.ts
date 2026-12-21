@@ -18,6 +18,7 @@ export async function POST(_request: Request, { params }: Context) {
     }
 
     const token = newPreviewToken();
+    const claimLeaseCutoff = new Date().toISOString();
     const admin = createAdminClient();
     // Compare-and-swap prevents a concurrent claim/cleanup or another rotation
     // from reviving a draft after its authorization state has changed.
@@ -25,7 +26,8 @@ export async function POST(_request: Request, { params }: Context) {
       token_hash: hashPreviewToken(token)
     }).eq("id", params.id).eq("token_hash", draft.token_hash)
       .gt("expires_at", new Date().toISOString()).is("claimed_at", null)
-      .is("cleanup_lease_token", null).is("claim_lease_token", null)
+      .is("cleanup_lease_token", null)
+      .or(`claim_lease_token.is.null,claim_lease_expires_at.lte.${claimLeaseCutoff}`)
       .select("id").maybeSingle();
     if (error || !data) {
       return NextResponse.json({ error: "No se pudo renovar el enlace de recuperación. Volvé a intentarlo." }, { status: 409, headers: { "Cache-Control": "no-store" } });

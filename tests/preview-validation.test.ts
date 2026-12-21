@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { anonymousPreviewSchema, validImageHeader } from "../src/lib/preview-validation";
 import { safeAuthNextPath } from "../src/lib/auth-safe-next-path";
 import { countUploadedPreviewPhotos, pendingPreviewPhotos, samePhotoBytes } from "../src/lib/preview-upload-progress";
+import { isPreviewClaimLeaseActive } from "../src/lib/preview-drafts";
 import { readFileSync } from "node:fs";
 
 test("accepts a minimal person or pet preview", () => {
@@ -265,4 +266,21 @@ test("portable preview recovery is rate-limited before parsing bearer tokens or 
   assert.ok(databaseRead > limitCall, "rate limit must run before querying draft credentials");
   assert.match(route, /status: 429[\s\S]*Retry-After/);
   assert.match(route, /status: 503[\s\S]*Cache-Control/);
+});
+
+test("expired preview claim leases no longer block portable recovery, while active or malformed leases fail closed", () => {
+  const now = Date.parse("2026-12-21T12:00:00.000Z");
+  assert.equal(isPreviewClaimLeaseActive(null, null, now), false);
+  assert.equal(isPreviewClaimLeaseActive("lease", "2026-12-21T12:01:00.000Z", now), true);
+  assert.equal(isPreviewClaimLeaseActive("lease", "2026-12-21T11:59:00.000Z", now), false);
+  assert.equal(isPreviewClaimLeaseActive("lease", null, now), true);
+  assert.equal(isPreviewClaimLeaseActive("lease", "not-a-date", now), true);
+  const draftLib = readFileSync("src/lib/preview-drafts.ts", "utf8");
+  const recover = readFileSync("src/app/api/preview-drafts/[id]/recover/route.ts", "utf8");
+  const recoveryLink = readFileSync("src/app/api/preview-drafts/[id]/recovery-link/route.ts", "utf8");
+  assert.match(draftLib, /claim_lease_expires_at/);
+  assert.match(draftLib, /activeClaimLease && !options\.allowClaimLease/);
+  assert.match(recover, /isPreviewClaimLeaseActive\(data\.claim_lease_token, data\.claim_lease_expires_at\)/);
+  assert.match(recoveryLink, /claim_lease_expires_at\.lte\.\$\{claimLeaseCutoff\}/);
+  assert.match(recoveryLink, /cleanup_lease_token", null/);
 });

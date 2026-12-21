@@ -55,3 +55,13 @@ test("authenticated registration and email confirmation can retry a transient pr
   assert.match(confirmationPage, /Reintentar vinculación/);
   assert.match(confirmationPage, /finally\(\(\) => \{ if \(active\) setLoading\(false\); \}\)/);
 });
+
+test("preview claim persists only acknowledged photos and keeps retries bound to one memorial", () => {
+  assert.match(migration, /memorial_id uuid not null unique/);
+  assert.match(migration, /insert into public\.media_items\(memorial_id,owner_id,media_type,storage_path,sort_order\)/);
+  assert.match(migration, /where i\.transfer_id=p_transfer_id and i\.status=\x27uploaded\x27/);
+  assert.match(route, /upsert: false/);
+  assert.match(route, /already_claimed: true/);
+  assert.match(migration, /if t\.status=\x27committed\x27 then/);
+  assert.match(migration, /return t\.memorial_id/);
+});
