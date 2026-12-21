@@ -357,3 +357,15 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - Se incorpora una prueba de contrato a `tests/memorial-wizard.test.ts`, ya incluido en `test:preview`, para comprobar captura, permisos/errores, integración en ambos formularios y persistencia únicamente mediante los mecanismos de guardado existentes.
 - No se añade migración, endpoint ni dependencia. No se ejecutan pruebas locales ni workflows manuales; la CI automática del push debe validar TypeScript y la suite. Sin deploy, merge, escrituras remotas Supabase/Storage ni cambios Render/AutoDeploy.
 - El Prompt Maestro V6 y ambos Historiales Maestros se actualizan append-only. El Prompt Maestro de Mejoras Futuras permanece intacto y no ejecutado.
+
+
+## Hito 083 — revisión privada de ubicación antes de publicar (21/12/2026)
+
+- Se retoma desde HEAD `17ac6316a2bdb8bfcb0ea7d858478407b53c8045` en `chore/reproducible-npm-lock`. Se verificaron HEAD, main, PR #1 y CI existente; se consultaron Prompt Maestro V6 e Historiales Maestros antes de intervenir. El Prompt Maestro de Mejoras Futuras no se ejecuta ni modifica.
+- Se completa el recorrido iniciado en Hito 082: el titular ya podía capturar y guardar GPS en el asistente/editor y la página pública ya mostraba cómo llegar, pero la vista previa privada anterior a la publicación no incluía el cementerio, las coordenadas ni las indicaciones de sector. El titular no podía revisar esos datos en el contexto donde confirma visualmente su homenaje.
+- `src/app/dashboard/memorials/[id]/preview/page.tsx` amplía su lectura existente, todavía filtrada por `user_id`, `is_preview_draft=true` e `is_public=false`, para recuperar `cemetery_name`, `grave_lat`, `grave_lng` y `grave_sector_notes`.
+- La vista previa presenta un apartado responsive «Ubicación de la sepultura», con cementerio, coordenadas a seis decimales e indicaciones. Cuando ambas coordenadas están presentes, ofrece abrir una ruta peatonal en Google Maps. Si no hay datos, explica que el apartado es opcional y puede completarse en el editor.
+- La revisión sigue siendo exclusivamente privada: no cambia publicación, consentimiento, visibilidad, ni datos; no añade endpoints, migraciones ni dependencias. El enlace externo solo se muestra cuando hay un par de coordenadas completo y se abre con `noopener noreferrer`.
+- Se agrega una prueba a `tests/memorial-wizard.test.ts`, ya integrada en `test:preview`, para comprobar los campos consultados, ownership del borrador, presentación de ubicación, ruta peatonal, contexto privado y ausencia de mutaciones/publicación.
+- Commit funcional: `4b61e3ad4e4e426282794e816db289d6b0e5ef8e`. La validación automática de CI se consulta después del push; no se ejecutan pruebas ni workflows manualmente.
+- No se despliega, no se mergea PR #1, no se aplican migraciones ni se realizan escrituras remotas Supabase/Storage; no se modifica Render/AutoDeploy. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
