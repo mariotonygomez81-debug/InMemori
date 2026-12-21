@@ -6,6 +6,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import PublicMemorialOffline from "@/components/memorials/PublicMemorialOffline";
 import PrivateMemorialVideoPlayback from "@/components/memorials/PrivateMemorialVideoPlayback";
 import PublicCondolenceBook, { type PublicCondolence } from "@/components/memorials/PublicCondolenceBook";
+import MemorialShareActions from "@/components/memorials/MemorialShareActions";
 import { getRuntimeEnv } from "@/lib/runtime-env";
 
 export const dynamic = "force-dynamic";
@@ -120,6 +121,7 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
           {formatDate(memorial.birth_date)}{memorial.birth_date && memorial.death_date ? " — " : ""}{formatDate(memorial.death_date)}
         </p>}
         {memorial.epitaph && <blockquote className="mt-7 font-display text-xl italic leading-relaxed text-slate-700">“{memorial.epitaph}”</blockquote>}
+        <MemorialShareActions title={memorial.full_name} />
       </div>
 
       {photos.length > 0 && <section className="mt-10" aria-label="Galería de fotografías autorizadas">

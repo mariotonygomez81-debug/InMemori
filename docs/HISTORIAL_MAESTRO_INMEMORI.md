@@ -6768,3 +6768,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - El workflow render-queue-tests validó el conjunto seleccionado 001–022, 043–048 y 050–054; las exclusiones 023–027 y 049 permanecen intactas. La migración 054 quedó probada en CI sin aplicar nada en Supabase remoto.
 - Se actualizaron Prompt Maestro V6 y ambos Historiales Maestros. El Prompt Maestro de Mejoras Futuras no se ejecutó ni se amplió en este hito; sigue siendo backlog pasivo para una futura versión cuando el usuario lo autorice.
 - No se ejecutaron pruebas locales, no hubo workflows manuales, no se desplegó, no se aplicaron migraciones ni escrituras remotas Supabase/Storage, no se tocó Render/AutoDeploy y no se mergeó el PR.
+
+
+## Hito 080 — compartir el homenaje público desde móvil y escritorio (21/12/2026)
+
+- Se retoma desde HEAD 08e88720523474d296fcd69fc3fa7ec75ea0253c en `chore/reproducible-npm-lock`. Antes de construir se leyeron íntegramente Prompt Maestro V6, Historial Maestro principal y continuación Hito 062. El Prompt de Mejoras Futuras se consultó únicamente para confirmar su bloqueo: no se ejecutó ni se modificó.
+- Se identificó un faltante funcional en la página pública `/m/[slug]`: el homenaje podía consultarse, pero no ofrecía una acción directa para compartir el enlace desde la propia experiencia.
+- Se incorpora `MemorialShareActions` debajo de la identidad del homenaje. En dispositivos compatibles utiliza Web Share API; si no está disponible, intenta copiar el enlace con Clipboard API. Si el navegador bloquea ambas opciones, muestra el enlace en un campo seleccionable para copia manual.
+- Se mantienen dos acciones explícitas: **Compartir homenaje** y **Copiar enlace**. El estado se comunica mediante una región accesible `role=status`/ `aria-live`; el control informa cancelación, éxito y fallback sin afirmar una copia no confirmada.
+- La funcionalidad opera sobre la URL pública actual y el título del homenaje. No añade endpoints, no modifica el estado de publicación, no cambia consentimientos, no expone datos adicionales y no altera las reglas de visibilidad.
+- Se añade `src/lib/memorial-share.ts` con lógica aislada para compartir, copiar, cancelación de la hoja nativa y fallback manual; se incorpora `tests/public-memorial-share.test.ts` a `test:preview` para validar esos resultados y la integración en la página pública. Son pruebas de contrato y lógica; la ejecución real del menú nativo depende del navegador/dispositivo.
+- No se ejecutaron pruebas locales ni workflows manuales. El push puede activar CI automática; sus resultados deben consultarse antes de declarar el hito validado. Sin despliegue, merge, migraciones ni escrituras remotas Supabase/Storage, Render/AutoDeploy o servicios pagos.
+- El Prompt Maestro V6 y ambos Historiales Maestros se actualizan append-only. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
