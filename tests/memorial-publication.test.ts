@@ -202,3 +202,16 @@ test("a new publication review clears stale notices, selections and consent befo
     assert.ok(resetIndex < fetchIndex, "refresh must reset " + reset + " before requesting the server");
   }
 });
+
+test("only the latest overlapping publication review can update visible state", () => {
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  assert.match(panel, /const refreshRequest = useRef\(0\)/);
+  assert.match(panel, /const requestId = \+\+refreshRequest\.current/);
+  assert.match(panel, /if \(requestId !== refreshRequest\.current\) return null/);
+  assert.match(panel, /if \(requestId === refreshRequest\.current\) setLoading\(false\)/);
+  const refreshStart = panel.indexOf("const refresh = useCallback");
+  const refreshEnd = panel.indexOf("\n  }, [memorialId]);", refreshStart);
+  const refresh = panel.slice(refreshStart, refreshEnd);
+  assert.ok(refresh.indexOf("requestId !== refreshRequest.current") < refresh.indexOf("setState(data)"));
+  assert.ok(refresh.indexOf("requestId !== refreshRequest.current") < refresh.indexOf("setError(failureMessage"));
+});

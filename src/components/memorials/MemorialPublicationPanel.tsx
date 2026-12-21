@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type FieldKey = "showBirthDate" | "showDeathDate" | "showEpitaph" | "showBiography" | "showCemetery" | "showGps" | "showSectorNotes";
 type Preview = {
@@ -41,6 +41,7 @@ const fields: Array<{ key: FieldKey; label: string; value: (m: Preview) => strin
 ];
 
 export function MemorialPublicationPanel({ memorialId }: { memorialId: string }) {
+  const refreshRequest = useRef(0);
   const [state, setState] = useState<PublicationState | null>(null);
   const [flags, setFlags] = useState<Record<FieldKey, boolean>>({
     showBirthDate: false, showDeathDate: false, showEpitaph: false, showBiography: false,
@@ -54,6 +55,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
   const [notice, setNotice] = useState("");
 
   const refresh = useCallback(async (failureMessage?: string): Promise<PublicationState | null> => {
+    const requestId = ++refreshRequest.current;
     setLoading(true);
     setState(null);
     setError("");
@@ -67,6 +69,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
     try {
       const response = await fetch(`/api/memorials/${memorialId}/publication`, { cache: "no-store" });
       const data: unknown = await response.json();
+      if (requestId !== refreshRequest.current) return null;
       if (!response.ok) {
         const message = data && typeof data === "object" && "error" in data && typeof data.error === "string"
           ? data.error : "No se pudo preparar la publicación.";
@@ -78,11 +81,12 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
       setState(data);
       return data;
     } catch (e) {
+      if (requestId !== refreshRequest.current) return null;
       setState(null);
       setError(failureMessage || (e instanceof Error ? e.message : "No se pudo cargar la publicación."));
       return null;
     } finally {
-      setLoading(false);
+      if (requestId === refreshRequest.current) setLoading(false);
     }
   }, [memorialId]);
 

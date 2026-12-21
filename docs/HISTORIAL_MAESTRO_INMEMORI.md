@@ -6603,3 +6603,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Prueba focalizada añadida en tests/memorial-publication.test.ts: comprueba que todos los estados de revisión se reinicien antes de iniciar el GET.
 - La CI del Hito 070 valida lockfile/contrato npm-Docker y resolución de dependencias; no ejecuta esta prueba funcional. La nueva prueba queda pendiente de ejecución por un workflow que realmente ejecute la suite.
 - Sin migraciones ni escrituras remotas Supabase, sin Storage real, Render/AutoDeploy, deploy, merge ni workflows manuales. El push del commit puede disparar CI automática.
+
+### Hito 072 — protección frente a respuestas GET fuera de orden — 21/12/2026
+
+- CI automática del Hito 071 consultada sin iniciar ni reintentar: run 50865202692 (Reproducible npm and Dockerfile contract) y run 50865202438 (Prepare reproducible npm lockfile), ambos completed/success. Se revisaron jobs, todos los pasos y logs. npm-lockfile-contract y generate-lockfile success; resolución npm ci de 462 paquetes; read-only-inventory ejecutó 10 pruebas y finalizó success. Advertencias Node/actions de deprecación no bloqueantes.
+- Defecto funcional demostrado por el patrón de llamadas: dos GET de revisión pueden solaparse (por ejemplo, reintento manual durante la lectura inicial o refrescos sucesivos); una respuesta lenta anterior podía llegar después y sobrescribir el resultado de la consulta más reciente, incluyendo error/estado/loading.
+- Corrección UI: contador monotónico de solicitudes con useRef. Solo la revisión más reciente puede aplicar estado, error o finalizar loading; respuestas anteriores se descartan sin alterar la pantalla.
+- Prueba focalizada añadida en tests/memorial-publication.test.ts para comprobar la guarda de identidad de solicitud antes de actualizar estado/error y loading.
+- Los workflows consultados del Hito 071 no ejecutan la suite de publicación. La prueba nueva requiere confirmación de un job que ejecute esa suite; no se afirma ejecución funcional en esta etapa.
+- Sin cambios de API/RPC, autorización, datos ni Storage. Sin migraciones/escrituras remotas Supabase, Render/AutoDeploy, deploy, merge ni workflows manuales. El push puede disparar CI automática.
