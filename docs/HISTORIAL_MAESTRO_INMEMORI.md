@@ -5800,3 +5800,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Advertencias no bloqueantes en logs: acciones de GitHub que migran de Node.js 20 a Node.js 24, además de advertencias deprecadas de `punycode` y `url.parse()`. No se detectaron errores de job.
 - Alcance de CI: los workflows validaron generación reproducible del lockfile y contrato npm/Docker; no ejecutaron la suite completa de aplicación ni navegador. La regresión está versionada, pero no se afirma ejecución de esa prueba.
 - La verificación del repositorio queda registrada al cierre de esta etapa en el commit de historial que sigue a este addendum. `main` permanece intacta y PR #1 sigue abierto, draft y sin merge. No se desplegó ni se alteró Render/AutoDeploy; no hubo escrituras/migraciones remotas Supabase, uso de secretos ni creación de recursos/costos.
+
+
+## Recuperación del formulario de vista previa tras errores de validación — 2026-12-20
+
+- **Defecto funcional demostrado por código:** FreePreviewForm.submit adquiría submitInFlight.current = true antes de ejecutar las validaciones síncronas. Los retornos por más de tres fotografías, fechas invertidas o selección incompleta para reanudar un borrador ocurrían antes del bloque try/finally; por lo tanto, el cerrojo quedaba permanentemente activo y bloqueaba todos los intentos posteriores de ese formulario.
+- **Corrección:** las validaciones síncronas ahora se ejecutan antes de comprobar y adquirir el cerrojo. La adquisición continúa siendo síncrona y anterior a cualquier await, por lo que conserva la exclusión de envíos duplicados; una validación fallida ya no deja estado interno bloqueado.
+- **Regresión:** tests/preview-validation.test.ts incorpora "free preview validation failures do not acquire the submit in-flight guard", que comprueba que todas las validaciones precedan a la adquisición, que la exclusión siga activa y que el camino protegido mantenga la liberación en finally.
+- **Commits:** corrección 006da125fcc3c185bbc90f8e91ef49f73e7ff76f; regresión 22927377f7e853eb65ec28d8869d1269c4f3bda6.
+- **Validación CI:** pendiente de consultar los workflows automáticos disparados por estos commits, revisar todos los jobs, pasos y logs y registrar la evidencia final.
+- **Restricciones:** no modificar main, no fusionar PR, no desplegar ni tocar Render/AutoDeploy; sin escrituras ni migraciones remotas Supabase, secretos, recursos ni costos nuevos.
