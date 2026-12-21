@@ -194,3 +194,15 @@ test("admin QR plate feedback is isolated per memorial during concurrent generat
   assert.doesNotMatch(generate,/setError\(|setNotice\(/);
   assert.match(ui,/plateFeedback\[m\.id\]&&<p role="status"/);
 });
+
+
+test("admin QR plate generation rejects duplicate in-flight requests for the same memorial",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/const plateInFlightIds=useRef\(new Set<string>\(\)\)/);
+  const start=ui.indexOf("async function generateQrPlate(memorialId:string)");
+  const end=ui.indexOf("\\n  const filteredOrders=",start);
+  assert.ok(start>=0&&end>start);
+  const generate=ui.slice(start,end);
+  assert.ok(generate.indexOf("if(plateInFlightIds.current.has(memorialId))return;")<generate.indexOf("plateInFlightIds.current.add(memorialId);"));
+  assert.match(generate,/finally\\s*\\{\\s*plateInFlightIds\\.current\\.delete\\(memorialId\\)/);
+});
