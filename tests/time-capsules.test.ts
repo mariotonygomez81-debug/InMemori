@@ -125,7 +125,7 @@ test("capsule manager isolates snapshots and pending operations when the memoria
   assert.match(ownerUi,/loadedMemorialId!==memorialId/);
   assert.match(ownerUi,/setCapsules\(null\)/);
   assert.match(ownerUi,/setLoadedMemorialId\(null\)/);
-  assert.match(ownerUi,/setMessage\("?"?\)/);
+  assert.match(ownerUi,/setMessage\(""/);
   assert.match(ownerUi,/requestVersion\.current\+=1/);
   assert.match(ownerUi,/activeMemorialId\.current===requestedMemorialId/);
   assert.match(ownerUi,/version!==requestVersion\.current\|\|activeMemorialId\.current!==requestedMemorialId/);
