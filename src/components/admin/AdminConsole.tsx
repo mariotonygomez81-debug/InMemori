@@ -55,15 +55,33 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
       ]);
       const [overview,orderData,memorialData]=await Promise.all([overviewRes.json(),ordersRes.json(),memorialsRes.json()]);
       if(!overviewRes.ok||!ordersRes.ok||!memorialsRes.ok)throw new Error(overview.error||orderData.error||memorialData.error||"No se pudieron cargar los datos.");
-      setMetrics(overview.metrics);setOrders(orderData.orders??[]);setMemorials(memorialData.memorials??[]);
+
+      let nextUsers:User[]=[];
+      let nextAudit:AuditEvent[]=[];
       if(accessLevel==="superadmin"){
         const [usersRes,auditRes]=await Promise.all([fetch("/api/admin/users",{cache:"no-store"}),fetch("/api/admin/audit",{cache:"no-store"})]);
         const [userData,auditData]=await Promise.all([usersRes.json(),auditRes.json()]);
         if(!usersRes.ok||!auditRes.ok)throw new Error(userData.error||auditData.error||"No se pudo cargar la administración global.");
-        setUsers(userData.users??[]);setAudit(auditData.events??[]);
-        if(!selectedUser){const eligible=userData.users.find((item:User)=>item.id!==currentUserId);if(eligible)setSelectedUser(eligible.id);}
+        nextUsers=userData.users??[];
+        nextAudit=auditData.events??[];
+        if(!selectedUser){const eligible=nextUsers.find((item:User)=>item.id!==currentUserId);if(eligible)setSelectedUser(eligible.id);}
       }
-    }catch(e){setError(e instanceof Error?e.message:"Error al cargar el panel.");}
+
+      // Commit one coherent snapshot only after every required endpoint succeeds.
+      setMetrics(overview.metrics);
+      setOrders(orderData.orders??[]);
+      setMemorials(memorialData.memorials??[]);
+      setUsers(nextUsers);
+      setAudit(nextAudit);
+    }catch(e){
+      // Never leave old operational numbers visible as if they were freshly loaded.
+      setMetrics(null);
+      setOrders([]);
+      setMemorials([]);
+      setUsers([]);
+      setAudit([]);
+      setError(e instanceof Error?e.message:"Error al cargar el panel.");
+    }
   },[accessLevel,selectedUser]);
 
   useEffect(()=>{void load();},[load]);
