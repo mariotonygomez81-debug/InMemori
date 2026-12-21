@@ -5957,3 +5957,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** corrección `00a914ca4c5a9daa8fa5d906ec469605d8ef81a2`; prueba `1cbaec549ed3d0b93af4e7c32c7ca73f912d55c1`.
 - **Validación CI:** pendiente de consultar los workflows automáticos asociados; no se declara aprobada la nueva regresión hasta revisar resultados finales, jobs, pasos y logs.
 - **Estado y restricciones:** Prompt Maestro V6 y Prompt Maestro de Mejoras Futuras no se modifican; main no se modifica ni se fusiona PR #1. Sin deploy, sin cambios de Render/AutoDeploy y sin escrituras ni migraciones remotas Supabase, secretos, recursos externos o costos.
+
+
+
+## Reconciliación de eventos Realtime con el último trabajo durable — 2026-12-21
+
+- **Validación de la etapa anterior:** los workflows automáticos #50709433591 (migraciones/seguridad), #50709433601 (cola/PostgreSQL), #50709433643 (audio privado), #50709433663 (inventario MP4 read-only) y #50709433595 (aplicación/portal comercial) finalizaron `success`. Se inspeccionaron los resultados finales, jobs, pasos y logs. La suite de aplicación mantuvo 205 pruebas aprobadas y 0 fallidas; las validaciones de audio, inventario, PostgreSQL y migraciones también finalizaron correctamente.
+- **Defecto funcional demostrado por código:** la suscripción Realtime filtra por `memorial_id`, no por el ID del trabajo más reciente. Si llega un evento de un trabajo histórico mientras `job` todavía es `null`, la condición `!current` lo acepta y la invalidación de la lectura inicial impide que esa consulta corrija la selección. El panel podía quedar mostrando un trabajo antiguo aunque existiera uno más reciente para el mismo homenaje.
+- **Corrección:** después de aplicar el evento Realtime se consulta nuevamente el último trabajo durable del homenaje mediante `loadLatest()`. Así, incluso si el primer evento recibido corresponde a un trabajo antiguo, el panel reconcilia su selección con la fila más reciente.
+- **Regresión:** `tests/render-status-recovery.test.ts` comprueba que el callback que aplica un evento también inicia la reconciliación con `loadLatest()`.
+- **Commits:** corrección `ed8c92cb3a99f8872406ce65e19bf5be55fb9a65`; prueba `eec69c3c24d3726476f6acef63854dc1b9fef41e`.
+- **Validación CI:** pendiente de consultar los workflows automáticos asociados a la prueba; no se declara aprobada hasta revisar resultados finales, jobs, pasos y logs.
+- **Estado y restricciones:** Prompt Maestro V6 y Prompt Maestro de Mejoras Futuras no se modifican; main no se modifica ni se fusiona PR #1. Sin deploy, sin cambios de Render/AutoDeploy y sin escrituras ni migraciones remotas Supabase, secretos, recursos externos o costos.
