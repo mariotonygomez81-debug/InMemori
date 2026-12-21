@@ -539,6 +539,171 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             self.assertEqual(cur.fetchone()[0], 5)
 
 
+    def add_review_actor(self, level="superadmin", revoked=False):
+        actor_id = str(uuid.uuid4())
+        with self.admin.cursor() as cur:
+            cur.execute("INSERT INTO auth.users(id,email) VALUES (%s,%s)", (actor_id, f"{actor_id}@review.test"))
+            cur.execute(
+                """INSERT INTO public.admin_access_grants(user_id,access_level,scope,reason_code,revoked_at)
+                   VALUES (%s,%s,%s,'test_review_access',CASE WHEN %s THEN now() ELSE NULL END)""",
+                (actor_id, level, "global" if level == "superadmin" else "operations", revoked),
+            )
+        return actor_id
+
+    def create_manual_review(self, outcome="identical"):
+        job_id, old_path, _old_token, _current_path = self.create_completed_job_with_prior_pending_intent()
+        if outcome in ("identical", "different"):
+            _row, lease = self.claim_completed_intents()
+            digest = "a" * 64 if outcome == "identical" else "b" * 64
+            with self.admin.cursor() as cur:
+                cur.execute(
+                    "SELECT public.record_completed_render_storage_reconciliation(%s,%s,%s,%s,%s,2048,NULL)",
+                    (job_id, old_path, lease, outcome, digest),
+                )
+                state = cur.fetchone()[0]
+            self.assertEqual(state, "identical_manual_review" if outcome == "identical" else "different_manual_review")
+        elif outcome == "absent":
+            state = None
+            for attempt in range(5):
+                _row, lease = self.claim_completed_intents()
+                with self.admin.cursor() as cur:
+                    cur.execute("SELECT public.record_completed_render_storage_reconciliation(%s,%s,%s,'absent')",
+                                (job_id, old_path, lease))
+                    state = cur.fetchone()[0]
+                    if attempt < 4:
+                        cur.execute("UPDATE public.render_storage_upload_intents SET reconciliation_next_attempt_at=now()-interval '1 second' WHERE job_id=%s AND storage_path=%s",
+                                    (job_id, old_path))
+            self.assertEqual(state, "manual_review")
+        else:
+            raise AssertionError(outcome)
+        return job_id, old_path
+
+    def resolve_review(self, actor_id, review_id, *, request_id=None, decision="acknowledge_preserve_evidence",
+                       reason="preserve_evidence", expected_version=0):
+        request_id = request_id or str(uuid.uuid4())
+        return self.call_one(
+            "SELECT public.resolve_render_storage_upload_review(%s,%s,%s,%s,%s,%s) AS result",
+            (actor_id, review_id, expected_version, request_id, decision, reason),
+        )["result"]
+
+    def test_render_review_queue_is_superadmin_only_and_hides_storage_paths_and_tokens(self):
+        job_id, old_path = self.create_manual_review("identical")
+        admin_actor = self.add_review_actor("admin")
+        super_actor = self.add_review_actor("superadmin")
+        with self.admin.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT * FROM public.list_render_storage_upload_reviews(%s,'open',10,NULL,NULL)", (admin_actor,))
+            cur.execute("ROLLBACK")
+            cur.execute("SELECT * FROM public.list_render_storage_upload_reviews(%s,'open',10,NULL,NULL)", (super_actor,))
+            row = cur.fetchone()
+            columns = [item.name for item in cur.description]
+            self.assertEqual(row[1], job_id)
+            self.assertNotIn("storage_path", columns)
+            self.assertNotIn("origin_claim_token", columns)
+            self.assertNotIn(old_path, repr(row))
+
+    def test_render_review_queue_keyset_pagination_has_no_duplicate_items(self):
+        self.create_manual_review("identical")
+        self.create_manual_review("different")
+        actor = self.add_review_actor()
+        first = self.call_one(
+            "SELECT * FROM public.list_render_storage_upload_reviews(%s,'open',1,NULL,NULL)",
+            (actor,),
+        )
+        second = self.call_one(
+            "SELECT * FROM public.list_render_storage_upload_reviews(%s,'open',1,%s,%s)",
+            (actor, first["created_at"], first["review_id"]),
+        )
+        self.assertNotEqual(str(first["review_id"]), str(second["review_id"]))
+
+    def test_render_review_resolution_is_idempotent_and_preserves_evidence(self):
+        job_id, old_path = self.create_manual_review("identical")
+        actor = self.add_review_actor()
+        review = self.call_one("SELECT review_id,sha256,byte_size,observed_sha256,observed_byte_size FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
+                               (job_id, old_path))
+        request_id = str(uuid.uuid4())
+        first = self.resolve_review(actor, str(review["review_id"]), request_id=request_id)
+        retry = self.resolve_review(actor, str(review["review_id"]), request_id=request_id)
+        self.assertFalse(first["idempotent"])
+        self.assertTrue(retry["idempotent"])
+        self.assertEqual(first["review_version"], 1)
+        with self.admin.cursor() as cur:
+            cur.execute("SELECT review_status,review_version,sha256,byte_size,observed_sha256,observed_byte_size FROM public.render_storage_upload_intents WHERE review_id=%s",
+                        (str(review["review_id"]),))
+            self.assertEqual(cur.fetchone(), ("resolved", 1, review["sha256"], review["byte_size"], review["observed_sha256"], review["observed_byte_size"]))
+            cur.execute("SELECT count(*) FROM public.render_storage_upload_review_events WHERE review_id=%s",
+                        (str(review["review_id"]),))
+            self.assertEqual(cur.fetchone()[0], 1)
+
+    def test_render_review_confirm_absent_requires_five_absent_observations(self):
+        job_id, old_path = self.create_manual_review("absent")
+        actor = self.add_review_actor()
+        review = self.call_one("SELECT review_id FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
+                               (job_id, old_path))
+        result = self.resolve_review(actor, str(review["review_id"]), decision="confirm_absent", reason="absence_confirmed")
+        self.assertEqual(result["review_status"], "resolved")
+        job_id2, old_path2 = self.create_manual_review("identical")
+        review2 = self.call_one("SELECT review_id FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
+                                (job_id2, old_path2))
+        with self.admin.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.resolve_render_storage_upload_review(%s,%s,0,%s,'confirm_absent','absence_confirmed')",
+                            (actor, str(review2["review_id"]), str(uuid.uuid4())))
+            cur.execute("ROLLBACK")
+
+    def test_two_reviewers_cannot_resolve_the_same_version_concurrently(self):
+        job_id, old_path = self.create_manual_review("different")
+        actors = [self.add_review_actor(), self.add_review_actor()]
+        review = self.call_one("SELECT review_id FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
+                               (job_id, old_path))
+        review_id = str(review["review_id"])
+        def attempt(actor):
+            connection = psycopg2.connect(DATABASE_URL)
+            try:
+                with connection.cursor() as cur:
+                    cur.execute("SELECT public.resolve_render_storage_upload_review(%s,%s,0,%s,'acknowledge_preserve_evidence','preserve_evidence')",
+                                (actor, review_id, str(uuid.uuid4())))
+                    result = cur.fetchone()[0]
+                connection.commit()
+                return result
+            except psycopg2.Error:
+                connection.rollback()
+                return None
+            finally:
+                connection.close()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(attempt, actors))
+        self.assertEqual(sum(result is not None for result in results), 1)
+        with self.admin.cursor() as cur:
+            cur.execute("SELECT count(*) FROM public.render_storage_upload_review_events WHERE review_id=%s", (review_id,))
+            self.assertEqual(cur.fetchone()[0], 1)
+
+    def test_render_review_events_are_append_only(self):
+        job_id, old_path = self.create_manual_review("identical")
+        actor = self.add_review_actor()
+        review = self.call_one("SELECT review_id FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
+                               (job_id, old_path))
+        self.resolve_review(actor, str(review["review_id"]))
+        with self.admin.cursor() as cur:
+            cur.execute("SELECT id FROM public.render_storage_upload_review_events WHERE review_id=%s", (str(review["review_id"]),))
+            event_id = cur.fetchone()[0]
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("UPDATE public.render_storage_upload_review_events SET reason_code='needs_second_review' WHERE id=%s", (event_id,))
+            cur.execute("ROLLBACK")
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("DELETE FROM public.render_storage_upload_review_events WHERE id=%s", (event_id,))
+
+    def test_render_review_resolution_rejects_revoked_superadmin(self):
+        job_id, old_path = self.create_manual_review("identical")
+        actor = self.add_review_actor(revoked=True)
+        review = self.call_one("SELECT review_id FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
+                               (job_id, old_path))
+        with self.admin.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.resolve_render_storage_upload_review(%s,%s,0,%s,'acknowledge_preserve_evidence','preserve_evidence')",
+                            (actor, str(review["review_id"]), str(uuid.uuid4())))
+
+
     def test_render_review_lease_fencing_and_optimistic_version_reject_stale_reviewer(self):
         job_id, old_path = self.create_manual_review("different")
         actor = self.add_review_actor()
