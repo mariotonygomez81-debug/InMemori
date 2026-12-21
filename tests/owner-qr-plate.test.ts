@@ -10,7 +10,7 @@ const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx")
 test("owner QR plate API authenticates the session and scopes memorial and order to the same owner", () => {
   assert.match(route, /userClient\.auth\.getUser\(\)/);
   assert.match(route, /\.eq\("user_id", user\.id\)/);
-  assert.match(route, /\.eq\("user_id", user\.id\)\.maybeSingle\(\)/);
+  assert.match(route, /\.eq\("id", memorialId\)\.eq\("user_id", user\.id\)\.maybeSingle\(\)/);
   assert.match(route, /memorialUserId: memorial\.user_id/);
   assert.match(route, /order: order \? \{ id: order\.id, userId: order\.user_id/);
 });
