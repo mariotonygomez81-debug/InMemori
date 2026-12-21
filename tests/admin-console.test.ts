@@ -114,6 +114,17 @@ test("platform admin console exposes real tools and a superadmin-only user direc
 });
 
 
+
+test("admin QR plate links are hidden and cleared when their signed URL expires",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/expiresAt:number/);
+  assert.match(ui,/const expiresAt=Date\.now\(\)\+60_000/);
+  assert.match(ui,/expiresAt>Date\.now\(\)/);
+  assert.match(ui,/},60_000\)/);
+  assert.match(ui,/current\[memorialId\]\?\.expiresAt!==expiresAt/);
+  assert.match(ui,/delete nextDownloads\[memorialId\]/);
+});
+
 test("admin refresh ignores stale concurrent responses and stale failures",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   assert.match(ui,/const loadRequestId=useRef\(0\)/);
