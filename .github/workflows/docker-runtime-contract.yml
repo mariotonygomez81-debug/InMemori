@@ -86,6 +86,12 @@ on:
       - "docs/GUIA_PRUEBAS_RUNTIME_DOCKER.md"
       - ".github/workflows/docker-runtime-contract.yml"
       - ".github/workflows/render-queue-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "workers/paid_photo_cleanup.py"
+      - "workers/tests/test_paid_photo_cleanup.py"
+      - ".github/workflows/docker-runtime-contract.yml"
   workflow_dispatch:
 
 permissions:
