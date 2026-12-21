@@ -220,3 +220,23 @@ test("admin refresh never leaves the current superadmin selected as the grant ta
   assert.match(load,/const eligible=nextUsers\.find\(item=>item\.id!==currentUserId\)/);
   assert.ok(load.includes('setSelectedUser(eligible?.id??"");'));
 });
+
+
+test("superadmin user directory paginates beyond the first 200 users with stable ordering",()=>{
+  const api=read("src/app/api/admin/users/route.ts");
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(api,/const PAGE_SIZE = 200/);
+  assert.match(api,/searchParams\.get\("offset"\)/);
+  assert.match(api,/Number\.isSafeInteger\(offset\)/);
+  assert.match(api,/\.order\("created_at", \{ ascending: false \}\)/);
+  assert.match(api,/\.order\("id", \{ ascending: false \}\)/);
+  assert.match(api,/\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(api,/hasMore: rows\.length > PAGE_SIZE/);
+  assert.match(api,/nextOffset: offset \+ page\.length/);
+  assert.match(api,/\.in\("user_id", userIds\)/);
+  assert.match(ui,/usersHasMore/);
+  assert.match(ui,/loadMoreUsers/);
+  assert.match(ui,/\/api\/admin\/users\?offset=/);
+  assert.match(ui,/Cargar más usuarios/);
+  assert.match(ui,/usersLoadingMore/);
+});
