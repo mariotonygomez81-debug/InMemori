@@ -6136,3 +6136,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - El workflow push #50720032645 de lockfile finalizó `completed/success`: generación, validación, commit y publicación del artefacto `inmemori-package-lock.zip` aprobaron. El artefacto fue publicado por el propio workflow automático; no se descargó ni se aplicó sobre la rama. El workflow push #50720032704 de contrato npm/Docker continuaba en ejecución.
 - HEAD de rama confirmado después de esas ejecuciones automáticas: `cfa7c7c0d84be13b423c986a35742ed45dbf3e4a`. `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 sigue abierto, draft y sin fusionar.
 - No se iniciaron ni reintentaron workflows, no se desplegó, no se modificó Render/AutoDeploy y no hubo escrituras/migraciones remotas Supabase.
+
+
+### Resultados parciales de CI — paginación del directorio global — 21/12/2026
+
+- Finalizaron `completed/success`: #50720038156 (inventario MP4 read-only), #50720038114 (validación de audio privado), #50720038143 (integración cola/render/PostgreSQL) y #50720032704 (contrato npm/Docker).
+- En #50720038198 (aplicación), instalación de dependencias y TypeScript estricto ya finalizaron success; las pruebas de aplicación seguían ejecutándose y ESLint estaba pendiente al consultar.
+- En #50720038208 (migraciones/seguridad), las migraciones 001–042 y 044–047 ya habían aplicado correctamente en PostgreSQL descartable; la migración 048 estaba en ejecución y faltaban aserciones finales y suites específicas. La 043 permanece excluida.
+- Ningún workflow se inició ni reintentó manualmente. Los resultados pendientes se dejan explícitamente abiertos y deben volver a consultarse antes de declarar la etapa validada por completo.
