@@ -5876,3 +5876,9 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commit correctivo:** `55a5fd02c929eb11db869d7861120a75ef3a3123`. Los workflows automáticos asociados están en curso al registrar esta nota; no se declara validación de la nueva regresión hasta revisar sus resultados finales, jobs, pasos y logs.
 - Los workflows de lockfile y contrato npm/Docker de este commit finalizaron success (#50707332687 y #50707332736). Los workflows restantes estaban en curso o en cola en la última consulta.
 - Se conserva la corrección de producción `cb73ccb444c02aa01b492fe93d8de9497c7d4102` y la regresión `b349a9f7318bd6e617616e2bdbb5e303f88bee5e`; no se modifica la especificación del Prompt Maestro.
+
+
+### Corrección final del selector de regresión de identidad — 2026-12-20
+
+- El workflow de aplicación #50707340602 ejecutó TypeScript correctamente, pero la nueva regresión falló por una expresión regular de prueba sobreescapada; el comportamiento de producción no fue señalado como fallo. Se sustituyó esa comprobación por una aserción literal sobre la expresión exacta `setSelectedUser(eligible?.id??"");`.
+- **Commit:** `44cf327218004abbad897c8d09ab06b74d7b6a00`. Validación automática pendiente de resultados finales. No se cambió código de producción ni especificación.
