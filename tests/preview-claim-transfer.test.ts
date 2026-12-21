@@ -77,6 +77,7 @@ test("quarantined claim retries resume the same memorial and reconcile exact des
   assert.match(migration, /p\.byte_size<>i\.byte_size/);
   assert.match(migration, /p\.sort_order<>i\.sort_order/);
   assert.match(route, /rpc\("resume_preview_claim_transfer"/);
+  assert.match(route, /select\("id,storage_path,mime_type,byte_size,sort_order,upload_status"\)/);
   assert.match(route, /memorialId = resumed\.memorial_id/);
   assert.match(route, /if \(item\.status === "uploaded"\) continue/);
   assert.match(route, /samePhotoBytes\(storedBytes, submittedBytes\)/);

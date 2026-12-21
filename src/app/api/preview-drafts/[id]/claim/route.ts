@@ -44,7 +44,7 @@ export async function POST(_request: Request, { params }: Context) {
     }
 
     const { data: photos, error: photoError } = await admin.from("preview_draft_photos")
-      .select("id,storage_path,mime_type,byte_size,upload_status").eq("draft_id", params.id).order("sort_order");
+      .select("id,storage_path,mime_type,byte_size,sort_order,upload_status").eq("draft_id", params.id).order("sort_order");
     if (photoError || (photos ?? []).some(photo => photo.upload_status !== "ready")) {
       await admin.rpc("release_preview_draft_claim", { p_draft_id: params.id, p_claim_token: claimToken });
       claimToken = null;
@@ -52,10 +52,11 @@ export async function POST(_request: Request, { params }: Context) {
     }
     const { data: leaseRow, error: leaseReadError } = await admin.from("preview_drafts")
       .select("claim_lease_generation").eq("id", params.id).eq("claim_lease_token", claimToken).maybeSingle();
-    if (leaseReadError || !Number.isSafeInteger(leaseRow?.claim_lease_generation) || leaseRow.claim_lease_generation < 1) {
+    const leaseGeneration = leaseRow?.claim_lease_generation;
+    if (leaseReadError || typeof leaseGeneration !== "number" || !Number.isSafeInteger(leaseGeneration) || leaseGeneration < 1) {
       throw new Error("No se pudo verificar la generación de la reserva.");
     }
-    transferGeneration = leaseRow.claim_lease_generation;
+    transferGeneration = leaseGeneration;
     const { data: resumedData, error: resumeError } = await admin.rpc("resume_preview_claim_transfer", {
       p_draft_id: params.id, p_token_hash: draft.token_hash, p_claim_token: claimToken,
       p_user_id: user.id, p_generation: transferGeneration

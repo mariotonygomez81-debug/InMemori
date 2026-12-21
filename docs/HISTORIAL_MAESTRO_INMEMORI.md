@@ -6294,3 +6294,8 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Pruebas:** se añadieron regresiones TypeScript y Python para reanudación de transferencias, fencing generacional, snapshot exacto, relectura de destinos y no-overwrite. El workflow de migraciones aplica 049 solo en PostgreSQL efímero y ejecuta el contrato Python; la suite npm run test:preview incluye el test TypeScript.
 - **Validación pendiente:** los workflows automáticos generados por el commit; no se inicia ni reintenta ningún workflow manual. No se realiza Storage real ni escritura remota Supabase.
 - **Restricciones:** sin deploy, sin Render/AutoDeploy, sin cambios en main ni merge del PR #1, sin dependencias nuevas ni recursos pagos.
+
+### Ajuste de tipos y snapshot de orden — Hito 054 — 21/12/2026
+
+- La primera ejecución automática detectó dos errores de TypeScript en el nuevo endpoint: el resultado maybeSingle podía ser null y la consulta de fotos no incluía sort_order aunque la reconciliación compara ese campo. Se añadió narrowing explícito de la generación y se incluyó sort_order en el SELECT. Se agregó una aserción para evitar que la consulta pierda ese campo.
+- Los workflows automáticos iniciales del commit 77fc6706dfd24419b27fc4cfe1053d70baf5b913: el workflow de aplicación y el de validación de audio fallaron en TypeScript por esos dos puntos. La migración 049 se aplicó correctamente en la base PostgreSQL desechable de CI; el workflow de contrato npm/Docker y el de lockfile terminaron success. Se corrige en el commit siguiente; no se reintentaron manualmente.
