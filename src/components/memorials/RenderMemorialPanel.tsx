@@ -29,6 +29,8 @@ const formatAudioSize = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)
 export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }: { memorialId: string; audioFeatureEnabled?: boolean }) {
   const [supabase] = useState(() => createClient());
   const latestRequest = useRef(0);
+  const memorialContext = useRef(0);
+  const latestAudioTracksRequest = useRef(0);
   const [job, setJob] = useState<RenderJob | null>(null);
   const [realtimeState, setRealtimeState] = useState("CONNECTING");
   const [loading, setLoading] = useState(true);
@@ -78,20 +80,33 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
   }, [audioFeatureEnabled, memorialId, supabase]);
 
   const loadAudioTracks = useCallback(async () => {
+    const contextId = memorialContext.current;
+    const requestId = ++latestAudioTracksRequest.current;
     if (!audioFeatureEnabled) { setAudioTracks([]); return; }
     setAudioTracksLoading(true); setAudioError("");
     try {
       const response = await fetch(`/api/memorials/${memorialId}/audio`, { cache: "no-store" });
       const result = await response.json();
+      if (contextId !== memorialContext.current || requestId !== latestAudioTracksRequest.current) return;
       if (!response.ok) { setAudioError(result.error || "No se pudieron consultar las pistas propias."); return; }
       setAudioTracks(Array.isArray(result.tracks) ? result.tracks as MemorialAudioTrack[] : []);
-    } catch { setAudioError("No se pudo conectar con el catálogo privado de audio."); }
-    finally { setAudioTracksLoading(false); }
+    } catch { if (contextId === memorialContext.current && requestId === latestAudioTracksRequest.current) setAudioError("No se pudo conectar con el catálogo privado de audio."); }
+    finally { if (contextId === memorialContext.current && requestId === latestAudioTracksRequest.current) setAudioTracksLoading(false); }
   }, [audioFeatureEnabled, memorialId]);
 
   useEffect(() => {
     let active = true;
+    memorialContext.current += 1;
     setJob(null);
+    setAudioTracks([]);
+    setAudioTracksLoading(false);
+    setAudioUploadBusy(false);
+    setAudioRetireBusy(false);
+    setAudioError("");
+    setAudioMessage("");
+    setConfirmRetireTrackId(null);
+    setBusy(false);
+    setError("");
     setStatusError("");
     setLoading(true);
     const refresh = async () => { await loadLatest(); if (active) setLoading(false); };
@@ -108,10 +123,11 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
       setRealtimeState(status);
       if (status === "SUBSCRIBED") void loadLatest();
     });
-    return () => { active = false; latestRequest.current += 1; void supabase.removeChannel(channel); };
+    return () => { active = false; memorialContext.current += 1; latestAudioTracksRequest.current += 1; latestRequest.current += 1; void supabase.removeChannel(channel); };
   }, [audioFeatureEnabled, loadAudioTracks, loadLatest, memorialId, supabase]);
 
   async function uploadAudio(event: ChangeEvent<HTMLInputElement>) {
+    const contextId = memorialContext.current;
     const file = event.target.files?.[0]; event.target.value = "";
     if (!file || !audioFeatureEnabled || active) return;
     setAudioError(""); setAudioMessage("");
@@ -121,56 +137,64 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
       const form = new FormData(); form.append("file", file);
       const response = await fetch(`/api/memorials/${memorialId}/audio`, { method: "POST", body: form });
       const result = await response.json();
+      if (contextId !== memorialContext.current) return;
       if (!response.ok || !result.track?.id) { setAudioError(result.error || "No se pudo cargar la pista."); return; }
       const track = result.track as MemorialAudioTrack;
       setAudioTracks(current => [track, ...current.filter(item => item.id !== track.id && !item.is_selected)]);
       setAudioOptions(current => ({ voice_id: current.voice_id, include_narration: current.include_narration,
         music_track: "memorial_track", music_track_id: track.id }));
       setAudioMessage("Pista cargada y seleccionada para el próximo trabajo. El archivo permanece privado.");
-    } catch { setAudioError("No se pudo confirmar la carga. Revisá el estado antes de volver a intentarlo."); }
-    finally { setAudioUploadBusy(false); }
+    } catch { if (contextId === memorialContext.current) setAudioError("No se pudo confirmar la carga. Revisá el estado antes de volver a intentarlo."); }
+    finally { if (contextId === memorialContext.current) setAudioUploadBusy(false); }
   }
 
   async function retireAudio(trackId: string) {
+    const contextId = memorialContext.current;
     if (!audioFeatureEnabled || active) return;
     if (confirmRetireTrackId !== trackId) { setConfirmRetireTrackId(trackId); return; }
     setAudioRetireBusy(true); setAudioError(""); setAudioMessage("");
     try {
       const response = await fetch(`/api/memorials/${memorialId}/audio?trackId=${encodeURIComponent(trackId)}`, { method: "DELETE" });
       const result = await response.json();
+      if (contextId !== memorialContext.current) return;
       if (!response.ok) { setAudioError(result.error || "No se pudo solicitar el retiro."); return; }
       setAudioTracks(current => current.filter(track => track.id !== trackId));
       setAudioOptions(current => current.music_track === "memorial_track" && current.music_track_id === trackId
         ? { voice_id: current.voice_id, include_narration: current.include_narration, music_track: "none" } : current);
       setConfirmRetireTrackId(null);
       setAudioMessage("Retiro solicitado. El archivo seguirá privado y la limpieza quedará a cargo del proceso de reconciliación.");
-    } catch { setAudioError("No se pudo confirmar la solicitud de retiro."); }
-    finally { setAudioRetireBusy(false); }
+    } catch { if (contextId === memorialContext.current) setAudioError("No se pudo confirmar la solicitud de retiro."); }
+    finally { if (contextId === memorialContext.current) setAudioRetireBusy(false); }
   }
 
   async function enqueueRender() {
+    const contextId = memorialContext.current;
     setBusy(true); setError("");
     try {
       const response = await fetch(`/api/memorials/${memorialId}/render`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(audioOptions),
       });
       const result = await response.json();
+      if (contextId !== memorialContext.current) return;
       if (!response.ok) setError(result.error || "No se pudo enviar la solicitud de render.");
       else if (result.job) setJob(result.job as RenderJob);
     } catch {
       // The server may have committed the enqueue before the response was lost.
       // Reconcile the durable queue state before inviting the owner to retry.
+      if (contextId !== memorialContext.current) return;
       await loadLatest();
-      setError("No pudimos confirmar la respuesta. Actualizamos el estado del trabajo; revisá si ya está en cola antes de volver a solicitarlo.");
+      if (contextId === memorialContext.current) setError("No pudimos confirmar la respuesta. Actualizamos el estado del trabajo; revisá si ya está en cola antes de volver a solicitarlo.");
     }
-    finally { setBusy(false); }
+    finally { if (contextId === memorialContext.current) setBusy(false); }
   }
 
   async function retryYouTube() {
+    const contextId = memorialContext.current;
     if (!job) return;
     setBusy(true); setError("");
     try {
       const { data, error: rpcError } = await supabase.rpc("retry_youtube_upload", { p_job_id: job.id });
+      if (contextId !== memorialContext.current) return;
       if (rpcError || !data) {
         // The retry RPC may have committed even when its response was lost.
         // Re-read the durable row before asking the owner to retry again.
@@ -181,10 +205,11 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
       }
     } catch {
       // A transport failure is ambiguous: reconcile before offering another retry.
+      if (contextId !== memorialContext.current) return;
       await loadLatest();
-      setError("No pudimos confirmar la respuesta. Actualizamos el estado guardado; si la subida sigue en error, podés volver a intentarlo.");
+      if (contextId === memorialContext.current) setError("No pudimos confirmar la respuesta. Actualizamos el estado guardado; si la subida sigue en error, podés volver a intentarlo.");
     }
-    finally { setBusy(false); }
+    finally { if (contextId === memorialContext.current) setBusy(false); }
   }
 
   const active = Boolean(job && (job.status === "pending" || job.status === "processing" ||
