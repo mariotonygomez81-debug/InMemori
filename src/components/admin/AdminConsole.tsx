@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PartnerCommissionSettlementPanel } from "@/components/admin/PartnerCommissionSettlementPanel";
 import { YoutubeVideoManagementPanel } from "@/components/admin/YoutubeVideoManagementPanel";
 
@@ -44,8 +44,10 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
   const [plateDownloads,setPlateDownloads]=useState<Record<string,{stl:string;svg:string}>>({});
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  const loadRequestId=useRef(0);
 
   const load=useCallback(async()=>{
+    const requestId=++loadRequestId.current;
     setError("");
     try{
       const [overviewRes,ordersRes,memorialsRes]=await Promise.all([
@@ -67,6 +69,9 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
         if(!selectedUser){const eligible=nextUsers.find((item:User)=>item.id!==currentUserId);if(eligible)setSelectedUser(eligible.id);}
       }
 
+      // Ignore responses from older refreshes; only the latest request may publish state.
+      if(requestId!==loadRequestId.current)return;
+
       // Commit one coherent snapshot only after every required endpoint succeeds.
       setMetrics(overview.metrics);
       setOrders(orderData.orders??[]);
@@ -74,6 +79,7 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
       setUsers(nextUsers);
       setAudit(nextAudit);
     }catch(e){
+      if(requestId!==loadRequestId.current)return;
       // Never leave old operational numbers visible as if they were freshly loaded.
       setMetrics(null);
       setOrders([]);
