@@ -25,3 +25,11 @@ test("dashboard keeps existing authenticated and payment-gated actions", () => {
   assert.match(dashboard, /MemorialTimeCapsulesManager/);
   assert.match(dashboard, /MemorialCondolencesManager/);
 });
+
+
+test("published memorial cards provide a direct public-profile action without exposing private profiles", () => {
+  assert.match(dashboard, /memorial\.is_public && !memorial\.is_preview_draft/);
+  assert.match(dashboard, /href=\{`\/m\/\$\{memorial\.slug\}`\}/);
+  assert.match(dashboard, /Abrir homenaje público/);
+  assert.match(dashboard, /memorial\.is_preview_draft && <div/);
+});
