@@ -275,9 +275,9 @@ test("ambiguous publication and withdrawal responses reconcile through the autho
     const start = panel.indexOf(operation === "publish" ? "async function publish()" : "async function withdraw()");
     const end = panel.indexOf(operation === "publish" ? "  const reviewIsCurrent" : "  async function publish()", start + 1);
     const body = panel.slice(start, end > start ? end : undefined);
-    assert.match(body, /const refreshed = await refresh\\(\\)/);
+    assert.match(body, /const refreshed = await refresh\(\)/);
     assert.ok(body.includes("publicationRecoveryNotice(\"" + operation + "\""));
     assert.match(body, /No se pudo verificar el estado actual/);
-    assert.match(body, /contextId !== publicationContext\\.current/);
+    assert.match(body, /contextId !== publicationContext\.current/);
   }
 });
