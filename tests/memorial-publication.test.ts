@@ -159,10 +159,10 @@ test("publication UI requires the server's structured confirmation before report
 
 test("publication notice resolves from the refreshed server state instead of remaining in a loading message", () => {
   const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
-  assert.match(panel, /Promise<PublicationState \\| null>/);
-  assert.match(panel, /const refreshed = await refresh\\(/);
-  assert.match(panel, /if \\(refreshed\\?\\.published === true\\)/);
-  assert.match(panel, /else if \\(refreshed\\?\\.published === false\\)/);
-  assert.match(panel, /Publicación confirmada; falta verificar el estado actualizado/);
-  assert.doesNotMatch(panel, /Publicación confirmada por el servidor\\. Actualizando el estado del homenaje/);
+  assert.ok(panel.includes("Promise<PublicationState | null>"));
+  assert.ok(panel.includes("const refreshed = await refresh("));
+  assert.ok(panel.includes("if (refreshed?.published === true)"));
+  assert.ok(panel.includes("else if (refreshed?.published === false)"));
+  assert.ok(panel.includes("Publicación confirmada; falta verificar el estado actualizado."));
+  assert.equal(panel.includes("Publicación confirmada por el servidor. Actualizando el estado del homenaje"), false);
 });
