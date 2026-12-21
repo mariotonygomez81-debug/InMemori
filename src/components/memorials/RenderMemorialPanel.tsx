@@ -117,6 +117,9 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
       event: "*", schema: "public", table: "render_jobs", filter: `memorial_id=eq.${memorialId}`,
     }, payload => {
       if (active && payload.new && "id" in payload.new) {
+        // A Realtime row is newer than any read that was still in flight when it arrived.
+        // Invalidate those reads so their delayed snapshots cannot roll the panel back.
+        latestRequest.current += 1;
         const next = payload.new as RenderJob;
         setJob(current => !current || current.id === next.id || new Date(next.created_at) >= new Date(current.created_at) ? next : current);
       }
