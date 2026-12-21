@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Downloads = { stl: string; svg: string; expiresInSeconds: number };
 type Props = { memorialId: string };
@@ -13,7 +13,7 @@ export function OwnerQrPlatePanel({ memorialId }: Props) {
   const [error, setError] = useState("");
   const request = useRef(0);
 
-  async function refresh(generate = false) {
+  const refresh = useCallback(async (generate = false) => {
     const id = ++request.current;
     setBusy(generate);
     setLoading(!generate);
@@ -41,12 +41,12 @@ export function OwnerQrPlatePanel({ memorialId }: Props) {
     } finally {
       if (id === request.current) { setLoading(false); setBusy(false); }
     }
-  }
+  }, [memorialId]);
 
   useEffect(() => {
     void refresh(false);
     return () => { request.current += 1; };
-  }, [memorialId]);
+  }, [refresh]);
 
   return (
     <section className="mt-4 rounded-xl border border-slate-200 bg-[#FAF9F6] p-3 sm:p-4" aria-labelledby={`qr-plate-${memorialId}`}>
