@@ -48,6 +48,15 @@ export function OwnerQrPlatePanel({ memorialId }: Props) {
     return () => { request.current += 1; };
   }, [refresh]);
 
+  useEffect(() => {
+    if (!downloads) return;
+    const timeout = window.setTimeout(() => {
+      setDownloads(null);
+      setMessage("Los enlaces privados vencieron. Renoválos para descargar los archivos.");
+    }, downloads.expiresInSeconds * 1000);
+    return () => window.clearTimeout(timeout);
+  }, [downloads]);
+
   return (
     <section className="mt-4 rounded-xl border border-slate-200 bg-[#FAF9F6] p-3 sm:p-4" aria-labelledby={`qr-plate-${memorialId}`}>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
