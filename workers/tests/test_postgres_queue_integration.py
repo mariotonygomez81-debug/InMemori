@@ -434,9 +434,9 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         row, _lease = self.claim_completed_intents(limit=10)
         self.assertNotEqual(row["storage_path"], current_path)
         with self.admin.cursor() as cur:
-            cur.execute("SELECT reconciliation_state FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
+            cur.execute("SELECT status FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
                         (job_id, current_path))
-            self.assertEqual(cur.fetchone()[0], "referenced")
+            self.assertEqual(cur.fetchone()[0], "completed")
 
     def test_expired_reconciliation_lease_cannot_record_result(self):
         job_id, old_path, _old_token, _current_path = self.create_completed_job_with_prior_pending_intent()

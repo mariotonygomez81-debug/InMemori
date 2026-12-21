@@ -30,14 +30,8 @@ begin
      or (p_after_created_at is null)<>(p_after_storage_path is null) then
     raise exception 'RENDER_UPLOAD_RECONCILIATION_CURSOR_INVALID';
   end if;
-  update public.render_storage_upload_intents i
-  set reconciliation_state='referenced',reconciliation_lease_token=null,
-      reconciliation_lease_expires_at=null,reconciled_at=coalesce(i.reconciled_at,now()),
-      reconciliation_error_code=null
-  from public.render_jobs j
-  where j.id=i.job_id and j.status='completed'
-    and i.storage_path=j.generated_video_storage_path
-    and i.reconciliation_state<>'referenced';
+  -- The completed output intent is already status='completed' (migration 050).
+  -- It is excluded below by both status and the exact referenced path; do not lock it here.
   return query
   with candidates as (
     select i.job_id,i.storage_path

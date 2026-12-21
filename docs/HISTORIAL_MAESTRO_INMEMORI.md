@@ -6436,3 +6436,6 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 
 - **Corrección detectada por CI automático Hito 060:** la primera aplicación de migración 051 en PostgreSQL efímero detectó que PL/pgSQL no permite asignar un registro compuesto y otra columna en la misma lista INTO. Se separó el bloqueo/lectura de la fila completed y la lectura/bloqueo de la intención en dos SELECT, manteniendo el orden de locks job → intención y el fencing por lease. La ejecución fallida no llegó a ejecutar suites posteriores; no se reintentó ni relanzó manualmente. La corrección queda para el siguiente ciclo automático.
+
+
+- **Ajuste de concurrencia del Hito 060:** se eliminó la actualización oportunista de la fila ya referenciada durante cada reclamo. El render final ya tiene su intención con status completed por la migración 050; la RPC de reclamo la excluye por estado y por comparación exacta con generated_video_storage_path. Así dos workers no compiten bloqueando innecesariamente la fila de referencia antes de alcanzar SKIP LOCKED sobre intenciones antiguas. La prueba comprueba que la ruta final permanece completada y fuera del lote.

@@ -21,9 +21,7 @@ class Rpc:
         if self.name=="claim_completed_render_storage_upload_intents":
             with self.db.lock:
                 cur=self.args["p_after_created_at"]
-                for row in self.db.rows:
-                    if row.get("reference")==row["storage_path"]: row["state"]="referenced"
-                eligible=[r for r in self.db.rows if r["state"] in {"pending","absent","read_uncertain"} and r["due"]
+                eligible=[r for r in self.db.rows if r.get("reference")!=r["storage_path"] and r["state"] in {"pending","absent","read_uncertain"} and r["due"]
                     and (cur is None or (r["created_at"],r["job_id"],r["storage_path"])>(cur,self.args["p_after_job_id"],self.args["p_after_storage_path"]))]
                 eligible.sort(key=lambda r:(r["created_at"],r["job_id"],r["storage_path"]))
                 page=eligible[:self.args["p_limit"]]
@@ -62,7 +60,7 @@ class CompletedRenderReconciliationTests(unittest.TestCase):
         db=Database([intent()]); db.read_error=True; self.assertEqual(reconcile_completed_render_uploads(db)["read_uncertain"],1)
     def test_referenced_path_is_not_downloaded_or_changed(self):
         row=intent(); row["reference"]=row["storage_path"]; db=Database([row],{row["storage_path"]:CONTENT})
-        self.assertEqual(reconcile_completed_render_uploads(db)["checked"],0); self.assertEqual(db.rows[0]["state"],"referenced"); self.assertEqual(db.downloads,[])
+        self.assertEqual(reconcile_completed_render_uploads(db)["checked"],0); self.assertEqual(db.downloads,[])
     def test_keyset_pagination_processes_multiple_pages_once(self):
         rows=[intent(i) for i in range(5)]; db=Database(rows,{r["storage_path"]:CONTENT for r in rows})
         result=reconcile_completed_render_uploads(db,limit=5,page_size=2); self.assertEqual(result["checked"],5); self.assertEqual(result["identical_manual_review"],5); self.assertEqual(len(set(db.downloads)),5)
