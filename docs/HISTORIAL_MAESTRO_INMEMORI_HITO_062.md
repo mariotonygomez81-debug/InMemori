@@ -20,3 +20,8 @@
 Se incorporó al final de `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` la directiva **Construcción de interfaz gráfica y funcionalidad**. Desde este punto se priorizan las pantallas, navegación, componentes responsive y recorridos web funcionales ya especificados; las auditorías exhaustivas y validaciones repetitivas se limitan a lo estrictamente necesario durante la construcción y se amplían después mediante pruebas iterativas. Se mantienen sin cambios las restricciones de seguridad crítica, privacidad, autorizaciones y prohibición de operaciones remotas no autorizadas. La regla de desempate favorece construir la interfaz y su comportamiento real por encima de auditorías no bloqueantes.
 
 Este addendum registra la incorporación documental; no afirma que se haya construido o probado ninguna pantalla nueva en este cambio.
+
+
+## Hito 063 — espacio personal web responsive
+
+Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantalla autenticada de alto valor: navegación lateral para escritorio y horizontal para móvil, resumen con datos reales, órdenes, creación de borrador, lista de homenajes y cuenta. Se conservaron las consultas y controles de autenticación, permisos, pago verificado y componentes existentes. Se agregó `tests/dashboard-workspace.test.ts` y se incluyó en `test:preview`. Los workflows automáticos se dispararon por el push y estaban queued en la primera consulta; falta confirmar su resultado. Sin escrituras remotas, migraciones, Storage, Render, deploy ni merge.
