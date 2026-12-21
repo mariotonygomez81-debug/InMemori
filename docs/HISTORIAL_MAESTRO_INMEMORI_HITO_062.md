@@ -396,3 +396,11 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - Se agrega el CTA «Abrir homenaje público» condicionado a `is_public=true` y `is_preview_draft=false`, con destino `/m/[slug]`. Los borradores y homenajes privados no reciben ese enlace. La interfaz se adapta a móvil y escritorio, mantiene área táctil mínima y foco visible.
 - La acción reutiliza los datos cargados y la ruta pública existente; no introduce mutaciones, endpoints, consultas ni permisos nuevos. La regresión en `tests/dashboard-workspace.test.ts` verifica condición, destino y conservación del flujo privado de borradores.
 - Commits funcionales: `c5baa27b1f4bb780c6f8f88714efb9ee2817f30a` y `161d7fcd5eaeb0a4ae50eacd86d42c0b8f93aee5`. CI automática pendiente de consulta. Sin pruebas/workflows manuales, deploy, merge, migraciones ni escrituras remotas.
+
+
+### Hito 084 — cierre de CI automática — 21/12/2026
+
+- Commit funcional `161d7fcd5eaeb0a4ae50eacd86d42c0b8f93aee5`: ocho workflows automáticos `completed/success` (push `50910567782`, `50910567675`; pull request `50910577885`, `50910577799`, `50910577669`, `50910577614`, `50910577657`, `50910577627`). TypeScript estricto, suite de aplicación con regresión de navegación pública, ESLint y las demás suites completaron correctamente.
+- Commit documental `834c6960a7cefc1abe41e0b96a544e5484795f67`: ocho workflows automáticos `completed/success` (push `50910671291`, `50910671202`; pull request `50910683826`, `50910683589`, `50910683648`, `50910683690`, `50910683628`, `50910683689`). Jobs y pasos consultados; sin reintentos.
+- HEAD final: `834c6960a7cefc1abe41e0b96a544e5484795f67`. `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft, sin merge. Compare: 819 ahead, 2 behind; merge base `87d1da1f2020076445e424382187ba60b87caac8`.
+- Sin deploy, merge, migraciones ni escrituras remotas. PostgreSQL/migraciones usaron bases desechables; Docker no ejecutó contenedores. Prompt Maestro de Mejoras Futuras intacto y fuera de ejecución.
