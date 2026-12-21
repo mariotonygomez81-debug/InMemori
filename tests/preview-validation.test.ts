@@ -193,5 +193,7 @@ test("free preview form fences duplicate submissions before React rerenders", ()
   assert.ok(start >= 0 && end > start);
   const submit = component.slice(start, end);
   assert.ok(submit.indexOf("if (submitInFlight.current) return;") < submit.indexOf("submitInFlight.current = true;"));
-  assert.match(submit, /finally\\s*\\{\\s*submitInFlight\\.current = false;/);
+  const finallyStart = submit.indexOf("} finally {");
+  assert.ok(finallyStart > submit.indexOf("submitInFlight.current = true;"));
+  assert.ok(submit.indexOf("submitInFlight.current = false;", finallyStart) > finallyStart);
 });
