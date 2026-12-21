@@ -82,5 +82,5 @@ test("private playback discards signed URLs and auth results from a previous mem
   assert.match(component, /playbackSlug === slug/);
   assert.match(component, /loginSlug === slug/);
   assert.match(component, /setUrl\(""); setPlaybackSlug\(null\)/);
-  assert.match(component, /return \(\) => \{ requestVersion\.current \+= 1; \}/);
+  assert.ok(component.includes("return () => { requestVersion.current += 1; }"));
 });
