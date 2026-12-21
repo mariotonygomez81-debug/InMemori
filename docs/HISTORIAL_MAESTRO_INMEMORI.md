@@ -5711,3 +5711,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** `6abc58b39c89314a83f688292ab213e84e3c017e` (componente); `559b7b4a486c69a35bf09b682dcdca5d3e24fdf1` (regresión).
 - **Validación pendiente:** los workflows automáticos disparados por los nuevos commits deben finalizar y se deben revisar resultados, jobs, pasos y logs antes de declarar esta corrección validada.
 - **Restricciones preservadas:** `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin secretos, recursos nuevos ni costos. Se mantienen los límites de infraestructura y autorización del Prompt Maestro V6.
+
+
+## Vencimiento efectivo de enlaces privados de placas QR — 2026-12-20
+
+- **Validación de la corrección anterior:** los 14 workflows automáticos disparados por los commits `6abc58b39c89314a83f688292ab213e84e3c017e` y `559b7b4a486c69a35bf09b682dcdca5d3e24fdf1` finalizaron `success`. Se inspeccionaron los jobs, pasos y logs; TypeScript estricto, pruebas de aplicación, ESLint, cadena de migraciones PostgreSQL descartable, audio privado, inventario MP4, cola/worker y contratos de lockfile/Dockerfile finalizaron correctamente.
+- **Defecto funcional demostrado por implementación:** el panel informaba que los enlaces privados de descarga STL/SVG vencían en 60 segundos, pero mantenía sus href en el estado y los renderizaba sin comprobar vencimiento. Después del TTL el usuario seguía viendo enlaces firmados que ya no eran válidos.
+- **Corrección:** cada resultado de placa guarda `expiresAt` calculado para 60 segundos; la interfaz deja de renderizar enlaces al alcanzar el vencimiento y un temporizador elimina el registro del estado. El temporizador comprueba que el vencimiento siga correspondiendo a la generación vigente para no borrar enlaces nuevos si se solicita otra placa antes de que termine el temporizador anterior.
+- **Regresión agregada:** `tests/admin-console.test.ts` incorpora `admin QR plate links are hidden and cleared when their signed URL expires`, que comprueba el TTL, el guardado del vencimiento, la condición de renderizado y la eliminación protegida del estado.
+- **Commits:** `dcee954e429e41f175690c6afc48e33ff98f87a5` (componente); `9fc5f2b076dde079f4b6684ebe887a9fb4b45353` (regresión).
+- **Validación pendiente:** revisar los workflows automáticos de ambos commits, sus jobs, pasos y logs antes de declarar esta segunda corrección validada.
+- **Restricciones preservadas:** `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin secretos, recursos nuevos ni costos.
