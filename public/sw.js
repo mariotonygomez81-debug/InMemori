@@ -141,10 +141,10 @@ async function saveProfile(slug, client) {
     if (response.status !== 200 || !type.includes("text/html") || response.headers.has("set-cookie")) throw new Error("El servidor no entregó un perfil público válido.");
     let html = await response.text();
     if (!html.includes('name="inmemori-public-profile" content="published"')) throw new Error("La página no confirmó que el homenaje esté publicado.");
-    const titleMatch = html.match(/<title>([\\s\\S]*?)<\\/title>/i);
+    const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
     const profileName = (titleMatch?.[1] || slug)
       .replace(/<[^>]*>/g, "")
-      .replace(/\\s*\\|\\s*Homenaje InMemori$/i, "")
+      .replace(/\s*\|\s*Homenaje InMemori$/i, "")
       .replaceAll("&amp;", "&").replaceAll("&quot;", '"').replaceAll("&#39;", "'")
       .replaceAll("&lt;", "<").replaceAll("&gt;", ">")
       .trim().slice(0, 160) || slug;

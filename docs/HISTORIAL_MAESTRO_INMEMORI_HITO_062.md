@@ -460,3 +460,10 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - Se completa el acceso desde el ícono instalado: `start_url` del manifiesto pasa a `/offline`, de modo que InMemori abre la biblioteca local al iniciar la PWA, incluso cuando el dispositivo no tiene conexión.
 - Se amplía el contrato del manifiesto para comprobar que la entrada instalada apunta a la biblioteca sin conexión. El inicio web normal de la landing page no cambia.
 - Este ajuste no cambia el alcance de datos, la política de caché ni el vencimiento de copias; no requiere migración ni servicios externos.
+
+
+### Hito 087 — corrección detectada por ESLint (21/12/2026)
+
+- La primera CI del Hito 087 ejecutó 270 pruebas de aplicación aprobadas y TypeScript estricto sin errores; ESLint detectó una expresión regular con escapes duplicados en la extracción del título público del homenaje desde el Service Worker.
+- Se corrige el patrón para reconocer correctamente espacios y el cierre de `</title>`. La corrección no modifica los datos almacenados ni el alcance de la biblioteca.
+- Los workflows automáticos posteriores al commit correctivo quedan pendientes de consulta; no se reintenta ningún workflow manualmente.
