@@ -1330,3 +1330,14 @@ El modelo unificado de cuentas y la migración 054 quedaron implementados y vali
 - ESLint finalizó sin errores; conservó tres advertencias existentes por elementos `<img>` en la vista previa, AnonymousPreview y EditMemorialForm. No se agregaron advertencias nuevas.
 - Los workflows PostgreSQL y migraciones usaron entornos desechables. No hubo migraciones ni escrituras en Supabase remoto/Storage, pagos reales, build o despliegue de producción. El contrato Docker no ejecutó contenedores.
 - PR #1 sigue abierto, Draft y sin merge; `main` permanece intacta. No se iniciaron ni reintentaron workflows manualmente.
+
+
+## Hito 084 — acceso directo al homenaje publicado desde Mi espacio (21/12/2026)
+
+- Se retoma desde HEAD documental `80c8d151f867209c4e3c17021628f8200a257ecb` en `chore/reproducible-npm-lock`. Se leyeron íntegramente Prompt Maestro V6 y ambos Historiales Maestros antes de intervenir. El Prompt Maestro de Mejoras Futuras no se ejecuta ni modifica.
+- Se detectó un corte simple pero importante en el recorrido del titular: en «Mis homenajes» los borradores tenían acciones para editar y revisar, pero los homenajes ya publicados solo mostraban su slug. El titular no tenía una acción directa para abrir el perfil público desde su espacio personal.
+- Se agrega en cada tarjeta publicada el CTA «Abrir homenaje público», que navega a `/m/[slug]`. El control solo se presenta cuando `is_public=true` y `is_preview_draft=false`; no aparece en borradores ni en homenajes privados. Se reutiliza el slug ya consultado y la navegación pública existente.
+- El enlace es responsive, tiene altura táctil mínima y foco visible accesible. No añade consultas, endpoints, permisos, dependencias ni cambios de datos; la ruta pública mantiene sus controles de publicación actuales. La acción no altera el estado ni expone un borrador.
+- Se amplía `tests/dashboard-workspace.test.ts` con una regresión que exige la ruta pública y la condición de publicación, además de conservar la sección de acciones de borrador. La prueba se incluye en el script `test:preview` existente.
+- Commits funcionales: `c5baa27b1f4bb780c6f8f88714efb9ee2817f30a` (UI) y `161d7fcd5eaeb0a4ae50eacd86d42c0b8f93aee5` (regresión). CI automática pendiente de consulta; no se ejecutaron pruebas ni workflows manuales.
+- No se despliega, no se mergea PR #1, no se aplican migraciones ni se realizan escrituras remotas Supabase/Storage; no se modifica Render/AutoDeploy. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
