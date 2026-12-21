@@ -152,3 +152,28 @@ Cuando INMEMORI 1.0 esté terminada y aceptada, utilizar este prompt:
 Este documento **no reduce, reemplaza ni modifica** el alcance del Prompt Maestro V6 ni las tareas necesarias para que INMEMORI 1.0 sea funcional y completa. Si una capacidad ya está comprometida en V6 o es necesaria para que un recorrido esencial funcione de punta a punta, permanece en el trabajo de 1.0.
 
 La primera versión se considera lista solo cuando sus recorridos esenciales estén implementados, integrados, persistentes, protegidos, recuperables y validados con evidencia. Las mejoras de este backlog comienzan a priorizarse como evolución posterior, sin convertir la versión 1.0 en una demo permanente.
+
+
+---
+
+## 9. Ampliación del ecosistema: vida, mascotas, comunidad y objetos conectados
+
+**Alineación de visión — 2026-12-20.** La visión ampliada está incorporada en el Prompt Maestro V6. Este backlog conserva las evoluciones que requieren planificación específica; no debe utilizarse para postergar capacidades esenciales de la visión que el usuario priorice para InMemori 1.0.
+
+| ID | Propuesta | Beneficio | Complejidad inicial |
+|---|---|---|---|
+| FUT-025 | Red de historias en vida con perfiles personales, hitos y publicaciones controladas por el titular | Permitir celebrar y preservar la propia historia antes de un homenaje póstumo | Alta |
+| FUT-026 | Ecosistema Huellitas para perfiles de mascotas vivas y fallecidas, álbumes, hitos y recuerdos | Incluir el vínculo con animales como parte central de la memoria familiar | Media/Alta |
+| FUT-027 | Círculos privados de familia, amistades y comunidades con roles, invitaciones y revocación | Crear espacios de encuentro seguros y colaborativos | Alta |
+| FUT-028 | Feed de historias y momentos con controles de descubrimiento, moderación y bienestar | Conectar historias sin copiar mecánicas adictivas de redes sociales | Alta |
+| FUT-029 | Portarretratos 3D configurables con QR integrado, soporte/encastre y zonas para fotografía | Convertir una historia digital en un objeto físico cotidiano | Alta |
+| FUT-030 | Catálogo paramétrico de objetos con QR: placas, marcos, medallones, llaveros y soportes | Ampliar fabricación y comercialización B2C/B2B | Alta |
+| FUT-031 | Pruebas de legibilidad QR en prototipos físicos, tolerancias y fichas de impresión | Reducir fallos de escaneo y fabricación | Media |
+| FUT-032 | Álbum vivo colaborativo, línea de tiempo y momentos familiares | Preservar recuerdos compartidos durante la vida | Media/Alta |
+| FUT-033 | Eventos y encuentros vinculados a historias, perfiles y círculos | Crear puntos de encuentro digitales y presenciales | Media |
+| FUT-034 | Mapa voluntario de recuerdos y lugares significativos con precisión configurable | Vincular historias con lugares sin revelar ubicaciones sensibles | Alta |
+| FUT-035 | Mensajes y cápsulas de legado en vida con destinatarios, fechas y recuperación segura | Permitir preparar recuerdos para el futuro con control del titular | Alta |
+| FUT-036 | Identificadores QR para mascotas con información de contacto opcional y acceso protegido | Ayudar a reunir mascotas extraviadas con sus responsables | Media |
+| FUT-037 | Moderación, denuncia, bloqueo y prevención de suplantación para la comunidad | Proteger a titulares, familias, menores y mascotas | Alta |
+
+Estas propuestas deben evaluarse con las reglas de la sección 4, especialmente privacidad por defecto, consentimiento, protección de menores, ubicación segura, accesibilidad, exportación, moderación y costo sostenible. La apertura de perfiles o feed públicos nunca debe ser requisito para utilizar InMemori.
