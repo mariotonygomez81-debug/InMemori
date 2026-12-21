@@ -6539,3 +6539,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Validación Hito 065:** código y prueba quedaron versionados; la CI automática posterior debe confirmar el nuevo estado. No se ejecutó ni reintentó workflow manualmente ni se declara aún el test aprobado.
 - **Corrección de integración:** se detectó y corrigió en un commit separado un cierre JSX duplicado introducido al reemplazar el layout de la vista previa; la validación automática debe confirmar compilación.
 - **Límites:** sin migraciones/escrituras Supabase remotas, sin Storage real, sin Render/AutoDeploy, sin despliegue, sin merge, sin secretos ni servicios pagos.
+
+
+### Hito 066 — confirmación de publicación vinculada al contrato vigente y UI mobile-first — 21/12/2026
+
+- CI Hito 065 consultada sin reintentos: `50859538006` Reproducible npm and Dockerfile contract y `50859538254` Prepare reproducible npm lockfile finalizaron `completed/success`.
+- Defecto funcional demostrado: el GET del endpoint entrega `PUBLICATION_CONSENT_VERSION` como `consentVersion`, pero el panel enviaba una cadena literal duplicada. El POST valida la versión recibida; una rotación del contrato podía desincronizar el cliente. Ahora el panel envía `state.consentVersion` devuelta por el servidor.
+- UI mobile-first: se explicita que el borrador sigue privado hasta confirmar; los datos opcionales se agrupan en un `fieldset` accesible, el recuento de fotos seleccionadas queda visible, el CTA ocupa el ancho en móvil y el estado de operación se anuncia mediante `role=status` y `aria-live`. Se aclara el comportamiento ante errores y se mantiene la confirmación explícita del resumen antes del POST.
+- Circuito real preservado: GET/POST/DELETE existentes; backend conserva sesión, titularidad, borrador privado, pago/plan, consentimiento versionado, disponibilidad de campos, pertenencia/estado de fotos, reserva transaccional y RPC. No se simula publicación ni éxito.
+- Pruebas focalizadas añadidas en `tests/memorial-publication.test.ts`: sincronización GET/POST de la versión, ausencia del literal duplicado, recuento, accesibilidad y responsive.
+- Sin migraciones/escrituras Supabase remotas, Storage real, Render/AutoDeploy, despliegue, merge ni workflows manuales. Los commits pueden activar CI automática.

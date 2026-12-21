@@ -111,3 +111,22 @@ test("public memorial page supports and labels historical profiles", () => {
   assert.match(page, /memorial\.category === "historical" && <p[^>]*>Figura histórica<\/p>/);
   assert.match(page, /memorial\.category === "pet" && <p[^>]*>Un compañero de vida inolvidable<\/p>/);
 });
+
+
+test("publication panel sends the consent version returned by the authorized review API", () => {
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  const route = readFileSync("src/app/api/memorials/[id]/publication/route.ts", "utf8");
+  assert.match(route, /consentVersion: PUBLICATION_CONSENT_VERSION/);
+  assert.match(panel, /consentVersion: state\.consentVersion/);
+  assert.doesNotMatch(panel, /consentVersion: "inmemori-publication-v1"/);
+});
+
+test("publication controls explain selected public data and expose responsive, announced operation state", () => {
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  assert.match(panel, /Datos opcionales que se mostrarán/);
+  assert.match(panel, /Fotografías que pasarán a ser públicas \(\{selectedPhotos\.length\} seleccionadas\)/);
+  assert.match(panel, /aria-describedby="publication-confirmation-help"/);
+  assert.match(panel, /role="status" aria-live="polite"/);
+  assert.match(panel, /w-full .*sm:w-auto/);
+  assert.match(panel, /La publicación solo se solicita después de marcar el consentimiento/);
+});

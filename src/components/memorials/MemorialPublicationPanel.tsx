@@ -109,7 +109,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
     try {
       const response = await fetch(`/api/memorials/${memorialId}/publication`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ consent: true, consentVersion: "inmemori-publication-v1", ...flags, photoIds: selectedPhotos })
+        body: JSON.stringify({ consent: true, consentVersion: state.consentVersion, ...flags, photoIds: selectedPhotos })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo publicar el homenaje.");
@@ -129,11 +129,11 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
       <Link className="mt-2 inline-flex font-semibold text-emerald-900 underline" href={state.url}>Abrir perfil público /m/{state.slug}</Link>
       <div><button type="button" onClick={withdraw} disabled={busy} className="mt-4 rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-800 disabled:opacity-40">{busy ? "Retirando…" : "Retirar perfil público"}</button></div>
     </div> : <>
-      <p className="mt-2 text-sm leading-6 text-slate-600">El homenaje sigue privado. Elegí qué información y fotografías autorizás a mostrar. El nombre siempre será visible; los demás datos y las fotos son opcionales.</p>
+      <p className="mt-2 text-sm leading-6 text-slate-600">El homenaje sigue privado. Elegí qué información y fotografías autorizás a mostrar. El nombre siempre será visible; los demás datos y las fotos son opcionales. Nada se hará público hasta que confirmes al final.</p>
       <div className="mt-4 rounded-xl border border-slate/10 bg-white p-4">
         <p className="font-semibold">{state.memorial.full_name}</p>
         <p className="mt-1 text-xs text-slate-500">/{state.memorial.slug} · {state.memorial.category === "pet" ? "Mascota" : "Persona"}</p>
-        <div className="mt-4 space-y-3">
+        <fieldset className="mt-4 space-y-3" disabled={busy}><legend className="mb-2 text-sm font-semibold">Datos opcionales que se mostrarán</legend>
           {fields.map(field => {
             const value = field.value(state.memorial);
             return <label key={field.key} className={`flex gap-3 text-sm ${value === null ? "opacity-40" : ""}`}>
@@ -142,10 +142,10 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
               <span><strong>{field.label}</strong>{value !== null && <span className="mt-0.5 block whitespace-pre-wrap text-slate-600">{value}</span>}{value === null && <span className="block text-xs text-slate-400">No disponible</span>}</span>
             </label>;
           })}
-        </div>
+        </fieldset>
       </div>
       <div className="mt-5">
-        <h3 className="font-semibold">Fotografías que pasarán a ser públicas</h3>
+        <h3 className="font-semibold">Fotografías que pasarán a ser públicas ({selectedPhotos.length} seleccionadas)</h3>
         <p className="mt-1 text-xs text-slate-500">Solo se copiarán las fotos que selecciones. Las demás permanecerán en el bucket privado.</p>
         {state.photos.length ? <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {state.photos.map(photo => <label key={photo.id} className="overflow-hidden rounded-xl border border-slate/15 bg-white">
@@ -159,10 +159,12 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
         <input type="checkbox" className="mt-1" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)} />
         <span>Confirmo que soy titular de este homenaje y autorizo que el nombre, los campos seleccionados y las fotografías marcadas sean visibles públicamente en la página QR de InMemori. Comprendo que cualquier persona con el enlace podrá acceder a ellos y que el video, si existe, seguirá privado.</span>
       </label>
-      <button type="button" onClick={publish} disabled={busy || !consent} className="mt-4 rounded-full bg-[#0F172A] px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">
+      <button type="button" onClick={publish} disabled={busy || !consent} aria-describedby="publication-confirmation-help" className="mt-4 min-h-12 w-full rounded-full bg-[#0F172A] px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto">
         {busy ? "Publicando de forma segura…" : "Confirmar y publicar homenaje"}
       </button>
+      <p id="publication-confirmation-help" className="mt-2 text-xs leading-5 text-slate-500">La publicación solo se solicita después de marcar el consentimiento y confirmar el resumen. Si falla la operación, el servidor informa el error y el homenaje permanece privado.</p>
     </>}
+    {busy && <p className="mt-3 text-sm text-slate-600" role="status" aria-live="polite">Esperando confirmación del servidor…</p>}
     {error && state && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
   </section>;
 }
