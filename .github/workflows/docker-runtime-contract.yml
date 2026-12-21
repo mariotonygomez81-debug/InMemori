@@ -91,6 +91,10 @@ on:
     paths:
       - "workers/paid_photo_cleanup.py"
       - "workers/tests/test_paid_photo_cleanup.py"
+      - "workers/tests/test_container_runtime.py"
+      - "workers/tests/test_api_authorization_contract.py"
+      - "docs/API_SECURITY_MATRIX_HITO036.md"
+      - "docs/API_SECURITY_MATRIX_HITO_036.md"
       - ".github/workflows/docker-runtime-contract.yml"
   workflow_dispatch:
 
