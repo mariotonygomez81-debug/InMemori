@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { countUploadedPreviewPhotos, pendingPreviewPhotos } from "@/lib/preview-upload-progress";
 
@@ -35,6 +35,7 @@ export function FreePreviewForm() {
   const [recoveryFailed, setRecoveryFailed] = useState(false);
   const [recoveryAttempt, setRecoveryAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const submitInFlight = useRef(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -111,6 +112,8 @@ export function FreePreviewForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitInFlight.current) return;
+    submitInFlight.current = true;
     setError("");
     if (photos && photos.length > 3) { setError("Podés cargar hasta 3 fotografías."); return; }
     if (!draftId && birth && death && birth > death) { setError("La fecha de fallecimiento no puede ser anterior al nacimiento."); return; }
@@ -165,7 +168,10 @@ export function FreePreviewForm() {
     } catch (cause) {
       if (activeDraftId) await refreshUploadedPhotoCount(activeDraftId);
       setError(cause instanceof Error ? cause.message : "No se pudo crear la vista previa.");
-    } finally { setBusy(false); }
+    } finally {
+      submitInFlight.current = false;
+      setBusy(false);
+    }
   }
 
   const draftStarted = Boolean(draftId);
