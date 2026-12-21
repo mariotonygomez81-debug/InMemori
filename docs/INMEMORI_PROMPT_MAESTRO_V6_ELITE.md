@@ -1163,3 +1163,12 @@ A partir de esta directiva, priorizar la **construcción de la interfaz gráfica
 ## Regla de navegación por etapas — continuidad visible
 
 En los recorridos de creación y edición de homenajes, cada etapa visible debe terminar con un botón **Continuar** que lleve a la siguiente etapa del recorrido. El avance debe respetar el estado real: las operaciones que requieren guardar deben conservar su acción explícita, los controles no deben afirmar que un contenido se guardó si el servidor no lo confirmó, y continuar nunca debe publicar el homenaje, cambiar su privacidad, iniciar un render ni consentir el envío de datos a terceros. Las etapas opcionales (por ejemplo, video o cápsulas según el plan) deben omitirse del recorrido y el botón debe apuntar a la siguiente etapa realmente disponible. El último paso debe ofrecer una salida clara hacia el espacio del usuario. Los botones de continuidad son navegación, no sustituyen los botones de guardar, generar, cargar, publicar o autorizar.
+
+
+## Corrección de modelo de cuentas — directiva vigente del usuario (2026-12-21)
+
+El modelo de cuentas de InMemori tiene únicamente dos tipos: **Usuario** y **Administrador de la plataforma**. No existe un rol Superadministrador ni un rol Partner/Aliado. Las marmolerías, funerarias y demás aliados B2B se conservan como entidades o relaciones comerciales asociadas a cuentas de usuario, nunca como tercer tipo de cuenta. Las menciones anteriores a superadministrador, niveles admin/superadmin o role=partner quedan como antecedentes históricos del documento y no constituyen el modelo de producto vigente. Las próximas construcciones deben respetar esta corrección y no añadir controles de interfaz para roles inexistentes.
+
+## Hito 077 — continuidad en las secciones de la experiencia pública
+
+La experiencia pública principal (ModernLandingShell) presenta cinco secciones: Inicio, Crear homenaje, Cómo funciona, Planes y Aliados. Cada sección debe finalizar con un botón visible **Continuar** que navegue a la siguiente sección del recorrido; la sección Aliados cierra con **Comenzar mi homenaje** y vuelve al inicio del flujo de creación. La navegación no debe activar pagos, crear cuentas, publicar contenido ni ejecutar operaciones de backend. En móviles y escritorio el botón debe conservar accesibilidad de teclado y estado visible.

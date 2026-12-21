@@ -26,6 +26,15 @@ const money = (amount: number) => new Intl.NumberFormat("es-AR", {
   style: "currency", currency: "ARS", maximumFractionDigits: 0,
 }).format(amount);
 
+function ContinueLanding({ onClick, label = "Continuar" }: { onClick: () => void; label?: string }) {
+  return <div className="mt-7 flex justify-end border-t border-slate-200 pt-5">
+    <button type="button" onClick={onClick}
+      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">
+      {label} <ArrowRight size={16} aria-hidden="true" />
+    </button>
+  </div>;
+}
+
 export function ModernLandingShell() {
   const [active, setActive] = useState<Section>("inicio");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -128,11 +137,13 @@ export function ModernLandingShell() {
                 <article className="rounded-2xl border border-slate-200 bg-white p-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Una experiencia cercana</p><h3 className="mt-2 font-display text-2xl font-semibold">Cada recuerdo tiene su lugar.</h3><p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">Fotografías, biografía y mensajes se reúnen en un espacio pensado para compartir en familia.</p></article>
                 <article className="rounded-2xl border border-slate-200 bg-[#eeeae2] p-6"><div className="flex items-center gap-2 text-slate-700"><MapPin size={17} /><span className="text-xs font-bold uppercase tracking-[.15em]">Tecnología con propósito</span></div><h3 className="mt-2 font-display text-2xl font-semibold">Un QR conecta generaciones.</h3><p className="mt-2 text-sm leading-6 text-slate-600">Una placa física puede abrir el homenaje digital desde el teléfono de cada visitante.</p></article>
               </div>
+              <ContinueLanding onClick={() => navigate("crear")} label="Continuar · Crear vista previa" />
             </section>}
 
             {active === "crear" && <section className="mx-auto max-w-4xl">
               <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.18em] text-amber-700">Tu primer paso</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Creá un homenaje con calma.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Prepará una vista previa gratuita. Podés revisar el resultado antes de decidir cómo continuar.</p></div>
               <div className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-sm sm:p-7"><FreePreviewForm /></div>
+              <ContinueLanding onClick={() => navigate("experiencia")} label="Continuar · Cómo funciona" />
             </section>}
 
             {active === "experiencia" && <section className="space-y-6">
@@ -141,6 +152,7 @@ export function ModernLandingShell() {
                 {[{icon:QrCode,title:"Una placa, muchas historias",body:"Un código QR conecta el homenaje físico con un espacio digital dedicado."},{icon:MapPin,title:"Encontrar el lugar",body:"La ubicación de la parcela puede orientar a familiares y visitantes."},{icon:ShieldCheck,title:"Recuerdos protegidos",body:"El acceso y la privacidad se diseñan para cuidar cada historia compartida."}].map(({icon:Icon,title,body},i)=><article key={title} className="rounded-2xl border border-slate-200 bg-white p-6"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><Icon size={22}/></span><p className="mt-5 text-xs font-bold text-slate-400">0{i+1}</p><h3 className="mt-1 font-display text-xl font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{body}</p></article>)}
               </div>
               <div className="rounded-2xl bg-slate-950 p-7 text-white sm:p-9"><h3 className="font-display text-2xl font-semibold">Empezá por una vista previa.</h3><p className="mt-2 text-sm text-white/60">No necesitás contratar un plan para explorar el primer borrador.</p><button onClick={()=>navigate("crear")} className="mt-5 inline-flex items-center rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950">Crear gratis <ArrowRight className="ml-2" size={16}/></button></div>
+              <ContinueLanding onClick={() => navigate("planes")} label="Continuar · Ver planes" />
             </section>}
 
             {active === "planes" && <section>
@@ -154,11 +166,13 @@ export function ModernLandingShell() {
                 </article>)}
               </div>
               <p className="mt-5 text-center text-xs text-slate-400">La vista previa gratuita no activa un plan ni genera cargos.</p>
+              <ContinueLanding onClick={() => navigate("aliados")} label="Continuar · Programa de aliados" />
             </section>}
 
             {active === "aliados" && <section className="grid gap-6 xl:grid-cols-[1fr_.9fr]">
               <div className="rounded-[26px] bg-slate-950 p-7 text-white sm:p-10"><p className="text-xs font-bold uppercase tracking-[.18em] text-amber-400">Programa de aliados · B2B</p><h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">Una nueva forma de acompañar a las familias.</h2><p className="mt-4 text-sm leading-7 text-white/65">Marmolerías y funerarias pueden sumar homenajes digitales a sus servicios, acercar la tecnología QR a cada familia y recibir atribución por las ventas que generen con su código de aliado.</p><button onClick={()=>navigate("crear")} className="mt-7 inline-flex items-center rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950">Preparar un homenaje <ArrowRight className="ml-2" size={16}/></button></div>
               <div className="grid gap-4 sm:grid-cols-2"><article className="rounded-2xl border border-slate-200 bg-white p-6"><Handshake className="text-amber-700" size={25}/><h3 className="mt-4 font-semibold">Marmolerías</h3><p className="mt-2 text-sm leading-6 text-slate-500">Incorporá placas 3D personalizadas y un QR que conecta con el homenaje digital.</p></article><article className="rounded-2xl border border-slate-200 bg-white p-6"><Heart className="text-amber-700" size={25}/><h3 className="mt-4 font-semibold">Funerarias</h3><p className="mt-2 text-sm leading-6 text-slate-500">Ofrecé a las familias un espacio para conservar historias, fotos y recuerdos.</p></article><article className="rounded-2xl border border-slate-200 bg-[#eeeae2] p-6 sm:col-span-2"><p className="text-xs font-bold uppercase tracking-[.15em] text-amber-800">Atribución transparente</p><p className="mt-2 text-sm leading-6 text-slate-600">El código de aliado se valida en el servidor. La tasa de comisión configurada para cada cuenta determina el importe estimado; no se registra una venta ni se liquida dinero en esta etapa.</p></article></div>
+              <ContinueLanding onClick={() => navigate("crear")} label="Comenzar mi homenaje" />
             </section>}
 
             <footer className="mt-10 flex flex-col gap-2 border-t border-slate-200 pt-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>© InMemori · Sus historias viven para siempre.</span><span>Homenajes digitales · Memorias que trascienden</span></footer>

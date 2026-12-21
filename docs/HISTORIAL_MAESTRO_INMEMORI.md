@@ -6669,3 +6669,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - La etapa de identidad muestra Continuar después de que el servidor devuelve y la página recupera el memorial guardado. La biografía queda identificada como Paso 2 y la galería como Paso 3.
 - Se actualiza el Prompt Maestro con la regla de navegación. Este registro es append-only.
 - Alcance: interfaz del asistente post-pago. No se afirma que todas las pantallas de InMemori ya estén completas. No se ejecutan despliegues, migraciones, escrituras remotas Supabase ni cambios de Render/AutoDeploy. No se inicia ni reintenta CI manualmente; el push puede activar CI automática.
+
+
+### Hito 077 — continuidad del recorrido de la experiencia pública — 21/12/2026
+
+- Antes de continuar se leyeron íntegramente el Prompt Maestro V6, el Historial Maestro principal, el historial de continuación Hito 062 y el Prompt Maestro de Mejoras Futuras. Se confirmó HEAD 2d73768f7a19348e0fc492800b6387c2be903de8.
+- Se priorizó la construcción visible del producto y su navegación funcional, no una auditoría general.
+- En src/components/marketing/ModernLandingShell.tsx se incorporó un componente reutilizable de continuidad con botón visible, foco de teclado y acción real de navegación.
+- Las cinco secciones de la experiencia pública terminan ahora con un botón de continuidad: Inicio → Crear homenaje → Cómo funciona → Planes → Aliados → Comenzar mi homenaje (regresa al inicio de creación). Los botones solo navegan entre secciones; no generan borradores, pagos, registros ni cambios de privacidad.
+- Se conserva el formulario real FreePreviewForm y los enlaces de checkout existentes. No se reemplazaron acciones de negocio por navegación decorativa.
+- Se incorporó al Prompt Maestro una corrección explícita del modelo de cuentas: solo Usuario y Administrador de la plataforma; aliados B2B no son roles. Las referencias anteriores a Superadministrador/Partner quedan identificadas como antecedentes históricos y no como modelo vigente.
+- Alcance de esta etapa: interfaz y navegación de la experiencia pública. No se declara terminada la totalidad del sitio ni la plataforma. No se ejecutaron migraciones, escrituras remotas Supabase/Storage, despliegues, merge ni cambios de Render/AutoDeploy. No se iniciaron ni reintentaron workflows manuales; el push puede activar CI automática.
