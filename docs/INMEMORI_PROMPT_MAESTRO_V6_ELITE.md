@@ -973,3 +973,123 @@ No declarar una función operativa por tener solamente código, mocks, pruebas u
 4. Si existe una autorización pendiente indispensable, el botón debe solicitar únicamente esa autorización concreta. Si el siguiente paso ya está autorizado, debe continuar directamente con la construcción y validación proporcional.
 5. No presentar como realizado un cambio en GitHub hasta que el commit y el nuevo HEAD hayan sido confirmados. Esta regla es obligatoria en todas las conversaciones y prevalece sobre cualquier hábito de cerrar respuestas sin un control interactivo de continuidad.
 
+
+
+---
+
+# AMPLIACIÓN ESTRATÉGICA DEL PRODUCTO — INMEMORI: VIDA, VÍNCULOS Y MEMORIA
+
+**Incorporación aprobada por el usuario — 2026-12-20.** Esta ampliación forma parte de la visión rectora del producto y evita que InMemori quede limitado a personas fallecidas o a contextos funerarios. No elimina ni debilita ninguna capacidad del Blueprint V6: amplía el universo de historias, usuarios, momentos y objetos conectados.
+
+## A. Visión, propósito y posicionamiento
+
+InMemori es un espacio digital para **celebrar la vida, cuidar los vínculos, preservar historias y acompañar los recuerdos a través del tiempo**. Es un punto de encuentro entre la vida, las personas, los animales que forman parte de nuestras familias, los recuerdos y la memoria de quienes ya no están.
+
+Concepto rector: **“Un punto de encuentro entre la vida, los recuerdos y la eternidad.”**
+
+La plataforma debe permitir crear y compartir espacios de memoria para:
+- Personas vivas: autobiografías, historias personales, proyectos, hitos, aniversarios, mensajes, álbumes y legados que se construyen en vida.
+- Personas fallecidas: homenajes, biografías, fotografías, videos, audios, genealogía, condolencias y memoria familiar.
+- Mascotas vivas: perfiles, álbumes, historias, saludos, aventuras, hitos y recuerdos compartidos por sus responsables.
+- Mascotas fallecidas: homenajes respetuosos, álbumes, relatos, audios, videos y recuerdos de su vínculo con la familia.
+- Familias, parejas, amistades y comunidades: espacios compartidos, historias colectivas, encuentros, celebraciones y memoria intergeneracional.
+- Organizaciones, instituciones y comunidades culturales: archivos de historias y memoria colectiva, siempre con administración y permisos claros.
+
+No presentar la muerte como requisito de entrada. La experiencia debe invitar también a crear, celebrar, agradecer, compartir y preservar mientras las personas y mascotas están vivas.
+
+## B. Modelo de historias y ciclo de vida
+
+Evolucionar el modelo de contenido para separar el tipo de sujeto, el propósito del espacio y su estado, sin asumir que un perfil vivo debe convertirse automáticamente en homenaje póstumo:
+- **Sujeto:** persona, mascota, familia/grupo, comunidad u otra categoría futura aprobada.
+- **Estado vital opcional y sensible:** vivo, fallecido, desconocido/no informado; para mascotas, vivo, fallecido o no informado. Nunca inferir ni modificar este estado mediante IA.
+- **Propósito:** historia personal, perfil de mascota, álbum familiar, celebración, legado, homenaje, memoria comunitaria u otro tipo aprobado.
+- **Visibilidad:** privado, compartido por invitación, accesible mediante enlace/QR con controles, o público solo por decisión explícita del titular autorizado.
+- **Titularidad y colaboración:** propietario/titular, administradores delegados, colaboradores y visitantes, con permisos granulares y revocables.
+
+El cambio de estado o propósito debe ser explícito, trazable y reversible cuando corresponda. La plataforma nunca debe convertir automáticamente un perfil de persona o mascota viva en memorial, publicar contenido ni anunciar fallecimientos.
+
+## C. Red social de recuerdos y punto de encuentro
+
+Diseñar una capa comunitaria propia, no una copia genérica de redes sociales. Priorizar historias significativas y vínculos de confianza:
+1. Perfiles personales y de mascotas controlados por sus titulares o responsables autorizados.
+2. Círculos privados de familia, amistades y comunidad con invitaciones, roles y permisos revocables.
+3. Publicaciones de momentos, historias, fotografías, videos, audios, hitos y celebraciones.
+4. Línea de tiempo cronológica y álbumes/colecciones compartidas.
+5. Reacciones cuidadosas, comentarios moderables, mensajes de apoyo y libros de recuerdos.
+6. Invitaciones para colaborar en una historia, proponer contenido o aportar recuerdos; el titular decide qué se incorpora.
+7. Descubrimiento opcional de historias públicas y comunidades temáticas, con controles de privacidad, bloqueo, denuncia, moderación y prevención de abuso.
+8. Recordatorios opt-in de cumpleaños, adopciones, aniversarios, logros y fechas elegidas; evitar notificaciones invasivas.
+9. Espacios conmemorativos que puedan seguir recibiendo aportes autorizados sin convertir el dolor en una mecánica de engagement.
+
+No diseñar un feed adictivo ni optimizar por tiempo de pantalla. No vender datos, inferir estados emocionales o vitales, ni utilizar contenido íntimo para publicidad. La experiencia debe promover vínculos auténticos, bienestar, respeto y control del usuario.
+
+## D. QR como puente entre el mundo físico y el digital
+
+El QR debe ser una capacidad transversal para conectar objetos, lugares e historias; no quedar limitado a lápidas:
+- Placas QR para lápidas, memoriales y espacios de recuerdo, conservando el flujo existente.
+- Placas y medallas para mascotas, identificadores de pertenencia o acceso a un perfil autorizado, con información de contacto opcional y protección frente a exposición de datos sensibles.
+- Portarretratos físicos con QR integrado, impreso o incorporado en una pieza 3D; al escanearlo se abre una historia, álbum, video o presentación elegida por el titular.
+- Marcos de fotos familiares, regalos personalizados, álbumes, urnas, cajas de recuerdos y objetos conmemorativos.
+- QR para celebraciones, aniversarios, bodas, nacimientos, adopciones, homenajes en vida y eventos familiares.
+- QR para espacios institucionales, culturales o comunitarios con contenido histórico autorizado.
+
+Cada QR debe apuntar a una URL estable y redirigible, no contener datos personales en claro. Debe poder revocarse, reasignarse de manera segura y conservar compatibilidad con códigos ya impresos. Incluir controles anti-clonación/abuso proporcionales, vista previa del destino y opción de reportar un QR comprometido.
+
+## E. Portarretratos y productos físicos imprimibles en 3D
+
+Ampliar el generador 3D para crear una familia de productos configurables, además de la placa de lápida ya definida:
+- Portarretratos de escritorio y pared con soporte, encastre o alojamiento para QR.
+- Marcos con QR visible e integrado en el diseño, legible por cámara desde distancias y ángulos razonables.
+- Bases, soportes, medallones, placas para mascotas, llaveros y piezas de recuerdo.
+- Diseños modulares con variantes de tamaño, orientación, borde, material y montaje.
+- Exportación STL y, cuando resulte viable, 3MF/SVG/formatos de vista previa; el STL no conserva color ni parámetros de impresión.
+- Variantes de una o varias piezas, tolerancias de encastre, espesores mínimos, soportes y orientación de impresión documentados.
+- Plantillas con zonas reservadas para foto, nombre o texto, evitando que texto o decoración invadan la zona silenciosa del QR.
+
+**Requisitos de fabricación y calidad:** mallas cerradas/watertight cuando corresponda, escala/unidades explícitas en milímetros, geometría no autointersectante, tolerancias verificables, QR con corrección de errores adecuada, módulos suficientemente grandes, contraste físico real, zona silenciosa, pruebas de lectura en piezas de muestra y validación antes de fabricar. No prometer legibilidad o resistencia sin pruebas físicas. ASA/PETG y otros materiales se seleccionarán según uso interior/exterior, UV, temperatura, humedad, contacto y seguridad; no asumir que un material es universalmente apto.
+
+El configurador debe permitir personalización sin exigir conocimientos de CAD. Mostrar una previsualización 2D/3D y advertir si el QR o el texto quedan por debajo de las dimensiones mínimas recomendadas. La generación y descarga de archivos debe estar protegida por titularidad, permisos, límites y trazabilidad.
+
+## F. Experiencias y módulos de producto propuestos
+
+- **Mi historia:** perfil vivo donde una persona escribe, organiza y comparte su propia historia, proyectos, recuerdos y mensajes.
+- **Huellitas InMemori:** perfiles y espacios para mascotas, con vida cotidiana, adopción, cumpleaños, aventuras, álbumes y homenajes.
+- **Álbum vivo:** colecciones compartidas que familiares y amistades pueden enriquecer con autorización.
+- **Momentos:** publicaciones temporales o permanentes elegidas por el titular, con archivo y exportación.
+- **Círculos:** grupos privados de confianza para familias, amistades, equipos o comunidades.
+- **Legado en vida:** mensajes, cartas, audios, videos y cápsulas que el titular prepara para fechas o destinatarios definidos, con mecanismos seguros de acceso y sin automatizar decisiones legales o sucesorias.
+- **Memorial y homenaje:** evolución del recorrido póstumo existente, respetuoso, accesible y con privacidad configurable.
+- **Objetos con memoria:** catálogo/configurador de QR y productos físicos, con producción propia o aliados.
+- **Mapa de recuerdos:** ubicaciones de historias y lugares significativos, siempre con ubicación voluntaria y precisión controlada; nunca revelar domicilio o ubicación sensible por defecto.
+- **Encuentros:** eventos familiares o comunitarios vinculados a historias, álbumes o perfiles, con invitaciones y permisos.
+
+Estos nombres son propuestas de experiencia/producto; no implican que los módulos ya estén implementados ni que todos deban lanzarse simultáneamente.
+
+## G. Privacidad, seguridad, confianza y protección
+
+1. Privado por defecto para contenido de personas vivas, mascotas y grupos; la publicación pública requiere acción informada del titular autorizado.
+2. En perfiles de menores, la creación y gestión debe estar bajo responsabilidad adulta autorizada, con minimización de datos, controles reforzados y sin perfiles públicos por defecto.
+3. En perfiles de mascotas, solo el responsable autorizado puede administrar identidad, ubicación, contacto y contenido; nunca exponer domicilio, rutinas o geolocalización precisa por defecto.
+4. Fotos, videos, voz, mensajes, ubicación y datos biográficos requieren consentimiento y permisos claros; la restauración/generación IA debe ser transparente, revisable y opcional.
+5. Prohibido inferir fallecimiento, parentesco, propiedad, identidad o consentimiento a partir de IA o señales indirectas.
+6. Separar titularidad de contenido, administración, contribución y acceso; admitir transferencia segura, sucesión documentada, revocación y auditoría.
+7. Moderación y denuncia para contenido público/comunitario, prevención de suplantación, acoso, fraude, spam y uso no autorizado de imagen/voz.
+8. Exportación y eliminación con reglas comprensibles, retención definida y protección contra borrado accidental.
+9. Los QR no deben saltarse permisos: escanear un código no equivale a consentimiento ni concede acceso a contenido privado.
+10. No convertir un perfil vivo en memorial por automatización, inactividad, reporte de terceros o inferencia algorítmica.
+
+## H. Estrategia de evolución sin frenar InMemori 1.0
+
+La ampliación de visión no autoriza a abandonar ni postergar los recorridos ya comprometidos en V6. Mantener el recorrido memorial y su vista previa gratuita funcionando. Diseñar el dominio de forma extensible para personas, mascotas y experiencias de vida, y construir los nuevos recorridos en cortes verticales verificables.
+
+Orden estratégico sugerido:
+1. Asegurar que el modelo actual de persona/mascota y QR no cierre la puerta a historias de personas vivas, mascotas vivas y grupos.
+2. Completar y validar el recorrido comercial y memorial comprometido en V6.
+3. Incorporar perfil vivo y perfil de mascota con privacidad y titularidad.
+4. Ampliar QR y generador 3D desde la placa a portarretratos y objetos de recuerdo.
+5. Incorporar círculos privados, álbum colaborativo y línea de tiempo.
+6. Evolucionar a la red de historias y encuentros con moderación, exportación y controles de confianza.
+
+La planificación concreta debe priorizar valor real, reutilización de la arquitectura, seguridad, accesibilidad, costo sostenible y capacidad operativa. No crear servicios, proveedores o infraestructura de pago sin aprobación. Toda función debe tener criterios de aceptación y pruebas; diferenciar propuesta, implementada, validada y operativa.
+
+**Nueva definición de InMemori:** una plataforma de historias y vínculos que acompaña la vida, celebra a quienes amamos, incluye a nuestras mascotas, preserva lo que importa y mantiene accesibles los recuerdos con objetos físicos y experiencias digitales conectadas.
