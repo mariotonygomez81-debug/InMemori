@@ -54,3 +54,11 @@ export function publicationFieldsAreAvailable(
 export function isCurrentPublicationReview(reviewMemorialId: string | null, memorialId: string): boolean {
   return reviewMemorialId === memorialId;
 }
+
+
+/** Reconcile an ambiguous mutation response against the authoritative publication review. */
+export function publicationRecoveryNotice(operation: "publish" | "withdraw", published: boolean | null): string | null {
+  if (operation === "publish" && published === true) return "La publicación quedó confirmada al recuperar la conexión: la lectura actual muestra el homenaje como público.";
+  if (operation === "withdraw" && published === false) return "El retiro quedó confirmado al recuperar la conexión: la lectura actual muestra el homenaje como privado.";
+  return null;
+}

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isCurrentPublicationReview } from "@/lib/memorial-publication";
+import { isCurrentPublicationReview, publicationRecoveryNotice } from "@/lib/memorial-publication";
 
 type FieldKey = "showBirthDate" | "showDeathDate" | "showEpitaph" | "showBiography" | "showCemetery" | "showGps" | "showSectorNotes";
 type Preview = {
@@ -133,7 +133,17 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
       } else {
         setNotice("El servidor confirmó el retiro; falta verificar que el perfil ya no esté disponible públicamente.");
       }
-    } catch (e) { if (contextId === publicationContext.current) setError(e instanceof Error ? e.message : "No se pudo retirar el perfil público."); }
+    } catch (e) {
+      if (contextId !== publicationContext.current) return;
+      const failureMessage = e instanceof Error ? e.message : "No se pudo retirar el perfil público.";
+      const refreshed = await refresh();
+      if (contextId !== publicationContext.current) return;
+      const recovered = publicationRecoveryNotice("withdraw", refreshed?.published ?? null);
+      if (recovered) setNotice(recovered);
+      else setError(refreshed === null
+        ? `${failureMessage} No se pudo verificar el estado actual; reintentá la lectura antes de volver a operar.`
+        : failureMessage);
+    }
     finally { if (contextId === publicationContext.current) setBusy(false); }
   }
 
@@ -176,7 +186,17 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
       } else {
         setNotice("Publicación confirmada por el servidor; falta verificar el estado actualizado.");
       }
-    } catch (e) { if (contextId === publicationContext.current) setError(e instanceof Error ? e.message : "No se pudo publicar el homenaje."); }
+    } catch (e) {
+      if (contextId !== publicationContext.current) return;
+      const failureMessage = e instanceof Error ? e.message : "No se pudo publicar el homenaje.";
+      const refreshed = await refresh();
+      if (contextId !== publicationContext.current) return;
+      const recovered = publicationRecoveryNotice("publish", refreshed?.published ?? null);
+      if (recovered) setNotice(recovered);
+      else setError(refreshed === null
+        ? `${failureMessage} No se pudo verificar el estado actual; reintentá la lectura antes de volver a operar.`
+        : failureMessage);
+    }
     finally { if (contextId === publicationContext.current) setBusy(false); }
   }
 

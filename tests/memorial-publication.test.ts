@@ -7,7 +7,8 @@ import {
   publicPhotoExtension,
   publicPhotoPath,
   publicationFieldsAreAvailable,
-  isCurrentPublicationReview
+  isCurrentPublicationReview,
+  publicationRecoveryNotice
 } from "../src/lib/memorial-publication";
 
 const base = {
@@ -260,4 +261,23 @@ test("publication review hides previous memorial state synchronously when the ro
   assert.match(panel, /const visibleError = reviewIsCurrent \? error : ""/);
   assert.match(panel, /setReviewMemorialId\(memorialId\)/);
   assert.doesNotMatch(panel.slice(panel.indexOf("  return <section")), /\{state\.memorial\./);
+});
+
+
+test("ambiguous publication and withdrawal responses reconcile through the authoritative review", () => {
+  assert.match(publicationRecoveryNotice("publish", true) ?? "", /lectura actual muestra el homenaje como público/);
+  assert.match(publicationRecoveryNotice("withdraw", false) ?? "", /lectura actual muestra el homenaje como privado/);
+  assert.equal(publicationRecoveryNotice("publish", false), null);
+  assert.equal(publicationRecoveryNotice("withdraw", true), null);
+  assert.equal(publicationRecoveryNotice("publish", null), null);
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  for (const operation of ["publish", "withdraw"]) {
+    const start = panel.indexOf(operation === "publish" ? "async function publish()" : "async function withdraw()");
+    const end = panel.indexOf(operation === "publish" ? "  const reviewIsCurrent" : "  async function publish()", start + 1);
+    const body = panel.slice(start, end > start ? end : undefined);
+    assert.match(body, /const refreshed = await refresh\\(\\)/);
+    assert.ok(body.includes("publicationRecoveryNotice(\"" + operation + "\""));
+    assert.match(body, /No se pudo verificar el estado actual/);
+    assert.match(body, /contextId !== publicationContext\\.current/);
+  }
 });
