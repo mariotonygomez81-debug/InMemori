@@ -6117,3 +6117,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - También finalizaron success los workflows automáticos push #50719682215 (contrato npm/Docker), #50719682225 (contrato SQL/audio), #50719682296 (validación de audio), #50719682223 (generación/validación de lockfile) y #50719682218 (mezcla de audio y opciones de aplicación).
 - Los mensajes PostgreSQL de rechazo en los logs corresponden a escenarios negativos intencionales de pruebas (auditoría forzada a fallar y escritura de render sin claim), no a fallos de los jobs.
 - El historial queda actualizado en el commit que registra esta evidencia. Se mantienen sin cambios `main`, Render/AutoDeploy y Supabase remoto; PR #1 sigue abierto, draft y sin fusionar.
+
+
+## Hito 049 — directorio global de usuarios sin límite de primera página — 21/12/2026
+
+- **Defecto funcional demostrado:** `GET /api/admin/users` devolvía únicamente los 200 perfiles más recientes mediante `.limit(200)`; `AdminConsole` cargaba una sola vez esa respuesta. Por tanto, el directorio denominado global no permitía consultar ni seleccionar para concesión de permisos a usuarios anteriores a esa primera página desde la interfaz.
+- **API corregida:** paginación por `offset` con validación estricta y límite superior, páginas de 200, orden determinista `created_at DESC, id DESC`, lectura de concesiones solo para los IDs de la página, y respuesta `nextOffset/hasMore`. El endpoint mantiene autorización exclusiva de superadministrador y respuestas sin caché.
+- **UI corregida:** el directorio agrega páginas mediante “Cargar más usuarios”, muestra el estado de carga y la cantidad cargada, conserva la búsqueda sobre los usuarios incorporados y descarta respuestas de paginación obsoletas cuando una actualización más reciente invalida la solicitud.
+- **Pruebas de regresión:** se añadieron contratos para paginación completa, orden estable, validación del offset, asociación de grants por IDs de página, control de UI y descarte de respuestas obsoletas. Las pruebas viven en `tests/admin-console.test.ts`, que ya forma parte de `npm run test:preview`; no se creó una suite paralela ni se alteró el lockfile.
+- **Commits:** API paginada `fca108ff57629f066daaafc569f5c5c072fa8395`; interfaz “cargar más” `54bd4a27668b62e9c4818752e492b7d78b0adecc`; regresión `409ef840efc2b00249bfd0ed181f3a1be3a7f745`; descarte de respuesta obsoleta `599a13e6777bedfe00c8b47097f1dad9ee1763d5`; prueba de concurrencia `e347d324c3131091f3f9de34b032fbf3888bb970`.
+- **Validación:** pendiente de los workflows automáticos disparados por los commits. No se ejecutaron workflows manuales.
+- **Límites:** no se aplicaron migraciones ni se escribieron datos en Supabase remoto; no hubo despliegue ni cambios de Render/AutoDeploy; `main` no se modificó y PR #1 no se fusionó.
