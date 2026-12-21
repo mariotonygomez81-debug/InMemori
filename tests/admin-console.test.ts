@@ -207,3 +207,16 @@ test("admin QR plate generation rejects duplicate in-flight requests for the sam
   assert.ok(generate.indexOf("if(plateInFlightIds.current.has(memorialId))return;")<generate.indexOf("plateInFlightIds.current.add(memorialId);"));
   assert.match(generate,/finally\s*\{\s*plateInFlightIds\.current\.delete\(memorialId\)/);
 });
+
+
+test("admin refresh never leaves the current superadmin selected as the grant target",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const loadStart=ui.indexOf("const load=useCallback(async()=>{");
+  const loadEnd=ui.indexOf("},[accessLevel,currentUserId,selectedUser]);",loadStart);
+  assert.ok(loadStart>=0&&loadEnd>loadStart);
+  const load=ui.slice(loadStart,loadEnd);
+  assert.match(load,/selectedUser===currentUserId/);
+  assert.match(load,/!nextUsers\.some\(item=>item\.id===selectedUser\)/);
+  assert.match(load,/const eligible=nextUsers\.find\(item=>item\.id!==currentUserId\)/);
+  assert.match(load,/setSelectedUser\(eligible\?\.id\?\?"""\)/);
+});
