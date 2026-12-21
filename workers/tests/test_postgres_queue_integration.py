@@ -372,8 +372,8 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
                     (job_id, old_token, old_path, "a" * 64, 2048),
                 )
             cur.execute("ROLLBACK")
-            cur.execute("SELECT public.list_pending_render_storage_uploads(%s,%s)", (job_id, new_token))
-            self.assertEqual(cur.fetchone()[1], old_path)
+            cur.execute("SELECT storage_path FROM public.list_pending_render_storage_uploads(%s,%s)", (job_id, new_token))
+            self.assertEqual(cur.fetchone()[0], old_path)
 
     def test_youtube_completion_persists_job_and_memorial_in_one_transaction(self):
         memorial_id, job_id = self.add_job()
