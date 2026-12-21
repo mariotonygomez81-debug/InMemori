@@ -6107,3 +6107,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Al revisar `package.json` se comprobó que `test:preview` enumera explícitamente sus archivos y no incorporaba automáticamente pruebas nuevas. Para que la regresión de cuenta no quedara fuera de CI, se añadió `tests/account-profile.test.ts` a ese script.
 - Commit: `0bacf998fbee091c15c61502c86b4791d0d79291`. No se modificaron dependencias ni `package-lock.json`.
 - La validación final queda sujeta a los workflows automáticos existentes disparados por esta actualización; no se inició ni reintentó ningún workflow manual.
+
+
+### Evidencia CI — perfil de cuenta y suites de continuidad — 21/12/2026
+
+- Los workflows automáticos de pull request #50719688161 (aplicación), #50719688166 (inventario MP4), #50719688179 (migraciones/seguridad), #50719688182 (audio privado) y #50719688202 (cola/render/PostgreSQL) finalizaron `completed/success`. No se iniciaron ni reintentaron manualmente.
+- El job de aplicación ejecutó TypeScript estricto, la suite `test:preview` y ESLint. La nueva regresión `account profile edits only the authenticated user's permitted profile fields` apareció en el log y aprobó. Suite: 210 pruebas, 210 aprobadas, 0 fallidas. ESLint: 0 errores y 3 advertencias de uso de `<img>` en componentes preexistentes.
+- Inventario MP4: 10 pruebas aprobadas. Audio privado: TypeScript estricto y contratos de validación/API/handlers/UI aprobados (5 pruebas en la suite de opciones por trabajo). Cola/render: integración PostgreSQL, concurrencia, ciclo de worker y geometría QR aprobados. Migraciones: 001–042 y 044–048 aplicadas secuencialmente en PostgreSQL descartable y contratos de seguridad aprobados; 043 sigue excluida.
+- También finalizaron success los workflows automáticos push #50719682215 (contrato npm/Docker), #50719682225 (contrato SQL/audio), #50719682296 (validación de audio), #50719682223 (generación/validación de lockfile) y #50719682218 (mezcla de audio y opciones de aplicación).
+- Los mensajes PostgreSQL de rechazo en los logs corresponden a escenarios negativos intencionales de pruebas (auditoría forzada a fallar y escritura de render sin claim), no a fallos de los jobs.
+- El historial queda actualizado en el commit que registra esta evidencia. Se mantienen sin cambios `main`, Render/AutoDeploy y Supabase remoto; PR #1 sigue abierto, draft y sin fusionar.
