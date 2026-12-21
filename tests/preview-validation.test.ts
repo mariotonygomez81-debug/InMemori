@@ -183,3 +183,15 @@ test("resuming an existing local draft issues a fresh portable recovery link bef
   assert.match(route, /httpOnly: true/);
   assert.match(route, /Cache-Control.*no-store/);
 });
+
+
+test("free preview form fences duplicate submissions before React rerenders", () => {
+  const component = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
+  assert.match(component, /const submitInFlight = useRef\(false\)/);
+  const start = component.indexOf("async function submit(event: FormEvent<HTMLFormElement>)");
+  const end = component.indexOf("\n  const draftStarted", start);
+  assert.ok(start >= 0 && end > start);
+  const submit = component.slice(start, end);
+  assert.ok(submit.indexOf("if (submitInFlight.current) return;") < submit.indexOf("submitInFlight.current = true;"));
+  assert.match(submit, /finally\\s*\\{\\s*submitInFlight\\.current = false;/);
+});
