@@ -5733,3 +5733,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** `4c131388c0e25425ad319ee8601b8713f1082a84` (componente); `0d583bd7e340bff461691a2d48140c84bc436dde` (regresión).
 - **Validación pendiente:** revisar los workflows automáticos de ambos commits, sus jobs, pasos y logs antes de declarar esta corrección validada.
 - **Restricciones preservadas:** `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin secretos, recursos nuevos ni costos.
+
+## Aislamiento de operaciones simultáneas de generación de placas QR — 2026-12-20
+
+- **Validación de la etapa anterior:** los cuatro workflows automáticos asociados a los commits `4c131388c0e25425ad319ee8601b8713f1082a84` y `0d583bd7e340bff461691a2d48140c84bc436dde` finalizaron `success`. Sus cuatro jobs aparecen completados correctamente; los pasos y logs ya habían sido revisados en la etapa anterior y no se iniciaron ni reintentaron ejecuciones.
+- **Defecto funcional demostrado por código:** el panel utilizaba un único estado escalar `plateBusyId` para representar la generación de placas de todas las filas. Si se iniciaban solicitudes para dos homenajes distintos, la finalización de la primera ejecutaba `setPlateBusyId("")` y podía borrar el indicador de la segunda todavía activa. La segunda fila quedaba habilitada antes de que terminara su solicitud y podía enviar una generación duplicada.
+- **Corrección:** se reemplazó el identificador único por un mapa de estados `plateBusyIds` indexado por `memorialId`. Cada solicitud activa únicamente su propia fila y su bloque `finally` elimina exclusivamente su clave; la finalización de una operación ya no puede habilitar otra fila que continúe trabajando.
+- **Regresión agregada:** `tests/admin-console.test.ts` incorpora `admin QR plate generation tracks concurrent memorial requests independently`, que verifica el estado indexado por homenaje, el alta individual, la eliminación de la clave correspondiente y la ausencia del control escalar anterior.
+- **Commits:** `dd247ad50a7bedfecd42b1379352f9efd43ffb36` (componente); `5aee6e49eaa0e1e3f4a214a2ca29361209b94bb5` (regresión).
+- **Validación pendiente:** consultar los workflows automáticos disparados por los commits de esta corrección y revisar todos sus jobs, pasos y logs antes de declarar la etapa validada.
+- **Restricciones preservadas:** `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin secretos, recursos nuevos ni costos.
