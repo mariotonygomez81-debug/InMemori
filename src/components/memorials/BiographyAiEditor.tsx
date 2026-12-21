@@ -41,7 +41,7 @@ export function BiographyAiEditor({ memorialId, initialSource, initialBiography,
   }
 
   return <section className="mt-8 border-t border-slate/10 pt-7" aria-labelledby="biography-ai-title">
-    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">Paso 3 · Historia</p>
+    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">Paso 2 · Historia</p>
     <h2 id="biography-ai-title" className="mt-1 font-display text-2xl font-semibold">Biografía emotiva asistida por IA</h2>
     <p className="mt-2 text-sm leading-6 text-slate-600">Compartí recuerdos y datos reales. La IA propone una redacción; vos conservás el control y decidís qué guardar.</p>
     <label className="mt-5 block text-sm font-semibold">Historia y recuerdos aportados por la familia

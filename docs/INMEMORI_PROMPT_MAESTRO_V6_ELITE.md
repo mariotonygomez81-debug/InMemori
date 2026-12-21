@@ -1158,3 +1158,8 @@ A partir de esta directiva, priorizar la **construcción de la interfaz gráfica
 7. **Registro breve y útil:** actualizar el Historial Maestro append-only con el avance real, pantallas/recorridos implementados, pruebas ejecutadas y defectos pendientes. Evitar convertir el historial o las matrices de validación en un sustituto de la construcción del producto.
 
 **Regla de desempate:** si hay que elegir entre seguir ampliando auditorías no bloqueantes o construir una pantalla/funcionalidad ya especificada, se debe priorizar la construcción de la interfaz gráfica y su comportamiento funcional. Las pruebas posteriores guiarán el endurecimiento y las correcciones, sin omitir los controles críticos indicados arriba.
+
+
+## Regla de navegación por etapas — continuidad visible
+
+En los recorridos de creación y edición de homenajes, cada etapa visible debe terminar con un botón **Continuar** que lleve a la siguiente etapa del recorrido. El avance debe respetar el estado real: las operaciones que requieren guardar deben conservar su acción explícita, los controles no deben afirmar que un contenido se guardó si el servidor no lo confirmó, y continuar nunca debe publicar el homenaje, cambiar su privacidad, iniciar un render ni consentir el envío de datos a terceros. Las etapas opcionales (por ejemplo, video o cápsulas según el plan) deben omitirse del recorrido y el botón debe apuntar a la siguiente etapa realmente disponible. El último paso debe ofrecer una salida clara hacia el espacio del usuario. Los botones de continuidad son navegación, no sustituyen los botones de guardar, generar, cargar, publicar o autorizar.

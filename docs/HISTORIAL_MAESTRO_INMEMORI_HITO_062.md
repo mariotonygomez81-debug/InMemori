@@ -170,3 +170,15 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 
 
 - **Corrección de aserciones del Hito 075:** al releer el archivo de prueba desde el commit, se detectó que dos regex de integración habían quedado sobreescapadas. Se ajustan a la sintaxis de regex literal correcta para buscar `refresh()` y el token de contexto; no cambia el comportamiento de la aplicación. Esta corrección se registra append-only y queda pendiente de CI automática.
+
+
+### Hito 076 — navegación Continuar entre etapas del asistente de homenaje — 21/12/2026
+
+- Se retoma desde HEAD e52871b28f794a12ec2670a4df9a54885f0739cf en chore/reproducible-npm-lock, sin alterar main ni el PR #1.
+- Se leyó el Prompt Maestro V6, ambos Historiales Maestros y el Prompt de Mejoras Futuras antes de modificar el producto.
+- Se prioriza construcción de interfaz y funcionalidad, de acuerdo con la instrucción vigente del usuario.
+- En el asistente de creación de homenaje se incorporó navegación visible **Continuar** al finalizar las etapas de identidad, biografía, galería, video (cuando el plan lo incluye), publicación, árbol familiar, condolencias y cápsulas del tiempo (solo Legado). Cada control navega al siguiente ancla existente; los pasos opcionales se omiten según el plan.
+- El último paso ofrece **Finalizar y volver a mi espacio**. La navegación no guarda por sí sola, no publica, no cambia privacidad, no inicia render ni otorga consentimientos. Las acciones de cada etapa mantienen sus controles explícitos.
+- La etapa de identidad muestra Continuar después de que el servidor devuelve y la página recupera el memorial guardado. La biografía queda identificada como Paso 2 y la galería como Paso 3.
+- Se actualiza el Prompt Maestro con la regla de navegación. Este registro es append-only.
+- Alcance: interfaz del asistente post-pago. No se afirma que todas las pantallas de InMemori ya estén completas. No se ejecutan despliegues, migraciones, escrituras remotas Supabase ni cambios de Render/AutoDeploy. No se inicia ni reintenta CI manualmente; el push puede activar CI automática.
