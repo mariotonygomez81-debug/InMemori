@@ -20,23 +20,8 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         if os.environ.get("INMEMORI_PG_MIGRATIONS_APPLIED") != "1":
             with cls.admin.cursor() as cur:
                 cur.execute((ROOT / "workers/tests/sql/postgres_queue_baseline.sql").read_text())
-                cur.execute("""CREATE TABLE IF NOT EXISTS public.admin_access_grants (
-                    user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE RESTRICT,
-                    access_level text NOT NULL,
-                    scope text NOT NULL,
-                    revoked_at timestamptz,
-                    reason_code text NOT NULL DEFAULT 'test_fixture'
-                )""")
-                for migration in (
-                    "004_youtube_private_uploads.sql",
-                    "007_render_progress_monotonic.sql",
-                    "008_youtube_upload_retry_ceiling.sql",
-                    "043_fence_render_execution_attempts.sql",
-                    "050_durable_render_storage_upload_intents.sql",
-                    "051_reconcile_completed_render_storage_upload_intents.sql",
-                    "052_render_storage_upload_manual_review.sql",
-                ):
-                    cur.execute((ROOT / "supabase/migrations" / migration).read_text())
+                for path in sorted((ROOT / "supabase/migrations").glob("0[0-9][0-9]_*.sql")):
+                    cur.execute(path.read_text())
 
     @classmethod
     def tearDownClass(cls):
@@ -539,15 +524,17 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             self.assertEqual(cur.fetchone()[0], 5)
 
 
-    def add_review_actor(self, level="superadmin", revoked=False):
+    def add_review_actor(self, scope="global", revoked=False):
         actor_id = str(uuid.uuid4())
         with self.admin.cursor() as cur:
             cur.execute("INSERT INTO auth.users(id,email) VALUES (%s,%s)", (actor_id, f"{actor_id}@review.test"))
             cur.execute(
                 """INSERT INTO public.admin_access_grants(user_id,access_level,scope,reason_code,revoked_at)
                    VALUES (%s,%s,%s,'test_review_access',CASE WHEN %s THEN now() ELSE NULL END)""",
-                (actor_id, level, "global" if level == "superadmin" else "operations", revoked),
+                (actor_id, "admin", scope, revoked),
             )
+            if not revoked:
+                cur.execute("UPDATE public.profiles SET role='admin' WHERE id=%s", (actor_id,))
         return actor_id
 
     def create_manual_review(self, outcome="identical"):
@@ -586,15 +573,15 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             (actor_id, review_id, expected_version, request_id, decision, reason),
         )["result"]
 
-    def test_render_review_queue_is_superadmin_only_and_hides_storage_paths_and_tokens(self):
+    def test_render_review_queue_is_global_admin_only_and_hides_storage_paths_and_tokens(self):
         job_id, old_path = self.create_manual_review("identical")
-        admin_actor = self.add_review_actor("admin")
-        super_actor = self.add_review_actor("superadmin")
+        admin_actor = self.add_review_actor("operations")
+        global_actor = self.add_review_actor("global")
         with self.admin.cursor() as cur:
             with self.assertRaises(psycopg2.Error):
                 cur.execute("SELECT * FROM public.list_render_storage_upload_reviews(%s,'open',10,NULL,NULL)", (admin_actor,))
             cur.execute("ROLLBACK")
-            cur.execute("SELECT * FROM public.list_render_storage_upload_reviews(%s,'open',10,NULL,NULL)", (super_actor,))
+            cur.execute("SELECT * FROM public.list_render_storage_upload_reviews(%s,'open',10,NULL,NULL)", (global_actor,))
             row = cur.fetchone()
             columns = [item.name for item in cur.description]
             self.assertEqual(row[1], job_id)
@@ -693,7 +680,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             with self.assertRaises(psycopg2.Error):
                 cur.execute("DELETE FROM public.render_storage_upload_review_events WHERE id=%s", (event_id,))
 
-    def test_render_review_resolution_rejects_revoked_superadmin(self):
+    def test_render_review_resolution_rejects_revoked_global_admin(self):
         job_id, old_path = self.create_manual_review("identical")
         actor = self.add_review_actor(revoked=True)
         review = self.call_one("SELECT review_id FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",

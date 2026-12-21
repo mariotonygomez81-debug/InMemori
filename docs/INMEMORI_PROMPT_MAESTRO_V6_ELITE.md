@@ -1192,3 +1192,10 @@ Las facultades administrativas se representan como concesiones verificables en a
 Los aliados B2B son relaciones comerciales, no cuentas ni roles separados. La relación se registra en partner_accounts vinculada a una cuenta Usuario, con código de referido, tasa de comisión y estado de habilitación. Portal B2B, captura de referidos, checkout, pedidos de mostrador y liquidaciones deben consultar esa relación activa. Las órdenes conservan el vínculo comercial y sus snapshots financieros; el usuario aliado mantiene su propia cuenta normal.
 
 La migración aditiva 054_unified_account_types_and_partner_relationships.sql versiona la conversión y debe revisarse en CI/base desechable. No se aplica en Supabase remoto sin autorización expresa. No editar ni reescribir migraciones históricas ya publicadas; la migración nueva transforma el estado final.
+
+
+### Hito 079 — protección del tipo de cuenta y validación integral
+
+El cambio de profiles.role debe estar protegido en la base de datos: una persona no puede elevar su cuenta editando su propio perfil ni manipulando una variable de sesión. Los cambios de tipo solo pueden realizarse desde funciones de servidor autorizadas cuyo propietario sea el propietario de la tabla; los grants activos determinan el tipo Administrador y su alcance. La concesión y revocación deben mantener sincronizados perfil, permisos y auditoría.
+
+La relación B2B canónica es partner_accounts. Los atributos comerciales duplicados no deben permanecer en profiles. El portal, referidos, checkout, pedidos, comisiones y RPC deben consultar la relación activa. La migración 054 debe probarse sobre una base PostgreSQL desechable aplicando la cadena completa, junto con pruebas RLS, autorización y flujos de aliados. No se declara completada la validación hasta que CI aporte evidencia.

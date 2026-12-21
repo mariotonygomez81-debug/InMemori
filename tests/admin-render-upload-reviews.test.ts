@@ -68,13 +68,13 @@ test("manual review UI is mounted only for global-scope administrators and offer
 test("PostgreSQL integration suite covers authorization, keyset pages, concurrent reviewers, idempotency and immutable audit",()=>{
   const pg=read("workers/tests/test_postgres_queue_integration.py");
   for(const name of [
-    "test_render_review_queue_is_superadmin_only_and_hides_storage_paths_and_tokens",
+    "test_render_review_queue_is_global_admin_only_and_hides_storage_paths_and_tokens",
     "test_render_review_queue_keyset_pagination_has_no_duplicate_items",
     "test_render_review_resolution_is_idempotent_and_preserves_evidence",
     "test_render_review_confirm_absent_requires_five_absent_observations",
     "test_two_reviewers_cannot_resolve_the_same_version_concurrently",
     "test_render_review_events_are_append_only",
-    "test_render_review_resolution_rejects_revoked_superadmin",
+    "test_render_review_resolution_rejects_revoked_global_admin",
     "test_render_review_lease_fencing_and_optimistic_version_reject_stale_reviewer",
     "test_render_review_never_lists_or_resolves_a_now_referenced_output_path"
   ]) assert.ok(pg.includes(name),name);

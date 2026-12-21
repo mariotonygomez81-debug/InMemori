@@ -6707,3 +6707,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se agregaron contratos estáticos de unificación de cuentas y relación B2B, se incorporaron a test:preview y se actualizaron los contratos administrativos afectados. La suite no se ejecutó localmente en este hito; no se afirma todavía que las pruebas de runtime/CI hayan pasado.
 - La migración es solo código versionado: no se aplicó en Supabase remoto, no se hicieron escrituras remotas ni cambios de Storage. Sin deploy, Render/AutoDeploy, merge, rebase, force push ni workflows manuales. El push puede disparar CI automática.
 - Se conserva el botón Continuar exclusivamente al cierre de este hito en ChatGPT. El Prompt de Mejoras Futuras sigue siendo un backlog pasivo y no autoriza trabajo de la siguiente versión.
+
+
+### Hito 079 — ampliación de cobertura de seguridad y CI — 21/12/2026
+
+- Se completó la separación B2B: la migración 054 migra código y comisión a partner_accounts, actualiza las RPC de reclamo/liquidación para leer esa relación y elimina partner_code/commission_rate del perfil.
+- Se reforzó la protección de profiles.role. El trigger compara current_user con el propietario de la tabla; no depende de una variable de sesión manipulable por el cliente. Las funciones SECURITY DEFINER autorizadas mantienen sincronizado el tipo al conceder/revocar accesos o ejecutar el bootstrap.
+- Se actualizaron las pruebas PostgreSQL de esquema completo y revisión manual para el modelo admin + scope operations/global, la eliminación de is_superadmin(), el nuevo contrato partner_accounts y la protección contra autoasignación de rol.
+- Se actualizaron los contratos estáticos de API y runtime. La suite de revisión manual ahora crea administradores globales/operativos con access_level='admin' y scope correspondiente.
+- Se amplió render-queue-tests para aplicar en PostgreSQL desechable toda la cadena versionada 001–054 antes de ejecutar pruebas de esquema completo y cola; el filtro incluye todas las migraciones y el timeout se amplió para la cadena completa.
+- Estos cambios se enviarán como commit adicional del Hito 079. No se ejecutaron pruebas locales; la validación de runtime y migraciones queda pendiente de los workflows automáticos de CI. Sin migración remota, deploy, merge ni workflows manuales.

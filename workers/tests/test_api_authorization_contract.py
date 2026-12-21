@@ -60,41 +60,45 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         admin = source("src/lib/admin/server.ts")
         self.assertIn('session.auth.getUser()', admin)
         self.assertIn('session.rpc("get_current_admin_access")', admin)
-        self.assertIn('access.access_level === "admin" && access.scope !== "operations"', admin)
-        self.assertIn('access.access_level === "superadmin" && access.scope !== "global"', admin)
+        self.assertIn('access.access_level !== "admin" || !["operations", "global"].includes(String(access.scope))', admin)
         for path in ("src/app/api/admin/access/route.ts", "src/app/api/admin/audit/route.ts", "src/app/api/admin/users/route.ts"):
-            self.assertIn('access.access_level !== "superadmin"', source(path))
+            self.assertIn('context.access.scope !== "global"', source(path))
         for path in ("src/app/api/admin/orders/route.ts", "src/app/api/admin/orders/[id]/route.ts",
                      "src/app/api/admin/memorials/route.ts", "src/app/api/admin/overview/route.ts",
                      "src/app/api/admin/memorials/[memorialId]/qr-plate/route.ts"):
             self.assertIn("getAdminContext()", source(path))
 
     def test_admin_sql_rpc_checks_actor_and_audits_sensitive_changes(self):
-        sql = source("supabase/migrations/021_secure_admin_console.sql")
+        legacy = source("supabase/migrations/021_secure_admin_console.sql")
+        unified = source("supabase/migrations/054_unified_account_types_and_partner_relationships.sql")
         for marker in ("public.get_current_admin_access()", "public.grant_platform_admin_access(",
                        "public.revoke_platform_admin_access(", "public.admin_advance_order_fulfillment(",
-                       "ADMIN_SUPERADMIN_REQUIRED", "admin_audit_events"):
-            self.assertIn(marker, sql)
-        self.assertIn("revoke all on public.admin_audit_events from public,anon,authenticated", sql)
-        self.assertIn("grant select,insert on public.admin_audit_events to service_role", sql)
+                       "admin_audit_events"):
+            self.assertIn(marker, legacy)
+        self.assertIn("ADMIN_GLOBAL_SCOPE_REQUIRED", unified)
+        self.assertIn("pg_get_functiondef", unified)
+        self.assertIn("revoke all on public.admin_audit_events from public,anon,authenticated", legacy)
+        self.assertIn("grant select,insert on public.admin_audit_events to service_role", legacy)
 
     def test_partner_queries_are_scoped_to_authenticated_partner_and_claim_token(self):
         overview = source("src/app/api/partner/overview/route.ts")
         counter = source("src/app/api/partner/counter-orders/route.ts")
         claim = source("src/app/api/partner/claim-intake/route.ts")
         link = source("src/app/api/partner/counter-orders/[id]/claim-link/route.ts")
-        self.assertIn('profile.role !== "partner"', overview)
-        self.assertIn('.eq("partner_id", user.id)', overview)
-        self.assertIn('profile.role !== "partner"', counter)
+        self.assertIn('from("partner_accounts")', overview)
+        self.assertIn('.eq("user_id", user.id)', overview)
+        self.assertIn('from("partner_accounts")', counter)
         self.assertIn("partner_id: user.id", counter)
         self.assertIn("hashPartnerClaimToken(token)", claim)
         self.assertIn('userClient.auth.getUser()', claim)
         self.assertIn('"claim_partner_counter_intake"', claim)
         self.assertIn('"issue_partner_counter_intake_claim"', link)
         sql = source("supabase/migrations/012_partner_counter_intake_claim.sql")
+        unified = source("supabase/migrations/054_unified_account_types_and_partner_relationships.sql")
         for marker in ("for update", "claim_token_expires_at <= now()", "claimed_by is distinct from p_user_id",
                        "grant execute on function public.claim_partner_counter_intake"):
             self.assertIn(marker, sql)
+        self.assertIn("public.is_active_partner", unified)
 
     def test_preview_claim_tokens_and_storage_paths_are_private_and_owner_bound(self):
         helper = source("src/lib/preview-drafts.ts")
@@ -275,8 +279,9 @@ class ApiAuthorizationContractTests(unittest.TestCase):
     def test_partner_claim_link_is_bound_to_authenticated_partner_in_server_rpc(self):
         route = source("src/app/api/partner/counter-orders/[id]/claim-link/route.ts")
         migration = source("supabase/migrations/012_partner_counter_intake_claim.sql")
-        self.assertIn('profile.role !== "partner"', route)
+        self.assertIn('from("partner_accounts")', route)
         self.assertIn("p_partner_id: user.id", route)
+        self.assertIn("public.is_active_partner", source("supabase/migrations/054_unified_account_types_and_partner_relationships.sql"))
         self.assertIn("issue_partner_counter_intake_claim", migration)
         self.assertIn("p_partner_id", migration)
         self.assertIn("intake_row.partner_id <> p_partner_id", migration)

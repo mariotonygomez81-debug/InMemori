@@ -3,7 +3,7 @@
 
 create table public.partner_accounts (
   user_id uuid primary key references public.profiles(id) on delete restrict,
-  partner_code text not null unique check (partner_code=btrim(partner_code) and char_length(partner_code) between 2 and 80),
+  partner_code text not null unique check (partner_code=btrim(partner_code) and char_length(partner_code)>=2),
   commission_rate numeric(5,4) not null default 0.20 check (commission_rate between 0 and 1),
   active boolean not null default true,
   created_at timestamptz not null default now(),
@@ -71,6 +71,10 @@ begin
   definition:=replace(definition,
     'where id=intake_row.partner_id and role=''partner''',
     'where id=intake_row.partner_id and public.is_active_partner(id)');
+  definition:=replace(definition,'partner_row public.profiles;','partner_row public.partner_accounts;');
+  definition:=replace(definition,'select * into partner_row from public.profiles','select * into partner_row from public.partner_accounts');
+  definition:=replace(definition,'where id=intake_row.partner_id and public.is_active_partner(id);',
+    'where user_id=intake_row.partner_id and active;');
   execute definition;
 
   select pg_get_functiondef('public.admin_record_partner_commission_settlement(uuid,uuid,uuid[],text,text)'::regprocedure)
@@ -78,6 +82,10 @@ begin
   definition:=replace(definition,
     'p.role=''partner''',
     'public.is_active_partner(p.id)');
+  definition:=replace(definition,'select 1 from public.profiles p','select 1 from public.partner_accounts pa');
+  definition:=replace(definition,'where p.id=p_partner_id and public.is_active_partner(p.id)',
+    'where pa.user_id=p_partner_id and pa.active');
+  definition:=replace(definition,'p.partner_code','pa.partner_code');
   execute definition;
 
   select pg_get_functiondef('public.get_partner_commission_summary(uuid)'::regprocedure)
@@ -85,8 +93,15 @@ begin
   definition:=replace(definition,
     'p.role=''partner''',
     'public.is_active_partner(p.id)');
+  definition:=replace(definition,'select 1 from public.profiles p','select 1 from public.partner_accounts pa');
+  definition:=replace(definition,'where p.id=p_partner_id and public.is_active_partner(p.id)',
+    'where pa.user_id=p_partner_id and pa.active');
   execute definition;
 end $$;
+
+-- Eliminar los atributos comerciales duplicados del perfil: partner_accounts es la fuente canónica.
+alter table public.profiles drop column if exists partner_code;
+alter table public.profiles drop column if exists commission_rate;
 
 -- Convertir todos los grants administrativos al único tipo "admin" sin cambiar su alcance.
 alter table public.admin_access_grants drop constraint if exists admin_access_scope_matches_level;
@@ -108,7 +123,9 @@ create or replace function public.guard_profile_account_type_change()
 returns trigger language plpgsql set search_path=public as $$
 begin
   if new.role is distinct from old.role
-     and current_setting('app.account_type_change',true) is distinct from 'on' then
+     and current_user <> (
+       select pg_get_userbyid(relowner) from pg_class where oid='public.profiles'::regclass
+     ) then
     raise exception 'PROFILE_ACCOUNT_TYPE_CHANGE_FORBIDDEN';
   end if;
   return new;
@@ -168,7 +185,7 @@ grant execute on function public.is_admin() to authenticated,service_role;
 -- El bootstrap automático crea únicamente administradores operativos.
 create or replace function public.bootstrap_platform_admin_access()
 returns trigger language plpgsql security definer set search_path=public,auth as $$
-declare configured_admin text; prior_setting text;
+declare configured_admin text;
 begin
   configured_admin:=lower(coalesce(current_setting('app.settings.admin_email',true),''));
   if new.email_confirmed_at is not null and configured_admin<>''
@@ -176,10 +193,7 @@ begin
     insert into public.admin_access_grants(user_id,access_level,scope,reason_code)
     values(new.id,'admin','operations','configured_admin_bootstrap')
     on conflict(user_id) do nothing;
-    prior_setting:=current_setting('app.account_type_change',true);
-    perform set_config('app.account_type_change','on',true);
     update public.profiles set role='admin' where id=new.id;
-    perform set_config('app.account_type_change',coalesce(prior_setting,''),true);
     insert into public.admin_audit_events(actor_id,action,target_type,target_id,details)
     values(new.id,'admin_access.bootstrapped','user_access',new.id,
       jsonb_build_object('access_level','admin','scope','operations','reason_code','configured_admin_bootstrap'));
@@ -197,7 +211,6 @@ drop function if exists public.grant_platform_admin_access(uuid,uuid,text,text);
 create or replace function public.grant_platform_admin_access(
   p_actor_id uuid,p_target_id uuid,p_scope text,p_reason_code text
 ) returns jsonb language plpgsql security definer set search_path=public,auth as $$
-declare prior_setting text;
 begin
   if p_actor_id is null or p_target_id is null or p_actor_id=p_target_id
      or p_scope not in ('operations','global')
@@ -215,10 +228,7 @@ begin
   values(p_target_id,'admin',p_scope,p_actor_id,p_reason_code)
   on conflict(user_id) do update set access_level='admin',scope=excluded.scope,
     granted_by=excluded.granted_by,granted_at=now(),revoked_at=null,reason_code=excluded.reason_code;
-  prior_setting:=current_setting('app.account_type_change',true);
-  perform set_config('app.account_type_change','on',true);
   update public.profiles set role='admin' where id=p_target_id;
-  perform set_config('app.account_type_change',coalesce(prior_setting,''),true);
   insert into public.admin_audit_events(actor_id,action,target_type,target_id,details)
   values(p_actor_id,'admin_access.granted','user_access',p_target_id,
     jsonb_build_object('access_level','admin','scope',p_scope,'reason_code',p_reason_code));
@@ -230,7 +240,7 @@ grant execute on function public.grant_platform_admin_access(uuid,uuid,text,text
 create or replace function public.revoke_platform_admin_access(
   p_actor_id uuid,p_target_id uuid,p_reason_code text
 ) returns jsonb language plpgsql security definer set search_path=public,auth as $$
-declare target public.admin_access_grants; prior_setting text;
+declare target public.admin_access_grants;
 begin
   if p_actor_id is null or p_target_id is null or p_actor_id=p_target_id
      or p_reason_code is null or p_reason_code !~ '^[a-z][a-z0-9_]{2,39}$' then
@@ -245,11 +255,8 @@ begin
   if not found then raise exception 'ADMIN_ACCESS_NOT_FOUND'; end if;
   update public.admin_access_grants set revoked_at=now(),reason_code=p_reason_code
     where user_id=p_target_id;
-  prior_setting:=current_setting('app.account_type_change',true);
-  perform set_config('app.account_type_change','on',true);
   update public.profiles set role='user' where id=p_target_id
     and not exists(select 1 from public.admin_access_grants g where g.user_id=p_target_id and g.revoked_at is null);
-  perform set_config('app.account_type_change',coalesce(prior_setting,''),true);
   insert into public.admin_audit_events(actor_id,action,target_type,target_id,details)
   values(p_actor_id,'admin_access.revoked','user_access',p_target_id,
     jsonb_build_object('previous_scope',target.scope,'reason_code',p_reason_code));

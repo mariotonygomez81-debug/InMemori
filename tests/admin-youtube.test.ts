@@ -10,7 +10,7 @@ test("admin YouTube retry is server-only, authorized, state-limited and audited"
   assert.match(sql, /create or replace function public\.admin_retry_youtube_upload/);
   assert.match(sql, /access_level = 'admin' and scope = 'operations'/);
   const unified = read("supabase/migrations/054_unified_account_types_and_partner_relationships.sql");
-  assert.match(unified,/access_level = 'admin' and scope = 'global'/);
+  assert.match(unified,/access_level = ''admin''/);
   assert.match(unified,/pg_get_functiondef/);
   assert.match(sql, /youtube_upload_status <> 'error'/);
   assert.match(sql, /generated_video_storage_path is null/);
