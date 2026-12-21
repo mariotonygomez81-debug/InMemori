@@ -6089,3 +6089,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Los workflows se ejecutaron para el commit de código `cbaafa0531d791fdb23045194dc2ca0da23b40c1`; el HEAD de la rama, que incluye el registro de historial anterior, permaneció en `e45403290962c4bd55500fee10502dfdcfc884c5`.
 - Estado verificado: `chore/reproducible-npm-lock` en `e45403290962c4bd55500fee10502dfdcfc884c5`; `main` sin cambios en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, draft, no fusionado, head `e45403290962c4bd55500fee10502dfdcfc884c5`.
 - Límites respetados: sin despliegues, sin cambios Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase y sin cambios en `main`.
+
+
+## Perfil de cuenta: edición de datos propios desde Mi espacio — 21/12/2026
+
+- **Brecha funcional comprobada:** el Hito 049 exige que el perfil de cuenta muestre sus datos y recursos. El dashboard mostraba correo y rol, pero no permitía gestionar los campos personales `full_name` y `phone`, que ya existen en `public.profiles`.
+- **Contrato de seguridad reutilizado:** la migración 001 ya limita el UPDATE de perfiles a las columnas `full_name,phone` y la política `profiles_update_self_admin` aplica `id=auth.uid()` para usuarios comunes. No se añadió privilegio, endpoint privilegiado ni migración.
+- **Implementación:** el dashboard carga teléfono y monta `AccountProfileForm`; el formulario permite editar nombre y teléfono opcional, aplica límites de longitud, muestra errores/confirmación y actualiza exclusivamente la fila cuyo id coincide con el usuario autenticado. El correo y rol se mantienen de solo lectura.
+- **Prueba de regresión:** se agregó `tests/account-profile.test.ts` para comprobar la integración en dashboard, actualización limitada por id, validación de campos, columnas autorizadas y ausencia de service-role en el componente.
+- **Commits de implementación:** dashboard `e2b34e581c81520fbcd9c70d1e179a55e164ef1e`; formulario `524be98a14f246e528986f07d5c36baa406af9f6`; regresión `e9784a7eba9a076bca6d0f1aa34886ca9af8e85a`.
+- **Validación automática:** pendiente de consultar los workflows disparados por los commits. No se iniciaron ni reintentaron workflows manualmente.
+- **Límites:** sin escrituras/migraciones remotas Supabase, sin despliegues ni cambios Render/AutoDeploy, sin cambios en `main` y sin merge del PR #1.
