@@ -172,3 +172,12 @@ test("admin refresh publishes one coherent snapshot and clears stale data on any
   assert.match(catchBlock,/setUsers\(\[\]\)/);
   assert.match(catchBlock,/setAudit\(\[\]\)/);
 });
+
+test("admin QR plate generation tracks concurrent memorial requests independently",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/const \[plateBusyIds,setPlateBusyIds\]=useState<Record<string,boolean>>\(\{\}\)/);
+  assert.match(ui,/setPlateBusyIds\(current=>\(\{\.\.\.current,\[memorialId\]:true\}\)\)/);
+  assert.match(ui,/delete next\[memorialId\]/);
+  assert.match(ui,/Boolean\(plateBusyIds\[m\.id\]\)/);
+  assert.doesNotMatch(ui,/plateBusyId===m\.id/);
+});
