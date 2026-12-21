@@ -3,11 +3,41 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
+from pathlib import PurePosixPath
 from typing import Any
 
 BUCKET = "memorial-audio"
 _UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 _PATH = re.compile(rf"^{_UUID}/{_UUID}/audio/{_UUID}\.(mp3|m4a|aac|wav|ogg|flac)$")
+
+
+class StorageRemovalFailure(RuntimeError):
+    pass
+
+
+def _remove_and_confirm_absent(bucket: Any, path: str) -> None:
+    """Reconcile a DELETE response against the exact private object name."""
+    parsed = PurePosixPath(path)
+    folder, filename = str(parsed.parent), parsed.name
+    try:
+        bucket.remove([path])
+    except Exception:
+        # A lost response can follow a successful deletion. The retained tombstone
+        # lets the next lease retry if this read cannot prove the object is absent.
+        pass
+    try:
+        listed = bucket.list(folder, {"limit": 1000, "search": filename})
+    except Exception as exc:
+        raise StorageRemovalFailure("STORAGE_ABSENCE_UNCONFIRMED") from exc
+    if getattr(listed, "error", None) or not isinstance(getattr(listed, "data", None), list):
+        raise StorageRemovalFailure("STORAGE_ABSENCE_UNCONFIRMED")
+    if len(listed.data) >= 1000:
+        raise StorageRemovalFailure("STORAGE_LIST_TRUNCATED")
+    for item in listed.data:
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+            raise StorageRemovalFailure("STORAGE_LIST_INVALID")
+        if item["name"] == filename:
+            raise StorageRemovalFailure("STORAGE_REMOVE_PARTIAL")
 
 
 def _release(db: Any, track_id: str, token: str, code: str) -> None:
@@ -61,13 +91,13 @@ def cleanup_private_memorial_audio(db: Any, limit: int = 100) -> dict[str, int |
             continue
 
         try:
-            removal = db.storage.from_(BUCKET).remove([path])
-        except Exception:
-            _release(db, track_id, token, "STORAGE_EXCEPTION")
+            _remove_and_confirm_absent(db.storage.from_(BUCKET), path)
+        except StorageRemovalFailure:
+            _release(db, track_id, token, "STORAGE_REMOVE_FAILED")
             metrics["failed"] = int(metrics["failed"] or 0) + 1
             continue
-        if getattr(removal, "error", None) or not isinstance(getattr(removal, "data", None), list):
-            _release(db, track_id, token, "STORAGE_REMOVE_FAILED")
+        except Exception:
+            _release(db, track_id, token, "STORAGE_EXCEPTION")
             metrics["failed"] = int(metrics["failed"] or 0) + 1
             continue
 

@@ -136,7 +136,27 @@ class CleanupBucket:
             raise RuntimeError("storage response lost")
         if self.db.remove_response_error:
             return Response([], error=RuntimeError("provider rejected remove"))
-        return Response([] if self.db.already_absent else [{"name": paths[0]}])
+        if self.db.remove_partial:
+            return Response([])
+        if self.db.object_exists:
+            self.db.object_exists = False
+            if self.db.remove_lost_response:
+                raise RuntimeError("response lost after deletion")
+            return Response([{"name": paths[0].rsplit("/", 1)[-1]}])
+        return Response([])
+
+    def list(self, folder, options):
+        if self.db.list_error:
+            return Response(error=RuntimeError("storage list unavailable"))
+        filename = options["search"]
+        matches = []
+        if self.db.object_exists and self.db.storage_path.rsplit("/", 1)[0] == folder:
+            stored_name = self.db.storage_path.rsplit("/", 1)[-1]
+            if filename in stored_name:
+                matches.append({"name": stored_name})
+        if self.db.sibling_exists and self.db.storage_path.rsplit("/", 1)[0] == folder:
+            matches.append({"name": filename + ".backup"})
+        return Response(matches)
 
 
 class CleanupStorage:
@@ -150,18 +170,23 @@ class CleanupStorage:
 
 
 class CleanupDB:
-    def __init__(self, *, remove_error=False, remove_response_error=False, completion_error=False, completion_false=False):
+    def __init__(self, *, remove_error=False, remove_response_error=False, completion_error=False, completion_false=False, remove_partial=False, list_error=False, sibling_exists=False, remove_lost_response=False):
         self.remove_error = remove_error
         self.remove_response_error = remove_response_error
         self.completion_error = completion_error
         self.completion_false = completion_false
-        self.already_absent = False
+        self.remove_partial = remove_partial
+        self.list_error = list_error
+        self.sibling_exists = sibling_exists
+        self.remove_lost_response = remove_lost_response
+        self.object_exists = True
+        self.storage_path = f"{OWNER}/{MEMORIAL}/audio/{ATTEMPT}.mp3"
         self.removed = []
         self.calls = []
         self.storage = CleanupStorage(self)
         self.rows = [{
             "track_id": TRACK,
-            "storage_path": f"{OWNER}/{MEMORIAL}/audio/{ATTEMPT}.mp3",
+            "storage_path": self.storage_path,
             "lease_token": "lease-token",
             "requested_at": "2026-12-17T00:00:00+00:00",
         }]
@@ -191,7 +216,12 @@ class LateMaterializationBucket:
         self.db.removed.append((CLEANUP_BUCKET, paths[0]))
         if self.db.object_exists:
             self.db.object_exists = False
-            return Response([{"name": paths[0]}])
+            return Response([{"name": paths[0].rsplit("/", 1)[-1]}])
+        return Response([])
+
+    def list(self, folder, options):
+        if self.db.object_exists:
+            return Response([{"name": options["search"]}])
         return Response([])
 
 
@@ -320,7 +350,7 @@ class PrivateAudioCleanupTests(unittest.TestCase):
         result = cleanup_private_memorial_audio(db)
         self.assertEqual(result["failed"], 1)
         self.assertEqual(db.calls[-1][0], "release_memorial_audio_storage_cleanup")
-        self.assertEqual(db.calls[-1][1]["p_error_code"], "STORAGE_EXCEPTION")
+        self.assertEqual(db.calls[-1][1]["p_error_code"], "STORAGE_REMOVE_FAILED")
 
     def test_unconfirmed_storage_response_releases_with_storage_failure_code(self):
         db = CleanupDB(remove_response_error=True)
@@ -328,6 +358,44 @@ class PrivateAudioCleanupTests(unittest.TestCase):
         self.assertEqual(result["failed"], 1)
         self.assertEqual(db.calls[-1][0], "release_memorial_audio_storage_cleanup")
         self.assertEqual(db.calls[-1][1]["p_error_code"], "STORAGE_REMOVE_FAILED")
+
+    def test_partial_storage_removal_keeps_audio_tombstone_and_releases_lease(self):
+        db = CleanupDB(remove_partial=True)
+        result = cleanup_private_memorial_audio(db)
+        self.assertEqual(result["removed"], 0)
+        self.assertEqual(result["failed"], 1)
+        self.assertTrue(db.object_exists)
+        self.assertEqual(db.calls[-1][0], "release_memorial_audio_storage_cleanup")
+        self.assertEqual(db.calls[-1][1]["p_error_code"], "STORAGE_REMOVE_FAILED")
+
+    def test_partial_removal_retries_idempotently(self):
+        db = CleanupDB(remove_partial=True)
+        self.assertEqual(cleanup_private_memorial_audio(db)["removed"], 0)
+        db.remove_partial = False
+        result = cleanup_private_memorial_audio(db)
+        self.assertEqual(result["removed"], 1)
+        self.assertFalse(db.object_exists)
+
+    def test_lost_remove_response_is_reconciled_by_exact_listing(self):
+        db = CleanupDB(remove_lost_response=True)
+        result = cleanup_private_memorial_audio(db)
+        self.assertEqual(result["removed"], 1)
+        self.assertEqual(result["failed"], 0)
+        self.assertFalse(db.object_exists)
+
+    def test_storage_listing_failure_keeps_tombstone_for_retry(self):
+        db = CleanupDB(list_error=True)
+        result = cleanup_private_memorial_audio(db)
+        self.assertEqual(result["removed"], 0)
+        self.assertEqual(result["failed"], 1)
+        self.assertTrue(db.object_exists)
+        self.assertEqual(db.calls[-1][0], "release_memorial_audio_storage_cleanup")
+
+    def test_exact_name_check_ignores_similarly_named_sibling_objects(self):
+        db = CleanupDB(sibling_exists=True)
+        result = cleanup_private_memorial_audio(db)
+        self.assertEqual(result["removed"], 1)
+        self.assertFalse(db.object_exists)
 
     def test_completion_loss_is_not_reported_as_success(self):
         db = CleanupDB(completion_error=True)
@@ -345,7 +413,7 @@ class PrivateAudioCleanupTests(unittest.TestCase):
 
     def test_missing_object_is_idempotently_confirmed(self):
         db = CleanupDB()
-        db.already_absent = True
+        db.object_exists = False
         result = cleanup_private_memorial_audio(db)
         self.assertEqual(result["removed"], 1)
 

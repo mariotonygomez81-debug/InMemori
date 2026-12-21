@@ -6380,3 +6380,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Docker runtime contract ejecutó 243 pruebas, todas aprobadas. Incluye regresiones de limpieza pública para eliminación parcial, reintento idempotente, respuesta perdida reconciliada por listado exacto, fallo de listado, comparación exacta frente a nombres similares y conservación de referencia/lease. También se mantuvieron aprobadas las suites de preview y galería paga.
 - Cola/render/PostgreSQL ejecutó 96 pruebas; migraciones/B2B ejecutó 25 pruebas en PostgreSQL descartable. TypeScript estricto, suite de aplicación, ESLint, audio privado, inventario MP4, lockfile y contratos npm/Docker terminaron correctamente.
 - No se iniciaron ni reintentaron workflows manualmente. PostgreSQL y migraciones se ejecutaron solo en contenedores descartables de CI; no se consultó ni modificó Storage real/Supabase remoto. Sin deploy ni cambios Render/AutoDeploy. `main` intacta y PR #1 abierto en borrador, sin merge.
+
+
+## Hito 058 — confirmación exacta en la limpieza recurrente de audio privado — 21/12/2026
+
+- **Defecto funcional demostrado:** `workers/memorial_audio_cleanup.py` consideraba una lista de respuesta de `Storage.remove([path])` como confirmación suficiente. Una respuesta parcial o ambigua podía marcar el intento como confirmado durante 15 minutos aunque el objeto privado siguiera existiendo.
+- **Corrección:** se incorpora `_remove_and_confirm_absent`, que reconcilia la operación con un `Storage.list` de la carpeta y comparación exacta del nombre. Una respuesta perdida tras la eliminación puede confirmarse por lectura; si el objeto sigue presente, la lectura falla o es ambigua, se libera el lease con error y se conserva el tombstone durable.
+- **Diseño de audio preservado:** la tabla `memorial_audio_tracks` conserva el estado `deleting` y la fila de `memorial_audio_storage_cleanup` se mantiene como tombstone recurrente. La confirmación no elimina tombstones ni cambia el ciclo de 15 minutos que permite detectar materialización tardía; no se modifica la migración 042.
+- **Pruebas:** eliminación parcial, reintento, respuesta perdida, error de listado, nombre similar, ausencia previa, excepción de Storage y reconciliación de materialización tardía.
+- **Validación:** pendiente de los workflows automáticos del commit. No se accedió a Storage ni Supabase remoto.
+- **Restricciones:** sin migraciones ni dependencias nuevas, costo cero, sin escrituras remotas Supabase, sin deploy ni cambios Render/AutoDeploy, `main` intacta y PR #1 sin merge.
