@@ -21,7 +21,7 @@ export function PasswordRecoveryForm({ mode }: { mode: "request" | "update" }) {
       const supabase = createClient();
       if (mode === "request") {
         const normalizedEmail = email.trim().toLowerCase();
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) throw new Error("Ingresá un correo electrónico válido.");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) throw new Error("Ingresá un correo electrónico válido.");
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
           redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/reset-password")}`
         });
