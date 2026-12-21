@@ -6306,3 +6306,9 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - La suite de contrato de la migración detectó una expectativa obsoleta que exigía validar directamente el resultado de begin_preview_claim_transfer. El endpoint ahora valida la generación del lease antes de reanudar y comprueba que la generación devuelta por begin coincide; la prueba se actualizó para cubrir ambos contratos y la nueva RPC resume_preview_claim_transfer.
 - Se incluyó el archivo de prueba Python en los filtros push y pull_request del workflow de migraciones, para que un cambio futuro en ese contrato active la validación correspondiente.
 - El workflow de migraciones 001–042 + 044–049 había aplicado correctamente 049 en PostgreSQL desechable, pero falló en una sola aserción Python obsoleta (24/25 pruebas pasaron). No se detectó error SQL al aplicar 049. El workflow se corrige en el siguiente commit; no se ejecutó ningún reintento manual.
+
+
+### Ajuste de contrato del worker de limpieza para reanudación del claim — Hito 054 — 21/12/2026
+
+- El workflow de cola/render detectó una expectativa estática antigua en workers/tests/test_preview_cleanup.py que exigía que la creación de memorialId estuviera en la línea inicial del bloque begin. El handler ahora primero intenta reanudar el memorialId persistido y solo genera uno cuando no existe una transferencia anterior. La prueba se actualizó para exigir orden resume → begin → mark → upload y para comprobar comparación de bytes, uploaded skip, upsert:false y guardas de migración 049.
+- En el corte 3ce69ef92369eeb7a105851e2db97269c8091735: TypeScript estricto, suite de aplicación, ESLint, audio, migración 049, contrato npm/Docker, lockfile e inventario MP4 finalizaron success. El workflow de cola/render falló únicamente por esa expectativa antigua del test de limpieza; sus pruebas de esquema/RLS y concurrencia SQL pasaron. Se corrige en el siguiente commit, sin reintentos manuales.
