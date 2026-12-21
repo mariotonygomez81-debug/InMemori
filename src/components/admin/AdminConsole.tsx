@@ -41,6 +41,7 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
   const [grantLevel,setGrantLevel]=useState<"admin"|"superadmin">("admin");
   const [busy,setBusy]=useState(false);
   const [plateBusyIds,setPlateBusyIds]=useState<Record<string,boolean>>({});
+  const plateInFlightIds=useRef(new Set<string>());
   const [plateFeedback,setPlateFeedback]=useState<Record<string,{kind:"success"|"error";message:string}>>({});
   const [plateDownloads,setPlateDownloads]=useState<Record<string,{stl:string;svg:string;expiresAt:number}>>({});
   const [error,setError]=useState("");
@@ -109,6 +110,8 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
   }
 
   async function generateQrPlate(memorialId:string) {
+    if(plateInFlightIds.current.has(memorialId))return;
+    plateInFlightIds.current.add(memorialId);
     setPlateBusyIds(current=>({...current,[memorialId]:true}));
     setPlateFeedback(current=>{const next={...current};delete next[memorialId];return next;});
     try {
@@ -129,6 +132,7 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
     } catch(e) {
       setPlateFeedback(current=>({...current,[memorialId]:{kind:"error",message:e instanceof Error?e.message:"No se pudo generar la placa QR."}}));
     } finally {
+      plateInFlightIds.current.delete(memorialId);
       setPlateBusyIds(current=>{const next={...current};delete next[memorialId];return next;});
     }
   }
