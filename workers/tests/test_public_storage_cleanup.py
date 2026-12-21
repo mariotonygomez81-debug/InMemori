@@ -17,7 +17,23 @@ class Bucket:
     def remove(self, paths):
         self.db.removed.extend(paths)
         if self.db.storage_error: raise RuntimeError("storage failed")
+        if not self.db.storage_partial and not self.db.storage_none:
+            for path in paths:
+                self.db.storage_objects.discard(path)
+        if self.db.storage_lost_response:
+            raise RuntimeError("response lost after delete")
         return Result(data=None if self.db.storage_none else paths)
+
+    def list(self, folder, options):
+        if self.db.storage_list_error:
+            return Result(error=RuntimeError("storage list failed"))
+        filename = options["search"]
+        matches = [
+            {"name": path.rsplit("/", 1)[-1]}
+            for path in sorted(self.db.storage_objects)
+            if path.rsplit("/", 1)[0] == folder and filename in path.rsplit("/", 1)[-1]
+        ]
+        return Result(data=matches)
 
 
 class Storage:
@@ -33,10 +49,14 @@ class RpcCall:
 
 
 class Database:
-    def __init__(self, storage_error=False, complete_error=False, complete_false=False, claim_error=False, complete_response_error=False, storage_none=False):
+    def __init__(self, storage_error=False, complete_error=False, complete_false=False, claim_error=False, complete_response_error=False, storage_none=False, storage_partial=False, storage_lost_response=False, storage_list_error=False):
         self.storage_error, self.complete_error, self.complete_false = storage_error, complete_error, complete_false
         self.claim_error, self.complete_response_error = claim_error, complete_response_error
         self.storage_none = storage_none
+        self.storage_partial = storage_partial
+        self.storage_lost_response = storage_lost_response
+        self.storage_list_error = storage_list_error
+        self.storage_objects = {"private/path-not-for-logs.jpg"}
         self.rows = [{
             "media_id": "row-1", "storage_path": "private/path-not-for-logs.jpg",
             "lease_token": "lease-1",
@@ -110,6 +130,49 @@ class PublicStorageCleanupTests(unittest.TestCase):
             cleanup_pending_public_storage(db)
         self.assertEqual(db.removed, [])
 
+    def test_partial_storage_removal_keeps_reference_and_releases_lease(self):
+        db = Database(storage_partial=True)
+        first = cleanup_pending_public_storage(db)
+        self.assertEqual(first["removed"], 0)
+        self.assertEqual(first["failed"], 1)
+        self.assertTrue(db.reference_present)
+        self.assertIn("private/path-not-for-logs.jpg", db.storage_objects)
+        self.assertEqual(db.calls[-1][0], "release_public_storage_cleanup")
+
+    def test_partial_removal_can_be_retried_idempotently(self):
+        db = Database(storage_partial=True)
+        self.assertEqual(cleanup_pending_public_storage(db)["removed"], 0)
+        db.storage_partial = False
+        second = cleanup_pending_public_storage(db)
+        self.assertEqual(second["removed"], 1)
+        self.assertFalse(db.reference_present)
+        self.assertEqual(db.storage_objects, set())
+
+    def test_lost_storage_remove_response_is_reconciled_by_exact_listing(self):
+        db = Database(storage_lost_response=True)
+        metrics = cleanup_pending_public_storage(db)
+        self.assertEqual(metrics["removed"], 1)
+        self.assertEqual(metrics["failed"], 0)
+        self.assertFalse(db.reference_present)
+        self.assertEqual(db.storage_objects, set())
+        self.assertEqual(db.calls[-1][0], "complete_public_storage_cleanup")
+
+    def test_storage_listing_failure_keeps_reference_and_releases_lease(self):
+        db = Database(storage_list_error=True)
+        metrics = cleanup_pending_public_storage(db)
+        self.assertEqual(metrics["removed"], 0)
+        self.assertEqual(metrics["failed"], 1)
+        self.assertTrue(db.reference_present)
+        self.assertEqual(db.calls[-1][0], "release_public_storage_cleanup")
+
+    def test_exact_name_check_ignores_similarly_named_sibling_objects(self):
+        db = Database()
+        db.storage_objects.add("private/path-not-for-logs.jpg.backup")
+        metrics = cleanup_pending_public_storage(db)
+        self.assertEqual(metrics["removed"], 1)
+        self.assertFalse(db.reference_present)
+        self.assertEqual(db.storage_objects, {"private/path-not-for-logs.jpg.backup"})
+
     def test_null_storage_remove_response_releases_lease_and_keeps_reference(self):
         db = Database(storage_none=True)
         metrics = cleanup_pending_public_storage(db)
@@ -117,6 +180,14 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertEqual(metrics["failed"], 1)
         self.assertTrue(db.reference_present)
         self.assertEqual(db.calls[-1][0], "release_public_storage_cleanup")
+
+    def test_worker_confirms_exact_object_absence_before_token_fenced_completion(self):
+        source = (ROOT / "workers/public_storage_cleanup.py").read_text()
+        self.assertIn("_remove_and_confirm_absent", source)
+        self.assertIn('bucket.list(folder, {"limit": 1000, "search": filename})', source)
+        self.assertIn('if item["name"] == filename:', source)
+        self.assertLess(source.index("_remove_and_confirm_absent(db.storage.from_(BUCKET), path)"),
+                        source.index('"complete_public_storage_cleanup"'))
 
     def test_metrics_never_include_private_storage_paths_or_identifiers(self):
         metrics = cleanup_pending_public_storage(Database())
@@ -322,24 +393,13 @@ class PublicStorageCleanupTests(unittest.TestCase):
         self.assertIn("reservation.expires_at+interval '15 minutes'", recovery)
         self.assertIn("public.memorial_publication_reservations r", recovery)
 
-    def test_lost_storage_remove_response_keeps_reference_and_retry_is_idempotent(self):
-        # The fake provider performs the delete, then loses the response.
+    def test_legacy_storage_error_preserves_reference_and_releases_lease(self):
         db = Database(storage_error=True)
-        first = cleanup_pending_public_storage(db)
-        self.assertEqual(first["failed"], 1)
-        self.assertEqual(db.removed, ["private/path-not-for-logs.jpg"])
+        metrics = cleanup_pending_public_storage(db)
+        self.assertEqual(metrics["failed"], 1)
         self.assertTrue(db.reference_present)
+        self.assertIn("private/path-not-for-logs.jpg", db.storage_objects)
         self.assertEqual(db.calls[-1][0], "release_public_storage_cleanup")
-        self.assertFalse(any(call[0] == "complete_public_storage_cleanup" for call in db.calls))
-
-        # A retry may safely repeat remove; metadata is cleared only after token-fenced completion.
-        db.storage_error = False
-        second = cleanup_pending_public_storage(db)
-        self.assertEqual(second["removed"], 1)
-        self.assertEqual(db.removed, ["private/path-not-for-logs.jpg", "private/path-not-for-logs.jpg"])
-        self.assertFalse(db.reference_present)
-        self.assertEqual(db.rows, [])
-        self.assertEqual(db.calls[-1][0], "complete_public_storage_cleanup")
 
     def test_lost_completion_response_never_reports_success_or_drops_retry_evidence(self):
         db = Database(complete_response_error=True)

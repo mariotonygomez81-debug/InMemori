@@ -6352,3 +6352,23 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Pruebas:** `workers/tests/test_paid_photo_cleanup.py` incorpora regresiones para eliminación parcial, reintento, respuesta perdida y error de listado; las pruebas existentes de respuesta nula, error de Storage, error de completion y token vencido se conservan. El workflow estático ejecuta esta suite mediante `python -m unittest` y el nuevo filtro PR la incluye en la validación de la rama.
 - **Cobertura CI:** el workflow de contrato estático ya ejecuta `workers.tests.test_paid_photo_cleanup`, pero su trigger anterior solo contemplaba push a `main`. Se añadió un filtro `pull_request` específico para el worker, su suite y el propio workflow, de modo que esta regresión corra en CI de la rama de construcción sin iniciar contenedores ni PostgreSQL. La ejecución automática posterior al cambio queda pendiente.
 - **Restricciones:** sin migraciones, dependencias, servicios ni recursos pagos; sin escrituras remotas Supabase, sin deploy ni cambios Render/AutoDeploy, `main` intacta y PR #1 sin merge.
+
+
+### Cierre final de CI automático — Hito 056, limpieza de fotografías de galerías pagas — 21/12/2026
+
+- El commit final de rama `d5cf66573099006d3b8726bed96acd3f8805d08d` quedó validado por ocho workflows automáticos, todos `completed/success`: Docker runtime contract #50728381371; inventario MP4 read-only #50728381384; cola/render/PostgreSQL #50728381406; audio privado #50728381392; migraciones 001–042 + 044–049 #50728381424; aplicación/preview/portal #50728381369; npm/Docker reproducible #50728375777; lockfile #50728375865.
+- Docker runtime contract ejecutó 237 pruebas, todas aprobadas, incluidas las regresiones de `workers.tests.test_paid_photo_cleanup`: eliminación parcial, reintento idempotente, respuesta perdida reconciliada por listado exacto, fallo de listado, respuesta nula, conservación de metadata y lease token.
+- Cola/render/PostgreSQL ejecutó 96 pruebas; migraciones/B2B ejecutó 25 pruebas sobre PostgreSQL descartable. TypeScript estricto, ESLint, validaciones de audio, UI/opciones, inventario MP4, aplicación, lockfile y contratos npm/Docker terminaron correctamente.
+- La primera ejecución del workflow estático detectó nueve expectativas obsoletas en inventario de rutas y proyecciones de seguridad; se actualizaron pruebas y ambas matrices para reflejar las 42 rutas reales de la rama, sin reducir controles. El workflow fue ajustado para incluir esos archivos en PR y volvió a aprobar en el HEAD final.
+- No se ejecutó ningún workflow manual. PostgreSQL/migraciones se probaron exclusivamente en contenedores descartables de CI; no hubo escrituras ni migraciones Supabase remotas, Storage real, despliegues ni cambios Render/AutoDeploy. `main` permanece intacta y PR #1 abierto en borrador sin merge.
+
+
+## Hito 057 — confirmación de ausencia en la limpieza de objetos públicos — 21/12/2026
+
+- **Defecto funcional demostrado:** `workers/public_storage_cleanup.py` confiaba en que `Storage.remove([path])` devolviera una lista sin error antes de ejecutar `complete_public_storage_cleanup`. Una respuesta parcial o ambigua podía dejar un objeto en `memorial-public` y, aun así, borrar la referencia durable de `media_items.public_storage_path`.
+- **Corrección:** se incorporó `_remove_and_confirm_absent`. El worker intenta eliminar el objeto y consulta después la carpeta con `Storage.list`, usando búsqueda por nombre y comparación exacta del nombre devuelto. Solo permite completar la RPC fenced cuando la ausencia está confirmada.
+- **Recuperación:** si el objeto sigue presente, la respuesta es malformada, el listado se trunca o la lectura falla, se conserva la referencia y se libera el lease para reintento; si se perdió la respuesta después de borrar y el listado confirma ausencia, se completa sin duplicar la operación. Se mantiene el comportamiento de lease expiry como fallback si release falla.
+- **Alcance:** solo bucket `memorial-public` y la ruta específica reclamada. No se alteran objetos privados, rutas de publicación activas ni el inventario read-only; no hay eliminación fuera de la RPC de claim ni limpieza de referencias sin confirmación.
+- **Pruebas:** eliminación parcial, reintento idempotente, respuesta perdida reconciliada, fallo de listado, coincidencia exacta frente a nombres similares, error de Storage legado, lease y metadata durable.
+- **Validación:** pendiente de los workflows automáticos del commit; no se accedió a Storage ni Supabase remoto.
+- **Restricciones:** sin migraciones ni dependencias nuevas, costo cero, sin escrituras remotas Supabase, sin deploy ni cambios Render/AutoDeploy, `main` intacta y PR #1 sin merge.
