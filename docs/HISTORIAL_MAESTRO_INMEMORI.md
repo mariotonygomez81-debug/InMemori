@@ -5770,3 +5770,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** componente `4431a7b1ac66f38babd5488b0ddb4ab79ad90a2e`; regresión `901324a3fd2feed92b13359d05dcc660c3961a7c`.
 - **Validación pendiente:** consultar workflows automáticos de ambos commits y revisar todos los jobs, pasos y logs antes de declarar la etapa validada.
 - **Restricciones preservadas:** `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin secretos, recursos nuevos ni costos.
+
+
+### Validación de la exclusión de solicitudes QR duplicadas
+
+- Los cuatro workflows automáticos de los commits de componente y regresión finalizaron `success`: #50705190811, #50705190815, #50705194019 y #50705194024.
+- Los cuatro jobs finalizaron `success`: `156462995579`, `156462995419`, `156463006797` y `156463006706`. Se revisaron todos los pasos y logs; las tareas de lockfile y contrato npm/Docker finalizaron correctamente.
+- Advertencias no bloqueantes en logs: acciones `actions/checkout@v4`, `actions/setup-node@v4` y `actions/upload-artifact@v4` están migrando de Node.js 20 a Node.js 24; también aparece la advertencia deprecada del módulo `punycode`. No se registraron fallos.
+- Alcance: estos workflows no ejecutaron la suite completa de aplicación ni validaron el comportamiento en navegador. La regresión quedó versionada, pero no se afirma que el test de aplicación se haya ejecutado.
+- Estado de repositorio al validar: rama `chore/reproducible-npm-lock` en `44666f6730b1bc60d17837c442960d6b588a4c56`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 continúa abierto, draft y sin merge.
+- Se mantienen todas las restricciones: sin deploy, sin cambios de Render/AutoDeploy, sin escrituras/migraciones remotas Supabase, sin secretos ni recursos/costos nuevos.
