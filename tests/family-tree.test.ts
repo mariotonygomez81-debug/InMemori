@@ -135,14 +135,14 @@ test("las relaciones entrantes se muestran desde la perspectiva del homenaje que
 
 test("la administración familiar descarta respuestas obsoletas y limpia el estado al cambiar de homenaje", () => {
   const manager = readFileSync("src/components/memorials/MemorialFamilyManager.tsx", "utf8");
-  assert.match(manager, /const refreshVersion = useRef\\(0\\)/);
-  assert.match(manager, /const activeMemorialId = useRef<string \\| null>\\(null\\)/);
-  assert.match(manager, /if \\(activeMemorialId\\.current !== memorialId\\) return/);
-  assert.match(manager, /const requestVersion = \\+\\+refreshVersion\\.current/);
-  assert.match(manager, /requestVersion !== refreshVersion\\.current \\|\\| activeMemorialId\\.current !== requestedMemorialId/);
-  assert.match(manager, /return \\(\\) => \\{/);
-  assert.match(manager, /refreshVersion\\.current \\+= 1/);
-  assert.match(manager, /activeMemorialId\\.current = null/);
+  assert.match(manager, /const refreshVersion = useRef\(0\)/);
+  assert.match(manager, /const activeMemorialId = useRef<string \| null>\(null\)/);
+  assert.match(manager, /if \(activeMemorialId\.current !== memorialId\) return/);
+  assert.match(manager, /const requestVersion = \+\+refreshVersion\.current/);
+  assert.match(manager, /requestVersion !== refreshVersion\.current \|\| activeMemorialId\.current !== requestedMemorialId/);
+  assert.match(manager, /return \(\) => \{/);
+  assert.match(manager, /refreshVersion\.current \+= 1/);
+  assert.match(manager, /activeMemorialId\.current = null/);
   const effectStart = manager.indexOf("useEffect(() => {");
   const effectEnd = manager.indexOf("},[refresh]);", effectStart);
   assert.ok(effectStart >= 0 && effectEnd > effectStart);
