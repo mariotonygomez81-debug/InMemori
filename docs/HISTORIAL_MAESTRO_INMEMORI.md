@@ -6071,3 +6071,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Validación:** pendiente de workflows automáticos disparados por el commit; no se iniciaron ni reintentaron manualmente. No se declara aprobada hasta revisar resultados finales, jobs, pasos y logs.
 - **Estado de repositorio verificado antes de la corrección:** branch `chore/reproducible-npm-lock` en `eeea51e38060d237db82189e0b50c9fabc3fba19`; `main` en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, draft, no fusionado, con head `eeea51e`. El nuevo commit actualiza únicamente la rama de construcción.
 - **Límites:** sin deploy, sin cambios Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin cambios en `main`, sin merge del PR #1.
+
+
+## Segunda corrección de parser en prueba de reproducción privada — 21/12/2026
+
+- La consulta de workflows #50718714850, #50718714817, #50718714901, #50718714906 y #50718714839 mostró éxito en inventario MP4, PostgreSQL y migraciones/seguridad; fallaron los workflows de aplicación y audio en el paso TypeScript. Los workflows #50718738024 y #50718738028 del commit de historial finalizaron success.
+- Los logs confirmaron TS1508 en la línea 84 de `tests/private-video-playback.test.ts`. La primera sustitución había corregido la aserción de cleanup, pero no la aserción anterior que comprobaba `setUrl(""); setPlaybackSlug(null)`: el paréntesis literal de cierre permanecía sin escape dentro de la regex. Se comprobó el contenido completo y la línea exacta antes de corregir.
+- Se reemplazó también esa regex por `component.includes('setUrl(""); setPlaybackSlug(null)')`. Commit: `cbaafa0531d791fdb23045194dc2ca0da23b40c1`. La aserción de cleanup literal del commit anterior se conserva.
+- Validación pendiente de workflows automáticos; no se iniciaron ni reintentaron workflows manualmente. No se declara TypeScript ni suites aprobadas hasta consultar los nuevos resultados finales y logs.
+- Sin despliegues, cambios Render/AutoDeploy, escrituras/migraciones remotas Supabase ni cambios en main/merge del PR #1.
