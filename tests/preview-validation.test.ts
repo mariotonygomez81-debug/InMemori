@@ -82,7 +82,7 @@ test("anonymous preview never renders the previous private draft while the route
   assert.ok(effectStart >= 0 && effectEnd > effectStart);
   const effect = component.slice(effectStart, effectEnd);
   assert.match(effect, /setDraft\(null\)/);
-  assert.match(effect, /setRecoveryLink\("?"?\)/);
+  assert.ok(effect.includes('setRecoveryLink("")'));
   assert.match(component, /if \(!draft \|\| draft\.id !== id\) return <main/);
   assert.match(component, /setCopyMessage\("?"?\)/);
 });
