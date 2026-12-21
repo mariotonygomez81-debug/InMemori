@@ -495,3 +495,9 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - El formulario informa que los cambios se reflejan según los permisos de publicación existentes. No amplía el consentimiento ni expone campos ocultos: los flags actuales de publicación siguen gobernando la vista pública. La revisión de estado del PWA ya calcula fingerprint del contenido; por eso una copia local se invalidará al reconectar si el titular cambió datos visibles.
 - Se agrega `tests/published-memorial-edit.test.ts` a `test:preview`, cubriendo schema, validación cronológica/GPS, contrato de sesión/titularidad/pago/publicación, campos no modificables e integración de UI. Se actualizan las matrices de seguridad con la ruta nueva. Son contratos automatizados; no equivalen a E2E de navegador ni a validación de Supabase remoto.
 - No se añade migración ni dependencia. No se ejecutan escrituras remotas Supabase/Storage, no se despliega, no se mergea PR #1, no se modifica Render/AutoDeploy ni se inician/reintentan workflows manuales.
+
+
+### Hito 088 — ajuste de contrato de prueba
+
+- Se afinó la prueba de campos inmutables para inspeccionar el esquema estricto de edición y verificar que no acepta `slug` ni `category`; el handler también debe persistir exclusivamente el payload validado. La respuesta SELECT del handler incluye el slug para devolver identidad al cliente, por lo que la aserción anterior no debía confundir la proyección de lectura con los campos de escritura.
+- La primera CI automática del commit funcional sigue su curso; la corrección se publica como commit adicional y se validará con sus propios workflows automáticos, sin reintentos manuales.

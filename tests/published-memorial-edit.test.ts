@@ -21,7 +21,9 @@ test("published details API requires owner session, paid order and still-publish
  assert.match(api,/isPaidOrder\(/); assert.match(api,/getCommercialPlan\(/);
  assert.match(api,/\.eq\("is_public", true\)\.eq\("is_preview_draft", false\)/);
  assert.match(api,/private, no-store/);
- assert.doesNotMatch(api,/\.update\(parsed\.data\)[\s\S]*?slug|\.update\(parsed\.data\)[\s\S]*?category/);
+ const schema=readFileSync("src/lib/memorial-wizard.ts","utf8").split("export const publishedMemorialDetailsSchema")[1] || "";
+ assert.doesNotMatch(schema,/^\s*(slug|category)\s*:/m);
+ assert.match(api,/\.update\(parsed\.data\)/);
 });
 test("paid memorial form switches to published editing without altering the QR slug",()=>{
  const form=readFileSync("src/components/memorials/MemorialWizardForm.tsx","utf8");
