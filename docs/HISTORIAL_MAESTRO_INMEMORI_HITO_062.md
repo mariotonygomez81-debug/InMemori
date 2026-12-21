@@ -507,3 +507,8 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 
 - La CI del commit inicial confirmó que TypeScript estricto pasó y que los tests nuevos de edición publicada pasaron; una regresión histórica de `tests/memorial-wizard.test.ts` aún esperaba el SELECT anterior del asistente. El SELECT ahora incluye `is_preview_draft` para distinguir de forma segura el estado publicado, por lo que se actualizó la expectativa del test sin cambiar el comportamiento de los borradores.
 - Se deja que la CI automática del commit siguiente valide el conjunto completo; no se ejecutan workflows manuales ni reintentos.
+
+
+### Hito 088 — cierre de compatibilidad del test de estado publicado
+
+- La segunda CI automática señaló una segunda expectativa histórica en `tests/memorial-wizard.test.ts`: el test debía comprobar también `!is_preview_draft` al derivar el estado publicado. Se actualizó la expectativa para exigir explícitamente la condición más estricta. Los nuevos tests del Hito 088 habían pasado en esa ejecución; la suite completa se volverá a validar en la CI automática del commit siguiente.
