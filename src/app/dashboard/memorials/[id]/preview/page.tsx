@@ -14,7 +14,7 @@ export default async function PrivateMemorialPreview({ params }: { params: { id:
   if (authError || !user) redirect("/login");
 
   const { data: memorial, error } = await supabase.from("memorials")
-    .select("id,slug,category,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,is_public,is_preview_draft,created_at")
+    .select("id,slug,category,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes,is_public,is_preview_draft,created_at")
     .eq("id", params.id).eq("user_id", user.id)
     .eq("is_preview_draft", true).eq("is_public", false)
     .maybeSingle();
@@ -42,6 +42,11 @@ export default async function PrivateMemorialPreview({ params }: { params: { id:
     : null;
   const birth = dateFormat(memorial.birth_date);
   const death = dateFormat(memorial.death_date);
+  const hasCoordinates = memorial.grave_lat !== null && memorial.grave_lng !== null;
+  const mapsUrl = hasCoordinates
+    ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(String(memorial.grave_lat) + "," + String(memorial.grave_lng)) + "&travelmode=walking"
+    : null;
+  const hasLocationDetails = Boolean(memorial.cemetery_name || memorial.grave_sector_notes || hasCoordinates);
 
   const reviewItems = [
     { label: "Identidad y fechas", detail: memorial.full_name ? "Nombre cargado" : "Falta el nombre", complete: Boolean(memorial.full_name) && Boolean(memorial.birth_date || memorial.death_date) },
@@ -99,6 +104,17 @@ export default async function PrivateMemorialPreview({ params }: { params: { id:
               <h3 className="text-center font-display text-3xl font-semibold">Su historia</h3>
               <div className="mx-auto mt-6 max-w-2xl whitespace-pre-wrap break-words text-base leading-8 text-slate-700">{biography}</div>
             </section>}
+
+            <section className="border-t border-slate-100 px-5 py-7 sm:px-9" aria-labelledby="private-location-title">
+              <h3 id="private-location-title" className="font-display text-2xl font-semibold">Ubicación de la sepultura</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Revisá estos datos antes de compartir el homenaje. Esta vista es privada y solo está disponible para el titular.</p>
+              {hasLocationDetails ? <div className="mt-4 space-y-3 rounded-xl bg-[#FAF9F6] p-4">
+                {memorial.cemetery_name && <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cementerio</p><p className="mt-1 text-sm font-medium text-slate-800">{memorial.cemetery_name}</p></div>}
+                {hasCoordinates && <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Coordenadas GPS</p><p className="mt-1 break-all font-mono text-sm text-slate-800">{memorial.grave_lat!.toFixed(6)}, {memorial.grave_lng!.toFixed(6)}</p></div>}
+                {memorial.grave_sector_notes && <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Indicaciones</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{memorial.grave_sector_notes}</p></div>}
+                {mapsUrl && <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-700">Comprobar ruta peatonal</a>}
+              </div> : <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">Todavía no agregaste datos de ubicación. Este apartado es opcional y podés completarlo desde el editor.</p>}
+            </section>
 
             {!biography && photos.length === 0 && pendingPhotoCount === 0 && <section className="px-6 py-12 text-center text-sm leading-6 text-slate-500">Este homenaje todavía no tiene fotografías ni historia. Podés agregarlas desde el editor.</section>}
             {pendingPhotoCount > 0 && <section role="status" className="border-t border-amber-100 bg-amber-50 px-5 py-4 text-center text-sm leading-6 text-amber-900">{pendingPhotoCount} fotografía(s) todavía están en proceso de almacenamiento. Se mostrarán cuando su carga quede confirmada.</section>}

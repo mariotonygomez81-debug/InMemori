@@ -390,3 +390,20 @@ test("grave GPS capture uses browser permission in both paid wizard and private 
   assert.ok(wizard.includes("grave_lat: latitude.trim() ? Number(latitude) : null"));
   assert.ok(editor.includes("grave_lng: longitude.trim() ? Number(longitude) : null"));
 });
+
+
+test("private pre-publication preview shows cemetery details and a walking map link only inside the owner-scoped draft", () => {
+  const preview = readFileSync("src/app/dashboard/memorials/[id]/preview/page.tsx", "utf8");
+  assert.match(preview, /biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes/);
+  assert.match(preview, /\.eq\("user_id", user\.id\)/);
+  assert.match(preview, /\.eq\("is_preview_draft", true\)\.eq\("is_public", false\)/);
+  assert.match(preview, /aria-labelledby="private-location-title"/);
+  assert.match(preview, /Ubicación de la sepultura/);
+  assert.match(preview, /memorial\.grave_lat !== null && memorial\.grave_lng !== null/);
+  assert.match(preview, /travelmode=walking/);
+  assert.match(preview, /target="_blank" rel="noopener noreferrer"/);
+  assert.match(preview, /memorial\.grave_lat!\.toFixed\(6\)/);
+  assert.match(preview, /memorial\.grave_sector_notes/);
+  assert.match(preview, /Este apartado es opcional/);
+  assert.doesNotMatch(preview, /\.update\(|is_public:\s*true/);
+});
