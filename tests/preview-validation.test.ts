@@ -192,7 +192,7 @@ test("resuming an existing local draft issues a fresh portable recovery link bef
   assert.match(route, /\.eq\("token_hash", draft\.token_hash\)/);
   assert.match(route, /\.is\("claimed_at", null\)/);
   assert.match(route, /\.is\("cleanup_lease_token", null\)/);
-  assert.match(route, /\.is\("claim_lease_token", null\)/);
+  assert.match(route, /claim_lease_token\.is\.null,claim_lease_expires_at\.lte\.\$\{claimLeaseCutoff\}/);
   assert.match(route, /httpOnly: true/);
   assert.match(route, /Cache-Control.*no-store/);
 });

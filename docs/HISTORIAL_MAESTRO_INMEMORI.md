@@ -6269,3 +6269,8 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 ### Regresión de consolidación del lease compartido — Hito 053 — 21/12/2026
 
 - Se agregó una comprobación explícita a tests/preview-validation.test.ts para exigir que la lectura del borrador y el endpoint portable importen el único predicado desde preview-validation.ts y evitar declaraciones locales duplicadas o imports de módulos server-only en el runner. Este cambio de test activa la suite de aplicación en el siguiente workflow automático del HEAD vigente.
+
+### Alineación de prueba de renovación portable con lease vencido — Hito 053 — 21/12/2026
+
+- La ejecución automática de aplicación del commit 713ba49e13c365d5647ee3587914d5f2d6bf3f0d detectó una prueba previa que todavía exigía claim_lease_token IS NULL. Se actualizó la prueba para exigir el nuevo compare-and-swap: token NULL o claim_lease_expires_at vencido, manteniendo cleanup_lease_token IS NULL. El fallo era una expectativa de contrato obsoleta, no un error de TypeScript ni de la lógica de vencimiento.
+- Se añadió esta corrección al test existente y se dejó que GitHub Actions genere una nueva ejecución automática; no se inició ni reintentó manualmente ningún workflow.
