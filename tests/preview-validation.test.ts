@@ -75,6 +75,18 @@ test("compares resumed photo bytes exactly before acknowledging an existing Stor
   assert.equal(samePhotoBytes(new Uint8Array(), new Uint8Array()), true);
 });
 
+test("anonymous preview never renders the previous private draft while the route ID changes", () => {
+  const component = readFileSync("src/components/memorials/AnonymousPreview.tsx", "utf8");
+  const effectStart = component.indexOf("useEffect(() => {");
+  const effectEnd = component.indexOf("\n  }, [id, retryAttempt]);", effectStart);
+  assert.ok(effectStart >= 0 && effectEnd > effectStart);
+  const effect = component.slice(effectStart, effectEnd);
+  assert.match(effect, /setDraft\(null\)/);
+  assert.match(effect, /setRecoveryLink\("?"?\)/);
+  assert.match(component, /if \(!draft \|\| draft\.id !== id\) return <main/);
+  assert.match(component, /setCopyMessage\("?"?\)/);
+});
+
 test("anonymous preview offers a same-draft retry after a temporary read failure", () => {
   const component = readFileSync("src/components/memorials/AnonymousPreview.tsx", "utf8");
   assert.ok(component.includes('fetch("/api/preview-drafts/" + id, { cache: "no-store" })'));
