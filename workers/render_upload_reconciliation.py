@@ -2,7 +2,12 @@
 from __future__ import annotations
 import hashlib, uuid
 from typing import Any
-from workers.queue_worker import VIDEO_BUCKET, _storage_object_not_found
+import os
+VIDEO_BUCKET=os.getenv("YOUTUBE_VIDEO_BUCKET","memorial-videos")
+def _storage_object_not_found(error: Exception)->bool:
+    for attribute in ("status_code","statusCode","status"):
+        if str(getattr(error,attribute,""))=="404": return True
+    return str(getattr(error,"code","")).lower() in {"not_found","object_not_found","nosuchkey"}
 PAGE_SIZE=25
 MAX_PAGES=4
 LEASE_SECONDS=300

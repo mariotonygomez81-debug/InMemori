@@ -503,5 +503,31 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         self.assertEqual({str(row1["job_id"]), str(row2["job_id"])}, {first[0], second[0]})
 
 
+    def test_original_render_claim_cannot_confirm_an_old_upload_after_job_completion(self):
+        job_id, old_path, old_token, _current_path = self.create_completed_job_with_prior_pending_intent()
+        with self.admin.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.confirm_render_storage_upload(%s,%s,%s,%s,%s)",
+                            (job_id, old_token, old_path, "a" * 64, 2048))
+
+    def test_absent_intent_moves_to_manual_review_after_five_bounded_attempts(self):
+        job_id, old_path, _old_token, _current_path = self.create_completed_job_with_prior_pending_intent()
+        final_state = None
+        for attempt in range(5):
+            _row, lease = self.claim_completed_intents()
+            with self.admin.cursor() as cur:
+                cur.execute("SELECT public.record_completed_render_storage_reconciliation(%s,%s,%s,'absent')",
+                            (job_id, old_path, lease))
+                final_state = cur.fetchone()[0]
+                if attempt < 4:
+                    cur.execute("UPDATE public.render_storage_upload_intents SET reconciliation_next_attempt_at=now()-interval '1 second' WHERE job_id=%s AND storage_path=%s",
+                                (job_id, old_path))
+        self.assertEqual(final_state, "manual_review")
+        with self.admin.cursor() as cur:
+            cur.execute("SELECT reconciliation_attempts FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
+                        (job_id, old_path))
+            self.assertEqual(cur.fetchone()[0], 5)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
