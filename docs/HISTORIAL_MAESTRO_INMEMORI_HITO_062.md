@@ -453,3 +453,10 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - Se amplían las pruebas PWA para verificar el fallback `/offline`, listado, escaping, apertura y eliminación confirmada; se agrega `tests/offline-library.test.ts` a `test:preview`. Estas son pruebas de contrato/código; no equivalen a una prueba física de navegador en modo avión ni a una validación en dispositivos reales.
 - No se añade migración, endpoint de escritura, dependencia, servicio externo ni almacenamiento remoto. No se modifica la política de publicación, consentimiento, propiedad ni acceso de los homenajes.
 - Restricciones respetadas: sin deploy, merge, migraciones ni escrituras remotas Supabase/Storage; Render y AutoDeploy sin cambios; no se ejecutan workflows manuales ni reintentos. La CI automática posterior al push queda pendiente de consulta.
+
+
+### Hito 087 — ajuste de entrada de la PWA instalada (21/12/2026)
+
+- Se completa el acceso desde el ícono instalado: `start_url` del manifiesto pasa a `/offline`, de modo que InMemori abre la biblioteca local al iniciar la PWA, incluso cuando el dispositivo no tiene conexión.
+- Se amplía el contrato del manifiesto para comprobar que la entrada instalada apunta a la biblioteca sin conexión. El inicio web normal de la landing page no cambia.
+- Este ajuste no cambia el alcance de datos, la política de caché ni el vencimiento de copias; no requiere migración ni servicios externos.

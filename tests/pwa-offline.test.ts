@@ -74,9 +74,10 @@ test("la reconciliación elimina solo ante 404 y conserva copias ante estados 20
 });
 
 test("manifest declara instalación standalone e iconos con tamaños esperados", () => {
-  const manifest = JSON.parse(readProjectFile("public/manifest.webmanifest")) as { display: string; scope: string; icons: Array<{ sizes: string; purpose?: string }> };
+  const manifest = JSON.parse(readProjectFile("public/manifest.webmanifest")) as { display: string; scope: string; start_url: string; icons: Array<{ sizes: string; purpose?: string }> };
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.scope, "/");
+  assert.equal(manifest.start_url, "/offline");
   assert.ok(manifest.icons.some(icon => icon.sizes === "192x192"));
   assert.ok(manifest.icons.some(icon => icon.sizes === "512x512" && icon.purpose?.includes("maskable")));
 });
