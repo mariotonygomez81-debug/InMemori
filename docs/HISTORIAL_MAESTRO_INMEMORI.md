@@ -6874,3 +6874,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - ESLint finalizó sin errores; conservó tres advertencias existentes por elementos `<img>` en la vista previa, AnonymousPreview y EditMemorialForm. No se agregaron advertencias nuevas.
 - Los workflows PostgreSQL y migraciones usaron entornos desechables. No hubo migraciones ni escrituras en Supabase remoto/Storage, pagos reales, build o despliegue de producción. El contrato Docker no ejecutó contenedores.
 - PR #1 sigue abierto, Draft y sin merge; `main` permanece intacta. No se iniciaron ni reintentaron workflows manualmente.
+
+
+## Hito 084 — acceso directo al homenaje publicado desde Mi espacio (21/12/2026)
+
+- Se retoma desde HEAD documental `80c8d151f867209c4e3c17021628f8200a257ecb` en `chore/reproducible-npm-lock`. Se leyeron íntegramente Prompt Maestro V6 y ambos Historiales Maestros. El Prompt Maestro de Mejoras Futuras no se ejecuta ni modifica.
+- Se detectó que «Mis homenajes» ofrecía editar y revisar borradores, pero para un homenaje publicado solo mostraba el slug y no tenía una acción para abrirlo directamente.
+- Se agrega «Abrir homenaje público» en cada tarjeta cuando `is_public=true` y `is_preview_draft=false`, con destino `/m/[slug]`. No se muestra para borradores ni homenajes privados. Se conserva intacto el recorrido de edición y vista previa privada.
+- El CTA tiene altura táctil mínima, foco visible y presentación adaptable. Reutiliza datos ya consultados; no agrega endpoints, consultas, dependencias, permisos ni mutaciones. No modifica la publicación ni permite acceder a borradores.
+- Se agrega una regresión en `tests/dashboard-workspace.test.ts` para la condición de publicación, el destino público y la conservación de las acciones de borrador. Está incluida en `test:preview`.
+- Commits de código: `c5baa27b1f4bb780c6f8f88714efb9ee2817f30a` y `161d7fcd5eaeb0a4ae50eacd86d42c0b8f93aee5`. Validación CI automática pendiente; no se ejecutaron pruebas ni workflows manuales.
+- Sin deploy, merge, migraciones ni escrituras remotas Supabase/Storage, Render/AutoDeploy o servicios pagos. Prompt Maestro de Mejoras Futuras intacto y fuera de ejecución.
