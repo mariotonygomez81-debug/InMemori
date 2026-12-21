@@ -5933,3 +5933,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - La prueba de regresión ahora exige explícitamente el reinicio de `DEFAULT_RENDER_AUDIO_OPTIONS` y la guardia del callback de estado Realtime.
 - **Commits:** refuerzo `4363e5d398c654e141e2a35716f8b77c5c99fb39`; prueba `5e342ffed8cd96f6bf557c568aa5bc85dc14538c`.
 - Los workflows automáticos de estos commits se encuentran en ejecución al momento de registrar esta nota; se consultarán sus resultados finales sin iniciar ni reintentar ejecuciones manuales.
+
+
+
+## Reconciliación segura del reintento de YouTube al cambiar de homenaje — 2026-12-21
+
+- **Validación de la etapa anterior:** los workflows automáticos #50708852244 (cola/PostgreSQL), #50708852238 (migraciones/seguridad), #50708852215 (aplicación/portal comercial) y #50708852253 (audio privado) finalizaron `success`. Se inspeccionaron resultados finales, jobs, pasos y logs; no se inició ni reintentó ningún workflow. La suite de aplicación registró 205 pruebas aprobadas y 0 fallidas; las pruebas de audio privado, handlers, UI, PostgreSQL y migraciones terminaron correctamente.
+- **Defecto funcional demostrado por código:** en `retryYouTube()`, la rama de error de la RPC esperaba a `loadLatest()` para reconciliar el estado durable, pero luego escribía un mensaje de error sin volver a comprobar el contexto del homenaje. Si el usuario cambiaba de homenaje durante esa espera, el mensaje del reintento anterior podía contaminar el panel nuevo.
+- **Corrección:** después de la lectura de reconciliación se vuelve a comparar `contextId` con `memorialContext.current`; si el contexto cambió, la función termina sin escribir estado en el nuevo panel.
+- **Regresión:** `tests/render-status-recovery.test.ts` exige que la rama `rpcError || !data` compruebe el contexto después de `await loadLatest()` y antes de `setError()`.
+- **Commits:** corrección `064d991fd55fac46af0a5d90a5b641ba7c4a4712`; prueba `68a5600acc0d662b15baa8dc776730b15259953a`.
+- **Validación CI de esta corrección:** pendiente de los workflows automáticos asociados a los commits nuevos; no se declara aprobada hasta consultar sus resultados finales, jobs, pasos y logs.
+- **Estado y restricciones:** Prompt Maestro V6 y Prompt Maestro de Mejoras Futuras no se modifican; main no se modifica ni se fusiona PR #1. Sin deploy, sin cambios de Render/AutoDeploy y sin escrituras ni migraciones remotas Supabase, secretos, recursos externos o costos.
