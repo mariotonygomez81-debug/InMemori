@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hashPreviewToken, PREVIEW_TTL_SECONDS, previewCookieName } from "@/lib/preview-drafts";
 import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
+import { consumePublicRateLimit } from "@/lib/security/public-rate-limit";
 
 type Context = { params: { id: string } };
 const bodySchema = z.object({ token: z.string().min(40).max(64).regex(/^[A-Za-z0-9_-]+$/) }).strict();
@@ -13,6 +14,19 @@ export async function POST(request: Request, { params }: Context) {
   if (!z.string().uuid().safeParse(params.id).success) {
     return NextResponse.json({ error: "Identificador inválido." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
+  // Bearer-token recovery is intentionally portable; bound anonymous attempts
+  // by trusted client IP before parsing input or querying the draft table.
+  const rate = await consumePublicRateLimit(request, "anonymous-preview-recovery", 20, 600);
+  if (!rate.allowed) {
+    if ("unavailable" in rate) {
+      return NextResponse.json({ error: "La recuperación no está disponible temporalmente." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+    return NextResponse.json({ error: "Demasiados intentos de recuperación. Intentá nuevamente más tarde." }, {
+      status: 429,
+      headers: { "Cache-Control": "no-store", "Retry-After": String(rate.retryAfterSeconds) }
+    });
+  }
+
   let body: unknown;
   try {
     body = await readJsonBodyLimited(request, MAX_RECOVERY_BODY_BYTES);

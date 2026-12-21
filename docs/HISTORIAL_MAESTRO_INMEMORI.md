@@ -6223,3 +6223,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Esta evidencia valida el commit de código `9ba185fde4c84cf5990faae71fbd1de8efb65545`; el commit siguiente solo agrega este registro append-only.
 - Se mantienen intactas las restricciones: `main` sin cambios, PR #1 abierto en borrador y sin merge, sin deploy ni cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase y sin activación de recursos pagos.
 
+
+
+## Hito 052 — límite de frecuencia para intercambio de enlaces de recuperación de vista previa — 21/12/2026
+
+- **Defecto demostrado por código:** el endpoint público `POST /api/preview-drafts/[id]/recover` validaba correctamente un token aleatorio de 256 bits mediante hash y comparación de tiempo constante, pero no consumía un presupuesto de frecuencia. A diferencia de creación de borradores y carga de fotos, solicitudes anónimas repetidas podían llegar sin límite a la lectura de `preview_drafts` y al procesamiento del cuerpo.
+- **Corrección:** se incorporó el scope independiente `anonymous-preview-recovery` al limitador persistente existente: 20 intentos por IP confiable cada 10 minutos. El límite se aplica antes de leer el JSON y antes de consultar la tabla. El endpoint responde 429 con `Retry-After` al exceder el presupuesto y 503 fail-closed si falta la IP confiable o el limitador no está disponible. No se cambió el formato ni la seguridad criptográfica de los enlaces portables.
+- **Prueba de regresión:** `tests/preview-validation.test.ts` verifica el scope y que la limitación anteceda al parseo del token y a la consulta de credenciales; también protege las respuestas 429/503. El archivo ya forma parte de `npm run test:preview`.
+- **Validación automática:** pendiente de los workflows automáticos generados por el commit. No se ejecutaron ni iniciaron workflows manuales.
+- **Restricciones:** sin dependencias ni migraciones nuevas, sin escrituras/migraciones remotas Supabase, sin despliegue ni cambios de Render/AutoDeploy; `main` intacta y PR #1 sin fusionar. Se conserva el costo cero incremental y se reutiliza el limitador existente.
+

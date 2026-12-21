@@ -251,3 +251,18 @@ test("anonymous preview photo uploads are rate-limited before multipart parsing 
   assert.match(route, /status: 429[\s\S]*Retry-After/);
   assert.match(route, /status: 503[\s\S]*Cache-Control/);
 });
+
+
+test("portable preview recovery is rate-limited before parsing bearer tokens or querying drafts", () => {
+  const rateLimit = readFileSync("src/lib/security/public-rate-limit.ts", "utf8");
+  const route = readFileSync("src/app/api/preview-drafts/[id]/recover/route.ts", "utf8");
+  assert.match(rateLimit, /"anonymous-preview-recovery"/);
+  const limitCall = route.indexOf('consumePublicRateLimit(request, "anonymous-preview-recovery", 20, 600)');
+  const bodyRead = route.indexOf("readJsonBodyLimited(request, MAX_RECOVERY_BODY_BYTES)");
+  const databaseRead = route.indexOf('admin.from("preview_drafts")');
+  assert.ok(limitCall >= 0, "recovery route must consume its own public rate-limit scope");
+  assert.ok(bodyRead > limitCall, "rate limit must run before parsing the recovery token");
+  assert.ok(databaseRead > limitCall, "rate limit must run before querying draft credentials");
+  assert.match(route, /status: 429[\s\S]*Retry-After/);
+  assert.match(route, /status: 503[\s\S]*Cache-Control/);
+});
