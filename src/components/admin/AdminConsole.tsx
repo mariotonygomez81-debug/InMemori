@@ -73,9 +73,9 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
       // Ignore responses from older refreshes before any response-derived state is changed.
       if(requestId!==loadRequestId.current)return;
 
-      if(accessLevel==="superadmin"&&!selectedUser){
+      if(accessLevel==="superadmin"&&(!selectedUser||selectedUser===currentUserId||!nextUsers.some(item=>item.id===selectedUser))){
         const eligible=nextUsers.find(item=>item.id!==currentUserId);
-        if(eligible)setSelectedUser(eligible.id);
+        setSelectedUser(eligible?.id??"");
       }
 
       // Commit one coherent snapshot only after every required endpoint succeeds.
