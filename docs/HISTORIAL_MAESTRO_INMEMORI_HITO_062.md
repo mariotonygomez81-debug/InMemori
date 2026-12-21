@@ -25,3 +25,14 @@ Este addendum registra la incorporación documental; no afirma que se haya const
 ## Hito 063 — espacio personal web responsive
 
 Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantalla autenticada de alto valor: navegación lateral para escritorio y horizontal para móvil, resumen con datos reales, órdenes, creación de borrador, lista de homenajes y cuenta. Se conservaron las consultas y controles de autenticación, permisos, pago verificado y componentes existentes. Se agregó `tests/dashboard-workspace.test.ts` y se incluyó en `test:preview`. Los workflows automáticos se dispararon por el push y estaban queued en la primera consulta; falta confirmar su resultado. Sin escrituras remotas, migraciones, Storage, Render, deploy ni merge.
+
+
+### Hito 064 — espacio de edición del homenaje y vista rápida — 21/12/2026
+
+- **Recorrido priorizado:** edición del borrador privado desde `/dashboard/memorials/[id]`, núcleo del trabajo de la familia antes de compartir una vista previa.
+- **Interfaz implementada:** editor reorganizado en secciones de identidad, historia, ubicación y fotografías; diseño mobile-first con tarjetas, jerarquía visual InMemori y acciones de guardado persistentes en móvil. En escritorio se incorpora una vista rápida lateral que refleja en vivo nombre, categoría, fechas, epitafio e historia mientras se edita.
+- **Comportamiento funcional:** la vista rápida enlaza a la vista previa privada real; se mantienen el PATCH existente, la carga de fotos existente, el gestor de render existente y las restricciones de borrador privado. Se agregan validaciones inmediatas de orden cronológico y de coordenadas GPS completas, que bloquean el guardado hasta corregirse. No se alteran contratos de API, tablas, Storage ni permisos.
+- **Prueba focalizada:** se amplía `tests/memorial-wizard.test.ts` para cubrir secciones, vista rápida, navegación a preview, guardado/carga, diseño responsive y bloqueos de fecha/GPS. La prueba queda dentro de `test:preview` ya existente.
+- **CI del Hito 063:** los cinco workflows push consultados finalizaron completed/success: audio SQL (#50858374558), validación audio (#50858374375), generación lockfile (#50858374702), contrato npm/Docker (#50858374355) y pruebas mezcla audio (#50858374378). Sus jobs y pasos figuran completados con éxito. Esta CI valida sus respectivos contratos; no constituye por sí sola una ejecución de la nueva prueba del editor.
+- **Validación del Hito 064:** los cambios de interfaz y prueba quedaron versionados. La nueva prueba debe ser confirmada por los workflows automáticos disparados por los commits; no se ejecutó ni reintentó CI manualmente. No se declara aún la prueba como aprobada.
+- **Límites:** sin migraciones/escrituras Supabase remotas, sin llamadas a Storage real, sin Render/AutoDeploy, sin despliegue, sin merge, sin secretos ni servicios pagos.
