@@ -5753,3 +5753,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** `14811ded28bca2ea80e36ef7fe22233c2e7f8afd` (componente); `f135d1bfffba1a3da96c50c0f17ca7e666f1f351` (regresión).
 - **Validación pendiente:** revisar los workflows automáticos disparados por ambos commits, sus jobs, pasos y logs antes de declarar esta etapa validada.
 - **Restricciones preservadas:** `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin secretos, recursos nuevos ni costos.
+
+### Validación de la etapa de mensajes QR por homenaje
+
+- Los cuatro workflows automáticos disparados por los commits `14811ded28bca2ea80e36ef7fe22233c2e7f8afd` y `f135d1bfffba1a3da96c50c0f17ca7e666f1f351` finalizaron `success`: #50704591983, #50704591946, #50704600701 y #50704600699.
+- Los cuatro jobs terminaron `success`; se inspeccionaron todos sus pasos y logs. La validación corresponde a generación/consistencia del lockfile y contrato npm/Docker; no ejecutó la suite completa de aplicación.
+- También se verificaron los seis workflows recientes asociados a los commits `dd247ad50a7bedfecd42b1379352f9efd43ffb36`, `5aee6e49eaa0e1e3f4a214a2ca29361209b94bb5` y `5cffa247efe2f49cd7a6213523912b5a217b3ab5`: seis jobs en `success`, con pasos y logs inspeccionados.
+- Advertencia no bloqueante observada en logs: algunas acciones de GitHub declaran Node.js 20 y se ejecutan bajo Node.js 24.
