@@ -14,13 +14,6 @@ export function hashPreviewToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export function isPreviewClaimLeaseActive(token: string | null, expiresAt: string | null, now = Date.now()) {
-  if (!token) return false;
-  if (!expiresAt) return true;
-  const expiry = Date.parse(expiresAt);
-  return !Number.isFinite(expiry) || expiry > now;
-}
-
 export async function getOwnedPreviewDraft(id: string, options: { allowClaimLease?: boolean } = {}) {
   const token = cookies().get(previewCookieName(id))?.value;
   if (!token) return null;

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { hashPreviewToken, isPreviewClaimLeaseActive, PREVIEW_TTL_SECONDS, previewCookieName } from "@/lib/preview-drafts";
+import { hashPreviewToken, PREVIEW_TTL_SECONDS, previewCookieName } from "@/lib/preview-drafts";
+import { isPreviewClaimLeaseActive } from "@/lib/preview-validation";
 import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { consumePublicRateLimit } from "@/lib/security/public-rate-limit";
 
