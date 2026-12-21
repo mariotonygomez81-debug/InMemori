@@ -177,3 +177,28 @@ test("withdrawal notice follows the refreshed publication state before claiming 
   assert.ok(panel.includes("falta verificar que el perfil ya no esté disponible públicamente"));
   assert.equal(panel.includes("Retiro confirmado: el perfil ya no está disponible públicamente."), false);
 });
+
+test("a new publication review clears stale notices, selections and consent before fetching", () => {
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  const refreshStart = panel.indexOf("const refresh = useCallback");
+  const refreshEnd = panel.indexOf("\n  }, [memorialId]);", refreshStart);
+  assert.ok(refreshStart >= 0 && refreshEnd > refreshStart);
+  const refresh = panel.slice(refreshStart, refreshEnd);
+  const fetchIndex = refresh.indexOf("await fetch(");
+  for (const reset of [
+    'setNotice("");',
+    "setSelectedPhotos([]);",
+    "setConsent(false);",
+    "showBirthDate: false",
+    "showDeathDate: false",
+    "showEpitaph: false",
+    "showBiography: false",
+    "showCemetery: false",
+    "showGps: false",
+    "showSectorNotes: false"
+  ]) {
+    const resetIndex = refresh.indexOf(reset);
+    assert.ok(resetIndex >= 0, "missing refresh reset: " + reset);
+    assert.ok(resetIndex < fetchIndex, "refresh must reset " + reset + " before requesting the server");
+  }
+});

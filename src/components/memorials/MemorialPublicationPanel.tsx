@@ -57,6 +57,13 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
     setLoading(true);
     setState(null);
     setError("");
+    setNotice("");
+    setSelectedPhotos([]);
+    setConsent(false);
+    setFlags({
+      showBirthDate: false, showDeathDate: false, showEpitaph: false, showBiography: false,
+      showCemetery: false, showGps: false, showSectorNotes: false
+    });
     try {
       const response = await fetch(`/api/memorials/${memorialId}/publication`, { cache: "no-store" });
       const data: unknown = await response.json();
