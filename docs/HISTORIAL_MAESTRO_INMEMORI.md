@@ -5790,3 +5790,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** componente `1d5cb94e08eaef46541f9a9acf9f25135974ba8a`; regresión `31e55193c05e81fabf71a39fce4513a096f7805c`.
 - **Validación CI pendiente:** consultar workflows automáticos de ambos commits, revisar jobs, pasos y logs y agregar evidencia antes de cerrar.
 - **Restricciones:** no se modifica `main`, no se fusiona PR, no se despliega ni se toca Render/AutoDeploy; sin escrituras/migraciones remotas Supabase, secretos, recursos ni costos nuevos.
+
+
+### Validación CI — exclusión de envíos duplicados de vista previa gratuita
+
+- Los dos workflows automáticos recientes del HEAD de inicio finalizaron correctamente: #50705275464 y #50705275472. Sus jobs `156463263949` y `156463264057` finalizaron `success`; se revisaron todos los pasos y logs.
+- Para los commits de implementación y prueba se completaron correctamente seis workflows: #50705605296, #50705605255, #50705609480, #50705609502, #50705617172 y #50705617128. Los jobs `156464298972`, `156464298908`, `156464312328`, `156464312411`, `156464336362` y `156464336361` terminaron `success`; se inspeccionaron todos los pasos y logs.
+- El commit de refinamiento de la aserción de regresión `0da3acef077b5ac1a038e4a8adb236dd188940df` no generó workflows automáticos. El historial no los inicia ni reintenta.
+- Advertencias no bloqueantes en logs: acciones de GitHub que migran de Node.js 20 a Node.js 24, además de advertencias deprecadas de `punycode` y `url.parse()`. No se detectaron errores de job.
+- Alcance de CI: los workflows validaron generación reproducible del lockfile y contrato npm/Docker; no ejecutaron la suite completa de aplicación ni navegador. La regresión está versionada, pero no se afirma ejecución de esa prueba.
+- La verificación del repositorio queda registrada al cierre de esta etapa en el commit de historial que sigue a este addendum. `main` permanece intacta y PR #1 sigue abierto, draft y sin merge. No se desplegó ni se alteró Render/AutoDeploy; no hubo escrituras/migraciones remotas Supabase, uso de secretos ni creación de recursos/costos.
