@@ -1209,3 +1209,8 @@ El workflow PR-scoped de render/cola debe aplicar explícitamente las migracione
 ### Dependencias de CI: exclusión de migración 049
 
 La validación PR-scoped del Hito 079 aplica 001–022, 043–048 y 050–054. La migración 049 no se aplica en este conjunto porque depende de preview_claim_transfers, que proviene de una migración excluida del workflow de render/cola. No incluir 049 ni ampliar el conjunto para incorporar migraciones excluidas solo para satisfacerla: INMEMORI 1.0 debe conservar las exclusiones vigentes. La migración 054 no depende de 049.
+
+
+### Criterios de salida de CI del Hito 079
+
+El contrato TypeScript de la consulta de comisiones debe tratar la relación profiles devuelta por PostgREST como colección y seleccionar el primer perfil asociado de forma tipada. Las pruebas PostgreSQL deben distinguir entre fallos de la migración 054 y pruebas pertenecientes a migraciones excluidas; solo estas últimas se omiten condicionalmente cuando su función base no está instalada.

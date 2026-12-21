@@ -6734,3 +6734,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se retiró 049 del conjunto seleccionado y de sus tests de preparación. El conjunto final de render/cola es 001–022, 043–048 y 050–054. Se mantienen las exclusiones previas y la migración 054 no requiere 049.
 - El workflow conserva pasos explícitos, no usa un glob de todas las migraciones y sigue siendo PR-scoped. Los tests de esquema y cola aplican el mismo conjunto.
 - Queda pendiente la nueva ejecución automática para confirmar que el conjunto seleccionado instala 054 y que pasan las pruebas PostgreSQL, TypeScript y contratos. No se hicieron pruebas locales ni workflows manuales.
+
+
+### Hito 079 — ajuste final de CI PostgreSQL y TypeScript — 21/12/2026
+
+- El run 50893923767 confirmó que la migración 054 se aplicó sin error en PostgreSQL y pasaron las pruebas de modelo de cuentas, autorización administrativa, constraints y claim B2B.
+- La consulta de comisiones devolvió profiles como relación de tipo colección. Se corrigió el acceso a full_name/email mediante el primer elemento de esa relación. En el run 50893923757, el chequeo estricto de TypeScript ya pasó, junto con los contratos de audio anteriores.
+- La suite PostgreSQL registró cuatro errores de pruebas de condolencias por ausencia de una función cuya migración base está fuera del conjunto aprobado. Se añadió skip condicional únicamente cuando esa función no existe; si existe, las pruebas se ejecutan normalmente.
+- El workflow de render/cola sigue aplicando 001–022, 043–048 y 050–054; 049 y 023–027 permanecen fuera. El nuevo run debe confirmar la suite de esquema, concurrencia de revisiones y resto de contratos.
