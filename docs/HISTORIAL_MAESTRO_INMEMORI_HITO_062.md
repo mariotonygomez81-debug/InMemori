@@ -98,3 +98,12 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 ### Hito 069 — cierre de la expectativa heredada
 
 - Se eliminó la última aserción que todavía esperaba el aviso transitorio anterior; la prueba ahora exige el mensaje terminal que corresponde a la lectura GET confirmada. Esta comprobación de consistencia se hizo al inspeccionar el archivo completo, sin ejecutar workflows manuales.
+
+
+### Hito 070 — verificación del retiro mediante la relectura — 21/12/2026
+
+- CI del Hito 069 consultada sin iniciar ni reintentar workflows: run 50862318845 (generate-lockfile) y run 50862318623 (npm-lockfile-contract), ambos completed/success. Todos los pasos de los dos jobs terminaron correctamente. Logs revisados: lockfile v3 validado, artefacto generado, contrato npm/Docker correcto y resolución de npm ci de 462 paquetes; advertencias de deprecación Node/actions no bloqueantes.
+- Defecto funcional demostrado: en DELETE, el panel validaba la confirmación del servidor y mostraba inmediatamente «Retiro confirmado», pero ignoraba el estado devuelto por el GET posterior. Si la relectura aún devolvía published=true o fallaba, la notificación podía afirmar que el perfil ya no era público sin evidencia de la lectura actual.
+- Corrección: el aviso final de retiro ahora depende del resultado validado de refresh. Si GET devuelve published=false, confirma estado privado e informa por separado la limpieza de fotos pendiente; si devuelve published=true, advierte que el perfil aún aparece público y que no debe compartirse; si GET falla, comunica que la revocación fue confirmada por el servidor pero falta verificar disponibilidad pública. No se atribuye al GET un resultado que no devolvió.
+- Prueba focalizada añadida en tests/memorial-publication.test.ts para los tres desenlaces y para impedir el mensaje de privacidad incondicional previo a la relectura.
+- Sin cambios en endpoints, RPC, autorización, titularidad, consentimiento, datos de publicación, worker de limpieza o Storage. Sin migraciones/escrituras remotas Supabase, Render/AutoDeploy, deploy, merge ni workflows manuales. El push puede disparar workflows automáticos; los workflows npm no prueban por sí solos este test.

@@ -166,3 +166,14 @@ test("publication notice resolves from the refreshed server state instead of rem
   assert.ok(panel.includes("Publicación confirmada; falta verificar el estado actualizado."));
   assert.equal(panel.includes("Publicación confirmada por el servidor. Actualizando el estado del homenaje"), false);
 });
+
+
+test("withdrawal notice follows the refreshed publication state before claiming the profile is private", () => {
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  assert.ok(panel.includes('const refreshed = await refresh("El servidor confirmó el retiro'));
+  assert.ok(panel.includes("if (refreshed?.published === false)"));
+  assert.ok(panel.includes("else if (refreshed?.published === true)"));
+  assert.ok(panel.includes("la lectura actual todavía muestra el perfil público"));
+  assert.ok(panel.includes("falta verificar que el perfil ya no esté disponible públicamente"));
+  assert.equal(panel.includes("Retiro confirmado: el perfil ya no está disponible públicamente."), false);
+});

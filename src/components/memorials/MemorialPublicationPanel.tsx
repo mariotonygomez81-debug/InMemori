@@ -97,10 +97,16 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
           !("cleanupPending" in result) || typeof result.cleanupPending !== "boolean") {
         throw new Error("El servidor no confirmó el retiro. Volvé a consultar el estado antes de continuar.");
       }
-      setNotice(result.cleanupPending
-        ? "Retiro confirmado: el perfil ya no está disponible públicamente. La limpieza de las copias públicas de fotografías continúa en segundo plano; los originales permanecen privados."
-        : "Retiro confirmado: el perfil ya no está disponible públicamente y no quedan copias públicas pendientes de limpieza.");
-      await refresh("El retiro fue confirmado por el servidor, pero no se pudo verificar el estado actualizado. Reintentá la lectura.");
+      const refreshed = await refresh("El servidor confirmó el retiro, pero no se pudo verificar el estado actualizado. Reintentá la lectura.");
+      if (refreshed?.published === false) {
+        setNotice(result.cleanupPending
+          ? "Retiro confirmado: la lectura actual muestra el homenaje privado. La limpieza de las copias públicas de fotografías continúa en segundo plano; los originales permanecen privados."
+          : "Retiro confirmado: la lectura actual muestra el homenaje privado y no quedan copias públicas pendientes de limpieza.");
+      } else if (refreshed?.published === true) {
+        setNotice("El servidor confirmó el retiro, pero la lectura actual todavía muestra el perfil público. No compartas el enlace; volvé a actualizar el estado.");
+      } else {
+        setNotice("El servidor confirmó el retiro; falta verificar que el perfil ya no esté disponible públicamente.");
+      }
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo retirar el perfil público."); }
     finally { setBusy(false); }
   }
