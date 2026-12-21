@@ -1,0 +1,170 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight, LayoutDashboard, Heart, Sparkles, CreditCard, Handshake,
+  Menu, X, ShieldCheck, QrCode, MapPin, Image as ImageIcon, ChevronRight
+} from "lucide-react";
+import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
+import { FreePreviewForm } from "@/components/memorials/FreePreviewForm";
+import { QrScanDemo } from "@/components/marketing/QrScanDemo";
+import { ReferralCapture } from "@/components/marketing/ReferralCapture";
+import { commercialPlans } from "@/lib/commercial";
+
+type Section = "inicio" | "crear" | "experiencia" | "planes" | "aliados";
+
+const navItems = [
+  { id: "inicio" as const, label: "Inicio", icon: LayoutDashboard },
+  { id: "crear" as const, label: "Crear homenaje", icon: Heart },
+  { id: "experiencia" as const, label: "Cómo funciona", icon: Sparkles },
+  { id: "planes" as const, label: "Planes", icon: CreditCard },
+  { id: "aliados" as const, label: "Aliados", icon: Handshake },
+];
+
+const money = (amount: number) => new Intl.NumberFormat("es-AR", {
+  style: "currency", currency: "ARS", maximumFractionDigits: 0,
+}).format(amount);
+
+export function ModernLandingShell() {
+  const [active, setActive] = useState<Section>("inicio");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navigate = (section: Section) => {
+    setActive(section);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const activeItem = navItems.find((item) => item.id === active) ?? navItems[0];
+
+  return (
+    <main className="min-h-screen bg-[#f5f4f0] text-slate-900">
+      <ReferralCapture />
+      <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+        <aside className="hidden border-r border-slate-200/80 bg-white px-5 py-7 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+          <InMemoriLogo />
+          <div className="mt-12">
+            <p className="px-3 text-[10px] font-bold uppercase tracking-[.2em] text-slate-400">Espacio InMemori</p>
+            <nav className="mt-3 space-y-1" aria-label="Menú principal">
+              {navItems.map(({ id, label, icon: Icon }) => (
+                <button key={id} type="button" onClick={() => navigate(id)}
+                  aria-current={active === id ? "page" : undefined}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${active === id ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
+                  <Icon size={18} strokeWidth={1.8} />{label}
+                  {active === id && <ChevronRight className="ml-auto" size={16} />}
+                </button>
+              ))}
+            </nav>
+          </div>
+          <div className="mt-auto rounded-2xl bg-[#f7f3eb] p-4">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-amber-700"><ShieldCheck size={18} /></div>
+            <p className="mt-3 text-sm font-semibold text-slate-800">Un espacio cuidado</p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">Tu historia, tus recuerdos y tus decisiones de privacidad.</p>
+          </div>
+          <p className="mt-5 px-2 text-[10px] font-medium tracking-wide text-slate-400">MEMORIAS QUE TRASCIENDEN</p>
+        </aside>
+
+        <div className="min-w-0">
+          <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-xl sm:px-7 lg:px-10">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 lg:hidden"><InMemoriLogo /></div>
+              <div className="hidden lg:block">
+                <p className="text-xs font-medium text-slate-400">INMEMORI / ESPACIO DIGITAL</p>
+                <h1 className="mt-0.5 text-sm font-semibold text-slate-800">{activeItem.label}</h1>
+              </div>
+              <div className="ml-auto flex items-center gap-2">
+                <span className="hidden rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:inline-flex">Vista previa gratuita</span>
+                <button type="button" onClick={() => setMobileMenuOpen((open) => !open)}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 lg:hidden"
+                  aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"} aria-expanded={mobileMenuOpen}>
+                  {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
+                </button>
+                <button type="button" onClick={() => navigate("crear")}
+                  className="hidden rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-amber-700 sm:inline-flex">
+                  Crear homenaje <ArrowRight className="ml-2" size={15} />
+                </button>
+              </div>
+            </div>
+            {mobileMenuOpen && <nav className="grid gap-1 border-t border-slate-100 pt-3 lg:hidden" aria-label="Menú móvil">
+              {navItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => navigate(id)}
+                className={`flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold ${active === id ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+                <Icon size={18} />{label}
+              </button>)}
+            </nav>}
+          </header>
+
+          <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-7 sm:py-9 lg:px-10">
+            {active === "inicio" && <section className="space-y-6">
+              <div className="grid gap-5 xl:grid-cols-[1.15fr_.85fr]">
+                <div className="relative overflow-hidden rounded-[28px] bg-slate-950 p-7 text-white sm:p-10">
+                  <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-amber-500/20 blur-3xl" />
+                  <div className="relative max-w-2xl">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[.16em] text-amber-300"><Sparkles size={13} /> Homenajes digitales</span>
+                    <h2 className="mt-6 font-display text-4xl font-semibold leading-tight sm:text-5xl">Hay historias que merecen <span className="text-amber-400">permanecer.</span></h2>
+                    <p className="mt-4 max-w-lg text-sm leading-7 text-white/65 sm:text-base">Creá un lugar especial para reunir fotografías, recuerdos y palabras que mantienen viva una historia.</p>
+                    <div className="mt-7 flex flex-wrap gap-3">
+                      <button type="button" onClick={() => navigate("crear")} className="inline-flex items-center rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-amber-400">Crear vista previa gratis <ArrowRight className="ml-2" size={17} /></button>
+                      <button type="button" onClick={() => navigate("experiencia")} className="rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10">Descubrir la experiencia</button>
+                    </div>
+                    <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/55"><span className="inline-flex items-center gap-2"><ShieldCheck size={14} /> Sin tarjeta</span><span className="inline-flex items-center gap-2"><ImageIcon size={14} /> Fotos y biografía</span><span className="inline-flex items-center gap-2"><QrCode size={14} /> Conexión QR</span></div>
+                  </div>
+                </div>
+                <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white p-3 shadow-sm sm:p-4"><QrScanDemo /></div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <button onClick={() => navigate("crear")} className="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><Heart size={21} /></span><h3 className="mt-4 font-semibold">Crear un homenaje</h3><p className="mt-1 text-sm leading-6 text-slate-500">Comenzá con un borrador gratuito y personalizable.</p><span className="mt-4 inline-flex items-center text-xs font-bold text-amber-700">Empezar <ArrowRight className="ml-1" size={14} /></span>
+                </button>
+                <button onClick={() => navigate("experiencia")} className="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700"><QrCode size={21} /></span><h3 className="mt-4 font-semibold">Conocer la experiencia QR</h3><p className="mt-1 text-sm leading-6 text-slate-500">Del recuerdo físico a una historia digital.</p><span className="mt-4 inline-flex items-center text-xs font-bold text-amber-700">Explorar <ArrowRight className="ml-1" size={14} /></span>
+                </button>
+                <button onClick={() => navigate("planes")} className="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md sm:col-span-2 xl:col-span-1">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><CreditCard size={21} /></span><h3 className="mt-4 font-semibold">Planes y opciones</h3><p className="mt-1 text-sm leading-6 text-slate-500">Compará alternativas y elegí cómo continuar.</p><span className="mt-4 inline-flex items-center text-xs font-bold text-amber-700">Ver planes <ArrowRight className="ml-1" size={14} /></span>
+                </button>
+              </div>
+              <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
+                <article className="rounded-2xl border border-slate-200 bg-white p-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Una experiencia cercana</p><h3 className="mt-2 font-display text-2xl font-semibold">Cada recuerdo tiene su lugar.</h3><p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">Fotografías, biografía y mensajes se reúnen en un espacio pensado para compartir en familia.</p></article>
+                <article className="rounded-2xl border border-slate-200 bg-[#eeeae2] p-6"><div className="flex items-center gap-2 text-slate-700"><MapPin size={17} /><span className="text-xs font-bold uppercase tracking-[.15em]">Tecnología con propósito</span></div><h3 className="mt-2 font-display text-2xl font-semibold">Un QR conecta generaciones.</h3><p className="mt-2 text-sm leading-6 text-slate-600">Una placa física puede abrir el homenaje digital desde el teléfono de cada visitante.</p></article>
+              </div>
+            </section>}
+
+            {active === "crear" && <section className="mx-auto max-w-4xl">
+              <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.18em] text-amber-700">Tu primer paso</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Creá un homenaje con calma.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Prepará una vista previa gratuita. Podés revisar el resultado antes de decidir cómo continuar.</p></div>
+              <div className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-sm sm:p-7"><FreePreviewForm /></div>
+            </section>}
+
+            {active === "experiencia" && <section className="space-y-6">
+              <div className="max-w-3xl"><p className="text-xs font-bold uppercase tracking-[.18em] text-amber-700">Simple, cercano y significativo</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">La memoria merece un lugar para permanecer.</h2><p className="mt-3 text-sm leading-7 text-slate-500">Una experiencia que une el homenaje físico con un espacio digital privado y accesible.</p></div>
+              <div className="grid gap-4 md:grid-cols-3">
+                {[{icon:QrCode,title:"Una placa, muchas historias",body:"Un código QR conecta el homenaje físico con un espacio digital dedicado."},{icon:MapPin,title:"Encontrar el lugar",body:"La ubicación de la parcela puede orientar a familiares y visitantes."},{icon:ShieldCheck,title:"Recuerdos protegidos",body:"El acceso y la privacidad se diseñan para cuidar cada historia compartida."}].map(({icon:Icon,title,body},i)=><article key={title} className="rounded-2xl border border-slate-200 bg-white p-6"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><Icon size={22}/></span><p className="mt-5 text-xs font-bold text-slate-400">0{i+1}</p><h3 className="mt-1 font-display text-xl font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{body}</p></article>)}
+              </div>
+              <div className="rounded-2xl bg-slate-950 p-7 text-white sm:p-9"><h3 className="font-display text-2xl font-semibold">Empezá por una vista previa.</h3><p className="mt-2 text-sm text-white/60">No necesitás contratar un plan para explorar el primer borrador.</p><button onClick={()=>navigate("crear")} className="mt-5 inline-flex items-center rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950">Crear gratis <ArrowRight className="ml-2" size={16}/></button></div>
+            </section>}
+
+            {active === "planes" && <section>
+              <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-bold uppercase tracking-[.18em] text-amber-700">Planes InMemori</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Elegí cómo contar su historia.</h2><p className="mt-3 text-sm leading-6 text-slate-500">Podés comenzar con una vista previa gratuita. El pago se confirma mediante Mercado Pago.</p></div>
+              <div className="mt-8 grid items-stretch gap-4 lg:grid-cols-3">
+                {commercialPlans.map((plan)=><article key={plan.slug} className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${plan.slug==="homenaje"?"border-amber-400 ring-2 ring-amber-100":"border-slate-200"}`}>
+                  <div className="flex items-center justify-between gap-2"><h3 className="font-display text-2xl font-semibold">{plan.name}</h3>{plan.slug==="homenaje"&&<span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-800">DESTACADO</span>}</div>
+                  <p className="mt-5 text-3xl font-bold tracking-tight">{money(plan.priceArs)}</p><p className="mt-1 text-xs text-slate-400">ARS · precio de referencia</p><p className="mt-4 text-sm font-semibold text-slate-700">{plan.plaques} placa(s) 3D · hasta {plan.maxPhotos} fotografías</p>
+                  <ul className="mt-5 flex-1 space-y-3 text-sm text-slate-600">{plan.features.map((feature)=><li key={feature} className="flex gap-2"><span className="font-bold text-amber-600">✓</span>{feature}</li>)}</ul>
+                  <Link href={`/checkout/${plan.slug}`} className="mt-7 inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white hover:bg-slate-700">Elegir plan <ArrowRight className="ml-2" size={15}/></Link>
+                </article>)}
+              </div>
+              <p className="mt-5 text-center text-xs text-slate-400">La vista previa gratuita no activa un plan ni genera cargos.</p>
+            </section>}
+
+            {active === "aliados" && <section className="grid gap-6 xl:grid-cols-[1fr_.9fr]">
+              <div className="rounded-[26px] bg-slate-950 p-7 text-white sm:p-10"><p className="text-xs font-bold uppercase tracking-[.18em] text-amber-400">Programa de aliados · B2B</p><h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">Una nueva forma de acompañar a las familias.</h2><p className="mt-4 text-sm leading-7 text-white/65">Marmolerías y funerarias pueden sumar homenajes digitales a sus servicios, acercar la tecnología QR a cada familia y recibir atribución por las ventas que generen con su código de aliado.</p><button onClick={()=>navigate("crear")} className="mt-7 inline-flex items-center rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950">Preparar un homenaje <ArrowRight className="ml-2" size={16}/></button></div>
+              <div className="grid gap-4 sm:grid-cols-2"><article className="rounded-2xl border border-slate-200 bg-white p-6"><Handshake className="text-amber-700" size={25}/><h3 className="mt-4 font-semibold">Marmolerías</h3><p className="mt-2 text-sm leading-6 text-slate-500">Incorporá placas 3D personalizadas y un QR que conecta con el homenaje digital.</p></article><article className="rounded-2xl border border-slate-200 bg-white p-6"><Heart className="text-amber-700" size={25}/><h3 className="mt-4 font-semibold">Funerarias</h3><p className="mt-2 text-sm leading-6 text-slate-500">Ofrecé a las familias un espacio para conservar historias, fotos y recuerdos.</p></article><article className="rounded-2xl border border-slate-200 bg-[#eeeae2] p-6 sm:col-span-2"><p className="text-xs font-bold uppercase tracking-[.15em] text-amber-800">Atribución transparente</p><p className="mt-2 text-sm leading-6 text-slate-600">El código de aliado se valida en el servidor. La tasa de comisión configurada para cada cuenta determina el importe estimado; no se registra una venta ni se liquida dinero en esta etapa.</p></article></div>
+            </section>}
+
+            <footer className="mt-10 flex flex-col gap-2 border-t border-slate-200 pt-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>© InMemori · Sus historias viven para siempre.</span><span>Homenajes digitales · Memorias que trascienden</span></footer>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
