@@ -18,7 +18,7 @@ test("owner QR plate API authenticates the session and scopes memorial and order
 test("owner QR plate downloads require verified payment and a plan with an entitled plaque", () => {
   assert.match(route, /qrPlateEligibility\(/);
   assert.match(route, /payment_unverified/);
-  assert.match(route, /plan_mismatch/);
+  assert.match(route, /if \(eligibility\) return NextResponse\.json/);
   assert.match(route, /mp_provider_status/);
   assert.match(route, /plaques_count/);
 });
