@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-Base revisada: main, 2026-12-17. Matriz estática del inventario histórico de 36 rutas de main; la rama aislada suma seis handlers y queda documentada en la tabla extendida (42 rutas). La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
+Base revisada: main, 2026-12-17. Matriz estática del inventario histórico de 36 rutas de main; la rama de construcción suma siete handlers y queda documentada en esta tabla (43 rutas). La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
 
 ## Convenciones
 - CSRF M: middleware aplica a métodos mutadores. Rechaza Sec-Fetch-Site cross-site, Origin distinto y Referer distinto. Sin Origin/Referer exige Bearer o x-signature + x-request-id (firma verificada por el webhook). GET/HEAD/OPTIONS no requieren CSRF.
@@ -19,6 +19,7 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico de 3
 | /api/admin/orders | GET | Sesión + contexto admin | Admin autorizado; listado y compradores acotados | — | — | no-store |
 | /api/admin/overview | GET | Sesión + contexto admin | Métricas agregadas según alcance administrativo | — | — | no-store |
 | /api/admin/users | GET | Sesión + contexto admin | Solo superadmin; directorio y grants | — | — | no-store |
+| /api/admin/render-upload-reviews | GET, POST | Sesión + contexto admin | Solo superadmin global; RPC vuelve a validar grant vigente, exclusión de ruta referenciada, versión/lease y auditoría append-only | M en POST | GET sin cuerpo; POST JSON 4 KiB | no-store |
 | /api/checkout | POST | Sesión Supabase | Usuario autenticado; orden propia, catálogo e idempotencia | M | JSON 32 KiB | no-store |
 | /api/health | GET | Sin sesión | Estado técnico booleano, sin secretos | — | — | no-store |
 | /api/internal/time-capsules/release | POST | Bearer secreto | Tarea interna; secreto comparado en tiempo constante | M; excepción Bearer | — | no-store |

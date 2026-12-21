@@ -6467,3 +6467,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Archivos:** supabase/migrations/052_render_storage_upload_manual_review.sql; src/app/api/admin/render-upload-reviews/route.ts; src/components/admin/RenderUploadReviewPanel.tsx; src/components/admin/AdminConsole.tsx; tests/admin-render-upload-reviews.test.ts; workers/tests/test_postgres_queue_integration.py; package.json; .github/workflows/render-queue-tests.yml; .github/workflows/preview-tests.yml.
 - **Estado de validación:** implementación y pruebas incorporadas a la rama; pendiente consultar los workflows automáticos finales, jobs, pasos y logs después del commit. No se iniciaron ni reintentaron workflows manuales. No se declara validada hasta completar esa consulta.
 - **Límites:** migración 052 solo versionada y destinada a PostgreSQL descartable de CI; no aplicar en Supabase remoto. Sin acceso a Storage real, cambios de objetos, deploy, Render/AutoDeploy, secretos, nuevos proveedores, costos ni recursos pagos. main permanece protegido; PR #1 sigue sin merge.
+
+
+### Correcciones de integración detectadas en la primera CI automática del Hito 061 — 21/12/2026
+
+- El primer workflow Docker runtime estático (#50840374507) y sus contratos de autorización detectaron que la nueva ruta API elevaba el inventario a 43 handlers y faltaba su fila en ambas matrices de seguridad. Se agregó la ruta a las matrices de la rama y se actualizó el conteo documentado; no se cambió ni debilitó ningún control.
+- TypeScript del workflow de audio (#50840362673) señaló tres flags RegExp /s no compatibles con el target configurado. Se reemplazaron las comprobaciones por includes literales, manteniendo las aserciones de grants service_role y montaje exclusivo para superadmin.
+- Ambos resultados fueron observados en logs automáticos; no se inició ni reintentó ningún workflow. La validación de la corrección queda a cargo de los workflows automáticos disparados por el siguiente commit.

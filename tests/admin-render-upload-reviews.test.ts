@@ -30,8 +30,8 @@ test("manual review migration records immutable evidence and append-only human d
   assert.match(sql,/RENDER_UPLOAD_REVIEW_STALE_VERSION/);
   assert.match(sql,/RENDER_UPLOAD_REVIEW_SUPERADMIN_REQUIRED/);
   assert.match(sql,/RENDER_UPLOAD_REVIEW_ABSENCE_UNPROVEN/);
-  assert.match(sql,/grant execute on function public\.list_render_storage_upload_reviews.*to service_role/s);
-  assert.match(sql,/grant execute on function public\.resolve_render_storage_upload_review.*to service_role/s);
+  assert.ok(sql.includes("grant execute on function public.list_render_storage_upload_reviews(uuid,text,integer,timestamptz,uuid) to service_role"));
+  assert.ok(sql.includes("grant execute on function public.resolve_render_storage_upload_review(uuid,uuid,integer,uuid,text,text) to service_role"));
   assert.doesNotMatch(sql,/storage\.objects|\.remove\(|\.delete\(/i);
 });
 
@@ -51,8 +51,8 @@ test("manual review queue exposes evidence but never Storage paths or claim toke
 test("manual review UI is mounted only in the superadmin console and offers human-only dispositions",()=>{
   const consoleUi=read("src/components/admin/AdminConsole.tsx");
   const panel=read("src/components/admin/RenderUploadReviewPanel.tsx");
-  assert.match(consoleUi,/accessLevel==="superadmin"\?\[.*render-review/s);
-  assert.match(consoleUi,/tab==="render-review"&&accessLevel==="superadmin"/);
+  assert.ok(consoleUi.includes('["render-review","Revisión MP4"]'));
+  assert.ok(consoleUi.includes('tab==="render-review"&&accessLevel==="superadmin"'));
   assert.match(consoleUi,/RenderUploadReviewPanel/);
   assert.match(panel,/Revisión de MP4 privados/);
   assert.match(panel,/acknowledge_preserve_evidence/);

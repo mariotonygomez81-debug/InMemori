@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-**Alcance:** inventario estático de las 36 rutas src/app/api/**/route.ts existentes en main. Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
+**Alcance:** inventario estático de 43 rutas src/app/api/**/route.ts de la rama de construcción (36 rutas base de main más siete handlers añadidos). Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
 
 ## Controles transversales verificados
 
@@ -23,6 +23,7 @@
 | /api/admin/orders | GET | Contexto admin; listado limitado al alcance permitido | No aplica | Sin cuerpo | No-store global |
 | /api/admin/overview | GET | Contexto admin; métricas de alcance permitido | No aplica | Sin cuerpo | No-store global |
 | /api/admin/users | GET | Sesión superadmin global; directorio limitado a 200 perfiles y grants | No aplica | Sin cuerpo | No-store global |
+| /api/admin/render-upload-reviews | GET, POST | Sesión superadmin global; grant DB verificado por RPC en cada operación | Solo revisiones de renders completados; no expone rutas Storage ni tokens; resolución versionada y auditada append-only | GET no aplica; POST same-origin | GET sin cuerpo; POST JSON 4 KiB | No-store global |
 | /api/checkout | POST | Sesión requerida; orden creada/reutilizada con user_id de la sesión; idempotencia y plan/precio validados | Same-origin | JSON 32 KiB | No-store global |
 | /api/health | GET | Público; solo estado de salud no secreto | No aplica | Sin cuerpo | No-store global |
 | /api/internal/time-capsules/release | POST | Bearer secreto interno; RPC libera solo cápsulas vencidas; secreto comparado en tiempo constante | Bearer server-to-server admitido; secreto obligatorio en ruta | Sin cuerpo | No-store global |
