@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 import { LogoutButton } from "@/components/auth/LogoutButton";
+import { AccountProfileForm } from "@/components/auth/AccountProfileForm";
 import { CreateMemorialForm } from "@/components/memorials/CreateMemorialForm";
 import MemorialFamilyManager from "@/components/memorials/MemorialFamilyManager";
 import MemorialTimeCapsulesManager from "@/components/memorials/MemorialTimeCapsulesManager";
@@ -20,7 +21,7 @@ export default async function DashboardPage() {
   if (authError || !user) redirect("/login");
 
   const [{ data: profile }, { data: memorials, error: memorialsError }, { data: orders, error: ordersError }] = await Promise.all([
-    supabase.from("profiles").select("full_name,email,role,created_at").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("full_name,email,phone,role,created_at").eq("id", user.id).maybeSingle(),
     supabase.from("memorials")
       .select("id,order_id,slug,category,full_name,birth_date,death_date,epitaph,created_at,is_preview_draft,is_public,published_at")
       .eq("user_id", user.id)
@@ -90,10 +91,15 @@ export default async function DashboardPage() {
           <div className="space-y-5">
             <article className="rounded-2xl border border-slate/10 bg-white p-6">
               <h2 className="font-display text-2xl font-semibold">Tu cuenta</h2>
-              <dl className="mt-4 space-y-3 text-sm">
-                <div><dt className="text-slate/50">Correo</dt><dd className="font-medium">{user.email}</dd></div>
-                <div><dt className="text-slate/50">Perfil</dt><dd className="font-medium">{profile?.role ?? "user"}</dd></div>
-              </dl>
+              <div className="mt-4">
+                <AccountProfileForm
+                  userId={user.id}
+                  initialFullName={profile?.full_name ?? ""}
+                  initialPhone={profile?.phone ?? ""}
+                  email={user.email ?? ""}
+                  role={profile?.role ?? "user"}
+                />
+              </div>
             </article>
             <article className="rounded-2xl border border-slate/10 bg-white p-6">
               <h2 className="font-display text-2xl font-semibold">Mis homenajes</h2>
