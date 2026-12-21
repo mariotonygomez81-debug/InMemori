@@ -96,9 +96,9 @@ set search_path = public
 as $$
 begin
   if not exists (
-    select 1 from public.render_jobs
-    where id = p_job_id and status = 'processing'
-      and render_claim_token = p_claim_token
+    select 1 from public.render_jobs j
+    where j.id = p_job_id and j.status = 'processing'
+      and j.render_claim_token = p_claim_token
   ) then
     raise exception 'RENDER_CLAIM_STALE';
   end if;

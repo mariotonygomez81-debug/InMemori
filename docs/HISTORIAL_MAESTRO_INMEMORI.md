@@ -6409,3 +6409,6 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Pruebas agregadas:** respuesta perdida después de aceptación, objeto previo idéntico, contenido distinto, objeto ausente, fallo de lectura, lease vencido, adopción por token nuevo, reintento sin duplicar uploads, finalización sin evidencia y fencing de token viejo. Se amplió la integración PostgreSQL real para verificar persistencia de intención, adopción entre claims y rechazo de operaciones obsoletas.
 - **Validación:** pendiente de los workflows automáticos del commit. La migración 050 se agrega al workflow de cola/render para aplicarse únicamente en PostgreSQL descartable después de 043. No se aplica en Supabase remoto.
 - **Restricciones:** sin dependencias nuevas, costo cero, sin escrituras/migraciones remotas Supabase, sin Storage real, sin deploy ni cambios Render/AutoDeploy; `main` intacta y PR #1 sin merge.
+
+
+- **Ajuste de CI posterior al primer corte:** PostgreSQL detectó que la columna de salida `status` de la función tabular `list_pending_render_storage_uploads` hacía ambiguo el predicado de la tabla `render_jobs`. Se calificaron explícitamente las columnas con alias `j`; no se relajó el fencing ni el alcance de lectura. La validación automática continúa pendiente.
