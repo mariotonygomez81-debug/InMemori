@@ -5644,3 +5644,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** `5b007dd8061955a599a75c1358893b0b54758d82` (shell de paneles); `3c71278c824940e4c8ffb85a46d99592b8301fc3` (integración en la portada).
 - **Verificación pendiente:** los cambios activan los workflows automáticos habituales; revisar resultados finales, jobs y logs antes de declarar validado el diseño. No se afirma aún que TypeScript, lint o pruebas hayan pasado.
 - **Alcance y límites:** cambio exclusivamente en la rama `chore/reproducible-npm-lock`; sin modificar `main), sin merge del PR, sin cambios de Supabase, migraciones, secretos ni recursos externos. El despliegue de la demo debe actualizarse solo después de comprobar CI y con el servicio de preview separado de producción.
+
+
+## Ajuste de regresión tras la renovación de la landing — 2026-12-20
+
+- **Hallazgo CI:** el workflow de aplicación #50698802202 completó TypeScript estricto correctamente y ejecutó 194 pruebas: 193 aprobadas y una fallida. La única regresión fue una expectativa obsoleta en `tests/commercial.test.ts`: buscaba el enlace de checkout y el texto «Contratar plan» en `src/app/page.tsx`, que ahora delega el render a `ModernLandingShell`.
+- **Corrección:** commit `56c9482360c09f5c377a0e36d2a4ba6aa6c85475`; la prueba ahora inspecciona `src/components/marketing/ModernLandingShell.tsx`, comprueba el enlace dinámico `/checkout/${plan.slug}` y el CTA real «Elegir plan». No se modificó la interfaz ni el flujo de checkout.
+- **Verificación pendiente:** esperar los workflows automáticos disparados por el commit correctivo y revisar sus resultados finales, jobs y logs. No iniciar ni reintentar workflows manualmente.
+- **Restricciones preservadas:** `main` intacta; PR #1 abierto y sin merge; sin deploy, Supabase remoto, migraciones, secretos ni cambios de recursos externos.
