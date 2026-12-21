@@ -5760,3 +5760,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Los cuatro jobs terminaron `success`; se inspeccionaron todos sus pasos y logs. La validación corresponde a generación/consistencia del lockfile y contrato npm/Docker; no ejecutó la suite completa de aplicación.
 - También se verificaron los seis workflows recientes asociados a los commits `dd247ad50a7bedfecd42b1379352f9efd43ffb36`, `5aee6e49eaa0e1e3f4a214a2ca29361209b94bb5` y `5cffa247efe2f49cd7a6213523912b5a217b3ab5`: seis jobs en `success`, con pasos y logs inspeccionados.
 - Advertencia no bloqueante observada en logs: algunas acciones de GitHub declaran Node.js 20 y se ejecutan bajo Node.js 24.
+
+
+## Exclusión de solicitudes QR duplicadas para un mismo homenaje — 2026-12-20
+
+- **Defecto funcional demostrado por código:** la generación QR ya aislaba carga, descargas y mensajes entre homenajes distintos, pero no impedía dos invocaciones simultáneas para el mismo `memorialId`. El estado React `plateBusyIds` solo deshabilitaba el botón después del siguiente render; dos eventos rápidos, una repetición programática o dos activaciones antes de reflejar el estado podían iniciar dos POST. El primer `finally` podía borrar el indicador de carga mientras la segunda solicitud seguía activa, y ambas respuestas podían competir por la descarga y el mensaje de la misma fila.
+- **Corrección:** se agregó un `Set` síncrono en `useRef` como cerrojo por homenaje. La función comprueba y registra el ID antes de iniciar cualquier operación y lo libera en `finally`. Se conserva el estado visual React para la interfaz; el cerrojo evita duplicados incluso antes de que React vuelva a renderizar.
+- **Regresión agregada:** `tests/admin-console.test.ts` incorpora `admin QR plate generation rejects duplicate in-flight requests for the same memorial`, verificando la comprobación previa, el alta del cerrojo y su liberación en `finally`.
+- **Commits:** componente `4431a7b1ac66f38babd5488b0ddb4ab79ad90a2e`; regresión `901324a3fd2feed92b13359d05dcc660c3961a7c`.
+- **Validación pendiente:** consultar workflows automáticos de ambos commits y revisar todos los jobs, pasos y logs antes de declarar la etapa validada.
+- **Restricciones preservadas:** `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin secretos, recursos nuevos ni costos.
