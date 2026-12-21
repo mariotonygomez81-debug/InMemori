@@ -34,6 +34,9 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
   const [orders,setOrders]=useState<Order[]>([]);
   const [memorials,setMemorials]=useState<Memorial[]>([]);
   const [users,setUsers]=useState<User[]>([]);
+  const [usersHasMore,setUsersHasMore]=useState(false);
+  const [usersNextOffset,setUsersNextOffset]=useState(0);
+  const [usersLoadingMore,setUsersLoadingMore]=useState(false);
   const [audit,setAudit]=useState<AuditEvent[]>([]);
   const [query,setQuery]=useState("");
   const [tab,setTab]=useState<"overview"|"orders"|"memorials"|"commissions"|"videos"|"users"|"access"|"audit"|"tools">("overview");
@@ -61,12 +64,16 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
       if(!overviewRes.ok||!ordersRes.ok||!memorialsRes.ok)throw new Error(overview.error||orderData.error||memorialData.error||"No se pudieron cargar los datos.");
 
       let nextUsers:User[]=[];
+      let nextUsersHasMore=false;
+      let nextUsersOffset=0;
       let nextAudit:AuditEvent[]=[];
       if(accessLevel==="superadmin"){
-        const [usersRes,auditRes]=await Promise.all([fetch("/api/admin/users",{cache:"no-store"}),fetch("/api/admin/audit",{cache:"no-store"})]);
+        const [usersRes,auditRes]=await Promise.all([fetch("/api/admin/users?offset=0",{cache:"no-store"}),fetch("/api/admin/audit",{cache:"no-store"})]);
         const [userData,auditData]=await Promise.all([usersRes.json(),auditRes.json()]);
         if(!usersRes.ok||!auditRes.ok)throw new Error(userData.error||auditData.error||"No se pudo cargar la administración global.");
         nextUsers=userData.users??[];
+        nextUsersHasMore=Boolean(userData.hasMore);
+        nextUsersOffset=Number(userData.nextOffset??nextUsers.length);
         nextAudit=auditData.events??[];
       }
 
@@ -83,6 +90,8 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
       setOrders(orderData.orders??[]);
       setMemorials(memorialData.memorials??[]);
       setUsers(nextUsers);
+      setUsersHasMore(nextUsersHasMore);
+      setUsersNextOffset(nextUsersOffset);
       setAudit(nextAudit);
     }catch(e){
       if(requestId!==loadRequestId.current)return;
@@ -91,12 +100,35 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
       setOrders([]);
       setMemorials([]);
       setUsers([]);
+      setUsersHasMore(false);
+      setUsersNextOffset(0);
       setAudit([]);
       setError(e instanceof Error?e.message:"Error al cargar el panel.");
     }
   },[accessLevel,currentUserId,selectedUser]);
 
   useEffect(()=>{void load();},[load]);
+
+  async function loadMoreUsers() {
+    if(usersLoadingMore||!usersHasMore)return;
+    setUsersLoadingMore(true);
+    setError("");
+    try {
+      const response=await fetch(`/api/admin/users?offset=${usersNextOffset}`,{cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"No se pudo cargar la siguiente página de usuarios.");
+      setUsers(current=>{
+        const known=new Set(current.map(user=>user.id));
+        return [...current,...(data.users??[]).filter((user:User)=>!known.has(user.id))];
+      });
+      setUsersHasMore(Boolean(data.hasMore));
+      setUsersNextOffset(Number(data.nextOffset??usersNextOffset));
+    } catch(cause) {
+      setError(cause instanceof Error?cause.message:"No se pudo cargar la siguiente página de usuarios.");
+    } finally {
+      setUsersLoadingMore(false);
+    }
+  }
 
   async function runAction(url:string,method:string,body:unknown){
     setBusy(true);setError("");setNotice("");
@@ -159,7 +191,7 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
       <article className="rounded-2xl border border-slate/10 bg-white p-5"><p className="text-xs font-bold uppercase tracking-wider text-gold">Estado</p><h2 className="mt-2 font-display text-xl font-semibold">Resumen de plataforma</h2><p className="mt-2 text-sm text-slate/60">Indicadores de actividad, órdenes, usuarios, homenajes y trabajos con errores.</p><button onClick={()=>setTab("overview")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Ver indicadores →</button></article>
       <p className="sm:col-span-2 xl:col-span-3 rounded-xl bg-slate/5 p-4 text-xs leading-5 text-slate/60">Las integraciones, credenciales, despliegues, cambios de base de datos y políticas de privacidad no se modifican desde accesos de lectura. Se habilitarán únicamente con herramientas seguras, permisos específicos y auditoría; no se exponen controles simulados.</p>
     </div></section>}
-    {tab==="users"&&accessLevel==="superadmin"&&<section className="mt-6 rounded-2xl border border-slate/10 bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl font-semibold">Directorio de usuarios</h2><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar nombre, correo o ID" className="w-full rounded-xl border border-slate/15 px-3 py-2 text-sm sm:max-w-md"/></div><div className="mt-4 overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead><tr className="border-b text-xs text-slate/55"><th className="p-3">Usuario</th><th className="p-3">Perfil</th><th className="p-3">Acceso administrativo</th><th className="p-3">Alta</th></tr></thead><tbody>{users.filter(u=>!query||[u.full_name,u.email,u.id,u.role,u.adminAccess?.access_level].some(v=>String(v??"").toLowerCase().includes(query.toLowerCase()))).map(u=><tr key={u.id} className="border-b border-slate/5"><td className="p-3"><p className="font-semibold">{u.full_name||"Usuario"}</p><p className="text-xs text-slate/55">{u.email||u.id}</p></td><td className="p-3">{u.role}</td><td className="p-3">{u.adminAccess&&!u.adminAccess.revoked_at?(u.adminAccess.access_level==="superadmin"?"Superadministrador · Global":"Administrador · Operaciones"):"Usuario estándar"}</td><td className="p-3">{date(u.created_at)}</td></tr>)}</tbody></table></div><p className="mt-3 text-xs text-slate/50">No permite suplantar cuentas ni cambiar contraseñas de terceros. Los permisos se gestionan en la sección Permisos y quedan auditados.</p></section>}
+    {tab==="users"&&accessLevel==="superadmin"&&<section className="mt-6 rounded-2xl border border-slate/10 bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-2xl font-semibold">Directorio de usuarios</h2><p className="mt-1 text-xs text-slate/50">{users.length} usuarios cargados{usersHasMore?" · hay más resultados": " · listado completo"}</p></div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar entre usuarios cargados" className="w-full rounded-xl border border-slate/15 px-3 py-2 text-sm sm:max-w-md"/></div><div className="mt-4 overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead><tr className="border-b text-xs text-slate/55"><th className="p-3">Usuario</th><th className="p-3">Perfil</th><th className="p-3">Acceso administrativo</th><th className="p-3">Alta</th></tr></thead><tbody>{users.filter(u=>!query||[u.full_name,u.email,u.id,u.role,u.adminAccess?.access_level].some(v=>String(v??"").toLowerCase().includes(query.toLowerCase()))).map(u=><tr key={u.id} className="border-b border-slate/5"><td className="p-3"><p className="font-semibold">{u.full_name||"Usuario"}</p><p className="text-xs text-slate/55">{u.email||u.id}</p></td><td className="p-3">{u.role}</td><td className="p-3">{u.adminAccess&&!u.adminAccess.revoked_at?(u.adminAccess.access_level==="superadmin"?"Superadministrador · Global":"Administrador · Operaciones"):"Usuario estándar"}</td><td className="p-3">{date(u.created_at)}</td></tr>)}</tbody></table></div>{usersHasMore&&<button type="button" onClick={()=>void loadMoreUsers()} disabled={usersLoadingMore} className="mt-4 rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">{usersLoadingMore?"Cargando usuarios…":"Cargar más usuarios"}</button>}<p className="mt-3 text-xs text-slate/50">No permite suplantar cuentas ni cambiar contraseñas de terceros. Los permisos se gestionan en la sección Permisos y quedan auditados.</p></section>}
     {tab==="overview"&&<section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {[
         ["Órdenes registradas",metrics?.totalOrders],["Pagos verificados",metrics?.verifiedPaidOrders],
