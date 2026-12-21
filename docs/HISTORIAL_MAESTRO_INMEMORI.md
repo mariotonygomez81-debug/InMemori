@@ -5982,3 +5982,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** corrección `002c02313bd091dc2746aa24522e82a8faf32288`; prueba `35f44b524d7189cab63b2ad4295243a335a59d07`; ajuste explícito de aserciones `2f390ff99b8586e2f3b49c1bb38e31481e765fb2`.
 - **Validación CI de esta nueva corrección:** pendiente. No se declara aprobada hasta consultar resultados finales, jobs, pasos y logs.
 - **Estado y restricciones:** Prompt Maestro V6 y Prompt Maestro de Mejoras Futuras no se modifican; main no se modifica ni se fusiona PR #1. Sin deploy, sin cambios de Render/AutoDeploy y sin escrituras ni migraciones remotas Supabase, secretos, recursos externos o costos.
+
+
+## Etapa — Aislamiento de lecturas del árbol familiar al cambiar de homenaje
+- **Base verificada:** `717d30c049755454f571ca46cfc9f0a763fdbcb2`, rama `chore/reproducible-npm-lock`.
+- **Defecto reproducible por inspección:** `MemorialFamilyManager` conservaba estado mientras cambiaba `memorialId`; una respuesta GET tardía del homenaje anterior podía escribir en el estado compartido después de iniciar la lectura del nuevo homenaje.
+- **Corrección:** se incorporó un contador monotónico de versión de lectura. Cada refresh captura su versión; las respuestas y errores obsoletos se descartan. El cleanup del efecto invalida las peticiones pendientes al cambiar o desmontar el componente. Al cambiar de homenaje se limpian datos familiares, formulario, estado ocupado, mensajes y errores antes de cargar el destino.
+- **Prueba de regresión:** `tests/family-tree.test.ts` comprueba el token de versión, la barrera de respuesta obsoleta, la invalidación en cleanup y todos los reinicios de estado.
+- **Commits:** componente `3ee342edac9f09551f8b837281e68868ea0754da`; prueba `35e1d00f59b0646222fcf5204c13fea91b356621`.
+- **Validación CI:** pendiente de consultar resultados finales de los workflows automáticos asociados; no se declaran aprobados ni se inician/reintentan ejecuciones manuales.
+- **Límites:** Prompt Maestro V6 y Prompt Maestro de Mejoras Futuras permanecen sin cambios. No se modifica `main`, no se fusiona PR #1, no hay deploy, cambios Render/AutoDeploy, escrituras/migraciones remotas Supabase, secretos ni recursos externos.
