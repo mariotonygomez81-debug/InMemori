@@ -5925,3 +5925,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** implementación `6e0634698950cc9895809e0ebc0e93e6a226e051`; prueba `83fbf7d5259cb6b2cdd8f6ef81dcdeed5cc13e5d`.
 - **Validación CI:** pendiente de consultar los workflows automáticos de estos commits; no se inició ni reintentó ningún workflow manual. No se declara aprobada la nueva regresión hasta revisar los resultados finales, jobs, pasos y logs.
 - **Restricciones:** Prompt Maestro V6 y Prompt Maestro de Mejoras Futuras permanecen sin cambios; main no se modifica ni se fusiona PR #1. No se desplegó ni se tocó Render/AutoDeploy; no se realizaron escrituras/migraciones remotas Supabase, ni se manipularon secretos o recursos externos.
+
+
+### Endurecimiento adicional del cambio de homenaje — 2026-12-21
+
+- Se detectó una consecuencia adicional del mismo defecto: si el homenaje nuevo no tenía un trabajo previo con opciones, el estado local podía conservar las opciones del homenaje anterior, incluido el ID de una pista privada. Se reinician las opciones de render al cambiar el contexto y se ignoran también las notificaciones de estado de suscripciones Realtime ya desmontadas.
+- La prueba de regresión ahora exige explícitamente el reinicio de `DEFAULT_RENDER_AUDIO_OPTIONS` y la guardia del callback de estado Realtime.
+- **Commits:** refuerzo `4363e5d398c654e141e2a35716f8b77c5c99fb39`; prueba `5e342ffed8cd96f6bf557c568aa5bc85dc14538c`.
+- Los workflows automáticos de estos commits se encuentran en ejecución al momento de registrar esta nota; se consultarán sus resultados finales sin iniciar ni reintentar ejecuciones manuales.
