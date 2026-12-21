@@ -15,9 +15,11 @@ export default async function PartnerPage() {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles")
-    .select("full_name,role,partner_code").eq("id", user.id).maybeSingle();
-  if (!profile || profile.role !== "partner" || !profile.partner_code) redirect("/dashboard");
+  const [{ data: profile }, { data: partnerAccount }] = await Promise.all([
+    supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+    supabase.from("partner_accounts").select("partner_code,commission_rate").eq("user_id", user.id).eq("active", true).maybeSingle()
+  ]);
+  if (!profile || !partnerAccount?.partner_code) redirect("/dashboard");
 
   const admin = createAdminClient();
   const [{ data: orders, error: ordersError }, { data: intakes, error: intakesError }, { data: summaryData, error: summaryError }, { data: settlements, error: settlementsError }] = await Promise.all([
@@ -35,7 +37,7 @@ export default async function PartnerPage() {
   const paidOrderCount = Number(summaryData?.paid_order_count ?? 0);
   const commission = Number(summaryData?.pending_commission_ars ?? 0);
   const settledCommission = Number(summaryData?.settled_commission_ars ?? 0);
-  const referralUrl = `${getRuntimeEnv("NEXT_PUBLIC_APP_URL")?.replace(/\/$/, "") || ""}/?ref=${encodeURIComponent(profile.partner_code)}`;
+  const referralUrl = `${getRuntimeEnv("NEXT_PUBLIC_APP_URL")?.replace(/\/$/, "") || ""}/?ref=${encodeURIComponent(partnerAccount.partner_code)}`;
 
   return (
     <main className="min-h-screen">
@@ -53,7 +55,7 @@ export default async function PartnerPage() {
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
           <article className="rounded-2xl border border-slate/10 bg-white p-6">
             <h2 className="font-display text-2xl font-semibold">Tu referido</h2>
-            <p className="mt-3 text-sm text-slate/60">Código propio</p><p className="mt-1 text-xl font-bold tracking-wide">{profile.partner_code}</p>
+            <p className="mt-3 text-sm text-slate/60">Código propio</p><p className="mt-1 text-xl font-bold tracking-wide">{partnerAccount.partner_code}</p>
             <p className="mt-4 break-all rounded-xl bg-slate/5 p-3 text-sm">{referralUrl}</p>
             <p className="mt-3 text-xs text-slate/55">La atribución se valida en servidor. La comisión solo se acumula después de un pago verificado; no hay liquidaciones desde este portal.</p>
           </article>

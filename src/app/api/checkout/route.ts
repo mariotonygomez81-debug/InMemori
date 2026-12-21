@@ -52,14 +52,14 @@ export async function POST(request: Request) {
       let partnerId: string | null = null;
       let commissionRate: number | null = null;
       if (referral) {
-        const { data: partner, error: partnerError } = await admin.from("profiles")
-          .select("id,partner_code,commission_rate")
-          .eq("id", referral.partnerId).eq("role", "partner").maybeSingle();
+        const { data: partner, error: partnerError } = await admin.from("partner_accounts")
+          .select("user_id,partner_code,commission_rate")
+          .eq("user_id", referral.partnerId).eq("active", true).maybeSingle();
         if (partnerError) {
           return NextResponse.json({ error: "No se pudo verificar la atribución del referido. Reintentá el checkout para conservarla." }, { status: 503 });
         }
         if (partner && String(partner.partner_code).toUpperCase() === referral.code) {
-          partnerId = partner.id;
+          partnerId = partner.user_id;
           commissionRate = Number(partner.commission_rate);
           if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 1) {
             partnerId = null; commissionRate = null;

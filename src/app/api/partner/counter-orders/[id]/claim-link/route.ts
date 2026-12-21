@@ -14,10 +14,10 @@ export async function POST(_request: Request, context: { params: { id: string } 
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Autenticación requerida." }, { status: 401 });
-    const { data: profile, error: profileError } = await userClient.from("profiles")
-      .select("id,role").eq("id", user.id).maybeSingle();
-    if (profileError) return NextResponse.json({ error: "No se pudo validar el perfil." }, { status: 503 });
-    if (!profile || profile.role !== "partner") return NextResponse.json({ error: "Acceso exclusivo para aliados." }, { status: 403 });
+    const { data: partnerAccount, error: partnerError } = await userClient.from("partner_accounts")
+      .select("user_id").eq("user_id", user.id).eq("active", true).maybeSingle();
+    if (partnerError) return NextResponse.json({ error: "No se pudo validar la relación comercial." }, { status: 503 });
+    if (!partnerAccount) return NextResponse.json({ error: "Acceso exclusivo para aliados habilitados." }, { status: 403 });
 
     const baseUrl = getRuntimeEnv("NEXT_PUBLIC_APP_URL");
     if (!baseUrl) return NextResponse.json({ error: "Falta configurar la URL pública del sitio." }, { status: 503 });

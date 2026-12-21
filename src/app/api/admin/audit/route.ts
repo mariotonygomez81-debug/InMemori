@@ -6,7 +6,7 @@ export const revalidate = 0;
 
 export async function GET() {
   const context = await getAdminContext();
-  if (!context || context.access.access_level !== "superadmin") return NextResponse.json({ error: "Se requiere superadministrador." }, { status: 403 });
+  if (!context || context.access.scope !== "global") return NextResponse.json({ error: "Se requiere alcance administrativo global." }, { status: 403 });
   const { data, error } = await context.admin.from("admin_audit_events")
     .select("id,actor_id,action,target_type,target_id,details,created_at")
     .order("created_at", { ascending: false }).limit(100);

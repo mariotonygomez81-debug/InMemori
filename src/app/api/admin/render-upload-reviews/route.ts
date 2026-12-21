@@ -20,8 +20,8 @@ const noStore = { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" };
 
 export async function GET(request: Request) {
   const context = await getAdminContext();
-  if (!context || context.access.access_level !== "superadmin") {
-    return NextResponse.json({ error: "Esta operación requiere acceso superadministrador." }, { status: 403, headers: noStore });
+  if (!context || context.access.scope !== "global") {
+    return NextResponse.json({ error: "Esta operación requiere alcance administrativo global." }, { status: 403, headers: noStore });
   }
   const params = new URL(request.url).searchParams;
   const rawLimit = params.get("limit") ?? "25";
@@ -58,8 +58,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Solicitud no autorizada." }, { status: 403, headers: noStore });
   }
   const context = await getAdminContext();
-  if (!context || context.access.access_level !== "superadmin") {
-    return NextResponse.json({ error: "Esta operación requiere acceso superadministrador." }, { status: 403, headers: noStore });
+  if (!context || context.access.scope !== "global") {
+    return NextResponse.json({ error: "Esta operación requiere alcance administrativo global." }, { status: 403, headers: noStore });
   }
   let raw: unknown;
   try { raw = await readJsonBodyLimited(request, 4096); }
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
   });
   if (error) {
     const message = error.message ?? "";
-    if (message.includes("SUPERADMIN_REQUIRED")) return NextResponse.json({ error: "Tu acceso superadministrador ya no está habilitado." }, { status: 403, headers: noStore });
+    if (message.includes("GLOBAL_ADMIN_REQUIRED")) return NextResponse.json({ error: "Tu alcance administrativo global ya no está habilitado." }, { status: 403, headers: noStore });
     if (message.includes("NOT_FOUND")) return NextResponse.json({ error: "La revisión ya no está disponible." }, { status: 404, headers: noStore });
     if (message.includes("INPUT_INVALID") || message.includes("REASON_INVALID")) return NextResponse.json({ error: "La decisión o el motivo no son válidos." }, { status: 400, headers: noStore });
     if (message.includes("STALE_VERSION") || message.includes("ALREADY_RESOLVED") || message.includes("ACTIVE") || message.includes("ABSENCE_UNPROVEN") || message.includes("REQUEST_CONFLICT")) {

@@ -1181,3 +1181,14 @@ El botón **Continuar** mencionado en el protocolo P0 se presenta únicamente al
 ## Hito 078 — experiencia unificada de acceso, registro y recuperación
 
 Las rutas `/login`, `/register`, `/forgot-password` y `/reset-password` comparten una experiencia visual mobile-first con identidad oficial InMemori, composición editorial en escritorio, formulario legible en móvil, estados accesibles y enlaces claros de regreso. La autenticación usa Supabase Auth; el registro público crea cuentas de Usuario y nunca permite elegir o autoasignarse el tipo Administrador de la plataforma. Los privilegios administrativos se asignan únicamente mediante autorización interna protegida. Debe conservarse la vinculación de vistas previas, la allowlist de redirecciones y el mensaje de recuperación que no revela si existe una cuenta. Los controles de mostrar/ocultar contraseña son accesibles y no almacenan ni transmiten datos adicionales.
+
+
+## Hito 079 — modelo único de cuentas y relaciones comerciales B2B
+
+El modelo de cuentas de InMemori tiene exactamente dos tipos: **Usuario** y **Administrador de la plataforma**. La columna profiles.role solo admite user o admin. No existe un tipo de cuenta Superadministrador ni Partner.
+
+Las facultades administrativas se representan como concesiones verificables en admin_access_grants, cuyo access_level es únicamente admin. El campo scope conserva el alcance funcional operations o global; no constituye un tercer tipo de cuenta. Las cuentas administrativas que históricamente tenían alcance global conservan todas sus facultades al convertirse en admin/global. Solo un administrador con alcance global puede conceder o revocar concesiones, y todas esas operaciones permanecen auditadas. Las funciones, rutas, middleware, panel y políticas RLS deben validar el nuevo contrato y fallar de forma cerrada.
+
+Los aliados B2B son relaciones comerciales, no cuentas ni roles separados. La relación se registra en partner_accounts vinculada a una cuenta Usuario, con código de referido, tasa de comisión y estado de habilitación. Portal B2B, captura de referidos, checkout, pedidos de mostrador y liquidaciones deben consultar esa relación activa. Las órdenes conservan el vínculo comercial y sus snapshots financieros; el usuario aliado mantiene su propia cuenta normal.
+
+La migración aditiva 054_unified_account_types_and_partner_relationships.sql versiona la conversión y debe revisarse en CI/base desechable. No se aplica en Supabase remoto sin autorización expresa. No editar ni reescribir migraciones históricas ya publicadas; la migración nueva transforma el estado final.

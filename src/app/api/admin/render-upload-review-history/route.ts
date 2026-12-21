@@ -9,8 +9,8 @@ const noStore={"Cache-Control":"no-store, max-age=0","Vary":"Cookie"};
 
 export async function GET(request:Request){
   const context=await getAdminContext();
-  if(!context||context.access.access_level!=="superadmin")
-    return NextResponse.json({error:"Esta operación requiere acceso superadministrador."},{status:403,headers:noStore});
+  if(!context||context.access.scope!=="global")
+    return NextResponse.json({error:"Esta operación requiere alcance administrativo global."},{status:403,headers:noStore});
   const params=new URL(request.url).searchParams;
   const reviewId=params.get("reviewId");
   const rawLimit=params.get("limit")??"25";
@@ -26,7 +26,7 @@ export async function GET(request:Request){
       p_after_created_at:afterCreatedAt,p_after_event_id:afterEventId
     });
     if(error||!Array.isArray(data))
-      return NextResponse.json({error:"No se pudo consultar el historial de revisión."},{status:error?.message?.includes("SUPERADMIN_REQUIRED")?403:503,headers:noStore});
+      return NextResponse.json({error:"No se pudo consultar el historial de revisión."},{status:error?.message?.includes("GLOBAL_ADMIN_REQUIRED")?403:503,headers:noStore});
     const hasMore=data.length>Number(rawLimit);
     const events=data.slice(0,Number(rawLimit));
     const last=events.at(-1);

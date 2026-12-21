@@ -4,9 +4,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 const read=(path:string)=>readFileSync(join(process.cwd(),path),"utf8");
 
-test("render MP4 review API is superadmin-only, server-authorized and CSRF protected",()=>{
+test("render MP4 review API is global-scope admin-only, server-authorized and CSRF protected",()=>{
   const api=read("src/app/api/admin/render-upload-reviews/route.ts");
-  assert.equal((api.match(/access_level !== "superadmin"/g)||[]).length,2);
+  assert.equal((api.match(/context\.access\.scope !== "global"/g)||[]).length,2);
   assert.match(api,/getAdminContext\(\)/);
   assert.match(api,/isCrossSiteMutation\(request\)/);
   assert.match(api,/readJsonBodyLimited\(request, 4096\)/);
@@ -48,11 +48,11 @@ test("manual review queue exposes evidence but never Storage paths or claim toke
   assert.doesNotMatch(returnedShape+returnedColumns,/storage_path|origin_claim_token|memorial_id/);
 });
 
-test("manual review UI is mounted only in the superadmin console and offers human-only dispositions",()=>{
+test("manual review UI is mounted only for global-scope administrators and offers human-only dispositions",()=>{
   const consoleUi=read("src/components/admin/AdminConsole.tsx");
   const panel=read("src/components/admin/RenderUploadReviewPanel.tsx");
   assert.ok(consoleUi.includes('["render-review","Revisión MP4"]'));
-  assert.ok(consoleUi.includes('tab==="render-review"&&accessLevel==="superadmin"'));
+  assert.ok(consoleUi.includes('tab==="render-review"&&accessScope==="global"'));
   assert.match(consoleUi,/RenderUploadReviewPanel/);
   assert.match(panel,/Revisión de MP4 privados/);
   assert.match(panel,/acknowledge_preserve_evidence/);

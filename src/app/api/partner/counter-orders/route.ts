@@ -10,11 +10,11 @@ export async function POST(request: Request) {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Autenticación requerida." }, { status: 401 });
-    const { data: profile, error: profileError } = await userClient.from("profiles")
-      .select("id,role,commission_rate").eq("id", user.id).maybeSingle();
-    if (profileError) return NextResponse.json({ error: "No se pudo validar el perfil." }, { status: 503 });
-    if (!profile || profile.role !== "partner") return NextResponse.json({ error: "Solo los aliados pueden cargar pedidos de mostrador." }, { status: 403 });
-    const commissionRate = Number(profile.commission_rate);
+    const { data: partnerAccount, error: partnerError } = await userClient.from("partner_accounts")
+      .select("user_id,commission_rate").eq("user_id", user.id).eq("active", true).maybeSingle();
+    if (partnerError) return NextResponse.json({ error: "No se pudo validar la relación comercial." }, { status: 503 });
+    if (!partnerAccount) return NextResponse.json({ error: "Solo los aliados habilitados pueden cargar pedidos de mostrador." }, { status: 403 });
+    const commissionRate = Number(partnerAccount.commission_rate);
     if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 1) {
       return NextResponse.json({ error: "La tasa de comisión del aliado no es válida." }, { status: 409 });
     }

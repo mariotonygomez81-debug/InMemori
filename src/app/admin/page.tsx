@@ -16,7 +16,7 @@ export default async function AdminPage() {
       <Link href="/"><InMemoriLogo /></Link><div className="flex items-center gap-4"><Link href="/dashboard" className="text-sm font-semibold hover:underline">Mi espacio</Link><LogoutButton /></div>
     </header>
     <section className="mx-auto max-w-7xl px-5 pb-16 sm:px-8">
-      <AdminConsole accessLevel={context.access.access_level} currentUserId={context.user.id} />
+      <AdminConsole accessScope={context.access.scope} currentUserId={context.user.id} />
     </section>
   </main>;
 }

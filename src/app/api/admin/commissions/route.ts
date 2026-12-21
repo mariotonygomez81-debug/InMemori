@@ -11,8 +11,8 @@ export async function GET() {
   if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, { status: 403 });
   try {
     const [partnersResult, ordersResult, settledResult, settlementsResult] = await Promise.all([
-      context.admin.from("profiles").select("id,full_name,email,partner_code")
-        .eq("role", "partner").not("partner_code", "is", null).order("full_name").limit(1000),
+      context.admin.from("partner_accounts").select("user_id,partner_code,profiles(full_name,email)")
+        .eq("active", true).order("partner_code").limit(1000),
       context.admin.from("orders")
         .select("id,partner_id,amount_ars,commission_ars,commission_rate_snapshot,paid_at,created_at,plans(name,slug)")
         .in("status", ["paid", "queued_render", "ready_to_print", "printed", "shipped"])
@@ -29,14 +29,20 @@ export async function GET() {
     }
     const settledOrderIds = new Set((settledResult.data ?? []).map(item => item.order_id));
     const orders = (ordersResult.data ?? []).filter(order => !settledOrderIds.has(order.id));
-    const partnerNames = new Map((partnersResult.data ?? []).map(partner => [
+    const partners = (partnersResult.data ?? []).map(partner => ({
+      id: partner.user_id,
+      partner_code: partner.partner_code,
+      full_name: partner.profiles?.full_name ?? null,
+      email: partner.profiles?.email ?? null
+    }));
+    const partnerNames = new Map(partners.map(partner => [
       partner.id, partner.full_name || partner.email || partner.partner_code
     ]));
     const settlements = (settlementsResult.data ?? []).map(item => ({
       ...item, partner_name: partnerNames.get(item.partner_id) ?? "Aliado"
     }));
     return NextResponse.json({
-      partners: partnersResult.data ?? [],
+      partners,
       eligibleOrders: orders,
       settlements
     }, { headers: { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" } });

@@ -8,8 +8,8 @@ const PAGE_SIZE = 200;
 
 export async function GET(request: Request) {
   const context = await getAdminContext();
-  if (!context || context.access.access_level !== "superadmin") {
-    return NextResponse.json({ error: "Esta operación requiere acceso superadministrador." }, { status: 403 });
+  if (!context || context.access.scope !== "global") {
+    return NextResponse.json({ error: "Esta operación requiere alcance administrativo global." }, { status: 403 });
   }
 
   const rawOffset = new URL(request.url).searchParams.get("offset") ?? "0";

@@ -5,24 +5,19 @@ import assert from "node:assert/strict";
 
 const read=(path:string)=>readFileSync(join(process.cwd(),path),"utf8");
 
-test("migration 021 replaces legacy role checks with explicit grants and server-only audit",()=>{
-  const sql=read("supabase/migrations/021_secure_admin_console.sql");
-  assert.match(sql,/create table public\.admin_access_grants/);
-  assert.match(sql,/access_level text not null check \(access_level in \('admin','superadmin'\)\)/);
-  assert.match(sql,/scope text not null check \(scope in \('operations','global'\)\)/);
-  assert.match(sql,/current_setting\('app\.settings\.superadmin_email'/);
-  assert.match(sql,/create or replace function public\.get_current_admin_access/);
-  assert.match(sql,/create or replace function public\.grant_platform_admin_access/);
-  assert.match(sql,/create or replace function public\.revoke_platform_admin_access/);
-  assert.match(sql,/create or replace function public\.admin_advance_order_fulfillment/);
-  assert.match(sql,/revoke all on public\.admin_audit_events from public,anon,authenticated/i);
-  assert.match(sql,/drop policy if exists orders_admin_all/);
-  assert.match(sql,/drop policy if exists memorials_read_owner_only/);
-  assert.match(sql,/drop policy if exists media_read_owner_only/);
-  assert.match(sql,/drop policy if exists memorials_update_owner_admin/);
-  assert.match(sql,/create policy memorials_update_owner_only/);
-  assert.match(sql,/drop policy if exists media_delete_owner/);
+test("migration 054 unifies account types and preserves B2B partner relationships",()=>{
+  const sql=read("supabase/migrations/054_unified_account_types_and_partner_relationships.sql");
+  assert.match(sql,/create table public\.partner_accounts/);
+  assert.match(sql,/insert into public\.partner_accounts/);
+  assert.match(sql,/update public\.profiles set role='user' where role='partner'/);
+  assert.match(sql,/check \(role in \('user','admin'\)\)/);
+  assert.match(sql,/access_level='admin'/);
+  assert.match(sql,/scope in \('operations','global'\)/);
+  assert.match(sql,/drop function if exists public\.is_superadmin/);
+  assert.match(sql,/grant_platform_admin_access/);
+  assert.match(sql,/is_active_partner/);
 });
+
 
 test("server admin context authenticates user and reads effective database grant",()=>{
   const helper=read("src/lib/admin/server.ts");
@@ -57,16 +52,16 @@ test("admin order APIs expose provider-verified status and only allow fulfillmen
   assert.doesNotMatch(update,/apply_verified_mercadopago_payment|status:\s*z\.enum/);
 });
 
-test("admin directory is read-only for memorial personal data; role grants are superadmin-only",()=>{
+test("admin directory is read-only for memorial personal data; role grants are global-scope",()=>{
   const memorials=read("src/app/api/admin/memorials/route.ts");
   const access=read("src/app/api/admin/access/route.ts");
   const users=read("src/app/api/admin/users/route.ts");
   assert.match(memorials,/getAdminContext\(\)/);
   assert.doesNotMatch(memorials,/biography|grave_lat|grave_lng|access_pin|condolences|time_capsules/);
-  assert.match(access,/access_level !== "superadmin"/);
+  assert.match(access,/scope !== "global"/);
   assert.match(access,/grant_platform_admin_access/);
   assert.match(access,/revoke_platform_admin_access/);
-  assert.match(users,/access_level !== "superadmin"/);
+  assert.match(users,/scope !== "global"/);
 });
 
 test("admin console keeps personal moderation and consent outside administrative capabilities",()=>{
@@ -103,11 +98,11 @@ test("B2B commission settlement is durable, append-only, verified and audited",(
   assert.match(consoleUi,/Comisiones B2B/);
 });
 
-test("platform admin console exposes real tools and a superadmin-only user directory",()=>{
+test("platform admin console exposes real tools and a global-scope user directory",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   assert.match(ui,/Centro de herramientas/);
   assert.match(ui,/Directorio de usuarios/);
-  assert.match(ui,/accessLevel==="superadmin"/);
+  assert.match(ui,/accessScope==="global"/);
   assert.match(ui,/No permite suplantar cuentas ni cambiar contraseñas/);
   assert.match(ui,/Los permisos se gestionan en la sección Permisos/);
   assert.match(ui,/no se exponen controles simulados/);
@@ -119,7 +114,7 @@ test("platform admin console exposes real tools and a superadmin-only user direc
 test("admin stale refreshes cannot change the default selected user",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   const loadStart=ui.indexOf("const load=useCallback(async()=>{");
-  const loadEnd=ui.indexOf("},[accessLevel,currentUserId,selectedUser]);",loadStart);
+  const loadEnd=ui.indexOf("},[accessScope,currentUserId,selectedUser]);",loadStart);
   assert.ok(loadStart>=0&&loadEnd>loadStart);
   const load=ui.slice(loadStart,loadEnd);
   const responseGuard=load.indexOf("if(requestId!==loadRequestId.current)return;");
@@ -140,10 +135,10 @@ test("admin QR plate links are hidden and cleared when their signed URL expires"
 test("admin refresh ignores stale concurrent responses and stale failures",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   assert.match(ui,/const loadRequestId=useRef\(0\)/);
-  assert.match(ui,/\},\[accessLevel,currentUserId,selectedUser\]\);/,"refresh must track the current superadmin identity");
+  assert.match(ui,/\},\[accessScope,currentUserId,selectedUser\]\);/,"refresh must track the current administrator identity");
   assert.match(ui,/const requestId=\+\+loadRequestId\.current/);
   const loadStart=ui.indexOf("const load=useCallback(async()=>{");
-  const loadEnd=ui.indexOf("},[accessLevel,currentUserId,selectedUser]);",loadStart);
+  const loadEnd=ui.indexOf("},[accessScope,currentUserId,selectedUser]);",loadStart);
   assert.ok(loadStart>=0&&loadEnd>loadStart);
   const load=ui.slice(loadStart,loadEnd);
   const successGuard=load.indexOf("if(requestId!==loadRequestId.current)return;");
@@ -157,12 +152,12 @@ test("admin refresh ignores stale concurrent responses and stale failures",()=>{
 test("admin refresh publishes one coherent snapshot and clears stale data on any endpoint failure",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   const loadStart=ui.indexOf("const load=useCallback(async()=>{");
-  const loadEnd=ui.indexOf("},[accessLevel,currentUserId,selectedUser]);",loadStart);
+  const loadEnd=ui.indexOf("},[accessScope,currentUserId,selectedUser]);",loadStart);
   assert.ok(loadStart>=0&&loadEnd>loadStart);
   const load=ui.slice(loadStart,loadEnd);
   const commit=load.indexOf("setMetrics(overview.metrics)");
   const globalCheck=load.indexOf("if(!usersRes.ok||!auditRes.ok)");
-  assert.ok(commit>globalCheck,"metrics must not commit before the superadmin endpoints succeed");
+  assert.ok(commit>globalCheck,"metrics must not commit before the global-scope endpoints succeed");
   assert.match(load,/setOrders\(orderData\.orders\?\?\[\]\)/);
   assert.match(load,/setUsers\(nextUsers\)/);
   assert.match(load,/setAudit\(nextAudit\)/);
@@ -209,10 +204,10 @@ test("admin QR plate generation rejects duplicate in-flight requests for the sam
 });
 
 
-test("admin refresh never leaves the current superadmin selected as the grant target",()=>{
+test("admin refresh never leaves the current administrator selected as the grant target",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   const loadStart=ui.indexOf("const load=useCallback(async()=>{");
-  const loadEnd=ui.indexOf("},[accessLevel,currentUserId,selectedUser]);",loadStart);
+  const loadEnd=ui.indexOf("},[accessScope,currentUserId,selectedUser]);",loadStart);
   assert.ok(loadStart>=0&&loadEnd>loadStart);
   const load=ui.slice(loadStart,loadEnd);
   assert.match(load,/selectedUser===currentUserId/);
@@ -222,7 +217,7 @@ test("admin refresh never leaves the current superadmin selected as the grant ta
 });
 
 
-test("superadmin user directory paginates beyond the first 200 users with stable ordering",()=>{
+test("global-scope user directory paginates beyond the first 200 users with stable ordering",()=>{
   const api=read("src/app/api/admin/users/route.ts");
   const ui=read("src/components/admin/AdminConsole.tsx");
   assert.match(api,/const PAGE_SIZE = 200/);
@@ -254,7 +249,7 @@ test("admin user pagination discards responses from an older directory refresh",
 });
 
 
-test("superadmin grant and revoke require an explicit validated reason and audit that exact reason",()=>{
+test("global-scope grant and revoke require an explicit validated reason and audit that exact reason",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   const api=read("src/app/api/admin/access/route.ts");
   assert.match(ui,/function requestAccessReason\(action:"grant"\|"revoke"\)/);

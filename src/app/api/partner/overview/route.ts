@@ -9,10 +9,10 @@ export async function GET() {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Autenticación requerida." }, { status: 401 });
-    const { data: profile, error: profileError } = await userClient.from("profiles")
-      .select("id,role,partner_code").eq("id", user.id).maybeSingle();
-    if (profileError) return NextResponse.json({ error: "No se pudo validar el perfil." }, { status: 503 });
-    if (!profile || profile.role !== "partner" || !profile.partner_code) {
+    const { data: partnerAccount, error: partnerError } = await userClient.from("partner_accounts")
+      .select("user_id,partner_code,commission_rate").eq("user_id", user.id).eq("active", true).maybeSingle();
+    if (partnerError) return NextResponse.json({ error: "No se pudo validar la relación comercial." }, { status: 503 });
+    if (!partnerAccount || !partnerAccount.partner_code) {
       return NextResponse.json({ error: "Acceso exclusivo para aliados habilitados." }, { status: 403 });
     }
 
@@ -39,8 +39,8 @@ export async function GET() {
     };
     const baseUrl = getRuntimeEnv("NEXT_PUBLIC_APP_URL")?.replace(/\/$/, "");
     return NextResponse.json({
-      partnerCode: profile.partner_code,
-      referralUrl: baseUrl ? `${baseUrl}/?ref=${encodeURIComponent(profile.partner_code)}` : null,
+      partnerCode: partnerAccount.partner_code,
+      referralUrl: baseUrl ? `${baseUrl}/?ref=${encodeURIComponent(partnerAccount.partner_code)}` : null,
       metrics,
       orders: safeOrders,
       counterIntakes: intakes ?? [],
