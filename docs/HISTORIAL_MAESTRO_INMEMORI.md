@@ -6211,3 +6211,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Validación automática:** pendiente de workflows automáticos generados por el commit. No se iniciaron ni reintentaron workflows manuales.
 - **Límites:** no se añadieron migraciones ni dependencias; no se realizaron escrituras/migraciones remotas Supabase, despliegues ni cambios de Render/AutoDeploy. `main` permanece intacta y PR #1 continúa sin fusionar.
 
+
+
+### Cierre de CI automático — Hito 051, límite de cargas de fotografías — 21/12/2026
+
+- Para el commit de código `9ba185fde4c84cf5990faae71fbd1de8efb65545`, los cinco workflows automáticos de PR finalizaron `completed/success`: aplicación #50722463212, migraciones/seguridad #50722463182, inventario MP4 read-only #50722463186, audio privado #50722463166 y cola/render/PostgreSQL #50722463204.
+- El job de aplicación confirmó TypeScript estricto aprobado y `npm run test:preview` con 217 pruebas aprobadas y 0 fallidas. El log muestra explícitamente `anonymous preview photo uploads are rate-limited before multipart parsing or Storage access` como prueba aprobada. ESLint finalizó con 0 errores y 3 advertencias preexistentes de `<img>`.
+- El inventario MP4 read-only aprobó 10 pruebas. La suite PostgreSQL de migraciones 001–042 y 044–048 (043 excluida), aserciones de seguridad y pruebas B2B/YouTube/condolencias/cápsulas aprobó 12 pruebas PostgreSQL. La suite de cola/render, integración y ciclo de worker/QR también finalizó success. Audio privado aprobó TypeScript y sus suites focalizadas.
+- Los dos workflows automáticos push también finalizaron `completed/success`: #50722457085 (generación/validación del lockfile reproducible) y #50722457091 (contrato npm/Docker y resolución de `npm ci`).
+- Los errores SQL de rechazo que aparecen en logs de PostgreSQL corresponden a casos negativos intencionales de las pruebas; no causaron fallos. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
+- Esta evidencia valida el commit de código `9ba185fde4c84cf5990faae71fbd1de8efb65545`; el commit siguiente solo agrega este registro append-only.
+- Se mantienen intactas las restricciones: `main` sin cambios, PR #1 abierto en borrador y sin merge, sin deploy ni cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase y sin activación de recursos pagos.
+
