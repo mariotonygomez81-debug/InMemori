@@ -369,3 +369,21 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - Se agrega una prueba a `tests/memorial-wizard.test.ts`, ya integrada en `test:preview`, para comprobar los campos consultados, ownership del borrador, presentación de ubicación, ruta peatonal, contexto privado y ausencia de mutaciones/publicación.
 - Commit funcional: `4b61e3ad4e4e426282794e816db289d6b0e5ef8e`. La validación automática de CI se consulta después del push; no se ejecutan pruebas ni workflows manualmente.
 - No se despliega, no se mergea PR #1, no se aplican migraciones ni se realizan escrituras remotas Supabase/Storage; no se modifica Render/AutoDeploy. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+
+### Hito 083 — cierre de validación CI automática — 21/12/2026
+
+- HEAD funcional y documental validado: `41457e69fc1589906c7bb94cdec76882d145f055` en `chore/reproducible-npm-lock`.
+- Los ocho workflows automáticos asociados a este HEAD finalizaron `completed/success`; se consultaron jobs y pasos:
+  - `50909200751` — Anonymous preview, commercial landing and partner portal checks: TypeScript estricto, suite de aplicación y ESLint.
+  - `50909200706` — Docker runtime contract checks (sin ejecución de contenedores).
+  - `50909200464` — Render queue, supervisor y PostgreSQL integration tests sobre infraestructura desechable de CI.
+  - `50909200486` — Migraciones 001–042 + 044–049, seguridad/B2B/media/cápsulas (043 excluida), en PostgreSQL desechable.
+  - `50909200655` — Private memorial audio validation helpers.
+  - `50909200434` — Read-only memorial video inventory tests.
+  - `50909192845` — Reproducible npm and Dockerfile contract.
+  - `50909192856` — Prepare reproducible npm lockfile.
+- La suite principal ejecutó 260 pruebas: 260 aprobadas, 0 fallidas y 0 omitidas. Incluye la nueva prueba de la vista previa privada y ubicación de sepultura. TypeScript estricto pasó.
+- ESLint finalizó sin errores; conservó tres advertencias existentes por elementos `<img>` en la vista previa, AnonymousPreview y EditMemorialForm. No se agregaron advertencias nuevas.
+- Los workflows PostgreSQL y migraciones usaron entornos desechables. No hubo migraciones ni escrituras en Supabase remoto/Storage, pagos reales, build o despliegue de producción. El contrato Docker no ejecutó contenedores.
+- PR #1 sigue abierto, Draft y sin merge; `main` permanece intacta. No se iniciaron ni reintentaron workflows manualmente.
