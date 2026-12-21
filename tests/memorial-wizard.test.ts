@@ -274,7 +274,7 @@ test("paid owner dashboard mounts family and condolence management, and gates ti
   assert.match(page, /<MemorialCondolencesManager memorialId=\{memorial\.id\} published=\{published\} \/>/);
   assert.match(page, /plan\?\.slug === "legado" && <section id="capsulas"/);
   assert.match(page, /<MemorialTimeCapsulesManager memorialId=\{memorial\.id\} published=\{published\} \/>/);
-  assert.match(page, /is_public,published_at/);
+  assert.match(page, /is_public,is_preview_draft,published_at/);
   assert.match(page, /const published = Boolean\(memorial\?\.is_public && memorial\.published_at\)/);
 });
 

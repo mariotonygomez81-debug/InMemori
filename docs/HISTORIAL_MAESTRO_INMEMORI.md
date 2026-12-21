@@ -6991,3 +6991,9 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 - Se afinó la prueba de campos inmutables para inspeccionar el esquema estricto de edición y verificar que no acepta `slug` ni `category`; el handler también debe persistir exclusivamente el payload validado. La respuesta SELECT del handler incluye el slug para devolver identidad al cliente, por lo que la aserción anterior no debía confundir la proyección de lectura con los campos de escritura.
 - La primera CI automática del commit funcional sigue su curso; la corrección se publica como commit adicional y se validará con sus propios workflows automáticos, sin reintentos manuales.
+
+
+### Hito 088 — actualización de regresión del asistente
+
+- La CI del commit inicial confirmó que TypeScript estricto pasó y que los tests nuevos de edición publicada pasaron; una regresión histórica de `tests/memorial-wizard.test.ts` aún esperaba el SELECT anterior del asistente. El SELECT ahora incluye `is_preview_draft` para distinguir de forma segura el estado publicado, por lo que se actualizó la expectativa del test sin cambiar el comportamiento de los borradores.
+- Se deja que la CI automática del commit siguiente valide el conjunto completo; no se ejecutan workflows manuales ni reintentos.
