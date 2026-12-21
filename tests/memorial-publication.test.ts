@@ -130,3 +130,16 @@ test("publication controls explain selected public data and expose responsive, a
   assert.match(panel, /w-full .*sm:w-auto/);
   assert.match(panel, /La publicación solo se solicita después de marcar el consentimiento/);
 });
+
+
+test("withdrawal UI distinguishes immediate revocation from asynchronous public-photo cleanup", () => {
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  const route = readFileSync("src/app/api/memorials/[id]/publication/route.ts", "utf8");
+  assert.match(route, /unpublished: true, url: null, cleanupPending: paths\.length > 0/);
+  assert.match(panel, /result\.unpublished !== true/);
+  assert.match(panel, /typeof result\.cleanupPending !== "boolean"/);
+  assert.match(panel, /La limpieza de las copias públicas de fotografías continúa en segundo plano/);
+  assert.match(panel, /role="status" aria-live="polite"/);
+  assert.match(panel, /El retiro fue confirmado por el servidor, pero no se pudo verificar el estado actualizado/);
+  assert.doesNotMatch(panel, /las copias de fotografías del bucket público se eliminarán\./);
+});

@@ -62,3 +62,12 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - Circuito real preservado: GET/POST/DELETE existentes; backend conserva sesión, titularidad, borrador privado, pago/plan, consentimiento versionado, disponibilidad de campos, pertenencia/estado de fotos, reserva transaccional y RPC. No se simula publicación ni éxito.
 - Pruebas focalizadas añadidas en `tests/memorial-publication.test.ts`: sincronización GET/POST de la versión, ausencia del literal duplicado, recuento, accesibilidad y responsive.
 - Sin migraciones/escrituras Supabase remotas, Storage real, Render/AutoDeploy, despliegue, merge ni workflows manuales. Los commits pueden activar CI automática.
+
+
+### Hito 067 — confirmación verificable del retiro y limpieza diferida — 21/12/2026
+
+- CI del Hito 066 consultada sin reintentos: `50860217639` Prepare reproducible npm lockfile y `50860217699` Reproducible npm and Dockerfile contract finalizaron `completed/success`. Jobs `generate-lockfile` y `npm-lockfile-contract`; todos sus pasos finalizaron success. Logs revisados: lockfile v3 válido, resolución `npm ci` sin instalar ni ejecutar scripts; advertencias deprecación Node/actions no bloqueantes.
+- Defecto funcional demostrado en DELETE: `unpublish_memorial_secure` revoca inmediatamente el perfil y devuelve `cleanupPending`; el borrado físico de copias públicas corresponde al worker de lease y puede continuar en segundo plano. El panel ignoraba `cleanupPending` y el diálogo afirmaba que las copias se eliminarían sin explicar la asincronía.
+- Corrección UI: el diálogo diferencia revocación inmediata de limpieza diferida. El cliente valida la confirmación estructurada (`unpublished === true` y `cleanupPending` booleano), comunica si quedan copias públicas pendientes y mantiene los originales privados. La confirmación se anuncia como estado accesible; si la relectura posterior falla, se informa que la revocación fue confirmada pero falta verificar el estado actualizado, sin fingir que el refresh terminó.
+- Pruebas focalizadas en `tests/memorial-publication.test.ts` verifican contrato DELETE, validación de respuesta, mensaje de limpieza asincrónica y tratamiento de error de relectura.
+- Seguridad preservada: no cambia endpoint ni RPC, autorización por sesión/titularidad, revocación server-side inmediata ni worker de limpieza. Sin migraciones/escrituras Supabase remotas, Storage real, Render/AutoDeploy, deploy, merge ni workflows manuales.

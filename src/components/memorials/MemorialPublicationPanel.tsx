@@ -51,6 +51,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const refresh = useCallback(async (failureMessage?: string) => {
     setLoading(true);
@@ -82,13 +83,24 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
 
   async function withdraw() {
     if (!state?.published) return;
-    if (!window.confirm("El perfil dejará de estar disponible públicamente y las copias de fotografías del bucket público se eliminarán. Las fotos originales seguirán privadas en tu galería. ¿Querés retirar el homenaje?")) return;
-    setBusy(true); setError("");
+    if (!window.confirm("El perfil dejará de estar disponible públicamente de inmediato. La limpieza de las copias públicas de fotografías puede continuar en segundo plano; las fotos originales seguirán privadas en tu galería. ¿Querés retirar el homenaje?")) return;
+    setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch(`/api/memorials/${memorialId}/publication`, { method: "DELETE" });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "No se pudo retirar el perfil público.");
-      await refresh("El retiro se completó, pero no se pudo verificar el estado actualizado. Reintentá la lectura.");
+      const result: unknown = await response.json();
+      if (!response.ok) {
+        const message = result && typeof result === "object" && "error" in result && typeof result.error === "string"
+          ? result.error : "No se pudo retirar el perfil público.";
+        throw new Error(message);
+      }
+      if (!result || typeof result !== "object" || !("unpublished" in result) || result.unpublished !== true ||
+          !("cleanupPending" in result) || typeof result.cleanupPending !== "boolean") {
+        throw new Error("El servidor no confirmó el retiro. Volvé a consultar el estado antes de continuar.");
+      }
+      setNotice(result.cleanupPending
+        ? "Retiro confirmado: el perfil ya no está disponible públicamente. La limpieza de las copias públicas de fotografías continúa en segundo plano; los originales permanecen privados."
+        : "Retiro confirmado: el perfil ya no está disponible públicamente y no quedan copias públicas pendientes de limpieza.");
+      await refresh("El retiro fue confirmado por el servidor, pero no se pudo verificar el estado actualizado. Reintentá la lectura.");
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo retirar el perfil público."); }
     finally { setBusy(false); }
   }
@@ -165,6 +177,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
       <p id="publication-confirmation-help" className="mt-2 text-xs leading-5 text-slate-500">La publicación solo se solicita después de marcar el consentimiento y confirmar el resumen. Si falla la operación, el servidor informa el error y el homenaje permanece privado.</p>
     </>}
     {busy && <p className="mt-3 text-sm text-slate-600" role="status" aria-live="polite">Esperando confirmación del servidor…</p>}
-    {error && state && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+    {notice && <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
+    {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
   </section>;
 }
