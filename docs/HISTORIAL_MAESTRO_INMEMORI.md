@@ -5689,3 +5689,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commit:** `1119ee654f8c62ef939c1fb45420857ffdf1c273` (`src/components/admin/AdminConsole.tsx`).
 - **Validación pendiente:** los workflows automáticos del nuevo HEAD deben completar antes de declarar la corrección validada. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
 - Restricciones preservadas: `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin secretos, sin recursos nuevos ni costos.
+
+
+## Snapshot coherente del Centro de Administración — 2026-12-20
+
+- **Continuidad y evidencia previa:** se retomó desde `fb48eddefb14f46db478f8586ea6bc814a7b78ca`. Los siete workflows automáticos disparados por `1119ee654f8c62ef939c1fb45420857ffdf1c273` finalizaron SUCCESS; el workflow Application checks ejecutó TypeScript estricto, 194 pruebas y ESLint correctamente. Los otros workflows de audio privado, inventario MP4, cola/worker/PostgreSQL, migraciones 001–042 + 044–048 (043 excluida) y lockfile/Dockerfile también finalizaron SUCCESS. Se consultaron jobs y pasos; no se lanzaron ni reintentaron ejecuciones manuales.
+- **Defecto funcional demostrado por implementación:** `AdminConsole.load()` publicaba métricas, órdenes y homenajes antes de solicitar usuarios y auditoría global del superadministrador. Si fallaba alguno de los endpoints globales, la pantalla podía combinar datos recién cargados con datos globales anteriores; además, un fallo de recarga conservaba el snapshot anterior mientras mostraba un error. Esto permitía que cifras antiguas permanecieran visibles en un panel de operación como si fueran actuales.
+- **Corrección:** la carga ahora prepara un snapshot local y solo publica métricas, órdenes, homenajes, usuarios y auditoría cuando todas las consultas requeridas para el nivel de acceso finalizan correctamente. Ante cualquier error, limpia todos los datos visibles del snapshot y muestra el error, evitando cifras obsoletas o estados mezclados.
+- **Regresión agregada:** `tests/admin-console.test.ts` incluye `admin refresh publishes one coherent snapshot and clears stale data on any endpoint failure`, verificando que el commit de métricas ocurre después de la comprobación de usuarios/auditoría y que el catch limpia todos los conjuntos.
+- **Commits de código y prueba:** `c30b2707ef0218cb53b62b69246f585defc409e0` (cambio AdminConsole); `8931c8d1436fc924f3d8ff50839b48af4548bfa8` (prueba de regresión; HEAD al documentar).
+- **Validación pendiente:** workflows automáticos disparados por estos commits aún deben finalizar y se deben revisar sus jobs, pasos y logs. No declarar validado por CI antes de ello.
+- **Restricciones preservadas:** `main` intacta; PR #1 abierto en draft y sin merge; sin deploy, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin secretos, recursos nuevos ni costos.
