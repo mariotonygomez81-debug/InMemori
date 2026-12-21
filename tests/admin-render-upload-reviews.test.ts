@@ -62,7 +62,7 @@ test("manual review UI is mounted only in the superadmin console and offers huma
   assert.match(panel,/crypto\.randomUUID\(\)/);
   assert.match(panel,/pendingRequests=useRef/);
   assert.match(panel,/Cargar más revisiones/);
-  assert.doesNotMatch(panel,/storage_path|origin_claim_token|\.upload\(|\.remove\(|\.delete\(/);
+  assert.doesNotMatch(panel,/storage_path|origin_claim_token|storage\.from\(|\.upload\(|\.remove\(/);
 });
 
 test("PostgreSQL integration suite covers authorization, keyset pages, concurrent reviewers, idempotency and immutable audit",()=>{
