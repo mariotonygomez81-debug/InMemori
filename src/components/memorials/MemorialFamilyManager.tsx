@@ -19,8 +19,10 @@ export default function MemorialFamilyManager({ memorialId }: { memorialId: stri
   const [message,setMessage] = useState("");
   const [error,setError] = useState("");
   const refreshVersion = useRef(0);
+  const activeMemorialId = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
+    if (activeMemorialId.current !== memorialId) return;
     const requestVersion = ++refreshVersion.current;
     const requestedMemorialId = memorialId;
     setError("");
@@ -28,14 +30,15 @@ export default function MemorialFamilyManager({ memorialId }: { memorialId: stri
       const response = await fetch(`/api/memorials/${requestedMemorialId}/family`,{cache:"no-store"});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo cargar el árbol familiar.");
-      if (requestVersion !== refreshVersion.current) return;
+      if (requestVersion !== refreshVersion.current || activeMemorialId.current !== requestedMemorialId) return;
       setState(data as State);
     } catch (e) {
-      if (requestVersion !== refreshVersion.current) return;
+      if (requestVersion !== refreshVersion.current || activeMemorialId.current !== requestedMemorialId) return;
       throw e;
     }
   },[memorialId]);
   useEffect(() => {
+    activeMemorialId.current = memorialId;
     refreshVersion.current += 1;
     setState(null);
     setTargetSlug("");
@@ -46,7 +49,10 @@ export default function MemorialFamilyManager({ memorialId }: { memorialId: stri
     void refresh().catch(e => {
       if (refreshVersion.current > 0) setError(e instanceof Error ? e.message : "No se pudo cargar el árbol familiar.");
     });
-    return () => { refreshVersion.current += 1; };
+    return () => {
+      refreshVersion.current += 1;
+      if (activeMemorialId.current === memorialId) activeMemorialId.current = null;
+    };
   },[refresh]);
 
   async function act(url:string,method:string,body:unknown,success:string): Promise<boolean> {
