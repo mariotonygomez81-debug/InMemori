@@ -6144,3 +6144,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - En #50720038198 (aplicación), instalación de dependencias y TypeScript estricto ya finalizaron success; las pruebas de aplicación seguían ejecutándose y ESLint estaba pendiente al consultar.
 - En #50720038208 (migraciones/seguridad), las migraciones 001–042 y 044–047 ya habían aplicado correctamente en PostgreSQL descartable; la migración 048 estaba en ejecución y faltaban aserciones finales y suites específicas. La 043 permanece excluida.
 - Ningún workflow se inició ni reintentó manualmente. Los resultados pendientes se dejan explícitamente abiertos y deben volver a consultarse antes de declarar la etapa validada por completo.
+
+
+## Cierre de CI y motivo explícito para cambios de acceso administrativo — 21/12/2026
+
+- **Cierre de la etapa anterior:** los workflows automáticos #50720038198 y #50720038208 finalizaron `completed/success`. Aplicación: TypeScript estricto, 212 pruebas aprobadas y ESLint sin errores (tres advertencias preexistentes de imágenes). Migraciones/seguridad: cadena 001–042 y 044–048, aserciones de seguridad y pruebas PostgreSQL específicas aprobadas. Los errores SQL esperados de los casos negativos son parte de las pruebas de rechazo.
+- **Siguiente defecto funcional demostrado:** en la sección Permisos, el frontend enviaba motivos constantes `admin_console_grant` y `admin_console_revocation` para todas las concesiones y revocaciones. Aunque la API y la RPC exigían un `reason_code`, el Superadministrador no podía registrar el motivo concreto de la decisión; la auditoría recibía siempre el mismo código genérico.
+- **Corrección:** antes de conceder o revocar, la interfaz solicita un motivo explícito, valida el formato de 3 a 40 caracteres permitido por el contrato existente y cancela la operación si el usuario cancela el diálogo o ingresa un motivo inválido. El código ingresado se envía sin sustituirlo por constantes y se conserva el registro auditado mediante las RPC existentes.
+- **Prueba de regresión:** `tests/admin-console.test.ts` comprueba solicitud explícita, cancelación, validación, uso del motivo en ambas acciones, ausencia de códigos genéricos fijos y paso del valor validado a la RPC. La prueba está incluida en `npm run test:preview`.
+- **Commits:** interfaz `c7fa390770a270c45e07b3a3baf57d0b4e8a87ff`; prueba `a87237b51a10cd066463ba6fb8696ef127829db6`.
+- **Validación del nuevo corte:** pendiente de workflows automáticos; no se ejecutaron pruebas manuales ni workflows manuales.
+- **Restricciones:** no se añadió migración, no se escribió en Supabase remoto, no hubo despliegue ni cambios de Render/AutoDeploy; no se fusionó PR #1.
