@@ -137,6 +137,9 @@ test("la administración familiar descarta respuestas obsoletas y limpia el esta
   const manager = readFileSync("src/components/memorials/MemorialFamilyManager.tsx", "utf8");
   assert.match(manager, /const refreshVersion = useRef\(0\)/);
   assert.match(manager, /const requestVersion = \+\+refreshVersion\.current/);
+  assert.match(manager, /const activeMemorialId = useRef<string \\| null>\\(null\\)/);
+  assert.match(manager, /if \\(activeMemorialId\\.current !== memorialId\\) return/);
+  assert.match(manager, /activeMemorialId\\.current !== requestedMemorialId/);
   assert.match(manager, /if \(requestVersion !== refreshVersion\.current\) return/);
   assert.match(manager, /return \(\) => \{ refreshVersion\.current \+= 1; \}/);
   const effectStart = manager.indexOf("useEffect(() => {");
