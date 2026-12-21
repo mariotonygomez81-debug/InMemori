@@ -5824,3 +5824,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 
 - **Aclaración append-only:** la línea anterior que indicaba validación CI pendiente corresponde al momento de registrar la implementación. Quedó superada por la sección de validación CI inmediatamente posterior, donde se documentan los cinco workflows completados y sus jobs revisados.
+
+
+## Corrección de selectores de regresión en consola QR y vista previa — 2026-12-20
+
+- **Defecto detectado por CI:** el workflow de aplicación #50706369600 falló en dos regresiones nuevas: exclusión de solicitudes QR duplicadas (tests/admin-console.test.ts:204) y recuperación del formulario de vista previa tras validaciones (tests/preview-validation.test.ts:206).
+- **Causa comprobada:** las pruebas buscaban el separador de línea y el patrón de finally con escapes duplicados, por lo que el selector no encontraba el bloque real. La inspección de los componentes confirmó que los cerrojos de producción ya estaban implementados: el generador QR usa un Set por memorial y libera el ID en finally; la vista previa ejecuta las validaciones antes de adquirir el cerrojo y lo libera en finally.
+- **Corrección de pruebas:** se corrigieron los selectores para buscar el salto de línea real y el patrón regular correcto. No se alteró el comportamiento de producción.
+- **Commits:** selector QR 751b2661926b8bd0b86c5f38da4c2174c9865521; selector de vista previa bcab234916dfcda6fa6e327806ce1d5a21f9865c.
+- **Validación posterior:** los workflows automáticos de contrato npm/Docker y generación de lockfile fueron detectados para ambos commits (#50706755762, #50706755792, #50706760317 y #50706760334). Al registrar esta entrada, #50706755762 estaba en progreso y los otros tres en cola. Estos workflows no ejecutan la suite de aplicación; por tanto, la corrección de las dos regresiones queda pendiente de una ejecución automática de la suite que las incluya. No se reintentó ni inició ningún workflow manual.
+- **Estado y límites:** la rama de trabajo contiene ambos commits y la actualización de historial que sigue; main no se modifica, PR #1 permanece abierto/draft/sin merge, Render AutoDeploy permanece OFF y no se desplegó. Sin escrituras ni migraciones remotas Supabase, secretos, recursos ni costos nuevos.
