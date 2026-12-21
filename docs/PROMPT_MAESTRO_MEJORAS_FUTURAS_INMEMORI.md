@@ -177,3 +177,10 @@ La primera versión se considera lista solo cuando sus recorridos esenciales est
 | FUT-037 | Moderación, denuncia, bloqueo y prevención de suplantación para la comunidad | Proteger a titulares, familias, menores y mascotas | Alta |
 
 Estas propuestas deben evaluarse con las reglas de la sección 4, especialmente privacidad por defecto, consentimiento, protección de menores, ubicación segura, accesibilidad, exportación, moderación y costo sostenible. La apertura de perfiles o feed públicos nunca debe ser requisito para utilizar InMemori.
+
+| FUT-038 | Centro de configuración global de plataforma con valores versionados y rollback | Administrar parámetros sin editar secretos ni desplegar manualmente | Alta |
+| FUT-039 | Gestión segura de planes, precios, catálogo y vigencia comercial | Actualizar oferta con historial, validación y auditoría | Alta |
+| FUT-040 | Consola de salud operativa: colas, workers, Storage y servicios conectados | Diagnóstico y soporte con métricas agregadas sin exponer secretos | Alta |
+| FUT-041 | Gestión de soporte y solicitudes de titulares con permisos y trazabilidad | Resolver incidencias sin acceder indiscriminadamente a recuerdos privados | Media |
+| FUT-042 | Centro de seguridad: sesiones, alertas, políticas y revisiones de acceso | Reforzar protección y respuesta ante incidentes | Alta |
+| FUT-043 | Gestión de respaldos, restauraciones y retención con simulacros verificables | Asegurar continuidad y recuperación operativa | Alta |
