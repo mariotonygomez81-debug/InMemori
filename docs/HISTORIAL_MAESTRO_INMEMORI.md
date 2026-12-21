@@ -6254,3 +6254,9 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Pruebas de regresión:** tests/preview-validation.test.ts cubre leases vencidos, vigentes y datos de vencimiento ausentes/inválidos, y verifica recuperación/renovación portable. tests/preview-claim-transfer.test.ts protege persistencia de fotografías reconocidas, destino sin sobrescritura e idempotencia del memorial. Ambos archivos ya están incluidos en npm run test:preview.
 - **Validación automática:** pendiente de los workflows automáticos generados por el commit. No se ejecutan ni inician workflows manuales.
 - **Restricciones:** sin migraciones ni escrituras remotas Supabase, sin dependencias nuevas, sin deploy ni cambios Render/AutoDeploy; main permanece intacta y PR #1 no se fusiona. Se mantiene costo cero incremental.
+
+### Ajuste de cobertura CI — Hito 053 — 21/12/2026
+
+- El primer workflow automático de aplicación del commit 1a42541df36a4064406032943c7ad7df1be05474 detectó que el test TypeScript importaba un módulo de servidor que arrastraba server-only al runner Node. Se aisló el predicado puro de vencimiento en src/lib/preview-validation.ts, que ya se importa directamente en la suite, manteniendo el comportamiento de producción.
+- El workflow automático de cola/render también detectó que una prueba contractual Python esperaba la forma literal anterior del acceso al token. Se actualizó esa aserción para comprobar el nuevo predicado y el fail-closed de vencimientos ausentes/invalidos, sin debilitar la protección de cleanup lease.
+- Los dos workflows fallidos no se reintentaron manualmente. Un nuevo commit de corrección de cobertura activó una nueva ejecución automática; sus resultados finales quedan pendientes de consulta.
