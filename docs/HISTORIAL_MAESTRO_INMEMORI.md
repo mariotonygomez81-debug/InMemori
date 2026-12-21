@@ -5821,3 +5821,6 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Los logs contienen advertencias no bloqueantes por acciones que migran de Node.js 20 a Node.js 24 y por el módulo deprecado punycode. El workflow de contrato también informa de la deprecación de url.parse().
 - **Alcance:** estos workflows validan generación reproducible del lockfile y contrato npm/Docker; no ejecutan la suite de aplicación ni pruebas de navegador. La regresión quedó agregada al repositorio, pero no se afirma que haya sido ejecutada por CI.
 - Se mantiene intacta main; no se fusionó PR #1, no se desplegó ni se modificó Render/AutoDeploy. No hubo escrituras/migraciones remotas Supabase, uso de secretos ni creación de recursos/costos.
+
+
+- **Aclaración append-only:** la línea anterior que indicaba validación CI pendiente corresponde al momento de registrar la implementación. Quedó superada por la sección de validación CI inmediatamente posterior, donde se documentan los cinco workflows completados y sus jobs revisados.
