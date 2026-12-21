@@ -1093,3 +1093,52 @@ Orden estratégico sugerido:
 La planificación concreta debe priorizar valor real, reutilización de la arquitectura, seguridad, accesibilidad, costo sostenible y capacidad operativa. No crear servicios, proveedores o infraestructura de pago sin aprobación. Toda función debe tener criterios de aceptación y pruebas; diferenciar propuesta, implementada, validada y operativa.
 
 **Nueva definición de InMemori:** una plataforma de historias y vínculos que acompaña la vida, celebra a quienes amamos, incluye a nuestras mascotas, preserva lo que importa y mantiene accesibles los recuerdos con objetos físicos y experiencias digitales conectadas.
+
+## HITO 049 — ACCESO DE USUARIOS Y CENTRO DE ADMINISTRACIÓN DE PLATAFORMA
+
+### Objetivo obligatorio
+InMemori debe ofrecer una experiencia completa de acceso para usuarios y un centro de administración real para operar la plataforma. El acceso y la administración son superficies principales del producto, con diseño mobile-first y controles de autorización aplicados en servidor y base de datos.
+
+### A. Portal de acceso y cuenta de usuario
+1. Mantener rutas claras para iniciar sesión (/login) y crear cuenta (/register), con identidad visual InMemori, formularios accesibles, mensajes en español rioplatense, estados de carga y errores comprensibles.
+2. Incorporar recuperación de contraseña:
+   - /forgot-password: solicitar enlace mediante Supabase Auth resetPasswordForEmail.
+   - El mensaje de respuesta no debe revelar si el correo está registrado.
+   - El enlace vuelve por /auth/callback y solo admite /reset-password como continuación segura.
+   - /reset-password: actualizar contraseña con auth.updateUser, validar mínimo de 8 caracteres y confirmación coincidente.
+   - No guardar ni registrar contraseñas, tokens ni enlaces de recuperación en logs.
+3. Preservar la vinculación de la vista previa gratuita al titular después de registro o login, incluyendo el mecanismo de reintento si la reclamación falla.
+4. Toda redirección next debe usar allowlist de rutas internas; nunca aceptar URLs externas, //, barras invertidas ni rutas arbitrarias.
+5. Tras autenticación, enviar al usuario a su espacio (/dashboard) o al destino interno validado. Los privilegios administrativos no se infieren desde metadata editable del usuario, correo, query string ni estado de navegador.
+6. El perfil de cuenta debe mostrar sus propios datos y recursos, sin exponer información de otros titulares. Mantener logout, sesión y protección de rutas con Supabase Auth.
+
+### B. Centro de Administración de InMemori
+1. La ruta /admin es exclusiva para usuarios autenticados con concesión vigente en base de datos. La UI nunca sustituye la verificación del middleware, getAdminContext() y RPCs protegidas.
+2. Diferenciar claramente:
+   - Administrador de plataforma (operations): operaciones habilitadas y acotadas por APIs: indicadores, órdenes y logística, directorio de homenajes en modo lectura, liquidaciones B2B y consulta/gestión de videos autorizados.
+   - Superadministrador (global): además, directorio global de usuarios, concesión/revocación de accesos administrativos, auditoría y herramientas globales que se incorporen con controles explícitos.
+   - No convertir por conveniencia al administrador operativo en superadministrador. Los permisos son mínimos y verificables.
+3. El centro debe ofrecer navegación compacta y responsive con: resumen e indicadores; órdenes, pagos verificados y logística; homenajes y placas QR; comisiones y aliados B2B; videos y procesamiento; directorio global de usuarios; permisos y revocaciones; auditoría; y Centro de herramientas con accesos a módulos existentes y sus límites.
+4. Herramientas futuras de plataforma (planes/precios, configuración, integraciones, moderación, soporte, almacenamiento, trabajos, estado de servicios, seguridad, backups, despliegues y feature flags) deben incorporarse como módulos reales con API, autorización, validación, auditoría, rollback cuando corresponda y pruebas. No mostrar controles decorativos ni acciones simuladas.
+5. Seguridad y límites innegociables:
+   - Los pagos se reflejan únicamente después de verificación del proveedor; el panel no puede marcarlos manualmente.
+   - El directorio de homenajes no permite leer ni editar biografías privadas, fotos privadas, PIN, GPS sensible, condolencias privadas, cápsulas ni consentimientos.
+   - No suplantar usuarios ni cambiar contraseñas de terceros desde el panel.
+   - Concesiones/revocaciones de privilegios requieren superadmin, motivo y evento de auditoría.
+   - No exponer secretos, tokens OAuth, claves, datos de pago sensibles ni trazas internas.
+   - Toda mutación administrativa debe tener autorización server-side, esquema validado, protección CSRF y auditoría append-only.
+6. El panel debe explicar qué operaciones están disponibles y cuáles requieren un módulo/permiso futuro, sin presentar como implementadas capacidades que aún no existen.
+
+### C. Criterios de aceptación
+- Un usuario puede registrarse, iniciar sesión, pedir recuperación, completar el cambio de contraseña y volver a entrar.
+- La recuperación no revela existencia de cuentas y las redirecciones no permiten open redirect.
+- La vista previa gratuita conserva su continuidad con la cuenta.
+- Un usuario común no puede entrar a /admin ni llamar sus APIs.
+- Un administrador operativo ve solo herramientas operativas; un superadministrador ve además usuarios, permisos y auditoría.
+- La interfaz de herramientas enlaza únicamente módulos realmente existentes; cualquier capacidad pendiente queda explícitamente identificada como futura.
+- Pruebas cubren los flujos de Auth, allowlist de redirecciones, autorización por rol y límites de privacidad del centro administrativo.
+
+### Estado de implementación al incorporar este hito
+- Implementado en esta etapa: enlace de recuperación en login, solicitud de enlace Supabase, pantalla de actualización de contraseña, allowlist del callback y directorio de usuarios + Centro de herramientas en el panel existente.
+- Ya existente y conservado: login/registro, claim de vista previa, protección de /admin, indicadores, órdenes/logística, directorio de homenajes, comisiones B2B, videos, permisos y auditoría.
+- No declarar implementados todavía: administración de planes/precios, secretos/integraciones, despliegues, backups, feature flags, soporte ni controles de infraestructura. Deben construirse como módulos protegidos antes de exponerse.
