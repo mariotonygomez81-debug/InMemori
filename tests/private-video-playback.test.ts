@@ -38,7 +38,7 @@ test("public profile keeps the signed URL out of SSR/PWA cache and offers an own
   assert.match(component, /<video controls playsInline preload="none"/);
   assert.match(component, /solo el titular autenticado/i);
   assert.match(component, /response\.status === 401/);
-  assert.match(component, /loginRequired && <Link href=/);
+  assert.match(component, /loginRequired && loginSlug === slug && <Link href=/);
   assert.match(component, /Iniciar sesión como titular y volver al homenaje/);
   assert.doesNotMatch(component, /localStorage|serviceWorker\.controller\.postMessage/);
   assert.doesNotMatch(worker, /private-video|memorial-videos/);
