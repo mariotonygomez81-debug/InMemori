@@ -461,6 +461,8 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         new_token = "cccccccc-cccc-cccc-cccc-cccccccccccc"
         db.job.update({"status": "processing", "render_claim_token": new_token})
         with mock.patch.object(worker, "download_photos", return_value=[Path("photo.jpg")]), mock.patch.object(
+            worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)
+        ), mock.patch.object(
             worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"late mp4" * 300)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
@@ -498,6 +500,8 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertEqual(len(db.uploads), 1)
         db.download_error = False
         with mock.patch.object(worker, "download_photos", return_value=[Path("photo.jpg")]), mock.patch.object(
+            worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)
+        ), mock.patch.object(
             worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"retry mp4" * 300)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
