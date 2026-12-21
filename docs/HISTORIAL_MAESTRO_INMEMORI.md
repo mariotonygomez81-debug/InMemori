@@ -5903,3 +5903,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** implementación `a0931ec77649458453ada162832e0f1ac9625659`; prueba `c7432300c758f726cf059f4340c08ab9362e8aa0`.
 - **Validación CI:** pendiente de consultar los workflows automáticos que se generen por los commits de implementación y prueba. No se inició ni reintentó ningún workflow manual y no se declara la regresión aprobada hasta revisar jobs, pasos y logs finales.
 - **Restricciones:** Prompt Maestro V6 y Prompt Maestro de Mejoras Futuras permanecen sin cambios; main no se modifica ni se fusiona PR #1. No se desplegó ni se tocó Render/AutoDeploy; no se realizaron escrituras/migraciones remotas Supabase, ni se manipularon secretos o recursos externos.
+
+
+### Estado de workflows automáticos de la corrección de aislamiento de render — 2026-12-20
+
+- Se consultaron únicamente ejecuciones automáticas existentes; no se inició ni reintentó ningún workflow.
+- Para la implementación `a0931ec77649458453ada162832e0f1ac9625659`: #50708329500 (contrato npm/Docker), #50708329505 (validación de audio/TypeScript/contratos API) y #50708329534 (lockfile) finalizaron success; #50708329519 (opciones de audio y worker render) también finalizó success en ambos jobs.
+- Para la regresión `c7432300c758f726cf059f4340c08ab9362e8aa0`: #50708337738 (contrato npm/Docker), #50708337760 (lockfile) y #50708344358 (inventario MP4 read-only) finalizaron success. Se revisaron sus jobs, pasos y logs.
+- Al momento de esta consulta, los workflows #50708344302 (cola/PostgreSQL), #50708344337 (suite de aplicación), #50708344314 (audio privado) y #50708344294 (migraciones/seguridad) seguían en curso. No se les atribuye resultado ni se declara aprobada la regresión hasta consultar sus estados finales, jobs, pasos y logs.
+- Los errores SQL impresos por los workflows PostgreSQL completados corresponden a casos negativos esperados de sus pruebas de autorización/validación; los jobs finalizaron success. Las advertencias deprecadas de Node.js/punycode y los avisos de imágenes no bloquearon los jobs.
+- En los workflows de integración automáticos #50707781655 y #50707781565, los logs confirman contenedores PostgreSQL efímeros de CI, detenidos y eliminados al terminar. No se conectaron a Supabase remoto ni se desplegó la aplicación. Esto fue ejecución automática del CI, no una acción manual iniciada en esta etapa.
+- **Estado:** código y prueba están committeados; validación funcional de CI permanece parcialmente pendiente por los cuatro workflows en curso. Main sigue intacta; PR #1 continúa abierto, draft y sin merge; no deploy, Render/AutoDeploy ni escrituras/migraciones remotas Supabase.
