@@ -6030,3 +6030,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** componente 84f0daca1beb9d05352be00276901ddd666456fd; prueba 8428f04c9f512504bb498b0fe4f85fd6b7f48fa (ajustes de aserción incluidos en 4c250ea2bbd750d60351267233fe4f9da0a1c291 y e9dac1ff8d60238c1d8dc245f5b1888b973d3093).
 - **Validación de esta corrección:** pendiente de workflows automáticos asociados a los commits de la corrección y la prueba. No se declara aprobada hasta revisar resultados finales, jobs, pasos y logs.
 - **Estado y límites:** Prompt Maestro V6 y Prompt Maestro de Mejoras Futuras no se modifican; main no se modifica ni se fusiona PR #1. Sin deploy, sin cambios de Render/AutoDeploy y sin escrituras o migraciones remotas Supabase, secretos ni recursos externos.
+
+
+## Corrección de aserción de cápsulas tras aislamiento por homenaje — 21/12/2026
+
+- Los workflows #50717843628 (migraciones/seguridad), #50717843693 (cola Render/PostgreSQL), #50717843595 (audio privado) y #50717843678 (inventario de video) finalizaron success. Se inspeccionaron jobs, pasos y logs. 
+- El workflow #50717843630 falló únicamente en la prueba existente "time capsule owner manager fails closed on the initial read and preserves its last snapshot on refresh failure": la aserción global prohibía setCapsules(null), contradiciendo la limpieza necesaria al cambiar memorialId. El log mostró 207 pruebas aprobadas y 1 fallida; TypeScript estricto había pasado y ESLint fue omitido por la falla de tests.
+- Corrección de prueba: la aserción ahora verifica que el bloque catch del refresh no borra el último snapshot confirmado, mientras que el efecto de cambio de memorial sí limpia el snapshot. Así conserva el contrato de fallo cerrado y valida la nueva separación entre homenajes.
+- Commit de prueba: aa445b849951a14377fb536ee3a424f81d48cb1d.
+- Validación de la corrección pendiente de workflows automáticos; no se inicia ni reintenta manualmente ningún workflow.
+- Sin cambios en main, sin merge del PR #1, sin deploy, sin cambios Render/AutoDeploy y sin escrituras/migraciones remotas Supabase.
