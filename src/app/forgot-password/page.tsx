@@ -1,5 +1,6 @@
+import { AuthExperienceShell } from "@/components/auth/AuthExperienceShell";
 import { PasswordRecoveryForm } from "@/components/auth/PasswordRecoveryForm";
 
 export default function ForgotPasswordPage() {
-  return <PasswordRecoveryForm mode="request" />;
+  return <AuthExperienceShell><PasswordRecoveryForm mode="request" /></AuthExperienceShell>;
 }

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type AuthMode = "login" | "register";
@@ -12,6 +13,7 @@ export function AuthForm({ mode, previewId, nextPath }: { mode: AuthMode; previe
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -39,6 +41,18 @@ export function AuthForm({ mode, previewId, nextPath }: { mode: AuthMode; previe
       setBusy(false);
     }
   }
+  function friendlyAuthError(cause: unknown): string {
+    const code = cause && typeof cause === "object" && "code" in cause
+      ? String((cause as { code?: unknown }).code ?? "")
+      : "";
+    if (code === "invalid_credentials") return "El correo o la contraseña no son correctos.";
+    if (code === "email_not_confirmed") return "Antes de ingresar, confirmá tu correo desde el mensaje que te enviamos.";
+    if (code === "user_already_exists") return "No pudimos crear la cuenta con esos datos. Probá iniciar sesión o recuperar el acceso.";
+    if (code === "weak_password") return "Elegí una contraseña más segura, de al menos 8 caracteres.";
+    if (code === "over_email_send_rate_limit") return "Se solicitaron demasiados correos en poco tiempo. Esperá unos minutos e intentá nuevamente.";
+    return "No pudimos completar la operación. Revisá tus datos y tu conexión e intentá nuevamente.";
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -97,7 +111,7 @@ export function AuthForm({ mode, previewId, nextPath }: { mode: AuthMode; previe
         }
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No pudimos completar la operación. Intentá nuevamente.");
+      setError(friendlyAuthError(cause));
     } finally {
       setBusy(false);
     }
@@ -107,7 +121,7 @@ export function AuthForm({ mode, previewId, nextPath }: { mode: AuthMode; previe
 
   return (
     <section className="w-full max-w-md rounded-3xl border border-slate/10 bg-white p-7 shadow-xl shadow-slate/5 sm:p-9">
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Cuenta InMemori</p>
+      <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">{registering ? "Empezá tu espacio" : "Tu espacio te espera"}</p>
       <h1 className="mt-3 font-display text-3xl font-semibold">{registering ? "Crear tu cuenta" : "Te damos la bienvenida"}</h1>
       <p className="mt-2 text-sm leading-6 text-slate/60">
         {registering ? "Comenzá a preparar un espacio para conservar una historia familiar." : "Ingresá para continuar con tus homenajes y recuerdos."}
@@ -126,7 +140,7 @@ export function AuthForm({ mode, previewId, nextPath }: { mode: AuthMode; previe
         </label>
         <label className="block text-sm font-medium">
           Contraseña
-          <input required type="password" minLength={8} autoComplete={registering ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-alabaster px-4 py-3 outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/15" />
+          <div className="relative mt-2"><input id="auth-password" required type={showPassword ? "text" : "password"} minLength={8} autoComplete={registering ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} className="w-full rounded-xl border border-slate/15 bg-alabaster px-4 py-3 pr-12 outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/15" /><button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} aria-pressed={showPassword} className="absolute inset-y-0 right-2 inline-flex w-10 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-600">{showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}</button></div>
           <span className="mt-1 block text-xs font-normal text-slate/50">Mínimo 8 caracteres.</span>
         </label>
 
@@ -138,6 +152,8 @@ export function AuthForm({ mode, previewId, nextPath }: { mode: AuthMode; previe
           {busy ? "Procesando..." : registering ? "Crear cuenta" : "Ingresar"}
         </button>
       </form>
+
+      {registering && <p className="mt-4 rounded-xl border border-slate-100 bg-[#FAF9F6] px-4 py-3 text-xs leading-5 text-slate-500">Las cuentas de usuario se crean desde aquí. El acceso de <strong className="font-semibold text-slate-700">Administrador de la plataforma</strong> se habilita por autorización interna; no se puede elegir ni asignar desde el registro.</p>}
 
       {!registering && <p className="mt-4 text-center text-sm"><Link href="/forgot-password" className="font-semibold text-amber-800 hover:underline">¿Olvidaste tu contraseña?</Link></p>}
 

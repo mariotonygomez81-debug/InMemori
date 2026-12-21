@@ -1172,3 +1172,12 @@ El modelo de cuentas de InMemori tiene únicamente dos tipos: **Usuario** y **Ad
 ## Hito 077 — continuidad en las secciones de la experiencia pública
 
 La experiencia pública principal (ModernLandingShell) presenta cinco secciones: Inicio, Crear homenaje, Cómo funciona, Planes y Aliados. Cada sección debe finalizar con un botón visible **Continuar** que navegue a la siguiente sección del recorrido; la sección Aliados cierra con **Comenzar mi homenaje** y vuelve al inicio del flujo de creación. La navegación no debe activar pagos, crear cuentas, publicar contenido ni ejecutar operaciones de backend. En móviles y escritorio el botón debe conservar accesibilidad de teclado y estado visible.
+
+
+## Aclaración de continuidad conversacional — botón Continuar (2026-12-21)
+
+El botón **Continuar** mencionado en el protocolo P0 se presenta únicamente al final de cada etapa de construcción comunicada en ChatGPT, para que el usuario autorice el siguiente hito. No es un requisito para cada sección, pantalla o etapa de navegación del producto web. No añadir botones de navegación «Continuar» a InMemori por esta regla; incorporar navegación dentro del producto solo cuando el flujo funcional lo requiera y esté especificado de forma independiente. Esta aclaración prevalece sobre interpretaciones previas, incluido el registro Hito 077 que describió continuidad al final de secciones de la landing.
+
+## Hito 078 — experiencia unificada de acceso, registro y recuperación
+
+Las rutas `/login`, `/register`, `/forgot-password` y `/reset-password` comparten una experiencia visual mobile-first con identidad oficial InMemori, composición editorial en escritorio, formulario legible en móvil, estados accesibles y enlaces claros de regreso. La autenticación usa Supabase Auth; el registro público crea cuentas de Usuario y nunca permite elegir o autoasignarse el tipo Administrador de la plataforma. Los privilegios administrativos se asignan únicamente mediante autorización interna protegida. Debe conservarse la vinculación de vistas previas, la allowlist de redirecciones y el mensaje de recuperación que no revela si existe una cuenta. Los controles de mostrar/ocultar contraseña son accesibles y no almacenan ni transmiten datos adicionales.
