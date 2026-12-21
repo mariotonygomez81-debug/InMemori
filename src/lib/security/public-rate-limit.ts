@@ -23,7 +23,7 @@ function trustedClientAddress(request: Request): string | null {
 
 export async function consumePublicRateLimit(
   request: Request,
-  scope: "anonymous-preview-create" | "referral-capture",
+  scope: "anonymous-preview-create" | "anonymous-preview-photo-upload" | "referral-capture",
   limit: number,
   windowSeconds = 600
 ): Promise<PublicRateLimitResult> {

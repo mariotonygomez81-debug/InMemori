@@ -6201,3 +6201,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Los errores SQL que aparecen en los logs PostgreSQL son rechazos esperados de escenarios negativos de las pruebas; no provocaron fallos de los jobs. Las advertencias de ESLint por tres elementos `<img>` y avisos de deprecación de Node/npm/actions se mantienen como advertencias, no como errores.
 - Ningún workflow se inició, reintentó ni canceló manualmente. Esta evidencia valida el commit de código `8772506d013284e940263b9bd54a05033df7e1eb`; el commit posterior de este registro solo agrega documentación.
 - Se mantienen las restricciones: sin cambios en `main`, sin merge del PR #1, sin deploy, sin cambios Render/AutoDeploy y sin escrituras ni migraciones remotas Supabase.
+
+
+## Hito 051 — límite de frecuencia independiente para cargas de fotografías de vista previa — 21/12/2026
+
+- **Defecto de abuso/costo demostrado por código:** la creación anónima de borradores ya consumía el límite confiable por IP `anonymous-preview-create` (5 solicitudes/10 minutos), pero `POST /api/preview-drafts/[id]/photos` no tenía un límite propio. El máximo de tres fotos era por borrador; un visitante podía crear varios borradores y enviar cargas repetidas sin que el endpoint de Storage consumiera un presupuesto de frecuencia específico.
+- **Corrección:** se agregó el scope `anonymous-preview-photo-upload` al limitador persistente existente, con 20 intentos por IP cada 10 minutos. La ruta verifica primero que el borrador pertenezca al visitante y, antes de leer el multipart o acceder a Storage, consume el límite. Responde 429 con `Retry-After` cuando se excede y 503 fail-closed si el limitador no está disponible. No se cambió el límite de tres fotos por borrador ni los mecanismos de reintento/idempotencia.
+- **Prueba de regresión:** `tests/preview-validation.test.ts` verifica que el scope exista, que el límite se consuma antes de parsear el multipart y antes de cualquier acceso a Storage, y que ambos resultados de rechazo permanezcan definidos. La prueba se incorpora a `npm run test:preview` porque el archivo ya pertenece a esa suite.
+- **Validación automática:** pendiente de workflows automáticos generados por el commit. No se iniciaron ni reintentaron workflows manuales.
+- **Límites:** no se añadieron migraciones ni dependencias; no se realizaron escrituras/migraciones remotas Supabase, despliegues ni cambios de Render/AutoDeploy. `main` permanece intacta y PR #1 continúa sin fusionar.
+

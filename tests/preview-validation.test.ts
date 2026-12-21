@@ -236,3 +236,18 @@ test("free preview validation failures do not acquire the submit in-flight guard
   assert.ok(finallyStart > tryStart);
   assert.ok(submit.indexOf("submitInFlight.current = false;", finallyStart) > finallyStart);
 });
+
+
+test("anonymous preview photo uploads are rate-limited before multipart parsing or Storage access", () => {
+  const rateLimit = readFileSync("src/lib/security/public-rate-limit.ts", "utf8");
+  const route = readFileSync("src/app/api/preview-drafts/[id]/photos/route.ts", "utf8");
+  assert.match(rateLimit, /"anonymous-preview-photo-upload"/);
+  const limitCall = route.indexOf('consumePublicRateLimit(request, "anonymous-preview-photo-upload", 20, 600)');
+  const multipartRead = route.indexOf("readBoundedPhotoForm(request)");
+  const storageAccess = route.indexOf("admin.storage.from(PREVIEW_BUCKET)");
+  assert.ok(limitCall >= 0, "photo upload route must consume its own public rate-limit scope");
+  assert.ok(multipartRead > limitCall, "rate limit must run before reading multipart request bytes");
+  assert.ok(storageAccess > limitCall, "rate limit must run before any Storage operation");
+  assert.match(route, /status: 429[\s\S]*Retry-After/);
+  assert.match(route, /status: 503[\s\S]*Cache-Control/);
+});

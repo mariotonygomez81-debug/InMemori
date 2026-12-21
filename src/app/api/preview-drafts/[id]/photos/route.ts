@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPreviewDraft, MAX_PREVIEW_PHOTO_BYTES, PREVIEW_BUCKET } from "@/lib/preview-drafts";
 import { validImageHeader } from "@/lib/preview-validation";
 import { samePhotoBytes } from "@/lib/preview-upload-progress";
+import { consumePublicRateLimit } from "@/lib/security/public-rate-limit";
 
 const paramsSchema = z.string().uuid();
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -41,6 +42,22 @@ export async function POST(request: Request, { params }: Context) {
   try {
     const draft = await getOwnedPreviewDraft(params.id);
     if (!draft) return NextResponse.json({ error: "La vista previa no existe, venció o no te pertenece." }, { status: 404 });
+
+    // Photo uploads have their own trusted-IP budget: a single draft is capped
+    // at three images, but anonymous visitors can create multiple drafts.
+    const rate = await consumePublicRateLimit(request, "anonymous-preview-photo-upload", 20, 600);
+    if (!rate.allowed) {
+      if ("unavailable" in rate) {
+        return NextResponse.json({ error: "La carga de fotografías no está disponible temporalmente." }, {
+          status: 503, headers: { "Cache-Control": "no-store" }
+        });
+      }
+      return NextResponse.json({ error: "Demasiadas cargas de fotografías. Intentá nuevamente más tarde." }, {
+        status: 429,
+        headers: { "Cache-Control": "no-store", "Retry-After": String(rate.retryAfterSeconds) }
+      });
+    }
+
     const form = await readBoundedPhotoForm(request);
     if (!form) return NextResponse.json({ error: "La solicitud supera el tamaño permitido o el formulario es inválido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
     const file = form.get("file");
