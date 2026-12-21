@@ -388,8 +388,12 @@ class PrivateAudioCleanupTests(unittest.TestCase):
         result = cleanup_private_memorial_audio(db)
         self.assertEqual(result["removed"], 0)
         self.assertEqual(result["failed"], 1)
-        self.assertTrue(db.object_exists)
+        self.assertFalse(db.object_exists)  # DELETE may have succeeded; listing failure is still unconfirmed.
+        self.assertEqual(len(db.rows), 1)  # Durable tombstone remains until a later confirmed pass.
         self.assertEqual(db.calls[-1][0], "release_memorial_audio_storage_cleanup")
+        db.list_error = False
+        retried = cleanup_private_memorial_audio(db)
+        self.assertEqual(retried["removed"], 1)
 
     def test_exact_name_check_ignores_similarly_named_sibling_objects(self):
         db = CleanupDB(sibling_exists=True)
