@@ -122,6 +122,9 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
         latestRequest.current += 1;
         const next = payload.new as RenderJob;
         setJob(current => !current || current.id === next.id || new Date(next.created_at) >= new Date(current.created_at) ? next : current);
+        // The subscription includes every job for this memorial. If no job is visible yet,
+        // this event may belong to an older job; reconcile against the newest durable row.
+        void loadLatest();
       }
     }).subscribe(status => {
       if (!active) return;
