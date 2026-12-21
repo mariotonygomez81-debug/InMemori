@@ -123,9 +123,18 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ consent: true, consentVersion: state.consentVersion, ...flags, photoIds: selectedPhotos })
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "No se pudo publicar el homenaje.");
-      await refresh("La publicación se completó, pero no se pudo verificar el estado actualizado. Reintentá la lectura.");
+      const result: unknown = await response.json();
+      if (!response.ok) {
+        const message = result && typeof result === "object" && "error" in result && typeof result.error === "string"
+          ? result.error : "No se pudo publicar el homenaje.";
+        throw new Error(message);
+      }
+      if (!result || typeof result !== "object" || !("published" in result) || result.published !== true ||
+          !("url" in result) || typeof result.url !== "string" || !result.url.startsWith("/m/")) {
+        throw new Error("El servidor no confirmó la publicación. Volvé a consultar el estado antes de continuar.");
+      }
+      setNotice("Publicación confirmada por el servidor. Actualizando el estado del homenaje…");
+      await refresh("La publicación fue confirmada por el servidor, pero no se pudo verificar el estado actualizado. Reintentá la lectura.");
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo publicar el homenaje."); }
     finally { setBusy(false); }
   }

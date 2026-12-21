@@ -73,3 +73,13 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - Seguridad preservada: no cambia endpoint ni RPC, autorización por sesión/titularidad, revocación server-side inmediata ni worker de limpieza. Sin migraciones/escrituras Supabase remotas, Storage real, Render/AutoDeploy, deploy, merge ni workflows manuales.
 
 - **Ajuste de presentación:** el error de relectura con `state=null` ya se presenta en el bloque de recuperación superior; se evita duplicarlo al pie. Con estado cargado, los errores de operación siguen anunciándose junto al panel.
+
+
+### Hito 068 — validación de confirmación estructurada al publicar — 21/12/2026
+
+- CI Hito 067 consultada en detalle, sin reintentos: `50860653082` Prepare reproducible npm lockfile (`generate-lockfile`) y `50860653072` Reproducible npm and Dockerfile contract (`npm-lockfile-contract`) completaron success. Todos los pasos de ambos jobs fueron success. Logs revisados: lockfile generado/validado y artefacto publicado; contrato npm/Docker verificado y `npm ci` resolvió 462 paquetes. Advertencias deprecación Node 20/actions y módulos no bloquearon la ejecución.
+- Defecto funcional demostrado: el cliente POST de publicación trataba cualquier respuesta HTTP 2xx como suficiente para pasar a relectura, sin validar el cuerpo de confirmación que el endpoint sí define (`published: true`, `url: /m/...`). Un proxy/intermediario o respuesta 2xx malformada podía provocar una transición de UI sin confirmación de contrato; además el parseo tipado implícitamente permitía acceder a `result.error` sin validar JSON desconocido.
+- Corrección: respuesta POST ahora se trata como `unknown`, se valida de forma explícita el error del servidor y exige `published === true` y URL relativa `/m/` antes de anunciar confirmación y reconsultar estado. Mensaje distingue confirmación del servidor de la relectura posterior. No se presenta éxito si el cuerpo no satisface el contrato.
+- Prueba focalizada añadida en `tests/memorial-publication.test.ts` para la confirmación estructurada, URL pública relativa y ausencia del antiguo acceso sin validación.
+- La retirada mantiene su validación previa `unpublished`/`cleanupPending`; no se alteran endpoints, RPC, autorización, titularidad, consentimiento, privacidad ni worker de limpieza.
+- Sin migraciones/escrituras remotas Supabase, Storage real, Render/AutoDeploy, deploy, merge ni workflows manuales. Los commits pueden activar CI automática.

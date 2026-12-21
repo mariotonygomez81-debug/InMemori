@@ -143,3 +143,15 @@ test("withdrawal UI distinguishes immediate revocation from asynchronous public-
   assert.match(panel, /El retiro fue confirmado por el servidor, pero no se pudo verificar el estado actualizado/);
   assert.doesNotMatch(panel, /las copias de fotografías del bucket público se eliminarán\./);
 });
+
+
+test("publication UI requires the server's structured confirmation before reporting publication", () => {
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  const route = readFileSync("src/app/api/memorials/[id]/publication/route.ts", "utf8");
+  assert.match(route, /published: true, alreadyPublished:/);
+  assert.match(panel, /result\.published !== true/);
+  assert.match(panel, /typeof result\.url !== "string" \|\| !result\.url\.startsWith\("\/m\/"\)/);
+  assert.match(panel, /Publicación confirmada por el servidor\. Actualizando el estado del homenaje/);
+  assert.match(panel, /La publicación fue confirmada por el servidor, pero no se pudo verificar el estado actualizado/);
+  assert.doesNotMatch(panel, /const result = await response\.json\(\);\s*if \(!response\.ok\) throw new Error\(result\.error/);
+});
