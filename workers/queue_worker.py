@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import os
 import re
@@ -259,6 +260,141 @@ def render_audio_options(job: dict[str, Any]) -> dict[str, Any]:
     return {"voice_id": voice, "include_narration": narration, "music_track": music_track}
 
 
+
+class RenderUploadUnconfirmed(RuntimeError):
+    """Storage state could not be established; keep the fenced claim for reconciliation."""
+
+
+def _storage_object_not_found(error: Exception) -> bool:
+    for attribute in ("status_code", "statusCode", "status"):
+        if str(getattr(error, attribute, "")) == "404":
+            return True
+    code = str(getattr(error, "code", "")).lower()
+    return code in {"not_found", "object_not_found", "nosuchkey"}
+
+
+def _download_render_object(bucket: Any, path: str) -> bytes | None:
+    try:
+        content = bucket.download(path)
+    except Exception as error:
+        if _storage_object_not_found(error):
+            return None
+        raise RenderUploadUnconfirmed("RENDER_STORAGE_READ_UNCONFIRMED") from error
+    if not isinstance(content, (bytes, bytearray, memoryview)):
+        raise RenderUploadUnconfirmed("RENDER_STORAGE_READ_INVALID")
+    return bytes(content)
+
+
+def _render_upload_matches(content: bytes, expected_sha256: str, expected_size: int) -> bool:
+    return len(content) == expected_size and hashlib.sha256(content).hexdigest() == expected_sha256
+
+
+def store_and_verify_render_output(
+    db: Client, job_id: str, memorial_id: str, claim_token: str, output: Path
+) -> str:
+    """Persist an immutable upload intent and reconcile exact bytes before completion."""
+    content = output.read_bytes()
+    if len(content) < 1024:
+        raise RuntimeError("RENDER_OUTPUT_INVALID")
+    expected_size = len(content)
+    expected_sha256 = hashlib.sha256(content).hexdigest()
+    bucket = db.storage.from_(VIDEO_BUCKET)
+
+    # Old attempts may have left a durable intent whose object materialized late.
+    # Adopt it only after a byte-for-byte digest and size match.
+    try:
+        pending = db.rpc(
+            "list_pending_render_storage_uploads",
+            {"p_job_id": job_id, "p_claim_token": claim_token},
+        ).execute().data
+    except Exception as error:
+        raise RenderUploadUnconfirmed("RENDER_UPLOAD_INTENTS_UNAVAILABLE") from error
+    if not isinstance(pending, list):
+        raise RenderUploadUnconfirmed("RENDER_UPLOAD_INTENTS_INVALID")
+
+    for intent in pending:
+        if not isinstance(intent, dict):
+            raise RenderUploadUnconfirmed("RENDER_UPLOAD_INTENT_INVALID")
+        old_path = intent.get("storage_path")
+        old_hash = intent.get("sha256")
+        old_size = intent.get("byte_size")
+        old_token = intent.get("origin_claim_token")
+        if (
+            not isinstance(old_token, str)
+            or not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", old_token)
+            or old_path != f"{memorial_id}/{job_id}/{old_token}.mp4"
+            or not isinstance(old_hash, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", old_hash)
+            or not isinstance(old_size, int)
+            or isinstance(old_size, bool)
+            or old_size < 1
+        ):
+            raise RenderUploadUnconfirmed("RENDER_UPLOAD_INTENT_INVALID")
+        stored = _download_render_object(bucket, old_path)
+        if stored is None:
+            continue
+        if _render_upload_matches(stored, expected_sha256, expected_size) and (
+            old_hash == expected_sha256 and old_size == expected_size
+        ):
+            db.rpc(
+                "confirm_render_storage_upload",
+                {
+                    "p_job_id": job_id,
+                    "p_claim_token": claim_token,
+                    "p_storage_path": old_path,
+                    "p_sha256": expected_sha256,
+                    "p_byte_size": expected_size,
+                },
+            ).execute()
+            return old_path
+        # A path containing different bytes is never adopted or overwritten.
+        # Its intent remains durable so a later reconciliation can inspect it.
+
+    storage_path = f"{memorial_id}/{job_id}/{claim_token}.mp4"
+    db.rpc(
+        "prepare_render_storage_upload",
+        {
+            "p_job_id": job_id,
+            "p_claim_token": claim_token,
+            "p_storage_path": storage_path,
+            "p_sha256": expected_sha256,
+            "p_byte_size": expected_size,
+        },
+    ).execute()
+
+    upload_error: Exception | None = None
+    try:
+        bucket.upload(
+            storage_path,
+            content,
+            file_options={"content-type": "video/mp4", "upsert": "false"},
+        )
+    except Exception as error:
+        upload_error = error
+
+    # Even a nominally successful upload is not completion evidence. Read the
+    # exact private path back and compare both byte count and SHA-256.
+    stored = _download_render_object(bucket, storage_path)
+    if stored is None:
+        if upload_error is not None:
+            raise RuntimeError("RENDER_UPLOAD_FAILED_OBJECT_ABSENT") from upload_error
+        raise RenderUploadUnconfirmed("RENDER_UPLOAD_NOT_YET_VISIBLE")
+    if not _render_upload_matches(stored, expected_sha256, expected_size):
+        raise RuntimeError("RENDER_STORAGE_OBJECT_CONTENT_MISMATCH") from upload_error
+
+    db.rpc(
+        "confirm_render_storage_upload",
+        {
+            "p_job_id": job_id,
+            "p_claim_token": claim_token,
+            "p_storage_path": storage_path,
+            "p_sha256": expected_sha256,
+            "p_byte_size": expected_size,
+        },
+    ).execute()
+    return storage_path
+
+
 def process_job(db: Client, job: dict[str, Any]) -> None:
     job_id = str(job["id"])
     memorial_id = str(job["memorial_id"])
@@ -304,14 +440,11 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
                 raise RuntimeError("FFmpeg no produjo un MP4 válido.")
 
             progress(db, job_id, claim_token, 82, "Guardando MP4 privado")
-            storage_path = f"{memorial_id}/{job_id}/{claim_token}.mp4"
-            db.storage.from_(VIDEO_BUCKET).upload(
-                storage_path,
-                output.read_bytes(),
-                file_options={"content-type": "video/mp4", "upsert": "false"},
+            storage_path = store_and_verify_render_output(
+                db, job_id, memorial_id, claim_token, output
             )
 
-            # Storage confirma primero; solo entonces se activa la cola YouTube.
+            # The exact private object bytes are verified before the fenced completion.
             db.rpc(
                 "complete_render_job",
                 {"p_job_id": job_id, "p_claim_token": claim_token, "p_storage_path": storage_path},
@@ -319,6 +452,19 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
             write_heartbeat("render", job_id=job_id, state="idle", progress=85, step="MP4 privado guardado")
             LOG.info("Render %s stored and queued for private YouTube upload", job_id)
 
+    except RenderUploadUnconfirmed as error:
+        # Keep status=processing and the immutable upload intent. A later lease
+        # can reconcile a late object without losing the previous attempt evidence.
+        LOG.warning(
+            "Render %s storage outcome is unconfirmed; preserving claim for reconciliation (%s)",
+            job_id, str(error),
+        )
+        try:
+            write_heartbeat("render", job_id=job_id, state="awaiting_storage_reconciliation",
+                            step="Verificando MP4 privado")
+        except Exception:
+            LOG.exception("Render %s could not publish reconciliation heartbeat", job_id)
+        return
     except Exception as error:  # noqa: BLE001 - persist failures for recovery
         attempts = int(job.get("render_attempts") or 1)
         try:

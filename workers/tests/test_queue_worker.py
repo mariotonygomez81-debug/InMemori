@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import importlib
 import sys
 import tempfile
@@ -34,6 +35,11 @@ worker = importlib.import_module("workers.queue_worker")
 class FakeResponse:
     def __init__(self, data=None):
         self.data = data
+
+
+class FakeStorageNotFound(Exception):
+    status_code = 404
+
 
 
 class FakeQuery:
@@ -81,7 +87,22 @@ class FakeStorageBucket:
 
     def upload(self, path, content, file_options=None):
         self.db.uploads.append((path, bytes(content), dict(file_options or {})))
+        if self.db.upload_error == "lost":
+            self.db.objects[path] = bytes(content)
+            raise RuntimeError("upload response lost after provider accepted object")
+        if self.db.upload_error == "failed":
+            raise RuntimeError("provider rejected upload")
+        if path in self.db.objects and (file_options or {}).get("upsert") == "false":
+            raise RuntimeError("object already exists")
+        self.db.objects[path] = bytes(content)
         return {"path": path}
+
+    def download(self, path):
+        if self.db.download_error:
+            raise RuntimeError("storage read unavailable")
+        if path not in self.db.objects:
+            raise FakeStorageNotFound("object not found")
+        return self.db.objects[path]
 
 
 class FakeStorage:
@@ -120,9 +141,46 @@ class FakeRpc:
                 self.db.job["progress"] = max(self.db.job["progress"], requested)
                 self.db.progress_values.append(self.db.job["progress"])
             return FakeResponse(None)
+        if self.name == "list_pending_render_storage_uploads":
+            if self.db.job["status"] != "processing" or self.args["p_claim_token"] != self.db.job["render_claim_token"]:
+                raise RuntimeError("RENDER_CLAIM_STALE")
+            return FakeResponse([
+                dict(intent) for intent in self.db.intents
+                if intent["job_id"] == self.args["p_job_id"] and intent["status"] in {"pending", "verified"}
+            ])
+        if self.name == "prepare_render_storage_upload":
+            if self.db.job["status"] != "processing" or self.args["p_claim_token"] != self.db.job["render_claim_token"]:
+                raise RuntimeError("RENDER_CLAIM_STALE")
+            expected = f'{self.db.job["memorial_id"]}/{self.db.job["id"]}/{self.args["p_claim_token"]}.mp4'
+            if self.args["p_storage_path"] != expected:
+                raise RuntimeError("RENDER_STORAGE_PATH_INVALID")
+            existing = next((x for x in self.db.intents if x["storage_path"] == expected), None)
+            if existing and (existing["sha256"] != self.args["p_sha256"] or existing["byte_size"] != self.args["p_byte_size"]):
+                raise RuntimeError("RENDER_UPLOAD_INTENT_CONFLICT")
+            if not existing:
+                self.db.intents.append({
+                    "job_id": self.args["p_job_id"], "origin_claim_token": self.args["p_claim_token"],
+                    "storage_path": expected, "sha256": self.args["p_sha256"],
+                    "byte_size": self.args["p_byte_size"], "status": "pending",
+                    "verified_by_claim_token": None,
+                })
+            return FakeResponse(None)
+        if self.name == "confirm_render_storage_upload":
+            if self.db.job["status"] != "processing" or self.args["p_claim_token"] != self.db.job["render_claim_token"]:
+                raise RuntimeError("RENDER_CLAIM_STALE")
+            intent = next((x for x in self.db.intents if x["job_id"] == self.args["p_job_id"] and x["storage_path"] == self.args["p_storage_path"]), None)
+            if not intent or intent["sha256"] != self.args["p_sha256"] or intent["byte_size"] != self.args["p_byte_size"]:
+                raise RuntimeError("RENDER_UPLOAD_INTENT_NOT_FOUND")
+            intent["status"] = "verified"
+            intent["verified_by_claim_token"] = self.args["p_claim_token"]
+            return FakeResponse(None)
         if self.name == "complete_render_job":
             if self.db.job["status"] != "processing" or self.args["p_claim_token"] != self.db.job["render_claim_token"]:
                 raise RuntimeError("RENDER_CLAIM_STALE")
+            intent = next((x for x in self.db.intents if x["job_id"] == self.args["p_job_id"] and x["storage_path"] == self.args["p_storage_path"]), None)
+            if not intent or intent["status"] != "verified" or intent["verified_by_claim_token"] != self.args["p_claim_token"]:
+                raise RuntimeError("RENDER_STORAGE_UPLOAD_UNVERIFIED")
+            intent["status"] = "completed"
             self.db.job.update({"status":"completed", "progress":85, "generated_video_storage_path":self.args["p_storage_path"], "youtube_upload_status":"pending", "render_claim_token":self.db.job["render_claim_token"]})
             self.db.updates.append({
                 "status": "completed", "progress": 85,
@@ -171,6 +229,10 @@ class FakeDatabase:
         self.progress_values = []
         self.updates = []
         self.uploads = []
+        self.objects = {}
+        self.intents = []
+        self.upload_error = None
+        self.download_error = False
         self.capsule_release_calls = []
         self.capsules_released = 2
         self.storage = FakeStorage(self)
@@ -305,6 +367,164 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertEqual(first_update["generated_video_storage_path"], "memorial-456/job-123/12345678-1234-1234-1234-123456789abc.mp4")
         self.assertEqual(len(db.uploads), 1)
         self.assertEqual(db.uploads[0][2], {"content-type": "video/mp4", "upsert": "false"})
+
+
+    def test_upload_response_lost_after_storage_acceptance_is_reconciled_by_exact_bytes(self):
+        db = FakeDatabase()
+        db.upload_error = "lost"
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(
+            worker, "download_photos", return_value=[Path("photo.jpg")]
+        ), mock.patch.object(
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"x" * 2048)
+        ), mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, dict(db.job))
+        self.assertEqual(db.job["status"], "completed")
+        self.assertEqual(len(db.uploads), 1)
+        self.assertEqual(db.intents[0]["status"], "completed")
+        self.assertEqual(db.objects[db.job["generated_video_storage_path"]], b"x" * 2048)
+
+    def test_existing_identical_object_from_prior_claim_is_adopted_without_upload(self):
+        db = FakeDatabase()
+        old_token = db.job["render_claim_token"]
+        old_path = f'memorial-456/job-123/{old_token}.mp4'
+        content = b"same mp4" * 256
+        db.objects[old_path] = content
+        db.intents.append({
+            "job_id": "job-123", "origin_claim_token": old_token, "storage_path": old_path,
+            "sha256": hashlib.sha256(content).hexdigest(), "byte_size": len(content),
+            "status": "pending", "verified_by_claim_token": None,
+        })
+        new_token = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+        db.job["render_claim_token"] = new_token
+        job = dict(db.job)
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(
+            worker, "download_photos", return_value=[Path("photo.jpg")]
+        ), mock.patch.object(
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(content)
+        ), mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, job)
+        self.assertEqual(db.job["status"], "completed")
+        self.assertEqual(db.job["generated_video_storage_path"], old_path)
+        self.assertEqual(db.intents[0]["verified_by_claim_token"], new_token)
+        self.assertEqual(db.uploads, [])
+
+    def test_mismatched_old_object_is_never_adopted_or_overwritten(self):
+        db = FakeDatabase()
+        old_token = db.job["render_claim_token"]
+        old_path = f'memorial-456/job-123/{old_token}.mp4'
+        db.objects[old_path] = b"not the generated video"
+        db.intents.append({
+            "job_id": "job-123", "origin_claim_token": old_token, "storage_path": old_path,
+            "sha256": hashlib.sha256(b"expected previous video").hexdigest(),
+            "byte_size": len(b"expected previous video"), "status": "pending",
+            "verified_by_claim_token": None,
+        })
+        new_token = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+        db.job["render_claim_token"] = new_token
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(
+            worker, "download_photos", return_value=[Path("photo.jpg")]
+        ), mock.patch.object(
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"new mp4" * 300)
+        ), mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, dict(db.job))
+        self.assertEqual(db.job["status"], "completed")
+        self.assertNotEqual(db.job["generated_video_storage_path"], old_path)
+        self.assertEqual(db.objects[old_path], b"not the generated video")
+        self.assertEqual(len(db.uploads), 1)
+
+    def test_absent_object_after_failed_upload_keeps_durable_intent_for_late_materialization(self):
+        db = FakeDatabase()
+        db.upload_error = "failed"
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(
+            worker, "download_photos", return_value=[Path("photo.jpg")]
+        ), mock.patch.object(
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"late mp4" * 300)
+        ), mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, dict(db.job))
+        self.assertEqual(db.job["status"], "pending")
+        self.assertEqual(len(db.intents), 1)
+        self.assertEqual(db.intents[0]["status"], "pending")
+        path = db.intents[0]["storage_path"]
+        db.objects[path] = b"late mp4" * 300
+        db.upload_error = None
+        new_token = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+        db.job.update({"status": "processing", "render_claim_token": new_token})
+        with mock.patch.object(worker, "download_photos", return_value=[Path("photo.jpg")]), mock.patch.object(
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"late mp4" * 300)
+        ), mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, dict(db.job))
+        self.assertEqual(db.job["status"], "completed")
+        self.assertEqual(db.job["generated_video_storage_path"], path)
+        self.assertEqual(len(db.uploads), 1)
+
+    def test_storage_read_failure_preserves_processing_claim_and_intent(self):
+        db = FakeDatabase()
+        db.download_error = True
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(
+            worker, "download_photos", return_value=[Path("photo.jpg")]
+        ), mock.patch.object(
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"uncertain mp4" * 200)
+        ), mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, dict(db.job))
+        self.assertEqual(db.job["status"], "processing")
+        self.assertEqual(len(db.intents), 1)
+        self.assertEqual(db.intents[0]["status"], "pending")
+        self.assertEqual(db.updates, [])
+
+    def test_retry_after_uncertain_read_reconciles_without_duplicate_upload(self):
+        db = FakeDatabase()
+        db.download_error = True
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(
+            worker, "download_photos", return_value=[Path("photo.jpg")]
+        ), mock.patch.object(
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"retry mp4" * 300)
+        ), mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, dict(db.job))
+        self.assertEqual(len(db.uploads), 1)
+        db.download_error = False
+        with mock.patch.object(worker, "download_photos", return_value=[Path("photo.jpg")]), mock.patch.object(
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"retry mp4" * 300)
+        ), mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, dict(db.job))
+        self.assertEqual(db.job["status"], "completed")
+        self.assertEqual(len(db.uploads), 1)
+
+    def test_upload_response_with_absent_object_requeues_but_retains_intent(self):
+        db = FakeDatabase()
+        db.upload_error = "failed"
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(
+            worker, "download_photos", return_value=[Path("photo.jpg")]
+        ), mock.patch.object(
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"absent mp4" * 300)
+        ), mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, dict(db.job))
+        self.assertEqual(db.job["status"], "pending")
+        self.assertEqual(db.intents[0]["status"], "pending")
+        self.assertEqual(db.objects, {})
+
+    def test_storage_completion_is_fenced_when_lease_token_changes(self):
+        db = FakeDatabase()
+        old_token = db.job["render_claim_token"]
+        content = b"lease-bound mp4" * 200
+        old_path = f'memorial-456/job-123/{old_token}.mp4'
+        digest = hashlib.sha256(content).hexdigest()
+        db.intents.append({
+            "job_id": "job-123", "origin_claim_token": old_token, "storage_path": old_path,
+            "sha256": digest, "byte_size": len(content), "status": "pending",
+            "verified_by_claim_token": None,
+        })
+        db.objects[old_path] = content
+        db.job["render_claim_token"] = "dddddddd-dddd-dddd-dddd-dddddddddddd"
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(
+            worker, "download_photos", return_value=[Path("photo.jpg")]
+        ), mock.patch.object(
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(content)
+        ), mock.patch.object(worker, "write_heartbeat"):
+            worker.process_job(db, dict(db.job))
+        self.assertEqual(db.job["status"], "completed")
+        self.assertEqual(db.job["render_claim_token"], "dddddddd-dddd-dddd-dddd-dddddddddddd")
+        self.assertEqual(db.job["generated_video_storage_path"], old_path)
+
 
     def test_per_job_audio_options_apply_safe_defaults_and_reject_tampering(self):
         self.assertEqual(worker.render_audio_options({})["include_narration"], True)
@@ -460,6 +680,23 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         self.assertIn("upsert", Path(__file__).resolve().parents[1].joinpath("queue_worker.py").read_text(encoding="utf-8").lower())
         self.assertIn("to service_role", migration)
         self.assertIn("revoke all on function public.advance_render_progress(uuid, uuid, integer, text)", migration)
+
+
+    def test_durable_render_upload_intents_migration_is_token_fenced_and_byte_bound(self):
+        migration = (
+            Path(__file__).resolve().parents[2]
+            / "supabase"
+            / "migrations"
+            / "050_durable_render_storage_upload_intents.sql"
+        ).read_text(encoding="utf-8").lower()
+        self.assertIn("render_storage_upload_intents", migration)
+        self.assertIn("sha256", migration)
+        self.assertIn("byte_size", migration)
+        self.assertIn("verified_by_claim_token", migration)
+        self.assertIn("render_claim_token = p_claim_token", migration)
+        self.assertIn("render_storage_upload_unverified", migration)
+        self.assertIn("grant execute on function public.prepare_render_storage_upload", migration)
+        self.assertIn("to service_role", migration)
 
     def test_queue_migration_preserves_atomic_recovery_and_attempt_ceiling(self):
         migration = (

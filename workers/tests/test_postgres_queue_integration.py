@@ -25,6 +25,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
                     "007_render_progress_monotonic.sql",
                     "008_youtube_upload_retry_ceiling.sql",
                     "043_fence_render_execution_attempts.sql",
+                    "050_durable_render_storage_upload_intents.sql",
                 ):
                     cur.execute((ROOT / "supabase/migrations" / migration).read_text())
 
@@ -35,6 +36,22 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
     def setUp(self):
         with self.admin.cursor() as cur:
             cur.execute("TRUNCATE public.render_jobs, public.memorials CASCADE")
+
+
+    def prepare_verified_upload(self, job_id, token, memorial_id, *, path_token=None, digest=None, size=2048):
+        origin = path_token or token
+        path = f"{memorial_id}/{job_id}/{origin}.mp4"
+        digest = digest or ("a" * 64)
+        with self.admin.cursor() as cur:
+            cur.execute(
+                "SELECT public.prepare_render_storage_upload(%s,%s,%s,%s,%s)",
+                (job_id, token, f"{memorial_id}/{job_id}/{token}.mp4", digest, size),
+            )
+            cur.execute(
+                "SELECT public.confirm_render_storage_upload(%s,%s,%s,%s,%s)",
+                (job_id, token, f"{memorial_id}/{job_id}/{token}.mp4", digest, size),
+            )
+        return f"{memorial_id}/{job_id}/{token}.mp4"
 
     def add_job(self, *, render_status="pending", youtube_status="pending",
                 render_attempts=0, youtube_attempts=0, progress=0,
@@ -203,6 +220,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             with self.assertRaises(psycopg2.Error):
                 cur.execute("SELECT public.advance_render_progress(%s, %s, 101, 'invalid')", (job_id, token))
             cur.execute("ROLLBACK")
+            self.prepare_verified_upload(job_id, token, memorial_id)
             cur.execute("SELECT public.complete_render_job(%s, %s, %s)",
                         (job_id, token, f"{memorial_id}/{job_id}/{token}.mp4"))
             with self.assertRaises(psycopg2.Error):
@@ -230,6 +248,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             cur.execute("ROLLBACK")
 
             cur.execute("SELECT public.advance_render_progress(%s, %s, 75, 'vigente')", (job_id, new_token))
+            self.prepare_verified_upload(job_id, new_token, memorial_id)
             cur.execute("SELECT public.complete_render_job(%s, %s, %s)", (job_id, new_token, f"{memorial_id}/{job_id}/{new_token}.mp4"))
             cur.execute("SELECT status, progress, render_claim_token, youtube_upload_status FROM public.render_jobs WHERE id=%s", (job_id,))
             self.assertEqual(cur.fetchone(), ("completed", 85, new_token, "pending"))
@@ -272,11 +291,75 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             self.assertEqual(status, "processing")
             self.assertEqual(str(stored_token), token)
 
+
+    def test_render_completion_requires_verified_upload_intent(self):
+        memorial_id, job_id = self.add_job()
+        claim = self.call_one("SELECT render_claim_token FROM public.claim_next_render_job(5)")
+        token = str(claim["render_claim_token"])
+        with self.admin.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    "SELECT public.complete_render_job(%s,%s,%s)",
+                    (job_id, token, f"{memorial_id}/{job_id}/{token}.mp4"),
+                )
+            cur.execute("ROLLBACK")
+
+    def test_old_upload_intent_survives_lease_expiry_and_is_adopted_by_new_token(self):
+        memorial_id, job_id = self.add_job()
+        first = self.call_one("SELECT render_claim_token FROM public.claim_next_render_job(5)")
+        old_token = str(first["render_claim_token"])
+        old_path = self.prepare_verified_upload(job_id, old_token, memorial_id)
+        # Simulate Storage upload was prepared but no completion was committed:
+        with self.admin.cursor() as cur:
+            cur.execute(
+                "UPDATE public.render_storage_upload_intents SET status='pending', verified_by_claim_token=NULL WHERE job_id=%s",
+                (job_id,),
+            )
+        self.age_job(job_id, 21)
+        second = self.call_one("SELECT render_claim_token FROM public.claim_next_render_job(5)")
+        new_token = str(second["render_claim_token"])
+        self.assertNotEqual(old_token, new_token)
+        with self.admin.cursor() as cur:
+            cur.execute(
+                "SELECT storage_path, sha256, byte_size FROM public.list_pending_render_storage_uploads(%s,%s)",
+                (job_id, new_token),
+            )
+            self.assertEqual(cur.fetchone(), (old_path, "a" * 64, 2048))
+            cur.execute(
+                "SELECT public.confirm_render_storage_upload(%s,%s,%s,%s,%s)",
+                (job_id, new_token, old_path, "a" * 64, 2048),
+            )
+            cur.execute("SELECT public.complete_render_job(%s,%s,%s)", (job_id, new_token, old_path))
+            cur.execute("SELECT status, generated_video_storage_path FROM public.render_jobs WHERE id=%s", (job_id,))
+            self.assertEqual(cur.fetchone(), ("completed", old_path))
+
+    def test_stale_claim_cannot_list_or_confirm_an_upload_intent(self):
+        memorial_id, job_id = self.add_job()
+        first = self.call_one("SELECT render_claim_token FROM public.claim_next_render_job(5)")
+        old_token = str(first["render_claim_token"])
+        old_path = self.prepare_verified_upload(job_id, old_token, memorial_id)
+        self.age_job(job_id, 21)
+        second = self.call_one("SELECT render_claim_token FROM public.claim_next_render_job(5)")
+        new_token = str(second["render_claim_token"])
+        with self.admin.cursor() as cur:
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT * FROM public.list_pending_render_storage_uploads(%s,%s)", (job_id, old_token))
+            cur.execute("ROLLBACK")
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    "SELECT public.confirm_render_storage_upload(%s,%s,%s,%s,%s)",
+                    (job_id, old_token, old_path, "a" * 64, 2048),
+                )
+            cur.execute("ROLLBACK")
+            cur.execute("SELECT public.list_pending_render_storage_uploads(%s,%s)", (job_id, new_token))
+            self.assertEqual(cur.fetchone()[1], old_path)
+
     def test_youtube_completion_persists_job_and_memorial_in_one_transaction(self):
         memorial_id, job_id = self.add_job()
         claim = self.call_one("SELECT id, render_claim_token FROM public.claim_next_render_job(5)")
         token = str(claim["render_claim_token"])
         with self.admin.cursor() as cur:
+            self.prepare_verified_upload(job_id, token, memorial_id)
             cur.execute("SELECT public.complete_render_job(%s,%s,%s)",
                         (job_id, token, f"{memorial_id}/{job_id}/{token}.mp4"))
         youtube_claim = self.call_one("SELECT id FROM public.claim_next_youtube_upload(5)")
