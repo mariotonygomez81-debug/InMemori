@@ -6526,3 +6526,16 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 
 - **Ajuste de integración del Hito 064:** al revisar el contenido versionado del componente se detectó un cierre JSX duplicado introducido en la primera edición. Se corrigió inmediatamente en un commit separado antes de dar por cerrado el hito. La CI automática del nuevo estado debe confirmar TypeScript y la prueba focalizada; no se ejecutó manualmente.
+
+
+### Hito 065 — revisión privada del homenaje antes de compartir — 21/12/2026
+
+- **Recorrido priorizado:** vista previa privada `/dashboard/memorials/[id]/preview`, punto de control familiar antes de cualquier futura publicación.
+- **Interfaz construida:** cabecera InMemori persistente con retorno al dashboard y edición; etiqueta inequívoca de borrador privado; composición de homenaje adaptable a móvil/escritorio; panel lateral de revisión en escritorio y acceso fijo al editor en móvil.
+- **Revisión funcional derivada de datos existentes:** indicador accesible de apartados con contenido y lista para identidad/fechas, historia/dedicatoria y galería. Los estados se calculan con los datos realmente consultados; no se inventa un estado de publicación ni se interpreta la lista como requisito de backend.
+- **Privacidad conservada:** la consulta sigue limitada al usuario autenticado y a registros `is_preview_draft=true`, `is_public=false`; las fotografías solo se muestran tras estado `ready` y URLs firmadas. No se añadió endpoint, mutación, acción de publicar ni cambio de permiso.
+- **Prueba focalizada:** se amplió `tests/memorial-wizard.test.ts` para comprobar el panel de revisión, accesibilidad, navegación mobile-first, filtros de privacidad y ausencia de acciones de publicación. Ya forma parte del script de pruebas existente.
+- **CI Hito 064:** al consultar los workflows de push del commit de corrección del editor, `Prepare reproducible npm lockfile` (#50859156889) y `Reproducible npm and Dockerfile contract` (#50859156809) figuraban completed/success. No se reintentaron. La consulta correspondió al push de ese commit y no se atribuye a esos workflows una cobertura funcional específica del test del editor.
+- **Validación Hito 065:** código y prueba quedaron versionados; la CI automática posterior debe confirmar el nuevo estado. No se ejecutó ni reintentó workflow manualmente ni se declara aún el test aprobado.
+- **Corrección de integración:** se detectó y corrigió en un commit separado un cierre JSX duplicado introducido al reemplazar el layout de la vista previa; la validación automática debe confirmar compilación.
+- **Límites:** sin migraciones/escrituras Supabase remotas, sin Storage real, sin Render/AutoDeploy, sin despliegue, sin merge, sin secretos ni servicios pagos.
