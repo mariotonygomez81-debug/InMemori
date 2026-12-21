@@ -67,6 +67,8 @@ class Bucket:
     def remove(self, paths):
         self.db.removed.extend(paths)
         self.db.events.append("storage.remove")
+        if self.db.storage_none:
+            return Response(None)
         for index, path in enumerate(paths):
             if self.db.storage_error or (self.db.storage_partial and index == len(paths) - 1):
                 continue
@@ -138,6 +140,14 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertNotIn("lease.complete", db.events)
         self.assertIn("lease.release", db.events)
         self.assertEqual(db.storage_objects, {"draft-1/b.png"})
+
+    def test_partial_removal_can_be_retried_without_losing_metadata(self):
+        db = Database(storage_partial=True)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        db.storage_partial = False
+        self.assertEqual(cleanup_expired_preview_drafts(db), 1)
+        self.assertEqual(db.storage_objects, set())
+        self.assertEqual([name for name, _ in db.calls].count("complete_expired_preview_draft_cleanup"), 1)
 
     def test_lost_remove_response_is_reconciled_by_exact_storage_listing(self):
         db = Database(storage_lost_response=True)
@@ -223,6 +233,7 @@ class PreviewCleanupTests(unittest.TestCase):
             remnant_rows=[{"id": "claimed-1", "preview_draft_photos": [{"storage_path": "draft-claimed/a.jpg"}]}],
             storage_partial=True,
         )
+        db.storage_objects.add("draft-claimed/a.jpg")
         self.assertEqual(cleanup_expired_preview_drafts(db), 0)
         self.assertNotIn("claimed_photo_rows.delete", db.events)
 
@@ -259,7 +270,7 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertIn("upload_status='deleting'", migration)
         self.assertIn("expired-draft cleanup owns the eventual remove", migration)
         self.assertIn('.select("storage_path")', worker)
-        self.assertIn("db.storage.from_(BUCKET).remove(paths)", worker)
+        self.assertIn("_remove_and_confirm_absent(db.storage.from_(BUCKET), paths)", worker)
         self.assertIn("complete_expired_preview_draft_cleanup", worker)
         self.assertIn("_remove_and_confirm_absent", worker)
         self.assertIn('bucket.list(folder, {"limit": 1000, "search": filename})', worker)
