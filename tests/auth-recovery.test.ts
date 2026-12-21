@@ -22,3 +22,9 @@ test("password recovery callback accepts only the dedicated same-origin reset ro
   assert.match(safe,/value === "\/reset-password"/);
   assert.match(safe,/value\.startsWith\("\/\/"/);
 });
+
+
+test("password recovery regressions are part of the automatic preview suite",()=>{
+  const packageJson=JSON.parse(read("package.json")) as { scripts?: { ["test:preview"]?: string } };
+  assert.match(packageJson.scripts?.["test:preview"] ?? "", /tests\/auth-recovery\.test\.ts/);
+});
