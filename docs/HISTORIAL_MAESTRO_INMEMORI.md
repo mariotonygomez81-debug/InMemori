@@ -5868,3 +5868,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Corrección de selectores anterior:** se actualizaron los tres límites de bloque de tests que aún buscaban la lista de dependencias antigua; commit `665aa014dbb40e14ba69ec7f6a8b4cf172ed3491`. Los workflows disparados por estos cambios deben revisarse en su estado final antes de declarar validación.
 - **Especificación:** no se modifica Prompt Maestro V6; se trata de una corrección de comportamiento dentro de la autorización administrativa ya especificada.
 - **Restricciones:** main intacta; PR #1 sin merge; sin deploy ni cambios de Render/AutoDeploy; sin escrituras/migraciones remotas Supabase, secretos, recursos ni costos.
+
+
+### Ajuste de la regresión de selección de destinatario — validación de tipos pendiente
+
+- La primera versión de la aserción añadida para la selección segura dejó una referencia a `selectedUserMutation` sin declarar; TypeScript estricto lo detectó en #50707248819 y #50707248720, que finalizaron failure antes de ejecutar tests posteriores. Se corrigió la regresión declarando el índice de mutación y comparándolo con la guarda de respuesta vigente.
+- **Commit correctivo:** `55a5fd02c929eb11db869d7861120a75ef3a3123`. Los workflows automáticos asociados están en curso al registrar esta nota; no se declara validación de la nueva regresión hasta revisar sus resultados finales, jobs, pasos y logs.
+- Los workflows de lockfile y contrato npm/Docker de este commit finalizaron success (#50707332687 y #50707332736). Los workflows restantes estaban en curso o en cola en la última consulta.
+- Se conserva la corrección de producción `cb73ccb444c02aa01b492fe93d8de9497c7d4102` y la regresión `b349a9f7318bd6e617616e2bdbb5e303f88bee5e`; no se modifica la especificación del Prompt Maestro.
