@@ -5679,3 +5679,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se corrigió la expresión de validación de correo en el formulario de recuperación para reconocer correctamente espacios y separadores; se agregó el encabezado visible «Centro de herramientas» al panel administrativo.
 - Commits de documentación y regresiones: Prompt Maestro Hito 049 bd544724da49bafc6f910afc238ea8c473cadb67; backlog FUT-038–FUT-043 ca95202fbda15bec07eb72396fa41133c505e977; test administrativo 89e6746cd9dd2e3a5c54f0a48be1da1d6329e3f0; ajuste de validación Auth f91e72242b296443a787d33c9d950b9ad1f7a9c1; rótulo de herramientas 83dc53424249e14b1414e967969a0cf012960f13.
 - Los workflows automáticos asociados al HEAD de esta nota están en ejecución; sus resultados deben consultarse antes de declarar validación completa.
+
+
+## Corrección de regresión del Centro de Administración — 2026-12-20
+
+- Continuación desde HEAD `fe223a606fabbe5a975bd1b321aa08a1a3defea6` en `chore/reproducible-npm-lock`. Se releyeron el Prompt Maestro V6, el Historial Maestro y el Prompt Maestro de Mejoras Futuras; se verificaron rama, PR #1 y workflows automáticos recientes.
+- **Defecto demostrado por CI:** el workflow automático Application checks #50700772842 falló en la prueba `platform admin console exposes real tools and a superadmin-only user directory`. El componente comunicaba el límite de seguridad con la frase «La lista no permite suplantar cuentas ni cambiar contraseñas», mientras que la regresión esperaba explícitamente «No permite suplantar cuentas ni cambiar contraseñas». Las demás 194 pruebas reportadas pasaron; la única prueba fallida fue esta aserción de texto.
+- **Corrección funcional/documental de interfaz:** se normalizó el texto visible del directorio a «No permite suplantar cuentas ni cambiar contraseñas de terceros», conservando la indicación de que los permisos se gestionan en su sección y quedan auditados. No se amplió ninguna capacidad ni permiso administrativo.
+- **Commit:** `1119ee654f8c62ef939c1fb45420857ffdf1c273` (`src/components/admin/AdminConsole.tsx`).
+- **Validación pendiente:** los workflows automáticos del nuevo HEAD deben completar antes de declarar la corrección validada. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
+- Restricciones preservadas: `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin secretos, sin recursos nuevos ni costos.
