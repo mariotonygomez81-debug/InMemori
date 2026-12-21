@@ -6780,3 +6780,24 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se añade `src/lib/memorial-share.ts` con lógica aislada para compartir, copiar, cancelación de la hoja nativa y fallback manual; se incorpora `tests/public-memorial-share.test.ts` a `test:preview` para validar esos resultados y la integración en la página pública. Son pruebas de contrato y lógica; la ejecución real del menú nativo depende del navegador/dispositivo.
 - No se ejecutaron pruebas locales ni workflows manuales. El push puede activar CI automática; sus resultados deben consultarse antes de declarar el hito validado. Sin despliegue, merge, migraciones ni escrituras remotas Supabase/Storage, Render/AutoDeploy o servicios pagos.
 - El Prompt Maestro V6 y ambos Historiales Maestros se actualizan append-only. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+
+### Hito 080 — cierre de CI automática — 21/12/2026
+
+- Commit de código validado: `8641cf8c364b40f8fd4257aedce0d8c4466a6040`. La rama `chore/reproducible-npm-lock` recibió el commit mediante avance fast-forward con SHA esperado.
+- Los 11 workflows automáticos asociados al commit finalizaron `completed/success`; se consultaron sus jobs y pasos:
+  - `50904878715` — Anonymous preview, commercial landing and partner portal checks: TypeScript strict, pruebas de aplicación y ESLint.
+  - `50904878648` — Docker runtime contract checks (no container execution).
+  - `50904878689` — Render queue, supervisor and PostgreSQL integration tests.
+  - `50904878750` — Migraciones 001–042 y 044–049, seguridad/B2B/media/cápsulas (043 excluida en ese workflow).
+  - `50904878633` — Private memorial audio validation helpers.
+  - `50904878731` — Read-only memorial video inventory tests.
+  - `50904873883` — Reproducible npm and Dockerfile contract.
+  - `50904873911` — Prepare reproducible npm lockfile.
+  - `50904873900` — Private memorial audio SQL contract.
+  - `50904873902` — Private memorial audio validation helpers (push).
+  - `50904874033` — Render audio mix tests y app audio options.
+- La suite principal ejecutó 254 pruebas: 254 aprobadas, 0 fallidas y 0 omitidas. Las cinco pruebas nuevas del Hito 080 pasaron (hoja nativa, copia por portapapeles, cancelación, fallback manual e integración sin alterar privacidad/publicación).
+- TypeScript estricto pasó. ESLint finalizó sin errores; registró tres advertencias preexistentes por elementos `<img>` en la vista previa, AnonymousPreview y EditMemorialForm. No corresponden al componente nuevo de compartir.
+- Las pruebas PostgreSQL/cola y migraciones se ejecutaron en bases/contenedores desechables de CI. No representan escrituras en Supabase remoto ni un despliegue.
+- No se ejecutaron pruebas locales ni workflows manuales. Sin deploy, merge, migraciones/escrituras remotas Supabase/Storage, cambios Render/AutoDeploy ni servicios pagos. PR #1 continúa abierto, Draft y sin merge.
