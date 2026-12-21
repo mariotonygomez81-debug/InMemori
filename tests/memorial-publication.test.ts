@@ -62,8 +62,8 @@ test("publication panel exposes retry and never leaves a failed review in an end
   assert.match(panel, /Reintentar lectura/);
   assert.match(panel, /: !state \?/);
   assert.match(panel, /return false/);
-  assert.match(panel, /El retiro se completó, pero no se pudo verificar el estado actualizado/);
-  assert.match(panel, /La publicación se completó, pero no se pudo verificar el estado actualizado/);
+  assert.match(panel, /El retiro fue confirmado por el servidor, pero no se pudo verificar el estado actualizado/);
+  assert.match(panel, /La publicación fue confirmada por el servidor, pero no se pudo verificar el estado actualizado/);
 });
 
 
@@ -154,4 +154,15 @@ test("publication UI requires the server's structured confirmation before report
   assert.match(panel, /Publicación confirmada por el servidor\. Actualizando el estado del homenaje/);
   assert.match(panel, /La publicación fue confirmada por el servidor, pero no se pudo verificar el estado actualizado/);
   assert.doesNotMatch(panel, /const result = await response\.json\(\);\s*if \(!response\.ok\) throw new Error\(result\.error/);
+});
+
+
+test("publication notice resolves from the refreshed server state instead of remaining in a loading message", () => {
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  assert.match(panel, /Promise<PublicationState \\| null>/);
+  assert.match(panel, /const refreshed = await refresh\\(/);
+  assert.match(panel, /if \\(refreshed\\?\\.published === true\\)/);
+  assert.match(panel, /else if \\(refreshed\\?\\.published === false\\)/);
+  assert.match(panel, /Publicación confirmada; falta verificar el estado actualizado/);
+  assert.doesNotMatch(panel, /Publicación confirmada por el servidor\\. Actualizando el estado del homenaje/);
 });

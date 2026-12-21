@@ -53,7 +53,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const refresh = useCallback(async (failureMessage?: string) => {
+  const refresh = useCallback(async (failureMessage?: string): Promise<PublicationState | null> => {
     setLoading(true);
     setState(null);
     setError("");
@@ -69,11 +69,11 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
         throw new Error("La revisión de publicación está incompleta. No se puede continuar hasta recuperar todas las fotografías.");
       }
       setState(data);
-      return true;
+      return data;
     } catch (e) {
       setState(null);
       setError(failureMessage || (e instanceof Error ? e.message : "No se pudo cargar la publicación."));
-      return false;
+      return null;
     } finally {
       setLoading(false);
     }
@@ -133,8 +133,14 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
           !("url" in result) || typeof result.url !== "string" || !result.url.startsWith("/m/")) {
         throw new Error("El servidor no confirmó la publicación. Volvé a consultar el estado antes de continuar.");
       }
-      setNotice("Publicación confirmada por el servidor. Actualizando el estado del homenaje…");
-      await refresh("La publicación fue confirmada por el servidor, pero no se pudo verificar el estado actualizado. Reintentá la lectura.");
+      const refreshed = await refresh("La publicación fue confirmada por el servidor, pero no se pudo verificar el estado actualizado. Reintentá la lectura.");
+      if (refreshed?.published === true) {
+        setNotice("Publicación confirmada. El estado actualizado ya muestra el homenaje como público.");
+      } else if (refreshed?.published === false) {
+        setNotice("El servidor confirmó la publicación, pero la lectura actual todavía muestra el homenaje privado. Volvé a actualizar antes de compartir el enlace.");
+      } else {
+        setNotice("Publicación confirmada por el servidor; falta verificar el estado actualizado.");
+      }
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo publicar el homenaje."); }
     finally { setBusy(false); }
   }
