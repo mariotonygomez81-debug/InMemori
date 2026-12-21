@@ -119,7 +119,7 @@ test("platform admin console exposes real tools and a superadmin-only user direc
 test("admin stale refreshes cannot change the default selected user",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   const loadStart=ui.indexOf("const load=useCallback(async()=>{");
-  const loadEnd=ui.indexOf("},[accessLevel,selectedUser]);",loadStart);
+  const loadEnd=ui.indexOf("},[accessLevel,currentUserId,selectedUser]);",loadStart);
   assert.ok(loadStart>=0&&loadEnd>loadStart);
   const load=ui.slice(loadStart,loadEnd);
   const responseGuard=load.indexOf("if(requestId!==loadRequestId.current)return;");
@@ -143,7 +143,7 @@ test("admin refresh ignores stale concurrent responses and stale failures",()=>{
   assert.match(ui,/\},\[accessLevel,currentUserId,selectedUser\]\);/,"refresh must track the current superadmin identity");
   assert.match(ui,/const requestId=\+\+loadRequestId\.current/);
   const loadStart=ui.indexOf("const load=useCallback(async()=>{");
-  const loadEnd=ui.indexOf("},[accessLevel,selectedUser]);",loadStart);
+  const loadEnd=ui.indexOf("},[accessLevel,currentUserId,selectedUser]);",loadStart);
   assert.ok(loadStart>=0&&loadEnd>loadStart);
   const load=ui.slice(loadStart,loadEnd);
   const successGuard=load.indexOf("if(requestId!==loadRequestId.current)return;");
@@ -157,7 +157,7 @@ test("admin refresh ignores stale concurrent responses and stale failures",()=>{
 test("admin refresh publishes one coherent snapshot and clears stale data on any endpoint failure",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   const loadStart=ui.indexOf("const load=useCallback(async()=>{");
-  const loadEnd=ui.indexOf("},[accessLevel,selectedUser]);",loadStart);
+  const loadEnd=ui.indexOf("},[accessLevel,currentUserId,selectedUser]);",loadStart);
   assert.ok(loadStart>=0&&loadEnd>loadStart);
   const load=ui.slice(loadStart,loadEnd);
   const commit=load.indexOf("setMetrics(overview.metrics)");
