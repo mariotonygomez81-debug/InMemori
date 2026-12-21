@@ -99,6 +99,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
     memorialContext.current += 1;
     setJob(null);
     setAudioTracks([]);
+    setAudioOptions(DEFAULT_RENDER_AUDIO_OPTIONS);
     setAudioTracksLoading(false);
     setAudioUploadBusy(false);
     setAudioRetireBusy(false);
@@ -120,6 +121,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
         setJob(current => !current || current.id === next.id || new Date(next.created_at) >= new Date(current.created_at) ? next : current);
       }
     }).subscribe(status => {
+      if (!active) return;
       setRealtimeState(status);
       if (status === "SUBSCRIBED") void loadLatest();
     });
