@@ -252,3 +252,19 @@ test("admin user pagination discards responses from an older directory refresh",
   assert.match(loadMore,/if\(requestId!==loadRequestId\.current\)return/);
   assert.ok(loadMore.indexOf("if(requestId!==loadRequestId.current)return;")<loadMore.indexOf("setUsers(current=>"));
 });
+
+
+test("superadmin grant and revoke require an explicit validated reason and audit that exact reason",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const api=read("src/app/api/admin/access/route.ts");
+  assert.match(ui,/function requestAccessReason\(action:"grant"\|"revoke"\)/);
+  assert.match(ui,/window\.prompt\(action==="grant"/);
+  assert.match(ui,/if\(raw===null\)return null/);
+  assert.match(ui,/\^\[a-z\]\[a-z0-9_\]\{2,39\}\$/);
+  assert.match(ui,/reasonCode=requestAccessReason\("grant"\)/);
+  assert.match(ui,/reasonCode=requestAccessReason\("revoke"\)/);
+  assert.match(ui,/if\(reasonCode\)void runAction/);
+  assert.doesNotMatch(ui,/admin_console_grant|admin_console_revocation/);
+  assert.match(api,/reasonCode: z\.string\(\)\.trim\(\)\.regex/);
+  assert.match(api,/p_reason_code: parsed\.data\.reasonCode/);
+});
