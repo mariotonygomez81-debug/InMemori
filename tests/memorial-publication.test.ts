@@ -232,3 +232,14 @@ test("publication and withdrawal responses cannot update a different memorial af
     assert.ok(body.includes("contextId === publicationContext.current) setBusy(false)"));
   }
 });
+
+
+test("switching memorial contexts releases the previous operation's busy state", () => {
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  const effectStart = panel.indexOf("useEffect(() => {\n    const contextId = ++publicationContext.current;");
+  const effectEnd = panel.indexOf("\n  }, [refresh]);", effectStart);
+  assert.ok(effectStart >= 0 && effectEnd > effectStart);
+  const effect = panel.slice(effectStart, effectEnd);
+  assert.ok(effect.indexOf("setBusy(false)") < effect.indexOf("void refresh()"));
+  assert.match(effect, /refreshRequest\.current \+= 1/);
+});

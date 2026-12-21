@@ -93,6 +93,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
 
   useEffect(() => {
     const contextId = ++publicationContext.current;
+    setBusy(false);
     void refresh();
     return () => {
       if (publicationContext.current === contextId) publicationContext.current += 1;
