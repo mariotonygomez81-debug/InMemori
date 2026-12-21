@@ -111,11 +111,13 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
 
   async function loadMoreUsers() {
     if(usersLoadingMore||!usersHasMore)return;
+    const requestId=loadRequestId.current;
     setUsersLoadingMore(true);
     setError("");
     try {
       const response=await fetch(`/api/admin/users?offset=${usersNextOffset}`,{cache:"no-store"});
       const data=await response.json();
+      if(requestId!==loadRequestId.current)return;
       if(!response.ok)throw new Error(data.error||"No se pudo cargar la siguiente página de usuarios.");
       setUsers(current=>{
         const known=new Set(current.map(user=>user.id));
@@ -124,6 +126,7 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
       setUsersHasMore(Boolean(data.hasMore));
       setUsersNextOffset(Number(data.nextOffset??usersNextOffset));
     } catch(cause) {
+      if(requestId!==loadRequestId.current)return;
       setError(cause instanceof Error?cause.message:"No se pudo cargar la siguiente página de usuarios.");
     } finally {
       setUsersLoadingMore(false);
