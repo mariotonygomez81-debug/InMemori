@@ -6163,3 +6163,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Workflows PR automáticos observados: #50720328252 (migraciones/seguridad), #50720328229 (cola/render/PostgreSQL), #50720328274 (audio privado), #50720328402 (aplicación) y #50720328275 (inventario MP4). Al último sondeo, seguían en cola o ejecución; no se registra éxito ni fallo final. En particular, las pruebas de aplicación aún no habían terminado, por lo que la regresión de motivo explícito todavía no cuenta con aprobación CI.
 - No se iniciaron ni reintentaron workflows. Los logs de un job aún sin artefacto disponible devolvieron BlobNotFound; no se interpreta como fallo del workflow.
 - La evidencia final queda pendiente de nueva consulta de los mismos workflows automáticos.
+
+
+### Resultados adicionales de CI — motivo explícito de acceso administrativo — 21/12/2026
+
+- #50720328402 (aplicación) finalizó `completed/success`: TypeScript estricto aprobado; suite de aplicación con 213 pruebas aprobadas y 0 fallidas; ESLint 0 errores y tres advertencias preexistentes de `<img>`. La nueva regresión del motivo explícito quedó incluida y pasó.
+- #50720328252 (migraciones/seguridad) finalizó `completed/success`: migraciones 001–042 y 044–048, aserciones de seguridad y suites PostgreSQL B2B/YouTube aprobadas en entorno descartable.
+- #50720328274 (audio privado) y #50720328275 (inventario MP4 read-only) finalizaron `completed/success`.
+- #50720324435 (lockfile reproducible) y #50720324442 (contrato npm/Docker) finalizaron `completed/success`.
+- #50720328229 (cola/render/PostgreSQL) seguía en ejecución al último sondeo: las pruebas de integración de esquema/RLS/storage/biografía/render y concurrencia SQL ya habían pasado; la suite de ciclo de vida del worker y geometría QR aún estaba en curso. No se declara el workflow completo aprobado hasta su conclusión.
+- No se iniciaron ni reintentaron workflows manuales.
