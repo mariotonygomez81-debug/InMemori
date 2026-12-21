@@ -262,3 +262,22 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - En el run 50894460119, 247 de 249 pruebas de aplicación pasaron; dos contratos estaban desactualizados: uno esperaba un JSX directo que ahora está dentro de la sección Legado y otro esperaba la consulta heredada profiles.role=partner.
 - Se actualizaron los contratos: el panel de cápsulas verifica la sección Legado y su componente real; checkout verifica partner_accounts.user_id/active y partner.user_id. No se cambió el comportamiento del producto por estas dos correcciones de tests.
 - Los chequeos TypeScript, la validación de audio, el workflow de migraciones 001–042 + 044–049 y el contrato Docker pasaron en los runs 50894460602 (TypeScript/audio), 50894460249 (migraciones), 50894460252 (render-queue PostgreSQL) y 50894460063 (Docker); render-queue PostgreSQL también pasó. App-checks requiere nueva ejecución con los contratos alineados.
+
+
+### Hito 079 — cierre de implementación y validación — 21/12/2026
+
+- HEAD final del hito: c3f6be52fb77de175a4d9f8d4b04f9195585b271 en chore/reproducible-npm-lock.
+- La migración 054_unified_account_types_and_partner_relationships.sql se aplicó correctamente en la base PostgreSQL desechable del workflow render-queue-tests. Pasaron las pruebas de esquema/RLS, Storage, perfil público, cola de render, revisión manual, claim B2B y concurrencia de revisiones.
+- La suite de aplicación pasó tras alinear dos contratos obsoletos: la prueba de cápsulas ahora verifica el bloque JSX real dentro de la sección Legado y el test de checkout consulta partner_accounts.user_id/active en lugar del rol Partner heredado.
+- CI final exitoso:
+  - 50894956475 — Render queue, supervisor y PostgreSQL integration tests.
+  - 50894956510 — Private memorial audio validation helpers (incluye TypeScript strict check).
+  - 50894956516 — Docker runtime contract checks (no container execution).
+  - 50894956583 — Migraciones 001–042 + 044–049 security/B2B/media/capsule validation (043 excluida).
+  - 50894956604 — Anonymous preview, commercial landing and partner portal checks.
+  - 50894956644 — Read-only memorial video inventory tests.
+  - 50894946940 — Reproducible npm and Dockerfile contract.
+  - 50894946704 — Prepare reproducible npm lockfile.
+- El workflow render-queue-tests validó el conjunto seleccionado 001–022, 043–048 y 050–054; las exclusiones 023–027 y 049 permanecen intactas. La migración 054 quedó probada en CI sin aplicar nada en Supabase remoto.
+- Se actualizaron Prompt Maestro V6 y ambos Historiales Maestros. El Prompt Maestro de Mejoras Futuras no se ejecutó ni se amplió en este hito; sigue siendo backlog pasivo para una futura versión cuando el usuario lo autorice.
+- No se ejecutaron pruebas locales, no hubo workflows manuales, no se desplegó, no se aplicaron migraciones ni escrituras remotas Supabase/Storage, no se tocó Render/AutoDeploy y no se mergeó el PR.

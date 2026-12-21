@@ -1219,3 +1219,8 @@ El contrato TypeScript de la consulta de comisiones debe tratar la relación pro
 ### Contratos de pruebas relacionados con cambios de modelo
 
 Cuando una consulta comercial se traslada de profiles a partner_accounts, actualizar las pruebas para verificar user_id, active y el identificador de la relación, no el rol heredado Partner. Los tests de interfaz deben comprobar el markup real y el comportamiento de la función, no una forma JSX obsoleta.
+
+
+### Hito 079 — validación CI aprobada
+
+El modelo unificado de cuentas y la migración 054 quedaron implementados y validados en CI. El conjunto PostgreSQL aprobado aplicó 054 en una base desechable y pasó las pruebas de RLS, autorización, relación B2B, esquema y cola. Las pruebas de aplicación, TypeScript, contratos, audio, portal aliado, video y Docker también pasaron. Esta validación no equivale a aplicar la migración en Supabase remoto ni a desplegar.
