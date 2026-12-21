@@ -140,6 +140,7 @@ test("admin QR plate links are hidden and cleared when their signed URL expires"
 test("admin refresh ignores stale concurrent responses and stale failures",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   assert.match(ui,/const loadRequestId=useRef\(0\)/);
+  assert.match(ui,/\},\[accessLevel,currentUserId,selectedUser\]\);/,"refresh must track the current superadmin identity");
   assert.match(ui,/const requestId=\+\+loadRequestId\.current/);
   const loadStart=ui.indexOf("const load=useCallback(async()=>{");
   const loadEnd=ui.indexOf("},[accessLevel,selectedUser]);",loadStart);
