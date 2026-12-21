@@ -63,7 +63,14 @@ test("public SSR reads only allowlisted released capsules and the offline worker
 test("time capsule owner manager fails closed on the initial read and preserves its last snapshot on refresh failure",()=>{
   const ownerUi=readFileSync("src/components/memorials/MemorialTimeCapsulesManager.tsx","utf8");
   assert.match(ownerUi,/useState<Capsule\[\]\|null>\(null\)/);
-  assert.doesNotMatch(ownerUi,/setCapsules\(null\)/);
+  const refreshCatchStart=ownerUi.indexOf("}catch(e){");
+  const refreshCatchEnd=ownerUi.indexOf("}finally{",refreshCatchStart);
+  assert.ok(refreshCatchStart>=0&&refreshCatchEnd>refreshCatchStart);
+  assert.doesNotMatch(ownerUi.slice(refreshCatchStart,refreshCatchEnd),/setCapsules\(null\)/);
+  const memorialEffectStart=ownerUi.indexOf("useEffect(()=>{");
+  const memorialEffectEnd=ownerUi.indexOf("},[refresh,memorialId]);",memorialEffectStart);
+  assert.ok(memorialEffectStart>=0&&memorialEffectEnd>memorialEffectStart);
+  assert.match(ownerUi.slice(memorialEffectStart,memorialEffectEnd),/setCapsules\(null\)/);
   assert.match(ownerUi,/if\(!capsules\)return <section/);
   assert.match(ownerUi,/Reintentar lectura/);
   assert.match(ownerUi,/Array\.isArray\(data\.capsules\)/);
