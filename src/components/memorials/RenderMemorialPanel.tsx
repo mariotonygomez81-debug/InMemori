@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useCallback, useEffect, useState } from "react";
+import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_RENDER_AUDIO_OPTIONS, type RenderAudioOptions } from "@/lib/render-audio-options";
 
@@ -28,6 +28,7 @@ const formatAudioSize = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)
 
 export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }: { memorialId: string; audioFeatureEnabled?: boolean }) {
   const [supabase] = useState(() => createClient());
+  const latestRequest = useRef(0);
   const [job, setJob] = useState<RenderJob | null>(null);
   const [realtimeState, setRealtimeState] = useState("CONNECTING");
   const [loading, setLoading] = useState(true);
@@ -45,12 +46,15 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
   const selectedTrack = audioTracks.find(track => track.is_selected) ?? null;
 
   const loadLatest = useCallback(async () => {
+    // Ignore responses from a previous memorial or an older overlapping refresh.
+    const requestId = ++latestRequest.current;
     // Keep the last confirmed job visible while refreshing; a failed read must not erase durable state.
     setStatusError("");
     const fields = "id,status,progress,current_step,error_log,youtube_upload_status,youtube_video_url,created_at,options";
     const { data, error: queryError } = await supabase.from("render_jobs")
       .select(audioFeatureEnabled ? `${fields},music_track_id` : fields)
       .eq("memorial_id", memorialId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (requestId !== latestRequest.current) return;
     if (queryError) {
       setStatusError("No se pudo consultar el estado del video. No podemos confirmar si existe un trabajo.");
       setLoading(false);
@@ -87,13 +91,16 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
 
   useEffect(() => {
     let active = true;
+    setJob(null);
+    setStatusError("");
+    setLoading(true);
     const refresh = async () => { await loadLatest(); if (active) setLoading(false); };
     void refresh();
     if (audioFeatureEnabled) void loadAudioTracks();
     const channel = supabase.channel(`render-job-${memorialId}`).on("postgres_changes", {
       event: "*", schema: "public", table: "render_jobs", filter: `memorial_id=eq.${memorialId}`,
     }, payload => {
-      if (payload.new && "id" in payload.new) {
+      if (active && payload.new && "id" in payload.new) {
         const next = payload.new as RenderJob;
         setJob(current => !current || current.id === next.id || new Date(next.created_at) >= new Date(current.created_at) ? next : current);
       }
@@ -101,7 +108,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
       setRealtimeState(status);
       if (status === "SUBSCRIBED") void loadLatest();
     });
-    return () => { active = false; void supabase.removeChannel(channel); };
+    return () => { active = false; latestRequest.current += 1; void supabase.removeChannel(channel); };
   }, [audioFeatureEnabled, loadAudioTracks, loadLatest, memorialId, supabase]);
 
   async function uploadAudio(event: ChangeEvent<HTMLInputElement>) {
