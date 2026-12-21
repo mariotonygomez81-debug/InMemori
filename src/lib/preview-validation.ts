@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+export function isPreviewClaimLeaseActive(token: string | null, expiresAt: string | null, now = Date.now()) {
+  if (!token) return false;
+  if (!expiresAt) return true;
+  const expiry = Date.parse(expiresAt);
+  return !Number.isFinite(expiry) || expiry > now;
+}
+
 export const anonymousPreviewSchema = z.object({
   category: z.enum(["person", "pet"]),
   full_name: z.string().trim().min(2).max(120),

@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { createHash, randomBytes } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isPreviewClaimLeaseActive } from "@/lib/preview-validation";
 
 export const PREVIEW_BUCKET = "memorial-preview-temp";
 export const PREVIEW_TTL_SECONDS = 48 * 60 * 60;
@@ -28,8 +29,7 @@ export async function getOwnedPreviewDraft(id: string, options: { allowClaimLeas
     .select("id,token_hash,category,full_name,birth_date,death_date,epitaph,biography_raw,created_at,expires_at,claimed_user_id,claimed_memorial_id,claimed_at,cleanup_lease_token,claim_lease_token,claim_lease_expires_at")
     .eq("id", id).eq("token_hash", hashPreviewToken(token))
     .gt("expires_at", new Date().toISOString()).maybeSingle();
-  const claimLeaseExpiry = data?.claim_lease_expires_at ? Date.parse(data.claim_lease_expires_at) : Number.NaN;
-  const activeClaimLease = Boolean(data?.claim_lease_token && (!Number.isFinite(claimLeaseExpiry) || claimLeaseExpiry > Date.now()));
+  const activeClaimLease = isPreviewClaimLeaseActive(data?.claim_lease_token ?? null, data?.claim_lease_expires_at ?? null);
   if (error || !data || data.claimed_at || data.cleanup_lease_token || (activeClaimLease && !options.allowClaimLease)) return null;
   return data;
 }

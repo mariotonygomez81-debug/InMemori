@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { anonymousPreviewSchema, validImageHeader } from "../src/lib/preview-validation";
+import { anonymousPreviewSchema, isPreviewClaimLeaseActive, validImageHeader } from "../src/lib/preview-validation";
 import { safeAuthNextPath } from "../src/lib/auth-safe-next-path";
 import { countUploadedPreviewPhotos, pendingPreviewPhotos, samePhotoBytes } from "../src/lib/preview-upload-progress";
-import { isPreviewClaimLeaseActive } from "../src/lib/preview-drafts";
+
 import { readFileSync } from "node:fs";
 
 test("accepts a minimal person or pet preview", () => {
