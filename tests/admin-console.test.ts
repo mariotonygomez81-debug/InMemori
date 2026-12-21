@@ -113,6 +113,23 @@ test("platform admin console exposes real tools and a superadmin-only user direc
   assert.match(ui,/no se exponen controles simulados/);
 });
 
+
+test("admin refresh ignores stale concurrent responses and stale failures",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/const loadRequestId=useRef\(0\)/);
+  assert.match(ui,/const requestId=\+\+loadRequestId\.current/);
+  const loadStart=ui.indexOf("const load=useCallback(async()=>{");
+  const loadEnd=ui.indexOf("},[accessLevel,selectedUser]);",loadStart);
+  assert.ok(loadStart>=0&&loadEnd>loadStart);
+  const load=ui.slice(loadStart,loadEnd);
+  const successGuard=load.indexOf("if(requestId!==loadRequestId.current)return;");
+  const commit=load.indexOf("setMetrics(overview.metrics)");
+  const catchStart=load.indexOf("}catch(e){");
+  const failureGuard=load.indexOf("if(requestId!==loadRequestId.current)return;",catchStart);
+  assert.ok(successGuard>=0&&successGuard<commit,"only the newest refresh may publish a successful snapshot");
+  assert.ok(failureGuard>catchStart,"an older failed refresh must not clear a newer successful snapshot");
+});
+
 test("admin refresh publishes one coherent snapshot and clears stale data on any endpoint failure",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   const loadStart=ui.indexOf("const load=useCallback(async()=>{");
