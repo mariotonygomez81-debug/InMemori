@@ -6181,3 +6181,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Quedan aprobados todos los workflows automáticos de este corte: aplicación #50720328402, migraciones/seguridad #50720328252, cola/render/PostgreSQL #50720328229, audio privado #50720328274, inventario MP4 #50720328275, lockfile #50720324435 y contrato npm/Docker #50720324442.
 - La regresión de motivo explícito está cubierta por el job de aplicación con 213 pruebas aprobadas y 0 fallidas; TypeScript estricto aprobado y ESLint sin errores.
 - Esta evidencia corresponde al commit de código `a87237b51a10cd066463ba6fb8696ef127829db6`; los commits posteriores solo agregan documentación append-only. No hubo ejecución manual de workflows.
+
+
+### Hito 050 — incorporación efectiva de recuperación de contraseña a CI — 21/12/2026
+
+- **Defecto funcional de validación demostrado:** el flujo de recuperación de contraseña del Hito 049 ya tenía pruebas en `tests/auth-recovery.test.ts`, pero el script `npm run test:preview` enumeraba los archivos de prueba explícitamente y omitía ese archivo. Por eso, las regresiones de solicitud de enlace, actualización de contraseña y allowlist del callback no se ejecutaban en la suite principal de aplicación.
+- **Corrección:** se incorporó `tests/auth-recovery.test.ts` a `test:preview`. No se modificaron dependencias ni `package-lock.json`.
+- **Regresión de protección:** el propio archivo de pruebas ahora comprueba que `package.json` mantenga `tests/auth-recovery.test.ts` dentro de `test:preview`, para detectar futuras exclusiones accidentales.
+- **Commits:** regresión de pertenencia a suite `a646729816b0a4348ac01c8ce70dfb1e72d19d8a`; inclusión del test en la suite `8772506d013284e940263b9bd54a05033df7e1eb`.
+- **Validación automática:** pendiente de consultar los workflows automáticos generados por estos commits. No se ejecutaron pruebas manuales ni se iniciaron/reintentaron workflows.
+- **Límites:** sin cambios de esquema, sin escrituras/migraciones remotas Supabase, sin despliegues ni cambios Render/AutoDeploy; `main` permanece intacta y PR #1 no se fusiona.
