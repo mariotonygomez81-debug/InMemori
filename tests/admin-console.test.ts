@@ -181,3 +181,16 @@ test("admin QR plate generation tracks concurrent memorial requests independentl
   assert.match(ui,/Boolean\(plateBusyIds\[m\.id\]\)/);
   assert.doesNotMatch(ui,/plateBusyId===m\.id/);
 });
+
+test("admin QR plate feedback is isolated per memorial during concurrent generation",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/const \[plateFeedback,setPlateFeedback\]=useState<Record<string,\{kind:"success"\|"error";message:string\}\>>\(\{\}\)/);
+  const start=ui.indexOf("async function generateQrPlate(memorialId:string)");
+  const end=ui.indexOf("\n  const filteredOrders=",start);
+  assert.ok(start>=0&&end>start);
+  const generate=ui.slice(start,end);
+  assert.match(generate,/setPlateFeedback\(current=>\(\{\.\.\.current,\[memorialId\]:\{kind:"success"/);
+  assert.match(generate,/setPlateFeedback\(current=>\(\{\.\.\.current,\[memorialId\]:\{kind:"error"/);
+  assert.doesNotMatch(generate,/setError\(|setNotice\(/);
+  assert.match(ui,/plateFeedback\[m\.id\]&&<p role="status"/);
+});
