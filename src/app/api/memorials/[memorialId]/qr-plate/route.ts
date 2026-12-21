@@ -56,6 +56,10 @@ async function getOwnerContext(memorialId: string): Promise<OwnerContext | NextR
 }
 
 async function getDownloads(context: OwnerContext, row: Record<string, unknown>) {
+  const expected = qrPlateStoragePaths(context.order.id, context.memorial.id);
+  if (row.storage_bucket !== "memorial-plates" || row.stl_path !== expected.stl || row.svg_path !== expected.svg) {
+    throw new Error("PLATE_STORAGE_IDENTITY_MISMATCH");
+  }
   const storage = context.admin.storage.from("memorial-plates");
   const [stl, svg] = await Promise.all([
     storage.createSignedUrl(String(row.stl_path), 60),
