@@ -6233,3 +6233,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Validación automática:** pendiente de los workflows automáticos generados por el commit. No se ejecutaron ni iniciaron workflows manuales.
 - **Restricciones:** sin dependencias ni migraciones nuevas, sin escrituras/migraciones remotas Supabase, sin despliegue ni cambios de Render/AutoDeploy; `main` intacta y PR #1 sin fusionar. Se conserva el costo cero incremental y se reutiliza el limitador existente.
 
+
+
+### Cierre de CI automático — Hito 052, recuperación portable protegida — 21/12/2026
+
+- Para el commit de código `4544ab84bcabfee8523d9a55bd8f6f9d19bbf90e`, los cinco workflows automáticos de PR finalizaron `completed/success`: aplicación/vista previa #50723115176, migraciones/seguridad #50723115216, cola/render/PostgreSQL #50723115160, audio privado #50723115126 e inventario MP4 read-only #50723115119.
+- La suite de aplicación ejecutó 218 pruebas: 218 aprobadas y 0 fallidas. El log confirma la nueva prueba `portable preview recovery is rate-limited before parsing bearer tokens or querying drafts` (ok 158), junto con la regresión de cargas de fotos (ok 157). TypeScript estricto aprobó; ESLint terminó con 0 errores y tres advertencias preexistentes de `<img>`.
+- Migraciones/seguridad: cadena 001–042 y 044–048 (043 excluida), aserciones y 12 pruebas PostgreSQL específicas completadas con éxito en base descartable. Cola/render/PostgreSQL completó sus suites de integración, concurrencia, ciclo de worker y geometría QR. Audio privado completó TypeScript y suites focalizadas; inventario MP4 read-only completó sus pruebas.
+- Los dos workflows automáticos push también finalizaron `completed/success`: #50723110374 (lockfile reproducible) y #50723110320 (contrato npm/Docker y `npm ci --dry-run`).
+- Los errores SQL de los logs corresponden a rechazos esperados de casos negativos; no provocaron fallos. No se iniciaron, reintentaron ni cancelaron workflows manuales.
+- La evidencia valida el commit de código `4544ab84bcabfee8523d9a55bd8f6f9d19bbf90e`; este commit posterior solo agrega el cierre documental append-only.
+- Se mantienen todas las restricciones: `main` sin cambios, PR #1 abierto en borrador y sin merge, sin deploy ni cambios Render/AutoDeploy, sin escrituras/migraciones remotas Supabase, sin nuevas dependencias ni servicios pagos.
+
