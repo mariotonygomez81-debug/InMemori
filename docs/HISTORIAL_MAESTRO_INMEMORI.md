@@ -6080,3 +6080,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se reemplazó también esa regex por `component.includes('setUrl(""); setPlaybackSlug(null)')`. Commit: `cbaafa0531d791fdb23045194dc2ca0da23b40c1`. La aserción de cleanup literal del commit anterior se conserva.
 - Validación pendiente de workflows automáticos; no se iniciaron ni reintentaron workflows manualmente. No se declara TypeScript ni suites aprobadas hasta consultar los nuevos resultados finales y logs.
 - Sin despliegues, cambios Render/AutoDeploy, escrituras/migraciones remotas Supabase ni cambios en main/merge del PR #1.
+
+
+## Validación de corrección TS1508 y regresión de reproducción privada — 21/12/2026
+
+- Se consultaron exclusivamente los resultados automáticos de los workflows #50719039891, #50719040017, #50719039934, #50719039958 y #50719040034. Los cinco finalizaron `completed/success`; no se iniciaron ni reintentaron ejecuciones.
+- Se inspeccionaron jobs, pasos y logs. Inventario privado MP4: 10 pruebas OK, incluyendo fallos cerrados y preservación de objetos referenciados. Audio privado: TypeScript estricto y suites de validación, API, handlers/UI y opciones por trabajo aprobadas. Aplicación: TypeScript estricto, 209 pruebas aprobadas y ESLint sin errores (3 advertencias preexistentes de `<img>`). Cola/render y PostgreSQL: integración, concurrencia, ciclo de workers y geometría QR completados. Migraciones/seguridad: cadena 001–042 y 044–048 aplicada y contratos de seguridad verificados en PostgreSQL descartable; 043 continúa excluida. Los errores SQL de rechazo observados en logs corresponden a pruebas negativas intencionales (claims obsoletos, actor no autorizado, idempotencia conflictiva y fallos de auditoría inducidos).
+- Los workflows se ejecutaron para el commit de código `cbaafa0531d791fdb23045194dc2ca0da23b40c1`; el HEAD de la rama, que incluye el registro de historial anterior, permaneció en `e45403290962c4bd55500fee10502dfdcfc884c5`.
+- Estado verificado: `chore/reproducible-npm-lock` en `e45403290962c4bd55500fee10502dfdcfc884c5`; `main` sin cambios en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, draft, no fusionado, head `e45403290962c4bd55500fee10502dfdcfc884c5`.
+- Límites respetados: sin despliegues, sin cambios Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase y sin cambios en `main`.
