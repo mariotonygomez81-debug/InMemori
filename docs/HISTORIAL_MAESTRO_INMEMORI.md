@@ -5632,3 +5632,15 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Audio privado #50697536253: TypeScript estricto y suites de validación, API, handlers y UI/opciones aprobados (6, 10, 7 y 5 pruebas). Contrato npm/Dockerfile y generación del lockfile SUCCESS; el lockfile ya estaba actualizado y el artefacto se cargó correctamente.
 - Los mensajes SQL ERROR en los logs de PostgreSQL son rechazos esperados de pruebas negativas (RLS, propiedad, leases, límites y transiciones), no fallos de workflows. Advertencias no bloqueantes: Node 20 deprecado en actions y dependencias npm deprecadas. No se ejecutaron pruebas/builds locales ni se inició, reintentó o canceló ningún workflow manualmente.
 - Restricciones preservadas: `main` intacta; PR #1 abierto en draft y sin merge; sin deploy, escrituras/migraciones remotas Supabase, cambios Render/AutoDeploy, secretos, recursos nuevos ni costos.
+
+
+## Renovación de experiencia visual y navegación por paneles — 2026-12-20
+
+- **Objetivo:** reemplazar la landing extensa de desplazamiento vertical por una experiencia más amigable, moderna, interactiva y organizada en paneles, conservando la identidad oficial InMemori y los flujos comerciales existentes.
+- **Diseño implementado:** nuevo componente cliente `src/components/marketing/ModernLandingShell.tsx` con navegación lateral persistente en escritorio, menú adaptable en móvil, cabecera contextual, panel de inicio con CTA y accesos rápidos, y secciones independientes para crear homenaje, experiencia QR, planes y aliados. La navegación cambia el panel activo sin obligar a recorrer una página larga.
+- **Sistema visual:** tarjetas y superficies diferenciadas, jerarquía tipográfica, espacios amplios, estados activos, microinteracciones hover, iconografía Lucide, paleta alabastro/pizarra/dorado y adaptación responsive. Se conserva la tipografía Inter/Playfair Display ya configurada. Se añadieron estados accesibles de navegación y control del menú móvil.
+- **Integración funcional:** se reutilizan `FreePreviewForm`, `QrScanDemo`, `ReferralCapture` y los datos reales de `commercialPlans`; los CTA navegan a los paneles existentes y los enlaces de checkout conservan sus rutas actuales. No se simulan pagos ni operaciones de backend.
+- **Archivos:** nuevo `src/components/marketing/ModernLandingShell.tsx`; `src/app/page.tsx` ahora monta el nuevo shell.
+- **Commits:** `5b007dd8061955a599a75c1358893b0b54758d82` (shell de paneles); `3c71278c824940e4c8ffb85a46d99592b8301fc3` (integración en la portada).
+- **Verificación pendiente:** los cambios activan los workflows automáticos habituales; revisar resultados finales, jobs y logs antes de declarar validado el diseño. No se afirma aún que TypeScript, lint o pruebas hayan pasado.
+- **Alcance y límites:** cambio exclusivamente en la rama `chore/reproducible-npm-lock`; sin modificar `main), sin merge del PR, sin cambios de Supabase, migraciones, secretos ni recursos externos. El despliegue de la demo debe actualizarse solo después de comprobar CI y con el servicio de preview separado de producción.
