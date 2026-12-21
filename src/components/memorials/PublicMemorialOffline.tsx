@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 type SavedProfile = { slug: string; savedAt: number; expiresAt: number; photos: number };
@@ -78,6 +79,7 @@ export default function PublicMemorialOffline({ slug }: { slug: string }) {
     <div className="mt-4 flex flex-wrap gap-2">
       <button type="button" onClick={save} disabled={busy} className="rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Guardando…" : "Guardar para ver sin señal"}</button>
       <button type="button" onClick={install} className="rounded-full border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-800">Instalar InMemori</button>
+      <Link href="/offline" className="inline-flex items-center rounded-full border border-amber-300 px-5 py-3 text-sm font-semibold text-amber-900">Ver biblioteca sin conexión</Link>
     </div>
     {busy && <div className="mt-4" aria-live="polite"><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-amber-600 transition-all" style={{ width: progress + "%" }} /></div><p className="mt-2 text-xs text-slate-600">{progress}% · {message}</p></div>}
     {message && <p className="mt-3 text-sm text-slate-700" role="status">{message}</p>}

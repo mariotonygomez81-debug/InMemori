@@ -302,3 +302,31 @@ test("PWA reports asynchronous cache deletion failures to the user", () => {
   assert.match(component, /data\.type === "DELETE_ERROR"/);
   assert.match(component, /No se pudo eliminar la copia local/);
 });
+
+
+test("biblioteca offline accesible desde /offline y fallback sin red enumera solo copias locales", () => {
+  const worker = readProjectFile("public/sw.js");
+  const page = readProjectFile("src/app/offline/page.tsx");
+  const component = readProjectFile("src/components/memorials/OfflineLibrary.tsx");
+  const profileControl = readProjectFile("src/components/memorials/PublicMemorialOffline.tsx");
+  assert.ok(worker.includes('url.pathname === "/offline"'));
+  assert.ok(worker.includes("async function offlineLibraryResponse(message)"));
+  assert.ok(worker.includes("escapeHtml(typeof profile.name"));
+  assert.ok(worker.includes('href="/m/\' + slug + \'"'));
+  assert.ok(worker.includes("/offline?delete="));
+  assert.ok(worker.includes("/offline?confirmDelete="));
+  assert.ok(worker.includes("name: profileName"));
+  assert.ok(page.includes("<OfflineLibrary />"));
+  assert.ok(component.includes('type: "LIST_PROFILES"'));
+  assert.ok(component.includes('type: "DELETE_PROFILE"'));
+  assert.ok(profileControl.includes('href="/offline"'));
+});
+
+test("el retiro de una copia local exige confirmación y no altera el homenaje remoto", () => {
+  const worker = readProjectFile("public/sw.js");
+  const confirmation = worker.slice(worker.indexOf("async function offlineDeleteConfirmationResponse"), worker.indexOf("async function cleanup()"));
+  assert.ok(confirmation.includes("confirmDelete="));
+  assert.ok(confirmation.includes("Cancelar"));
+  assert.ok(worker.includes("await removeProfile(confirmDelete)"));
+  assert.ok(worker.includes("El homenaje original no se modificó"));
+});

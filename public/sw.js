@@ -141,6 +141,13 @@ async function saveProfile(slug, client) {
     if (response.status !== 200 || !type.includes("text/html") || response.headers.has("set-cookie")) throw new Error("El servidor no entregó un perfil público válido.");
     let html = await response.text();
     if (!html.includes('name="inmemori-public-profile" content="published"')) throw new Error("La página no confirmó que el homenaje esté publicado.");
+    const titleMatch = html.match(/<title>([\\s\\S]*?)<\\/title>/i);
+    const profileName = (titleMatch?.[1] || slug)
+      .replace(/<[^>]*>/g, "")
+      .replace(/\\s*\\|\\s*Homenaje InMemori$/i, "")
+      .replaceAll("&amp;", "&").replaceAll("&quot;", '"').replaceAll("&#39;", "'")
+      .replaceAll("&lt;", "<").replaceAll("&gt;", ">")
+      .trim().slice(0, 160) || slug;
     const hostMatch = html.match(/<meta name="inmemori-storage-host" content="([^"]+)"/i);
     const storageHost = hostMatch?.[1];
     if (!storageHost || !/^[a-z0-9.-]+(?::[0-9]+)?$/i.test(storageHost)) throw new Error("No se pudo validar el origen de las fotografías.");
@@ -171,7 +178,7 @@ async function saveProfile(slug, client) {
       status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "X-InMemori-Offline": "public-profile" }
     }));
     pageCommitted = true;
-    await mediaCache.put(META_PREFIX + slug, new Response(JSON.stringify({ slug, transactionId, contentRevision: status.contentRevision, capsuleRevision: status.capsuleRevision, condolenceRevision: status.condolenceRevision, mediaRevision: status.mediaRevision, familyRevision: status.familyRevision, savedAt: Date.now(), expiresAt: Date.now() + MAX_AGE_MS, photos: done }), { headers: { "Content-Type": "application/json" } }));
+    await mediaCache.put(META_PREFIX + slug, new Response(JSON.stringify({ slug, name: profileName, transactionId, contentRevision: status.contentRevision, capsuleRevision: status.capsuleRevision, condolenceRevision: status.condolenceRevision, mediaRevision: status.mediaRevision, familyRevision: status.familyRevision, savedAt: Date.now(), expiresAt: Date.now() + MAX_AGE_MS, photos: done }), { headers: { "Content-Type": "application/json" } }));
     // Confirm the new generation to the active client before collecting the previous one.
     await notify(client, { type: "SAVE_COMPLETE", slug, photos: done, expiresAt: Date.now() + MAX_AGE_MS });
     // The page and its manifest now point to the complete new generation. Old photos are safe to collect.
@@ -197,6 +204,35 @@ async function listProfiles() {
   }
   return result;
 }
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+}
+async function offlineLibraryResponse(message) {
+  const profiles = (await listProfiles()).filter(item => validSlug(String(item.slug || "")))
+    .sort((a, b) => Number(b.savedAt || 0) - Number(a.savedAt || 0));
+  const rows = profiles.map(profile => {
+    const slug = profile.slug;
+    const name = escapeHtml(typeof profile.name === "string" && profile.name ? profile.name : slug);
+    const expires = Number.isFinite(profile.expiresAt) ? new Date(profile.expiresAt).toLocaleDateString("es-AR") : "sin fecha";
+    const photos = Number.isInteger(profile.photos) && profile.photos >= 0 ? profile.photos : 0;
+    return '<li class="item"><div><h2>' + name + '</h2><p>/' + escapeHtml(slug) + ' · ' + photos + ' fotografías · vence ' + escapeHtml(expires) + '</p></div><div class="actions"><a href="/m/' + slug + '">Abrir homenaje</a><a class="remove" href="/offline?delete=' + encodeURIComponent(slug) + '">Eliminar copia</a></div></li>';
+  }).join("");
+  const empty = '<p class="empty">Todavía no guardaste homenajes en este dispositivo. Abrí un homenaje público con conexión y elegí «Guardar para ver sin señal».</p>';
+  const html = '<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#FAF9F6"><title>Biblioteca sin conexión | InMemori</title><style>*{box-sizing:border-box}body{margin:0;padding:24px 16px;background:#FAF9F6;color:#0F172A;font:16px/1.6 Arial,sans-serif}main{max-width:720px;margin:0 auto}header{border-bottom:1px solid #e2e8f0;padding-bottom:18px}h1{font:600 30px/1.2 Georgia,serif;margin:8px 0}p{color:#475569}.item{list-style:none;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin:12px 0;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.item h2{font:600 19px Georgia,serif;margin:0}.item p{font-size:12px;margin:6px 0 0}.actions{display:flex;gap:12px;flex-wrap:wrap}.actions a{display:inline-block;padding:10px 14px;border-radius:999px;background:#0F172A;color:#fff;text-decoration:none;font-size:13px}.actions .remove{background:#fff;color:#92400e;border:1px solid #fcd34d}.empty{background:#fff;padding:18px;border-radius:16px}.notice{color:#92400e;font-size:14px}footer{margin-top:24px;font-size:13px}a.back{color:#0F172A}</style></head><body><main><header><p>INMEMORI · CUIDADO DE TUS RECUERDOS</p><h1>Biblioteca sin conexión</h1><p>Homenajes públicos guardados voluntariamente en este dispositivo.</p></header>' +
+    (message ? '<p class="notice">' + escapeHtml(message) + '</p>' : '') +
+    (profiles.length ? '<ul style="padding:0">' + rows + '</ul>' : empty) +
+    '<footer><a class="back" href="/">Volver a InMemori</a></footer></main></body></html>';
+  return new Response(html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+async function offlineDeleteConfirmationResponse(slug) {
+  const safeSlug = escapeHtml(slug);
+  const html = '<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eliminar copia local | InMemori</title><style>body{font:16px/1.6 Arial,sans-serif;background:#FAF9F6;color:#0F172A;padding:24px}main{max-width:520px;margin:10vh auto;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:24px}a{display:inline-block;margin:10px 12px 0 0;padding:10px 16px;border-radius:999px;background:#0F172A;color:#fff;text-decoration:none}.cancel{background:#fff;color:#0F172A;border:1px solid #cbd5e1}</style></head><body><main><h1>¿Eliminar esta copia?</h1><p>Se quitará de este dispositivo el homenaje /' + safeSlug + ' y sus fotografías guardadas. El homenaje original no se modifica.</p><a href="/offline?confirmDelete=' + encodeURIComponent(slug) + '">Sí, eliminar copia</a><a class="cancel" href="/offline">Cancelar</a></main></body></html>';
+  return new Response(html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
 async function cleanup() {
   for (const name of await caches.keys()) if (name.startsWith("inmemori-public-") && name !== PAGE_CACHE && name !== MEDIA_CACHE && name !== STATIC_CACHE) await caches.delete(name);
   const profiles = await listProfiles();
@@ -233,6 +269,23 @@ self.addEventListener("fetch", event => {
           status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" }
         });
       }
+    })());
+    return;
+  }
+  if (url.origin === self.location.origin && url.pathname === "/offline") {
+    event.respondWith((async () => {
+      const confirmDelete = url.searchParams.get("confirmDelete");
+      const deleteSlug = url.searchParams.get("delete");
+      if (confirmDelete && validSlug(confirmDelete)) {
+        await removeProfile(confirmDelete);
+        return offlineLibraryResponse("La copia local fue eliminada. El homenaje original no se modificó.");
+      }
+      if (deleteSlug && validSlug(deleteSlug)) return offlineDeleteConfirmationResponse(deleteSlug);
+      try {
+        const response = await fetch(event.request);
+        if (response.ok) return response;
+      } catch {}
+      return offlineLibraryResponse();
     })());
     return;
   }
