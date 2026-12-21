@@ -5882,3 +5882,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 - El workflow de aplicación #50707340602 ejecutó TypeScript correctamente, pero la nueva regresión falló por una expresión regular de prueba sobreescapada; el comportamiento de producción no fue señalado como fallo. Se sustituyó esa comprobación por una aserción literal sobre la expresión exacta `setSelectedUser(eligible?.id??"");`.
 - **Commit:** `44cf327218004abbad897c8d09ab06b74d7b6a00`. Validación automática pendiente de resultados finales. No se cambió código de producción ni especificación.
+
+
+## Validación final de selección segura de destinatario superadmin — 2026-12-20
+
+- **Workflows solicitados consultados en estado final, sin iniciarlos ni reintentarlos:** #50707447344, #50707447430, #50707424221, #50707424206, #50707424219 y #50707424300. Se inspeccionaron todos los jobs, pasos y logs.
+- **Resultados:** #50707447344 success (generación/validación del lockfile); #50707447430 success (contrato npm/Docker); #50707424221 success (TypeScript, validación de audio, contratos API/rutas/UI); #50707424219 success (cadena aislada de migraciones y seguridad); #50707424300 success (integración cola/PostgreSQL, concurrencia, worker y geometría QR). #50707424206 failure por una aserción regex de test que aún estaba en el commit predecesor, no por TypeScript ni por código de producción.
+- **Verificación de la corrección:** se localizaron y revisaron los workflows pull_request asociados exactamente al commit `44cf327218004abbad897c8d09ab06b74d7b6a00`: #50707456167 (inventario MP4), #50707456156 (audio privado), #50707456336 (aplicación/portal comercial), #50707456127 (migraciones/seguridad) y #50707456331 (cola/PostgreSQL). Los cinco terminaron success. En #50707456336 pasaron TypeScript estricto, tests de aplicación/Wizard/comercial/biografía AI y ESLint. Por tanto, **la regresión de selección segura del destinatario superadmin quedó aprobada** en el commit corregido.
+- Los dos workflows push de ese mismo commit, #50707447344 y #50707447430, también terminaron success. Se revisaron sus jobs, pasos y logs; no se encontraron errores. Los logs de integración muestran algunas excepciones de proveedor simuladas como parte de pruebas negativas esperadas, sin fallos de job.
+- **Estado de repositorio verificado después:** rama `chore/reproducible-npm-lock` en `4a19ca70758e2b6e9201bb85acd717f150bc416c`; `main` en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, draft, sin merge, con head coincidente con la rama. No se fusionó ni modificó main.
+- **Especificación:** Prompt Maestro V6 permanece sin cambios; no hubo cambios de requisitos. Historial Maestro actualizado append-only.
+- **Restricciones:** sin despliegues, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin manipulación de secretos ni creación de recursos/costos.
