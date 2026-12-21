@@ -1270,3 +1270,21 @@ El modelo unificado de cuentas y la migración 054 quedaron implementados y vali
 - Se agrega `tests/checkout-return-status.test.ts` a `test:preview`: cubre la evidencia completa de pago, estados no confirmados, protección de endpoint, polling, actualización manual y CTA de continuidad. Son pruebas de lógica y contratos de fuente; no simulan Mercado Pago real ni una sesión de navegador.
 - No se modifica el webhook ni la lógica de checkout, no se crean migraciones y no hay escrituras remotas. Sin build/test local ni workflows manuales; la CI automática debe validar el commit. Sin deploy, merge, Supabase/Storage remoto, Render/AutoDeploy o recursos pagos.
 - El Prompt Maestro V6 y ambos Historiales Maestros se actualizan append-only. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+
+### Hito 081 — cierre de validación automática — 21/12/2026
+
+- Commit funcional final validado por CI: `d10907a81beec341706b80ce96942f1cb0e17e92`. El primer contrato Docker detectó que la matriz canónica con guion bajo (`docs/API_SECURITY_MATRIX_HITO_036.md`) no incluía la ruta nueva; la corrección inicial había actualizado el archivo homónimo sin guion bajo. Se corrigió la matriz canónica y quedó en 45/45 rutas. La prueba de ownership del inventario también incorpora explícitamente el endpoint nuevo.
+- Los ocho workflows automáticos del commit final finalizaron `completed/success`; se consultaron jobs y pasos:
+  - `50906242459` — Anonymous preview, commercial landing and partner portal checks: TypeScript strict, 258 pruebas de aplicación (258 pass, 0 fail) y ESLint.
+  - `50906242448` — Docker runtime contract checks (no container execution): 243 pruebas estáticas; success.
+  - `50906242545` — Render queue, supervisor and PostgreSQL integration tests: PostgreSQL desechable, RLS/Storage/perfil público/cola/concurrencia y suites worker/QR; success. La suite de esquema registró 61 pruebas con 4 skips condicionales ya previstos por funciones fuera del conjunto; otras suites ejecutaron 31 y 114 pruebas.
+  - `50906242467` — Migraciones 001–042 y 044–049, con 043 excluida; pruebas PostgreSQL desechables y contratos B2B/YouTube; success.
+  - `50906242582` — Private memorial audio validation helpers: TypeScript strict, validación, API, handlers inyectados y contratos UI; success.
+  - `50906242496` — Read-only memorial video inventory tests; success.
+  - `50906233654` — Prepare reproducible npm lockfile; success.
+  - `50906233524` — Reproducible npm and Dockerfile contract; success.
+- Las cuatro pruebas específicas del Hito 081 quedaron incluidas en la suite de aplicación, que pasó 258/258. El chequeo TypeScript estricto pasó. ESLint terminó sin errores y mantuvo tres advertencias de `<img>` en componentes existentes; no son errores nuevos del Hito 081.
+- Las pruebas PostgreSQL y de migraciones se ejecutaron únicamente en bases/contenedores desechables de CI. No se hicieron escrituras en Supabase remoto ni Storage remoto; no se consultó ni modificó Mercado Pago real. Los contratos estáticos no se presentan como pruebas E2E de navegador.
+- Se corrigieron dos ejecuciones automáticas Docker fallidas anteriores (runs `50905772688` y `50906082349`) causadas por la ruta de matriz equivocada/duplicada; no se reintentaron manualmente. El run final `50906242448` pasó con la matriz canónica 45/45.
+- No se ejecutaron pruebas locales ni workflows manuales. Sin deploy, merge, migraciones/escrituras remotas Supabase/Storage, cambios Render/AutoDeploy ni recursos pagos. PR #1 permanece abierto, Draft y sin merge.
