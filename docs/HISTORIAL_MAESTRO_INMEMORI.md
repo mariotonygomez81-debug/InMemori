@@ -5722,3 +5722,14 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** `dcee954e429e41f175690c6afc48e33ff98f87a5` (componente); `9fc5f2b076dde079f4b6684ebe887a9fb4b45353` (regresión).
 - **Validación pendiente:** revisar los workflows automáticos de ambos commits, sus jobs, pasos y logs antes de declarar esta segunda corrección validada.
 - **Restricciones preservadas:** `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin secretos, recursos nuevos ni costos.
+
+
+## Aislamiento de la selección predeterminada de usuario ante recargas obsoletas — 2026-12-20
+
+- **Validación de la etapa anterior:** los nueve workflows automáticos disparados por `dcee954e429e41f175690c6afc48e33ff98f87a5` y `9fc5f2b076dde079f4b6684ebe887a9fb4b45353` finalizaron `success`. Se revisaron los nueve jobs, sus 94 pasos y logs completos. TypeScript estricto, pruebas de aplicación, ESLint, PostgreSQL descartable, cola/worker, geometría QR, audio privado, inventario MP4 y contratos npm/Docker finalizaron correctamente. Se observaron advertencias no bloqueantes de acciones que todavía declaran Node.js 20 y se ejecutan bajo Node.js 24.
+- **Defecto funcional demostrado por código:** tras introducir el identificador de recarga vigente, `AdminConsole.load()` todavía ejecutaba `setSelectedUser()` dentro de la respuesta de usuarios superadmin antes de comprobar si la solicitud era la más reciente. Por tanto, una respuesta obsoleta podía modificar la selección predeterminada aunque luego se descartara su snapshot; ese cambio disparaba otro efecto de carga y podía alterar el contexto de trabajo del panel.
+- **Corrección:** la validación `requestId===loadRequestId.current` ahora ocurre antes de cualquier mutación derivada de la respuesta. La selección predeterminada del usuario elegible se realiza solo después de superar esa guarda, junto con la publicación del snapshot vigente.
+- **Regresión agregada:** `tests/admin-console.test.ts` incorpora `admin stale refreshes cannot change the default selected user`, que exige que la guarda de vigencia preceda a `setSelectedUser(eligible.id)`.
+- **Commits:** `4c131388c0e25425ad319ee8601b8713f1082a84` (componente); `0d583bd7e340bff461691a2d48140c84bc436dde` (regresión).
+- **Validación pendiente:** revisar los workflows automáticos de ambos commits, sus jobs, pasos y logs antes de declarar esta corrección validada.
+- **Restricciones preservadas:** `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin secretos, recursos nuevos ni costos.
