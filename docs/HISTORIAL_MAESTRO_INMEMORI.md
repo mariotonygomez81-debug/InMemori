@@ -6191,3 +6191,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** regresión de pertenencia a suite `a646729816b0a4348ac01c8ce70dfb1e72d19d8a`; inclusión del test en la suite `8772506d013284e940263b9bd54a05033df7e1eb`.
 - **Validación automática:** pendiente de consultar los workflows automáticos generados por estos commits. No se ejecutaron pruebas manuales ni se iniciaron/reintentaron workflows.
 - **Límites:** sin cambios de esquema, sin escrituras/migraciones remotas Supabase, sin despliegues ni cambios Render/AutoDeploy; `main` permanece intacta y PR #1 no se fusiona.
+
+
+### Cierre de CI automático — Hito 050, cobertura de recuperación de contraseña — 21/12/2026
+
+- Para el commit de código `8772506d013284e940263b9bd54a05033df7e1eb`, el workflow PR #50721432546 (aplicación) finalizó `completed/success`: TypeScript estricto aprobado; `npm run test:preview` ejecutó 216 pruebas, 216 aprobadas y 0 fallidas. Los logs confirman que `tests/auth-recovery.test.ts` fue ejecutado y que aprobó la nueva regresión que exige su permanencia en la suite. ESLint finalizó con 0 errores y 3 advertencias preexistentes de `<img>`.
+- También finalizaron `completed/success`: PR #50721432494 (audio privado: TypeScript y suites focalizadas de validación/API/handlers/UI), #50721432464 (inventario MP4 read-only: 10 pruebas), #50721432519 (migraciones 001–042 y 044–048, 043 excluida, aserciones y pruebas PostgreSQL de B2B/YouTube), #50721432545 (integración PostgreSQL/RLS/Storage/cola, concurrencia SQL, ciclo de worker y geometría QR).
+- Workflows automáticos push del mismo commit también finalizaron `completed/success`: #50721430228 (mezcla de audio y opciones de aplicación; 4 pruebas de opciones), #50721430212 (validación/API/handlers/UI de audio privado), #50721430203 (contrato npm/Docker y `npm ci --dry-run`), #50721430202 (contrato SQL de audio privado) y #50721430211 (generación/validación del lockfile reproducible).
+- Los errores SQL que aparecen en los logs PostgreSQL son rechazos esperados de escenarios negativos de las pruebas; no provocaron fallos de los jobs. Las advertencias de ESLint por tres elementos `<img>` y avisos de deprecación de Node/npm/actions se mantienen como advertencias, no como errores.
+- Ningún workflow se inició, reintentó ni canceló manualmente. Esta evidencia valida el commit de código `8772506d013284e940263b9bd54a05033df7e1eb`; el commit posterior de este registro solo agrega documentación.
+- Se mantienen las restricciones: sin cambios en `main`, sin merge del PR #1, sin deploy, sin cambios Render/AutoDeploy y sin escrituras ni migraciones remotas Supabase.
