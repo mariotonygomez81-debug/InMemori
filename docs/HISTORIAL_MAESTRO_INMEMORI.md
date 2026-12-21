@@ -5743,3 +5743,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** `dd247ad50a7bedfecd42b1379352f9efd43ffb36` (componente); `5aee6e49eaa0e1e3f4a214a2ca29361209b94bb5` (regresión).
 - **Validación pendiente:** consultar los workflows automáticos disparados por los commits de esta corrección y revisar todos sus jobs, pasos y logs antes de declarar la etapa validada.
 - **Restricciones preservadas:** `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin secretos, recursos nuevos ni costos.
+
+## Aislamiento de mensajes de resultado en generaciones QR simultáneas — 2026-12-20
+
+- **Validación de workflows previos:** los workflows automáticos asociados a los commits `dd247ad50a7bedfecd42b1379352f9efd43ffb36`, `5aee6e49eaa0e1e3f4a214a2ca29361209b94bb5` y `5cffa247efe2f49cd7a6213523912b5a217b3ab5` finalizaron `success`. Se verificaron los resultados y jobs; los workflows de lockfile y contrato npm/Docker no sustituyen una ejecución completa de pruebas de aplicación.
+- **Defecto funcional demostrado por código:** al permitir que se generen placas de homenajes diferentes en paralelo, `generateQrPlate()` seguía escribiendo los resultados de todas las operaciones en los estados globales `error` y `notice`. Una solicitud de un homenaje podía borrar o sobrescribir el mensaje de otra; además, un error de una fila podía mostrarse como si correspondiera a otra placa.
+- **Corrección:** se incorporó `plateFeedback`, indexado por `memorialId`, con tipo de resultado y mensaje propios. El inicio de una solicitud limpia únicamente el mensaje de esa fila; éxito y error se publican únicamente en la fila correspondiente. El panel general conserva sus estados `error` y `notice` para las demás operaciones administrativas.
+- **Regresión agregada:** `tests/admin-console.test.ts` incorpora `admin QR plate feedback is isolated per memorial during concurrent generation`, que comprueba estado indexado, publicación de éxito/error por ID, ausencia de escrituras al estado global dentro de `generateQrPlate` y renderizado local del mensaje.
+- **Commits:** `14811ded28bca2ea80e36ef7fe22233c2e7f8afd` (componente); `f135d1bfffba1a3da96c50c0f17ca7e666f1f351` (regresión).
+- **Validación pendiente:** revisar los workflows automáticos disparados por ambos commits, sus jobs, pasos y logs antes de declarar esta etapa validada.
+- **Restricciones preservadas:** `main` intacta; PR #1 abierto, draft y sin merge; sin deploy, sin cambios de Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin secretos, recursos nuevos ni costos.
