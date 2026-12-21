@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { slugifyMemorialName } from "@/lib/memorial-wizard";
+import { GraveLocationCapture } from "@/components/memorials/GraveLocationCapture";
 
 type WizardMemorial = {
   id: string; slug: string; category: "person" | "pet"; full_name: string;
@@ -111,6 +112,9 @@ export function MemorialWizardForm({ orderId, initialMemorial }: {
         <label className="mt-4 block text-sm font-medium">Cementerio
           <input maxLength={180} value={cemeteryName} onChange={e => setCemeteryName(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Nombre del cementerio" />
         </label>
+        <div className="mt-4">
+          <GraveLocationCapture latitude={latitude} longitude={longitude} onChange={(nextLatitude, nextLongitude) => { setLatitude(nextLatitude); setLongitude(nextLongitude); }} disabled={busy} />
+        </div>
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
           <label className="block text-sm font-medium">Latitud GPS
             <input type="number" step="any" min="-90" max="90" value={latitude} onChange={e => setLatitude(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="-26.8241" />

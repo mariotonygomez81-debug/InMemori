@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { RenderMemorialPanel } from "@/components/memorials/RenderMemorialPanel";
+import { GraveLocationCapture } from "@/components/memorials/GraveLocationCapture";
 
 type Memorial = {
   id: string; slug: string; category: "person" | "pet" | "historical";
@@ -149,6 +150,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
                 <label className="block text-sm font-semibold">Cementerio
                   <input maxLength={180} value={cemeteryName} onChange={e => setCemeteryName(e.target.value)} placeholder="Nombre del cementerio" className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 px-4 text-base" />
                 </label>
+                <GraveLocationCapture latitude={latitude} longitude={longitude} onChange={(nextLatitude, nextLongitude) => { setLatitude(nextLatitude); setLongitude(nextLongitude); }} disabled={busy} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block text-sm font-semibold">Latitud GPS
                     <input type="number" step="any" min="-90" max="90" value={latitude} onChange={e => setLatitude(e.target.value)} placeholder="-26.8241" className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 px-4 text-base" />

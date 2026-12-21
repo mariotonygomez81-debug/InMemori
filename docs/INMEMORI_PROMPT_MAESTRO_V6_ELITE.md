@@ -1288,3 +1288,15 @@ El modelo unificado de cuentas y la migración 054 quedaron implementados y vali
 - Las pruebas PostgreSQL y de migraciones se ejecutaron únicamente en bases/contenedores desechables de CI. No se hicieron escrituras en Supabase remoto ni Storage remoto; no se consultó ni modificó Mercado Pago real. Los contratos estáticos no se presentan como pruebas E2E de navegador.
 - Se corrigieron dos ejecuciones automáticas Docker fallidas anteriores (runs `50905772688` y `50906082349`) causadas por la ruta de matriz equivocada/duplicada; no se reintentaron manualmente. El run final `50906242448` pasó con la matriz canónica 45/45.
 - No se ejecutaron pruebas locales ni workflows manuales. Sin deploy, merge, migraciones/escrituras remotas Supabase/Storage, cambios Render/AutoDeploy ni recursos pagos. PR #1 permanece abierto, Draft y sin merge.
+
+
+## Hito 082 — captura voluntaria de coordenadas GPS en el asistente y editor (21/12/2026)
+
+- Se retoma desde HEAD `faee493be070a3e665dcd3d3afef9263bde09cb2` en `chore/reproducible-npm-lock`. Se consultaron Prompt Maestro V6 e Historiales Maestros antes de elegir el siguiente recorrido. El Prompt Maestro de Mejoras Futuras permanece fuera de ejecución y sin modificaciones.
+- El flujo de creación y edición ya permitía ingresar latitud y longitud manualmente, pero no ofrecía capturar la posición del dispositivo, aunque el blueprint contempla geolocalización GPS de la sepultura.
+- Se agrega `GraveLocationCapture`, un control reutilizable mobile-first que solicita permiso explícito mediante la API de geolocalización del navegador, solicita alta precisión con timeout acotado y completa ambas coordenadas con seis decimales. El usuario puede seguir corrigiéndolas manualmente.
+- Se integra tanto en el asistente de una orden pagada como en el editor del homenaje privado. Los errores de permiso denegado, posición no disponible, timeout y ausencia de soporte se comunican sin bloquear la edición manual.
+- La lectura GPS no realiza ninguna escritura ni transmisión por sí sola. Las coordenadas quedan en el estado local del formulario y solo se envían cuando el titular confirma el guardado existente; se mantienen la validación de pares, rangos y ownership server-side. No se altera la privacidad ni se publica el homenaje.
+- Se incorpora una prueba de contrato a `tests/memorial-wizard.test.ts`, ya incluido en `test:preview`, para comprobar captura, permisos/errores, integración en ambos formularios y persistencia únicamente mediante los mecanismos de guardado existentes.
+- No se añade migración, endpoint ni dependencia. No se ejecutan pruebas locales ni workflows manuales; la CI automática del push debe validar TypeScript y la suite. Sin deploy, merge, escrituras remotas Supabase/Storage ni cambios Render/AutoDeploy.
+- El Prompt Maestro V6 y ambos Historiales Maestros se actualizan append-only. El Prompt Maestro de Mejoras Futuras permanece intacto y no ejecutado.

@@ -369,3 +369,24 @@ test("private preview provides a responsive pre-sharing review without exposing 
   assert.match(preview, /\.eq\("is_preview_draft", true\)\.eq\("is_public", false\)/);
   assert.doesNotMatch(preview, /Publicar homenaje|Hacer público|is_public:\s*true|\.update\(/);
 });
+
+
+test("grave GPS capture uses browser permission in both paid wizard and private editor without saving implicitly", () => {
+  const capture = readFileSync("src/components/memorials/GraveLocationCapture.tsx", "utf8");
+  const wizard = readFileSync("src/components/memorials/MemorialWizardForm.tsx", "utf8");
+  const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
+
+  assert.ok(capture.includes("navigator.geolocation.getCurrentPosition"));
+  assert.ok(capture.includes("enableHighAccuracy: true"));
+  assert.ok(capture.includes("timeout: 15000"));
+  assert.ok(capture.includes("position.coords.latitude.toFixed(6)"));
+  assert.ok(capture.includes("position.coords.longitude.toFixed(6)"));
+  assert.ok(capture.includes("error.PERMISSION_DENIED"));
+  assert.ok(capture.includes("error.POSITION_UNAVAILABLE"));
+  assert.ok(capture.includes("La ubicación solo se guarda cuando confirmás Guardar cambios."));
+  assert.ok(capture.includes('type="button"'));
+  assert.ok(wizard.includes("<GraveLocationCapture") && wizard.includes("setLatitude(nextLatitude); setLongitude(nextLongitude)"));
+  assert.ok(editor.includes("<GraveLocationCapture") && editor.includes("setLatitude(nextLatitude); setLongitude(nextLongitude)"));
+  assert.ok(wizard.includes("grave_lat: latitude.trim() ? Number(latitude) : null"));
+  assert.ok(editor.includes("grave_lng: longitude.trim() ? Number(longitude) : null"));
+});
