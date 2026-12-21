@@ -94,3 +94,7 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 ### Hito 069 — ajuste de consistencia de pruebas
 
 - La revisión final del diff detectó una tercera expectativa contractual que aún exigía el texto transitorio eliminado, además de expresiones regulares con escape innecesario en la nueva prueba. Se alineó la expectativa existente con el mensaje terminal de confirmación y se simplificó la nueva prueba a comparaciones literales; no se modifica la lógica funcional.
+
+### Hito 069 — cierre de la expectativa heredada
+
+- Se eliminó la última aserción que todavía esperaba el aviso transitorio anterior; la prueba ahora exige el mensaje terminal que corresponde a la lectura GET confirmada. Esta comprobación de consistencia se hizo al inspeccionar el archivo completo, sin ejecutar workflows manuales.

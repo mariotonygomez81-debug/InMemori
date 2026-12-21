@@ -151,7 +151,7 @@ test("publication UI requires the server's structured confirmation before report
   assert.match(route, /published: true, alreadyPublished:/);
   assert.match(panel, /result\.published !== true/);
   assert.match(panel, /typeof result\.url !== "string" \|\| !result\.url\.startsWith\("\/m\/"\)/);
-  assert.match(panel, /Publicación confirmada por el servidor\. Actualizando el estado del homenaje/);
+  assert.match(panel, /Publicación confirmada\. El estado actualizado ya muestra el homenaje como público/);
   assert.match(panel, /La publicación fue confirmada por el servidor, pero no se pudo verificar el estado actualizado/);
   assert.doesNotMatch(panel, /const result = await response\.json\(\);\s*if \(!response\.ok\) throw new Error\(result\.error/);
 });
