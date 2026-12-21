@@ -102,3 +102,13 @@ test("B2B commission settlement is durable, append-only, verified and audited",(
   assert.match(ui,/no transfiere dinero/);
   assert.match(consoleUi,/Comisiones B2B/);
 });
+
+test("platform admin console exposes real tools and a superadmin-only user directory",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/Centro de herramientas/);
+  assert.match(ui,/Directorio de usuarios/);
+  assert.match(ui,/accessLevel==="superadmin"/);
+  assert.match(ui,/No permite suplantar cuentas ni cambiar contraseñas/);
+  assert.match(ui,/Los permisos se gestionan en la sección Permisos/);
+  assert.match(ui,/no se exponen controles simulados/);
+});
