@@ -63,9 +63,9 @@ test("only Homenaje and Legado include memorial video in the commercial catalog"
 });
 
 test("landing plan CTAs open the real checkout instead of remaining disabled", () => {
-  const landing = readFileSync(new URL("../src/app/page.tsx", import.meta.url), "utf8");
+  const landing = readFileSync(new URL("../src/components/marketing/ModernLandingShell.tsx", import.meta.url), "utf8");
   assert.match(landing, /href=\{`\/checkout\/\$\{plan\.slug\}`\}/);
-  assert.match(landing, /Contratar plan/);
+  assert.match(landing, /Elegir plan/);
   assert.doesNotMatch(landing, /Contratación próximamente/);
   assert.doesNotMatch(landing, /disabled aria-disabled="true"/);
 });
