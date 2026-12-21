@@ -6885,3 +6885,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se agrega una regresión en `tests/dashboard-workspace.test.ts` para la condición de publicación, el destino público y la conservación de las acciones de borrador. Está incluida en `test:preview`.
 - Commits de código: `c5baa27b1f4bb780c6f8f88714efb9ee2817f30a` y `161d7fcd5eaeb0a4ae50eacd86d42c0b8f93aee5`. Validación CI automática pendiente; no se ejecutaron pruebas ni workflows manuales.
 - Sin deploy, merge, migraciones ni escrituras remotas Supabase/Storage, Render/AutoDeploy o servicios pagos. Prompt Maestro de Mejoras Futuras intacto y fuera de ejecución.
+
+
+### Hito 084 — cierre de CI automática — 21/12/2026
+
+- Commit funcional validado: `161d7fcd5eaeb0a4ae50eacd86d42c0b8f93aee5`. Los ocho workflows automáticos finalizaron `completed/success`: push `50910567782` y `50910567675`; pull request `50910577885`, `50910577799`, `50910577669`, `50910577614`, `50910577657` y `50910577627`.
+- TypeScript estricto, suite de aplicación (incluida la regresión de `tests/dashboard-workspace.test.ts`) y ESLint pasaron. También finalizaron correctamente contratos npm/Docker, migraciones y PostgreSQL desechables, worker/QR, audio privado e inventario read-only. No se ejecutaron pruebas/workflows manuales.
+- Los tres documentos maestros se actualizaron append-only. El commit documental `834c6960a7cefc1abe41e0b96a544e5484795f67` tuvo ocho workflows automáticos `completed/success`: push `50910671291`, `50910671202`; pull request `50910683826`, `50910683589`, `50910683648`, `50910683690`, `50910683628`, `50910683689`.
+- HEAD de cierre: `834c6960a7cefc1abe41e0b96a544e5484795f67`. `main` continúa en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 permanece abierto, Draft y sin merge. Compare: 819 ahead, 2 behind; merge base `87d1da1f2020076445e424382187ba60b87caac8`.
+- Sin deploy, merge, migraciones ni escrituras remotas Supabase/Storage; sin cambios Render/AutoDeploy. PostgreSQL/migraciones corrieron solo en infraestructura desechable y Docker no ejecutó contenedores. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
