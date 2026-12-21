@@ -218,5 +218,5 @@ test("admin refresh never leaves the current superadmin selected as the grant ta
   assert.match(load,/selectedUser===currentUserId/);
   assert.match(load,/!nextUsers\.some\(item=>item\.id===selectedUser\)/);
   assert.match(load,/const eligible=nextUsers\.find\(item=>item\.id!==currentUserId\)/);
-  assert.match(load,/setSelectedUser\(eligible\?\.id\?\?"""\)/);
+  assert.ok(load.includes('setSelectedUser(eligible?.id??"");'));
 });
