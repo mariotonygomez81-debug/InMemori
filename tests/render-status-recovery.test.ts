@@ -72,6 +72,8 @@ test("memorial audio reads and mutations cannot leak stale results into another 
   assert.match(effect, /if \(!active\) return;\s*setRealtimeState\(status\)/);
   assert.match(effect, /latestAudioTracksRequest\.current \+= 1/);
   assert.equal(mutations.every(section => /const contextId = memorialContext\.current/.test(section) && /contextId !== memorialContext\.current/.test(section)), true);
+  const retry = mutations[3];
+  assert.match(retry, /if \(rpcError \|\| !data\)[\s\S]*?await loadLatest\(\);\s*if \(contextId !== memorialContext\.current\) return;\s*setError\(/);
   assert.match(effect, /setAudioError\(""\)/);
   assert.match(effect, /setAudioMessage\(""\)/);
 });
