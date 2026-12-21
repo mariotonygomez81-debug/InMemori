@@ -26,6 +26,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
                     "008_youtube_upload_retry_ceiling.sql",
                     "043_fence_render_execution_attempts.sql",
                     "050_durable_render_storage_upload_intents.sql",
+                    "051_reconcile_completed_render_storage_upload_intents.sql",
                 ):
                     cur.execute((ROOT / "supabase/migrations" / migration).read_text())
 
@@ -113,6 +114,8 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             ("public.prepare_render_storage_upload(uuid,uuid,text,text,bigint)",),
             ("public.list_pending_render_storage_uploads(uuid,uuid)",),
             ("public.confirm_render_storage_upload(uuid,uuid,text,text,bigint)",),
+            ("public.claim_completed_render_storage_upload_intents(integer,uuid,integer,timestamp with time zone,uuid,text)",),
+            ("public.record_completed_render_storage_reconciliation(uuid,text,uuid,text,text,bigint,text)",),
         ]
         with self.admin.cursor() as cur:
             for (signature,) in checks:
@@ -391,6 +394,113 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             self.assertEqual(cur.fetchone(), ("uploaded", "yt-private-123", "https://www.youtube.com/watch?v=yt-private-123"))
             cur.execute("SELECT youtube_video_id, youtube_video_url, youtube_video_privacy FROM public.memorials WHERE id=%s", (memorial_id,))
             self.assertEqual(cur.fetchone(), ("yt-private-123", "https://www.youtube.com/watch?v=yt-private-123", "private"))
+
+
+    def create_completed_job_with_prior_pending_intent(self):
+        memorial_id, job_id = self.add_job()
+        first = self.call_one("SELECT render_claim_token FROM public.claim_next_render_job(5)")
+        old_token = str(first["render_claim_token"])
+        old_path = f"{memorial_id}/{job_id}/{old_token}.mp4"
+        with self.admin.cursor() as cur:
+            cur.execute("SELECT public.prepare_render_storage_upload(%s,%s,%s,%s,%s)",
+                        (job_id, old_token, old_path, "a" * 64, 2048))
+        self.age_job(job_id, 21)
+        second = self.call_one("SELECT render_claim_token FROM public.claim_next_render_job(5)")
+        new_token = str(second["render_claim_token"])
+        new_path = self.prepare_verified_upload(job_id, new_token, memorial_id, digest="b" * 64)
+        with self.admin.cursor() as cur:
+            cur.execute("SELECT public.complete_render_job(%s,%s,%s)", (job_id, new_token, new_path))
+        return job_id, old_path, old_token, new_path
+
+    def claim_completed_intents(self, limit=10, cursor=None):
+        lease = str(uuid.uuid4())
+        cursor = cursor or (None, None, None)
+        row = self.call_one(
+            "SELECT * FROM public.claim_completed_render_storage_upload_intents(%s,%s,300,%s,%s,%s)",
+            (limit, lease, *cursor),
+        )
+        return row, lease
+
+    def test_completed_job_exposes_prior_pending_intent_for_reconciliation(self):
+        job_id, old_path, old_token, current_path = self.create_completed_job_with_prior_pending_intent()
+        row, _lease = self.claim_completed_intents()
+        self.assertEqual(str(row["job_id"]), job_id)
+        self.assertEqual(row["storage_path"], old_path)
+        self.assertNotEqual(row["storage_path"], current_path)
+        self.assertEqual(str(row["origin_claim_token"]), old_token)
+
+    def test_completed_output_reference_is_excluded_and_marked_referenced(self):
+        job_id, _old_path, _old_token, current_path = self.create_completed_job_with_prior_pending_intent()
+        row, _lease = self.claim_completed_intents(limit=10)
+        self.assertNotEqual(row["storage_path"], current_path)
+        with self.admin.cursor() as cur:
+            cur.execute("SELECT reconciliation_state FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
+                        (job_id, current_path))
+            self.assertEqual(cur.fetchone()[0], "referenced")
+
+    def test_expired_reconciliation_lease_cannot_record_result(self):
+        job_id, old_path, _old_token, _current_path = self.create_completed_job_with_prior_pending_intent()
+        _row, lease = self.claim_completed_intents()
+        with self.admin.cursor() as cur:
+            cur.execute("UPDATE public.render_storage_upload_intents SET reconciliation_lease_expires_at=now()-interval '1 second' WHERE job_id=%s AND storage_path=%s",
+                        (job_id, old_path))
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.record_completed_render_storage_reconciliation(%s,%s,%s,'absent')",
+                            (job_id, old_path, lease))
+
+    def test_absent_reconciliation_retries_with_backoff_and_records_evidence(self):
+        job_id, old_path, _old_token, _current_path = self.create_completed_job_with_prior_pending_intent()
+        _row, lease = self.claim_completed_intents()
+        with self.admin.cursor() as cur:
+            cur.execute("SELECT public.record_completed_render_storage_reconciliation(%s,%s,%s,'absent')",
+                        (job_id, old_path, lease))
+            self.assertEqual(cur.fetchone()[0], "absent")
+            cur.execute("SELECT reconciliation_attempts FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
+                        (job_id, old_path))
+            self.assertEqual(cur.fetchone()[0], 1)
+            cur.execute("SELECT count(*) FROM public.claim_completed_render_storage_upload_intents(10,%s,300,NULL,NULL,NULL)",
+                        (str(uuid.uuid4()),))
+            self.assertEqual(cur.fetchone()[0], 0)
+            cur.execute("UPDATE public.render_storage_upload_intents SET reconciliation_next_attempt_at=now()-interval '1 second' WHERE job_id=%s AND storage_path=%s",
+                        (job_id, old_path))
+        _row2, lease2 = self.claim_completed_intents()
+        with self.admin.cursor() as cur:
+            cur.execute("SELECT public.record_completed_render_storage_reconciliation(%s,%s,%s,'uncertain',NULL,NULL,'storage_read_failed')",
+                        (job_id, old_path, lease2))
+            self.assertEqual(cur.fetchone()[0], "read_uncertain")
+            cur.execute("SELECT reconciliation_attempts,reconciliation_error_code FROM public.render_storage_upload_intents WHERE job_id=%s AND storage_path=%s",
+                        (job_id, old_path))
+            self.assertEqual(cur.fetchone(), (2, "storage_read_failed"))
+
+    def test_completed_intent_claim_is_exclusive_under_concurrent_workers(self):
+        _job_id, old_path, _old_token, _current_path = self.create_completed_job_with_prior_pending_intent()
+        first = psycopg2.connect(DATABASE_URL)
+        second = psycopg2.connect(DATABASE_URL)
+        try:
+            first.autocommit = False
+            second.autocommit = False
+            with first.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute("SELECT * FROM public.claim_completed_render_storage_upload_intents(1,%s,300,NULL,NULL,NULL)",
+                            (str(uuid.uuid4()),))
+                self.assertEqual(cur.fetchone()["storage_path"], old_path)
+            with second.cursor() as cur:
+                cur.execute("SELECT count(*) FROM public.claim_completed_render_storage_upload_intents(1,%s,300,NULL,NULL,NULL)",
+                            (str(uuid.uuid4()),))
+                self.assertEqual(cur.fetchone()[0], 0)
+            first.commit()
+            second.commit()
+        finally:
+            first.close()
+            second.close()
+
+    def test_completed_intent_claim_uses_keyset_pagination(self):
+        first = self.create_completed_job_with_prior_pending_intent()
+        second = self.create_completed_job_with_prior_pending_intent()
+        row1, _lease1 = self.claim_completed_intents(limit=1)
+        cursor = (row1["created_at"], row1["job_id"], row1["storage_path"])
+        row2, _lease2 = self.claim_completed_intents(limit=1, cursor=cursor)
+        self.assertNotEqual(str(row1["job_id"]), str(row2["job_id"]))
+        self.assertEqual({str(row1["job_id"]), str(row2["job_id"])}, {first[0], second[0]})
 
 
 if __name__ == "__main__":

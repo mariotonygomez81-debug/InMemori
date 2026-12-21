@@ -33,6 +33,7 @@ PREVIEW_CLEANUP_INTERVAL_SECONDS = positive_int("PREVIEW_CLEANUP_INTERVAL_SECOND
 PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS = positive_int("PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS", 900)
 PAID_PHOTO_CLEANUP_INTERVAL_SECONDS = positive_int("PAID_PHOTO_CLEANUP_INTERVAL_SECONDS", 900)
 PRIVATE_AUDIO_CLEANUP_INTERVAL_SECONDS = positive_int("PRIVATE_AUDIO_CLEANUP_INTERVAL_SECONDS", 900)
+COMPLETED_RENDER_UPLOAD_RECONCILIATION_INTERVAL_SECONDS = positive_int("COMPLETED_RENDER_UPLOAD_RECONCILIATION_INTERVAL_SECONDS", 900)
 CAPSULE_RELEASE_INTERVAL_SECONDS = positive_int("CAPSULE_RELEASE_INTERVAL_SECONDS", 60)
 MAX_ATTEMPTS = positive_int("RENDER_MAX_ATTEMPTS", 5)
 CONCURRENCY = positive_int("RENDER_CONCURRENCY", 1)
@@ -542,6 +543,28 @@ def private_memorial_audio_cleanup_scheduler() -> None:
         STOP_REQUESTED.wait(interval)
 
 
+def completed_render_upload_reconciliation_scheduler() -> None:
+    """Reconcile prior MP4 intents independently; never delete Storage objects."""
+    try:
+        from workers.render_upload_reconciliation import reconcile_completed_render_uploads
+        reconciliation_db = db_client()
+    except Exception as error:
+        LOG.error("Completed render upload reconciliation unavailable error_type=%s", type(error).__name__)
+        return
+    interval = max(60, COMPLETED_RENDER_UPLOAD_RECONCILIATION_INTERVAL_SECONDS)
+    while not STOP_REQUESTED.is_set():
+        try:
+            metrics = reconcile_completed_render_uploads(reconciliation_db, limit=100)
+            if metrics["checked"]:
+                LOG.info("Completed render upload reconciliation checked=%s absent=%s identical_manual_review=%s different_manual_review=%s read_uncertain=%s manual_review=%s lease_lost=%s",
+                    metrics["checked"], metrics["absent"], metrics["identical_manual_review"],
+                    metrics["different_manual_review"], metrics["read_uncertain"],
+                    metrics["manual_review"], metrics["lease_lost"])
+        except Exception as error:
+            LOG.error("Completed render upload reconciliation cycle failed error_type=%s", type(error).__name__)
+        STOP_REQUESTED.wait(interval)
+
+
 def main() -> None:
     logging.basicConfig(
         level=os.getenv("LOG_LEVEL", "INFO"),
@@ -569,6 +592,11 @@ def main() -> None:
         daemon=True,
     )
     private_audio_scheduler.start()
+    upload_reconciliation_scheduler = threading.Thread(
+        target=completed_render_upload_reconciliation_scheduler,
+        name="completed-render-upload-reconciliation", daemon=True,
+    )
+    upload_reconciliation_scheduler.start()
     while not STOP_REQUESTED.is_set():
         try:
             if time.monotonic() >= next_preview_cleanup:
@@ -604,6 +632,7 @@ def main() -> None:
     capsule_scheduler.join(timeout=5)
     paid_photo_scheduler.join(timeout=5)
     private_audio_scheduler.join(timeout=5)
+    upload_reconciliation_scheduler.join(timeout=5)
     write_heartbeat("render", state="stopped")
     LOG.info("Render worker stopped after current job")
 

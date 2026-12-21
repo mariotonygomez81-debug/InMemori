@@ -12,6 +12,9 @@ on:
       - "workers/tests/test_postgres_full_schema_rls.py"
       - "supabase/migrations/043_fence_render_execution_attempts.sql"
       - "supabase/migrations/050_durable_render_storage_upload_intents.sql"
+      - "supabase/migrations/051_reconcile_completed_render_storage_upload_intents.sql"
+      - "workers/render_upload_reconciliation.py"
+      - "workers/tests/test_render_upload_reconciliation.py"
       - ".github/workflows/render-queue-tests.yml"
   workflow_dispatch:
 
@@ -59,6 +62,8 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/043_fence_render_execution_attempts.sql
           echo "Applying supabase/migrations/050_durable_render_storage_upload_intents.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/050_durable_render_storage_upload_intents.sql
+          echo "Applying supabase/migrations/051_reconcile_completed_render_storage_upload_intents.sql"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/051_reconcile_completed_render_storage_upload_intents.sql
       - name: Run full-schema RLS, storage, biography AI, render enqueue and public profile integration tests
         env:
           INMEMORI_PG_MIGRATIONS_APPLIED: "1"
@@ -68,4 +73,4 @@ jobs:
           INMEMORI_PG_MIGRATIONS_APPLIED: "1"
         run: python -m unittest -v workers.tests.test_postgres_queue_integration
       - name: Run isolated worker lifecycle and QR geometry suites
-        run: python -m unittest -v workers.tests.test_youtube_upload_worker workers.tests.test_queue_worker workers.tests.test_worker_supervisor workers.tests.test_start_script workers.tests.test_preview_cleanup workers.tests.test_qr_plate_generator workers.tests.test_supervisor_http_recovery
+        run: python -m unittest -v workers.tests.test_youtube_upload_worker workers.tests.test_queue_worker workers.tests.test_render_upload_reconciliation workers.tests.test_worker_supervisor workers.tests.test_start_script workers.tests.test_preview_cleanup workers.tests.test_qr_plate_generator workers.tests.test_supervisor_http_recovery
