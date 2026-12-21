@@ -112,8 +112,6 @@ export function FreePreviewForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitInFlight.current) return;
-    submitInFlight.current = true;
     setError("");
     if (photos && photos.length > 3) { setError("Podés cargar hasta 3 fotografías."); return; }
     if (!draftId && birth && death && birth > death) { setError("La fecha de fallecimiento no puede ser anterior al nacimiento."); return; }
@@ -125,6 +123,8 @@ export function FreePreviewForm() {
       setError("Hay una fotografía pendiente. Volvé a seleccionar todas las fotografías originales y en el mismo orden para reanudarla.");
       return;
     }
+    if (submitInFlight.current) return;
+    submitInFlight.current = true;
     setBusy(true);
     let activeDraftId = draftId;
     let recoveryToken: string | null = null;
