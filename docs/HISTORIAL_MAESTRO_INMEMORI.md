@@ -5992,3 +5992,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** componente `3ee342edac9f09551f8b837281e68868ea0754da`; prueba `35e1d00f59b0646222fcf5204c13fea91b356621`.
 - **Validación CI:** pendiente de consultar resultados finales de los workflows automáticos asociados; no se declaran aprobados ni se inician/reintentan ejecuciones manuales.
 - **Límites:** Prompt Maestro V6 y Prompt Maestro de Mejoras Futuras permanecen sin cambios. No se modifica `main`, no se fusiona PR #1, no hay deploy, cambios Render/AutoDeploy, escrituras/migraciones remotas Supabase, secretos ni recursos externos.
+
+
+### Refuerzo de identidad activa de la lectura familiar
+- La revisión del flujo asíncrono detectó un caso adicional: una acción iniciada en el componente anterior podía invocar su callback `refresh` ya obsoleto después del cambio de `memorialId`. El contador de peticiones por sí solo no identificaba a qué homenaje pertenecía el callback.
+- Se añadió `activeMemorialId` como barrera de identidad. El refresh solo comienza si el ID capturado sigue siendo el activo y solo aplica datos/errores si conserva tanto la versión como el ID. El cleanup invalida la versión y libera la identidad activa.
+- La prueba de regresión ahora exige explícitamente la barrera de identidad activa y la limpieza en cleanup.
+- **Commits de refuerzo:** componente `302f5338a609322619d1066600b74bcea763f07f`; prueba `12b4d11cc6acefab6b3ed72fd9bb133db75afa80` y aserciones finales `5c42bebee4c48a367828f314cb57094c2bc3549f`.
+- **CI:** los workflows automáticos de esta etapa siguen pendientes; no se han iniciado ni reintentado manualmente.
