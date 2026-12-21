@@ -6390,3 +6390,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Pruebas:** eliminación parcial, reintento, respuesta perdida, error de listado, nombre similar, ausencia previa, excepción de Storage y reconciliación de materialización tardía.
 - **Validación:** pendiente de los workflows automáticos del commit. No se accedió a Storage ni Supabase remoto.
 - **Restricciones:** sin migraciones ni dependencias nuevas, costo cero, sin escrituras remotas Supabase, sin deploy ni cambios Render/AutoDeploy, `main` intacta y PR #1 sin merge.
+
+
+### Cierre final de CI automático — Hito 058, limpieza recurrente de audio privado — 21/12/2026
+
+- El commit de código/pruebas `291fcee0f2b6aaeaa36da620dd58cbece9b80010` quedó validado por nueve workflows automáticos, todos `completed/success`: PostgreSQL/worker de audio #50728954980; audio validation helpers #50728965108; Docker runtime contract #50728965144; cola/render/PostgreSQL #50728965150; migraciones 001–042 + 044–049 #50728965134; aplicación/preview/portal #50728965106; inventario MP4 read-only #50728965122; npm/Docker reproducible #50728954989; lockfile #50728954939.
+- La suite específica `workers.tests.test_private_memorial_audio` ejecutó 18 pruebas, todas aprobadas, incluyendo eliminación parcial, reintento idempotente, respuesta perdida reconciliada por listado exacto, fallo de listado con conservación del tombstone y materialización tardía. La integración PostgreSQL de audio ejecutó 7 pruebas; la suite de render/cola, 23. Docker runtime contract ejecutó 243 pruebas; migraciones/B2B ejecutó 25; inventario MP4, 10.
+- TypeScript estricto, ESLint, validación de audio, API, handlers inyectados, UI/opciones, aplicación, PostgreSQL descartable, npm y Docker terminaron correctamente. Los pasos de contenedores PostgreSQL terminaron y limpiaron sus recursos efímeros.
+- No se iniciaron ni reintentaron workflows manualmente. Migraciones 001–042 y 044–049 se probaron únicamente en PostgreSQL descartable; no hubo Storage real ni escrituras/migraciones Supabase remotas. Sin deploy ni cambios Render/AutoDeploy. `main` intacta y PR #1 abierto en borrador, sin merge.
