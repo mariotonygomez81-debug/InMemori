@@ -27,6 +27,8 @@ test("owner QR plate endpoint returns only short-lived signed private downloads 
   assert.match(route, /createSignedUrl\(String\(row\.stl_path\), 60\)/);
   assert.match(route, /createSignedUrl\(String\(row\.svg_path\), 60\)/);
   assert.match(route, /Cache-Control.*private, no-store/);
+  assert.match(route, /row\.storage_bucket !== "memorial-plates"/);
+  assert.match(route, /row\.stl_path !== expected\.stl \|\| row\.svg_path !== expected\.svg/);
   assert.doesNotMatch(route, /storage_path.*NextResponse\.json/);
 });
 
@@ -37,4 +39,6 @@ test("owner UI is present only for verified paid, non-draft memorials and offers
   assert.match(panel, /Descargar SVG/);
   assert.match(panel, /min-h-10/);
   assert.match(panel, /cache: "no-store"/);
+  assert.match(panel, /window\.setTimeout/);
+  assert.match(panel, /window\.clearTimeout/);
 });
