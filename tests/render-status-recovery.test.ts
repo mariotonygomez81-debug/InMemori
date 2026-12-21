@@ -44,3 +44,32 @@ test("render status ignores stale reads and realtime events after switching memo
   assert.match(effect, /if \(active && payload\.new/);
   assert.match(effect, /latestRequest\.current \+= 1/);
 });
+
+
+test("memorial audio reads and mutations cannot leak stale results into another memorial", () => {
+  const source = readFileSync("src/components/memorials/RenderMemorialPanel.tsx", "utf8");
+  const audioLoaderStart = source.indexOf("const loadAudioTracks = useCallback");
+  const effectStart = source.indexOf("useEffect(() => {");
+  const uploadStart = source.indexOf("async function uploadAudio");
+  const retireStart = source.indexOf("async function retireAudio");
+  const enqueueStart = source.indexOf("async function enqueueRender");
+  const retryStart = source.indexOf("async function retryYouTube");
+  const activeStart = source.indexOf("const active = Boolean");
+  assert.ok([audioLoaderStart, effectStart, uploadStart, retireStart, enqueueStart, retryStart, activeStart].every(index => index >= 0));
+  const audioLoader = source.slice(audioLoaderStart, effectStart);
+  const effect = source.slice(effectStart, uploadStart);
+  const mutations = [
+    source.slice(uploadStart, retireStart),
+    source.slice(retireStart, enqueueStart),
+    source.slice(enqueueStart, retryStart),
+    source.slice(retryStart, activeStart),
+  ];
+  assert.match(audioLoader, /const requestId = \+\+latestAudioTracksRequest\.current/);
+  assert.match(audioLoader, /contextId !== memorialContext\.current \|\| requestId !== latestAudioTracksRequest\.current/);
+  assert.match(audioLoader, /finally \{ if \(contextId === memorialContext\.current && requestId === latestAudioTracksRequest\.current\) setAudioTracksLoading\(false\); \}/);
+  assert.match(effect, /setAudioTracks\(\[\]\)/);
+  assert.match(effect, /latestAudioTracksRequest\.current \+= 1/);
+  assert.equal(mutations.every(section => /const contextId = memorialContext\.current/.test(section) && /contextId !== memorialContext\.current/.test(section)), true);
+  assert.match(effect, /setAudioError\(""\)/);
+  assert.match(effect, /setAudioMessage\(""\)/);
+});
