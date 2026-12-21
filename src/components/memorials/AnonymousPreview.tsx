@@ -22,6 +22,9 @@ export function AnonymousPreview({ id }: { id: string }) {
     let active = true;
     setLoading(true);
     setError("");
+    setDraft(null);
+    setRecoveryLink("");
+    setCopyMessage("");
     (async () => {
       try {
         const recoveryToken = new URLSearchParams(window.location.hash.slice(1)).get("recover");
@@ -48,7 +51,7 @@ export function AnonymousPreview({ id }: { id: string }) {
   }, [id, retryAttempt]);
 
   if (error) return <main className="mx-auto max-w-xl px-5 py-20 text-center"><h1 className="font-display text-3xl">Vista previa no disponible</h1><p className="mt-3 text-sm text-slate/60">{error}</p><button type="button" disabled={loading} onClick={() => { setLoading(true); setError(""); setRetryAttempt(attempt => attempt + 1); }} className="mt-6 rounded-full bg-slate px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{loading ? "Reintentando..." : "Reintentar vista previa"}</button><Link href="/" className="mt-6 ml-4 inline-block font-semibold text-amber-800">Volver a InMemori</Link></main>;
-  if (!draft) return <main className="grid min-h-screen place-items-center text-sm text-slate/60">{loading ? "Preparando tu vista previa privada..." : "Vista previa no disponible."}</main>;
+  if (!draft || draft.id !== id) return <main className="grid min-h-screen place-items-center text-sm text-slate/60">{loading ? "Preparando tu vista previa privada..." : "Vista previa no disponible."}</main>;
 
   const fmt = (value: string | null) => value ? new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z")) : null;
   const birth = fmt(draft.birth_date), death = fmt(draft.death_date);
