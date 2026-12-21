@@ -6100,3 +6100,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits de implementación:** dashboard `e2b34e581c81520fbcd9c70d1e179a55e164ef1e`; formulario `524be98a14f246e528986f07d5c36baa406af9f6`; regresión `e9784a7eba9a076bca6d0f1aa34886ca9af8e85a`.
 - **Validación automática:** pendiente de consultar los workflows disparados por los commits. No se iniciaron ni reintentaron workflows manualmente.
 - **Límites:** sin escrituras/migraciones remotas Supabase, sin despliegues ni cambios Render/AutoDeploy, sin cambios en `main` y sin merge del PR #1.
+
+
+### Inclusión efectiva de la regresión de perfil en la suite automática — 21/12/2026
+
+- Al revisar `package.json` se comprobó que `test:preview` enumera explícitamente sus archivos y no incorporaba automáticamente pruebas nuevas. Para que la regresión de cuenta no quedara fuera de CI, se añadió `tests/account-profile.test.ts` a ese script.
+- Commit: `0bacf998fbee091c15c61502c86b4791d0d79291`. No se modificaron dependencias ni `package-lock.json`.
+- La validación final queda sujeta a los workflows automáticos existentes disparados por esta actualización; no se inició ni reintentó ningún workflow manual.
