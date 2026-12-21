@@ -42,6 +42,7 @@ test("render status ignores stale reads and realtime events after switching memo
   const effect = source.slice(effectStart, effectEnd);
   assert.match(effect, /setJob\(null\)/);
   assert.match(effect, /if \(active && payload\.new/);
+  assert.match(effect, /if \(active && payload\.new[\s\S]*?latestRequest\.current \+= 1[\s\S]*?setJob\(current =>/);
   assert.match(effect, /latestRequest\.current \+= 1/);
 });
 
