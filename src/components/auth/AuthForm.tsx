@@ -139,6 +139,8 @@ export function AuthForm({ mode, previewId, nextPath }: { mode: AuthMode; previe
         </button>
       </form>
 
+      {!registering && <p className="mt-4 text-center text-sm"><Link href="/forgot-password" className="font-semibold text-amber-800 hover:underline">¿Olvidaste tu contraseña?</Link></p>}
+
       <p className="mt-6 text-center text-sm text-slate/60">
         {registering ? "¿Ya tenés una cuenta?" : "¿Todavía no tenés cuenta?"}{" "}
         <Link className="font-semibold text-amber-800 hover:underline" href={registering ? (previewId ? "/login?preview=" + previewId : (nextPath ? "/login?next=" + encodeURIComponent(nextPath) : "/login")) : (previewId ? "/register?preview=" + previewId : (nextPath ? "/register?next=" + encodeURIComponent(nextPath) : "/register"))}>
