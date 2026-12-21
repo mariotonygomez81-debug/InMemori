@@ -14,3 +14,9 @@
 ### Siguiente etapa preparada — Hito 063
 - Verificar CI automática de Hito 062; completar pruebas PostgreSQL de lectura histórica, autorización revocada, keyset bajo inserciones concurrentes e inmutabilidad; revisar accesibilidad y rendimiento de la vista.
 - No aplicar migración 053 remotamente ni desplegar sin autorización expresa.
+
+## ADDENDUM — DIRECTIVA DE PRIORIDAD DE INTERFAZ (2026-12-21)
+
+Se incorporó al final de `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` la directiva **Construcción de interfaz gráfica y funcionalidad**. Desde este punto se priorizan las pantallas, navegación, componentes responsive y recorridos web funcionales ya especificados; las auditorías exhaustivas y validaciones repetitivas se limitan a lo estrictamente necesario durante la construcción y se amplían después mediante pruebas iterativas. Se mantienen sin cambios las restricciones de seguridad crítica, privacidad, autorizaciones y prohibición de operaciones remotas no autorizadas. La regla de desempate favorece construir la interfaz y su comportamiento real por encima de auditorías no bloqueantes.
+
+Este addendum registra la incorporación documental; no afirma que se haya construido o probado ninguna pantalla nueva en este cambio.
