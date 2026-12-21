@@ -181,9 +181,9 @@ test("checkout does not treat transient order or partner lookup errors as missin
   assert.ok(existingLookup >= 0);
   assert.ok(existingError > existingLookup && existingError < orderInsert);
   assert.match(checkout.slice(existingError, orderInsert), /status:\s*503/);
-  const partnerLookup = checkout.indexOf('.eq("id", referral.partnerId).eq("role", "partner").maybeSingle()');
+  const partnerLookup = checkout.indexOf('.eq("user_id", referral.partnerId).eq("active", true).maybeSingle()');
   const partnerError = checkout.indexOf("if (partnerError)", partnerLookup);
-  const partnerAttribution = checkout.indexOf("partnerId = partner.id", partnerLookup);
+  const partnerAttribution = checkout.indexOf("partnerId = partner.user_id", partnerLookup);
   assert.ok(partnerLookup >= 0);
   assert.ok(partnerError > partnerLookup && partnerError < partnerAttribution);
   assert.match(checkout.slice(partnerError, partnerAttribution), /status:\s*503/);

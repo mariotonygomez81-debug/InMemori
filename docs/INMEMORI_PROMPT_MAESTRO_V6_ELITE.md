@@ -1214,3 +1214,8 @@ La validación PR-scoped del Hito 079 aplica 001–022, 043–048 y 050–054. L
 ### Criterios de salida de CI del Hito 079
 
 El contrato TypeScript de la consulta de comisiones debe tratar la relación profiles devuelta por PostgREST como colección y seleccionar el primer perfil asociado de forma tipada. Las pruebas PostgreSQL deben distinguir entre fallos de la migración 054 y pruebas pertenecientes a migraciones excluidas; solo estas últimas se omiten condicionalmente cuando su función base no está instalada.
+
+
+### Contratos de pruebas relacionados con cambios de modelo
+
+Cuando una consulta comercial se traslada de profiles a partner_accounts, actualizar las pruebas para verificar user_id, active y el identificador de la relación, no el rol heredado Partner. Los tests de interfaz deben comprobar el markup real y el comportamiento de la función, no una forma JSX obsoleta.

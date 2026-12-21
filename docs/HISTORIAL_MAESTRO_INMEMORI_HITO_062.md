@@ -255,3 +255,10 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - La consulta de comisiones devolvió profiles como relación de tipo colección. Se corrigió el acceso a full_name/email mediante el primer elemento de esa relación. En el run 50893923757, el chequeo estricto de TypeScript ya pasó, junto con los contratos de audio anteriores.
 - La suite PostgreSQL registró cuatro errores de pruebas de condolencias por ausencia de una función cuya migración base está fuera del conjunto aprobado. Se añadió skip condicional únicamente cuando esa función no existe; si existe, las pruebas se ejecutan normalmente.
 - El workflow de render/cola sigue aplicando 001–022, 043–048 y 050–054; 049 y 023–027 permanecen fuera. El nuevo run debe confirmar la suite de esquema, concurrencia de revisiones y resto de contratos.
+
+
+### Hito 079 — alineación final de contratos de aplicación — 21/12/2026
+
+- En el run 50894460119, 247 de 249 pruebas de aplicación pasaron; dos contratos estaban desactualizados: uno esperaba un JSX directo que ahora está dentro de la sección Legado y otro esperaba la consulta heredada profiles.role=partner.
+- Se actualizaron los contratos: el panel de cápsulas verifica la sección Legado y su componente real; checkout verifica partner_accounts.user_id/active y partner.user_id. No se cambió el comportamiento del producto por estas dos correcciones de tests.
+- Los chequeos TypeScript, la validación de audio, el workflow de migraciones 001–042 + 044–049 y el contrato Docker pasaron en los runs 50894460602 (TypeScript/audio), 50894460249 (migraciones), 50894460252 (render-queue PostgreSQL) y 50894460063 (Docker); render-queue PostgreSQL también pasó. App-checks requiere nueva ejecución con los contratos alineados.
