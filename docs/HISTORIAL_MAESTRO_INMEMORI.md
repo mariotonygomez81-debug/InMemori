@@ -6128,3 +6128,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** API paginada `fca108ff57629f066daaafc569f5c5c072fa8395`; interfaz “cargar más” `54bd4a27668b62e9c4818752e492b7d78b0adecc`; regresión `409ef840efc2b00249bfd0ed181f3a1be3a7f745`; descarte de respuesta obsoleta `599a13e6777bedfe00c8b47097f1dad9ee1763d5`; prueba de concurrencia `e347d324c3131091f3f9de34b032fbf3888bb970`.
 - **Validación:** pendiente de los workflows automáticos disparados por los commits. No se ejecutaron workflows manuales.
 - **Límites:** no se aplicaron migraciones ni se escribieron datos en Supabase remoto; no hubo despliegue ni cambios de Render/AutoDeploy; `main` no se modificó y PR #1 no se fusionó.
+
+
+### Estado de CI automático para directorio paginado — 21/12/2026
+
+- Para el commit de código `e347d324c3131091f3f9de34b032fbf3888bb970`, los workflows automáticos PR #50720038208 (migraciones/seguridad), #50720038156 (inventario MP4), #50720038198 (aplicación), #50720038114 (audio privado) y #50720038143 (cola/render/PostgreSQL) fueron consultados sin intervención manual. Al momento de esta anotación, cuatro estaban en cola/en ejecución y ninguno había concluido; no se atribuye éxito ni fallo.
+- El workflow push #50720032645 de lockfile finalizó `completed/success`: generación, validación, commit y publicación del artefacto `inmemori-package-lock.zip` aprobaron. El artefacto fue publicado por el propio workflow automático; no se descargó ni se aplicó sobre la rama. El workflow push #50720032704 de contrato npm/Docker continuaba en ejecución.
+- HEAD de rama confirmado después de esas ejecuciones automáticas: `cfa7c7c0d84be13b423c986a35742ed45dbf3e4a`. `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 sigue abierto, draft y sin fusionar.
+- No se iniciaron ni reintentaron workflows, no se desplegó, no se modificó Render/AutoDeploy y no hubo escrituras/migraciones remotas Supabase.
