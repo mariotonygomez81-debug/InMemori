@@ -131,3 +131,24 @@ test("las relaciones entrantes se muestran desde la perspectiva del homenaje que
   assert.match(manager, /El otro homenaje es progenitor\/a de este/);
   assert.match(manager, /El otro homenaje es hijo\/a de este/);
 });
+
+
+test("la administración familiar descarta respuestas obsoletas y limpia el estado al cambiar de homenaje", () => {
+  const manager = readFileSync("src/components/memorials/MemorialFamilyManager.tsx", "utf8");
+  assert.match(manager, /const refreshVersion = useRef\(0\)/);
+  assert.match(manager, /const requestVersion = \+\+refreshVersion\.current/);
+  assert.match(manager, /if \(requestVersion !== refreshVersion\.current\) return/);
+  assert.match(manager, /return \(\) => \{ refreshVersion\.current \+= 1; \}/);
+  const effectStart = manager.indexOf("useEffect(() => {");
+  const effectEnd = manager.indexOf("},[refresh]);", effectStart);
+  assert.ok(effectStart >= 0 && effectEnd > effectStart);
+  const effect = manager.slice(effectStart, effectEnd);
+  for (const reset of [
+    "setState(null)",
+    'setTargetSlug("")',
+    'setRelationship("sibling")',
+    "setBusy(false)",
+    'setMessage("")',
+    'setError("")'
+  ]) assert.ok(effect.includes(reset), `al cambiar memorialId debe ejecutar ${reset}`);
+});
