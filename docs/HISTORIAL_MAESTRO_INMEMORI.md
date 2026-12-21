@@ -6173,3 +6173,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - #50720324435 (lockfile reproducible) y #50720324442 (contrato npm/Docker) finalizaron `completed/success`.
 - #50720328229 (cola/render/PostgreSQL) seguía en ejecución al último sondeo: las pruebas de integración de esquema/RLS/storage/biografía/render y concurrencia SQL ya habían pasado; la suite de ciclo de vida del worker y geometría QR aún estaba en curso. No se declara el workflow completo aprobado hasta su conclusión.
 - No se iniciaron ni reintentaron workflows manuales.
+
+
+### Cierre final de CI — motivo explícito de acceso administrativo — 21/12/2026
+
+- El workflow #50720328229 (cola/render/PostgreSQL) también finalizó `completed/success`; pasaron ciclo de vida del worker, geometría QR, concurrencia SQL e integración de esquema/RLS/Storage.
+- Quedan aprobados todos los workflows automáticos de este corte: aplicación #50720328402, migraciones/seguridad #50720328252, cola/render/PostgreSQL #50720328229, audio privado #50720328274, inventario MP4 #50720328275, lockfile #50720324435 y contrato npm/Docker #50720324442.
+- La regresión de motivo explícito está cubierta por el job de aplicación con 213 pruebas aprobadas y 0 fallidas; TypeScript estricto aprobado y ESLint sin errores.
+- Esta evidencia corresponde al commit de código `a87237b51a10cd066463ba6fb8696ef127829db6`; los commits posteriores solo agregan documentación append-only. No hubo ejecución manual de workflows.
