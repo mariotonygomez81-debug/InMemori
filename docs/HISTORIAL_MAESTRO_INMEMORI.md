@@ -6717,3 +6717,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se actualizaron los contratos estáticos de API y runtime. La suite de revisión manual ahora crea administradores globales/operativos con access_level='admin' y scope correspondiente.
 - Se amplió render-queue-tests para aplicar en PostgreSQL desechable toda la cadena versionada 001–054 antes de ejecutar pruebas de esquema completo y cola; el filtro incluye todas las migraciones y el timeout se amplió para la cadena completa.
 - Estos cambios se enviarán como commit adicional del Hito 079. No se ejecutaron pruebas locales; la validación de runtime y migraciones queda pendiente de los workflows automáticos de CI. Sin migración remota, deploy, merge ni workflows manuales.
+
+
+### Hito 079 — corrección de CI y preservación de exclusiones — 21/12/2026
+
+- La primera ampliación del workflow a todas las migraciones fue rechazada por el contrato existente de exclusión de 023–027. Se revirtió; no se cambió ni debilitó ese contrato.
+- El conjunto PostgreSQL de render/cola quedó explícitamente delimitado a 001–022 y 043–054. Se agregaron 044–049 y 053–054 como dependencias necesarias de la conversión de cuentas y las pruebas de esquema, sin incluir 023–027 ni usar glob indiscriminado.
+- Los tests de preparación PostgreSQL de esquema y cola aplican el mismo conjunto seleccionado cuando se ejecutan de forma independiente. Se actualizó el test de CI para verificar que las exclusiones permanecen intactas.
+- Corrección de precisión: la frase anterior “cadena completa 001–054” describía incorrectamente el conjunto del workflow. Se trata del conjunto de dependencias aprobado 001–022 y 043–054; no representa todas las migraciones numeradas.
+- El run automático del commit 2c3cf4324dd3f841d1a15044350b93a0a6c27e7b falló por la ampliación indiscriminada del workflow. El fallo fue identificado y se corrigió el alcance antes de considerar validado el Hito 079.

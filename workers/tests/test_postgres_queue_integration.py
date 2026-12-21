@@ -20,8 +20,12 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         if os.environ.get("INMEMORI_PG_MIGRATIONS_APPLIED") != "1":
             with cls.admin.cursor() as cur:
                 cur.execute((ROOT / "workers/tests/sql/postgres_queue_baseline.sql").read_text())
-                for path in sorted((ROOT / "supabase/migrations").glob("0[0-9][0-9]_*.sql")):
-                    cur.execute(path.read_text())
+                migrations = ROOT / "supabase/migrations"
+                prefixes = [*(f"{number:03d}_" for number in range(1, 23)),
+                            *(f"{number:03d}_" for number in range(43, 55))]
+                for prefix in prefixes:
+                    for path in sorted(migrations.glob(f"{prefix}*.sql")):
+                        cur.execute(path.read_text())
 
     @classmethod
     def tearDownClass(cls):

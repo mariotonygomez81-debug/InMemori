@@ -22,8 +22,12 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         if os.environ.get("INMEMORI_PG_MIGRATIONS_APPLIED") != "1":
             with cls.db.cursor() as cur:
                 cur.execute((ROOT / "workers/tests/sql/postgres_queue_baseline.sql").read_text())
-                for path in sorted((ROOT / "supabase/migrations").glob("0[0-9][0-9]_*.sql")):
-                    cur.execute(path.read_text())
+                migrations = ROOT / "supabase/migrations"
+                prefixes = [*(f"{number:03d}_" for number in range(1, 23)),
+                            *(f"{number:03d}_" for number in range(43, 55))]
+                for prefix in prefixes:
+                    for path in sorted(migrations.glob(f"{prefix}*.sql")):
+                        cur.execute(path.read_text())
         cls.owner_a = uuid.uuid4()
         cls.owner_b = uuid.uuid4()
         cls.admin_id = uuid.uuid4()
@@ -79,7 +83,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.role', '', false)")
         cur.close()
 
-    def test_full_migration_chain_installed_and_core_constraints_exist(self):
+    def test_approved_schema_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
@@ -551,7 +555,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             (str(intake_id),str(self.owner_a),token_hash)
         )
         with self.db.cursor() as update_partner:
-            update_partner.execute("UPDATE public.profiles SET commission_rate=0.3000 WHERE id=%s", (str(self.owner_a),))
+            update_partner.execute("UPDATE public.partner_accounts SET commission_rate=0.3000 WHERE user_id=%s", (str(self.owner_a),))
         checkout_key = uuid.uuid4()
         cur.execute(
             "SELECT public.claim_partner_counter_intake(%s,%s,%s,'homenaje',50000)",

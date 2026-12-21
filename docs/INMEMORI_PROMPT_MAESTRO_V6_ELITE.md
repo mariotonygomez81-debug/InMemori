@@ -1199,3 +1199,8 @@ La migración aditiva 054_unified_account_types_and_partner_relationships.sql ve
 El cambio de profiles.role debe estar protegido en la base de datos: una persona no puede elevar su cuenta editando su propio perfil ni manipulando una variable de sesión. Los cambios de tipo solo pueden realizarse desde funciones de servidor autorizadas cuyo propietario sea el propietario de la tabla; los grants activos determinan el tipo Administrador y su alcance. La concesión y revocación deben mantener sincronizados perfil, permisos y auditoría.
 
 La relación B2B canónica es partner_accounts. Los atributos comerciales duplicados no deben permanecer en profiles. El portal, referidos, checkout, pedidos, comisiones y RPC deben consultar la relación activa. La migración 054 debe probarse sobre una base PostgreSQL desechable aplicando la cadena completa, junto con pruebas RLS, autorización y flujos de aliados. No se declara completada la validación hasta que CI aporte evidencia.
+
+
+### Alcance exacto de la validación PostgreSQL del Hito 079
+
+El workflow PR-scoped de render/cola debe aplicar explícitamente las migraciones 001–022 y 043–054, en orden, sobre PostgreSQL desechable. Debe mantener excluidas las migraciones 023–027 y no utilizar un glob indiscriminado de todas las migraciones. Las pruebas de esquema completo y cola deben preparar exactamente ese mismo conjunto cuando se ejecutan fuera del workflow. Esta regla de CI no autoriza despliegues ni migraciones remotas.

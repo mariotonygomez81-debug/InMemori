@@ -78,5 +78,6 @@ test("PostgreSQL integration suite covers authorization, keyset pages, concurren
     "test_render_review_lease_fencing_and_optimistic_version_reject_stale_reviewer",
     "test_render_review_never_lists_or_resolves_a_now_referenced_output_path"
   ]) assert.ok(pg.includes(name),name);
-  assert.match(pg,/052_render_storage_upload_manual_review\.sql/);
+  assert.match(pg,/range\(43, 55\)/);
+  assert.match(pg,/prefixes/);
 });
