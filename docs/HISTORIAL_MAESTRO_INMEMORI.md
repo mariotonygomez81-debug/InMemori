@@ -6372,3 +6372,11 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Pruebas:** eliminación parcial, reintento idempotente, respuesta perdida reconciliada, fallo de listado, coincidencia exacta frente a nombres similares, error de Storage legado, lease y metadata durable.
 - **Validación:** pendiente de los workflows automáticos del commit; no se accedió a Storage ni Supabase remoto.
 - **Restricciones:** sin migraciones ni dependencias nuevas, costo cero, sin escrituras remotas Supabase, sin deploy ni cambios Render/AutoDeploy, `main` intacta y PR #1 sin merge.
+
+
+### Cierre final de CI automático — Hito 057, limpieza de objetos públicos — 21/12/2026
+
+- El commit `18305fb0b45964cb58b58aa5151cbc8ad6429732` quedó validado por ocho workflows automáticos, todos `completed/success`: Docker runtime contract #50728637161; cola/render/PostgreSQL #50728637209; migraciones 001–042 + 044–049 #50728637106; aplicación/preview/portal #50728637122; audio privado #50728637148; inventario MP4 read-only #50728637189; npm/Docker reproducible #50728632098; lockfile #50728632203.
+- Docker runtime contract ejecutó 243 pruebas, todas aprobadas. Incluye regresiones de limpieza pública para eliminación parcial, reintento idempotente, respuesta perdida reconciliada por listado exacto, fallo de listado, comparación exacta frente a nombres similares y conservación de referencia/lease. También se mantuvieron aprobadas las suites de preview y galería paga.
+- Cola/render/PostgreSQL ejecutó 96 pruebas; migraciones/B2B ejecutó 25 pruebas en PostgreSQL descartable. TypeScript estricto, suite de aplicación, ESLint, audio privado, inventario MP4, lockfile y contratos npm/Docker terminaron correctamente.
+- No se iniciaron ni reintentaron workflows manualmente. PostgreSQL y migraciones se ejecutaron solo en contenedores descartables de CI; no se consultó ni modificó Storage real/Supabase remoto. Sin deploy ni cambios Render/AutoDeploy. `main` intacta y PR #1 abierto en borrador, sin merge.
