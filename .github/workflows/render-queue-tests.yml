@@ -9,7 +9,6 @@ on:
       - "workers/tests/test_queue_worker.py"
       - "workers/tests/test_start_script.py"
       - "workers/tests/test_postgres_queue_integration.py"
-      - "supabase/migrations/050_durable_render_storage_upload_intents.sql"
       - "workers/tests/test_postgres_full_schema_rls.py"
       - "supabase/migrations/043_fence_render_execution_attempts.sql"
       - "supabase/migrations/050_durable_render_storage_upload_intents.sql"

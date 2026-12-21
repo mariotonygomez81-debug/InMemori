@@ -38,9 +38,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             cur.execute("TRUNCATE public.render_jobs, public.memorials CASCADE")
 
 
-    def prepare_verified_upload(self, job_id, token, memorial_id, *, path_token=None, digest=None, size=2048):
-        origin = path_token or token
-        path = f"{memorial_id}/{job_id}/{origin}.mp4"
+    def prepare_verified_upload(self, job_id, token, memorial_id, *, digest=None, size=2048):
         digest = digest or ("a" * 64)
         with self.admin.cursor() as cur:
             cur.execute(
@@ -112,6 +110,9 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             ("public.complete_render_job(uuid,uuid,text)",),
             ("public.fail_render_job(uuid,uuid,integer,text)",),
             ("public.claim_next_render_job(integer)",),
+            ("public.prepare_render_storage_upload(uuid,uuid,text,text,bigint)",),
+            ("public.list_pending_render_storage_uploads(uuid,uuid)",),
+            ("public.confirm_render_storage_upload(uuid,uuid,text,text,bigint)",),
         ]
         with self.admin.cursor() as cur:
             for (signature,) in checks:

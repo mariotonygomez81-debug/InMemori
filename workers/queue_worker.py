@@ -289,6 +289,25 @@ def _render_upload_matches(content: bytes, expected_sha256: str, expected_size: 
     return len(content) == expected_size and hashlib.sha256(content).hexdigest() == expected_sha256
 
 
+def _confirm_render_upload(
+    db: Client, job_id: str, claim_token: str, storage_path: str,
+    expected_sha256: str, expected_size: int,
+) -> None:
+    try:
+        db.rpc(
+            "confirm_render_storage_upload",
+            {
+                "p_job_id": job_id,
+                "p_claim_token": claim_token,
+                "p_storage_path": storage_path,
+                "p_sha256": expected_sha256,
+                "p_byte_size": expected_size,
+            },
+        ).execute()
+    except Exception as error:
+        raise RenderUploadUnconfirmed("RENDER_UPLOAD_CONFIRMATION_UNCONFIRMED") from error
+
+
 def store_and_verify_render_output(
     db: Client, job_id: str, memorial_id: str, claim_token: str, output: Path
 ) -> str:
@@ -336,16 +355,7 @@ def store_and_verify_render_output(
         if _render_upload_matches(stored, expected_sha256, expected_size) and (
             old_hash == expected_sha256 and old_size == expected_size
         ):
-            db.rpc(
-                "confirm_render_storage_upload",
-                {
-                    "p_job_id": job_id,
-                    "p_claim_token": claim_token,
-                    "p_storage_path": old_path,
-                    "p_sha256": expected_sha256,
-                    "p_byte_size": expected_size,
-                },
-            ).execute()
+            _confirm_render_upload(db, job_id, claim_token, old_path, expected_sha256, expected_size)
             return old_path
         # A path containing different bytes is never adopted or overwritten.
         # Its intent remains durable so a later reconciliation can inspect it.
@@ -382,16 +392,7 @@ def store_and_verify_render_output(
     if not _render_upload_matches(stored, expected_sha256, expected_size):
         raise RuntimeError("RENDER_STORAGE_OBJECT_CONTENT_MISMATCH") from upload_error
 
-    db.rpc(
-        "confirm_render_storage_upload",
-        {
-            "p_job_id": job_id,
-            "p_claim_token": claim_token,
-            "p_storage_path": storage_path,
-            "p_sha256": expected_sha256,
-            "p_byte_size": expected_size,
-        },
-    ).execute()
+    _confirm_render_upload(db, job_id, claim_token, storage_path, expected_sha256, expected_size)
     return storage_path
 
 
@@ -445,10 +446,15 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
             )
 
             # The exact private object bytes are verified before the fenced completion.
-            db.rpc(
-                "complete_render_job",
-                {"p_job_id": job_id, "p_claim_token": claim_token, "p_storage_path": storage_path},
-            ).execute()
+            try:
+                db.rpc(
+                    "complete_render_job",
+                    {"p_job_id": job_id, "p_claim_token": claim_token, "p_storage_path": storage_path},
+                ).execute()
+            except Exception as error:
+                # The exact object and intent are already verified. Completion may
+                # have committed despite a lost response; never fail this claim.
+                raise RenderUploadUnconfirmed("RENDER_COMPLETION_UNCONFIRMED") from error
             write_heartbeat("render", job_id=job_id, state="idle", progress=85, step="MP4 privado guardado")
             LOG.info("Render %s stored and queued for private YouTube upload", job_id)
 
