@@ -112,3 +112,23 @@ test("platform admin console exposes real tools and a superadmin-only user direc
   assert.match(ui,/Los permisos se gestionan en la sección Permisos/);
   assert.match(ui,/no se exponen controles simulados/);
 });
+
+test("admin refresh publishes one coherent snapshot and clears stale data on any endpoint failure",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const loadStart=ui.indexOf("const load=useCallback(async()=>{");
+  const loadEnd=ui.indexOf("},[accessLevel,selectedUser]);",loadStart);
+  assert.ok(loadStart>=0&&loadEnd>loadStart);
+  const load=ui.slice(loadStart,loadEnd);
+  const commit=load.indexOf("setMetrics(overview.metrics)");
+  const globalCheck=load.indexOf("if(!usersRes.ok||!auditRes.ok)");
+  assert.ok(commit>globalCheck,"metrics must not commit before the superadmin endpoints succeed");
+  assert.match(load,/setOrders\(orderData\.orders\?\?\[\]\)/);
+  assert.match(load,/setUsers\(nextUsers\)/);
+  assert.match(load,/setAudit\(nextAudit\)/);
+  const catchBlock=load.slice(load.indexOf("}catch(e){"));
+  assert.match(catchBlock,/setMetrics\(null\)/);
+  assert.match(catchBlock,/setOrders\(\[\]\)/);
+  assert.match(catchBlock,/setMemorials\(\[\]\)/);
+  assert.match(catchBlock,/setUsers\(\[\]\)/);
+  assert.match(catchBlock,/setAudit\(\[\]\)/);
+});
