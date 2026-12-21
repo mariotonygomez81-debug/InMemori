@@ -94,7 +94,7 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
       setAudit([]);
       setError(e instanceof Error?e.message:"Error al cargar el panel.");
     }
-  },[accessLevel,selectedUser]);
+  },[accessLevel,currentUserId,selectedUser]);
 
   useEffect(()=>{void load();},[load]);
 
