@@ -6439,3 +6439,6 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 
 - **Ajuste de concurrencia del Hito 060:** se eliminó la actualización oportunista de la fila ya referenciada durante cada reclamo. El render final ya tiene su intención con status completed por la migración 050; la RPC de reclamo la excluye por estado y por comparación exacta con generated_video_storage_path. Así dos workers no compiten bloqueando innecesariamente la fila de referencia antes de alcanzar SKIP LOCKED sobre intenciones antiguas. La prueba comprueba que la ruta final permanece completada y fuera del lote.
+
+
+- **Precisión documental final del Hito 060:** la ruta final no necesita recibir un estado de reconciliación adicional: migration 050 ya la deja con status=completed. La RPC de reclamo la excluye por status y por igualdad exacta con generated_video_storage_path, sin actualizar ni bloquear esa fila. El estado reconciliation_state='referenced' queda como defensa si una referencia cambiara entre reclamo y registro; la prueba se nombra ahora como exclusión y preservación, no como mutación de estado.

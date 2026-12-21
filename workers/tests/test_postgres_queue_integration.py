@@ -429,7 +429,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
         self.assertNotEqual(row["storage_path"], current_path)
         self.assertEqual(str(row["origin_claim_token"]), old_token)
 
-    def test_completed_output_reference_is_excluded_and_marked_referenced(self):
+    def test_completed_output_reference_is_excluded_and_preserved(self):
         job_id, _old_path, _old_token, current_path = self.create_completed_job_with_prior_pending_intent()
         row, _lease = self.claim_completed_intents(limit=10)
         self.assertNotEqual(row["storage_path"], current_path)
