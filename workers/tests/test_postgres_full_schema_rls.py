@@ -1068,6 +1068,9 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             "public.complete_render_job(uuid,uuid,text)",
             "public.fail_render_job(uuid,uuid,integer,text)",
             "public.claim_next_render_job(integer)",
+            "public.prepare_render_storage_upload(uuid,uuid,text,text,bigint)",
+            "public.list_pending_render_storage_uploads(uuid,uuid)",
+            "public.confirm_render_storage_upload(uuid,uuid,text,text,bigint)",
         ]
         with self.db.cursor() as cur:
             for signature in signatures:
@@ -1642,6 +1645,16 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             claimed_id, claim_token = cur.fetchone()
             self.assertEqual(str(claimed_id), str(job_id))
             storage_path = f"{memorial_id}/{job_id}/{claim_token}.mp4"
+            video_bytes = b"private-render-fixture" * 128
+            video_sha256 = hashlib.sha256(video_bytes).hexdigest()
+            cur.execute(
+                "SELECT public.prepare_render_storage_upload(%s,%s,%s,%s,%s)",
+                (str(job_id), str(claim_token), storage_path, video_sha256, len(video_bytes)),
+            )
+            cur.execute(
+                "SELECT public.confirm_render_storage_upload(%s,%s,%s,%s,%s)",
+                (str(job_id), str(claim_token), storage_path, video_sha256, len(video_bytes)),
+            )
             cur.execute("SELECT public.complete_render_job(%s,%s,%s)",
                         (str(job_id), str(claim_token), storage_path))
             cur.execute("SELECT public.complete_youtube_upload(%s,'private-video-id')", (str(job_id),))
