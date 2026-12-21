@@ -80,7 +80,9 @@ class PreviewClaimLeaseGenerationContractTests(unittest.TestCase):
         self.assertNotIn('rpc("claim_preview_draft"', ROUTE)
         self.assertLess(ROUTE.index('rpc("begin_preview_claim_transfer"'), ROUTE.index('.storage.from("memorial-uploads").upload(destination, blob'))
         self.assertGreaterEqual(ROUTE.count("p_generation: transferGeneration"), 4)
-        self.assertIn("Number.isSafeInteger(Number(transfer.generation))", ROUTE)
+        self.assertIn("Number.isSafeInteger(leaseGeneration)", ROUTE)
+        self.assertIn("Number(transfer.generation) !== transferGeneration", ROUTE)
+        self.assertIn("resume_preview_claim_transfer", ROUTE)
 
 
     def test_transfer_journal_survives_auth_user_deletion(self):

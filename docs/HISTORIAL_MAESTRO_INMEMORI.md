@@ -6299,3 +6299,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 
 - La primera ejecución automática detectó dos errores de TypeScript en el nuevo endpoint: el resultado maybeSingle podía ser null y la consulta de fotos no incluía sort_order aunque la reconciliación compara ese campo. Se añadió narrowing explícito de la generación y se incluyó sort_order en el SELECT. Se agregó una aserción para evitar que la consulta pierda ese campo.
 - Los workflows automáticos iniciales del commit 77fc6706dfd24419b27fc4cfe1053d70baf5b913: el workflow de aplicación y el de validación de audio fallaron en TypeScript por esos dos puntos. La migración 049 se aplicó correctamente en la base PostgreSQL desechable de CI; el workflow de contrato npm/Docker y el de lockfile terminaron success. Se corrige en el commit siguiente; no se reintentaron manualmente.
+
+
+### Ajuste de contrato Python para reanudación generacional — Hito 054 — 21/12/2026
+
+- La suite de contrato de la migración detectó una expectativa obsoleta que exigía validar directamente el resultado de begin_preview_claim_transfer. El endpoint ahora valida la generación del lease antes de reanudar y comprueba que la generación devuelta por begin coincide; la prueba se actualizó para cubrir ambos contratos y la nueva RPC resume_preview_claim_transfer.
+- Se incluyó el archivo de prueba Python en los filtros push y pull_request del workflow de migraciones, para que un cambio futuro en ese contrato active la validación correspondiente.
+- El workflow de migraciones 001–042 + 044–049 había aplicado correctamente 049 en PostgreSQL desechable, pero falló en una sola aserción Python obsoleta (24/25 pruebas pasaron). No se detectó error SQL al aplicar 049. El workflow se corrige en el siguiente commit; no se ejecutó ningún reintento manual.
