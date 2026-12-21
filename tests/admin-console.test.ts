@@ -240,3 +240,15 @@ test("superadmin user directory paginates beyond the first 200 users with stable
   assert.match(ui,/Cargar más usuarios/);
   assert.match(ui,/usersLoadingMore/);
 });
+
+
+test("admin user pagination discards responses from an older directory refresh",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const start=ui.indexOf("async function loadMoreUsers()");
+  const end=ui.indexOf("\n  async function runAction",start);
+  assert.ok(start>=0&&end>start);
+  const loadMore=ui.slice(start,end);
+  assert.match(loadMore,/const requestId=loadRequestId\.current/);
+  assert.match(loadMore,/if\(requestId!==loadRequestId\.current\)return/);
+  assert.ok(loadMore.indexOf("if(requestId!==loadRequestId.current)return;")<loadMore.indexOf("setUsers(current=>"));
+});
