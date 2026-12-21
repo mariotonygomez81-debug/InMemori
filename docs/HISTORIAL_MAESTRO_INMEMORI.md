@@ -6052,3 +6052,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Commits:** componente 06832d7ea5ff9af549cd76570646a386485315cb; prueba 6e594b8801f64fbd50311a597659239f20fc1857.
 - **Validación de esta corrección:** pendiente de workflows automáticos asociados; no se declara aprobada hasta consultar resultados finales, jobs, pasos y logs.
 - **Límites:** main sin cambios; PR #1 sin fusionar; sin deploy, cambios Render/AutoDeploy, escrituras/migraciones remotas Supabase, secretos ni recursos externos.
+
+
+## Corrección de validación de reproducción privada — 21/12/2026
+
+- **Consulta consolidada de workflows:** se revisaron los 15 runs solicitados, sus jobs, pasos y logs. Por commit, los grupos de `06832d7` (#50718235884, #50718235947, #50718235922, #50718235940, #50718235844), `6e594b8` (#50718244533, #50718244603, #50718244579, #50718244549, #50718244641) y `f70cc28` (#50718267983, #50718268079, #50718268057, #50718268078, #50718267991) repiten la misma validación de PR sobre commits sucesivos. PostgreSQL/Render, migraciones/seguridad e inventario resultaron success en los tres grupos. Fallaron aplicación en los tres grupos y audio en los grupos de `6e594b8` y `f70cc28`.
+- **Causas comprobadas:** `tests/private-video-playback.test.ts` conservaba la aserción anterior `loginRequired && <Link href=` pese a que el componente ahora protege el enlace con `loginSlug === slug`; además, la expresión regular que comprobaba el cleanup contenía sintaxis no aceptada por TypeScript (`TS1508`, línea 84). La ejecución de aplicación del primer grupo mostró 207 aprobadas y 1 fallida; los grupos posteriores se detuvieron en TypeScript antes de ejecutar sus suites. La validación de audio también se detuvo en TypeScript por el mismo error de prueba compartido, no por un fallo de audio.
+- **Corrección:** se actualizó la aserción de login para exigir `loginSlug === slug` y se sustituyó la expresión regular problemática por una comprobación literal del cleanup. Commit de prueba `ca08516eceebc75e595b5b4adb229bdbeb683aa1`.
+- **Validación:** pendiente de los workflows automáticos asociados al nuevo commit. No se iniciaron ni reintentaron runs manualmente.
+- **Límites:** no se modificaron `main`, Render/AutoDeploy ni Supabase remoto; PR #1 continúa sin fusionar.
