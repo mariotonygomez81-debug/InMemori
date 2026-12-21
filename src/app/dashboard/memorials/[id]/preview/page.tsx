@@ -43,52 +43,107 @@ export default async function PrivateMemorialPreview({ params }: { params: { id:
   const birth = dateFormat(memorial.birth_date);
   const death = dateFormat(memorial.death_date);
 
+  const reviewItems = [
+    { label: "Identidad y fechas", detail: memorial.full_name ? "Nombre cargado" : "Falta el nombre", complete: Boolean(memorial.full_name) && Boolean(memorial.birth_date || memorial.death_date) },
+    { label: "Historia y dedicatoria", detail: biography ? "Texto incluido" : "Todavía sin historia", complete: Boolean(biography) },
+    { label: "Galería de recuerdos", detail: photos.length ? `${photos.length} fotografía(s) listas` : "Sin fotografías listas", complete: photos.length > 0 },
+  ];
+  const completedItems = reviewItems.filter(item => item.complete).length;
+
   return (
-    <main className="min-h-screen bg-[#FAF9F6] text-[#0F172A]">
-      <div className="mx-auto max-w-5xl px-4 py-5 sm:px-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <Link href={`/dashboard/memorials/${memorial.id}`} className="text-sm font-semibold text-amber-800 hover:underline">← Volver a editar</Link>
-          <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">VISTA PREVIA PRIVADA · NO PUBLICADA</span>
-        </div>
-
-        <article className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
-          <header className="relative px-6 py-14 text-center sm:px-16 sm:py-20">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#D97706]">{categoryLabels[memorial.category] ?? "En memoria de"}</p>
-            <h1 className="mx-auto mt-5 max-w-3xl font-display text-4xl font-semibold leading-tight sm:text-6xl">{memorial.full_name}</h1>
-            {(birth || death) && <p className="mt-5 text-sm tracking-wide text-slate-500 sm:text-base">{birth ?? " "} {birth && death ? "—" : ""} {death ?? " "}</p>}
-            {memorial.epitaph && <p className="mx-auto mt-8 max-w-2xl font-display text-xl italic leading-relaxed text-slate-600 sm:text-2xl">“{memorial.epitaph}”</p>}
-            <div className="mx-auto mt-10 h-px w-20 bg-[#D97706]/50" />
-          </header>
-
-          {photos.length > 0 && <section aria-label="Galería de fotografías" className="border-t border-slate-100 px-5 py-8 sm:px-10">
-            <h2 className="mb-5 text-center font-display text-2xl font-semibold">Recuerdos</h2>
-            <div className={photos.length === 1 ? "mx-auto max-w-xl" : "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5"}>
-              {photos.map((photo, index) => <figure key={photo.id} className="overflow-hidden rounded-2xl bg-slate-100">
-                {photo.url ? <img src={photo.url} alt={photo.caption || `Fotografía ${index + 1} de ${memorial.full_name}`} className="aspect-[4/3] w-full object-cover" /> : <div className="flex aspect-[4/3] items-center justify-center text-sm text-slate-500">Fotografía no disponible</div>}
-                {photo.caption && <figcaption className="px-3 py-2 text-sm text-slate-600">{photo.caption}</figcaption>}
-              </figure>)}
-            </div>
-          </section>}
-
-          {biography && <section className="border-t border-slate-100 px-6 py-10 sm:px-16 sm:py-14">
-            <h2 className="text-center font-display text-3xl font-semibold">Su historia</h2>
-            <div className="mx-auto mt-7 max-w-2xl whitespace-pre-wrap text-base leading-8 text-slate-700">{biography}</div>
-          </section>}
-
-          {!biography && photos.length === 0 && pendingPhotoCount === 0 && <section className="px-6 py-12 text-center text-sm text-slate-500">Este homenaje todavía no tiene fotografías ni historia. Podés agregarlas desde el editor.</section>}
-          {pendingPhotoCount > 0 && <section role="status" className="border-t border-amber-100 bg-amber-50 px-6 py-4 text-center text-sm text-amber-900">{pendingPhotoCount} fotografía(s) todavía están en proceso de almacenamiento. Se mostrarán cuando su carga quede confirmada.</section>}
-
-          <footer className="border-t border-slate-100 px-6 py-7 text-center">
-            <p className="font-display text-lg italic text-slate-500">Sus historias viven para siempre.</p>
-            <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">INMEMORI · HOMENAJES DIGITALES</p>
-          </footer>
-        </article>
-
-        <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-          Esta vista solo está disponible desde tu cuenta. El homenaje continúa siendo un borrador privado: no tiene una página pública ni se ha iniciado ningún pago.
-          {mediaError && <span className="block">No se pudieron recuperar todas las fotografías.</span>}
+    <main className="min-h-screen bg-[#FAF9F6] pb-24 text-[#0F172A] sm:pb-10">
+      <div className="sticky top-0 z-20 border-b border-slate-200/80 bg-[#FAF9F6]/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
+          <Link href="/dashboard" className="shrink-0 font-display text-lg font-semibold tracking-tight">InMemori<span className="text-[#D97706]">.</span></Link>
+          <div className="hidden min-w-0 text-center sm:block">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Revisión del homenaje</p>
+            <p className="truncate text-sm font-medium">{memorial.full_name}</p>
+          </div>
+          <Link href={`/dashboard/memorials/${memorial.id}`} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-full bg-[#0F172A] px-4 text-xs font-semibold text-white transition hover:bg-slate-700 sm:px-5 sm:text-sm">Volver a editar</Link>
         </div>
       </div>
+
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-9">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#D97706]">Antes de compartir</p>
+            <h1 className="mt-1 font-display text-2xl font-semibold sm:text-3xl">Revisá cada recuerdo</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Así se ve hoy tu homenaje. Podés volver al editor para corregir los datos o completar lo que falta.</p>
+          </div>
+          <span className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
+            <span className="h-2 w-2 rounded-full bg-[#D97706]" /> BORRADOR PRIVADO · NO PUBLICADO
+          </span>
+        </div>
+
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_290px] lg:items-start">
+          <article className="min-w-0 overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
+            <header className="relative px-5 py-12 text-center sm:px-14 sm:py-16">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#D97706]">{categoryLabels[memorial.category] ?? "En memoria de"}</p>
+              <h2 className="mx-auto mt-5 max-w-3xl break-words font-display text-3xl font-semibold leading-tight sm:text-5xl">{memorial.full_name}</h2>
+              {(birth || death) && <p className="mt-5 text-sm tracking-wide text-slate-500 sm:text-base">{birth ?? " "} {birth && death ? "—" : ""} {death ?? " "}</p>}
+              {memorial.epitaph && <p className="mx-auto mt-8 max-w-2xl font-display text-xl italic leading-relaxed text-slate-600 sm:text-2xl">“{memorial.epitaph}”</p>}
+              <div className="mx-auto mt-9 h-px w-20 bg-[#D97706]/50" />
+            </header>
+
+            {photos.length > 0 && <section aria-label="Galería de fotografías" className="border-t border-slate-100 px-4 py-7 sm:px-9">
+              <h3 className="mb-5 text-center font-display text-2xl font-semibold">Recuerdos</h3>
+              <div className={photos.length === 1 ? "mx-auto max-w-xl" : "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5"}>
+                {photos.map((photo, index) => <figure key={photo.id} className="overflow-hidden rounded-2xl bg-slate-100">
+                  <img src={photo.url} alt={photo.caption || `Fotografía ${index + 1} de ${memorial.full_name}`} className="aspect-[4/3] w-full object-cover" />
+                  {photo.caption && <figcaption className="px-3 py-2 text-sm text-slate-600">{photo.caption}</figcaption>}
+                </figure>)}
+              </div>
+            </section>}
+
+            {biography && <section className="border-t border-slate-100 px-5 py-9 sm:px-14 sm:py-12">
+              <h3 className="text-center font-display text-3xl font-semibold">Su historia</h3>
+              <div className="mx-auto mt-6 max-w-2xl whitespace-pre-wrap break-words text-base leading-8 text-slate-700">{biography}</div>
+            </section>}
+
+            {!biography && photos.length === 0 && pendingPhotoCount === 0 && <section className="px-6 py-12 text-center text-sm leading-6 text-slate-500">Este homenaje todavía no tiene fotografías ni historia. Podés agregarlas desde el editor.</section>}
+            {pendingPhotoCount > 0 && <section role="status" className="border-t border-amber-100 bg-amber-50 px-5 py-4 text-center text-sm leading-6 text-amber-900">{pendingPhotoCount} fotografía(s) todavía están en proceso de almacenamiento. Se mostrarán cuando su carga quede confirmada.</section>}
+
+            <footer className="border-t border-slate-100 px-6 py-7 text-center">
+              <p className="font-display text-lg italic text-slate-500">Sus historias viven para siempre.</p>
+              <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">INMEMORI · HOMENAJES DIGITALES</p>
+            </footer>
+          </article>
+
+          <aside aria-label="Lista de revisión del homenaje" className="space-y-4 lg:sticky lg:top-24">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">Tu revisión</p>
+              <div className="mt-3 flex items-end justify-between gap-3">
+                <p className="font-display text-3xl font-semibold tabular-nums">{completedItems}<span className="text-lg text-slate-400">/3</span></p>
+                <p className="pb-1 text-xs text-slate-500">apartados con contenido</p>
+              </div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Apartados con contenido" aria-valuemin={0} aria-valuemax={3} aria-valuenow={completedItems}>
+                <div className="h-full rounded-full bg-[#D97706] transition-all" style={{ width: `${completedItems / 3 * 100}%` }} />
+              </div>
+              <ul className="mt-5 space-y-4">
+                {reviewItems.map(item => <li key={item.label} className="flex items-start gap-3">
+                  <span aria-hidden="true" className={item.complete ? "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-sm font-bold text-emerald-700" : "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm text-slate-500"}>{item.complete ? "✓" : "—"}</span>
+                  <span className="min-w-0"><span className="block text-sm font-semibold">{item.label}</span><span className="mt-0.5 block text-xs leading-5 text-slate-500">{item.detail}</span></span>
+                </li>)}
+              </ul>
+            </section>
+
+            <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+              <p className="text-sm font-semibold text-amber-950">Tu homenaje sigue siendo privado</p>
+              <p className="mt-2 text-xs leading-5 text-amber-900/80">Esta revisión no publica ni comparte el homenaje. Solo vos podés verlo desde tu cuenta mientras permanezca como borrador.</p>
+              <Link href={`/dashboard/memorials/${memorial.id}`} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-amber-300 bg-white px-4 text-sm font-semibold text-amber-950 transition hover:bg-amber-100">Editar contenido</Link>
+            </section>
+          </aside>
+        </div>
+
+        <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
+          Esta vista solo está disponible desde tu cuenta. El homenaje continúa siendo un borrador privado: no tiene una página pública ni se ha iniciado ningún pago.
+        </div>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:hidden">
+        <Link href={`/dashboard/memorials/${memorial.id}`} className="flex min-h-12 w-full items-center justify-center rounded-full bg-[#0F172A] px-5 text-sm font-semibold text-white">Volver al editor</Link>
+      </div>
     </main>
+  );
   );
 }
