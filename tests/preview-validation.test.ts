@@ -202,7 +202,7 @@ test("free preview form fences duplicate submissions before React rerenders", ()
 test("free preview validation failures do not acquire the submit in-flight guard", () => {
   const component = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
   const start = component.indexOf("async function submit(event: FormEvent<HTMLFormElement>)");
-  const end = component.indexOf("\\n  const draftStarted", start);
+  const end = component.indexOf("\n  const draftStarted", start);
   assert.ok(start >= 0 && end > start);
   const submit = component.slice(start, end);
   const guard = submit.indexOf("submitInFlight.current = true;");
