@@ -66,11 +66,15 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
         if(!usersRes.ok||!auditRes.ok)throw new Error(userData.error||auditData.error||"No se pudo cargar la administración global.");
         nextUsers=userData.users??[];
         nextAudit=auditData.events??[];
-        if(!selectedUser){const eligible=nextUsers.find((item:User)=>item.id!==currentUserId);if(eligible)setSelectedUser(eligible.id);}
       }
 
-      // Ignore responses from older refreshes; only the latest request may publish state.
+      // Ignore responses from older refreshes before any response-derived state is changed.
       if(requestId!==loadRequestId.current)return;
+
+      if(accessLevel==="superadmin"&&!selectedUser){
+        const eligible=nextUsers.find(item=>item.id!==currentUserId);
+        if(eligible)setSelectedUser(eligible.id);
+      }
 
       // Commit one coherent snapshot only after every required endpoint succeeds.
       setMetrics(overview.metrics);
