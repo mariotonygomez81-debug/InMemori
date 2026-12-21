@@ -1458,3 +1458,21 @@ El modelo unificado de cuentas y la migración 054 quedaron implementados y vali
 ### Hito 088 — cierre de compatibilidad del test de estado publicado
 
 - La segunda CI automática señaló una segunda expectativa histórica en `tests/memorial-wizard.test.ts`: el test debía comprobar también `!is_preview_draft` al derivar el estado publicado. Se actualizó la expectativa para exigir explícitamente la condición más estricta. Los nuevos tests del Hito 088 habían pasado en esa ejecución; la suite completa se volverá a validar en la CI automática del commit siguiente.
+
+
+### Hito 088 — cierre de CI automática (21/12/2026)
+
+- Commit funcional/correctivo validado: `1c66667cd2326abb5c47792ced2290e3b9b33e8d`. Los ocho workflows automáticos asociados finalizaron `completed/success`, con jobs completos y sin pasos fallidos:
+  - `50928659966` — Prepare reproducible npm lockfile.
+  - `50928660005` — Reproducible npm and Dockerfile contract.
+  - `50928670172` — Anonymous preview, commercial landing and partner portal checks.
+  - `50928670147` — Render queue, supervisor and PostgreSQL integration tests.
+  - `50928670151` — Migration-chain (migraciones 001–042 y 044–049; 043 excluida según contrato).
+  - `50928670099` — Private memorial audio validation helpers.
+  - `50928670045` — Read-only memorial video inventory tests.
+  - `50928670136` — Docker runtime contract checks (sin ejecución de contenedores).
+- La suite principal ejecutó 274 pruebas: 274 aprobadas, 0 fallidas y 0 omitidas. TypeScript estricto pasó. ESLint finalizó con 0 errores y 3 advertencias preexistentes por elementos `<img>` en componentes ajenos al Hito 088.
+- El workflow PostgreSQL/cola ejecutó pruebas sobre infraestructura desechable de CI. La cadena de migraciones también se verificó en PostgreSQL desechable; no se aplicaron migraciones remotas. El contrato Docker fue estático y no ejecutó contenedores.
+- Las primeras CI intermedias señalaron expectativas estáticas históricas que debían reflejar el nuevo SELECT del estado publicado; se actualizaron las pruebas y la suite final quedó verde. No se iniciaron ni reintentaron workflows manualmente.
+- Estado final verificado: rama `chore/reproducible-npm-lock` en `1c66667cd2326abb5c47792ced2290e3b9b33e8d`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 sigue abierto, Draft, sin merge y mergeable. Compare: 853 commits adelante / 2 atrás; merge base `87d1da1f2020076445e424382187ba60b87caac8`.
+- Sin deploy, merge, migraciones remotas ni escrituras remotas Supabase/Storage. Render y AutoDeploy sin cambios. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
