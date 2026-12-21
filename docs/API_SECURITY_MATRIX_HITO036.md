@@ -33,7 +33,8 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 | /api/memorials/[id]/time-capsules | GET, POST, PATCH, DELETE | Sesión Supabase | Titular; cápsulas filtradas por memorial/propietario; RPC valida transiciones | M en mutaciones | JSON 16 KiB en POST/PATCH/DELETE; GET — | no-store |
 | /api/memorials/[id]/wizard | PATCH | Sesión Supabase | Titular; orden propia, pago y wizard verificados | M | JSON 16 KiB | no-store |
 | /api/memorials | POST | Sesión Supabase | Crea memorial para usuario autenticado; slug único y RLS | M | JSON 16 KiB | no-store |
-| /api/orders/[orderId]/memorial | POST | Sesión Supabase | Orden propia; pago, importe y plan reconciliados | M | JSON 16 KiB | no-store |\n| /api/orders/[orderId]/status | GET | Sesión Supabase | Solo titular de la orden; snapshot mínimo, sin modificar el pago ni consultar al proveedor | — | — | private, no-store; Vary: Cookie |
+| /api/orders/[orderId]/memorial | POST | Sesión Supabase | Orden propia; pago, importe y plan reconciliados | M | JSON 16 KiB | no-store |
+| /api/orders/[orderId]/status | GET | Sesión Supabase | Solo titular de la orden; snapshot mínimo, sin modificar el pago ni consultar al proveedor | — | — | private, no-store; Vary: Cookie |
 | /api/partner/claim-intake | POST | Sesión Supabase | Usuario autenticado; token hasheado, vencimiento, uso único, plan/importe verificados | M | JSON 16 KiB | no-store |
 | /api/partner/counter-orders/[id]/claim-link | POST | Sesión Supabase | Solo aliado; RPC comprueba propiedad del intake | M | — | no-store |
 | /api/partner/counter-orders | POST | Sesión Supabase | Perfil partner; comisión/catálogo e idempotencia por aliado | M | JSON 32 KiB | no-store |
