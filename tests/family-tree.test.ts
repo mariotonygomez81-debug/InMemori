@@ -144,8 +144,9 @@ test("la administración familiar descarta respuestas obsoletas y limpia el esta
   assert.match(manager, /refreshVersion\.current \+= 1/);
   assert.match(manager, /activeMemorialId\.current = null/);
   const effectStart = manager.indexOf("useEffect(() => {");
-  const effectEnd = manager.indexOf("},[refresh]);", effectStart);
+  const effectEnd = manager.indexOf("},[refresh,memorialId]);", effectStart);
   assert.ok(effectStart >= 0 && effectEnd > effectStart);
+  assert.match(manager, /\},\[refresh,memorialId\]\)/);
   const effect = manager.slice(effectStart, effectEnd);
   for (const reset of [
     "setState(null)",
