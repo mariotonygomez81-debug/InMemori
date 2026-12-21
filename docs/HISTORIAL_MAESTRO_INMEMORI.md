@@ -6061,3 +6061,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - **Corrección:** se actualizó la aserción de login para exigir `loginSlug === slug` y se sustituyó la expresión regular problemática por una comprobación literal del cleanup. Commit de prueba `ca08516eceebc75e595b5b4adb229bdbeb683aa1`.
 - **Validación:** pendiente de los workflows automáticos asociados al nuevo commit. No se iniciaron ni reintentaron runs manualmente.
 - **Límites:** no se modificaron `main`, Render/AutoDeploy ni Supabase remoto; PR #1 continúa sin fusionar.
+
+
+## Corrección definitiva de sintaxis TypeScript en prueba de reproducción privada — 21/12/2026
+
+- **Consulta de workflows solicitados:** se inspeccionaron los 12 resultados finales, jobs, pasos y logs. Los runs #50718441930, #50718442026, #50718456809 y #50718456805 fallaron en TypeScript; los logs de los dos primeros muestran el mismo TS1508 en `tests/private-video-playback.test.ts(84,38)`. Los runs #50718441964, #50718441967, #50718442134, #50718456932, #50718456812, #50718456789, #50718452488 y #50718452407 finalizaron success. Los resultados se consolidan por commit: `ca08516` y `eeea51e`.
+- **Causa real:** la corrección anterior había dejado una expresión regular en la aserción de cleanup; la línea seguía presente en el HEAD y TypeScript la rechazó con TS1508. Se comprobó el contenido exacto de la línea y los logs antes de editar.
+- **Corrección aplicada:** se reemplazó esa expresión regular por una comprobación literal con `component.includes("return () => { requestVersion.current += 1; }")`, manteniendo la prueba de invalidación en cleanup sin ambigüedad del parser. Commit: `e2da779ce996be724027e2d0ba526364138089f5`.
+- **Validación:** pendiente de workflows automáticos disparados por el commit; no se iniciaron ni reintentaron manualmente. No se declara aprobada hasta revisar resultados finales, jobs, pasos y logs.
+- **Estado de repositorio verificado antes de la corrección:** branch `chore/reproducible-npm-lock` en `eeea51e38060d237db82189e0b50c9fabc3fba19`; `main` en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, draft, no fusionado, con head `eeea51e`. El nuevo commit actualiza únicamente la rama de construcción.
+- **Límites:** sin deploy, sin cambios Render/AutoDeploy, sin escrituras ni migraciones remotas Supabase, sin cambios en `main`, sin merge del PR #1.
