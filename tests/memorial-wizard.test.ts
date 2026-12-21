@@ -329,3 +329,23 @@ test("free memorial create route reconciles a unique-slug retry without overwrit
   assert.match(route.slice(compare, conflict), /status: 200/);
   assert.doesNotMatch(route.slice(duplicate, conflict), /\.update\(/);
 });
+
+
+test("memorial editor presents a responsive live editing workspace and blocks incomplete date/GPS pairs", () => {
+  const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
+  assert.match(editor, /id="identidad"/);
+  assert.match(editor, /id="historia"/);
+  assert.match(editor, /id="ubicacion"/);
+  assert.match(editor, /id="fotografias"/);
+  assert.match(editor, /const datesInvalid = Boolean\(birthDate && deathDate && birthDate > deathDate\)/);
+  assert.match(editor, /const gpsIncomplete = Boolean\(latitude\.trim\(\)\) !== Boolean\(longitude\.trim\(\)\)/);
+  assert.match(editor, /disabled=\{busy \|\| datesInvalid \|\| gpsIncomplete\}/);
+  assert.match(editor, /role="alert"/);
+  assert.match(editor, /Vista rápida/);
+  assert.match(editor, /Se actualiza mientras editás/);
+  assert.match(editor, /lg:grid-cols-\[minmax\(0,1fr\)_280px\]/);
+  assert.match(editor, /sticky bottom-3/);
+  assert.match(editor, /dashboard\/memorials\/\$\{memorial\.id\}\/preview/);
+  assert.match(editor, /onSubmit=\{save\}/);
+  assert.match(editor, /onSubmit=\{uploadPhoto\}/);
+});
