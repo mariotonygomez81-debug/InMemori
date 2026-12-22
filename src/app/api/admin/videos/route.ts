@@ -17,6 +17,27 @@ function safeError(value: unknown): string | null {
     .slice(0, 600);
 }
 
+const renderErrorLabels: Record<string, string> = {
+  RENDER_OUTPUT_INVALID: "El archivo de video generado no superó la validación.",
+  RENDER_UPLOAD_FAILED_OBJECT_ABSENT: "No se confirmó el MP4 en el almacenamiento privado.",
+  RENDER_STORAGE_OBJECT_CONTENT_MISMATCH: "El MP4 no coincide con la verificación de integridad.",
+  RENDER_UPLOAD_NOT_YET_VISIBLE: "El MP4 todavía no está disponible para verificar.",
+  RENDER_UPLOAD_CONFIRMATION_UNCONFIRMED: "La confirmación del MP4 quedó pendiente de reconciliación.",
+  RENDER_UPLOAD_INTENTS_UNAVAILABLE: "No se pudo consultar la evidencia de carga del MP4.",
+  RENDER_UPLOAD_INTENTS_INVALID: "La evidencia de carga del MP4 no es válida.",
+  RENDER_UPLOAD_INTENT_INVALID: "La referencia de carga del MP4 no superó la validación.",
+  RENDER_COMPLETION_UNCONFIRMED: "La finalización del render quedó pendiente de reconciliación."
+};
+
+function safeRenderError(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const raw = value.trim();
+  const code = raw.match(/^([A-Z][A-Z0-9_]{2,79})(?:\\b|:|$)/)?.[1];
+  return code
+    ? renderErrorLabels[code] ?? "Error de render registrado; los detalles técnicos están protegidos."
+    : "Error de render registrado; los detalles técnicos están protegidos.";
+}
+
 export async function GET(request: Request) {
   const context = await getAdminContext();
   if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, { status: 403, headers: { "Cache-Control": "no-store" } });
@@ -28,8 +49,7 @@ export async function GET(request: Request) {
 
   try {
     let query = context.admin.from("render_jobs")
-      .select("id,memorial_id,status,progress,current_step,youtube_upload_status,youtube_video_id,youtube_video_url,youtube_uploaded_at,youtube_upload_error,youtube_upload_attempts,youtube_next_attempt_at,created_at,updated_at")
-      .not("generated_video_storage_path", "is", null)
+      .select("id,memorial_id,status,progress,current_step,error_log,render_attempts,render_next_attempt_at,youtube_upload_status,youtube_video_id,youtube_video_url,youtube_uploaded_at,youtube_upload_error,youtube_upload_attempts,youtube_next_attempt_at,created_at,updated_at")
       .order("updated_at", { ascending: false })
       .limit(100);
     if (status) query = query.eq("youtube_upload_status", status);
@@ -49,6 +69,9 @@ export async function GET(request: Request) {
       render_status: job.status,
       progress: job.progress,
       current_step: job.current_step,
+      render_error: safeRenderError(job.error_log),
+      render_attempts: job.render_attempts,
+      render_next_attempt_at: job.render_next_attempt_at,
       youtube_upload_status: job.youtube_upload_status,
       youtube_video_id: job.youtube_video_id,
       youtube_video_url: job.youtube_upload_status === "uploaded" ? job.youtube_video_url : null,
