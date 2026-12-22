@@ -131,7 +131,7 @@ export function YoutubeVideoManagementPanel() {
       </div>
 
       <p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-        La sincronización usa el canal autorizado y privacidad <strong>private</strong>. El video solo puede verlo el propietario del canal y las cuentas que este autorice. Este panel no cambia privacidad ni publica videos o historias.
+        La sincronización usa el canal autorizado y privacidad <strong>private</strong>. El video solo puede verlo el propietario del canal y las cuentas que este autorice. No publica videos o historias ni cambia su privacidad.
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="Resumen de trabajos recientes">
