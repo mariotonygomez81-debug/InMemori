@@ -5,7 +5,8 @@ import { CheckoutReturnStatus } from "@/components/checkout/CheckoutReturnStatus
 export default async function CheckoutReturnPage({ searchParams }: {
   searchParams: Promise<{ order?: string; result?: string }>
 }) {
-  const orderId = searchParams.order;
+  const resolvedSearchParams = await searchParams;
+  const orderId = resolvedSearchParams.order;
   if (!orderId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
     return <ReturnMessage title="No encontramos la orden" detail="Volvé a tu cuenta para revisar tus pedidos." />;
   }
