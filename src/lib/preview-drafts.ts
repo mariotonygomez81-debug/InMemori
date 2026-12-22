@@ -15,7 +15,7 @@ export function hashPreviewToken(token: string) {
 }
 
 export async function getOwnedPreviewDraft(id: string, options: { allowClaimLease?: boolean } = {}) {
-  const token = cookies().get(previewCookieName(id))?.value;
+  const token = (await cookies()).get(previewCookieName(id))?.value;
   if (!token) return null;
   const admin = createAdminClient();
   const { data, error } = await admin.from("preview_drafts")
