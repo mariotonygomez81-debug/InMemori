@@ -48,6 +48,31 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const warnBeforeLeave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    const guardInternalNavigation = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest("a[href]");
+      if (!(anchor instanceof HTMLAnchorElement) || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+      const destination = new URL(anchor.href, window.location.href);
+      if (destination.origin !== window.location.origin || destination.href === window.location.href) return;
+      if (!window.confirm("Tenés cambios sin guardar. ¿Querés salir y descartarlos?")) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warnBeforeLeave);
+    document.addEventListener("click", guardInternalNavigation, true);
+    return () => {
+      window.removeEventListener("beforeunload", warnBeforeLeave);
+      document.removeEventListener("click", guardInternalNavigation, true);
+    };
+  }, [hasUnsavedChanges]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
@@ -84,6 +109,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
       setLatitude(saved.grave_lat === null ? "" : String(saved.grave_lat));
       setLongitude(saved.grave_lng === null ? "" : String(saved.grave_lng));
       setSectorNotes(saved.grave_sector_notes ?? "");
+      setHasUnsavedChanges(false);
       setMessage("Cambios guardados y confirmados por el servidor. La vista muestra la versión persistida.");
       router.refresh();
     } catch { setError("No se pudo conectar con el servicio."); }
@@ -118,11 +144,12 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
             <div>
               <p className="text-sm font-semibold text-amber-950">Tu historia, siempre privada</p>
               <p className="mt-1 text-xs leading-5 text-amber-900/80">Podés revisar los cambios antes de compartirlo. Nada se publica desde esta pantalla.</p>
+              {hasUnsavedChanges && <p role="status" className="mt-2 text-xs font-semibold text-amber-950">Tenés cambios pendientes. Guardalos antes de abrir la vista previa.</p>}
             </div>
-            <Link href={`/dashboard/memorials/${memorial.id}/preview`} className="inline-flex min-h-11 items-center rounded-full bg-[#0F172A] px-5 text-sm font-semibold text-white transition hover:bg-slate-700">Ver vista previa</Link>
+            <Link href={`/dashboard/memorials/${memorial.id}/preview`} onClick={event => { if (hasUnsavedChanges) { event.preventDefault(); setError("Guardá los cambios pendientes antes de abrir la vista previa."); } }} className="inline-flex min-h-11 items-center rounded-full bg-[#0F172A] px-5 text-sm font-semibold text-white transition hover:bg-slate-700">Ver vista previa</Link>
           </div>
 
-          <form onSubmit={save} className="space-y-5">\n            <fieldset disabled={busy} className="contents">
+          <form onSubmit={save} onChange={() => setHasUnsavedChanges(true)} className="space-y-5">\n            <fieldset disabled={busy} className="contents">
             <section id="identidad" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">01 · Identidad</p>
               <h2 className="mt-1 font-display text-2xl font-semibold">¿De quién es esta historia?</h2>
@@ -223,7 +250,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
               {!biography && !epitaph && <p className="mt-5 text-sm text-slate-400">Tu historia aparecerá aquí.</p>}
             </div>
             <div className="border-t border-slate-100 px-4 py-3 text-center">
-              <Link href={`/dashboard/memorials/${memorial.id}/preview`} className="text-sm font-semibold text-amber-800 hover:underline">Abrir vista previa completa →</Link>
+              <Link href={`/dashboard/memorials/${memorial.id}/preview`} onClick={event => { if (hasUnsavedChanges) { event.preventDefault(); setError("Guardá los cambios pendientes antes de abrir la vista previa."); } }} className="text-sm font-semibold text-amber-800 hover:underline">Abrir vista previa completa →</Link>
             </div>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-4">
