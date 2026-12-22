@@ -1134,3 +1134,10 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Archivos: `src/components/admin/AdminConsole.tsx`, `tests/admin-console.test.ts`.
 - Commits: `656ee8d5ab7514acd61198b4e82e073766d0cdd8`, `80fb8696c4b5a763b046fb49beccde7c396ed085`.
 - No se modificaron APIs, roles, titularidad, permisos, pagos, consentimientos, políticas RLS, migraciones ni datos remotos. Sin deploy ni costo. CI se documenta al cierre.
+
+
+### Cierre Hito 119 — verificación y alcance
+- Se refuerza el directorio de cuentas: etiquetas normalizadas Usuario/Administrador, exclusión del actor en el selector de concesiones y mensaje explícito cuando no hay concesiones activas en los usuarios cargados.
+- Se alinea `docs/ADMINISTRACION_SEGURA_INMEMORI.md` al modelo vigente; la guía anterior contenía semántica obsoleta de Superadministrador.
+- Commits adicionales: `0a02adb58f97e14697ee567f69ee7ee5eadd64b3`, `e48103a9a885ddeac84ba1cdc4ec1962ff2bac03`, `755a6ee9f87124c4c362c6e2a575b0c59eae9d64`.
+- HEAD `e48103a9a885ddeac84ba1cdc4ec1962ff2bac03`; CI no confirmado (sin runs ni checks). Sin pruebas locales/workflows manuales, sin Supabase remoto, Storage, Render o deploy. Sin costo.
