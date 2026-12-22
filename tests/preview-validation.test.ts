@@ -171,7 +171,7 @@ test("portable preview recovery exchanges the fragment token for a scoped HttpOn
   assert.ok(route.includes("hashPreviewToken"));
   assert.ok(route.includes("timingSafeEqual"));
   assert.ok(route.includes("httpOnly: true"));
-  assert.ok(route.includes("previewCookieName(params.id)"));
+  assert.ok(route.includes("previewCookieName(id)"));
   assert.ok(route.includes("expires_at") && route.includes("claimed_at"));
   assert.ok(component.includes("window.location.hash.slice(1)"));
   assert.ok(component.includes("/recover"));
@@ -186,7 +186,7 @@ test("resuming an existing local draft issues a fresh portable recovery link bef
   assert.match(component, /if \(!recoveryToken\)/);
   assert.match(component, /\/api\/preview-drafts\/\$\{activeDraftId\}\/recovery-link/);
   assert.match(component, /#recover=/);
-  assert.match(route, /getOwnedPreviewDraft\(params\.id\)/);
+  assert.match(route, /getOwnedPreviewDraft\(id\)/);
   assert.match(route, /newPreviewToken\(\)/);
   assert.match(route, /hashPreviewToken\(token\)/);
   assert.match(route, /\.eq\("token_hash", draft\.token_hash\)/);
