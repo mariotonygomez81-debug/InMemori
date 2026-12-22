@@ -210,3 +210,8 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Pruebas de contrato añadidas en `tests/dashboard-workspace.test.ts` para recuperación privada estricta, respuestas ambiguas y preservación de edición al refrescar galería. No se modificaron esquemas, migraciones, datos, APIs de publicación ni permisos.
 - Commits: API `72922db0b35da652a0f591878f5f27074e4cf76a`; formulario de creación `ebc4a6c5f13f11ce8ab62f41f115f0d8fc4a43ce`; editor `522b91e78473ba98d1b2e0559df16414787e18a3`; pruebas `84d8696b6e8002b49eccd4ec09de03185c9cec26`, `01541341f180d9cb34c986329cf6b7d23264d98d`.
 - Sin escrituras remotas en Supabase/Storage, sin migraciones, sin despliegues ni cambios Render, sin workflows manuales, sin dependencias/recursos/costos. CI se verifica automáticamente al cierre.
+
+## HITO 126 — Estados de guardado y consistencia entre superficies — 22/12/2026
+- El editor solo comunica «guardado» después de validar la instantánea devuelta por el servidor (mismo ID y estado de borrador privado). Tras confirmar, adopta en sus campos los valores persistidos, incluidos valores normalizados y campos privados de ubicación; no confunde el payload enviado con el resultado almacenado.
+- Respuestas de edición no cacheables. Una respuesta ausente, incompleta o contradictoria muestra error y no actualiza el estado visible como si el guardado hubiera sido confirmado.
+- Biblioteca y vista previa permanecen basadas en lecturas server-first. Mantener filtros de titularidad/privacidad, navegación de retorno, foco accesible y sin publicación automática ni mutaciones optimistas de estado público.
