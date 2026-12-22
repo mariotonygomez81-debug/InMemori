@@ -1745,3 +1745,17 @@ Esta directiva organiza el trabajo en paralelo, pero **no concede por sí misma 
 - Si una operación remota necesaria está bloqueada por estas reglas, continuar en paralelo con todo el trabajo local/versionado que sí esté permitido y dejar claramente identificado el paso remoto pendiente, sin detener los demás frentes.
 
 **Regla de prioridad:** maximizar el avance simultáneo y la integración temprana entre GitHub, Supabase y Render; minimizar la burocracia de auditoría, no la seguridad esencial ni el respeto de autorizaciones.
+
+
+## HITO 099 — biblioteca personal de historias con búsqueda y filtros (22/12/2026)
+
+- Se releen el Prompt Maestro V6 y los Historiales Maestros antes de seleccionar el siguiente corte. Se continúa el recorrido del espacio personal del usuario y se aplica la directiva de trabajo coordinado GitHub/Supabase/Render.
+- GitHub: se incorpora `src/components/dashboard/StoryCollection.tsx`, componente cliente para la biblioteca personal. Añade búsqueda inmediata por nombre, propósito o slug; filtros por todas, borradores, publicadas y privadas; contador de resultados; estado vacío y acción para limpiar filtros. Cada tarjeta identifica el propósito de la historia (homenaje, historia personal, perfil de mascota, álbum familiar, celebración o legado), su categoría y estado de visibilidad.
+- Se integra la biblioteca en `src/app/dashboard/page.tsx`: la navegación y la sección pasan de “Mis homenajes” a “Mis historias”, y se conserva el acceso a creación, vista previa privada, edición, perfil público y administración de historias.
+- Se trasladan las tarjetas y controles asociados al componente de biblioteca sin cambiar los contratos existentes: gestión familiar, cápsulas del tiempo, condolencias y placas QR continúan condicionadas por publicación, orden pagada verificada y elegibilidad del plan. No se habilitan acciones nuevas de publicación ni se modifica la visibilidad de registros.
+- `tests/dashboard-workspace.test.ts` amplía la cobertura contractual para navegación, búsqueda, filtros, propósitos y conservación de los controles existentes.
+- Supabase: se reutilizan `story_purpose`, `life_status`, `is_preview_draft`, `is_public`, `published_at` y las consultas autenticadas ya existentes. Este corte no requiere columnas, RPC, políticas RLS ni migraciones nuevas; por ello no se prepara una migración redundante ni se realizan escrituras remotas.
+- Render: se revisa `render.yaml`; el corte es una mejora del dashboard Next.js y no requiere alterar workers, health checks, variables, procesos ni infraestructura. No se modifica el servicio remoto, AutoDeploy ni se despliega.
+- Commits de implementación: `8388cfdccfe0c79f6d597daac01d2effe725f697` (biblioteca), `f9940fd998fafc0f97699775c2be007e980a4ed9` (integración) y `211639ebf3f620230b39dc4c8fdb156c4a1ecc40` (prueba contractual). CI automática observada al registrar el hito: en cola/en curso; no se declara aprobada hasta consultar sus resultados finales.
+- Restricciones respetadas: rama `chore/reproducible-npm-lock`; `main` sin cambios; PR #1 abierto, Draft y sin merge. Sin deploy, cambios Render/AutoDeploy, escrituras/migraciones remotas Supabase/Storage, secretos, recursos pagos ni ejecución manual de workflows. No se consulta, ejecuta ni modifica el Prompt Maestro de Mejoras Futuras.
+- Estado de entrega: interfaz y comportamiento de búsqueda/filtro implementados en GitHub; validación automática pendiente; no desplegado ni visible todavía en demo/producción.
