@@ -72,8 +72,8 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
   }, [stories, query, filter]);
 
   return (
-    <div>
-      <div className="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+    <div className="inmemori-story-library">
+      <div className="inmemori-story-controls mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-100">
           <Search size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
           <span className="sr-only">Buscar historias</span>
@@ -99,7 +99,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
       {visibleStories.length ? (
         <ul className="mt-4 grid gap-4">
           {visibleStories.map(story => (
-            <li key={story.id} className="group relative min-w-0 overflow-hidden rounded-[1.75rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 transition duration-300 hover:-translate-y-0.5 hover:border-[#A66B4B]/50 hover:shadow-[0_22px_60px_-38px_rgba(23,35,43,.5)] sm:p-7">
+            <li key={story.id} className="inmemori-story-card group relative min-w-0 overflow-hidden rounded-[1.75rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 transition duration-300 hover:-translate-y-0.5 hover:border-[#A66B4B]/50 hover:shadow-[0_22px_60px_-38px_rgba(23,35,43,.5)] sm:p-7">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#17232B]/10 pb-5">
                 <div className="min-w-0">
                   <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[.22em] text-[#A66B4B]">{categoryLabels[story.category] ?? story.category} · {purposeLabel(story.story_purpose)}</p><h3 className="truncate font-display text-2xl font-semibold tracking-tight text-[#17232B] sm:text-3xl">{story.full_name}</h3>
@@ -138,7 +138,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
           ))}
         </ul>
       ) : (
-        <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-[#F7F3EB] p-6 text-center">
+        <div className="inmemori-story-empty mt-4 rounded-xl border border-dashed border-slate-300 bg-[#F7F3EB] p-6 text-center">
           <p className="text-sm font-semibold text-slate-800">{stories.length ? "No encontramos historias con esos filtros." : "Todavía no creaste historias."}</p>
           <p className="mt-1 text-xs text-slate-500">{stories.length ? "Probá con otro nombre o cambiá el estado seleccionado." : "Tus borradores privados y las historias publicadas aparecerán acá."}</p>
           {stories.length > 0 && <button type="button" onClick={() => { setQuery(""); setFilter("all"); }} className="mt-3 text-sm font-semibold text-amber-800 underline">Limpiar filtros</button>}
