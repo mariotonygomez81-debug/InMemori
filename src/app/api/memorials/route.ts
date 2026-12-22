@@ -77,7 +77,7 @@ export async function POST(request: Request) {
         // A retry after a lost HTTP response may collide with the draft this
         // same owner already created. Confirm exact identity; never overwrite it.
         const { data: existing, error: existingError } = await supabase.from("memorials")
-          .select("id,slug,category,full_name,birth_date,death_date,epitaph,biography_raw,created_at")
+          .select("id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography_raw,created_at")
           .eq("user_id", user.id).eq("slug", input.slug).maybeSingle();
         if (existingError) {
           return NextResponse.json({ error: "No se pudo verificar si el borrador ya había sido guardado. Reintentá la lectura." }, { status: 503, headers: { "Cache-Control": "no-store" } });
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
         if (existing && isSameFreeMemorialDraft(existing, input)) {
           return NextResponse.json({
             memorial: {
-              id: existing.id, slug: existing.slug, category: existing.category, full_name: existing.full_name,
+              id: existing.id, slug: existing.slug, category: existing.category, story_purpose: existing.story_purpose, life_status: existing.life_status, full_name: existing.full_name,
               birth_date: existing.birth_date, death_date: existing.death_date, created_at: existing.created_at
             },
             alreadyCreated: true

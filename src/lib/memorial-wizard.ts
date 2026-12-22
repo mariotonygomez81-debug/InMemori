@@ -71,6 +71,8 @@ export function buildMemorialBiographyUpdate(currentAiBiography: string | null, 
 export type FreeMemorialDraftIdentity = {
   slug: string;
   category: "person" | "pet" | "historical";
+  story_purpose: "memorial" | "personal_story" | "pet_profile" | "family_album" | "celebration" | "legacy";
+  life_status: "alive" | "deceased" | "not_specified";
   full_name: string;
   birth_date: string | null;
   death_date: string | null;
@@ -84,6 +86,8 @@ export function isSameFreeMemorialDraft(
 ): boolean {
   return existing.slug === submitted.slug
     && existing.category === submitted.category
+    && existing.story_purpose === submitted.story_purpose
+    && existing.life_status === submitted.life_status
     && existing.full_name === submitted.full_name
     && existing.birth_date === submitted.birth_date
     && existing.death_date === submitted.death_date

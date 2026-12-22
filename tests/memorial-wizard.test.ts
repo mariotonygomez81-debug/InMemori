@@ -310,7 +310,7 @@ test("paid wizard plan lookup failures are retryable and distinct from catalog c
 
 test("free memorial draft retry is idempotent only for the exact same owner's submitted data", () => {
   const draft = {
-    slug: "maria-del-carmen", category: "person" as const, full_name: "María del Carmen",
+    slug: "maria-del-carmen", category: "person" as const, story_purpose: "memorial" as const, life_status: "deceased" as const, full_name: "María del Carmen",
     birth_date: "1940-02-10", death_date: "2020-04-15",
     epitaph: "Siempre en nuestros corazones", biography_raw: "Historia familiar."
   };
@@ -318,6 +318,8 @@ test("free memorial draft retry is idempotent only for the exact same owner's su
   assert.equal(isSameFreeMemorialDraft(draft, { ...draft, biography_raw: "Otra historia." }), false);
   assert.equal(isSameFreeMemorialDraft(draft, { ...draft, slug: "otro-enlace" }), false);
   assert.equal(isSameFreeMemorialDraft(draft, { ...draft, category: "pet" }), false);
+  assert.equal(isSameFreeMemorialDraft(draft, { ...draft, story_purpose: "personal_story" }), false);
+  assert.equal(isSameFreeMemorialDraft(draft, { ...draft, life_status: "alive" }), false);
 });
 
 test("free memorial create route reconciles a unique-slug retry without overwriting a different draft", () => {
