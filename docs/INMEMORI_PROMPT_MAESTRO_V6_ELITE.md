@@ -2009,3 +2009,17 @@ El deploy de Render `dep-dcl90ec0916s73d8r3h0` finalizó con estado `live` sobre
 - Commit correctivo: `b0887d4fd1ab1c59a590cd3927eec0a6a102cc56`. Se espera la nueva ejecución automática sobre este HEAD; no se considera CI aprobado hasta que finalice.
 - La consulta read-only actual a Supabase sigue devolviendo cero filas para el correo administrador designado; no se crea cuenta ni grant.
 - Render permanece en `dep-dclcmlbncjis73fnqlag` live, AutoDeploy OFF. No se inicia deploy de código hasta comprobar CI del commit correctivo.
+
+
+## Documento rector obligatorio de diseño UI/UX — Prompt Maestro v3
+
+A partir de esta incorporación, **consultar siempre antes de diseñar, modificar o construir cualquier interfaz gráfica de InMemori** el documento:
+
+`docs/PROMPT_MAESTRO_DISENO_UI_UX_INMEMORI_V3.md`
+
+Este Prompt Maestro de Diseño complementa al Prompt Maestro V6 y es la referencia visual/técnica obligatoria para landing, navegación, login/registro, dashboard de usuario, administración, biblioteca, perfiles de personas y mascotas, editor, galerías, vistas previas, historias públicas y experiencia móvil/PWA. Debe releerse al iniciar cada hito que incluya trabajo de UI/UX; no alcanza con asumir que se recuerda.
+
+Aplicar su paradigma **Editorial Craft + Modern Spatial Web**, paleta cálida adaptativa, tipografía fluida, materialidad sutil, composiciones Bento, transiciones progresivas, scroll-driven animations cuando sean apropiadas, Live Preview, experiencia móvil app-like, Web Share API, rendimiento y accesibilidad. La plataforma debe organizarse mediante menús, secciones, pestañas y paneles, no como una página comercial interminable ni una plantilla SaaS genérica.
+
+Las propuestas técnicas del documento son patrones sujetos a compatibilidad y evaluación: no habilitan datos ficticios, QR no funcionales, persistencia local insegura, dependencias/costos innecesarios ni cambios que debiliten privacidad, RLS, permisos o accesibilidad. En conflictos, prevalecen seguridad, privacidad, accesibilidad, funcionamiento real y restricciones de costo de InMemori.
+
