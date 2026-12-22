@@ -34,8 +34,8 @@ const orderStatusLabel=(status:string)=>({
   draft:"Borrador de orden",pending_payment:"Pago pendiente",paid:"Pago verificado",
   queued_render:"En cola de producción",ready_to_print:"Lista para imprimir",
   printed:"Impreso",shipped:"Despachado"
-} as Record<string,string>)[status]??"Estado no reconocido");
-const memorialCategoryLabel=(category:string)=>({person:"Persona",pet:"Mascota",historical:"Histórico"} as Record<string,string>)[category]??"Categoría no reconocida");
+} as Record<string,string>)[status]??"Estado no reconocido";
+const memorialCategoryLabel=(category:string)=>({person:"Persona",pet:"Mascota",historical:"Histórico"} as Record<string,string>)[category]??"Categoría no reconocida";
 
 function requestAccessReason(action:"grant"|"revoke") {
   const raw=window.prompt(action==="grant"
