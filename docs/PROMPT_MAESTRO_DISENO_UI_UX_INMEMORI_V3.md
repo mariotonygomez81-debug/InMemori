@@ -105,3 +105,9 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - En galerías pagas, presentar controles de orden y eliminación con nombres accesibles por elemento, estados de operación y feedback legible. Mantener superficies cálidas, foco visible y movimiento reducido.
 - No ofrecer controles en galerías gratuitas si el backend no soporta la mutación. En galerías publicadas, respetar el estado de solo lectura y dirigir a la gestión de publicación existente.
 - La mejora visual no modifica permisos ni implica nuevas capacidades de backend.
+
+
+## Aplicación UI — HITO 116 — Revisión privada y preparación para compartir — 22/12/2026
+- La vista previa ofrece una revisión compacta de cuatro dimensiones y un panel editorial de preparación para compartir, con lenguaje claro que diferencia revisar un borrador de publicarlo.
+- Comunicar privacidad y datos sensibles sin alarmismo: los datos de ubicación pertenecen a la revisión privada y deben evaluarse antes de cualquier publicación.
+- Mantener navegación de retorno al editor, foco visible, contraste AA, composición cálida y movimiento reducido. No incluir acciones de compartir/copia/publicación si no existe flujo explícito respaldado por backend.
