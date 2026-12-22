@@ -50,9 +50,10 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
   const hasLocationDetails = Boolean(memorial.cemetery_name || memorial.grave_sector_notes || hasCoordinates);
 
   const reviewItems = [
-    { label: "Identidad y fechas", detail: memorial.full_name ? "Nombre cargado" : "Falta el nombre", complete: Boolean(memorial.full_name) && Boolean(memorial.birth_date || memorial.death_date) },
-    { label: "Historia y dedicatoria", detail: biography ? "Texto incluido" : "Todavía sin historia", complete: Boolean(biography) },
-    { label: "Galería de recuerdos", detail: photos.length ? `${photos.length} fotografía(s) listas` : "Sin fotografías listas", complete: photos.length > 0 },
+    { label: "Identidad y fechas", detail: memorial.full_name ? (memorial.birth_date || memorial.death_date ? "Nombre y al menos una fecha cargados" : "Nombre cargado; fechas opcionales para revisar") : "Falta el nombre", complete: Boolean(memorial.full_name) },
+    { label: "Historia y dedicatoria", detail: biography ? `${biography.trim().length.toLocaleString("es-AR")} caracteres de historia` : "Todavía sin historia", complete: Boolean(biography?.trim()) },
+    { label: "Galería de recuerdos", detail: photos.length ? `${photos.length} fotografía(s) listas` : pendingPhotoCount ? `${pendingPhotoCount} fotografía(s) pendientes` : "Sin fotografías listas", complete: photos.length > 0 },
+    { label: "Privacidad y datos sensibles", detail: hasLocationDetails ? "Hay datos de ubicación: comprobá qué información querés conservar" : "No hay ubicación sensible cargada", complete: true },
   ];
   const completedItems = reviewItems.filter(item => item.complete).length;
 
@@ -130,11 +131,11 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
             <section className="rounded-[1.75rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_20px_60px_-44px_rgba(23,35,43,.5)]">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">Tu revisión</p>
               <div className="mt-3 flex items-end justify-between gap-3">
-                <p className="font-display text-3xl font-semibold tabular-nums">{completedItems}<span className="text-lg text-slate-400">/3</span></p>
-                <p className="pb-1 text-xs text-slate-500">apartados con contenido</p>
+                <p className="font-display text-3xl font-semibold tabular-nums">{completedItems}<span className="text-lg text-slate-400">/4</span></p>
+                <p className="pb-1 text-xs text-slate-500">puntos de revisión</p>
               </div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Apartados con contenido" aria-valuemin={0} aria-valuemax={3} aria-valuenow={completedItems}>
-                <div className="h-full rounded-full bg-[#D97706] transition-all" style={{ width: `${completedItems / 3 * 100}%` }} />
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Apartados con contenido" aria-valuemin={0} aria-valuemax={4} aria-valuenow={completedItems}>
+                <div className="h-full rounded-full bg-[#D97706] transition-all" style={{ width: `${completedItems / 4 * 100}%` }} />
               </div>
               <ul className="mt-5 space-y-4">
                 {reviewItems.map(item => <li key={item.label} className="flex items-start gap-3">
