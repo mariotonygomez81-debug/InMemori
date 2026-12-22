@@ -7724,3 +7724,4 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - El endpoint comprueba privacidad antes de mutar y conserva filtros `user_id`, `is_preview_draft=true` e `is_public=false` en el UPDATE. Se evita editar/adoptar historias ajenas, públicas o en estado contradictorio.
 - Prueba de contrato añadida en `tests/dashboard-workspace.test.ts`. Biblioteca y vista previa mantienen lecturas server-first y publicación explícita.
 - Sin escrituras remotas en Supabase/Storage, migraciones, cambios Render ni despliegues; no se lanzaron workflows manuales ni pruebas locales.
+- Cierre de CI: GitHub Actions consultado para `push` y `pull_request` sobre el SHA documental final; no se encontraron ejecuciones y el estado combinado no contiene checks. CI queda **sin confirmar**, no aprobado. No se inició ningún workflow manual.
