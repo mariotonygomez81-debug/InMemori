@@ -1694,3 +1694,9 @@ El modelo unificado de cuentas y la migración 054 quedaron implementados y vali
 - Se corrigieron dos regresiones de contrato durante la validación: inclusión de la nueva ruta en ambas matrices de seguridad API y expectativa pública actualizada para permitir el estado vital únicamente con consentimiento separado. Las ejecuciones finales correspondientes terminaron SUCCESS.
 - HEAD funcional/documental de cierre: `28afdc5039fbd56300803b6b9777271a02638675` en `chore/reproducible-npm-lock`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 continúa abierto, Draft y sin merge.
 - La migración 058 queda versionada y probada solo en PostgreSQL desechable. No se aplicó a Supabase remoto; no hubo escrituras remotas, cambios de Storage, deploys ni cambios Render/AutoDeploy. El Prompt Maestro de Mejoras Futuras no fue consultado, ejecutado ni modificado.
+
+
+## HITO 097 — rutas dinámicas compatibles con Next.js y continuidad del generador de placas
+- Bajo un mismo directorio padre de App Router debe existir un solo nombre de segmento dinámico. El endpoint de placa del titular se aloja en `src/app/api/memorials/[id]/qr-plate/route.ts`, junto a los demás endpoints de memorial, evitando el conflicto entre `[id]` y `[memorialId]`.
+- Al consolidar rutas dinámicas se preservan las comprobaciones de sesión, titularidad, orden pagada, elegibilidad del plan, almacenamiento privado y URLs firmadas de corta duración. Actualizar los contratos de ruta correspondientes y exigir CI automática antes de declarar el bloqueo resuelto.
+- Un fallo de build debe corregirse en código antes de solicitar cualquier despliegue. La landing nueva no se considera disponible en demo/producción hasta verificar el deploy LIVE y abrir la URL pública.

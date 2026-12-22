@@ -748,3 +748,14 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - Se corrigieron dos regresiones de contrato durante la validación: inclusión de la nueva ruta en ambas matrices de seguridad API y expectativa pública actualizada para permitir el estado vital únicamente con consentimiento separado. Las ejecuciones finales correspondientes terminaron SUCCESS.
 - HEAD funcional/documental de cierre: `28afdc5039fbd56300803b6b9777271a02638675` en `chore/reproducible-npm-lock`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 continúa abierto, Draft y sin merge.
 - La migración 058 queda versionada y probada solo en PostgreSQL desechable. No se aplicó a Supabase remoto; no hubo escrituras remotas, cambios de Storage, deploys ni cambios Render/AutoDeploy. El Prompt Maestro de Mejoras Futuras no fue consultado, ejecutado ni modificado.
+
+
+### Hito 097 — consolidación de rutas dinámicas para habilitar el build de la plataforma — 21/12/2026
+
+- Base verificada: HEAD `chore/reproducible-npm-lock` en `chore/reproducible-npm-lock`; main permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 sigue abierto y sin merge. Los workflows automáticos asociados al HEAD previo finalizaron SUCCESS.
+- Se detectó un bloqueo concreto de compilación: Next.js no admite dos segmentos dinámicos hermanos con nombres distintos (`[id]` y `[memorialId]`) bajo `src/app/api/memorials`. El endpoint de placa QR del titular estaba aislado bajo el segundo segmento.
+- Se consolida el endpoint en `src/app/api/memorials/[id]/qr-plate/route.ts`, reutilizando el segmento dinámico ya existente. Se conserva la autenticación del titular, comprobación de pago/plan, validación geométrica, almacenamiento privado y enlaces firmados de corta duración; solo se alinea el nombre del parámetro de ruta.
+- Se actualiza el contrato de `tests/owner-qr-plate.test.ts` para leer la nueva ubicación. No se cambia la autorización ni se relajan las aserciones de titularidad, pago, privacidad o descarga.
+- Se eliminó la ruta duplicada `src/app/api/memorials/[memorialId]/qr-plate/route.ts` al moverla a la ruta consolidada.
+- Validación pendiente: CI automática sobre este commit. No se declara build exitoso hasta que GitHub Actions lo confirme.
+- No se ejecutaron migraciones, escrituras remotas Supabase/Storage, Render, despliegues ni cambios AutoDeploy. No se modificó main ni se fusionó PR #1. El Prompt Maestro de Mejoras Futuras no se ejecutó ni se modificó.

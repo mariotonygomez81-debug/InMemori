@@ -3,14 +3,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 
-const route = readFileSync(join(process.cwd(), "src/app/api/memorials/[memorialId]/qr-plate/route.ts"), "utf8");
+const route = readFileSync(join(process.cwd(), "src/app/api/memorials/[id]/qr-plate/route.ts"), "utf8");
 const panel = readFileSync(join(process.cwd(), "src/components/memorials/OwnerQrPlatePanel.tsx"), "utf8");
 const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
 
 test("owner QR plate API authenticates the session and scopes memorial and order to the same owner", () => {
   assert.match(route, /userClient\.auth\.getUser\(\)/);
   assert.match(route, /\.eq\("user_id", user\.id\)/);
-  assert.match(route, /\.eq\("id", memorialId\)\.eq\("user_id", user\.id\)\.maybeSingle\(\)/);
+  assert.match(route, /\.eq\("id", id\)\.eq\("user_id", user\.id\)\.maybeSingle\(\)/);
   assert.match(route, /memorialUserId: memorial\.user_id/);
   assert.match(route, /order: order \? \{ id: order\.id, userId: order\.user_id/);
 });
