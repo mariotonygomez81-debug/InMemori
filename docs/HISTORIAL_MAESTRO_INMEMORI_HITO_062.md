@@ -566,3 +566,21 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - Se agrega una regresión a `tests/paid-photo-validation.test.ts`, ya incluido en `test:preview`, para verificar GET de lectura publicada, rechazo de mutaciones fuera de borrador, signed URLs privadas, modo de solo lectura y paso del estado publicado desde la página del asistente.
 - No se añade migración, dependencia, endpoint nuevo ni cambio de Storage. No se ejecutan escrituras ni migraciones remotas Supabase/Storage, no se despliega, no se mergea PR #1, no se modifica Render/AutoDeploy ni se inician/reintentan workflows manuales. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
 - La validación de CI automática del commit funcional/documental queda sujeta a los workflows que se disparen por el push; no se anticipa un resultado hasta consultarlos.
+
+
+### Hito 090 — cierre de CI automática (21/12/2026)
+
+- Commit funcional/documental validado: `22b4103163208f3fd596e067d7a0188d4bd64fb9`. Los ocho workflows automáticos asociados finalizaron `completed/success`; se consultaron sus jobs y pasos:
+  - `50933342746` — Prepare reproducible npm lockfile (push).
+  - `50933342748` — Reproducible npm and Dockerfile contract (push).
+  - `50933351300` — Anonymous preview, commercial landing and partner portal checks.
+  - `50933351333` — Render queue, supervisor and PostgreSQL integration tests.
+  - `50933351298` — Migration-chain 001–042 + 044–049 (043 excluida).
+  - `50933351306` — Private memorial audio validation helpers.
+  - `50933351296` — Read-only memorial video inventory tests.
+  - `50933351321` — Docker runtime contract checks (sin ejecución de contenedores).
+- La suite principal ejecutó **275 pruebas: 275 aprobadas, 0 fallidas y 0 omitidas**. TypeScript estricto pasó. ESLint finalizó con 0 errores y 3 advertencias preexistentes por elementos `<img>` en componentes ajenos al cambio.
+- El workflow de PostgreSQL/cola ejecutó integración sobre infraestructura desechable; la cadena de migraciones se aplicó y verificó en PostgreSQL desechable, no en Supabase remoto. El contrato Docker fue estático y no ejecutó contenedores. Los tests de fuente/UI no equivalen a E2E de navegador ni a una prueba de signed URLs contra Storage remoto.
+- Estado final: rama `chore/reproducible-npm-lock` en `22b4103163208f3fd596e067d7a0188d4bd64fb9`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft, sin merge y mergeable. Compare: 857 commits adelante / 2 atrás; merge base `87d1da1f2020076445e424382187ba60b87caac8`.
+- Sin deploy, merge, migraciones remotas ni escrituras remotas Supabase/Storage. Render y AutoDeploy sin cambios. No se iniciaron ni reintentaron workflows manualmente. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
