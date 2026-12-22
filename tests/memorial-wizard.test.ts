@@ -240,7 +240,7 @@ test("paid order memorial retries persist the latest wizard fields before acknow
     assert.ok(route.slice(updateIndex, responseIndex).includes(field + ": input." + field));
   }
   const guardedUpdate = route.slice(updateIndex, responseIndex);
-  assert.ok(guardedUpdate.includes('.eq("order_id", params.orderId)'));
+  assert.ok(guardedUpdate.includes('.eq("order_id", orderId)'));
   assert.ok(guardedUpdate.includes('.eq("user_id", user.id)'));
   assert.ok(guardedUpdate.includes('.eq("is_preview_draft", true)'));
   assert.ok(guardedUpdate.includes('.eq("is_public", false)'));
