@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 test("public memorial gallery opens an accessible lightbox and supports keyboard navigation", () => {
   const page = readFileSync("src/app/m/[slug]/page.tsx", "utf8");
   const gallery = readFileSync("src/components/memorials/PublicMemorialGallery.tsx", "utf8");
-  assert.match(page, /<PublicMemorialGallery photos=\{photos\} memorialName=\{memorial\.full_name\} \/>/);
+  assert.match(page, /<PublicMemorialGallery photos=\{photos\} memorialName=\{memorial\.full_name\} isPet=\{memorial\.category === "pet"\} \/>/);
   assert.match(gallery, /role="dialog" aria-modal="true"/);
   assert.match(gallery, /aria-label="Cerrar galería"/);
   assert.match(gallery, /aria-label="Fotografía anterior"/);
