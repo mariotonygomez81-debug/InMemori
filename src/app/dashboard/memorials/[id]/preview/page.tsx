@@ -57,7 +57,7 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
   const completedItems = reviewItems.filter(item => item.complete).length;
 
   return (
-    <main className="min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] sm:pb-10">
+    <main className="inmemori-story-preview min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] sm:pb-10">
       <div className="sticky top-0 z-20 border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
           <Link href="/dashboard" className="shrink-0 font-display text-lg font-semibold tracking-tight">InMemori<span className="text-[#D97706]">.</span></Link>
