@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { RenderMemorialPanel } from "@/components/memorials/RenderMemorialPanel";
@@ -37,8 +37,12 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
   const [latitude, setLatitude] = useState(memorial.grave_lat?.toString() ?? "");
   const [longitude, setLongitude] = useState(memorial.grave_lng?.toString() ?? "");
   const [sectorNotes, setSectorNotes] = useState(memorial.grave_sector_notes ?? "");
-  const [photos] = useState(initialPhotos);
-  const [pendingPhotoCount] = useState(initialPendingPhotoCount);
+  const [photos, setPhotos] = useState(initialPhotos);
+  const [pendingPhotoCount, setPendingPhotoCount] = useState(initialPendingPhotoCount);
+  useEffect(() => {
+    setPhotos(initialPhotos);
+    setPendingPhotoCount(initialPendingPhotoCount);
+  }, [initialPhotos, initialPendingPhotoCount]);
   const [file, setFile] = useState<File | null>(null);
   const [fileInputVersion, setFileInputVersion] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -80,7 +84,6 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
       setMessage("Fotografía cargada correctamente. Actualizando la galería…"); setFile(null);
       setFileInputVersion(version => version + 1);
       router.refresh();
-      window.location.reload();
     } catch { setError("No se pudo conectar con el servicio de fotografías."); }
     finally { setBusy(false); }
   }
