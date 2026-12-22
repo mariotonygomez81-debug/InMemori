@@ -41,3 +41,6 @@ Este documento debe consultarse antes de diseñar, modificar o construir cualqui
 La arquitectura debe sentirse como una plataforma/app organizada —menús, secciones, pestañas, paneles y navegación persistente— y no como una landing interminable ni una plantilla SaaS genérica. Mantener el paradigma life-first: celebrar la vida presente, historias personales, familias, mascotas y recuerdos/legados; no reducir el producto a fallecimientos.
 
 **Jerarquía de decisión:** primero privacidad, seguridad, permisos, accesibilidad, integridad de datos y funcionamiento real; luego rendimiento y compatibilidad; después fidelidad visual y animaciones. Las técnicas descritas son patrones a evaluar, no autorización para inventar capacidades, persistir datos sin consentimiento, romper compatibilidad o introducir dependencias/costos innecesarios. Verificar soporte del navegador y proporcionar fallbacks.
+
+## Registro de implementación — 2026-12-22
+La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-like: navegación persistente y secciones de Inicio, Crear homenaje, Cómo funciona, Planes y Aliados. La implementación debe seguir evolucionando con la dirección Editorial Craft + Modern Spatial Web descrita arriba; este cambio de enrutamiento no implica que todas las capacidades de producto o integraciones estén operativas.
