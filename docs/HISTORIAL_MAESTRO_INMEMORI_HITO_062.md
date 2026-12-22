@@ -1205,3 +1205,8 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Se mantienen los filtros de servidor por usuario propietario, is_preview_draft=true e is_public=false, además de Storage privado con URL firmada de 15 minutos.
 - Contrato actualizado en tests/dashboard-workspace.test.ts. Commits: 5a31bf3c00987424cb080991f813fd4f2a0e7bfb, dd039cbf3e4a203711fe552a2aa7df9bbc080bf2.
 - No se publican historias ni se cambian permisos/roles. Sin operaciones remotas Supabase/Storage, migraciones, despliegue Render, workflows manuales o costos. CI pendiente de consulta automática.
+
+
+### Hito 124 — ajuste de lenguaje para estado vital no especificado
+- Cuando el estado vital no está indicado, la introducción también es neutral («La historia de»); solo el estado explícito deceased usa el lenguaje de recuerdo/memoria. Esto evita inferir fallecimiento por defecto.
+- Ajuste de implementación `d6f7bd621a4446148305c0b2e738bd2b538fc77c` y contrato `3959f2c594172a0066b48e074b27835a112e2cc4`.
