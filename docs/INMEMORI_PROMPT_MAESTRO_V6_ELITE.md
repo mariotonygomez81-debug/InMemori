@@ -2160,3 +2160,13 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - No se ejecutaron pruebas locales. No se hicieron escrituras remotas en Supabase/Storage, cambios en Render ni despliegues. PR #1 permanece abierta, Draft y sin fusionar; `main` no se modificó. Sin nuevos recursos ni costos.
 
 - **Consulta final tras documentación:** HEAD `c21e73b014649603a3e87cd111719fc6c6e28b75`; GitHub Actions no devuelve runs `push` ni `pull_request` y el estado combinado no tiene checks. CI queda **sin confirmar** para el HEAD final (los runs en cola observados anteriormente correspondían a un SHA previo). PR #1 abierta/Draft/no fusionada.
+
+
+## HITO 121 — Observabilidad de producción multimedia y sincronización privada — 22/12/2026
+- El Centro de Administración presenta un resumen de los últimos 100 trabajos multimedia consultados por el endpoint existente, separando renders en proceso/fallidos y sincronizaciones privadas activas/fallidas/completadas.
+- Los estados de render y sincronización se traducen a etiquetas legibles; los valores desconocidos se conservan y se identifican explícitamente, sin ocultar registros ni asumir estados terminales.
+- Se incorporan filtros de sincronización mediante el parámetro GET `status` ya soportado por `/api/admin/videos` y filtro local de estado de render. El progreso real se presenta con barra accesible.
+- La actualización descarta respuestas antiguas y oculta datos previos si la consulta actual falla. El reintento usa exclusivamente POST `/api/admin/videos` y la RPC administrativa auditada ya existente; bloquea duplicados por trabajo, reutiliza el MP4 privado y no vuelve a renderizar.
+- Se conserva el alcance administrativo vigente, la privacidad `private`, los errores saneados y el control de autorización del servidor. No se agregan endpoints, permisos, migraciones, tablas, buckets, credenciales, dependencias ni operaciones remotas.
+- No se publica ningún video ni historia automáticamente y no se cambia la privacidad de objetos existentes.
+- CI, ejecución de tests y despliegue se consignan en el cierre documental del Hito 121.
