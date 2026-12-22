@@ -8,7 +8,8 @@ const categoryLabels: Record<string, string> = {
   historical: "Homenaje a"
 };
 
-export default async function PrivateMemorialPreview({ params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;
+export default async function PrivateMemorialPreview({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
