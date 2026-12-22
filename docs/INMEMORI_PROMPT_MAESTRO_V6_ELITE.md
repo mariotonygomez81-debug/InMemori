@@ -1708,3 +1708,11 @@ El modelo unificado de cuentas y la migración 054 quedaron implementados y vali
 - Este botón pertenece exclusivamente a la interacción de ChatGPT: **no forma parte de la interfaz, navegación ni funcionalidades del producto InMemori** y nunca debe incorporarse al sitio web.
 - El botón debe aparecer al cierre de cada etapa, después del resumen de lo construido, las validaciones y las limitaciones pendientes. Su acción debe continuar el trabajo desde el estado real y el HEAD verificado, sin repetir etapas cerradas ni afirmar validaciones no realizadas.
 - Si el entorno de respuesta no permite renderizar un botón interactivo, incluir una instrucción textual inequívoca «Continuar» como alternativa; no omitir el requisito.
+
+
+## HITO 098 — aplicación de las directrices de interfaz del Centro de Administración
+
+- Se materializa el patrón de interfaz panel-based/mobile-first: sidebar de navegación persistente en escritorio y navegación horizontal táctil en móvil, con panel central flexible y estado activo accesible.
+- Se conservan fondo alabastro, pizarra y acento dorado, tipografía del sistema y operaciones administrativas existentes; no se incorporan capacidades simuladas ni permisos adicionales.
+- La interfaz se implementa en src/components/admin/AdminConsole.tsx y se cubre mediante tests/admin-console.test.ts. CI del corte funcional 23a913a7b95e03c3d82c8dc0766fb60409a173ac: 283/283 pruebas, TypeScript y ESLint SUCCESS; contrato Docker estático SUCCESS.
+- Esta entrega queda versionada en la rama aislada y no desplegada. No modifica main, no fusiona PR, no activa Render ni realiza migraciones/escrituras remotas Supabase/Storage.
