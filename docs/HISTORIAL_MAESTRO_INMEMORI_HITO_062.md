@@ -793,3 +793,10 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - La CI automática sobre el primer corte del Hito 099 detectó un error TS2802: el target TypeScript del proyecto no admite iteración directa de `Set` en JSX. Se reemplazó el spread de ambos conjuntos de IDs por `Array.from(...)` al pasar las propiedades a `StoryCollection`; se añadió una aserción contractual para evitar la regresión.
 - Corrección de implementación: `91c4b5da4bc40edd225730e0a94f2859c5b1fd12`. Prueba contractual: `f35eba9dffbb3b72e102ba4c7dc4e6a0301a68e6`.
 - La ejecución que detectó TS2802 corresponde al commit anterior a la corrección; no debe usarse como resultado de validación del estado corregido. Las ejecuciones automáticas posteriores al último commit deben finalizar antes de declarar el hito validado. No se ejecutaron pruebas ni workflows manualmente.
+
+
+### Hito 099 — adaptación de prueba de placa QR tras extraer las tarjetas
+
+- La CI de aplicación confirmó que TypeScript estricto pasó después de reemplazar la iteración de `Set`; la suite encontró una prueba previa de placa QR que inspeccionaba exclusivamente el dashboard y asumía que `OwnerQrPlatePanel` seguía montado directamente allí.
+- Se actualizó `tests/owner-qr-plate.test.ts` para verificar el montaje y la condición de pago dentro de `StoryCollection`, donde ahora residen las tarjetas. Se conserva la comprobación de titularidad, pago verificado y borrador no publicado; no se alteró la API ni el control de acceso.
+- Commit correctivo: `48bf25b725fde942c32d6c244a8a3e04392ea4a8`. La validación del commit corregido queda pendiente de las ejecuciones automáticas; no se reintentó ningún workflow manualmente.
