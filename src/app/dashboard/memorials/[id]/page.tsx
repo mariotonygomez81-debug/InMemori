@@ -31,13 +31,13 @@ export default async function EditMemorialPage({ params }: { params: Promise<{ i
   }));
 
   return (
-    <main className="min-h-screen bg-[#FAF9F6]">
-      <section className="mx-auto max-w-3xl px-5 py-10 sm:px-8">
+    <main className="min-h-screen bg-[#F2EEE6] text-[#17232B]">
+      <section className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
         <Link href="/dashboard" className="text-sm font-semibold text-amber-800 hover:underline">← Volver a mis historias</Link>
-        <p className="mt-8 text-xs font-bold uppercase tracking-[0.18em] text-gold">Borrador privado</p>
-        <h1 className="mt-2 font-display text-4xl font-semibold">Editar historia</h1>
-        <p className="mb-8 mt-3 text-sm text-slate/60">Los cambios y fotografías se guardan de forma privada en tu cuenta.</p>
-        <div className="rounded-2xl border border-slate/10 bg-white p-6">
+        <p className="mt-10 text-xs font-extrabold uppercase tracking-[0.24em] text-[#A66B4B]">Borrador privado</p>
+        <h1 className="mt-3 font-display text-5xl font-medium tracking-[-.04em] text-[#17232B] sm:text-6xl">Editar historia</h1>
+        <p className="mb-9 mt-4 max-w-2xl text-base leading-8 text-[#687078]">Los cambios y fotografías se guardan de forma privada en tu cuenta.</p>
+        <div className="rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_24px_70px_-48px_rgba(23,35,43,.5)] sm:p-8">
           <EditMemorialForm memorial={memorial} initialPhotos={initialPhotos} initialPendingPhotoCount={pendingPhotoCount} />
         </div>
       </section>
