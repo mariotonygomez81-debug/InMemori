@@ -7528,3 +7528,17 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Diseño: la estructura app-like se toma como base de implementación del paradigma Editorial Craft + Modern Spatial Web, sin declarar implementadas funciones que el backend no respalde.
 - Commit: `1039d675ec1d0786f1a9c76ea78ca0ece1122b61`.
 - Verificación: cambio versionado en GitHub. CI para este SHA aún no se ha confirmado; no se afirma build, pruebas ni despliegue. No se modificó `main`, no se fusionó PR ni se alteraron Supabase/Render.
+
+
+### 2026-12-22 — Continuación de rediseño de ModernLandingShell
+
+**Objetivo:** acercar la experiencia pública a Editorial Craft + Modern Spatial Web y mejorar especialmente la navegación móvil sin reemplazar los flujos funcionales existentes.
+
+**Cambios versionados:**
+- `src/components/marketing/ModernLandingShell.tsx`: clases de shell, barra lateral, topbar y contenido; navegación inferior móvil persistente con Inicio, Crear, Cómo, Planes y Aliados; área de contenido con espacio inferior para evitar solapamientos.
+- `src/app/globals.css`: fondo editorial marfil con iluminación radial bronce/salvia, materialidad de sidebar/topbar, tipografía fluida, realce de tarjetas, foco visible y respeto por `prefers-reduced-motion`.
+- La ruta principal sigue montando `ModernLandingShell` desde `src/app/page.tsx`.
+
+**Commits:** componente `f5fa204d5f346ffdb5cbb653342055998537054d`; estilos `b7b2fdad3faca51450da6b851631e286ba25f2c9`.
+
+**Verificación y límites:** el commit se recuperó correctamente desde GitHub y el diff confirma los cambios. Para el SHA final, GitHub no devolvió ejecuciones de Actions en los eventos `push` ni `pull_request`, y el estado combinado no muestra checks; por tanto CI queda **sin confirmar**, no se ejecutaron workflows manualmente. No se realizaron pruebas locales. No se modificaron Supabase ni Render; no hay despliegue de estos commits confirmado. No se tocó `main` ni se fusionó PR #1.
