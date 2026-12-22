@@ -2180,3 +2180,13 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - PR #1 permanece abierta, en Draft y sin fusionar, con base `main`; no se modificó `main`.
 
 - Verificación automática consultada sobre el HEAD de implementación `307f0a1b76fea1b4e982821cbe5894355095c269`: cero ejecuciones para eventos `push` y `pull_request`, y cero checks combinados. CI **sin confirmar**; no equivale a CI aprobado. No se inició ningún workflow manualmente.
+
+
+## HITO 122 — Recuperación y observabilidad de producción multimedia — 22/12/2026
+- Corregir la consulta del panel administrativo de multimedia: debe incluir los últimos 100 trabajos de render aunque todavía no tengan MP4 privado. El filtro previo por `generated_video_storage_path IS NOT NULL` ocultaba renders pendientes, en proceso y fallidos antes de completar el almacenamiento.
+- Exponer metadatos existentes de recuperación (`render_attempts`, `render_next_attempt_at`) y el estado de error de render, además de los intentos/fecha del worker privado de YouTube.
+- No exponer el contenido bruto de `error_log` al navegador. Traducir códigos técnicos reconocidos a mensajes operativos seguros y usar un mensaje genérico para errores no reconocidos.
+- Se conservan el endpoint GET `/api/admin/videos`, su contexto administrativo, el POST existente y la RPC auditada para reintento de subida privada. No se incorpora reintento manual de render: la cola ya aplica reintentos acotados, backoff y fencing mediante sus RPC existentes.
+- Se conserva la reconciliación de objetos MP4 por hash/tamaño y leases existentes. No se altera Storage, YouTube, titularidad, privacidad ni permisos. No se publican videos/historias automáticamente.
+- Cambios: `src/app/api/admin/videos/route.ts`, `src/components/admin/YoutubeVideoManagementPanel.tsx`, `tests/admin-youtube.test.ts`.
+- Verificación: workflows automáticos existentes; sin ejecuciones manuales ni pruebas locales. El resultado CI se registra al cierre. No se aplican migraciones remotas ni se escriben datos en Supabase/Storage; Render no se modifica ni despliega. Sin dependencias, recursos o costos nuevos. `main` intacta; PR #1 abierta, Draft y sin fusionar.
