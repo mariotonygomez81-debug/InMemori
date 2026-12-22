@@ -7650,3 +7650,5 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Corrección de tipado en las etiquetas de estado/categoría y de saltos de línea de los archivos afectados; se mantiene el contrato de estados separados.
 - Commits adicionales: `49fc3824a92eba60f3331d7b8244eeb585dc1928`, `d76389d81407b6e8b520232695015cdfbb23e944`, `0ac3cdc14740fe2335f59855cf2ea536cd68ebf9`, `b04a4314850319b762ebd596dc5412ad790dbc8f`.
 - Workflows automáticos detectados en cola para el SHA consultado; CI todavía no confirmado. Sin pruebas locales, sin workflows manuales, sin cambios remotos ni despliegues. PR #1 Draft/no fusionada; main intacta; costo cero.
+
+- **Verificación final:** HEAD `c21e73b014649603a3e87cd111719fc6c6e28b75`, sin runs `push`/`pull_request` ni checks combinados; CI sin confirmar. Los runs en cola vistos en un SHA anterior no acreditan el HEAD final. PR #1 sigue Draft y sin fusionar.
