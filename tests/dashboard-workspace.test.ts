@@ -54,6 +54,42 @@ test("story library keeps private previews and paid-owner capabilities gated", (
   assert.match(storyCollection, /MemorialCondolencesManager/);
 });
 
+test("Next.js 15 dynamic API routes await every route parameter", () => {
+  const routes = [
+    "src/app/api/admin/memorials/[memorialId]/qr-plate/route.ts",
+    "src/app/api/admin/orders/[id]/route.ts",
+    "src/app/api/memorials/[id]/audio/route.ts",
+    "src/app/api/memorials/[id]/biography-ai/route.ts",
+    "src/app/api/memorials/[id]/condolences/route.ts",
+    "src/app/api/memorials/[id]/details/route.ts",
+    "src/app/api/memorials/[id]/family/route.ts",
+    "src/app/api/memorials/[id]/life-status-publication/route.ts",
+    "src/app/api/memorials/[id]/photos/route.ts",
+    "src/app/api/memorials/[id]/publication/route.ts",
+    "src/app/api/memorials/[id]/qr-plate/route.ts",
+    "src/app/api/memorials/[id]/render/route.ts",
+    "src/app/api/memorials/[id]/route.ts",
+    "src/app/api/memorials/[id]/time-capsules/route.ts",
+    "src/app/api/memorials/[id]/wizard/route.ts",
+    "src/app/api/memorials/by-slug/[slug]/private-video/route.ts",
+    "src/app/api/orders/[orderId]/memorial/route.ts",
+    "src/app/api/orders/[orderId]/status/route.ts",
+    "src/app/api/partner/counter-orders/[id]/claim-link/route.ts",
+    "src/app/api/preview-drafts/[id]/claim/route.ts",
+    "src/app/api/preview-drafts/[id]/photos/route.ts",
+    "src/app/api/preview-drafts/[id]/recover/route.ts",
+    "src/app/api/preview-drafts/[id]/recovery-link/route.ts",
+    "src/app/api/preview-drafts/[id]/route.ts",
+    "src/app/api/public/memorials/[slug]/condolences/route.ts",
+    "src/app/api/public/memorials/[slug]/status/route.ts"
+  ];
+  for (const path of routes) {
+    const source = readFileSync(join(process.cwd(), path), "utf8");
+    assert.match(source, /params\s*:\s*Promise</, path);
+    assert.doesNotMatch(source, /(?:context\.)?params\.(?:id|slug|orderId|memorialId)/, path);
+  }
+});
+
 test("Next.js 15 QR plate route awaits dynamic route params", () => {
   const route = readFileSync(join(process.cwd(), "src/app/api/admin/memorials/[memorialId]/qr-plate/route.ts"), "utf8");
   assert.match(route, /type RouteParams = \{ params: Promise<\{ memorialId: string \}> \}/);
