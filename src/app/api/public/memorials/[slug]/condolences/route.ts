@@ -10,8 +10,7 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, {
   status, headers: { "Cache-Control": "no-store, max-age=0", "Pragma": "no-cache" }
 });
 
-export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) { const { slug } = await params; 
-  const slug = slug;
+export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) { const { slug } = await params;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) return json({ error: "Homenaje no disponible." }, 404);
   let body: unknown;
   try { body = await readJsonBodyLimited(request, 16384); } catch (error) { return requestBodyErrorResponse(error) ?? json({ error: "Solicitud inválida." }, 400); }
