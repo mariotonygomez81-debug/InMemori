@@ -18,7 +18,7 @@ export function LifeFirstLanding() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#FAF9F6] text-[#17212B]">
       <ReferralCapture />
-      <header className="relative z-30 border-b border-[#17212B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-[#17212B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
         <div className="mx-auto flex min-h-[82px] max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
           <Link href="/" aria-label="InMemori, inicio"><InMemoriLogo /></Link>
           <nav className="hidden items-center gap-7 lg:flex" aria-label="Navegación principal">
@@ -99,7 +99,7 @@ export function LifeFirstLanding() {
         </div>
       </section>
 
-      <section id="universo" className="mx-auto max-w-[1440px] px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
+      <section id="universo" className="scroll-mt-32 mx-auto max-w-[1440px] px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
         <div className="grid gap-8 lg:grid-cols-[.8fr_1.2fr] lg:items-end">
           <div><p className="text-[11px] font-extrabold uppercase tracking-[.25em] text-[#B76523]">Un lugar para cada historia</p><h2 className="mt-5 max-w-xl font-display text-4xl leading-[1.05] tracking-[-.04em] sm:text-6xl">La vida no es una sola historia.</h2></div>
           <p className="max-w-2xl text-base leading-8 text-[#59636A] sm:text-lg">Hay historias que recién empiezan, otras que siguen creciendo y otras que queremos abrazar cada vez que volvemos a ellas. Todas merecen un espacio propio.</p>
@@ -112,7 +112,7 @@ export function LifeFirstLanding() {
         </div>
       </section>
 
-      <section id="experiencia" className="bg-[#EAE3D7]">
+      <section id="experiencia" className="scroll-mt-32 bg-[#EAE3D7]">
         <div className="mx-auto grid max-w-[1440px] gap-12 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:items-center lg:px-12 lg:py-24">
           <div><p className="text-[11px] font-extrabold uppercase tracking-[.25em] text-[#A65318]">Tecnología al servicio de la memoria</p><h2 className="mt-5 font-display text-4xl leading-tight tracking-[-.04em] sm:text-5xl">Un espacio que crece con vos.</h2><p className="mt-5 max-w-xl text-base leading-8 text-[#59636A]">Guardá fotografías, relatos y momentos en un entorno cuidado. Cuando quieras compartir una historia, un enlace o un código QR puede acercarla a quienes más querés.</p>
             <div className="mt-8 space-y-5">
@@ -128,14 +128,14 @@ export function LifeFirstLanding() {
         </div>
       </section>
 
-      <section id="recuerdos" className="mx-auto max-w-[1440px] px-5 py-20 sm:px-8 lg:px-12 lg:py-24">
+      <section id="recuerdos" className="scroll-mt-32 mx-auto max-w-[1440px] px-5 py-20 sm:px-8 lg:px-12 lg:py-24">
         <div className="max-w-2xl"><p className="text-[11px] font-extrabold uppercase tracking-[.25em] text-[#B76523]">Lo que importa, reunido</p><h2 className="mt-4 font-display text-4xl leading-tight sm:text-5xl">No guardes solo fechas. Guardá la vida.</h2><p className="mt-4 text-base leading-8 text-[#59636A]">Una colección de momentos puede convertirse en un legado compartido.</p></div>
         <div className="mt-10 grid gap-4 md:grid-cols-3">
           {[{icon:Camera,title:"Fotografías y videos",copy:"Imágenes de todos los días, celebraciones y momentos que merecen volver."},{icon:BookHeart,title:"Historias y biografías",copy:"Relatos, anécdotas, hitos y palabras que ayudan a contar quiénes somos."},{icon:Users,title:"Familia y comunidad",copy:"Un espacio para conectar generaciones y reunir recuerdos compartidos."}].map(({icon:Icon,title,copy})=><article key={title} className="border-t-2 border-[#D97706] py-6"><Icon size={24} className="text-[#A65318]"/><h3 className="mt-5 font-display text-2xl">{title}</h3><p className="mt-2 text-sm leading-7 text-[#647078]">{copy}</p></article>)}
         </div>
       </section>
 
-      <section id="crear" className="bg-[#17212B] px-5 py-20 text-[#FAF9F6] sm:px-8 lg:px-12 lg:py-24">
+      <section id="crear" className="scroll-mt-24 bg-[#17212B] px-5 py-20 text-[#FAF9F6] sm:px-8 lg:px-12 lg:py-24">
         <div className="mx-auto grid max-w-[1240px] gap-12 lg:grid-cols-[.8fr_1.2fr] lg:items-start">
           <div className="pt-3"><p className="text-[11px] font-extrabold uppercase tracking-[.25em] text-[#F2B85E]">Tu historia empieza acá</p><h2 className="mt-5 font-display text-4xl leading-tight sm:text-5xl">Dale un lugar a eso que no querés perder.</h2><p className="mt-5 text-base leading-8 text-[#D6DDDE]">Empezá gratis, sin tarjeta y sin apuro. Tu borrador es privado desde el inicio.</p><div className="mt-8 flex items-center gap-3 text-sm font-semibold text-[#F2B85E]"><LockKeyhole size={17}/> Tus recuerdos son tuyos.</div></div>
           <div className="rounded-[2rem] bg-[#FAF9F6] p-3 text-[#17212B] shadow-2xl sm:p-5"><FreePreviewForm /></div>
