@@ -1167,3 +1167,10 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Pruebas de contrato añadidas, no ejecutadas localmente. CI consultado sin runs/checks para el HEAD final; estado sin confirmar. Sin workflows manuales.
 - Sin escrituras remotas en Supabase/Storage, sin despliegue ni cambios en Render, sin costos. PR #1 abierta/Draft/no fusionada; main intacta.
 - Complemento de interfaz: la revisión de MP4 traduce estados de reconciliación, observación, carga y decisión; su permiso sigue siendo alcance global administrativo. Se añadió prueba de contrato para etiquetas y autorización.
+
+
+### Cierre de verificación Hito 121 — revisión final
+- HEAD final de esta etapa: `9060bed10e23a6a85f84e95e77de7668f25625c7` al completar los cambios de interfaz y pruebas de contrato. La verificación posterior de CI se documentará con el SHA documental resultante.
+- Las pruebas de contrato quedaron añadidas/modificadas en `tests/admin-youtube.test.ts`; no se ejecutaron localmente, por lo que no se declara que hayan pasado.
+- No se iniciaron workflows manuales. No se realizaron escrituras remotas en Supabase/Storage, no se aplicaron migraciones, no se modificó ni desplegó Render y no se generaron costos.
+- PR #1 permanece abierta, en Draft y sin fusionar, con base `main`; no se modificó `main`.
