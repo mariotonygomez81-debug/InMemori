@@ -54,6 +54,16 @@ test("story library keeps private previews and paid-owner capabilities gated", (
   assert.match(storyCollection, /MemorialCondolencesManager/);
 });
 
+test("story creation provides a private progress indicator and live preview", () => {
+  const form = readFileSync(join(process.cwd(), "src/components/memorials/CreateMemorialForm.tsx"), "utf8");
+  assert.match(form, /Progreso de tu historia/);
+  assert.match(form, /completedBasics/);
+  assert.match(form, /Borrador privado/);
+  assert.match(form, /Vista previa de la historia/);
+  assert.match(form, /categoryLabel/);
+  assert.match(form, /Solo vos podés verla por ahora/);
+});
+
 test("creating a story opens its private preview without publishing it", () => {
   const form = readFileSync(join(process.cwd(), "src/components/memorials/CreateMemorialForm.tsx"), "utf8");
   const createRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/route.ts"), "utf8");
