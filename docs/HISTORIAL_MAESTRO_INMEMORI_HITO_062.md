@@ -1093,3 +1093,11 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - SHA documental consultado: 608ff386b2be01691e47160ea874d1acafe61da6. GitHub Actions no devolvió ejecuciones para push ni pull_request; el estado combinado no contiene checks. CI queda **sin confirmar**. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
 - La prueba de contrato está versionada, pero no se ejecutó localmente. No se realizó inspección visual E2E.
 - No se realizaron escrituras en Supabase/Storage ni cambios en Render; no se desplegó. No se crearon recursos ni se incurrió en costos. main no se modificó y PR #1 sigue sin fusionar.
+
+
+## HITO 115 — Edición de historias y gestión real de galerías — 22/12/2026
+- Editor privado: feedback accesible de guardado/error y descripción/contador asociados al campo biográfico. La ruta PATCH mantiene autenticación, titularidad, validación estricta y filtros de borrador privado no público.
+- Galería de pago: estado busy/feedback accesible, etiquetas específicas para mover y eliminar cada fotografía. Se mantienen POST de carga/reemplazo, PATCH de orden y DELETE con solicitud de limpieza segura; el servidor conserva verificación de pago y titularidad.
+- Galería gratuita: no se añadieron controles de borrado/reordenamiento porque su endpoint no expone esas operaciones. No se amplían permisos ni se cambia privacidad.
+- Commits: c1f22816910fac53623ff0d98d869e1677e169fd, 608029e96991bb1b8e76c23cd1ecf361eb0edbb1, 275a963866c8514d348c8715a20697850e26c639, d193aec5c87462dfaa7f773791fa31ab865ced2a.
+- Sin escrituras remotas de Supabase/Storage, sin despliegues Render, sin recursos o dependencias nuevas. main intacta; PR #1 no fusionada.
