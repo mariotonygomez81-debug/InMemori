@@ -7097,3 +7097,8 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - La CI automática del commit previo había fallado únicamente en `Private memorial audio validation helpers`, en la aserción de UI obsoleta; TypeScript, contratos de audio API/handler, pruebas de validación y los otros workflows asociados habían pasado. Se actualizan ambos contratos y se espera la nueva CI automática.
 - No se agregan dependencias ni migraciones. No se aplican migraciones ni se realizan escrituras remotas Supabase/Storage, no se crean buckets ni se cargan archivos, no se activan release latches, no se despliega ni se mergea PR #1. Render AutoDeploy permanece OFF. El Prompt Maestro de Mejoras Futuras no se lee, ejecuta ni modifica.
 - Validación pendiente de la CI automática del nuevo commit; no se declara verde antes de consultar workflows, jobs y pasos.
+
+### Hito 091 — corrección final de contrato de TTL (21/12/2026)
+
+- La revisión de la nueva suite detectó que una segunda aserción histórica todavía exigía `15 * 60`, aunque el helper y la prueba de renovación ya se habían alineado a 60 segundos. Se actualiza esa expectativa restante a 60 segundos para que todas las regresiones coincidan con Blueprint V6.1.
+- No cambia código de acceso ni se amplía la duración del enlace. La corrección es exclusivamente de contrato automatizado y documentación append-only; CI automática pendiente.

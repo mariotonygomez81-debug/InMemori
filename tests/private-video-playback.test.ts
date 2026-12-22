@@ -21,7 +21,7 @@ test("private video links are short-lived, path-bound and never expose Storage p
   assert.match(route, /safeVideoPath\(job\.generated_video_storage_path, memorial\.id, job\.id\)/);
   assert.match(route, /createSignedUrl\(job\.generated_video_storage_path, PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS\)/);
   const ttl = read("src/lib/private-video-playback.ts");
-  assert.match(ttl, /PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS = 15 \* 60/);
+  assert.match(ttl, /PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS = 60/);
   assert.match(route, /private, no-store/);
   assert.match(route, /return response\(\{ url: signed\.signedUrl, expiresIn: PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS \}\)/);
   assert.doesNotMatch(route, /return response\(\{\s*generated_video_storage_path/);
