@@ -687,3 +687,14 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - La suite de aplicación del commit funcional confirmó el nuevo test de galería dentro de las 279 pruebas. No se ejecutó E2E de navegador ni se verificó una sesión real de visitante; la validación es automatizada de aplicación/contrato.
 - Estado final Git al registrar este cierre: rama `chore/reproducible-npm-lock` en `c89e592b463cce8d7039d8867fbfc35922d61516`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft y sin merge.
 - Sin despliegue, merge, cambios en `main`, escrituras/migraciones remotas Supabase/Storage, cambios Render/AutoDeploy ni activación de release latches. El Prompt Maestro de Mejoras Futuras no fue leído, ejecutado ni modificado.
+
+
+## Hito 094 — propósito explícito y estado vital en nuevos borradores (21/12/2026)
+
+- Se inicia el corte vertical de la ampliación aprobada del Blueprint: InMemori debe admitir historias de personas y mascotas vivas, celebraciones, álbumes y legados, además de homenajes. La creación ya no presenta la muerte como requisito implícito.
+- El formulario de creación incorpora selección explícita de propósito (homenaje, historia personal, perfil de mascota, álbum familiar, celebración o legado) y estado vital (vivo/a, fallecido/a o no especificado). La API valida ambos campos y los persiste al crear el borrador. No se infiere el estado desde las fechas ni se modifica mediante IA.
+- La migración aditiva 056_story_purpose_and_life_status.sql agrega columnas con valores predeterminados compatibles con los registros existentes, restricciones CHECK e índice por titular/propósito/estado. Los nuevos borradores continúan privados (is_public=false, is_preview_draft=true); crear una historia no publica ni cambia permisos.
+- La consulta del espacio del titular incorpora los dos atributos y se agrega una regresión de contrato para creación explícita y conservación del borrador privado.
+- Alcance de este corte: la clasificación queda persistida al crear el borrador. La edición posterior de esos dos atributos y la adaptación de la vista pública /m/[slug] para presentar cada propósito con semántica adecuada quedan como continuación funcional; no se afirma completado el ciclo público de historias vivas.
+- La migración 056 queda versionada, no aplicada a Supabase remoto. Sin escrituras remotas, Storage, despliegues, cambios Render/AutoDeploy ni merge. main permanece intacta; PR #1 sigue Draft. El Prompt Maestro de Mejoras Futuras no se ejecuta ni modifica.
+- CI automática del commit funcional pendiente de cierre; no se anticipan resultados.
