@@ -7606,3 +7606,11 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Se conserva autenticación y titularidad en la consulta, los filtros de borrador privado/no público y las URLs firmadas temporales de fotografías.
 - Commits: `235ee2b90eb3ddb64ce1343dfa087bbfdb07d3ac`, `fd0d2fd86f18d29df138615216331675f09f2f5f`, `32b0087bf0f0a24d5a93dbc9b44fa1091e84d5de`, `a4c583979070da2b64bfe2e8a515ea40acc0ce57`.
 - Sin operaciones remotas, despliegues ni costos. CI y límites de verificación constan en el cierre del Hito 116.
+
+
+## HITO 117 — Protección de acciones duplicadas en publicación y retiro — 22/12/2026
+- El panel de publicación/retiro ahora bloquea de forma síncrona solicitudes duplicadas del mismo memorial: el bloqueo ocurre tras el diálogo de confirmación y antes de fetch, y se libera en `finally`.
+- Estado de carga comunicado con `aria-busy`. Se conservan confirmaciones explícitas, estado reconciliado con GET, consentimiento granular, titularidad, pago y permisos del backend.
+- Prueba de contrato añadida para comprobar que ambos flujos adquieren y liberan el cerrojo correctamente.
+- Commits: `4ff6d8b0c86804b20c55a912981c94a909244307`, `00c072c0e0023f036d7eda7d1bf8c4e6ead8fd9d`.
+- Sin pruebas locales ejecutadas ni workflows manuales. Sin escrituras Supabase/Storage, sin Render/deploy, sin recursos ni costos. main intacta y PR #1 no fusionada. CI pendiente de verificación final.
