@@ -7652,3 +7652,14 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Workflows automáticos detectados en cola para el SHA consultado; CI todavía no confirmado. Sin pruebas locales, sin workflows manuales, sin cambios remotos ni despliegues. PR #1 Draft/no fusionada; main intacta; costo cero.
 
 - **Verificación final:** HEAD `c21e73b014649603a3e87cd111719fc6c6e28b75`, sin runs `push`/`pull_request` ni checks combinados; CI sin confirmar. Los runs en cola vistos en un SHA anterior no acreditan el HEAD final. PR #1 sigue Draft y sin fusionar.
+
+
+## HITO 121 — Seguimiento de producción multimedia y videos privados — 22/12/2026
+- Se revisaron primero los tres documentos maestros y el Prompt Maestro de Diseño UI/UX. Se inspeccionaron los endpoints y componentes administrativos existentes, la RPC SQL de reintento y los workers de render y subida privada.
+- El panel de videos se amplió para mostrar métricas del conjunto de hasta 100 trabajos recientes, etiquetas de estado de render/sincronización, progreso accesible, filtros y actualización segura. Estados desconocidos se conservan con una etiqueta explícita.
+- La consulta usa el GET existente `/api/admin/videos`; el filtro de sincronización usa su parámetro `status`. La recuperación sigue usando POST existente y RPC `admin_retry_youtube_upload`, con auditoría y precondiciones del backend: render completado, MP4 privado disponible y subida en error. No se añadió una ruta de reintento alternativa.
+- Se añadió protección síncrona contra doble envío por trabajo y se descartan respuestas de actualización obsoletas. Ante error de consulta, los datos anteriores se limpian para no mostrarlos como vigentes.
+- El worker mantiene reconciliación idempotente por marcador estable, subida reanudable y privacidad YouTube `private`; no se altera el worker ni se activan publicaciones automáticas.
+- Se añadieron pruebas de contrato estáticas en `tests/admin-youtube.test.ts`. No se ejecutaron localmente.
+- Sin cambios remotos en Supabase/Storage, sin migraciones aplicadas, sin cambios ni despliegues en Render, sin nuevas dependencias/recursos/costos. PR #1 continúa abierta en Draft y sin fusionar; `main` permanece intacta.
+- Verificación CI del HEAD final: se consultaron ejecuciones automáticas push/pull_request y estado combinado. Resultado consignado: sin ejecuciones/checks asociados; CI sin confirmar. No se iniciaron workflows manuales.
