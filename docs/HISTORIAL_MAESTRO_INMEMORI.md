@@ -7276,3 +7276,10 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Commits de implementación: `8388cfdccfe0c79f6d597daac01d2effe725f697` (biblioteca), `f9940fd998fafc0f97699775c2be007e980a4ed9` (integración) y `211639ebf3f620230b39dc4c8fdb156c4a1ecc40` (prueba contractual). CI automática observada al registrar el hito: en cola/en curso; no se declara aprobada hasta consultar sus resultados finales.
 - Restricciones respetadas: rama `chore/reproducible-npm-lock`; `main` sin cambios; PR #1 abierto, Draft y sin merge. Sin deploy, cambios Render/AutoDeploy, escrituras/migraciones remotas Supabase/Storage, secretos, recursos pagos ni ejecución manual de workflows. No se consulta, ejecuta ni modifica el Prompt Maestro de Mejoras Futuras.
 - Estado de entrega: interfaz y comportamiento de búsqueda/filtro implementados en GitHub; validación automática pendiente; no desplegado ni visible todavía en demo/producción.
+
+
+### Hito 099 — ajuste de compatibilidad TypeScript y CI en curso
+
+- La CI automática sobre el primer corte del Hito 099 detectó un error TS2802: el target TypeScript del proyecto no admite iteración directa de `Set` en JSX. Se reemplazó el spread de ambos conjuntos de IDs por `Array.from(...)` al pasar las propiedades a `StoryCollection`; se añadió una aserción contractual para evitar la regresión.
+- Corrección de implementación: `91c4b5da4bc40edd225730e0a94f2859c5b1fd12`. Prueba contractual: `f35eba9dffbb3b72e102ba4c7dc4e6a0301a68e6`.
+- La ejecución que detectó TS2802 corresponde al commit anterior a la corrección; no debe usarse como resultado de validación del estado corregido. Las ejecuciones automáticas posteriores al último commit deben finalizar antes de declarar el hito validado. No se ejecutaron pruebas ni workflows manualmente.
