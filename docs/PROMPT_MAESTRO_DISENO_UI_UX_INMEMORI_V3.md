@@ -221,3 +221,4 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Mostrar de manera clara cuándo el formulario tiene cambios pendientes; evitar que la vista previa se abra con una versión anterior sin avisar. Ofrecer confirmación explícita al abandonar la edición y descartar cambios.
 - El éxito de guardado limpia el indicador solo tras validar la respuesta canónica del servidor. Biblioteca y vista previa privada deben consultar datos recientes, no reutilizar una representación cacheada obsoleta.
 - Mantener foco y feedback accesible, lenguaje breve, navegación móvil y el estado privado del borrador. No publicar ni compartir automáticamente.
+- Cierre de CI Hito 127: consulta de GitHub Actions para `push` y `pull_request` en el SHA documental final no devuelve ejecuciones; el estado combinado no contiene checks. CI **sin confirmar**, no aprobado. No se lanzó ningún workflow manual.
