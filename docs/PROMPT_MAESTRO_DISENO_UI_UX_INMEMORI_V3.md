@@ -150,3 +150,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - El resumen utiliza superficies de alto contraste y métricas separadas para borradores privados y anomalías de publicación; no se agregan controles de publicación ni edición privada.
 
 - Verificación del HEAD final `c21e73b014649603a3e87cd111719fc6c6e28b75`: sin runs ni checks CI; estado sin confirmar. Sin pruebas locales ni inspección E2E.
+
+
+## Aplicación UI — HITO 121 — Producción multimedia y sincronización privada — 22/12/2026
+- El panel administrativo presenta una lectura editorial y operativa de los últimos 100 trabajos multimedia, con indicadores separados para render y sincronización privada.
+- Los filtros de estado tienen etiquetas humanas y controles táctiles; la barra de progreso expone su valor mediante atributos accesibles. Estados desconocidos permanecen visibles y se nombran como no reconocidos.
+- La actualización comunica carga y errores; una consulta fallida no deja métricas antiguas a la vista como si fueran actuales. La acción de reintento indica su estado y no ofrece acciones para cambiar privacidad o publicar.
+- Mantener contraste AA, superficies cálidas, navegación responsive y foco visible. La interfaz usa solo endpoints existentes y nunca sugiere que el video privado sea accesible públicamente.
