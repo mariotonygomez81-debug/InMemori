@@ -174,3 +174,8 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Separar los contadores de intentos de render y YouTube y mostrar la fecha de reintento programada para el render cuando exista.
 - Mostrar mensajes de error de render comprensibles y seguros; nunca mostrar `error_log` bruto, rutas locales, tokens ni detalles internos. Mantener mensajes y estados de YouTube privados diferenciados.
 - Preservar contraste, lectura móvil y navegación existente. No añadir acciones de reintento de render, publicación, cambios de privacidad ni permisos que el backend no respalde.
+
+
+### Cierre de verificación UI Hito 122
+- El panel y endpoint de multimedia fueron verificados mediante CI automático en el SHA `c65f2ef537f2388f2b2a80078a3169ca7d962005`. TypeScript estricto pasó y los contratos multimedia de este hito no aparecen entre los fallos finales. El workflow general de aplicación conserva seis fallos ajenos a multimedia; por ello, CI global no queda aprobado (otros cinco workflows PR y los dos push sí pasaron).
+- No se ejecutaron pruebas locales ni workflows manuales. No se modificó backend remoto, Storage o Render; no hubo despliegue ni costo. No se añadieron permisos, acciones de publicación o reintentos manuales.
