@@ -366,3 +366,18 @@ test("Hito 125 refreshes uploaded photos without reloading and losing unsaved st
   assert.match(editor, /const \[fullName, setFullName\] = useState\(memorial\.full_name\)/);
   assert.match(editor, /const \[biography, setBiography\] = useState/);
 });
+test("Hito 126 reconciles editor state from the canonical server snapshot and fails closed on non-private records", () => {
+  const editRoute = readFileSync("src/app/api/memorials/[id]/route.ts", "utf8");
+  const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
+  assert.match(editRoute, /select\("order_id,biography_ai_enhanced,is_preview_draft,is_public"\)/);
+  assert.match(editRoute, /existing\.is_preview_draft !== true \|\| existing\.is_public !== false/);
+  assert.match(editRoute, /\.eq\("user_id", user\.id\)/);
+  assert.match(editRoute, /\.eq\("is_preview_draft", true\)/);
+  assert.match(editRoute, /\.eq\("is_public", false\)/);
+  assert.match(editRoute, /biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes,is_preview_draft,is_public/);
+  assert.match(editRoute, /Cache-Control": "no-store"/);
+  assert.match(editor, /const saved = result\.memorial/);
+  assert.match(editor, /saved\.id !== memorial\.id \|\| saved\.is_preview_draft !== true \|\| saved\.is_public !== false/);
+  assert.match(editor, /setBiography\(saved\.biography_ai_enhanced \?\? saved\.biography_raw \?\? ""\)/);
+  assert.match(editor, /Cambios guardados y confirmados por el servidor/);
+});
