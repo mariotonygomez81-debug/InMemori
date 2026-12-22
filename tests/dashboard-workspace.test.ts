@@ -4,14 +4,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
-const storyCollection = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");
+const storyCollection = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");\nconst landing = readFileSync(join(process.cwd(), "src/components/marketing/LifeFirstLanding.tsx"), "utf8");
 
 test("member workspace exposes responsive navigation to every existing dashboard flow", () => {
   for (const section of ["resumen", "ordenes", "crear", "historias", "cuenta"]) {
     assert.ok(dashboard.includes(`id="${section}"`));
     assert.ok(dashboard.includes(`href: "#${section}"`));
   }
-  assert.match(dashboard, /aria-label="Navegación de Mi espacio"/);
+  assert.match(dashboard, /aria-label="Navegación de Mi espacio"/);\n  assert.match(dashboard, /aria-label="Accesos rápidos"/);\n  assert.match(dashboard, /safe-area-inset-bottom/);
   assert.match(dashboard, /overflow-x-auto/);
   assert.match(dashboard, /lg:grid-cols-\[248px_minmax\(0,1fr\)\]/);
 });
@@ -158,4 +158,20 @@ test("creating a story opens its private preview without publishing it", () => {
   assert.match(createRoute, /is_public: false/);
   assert.match(createRoute, /is_preview_draft: true/);
   assert.match(createRoute, /if \(existing && isSameFreeMemorialDraft\(existing, input\)\)/);
+});
+
+
+test("pet and living-story universes have dedicated routes and account entry points", () => {
+  const pets = readFileSync(join(process.cwd(), "src/app/mascotas/page.tsx"), "utf8");
+  const living = readFileSync(join(process.cwd(), "src/app/historias-en-vida/page.tsx"), "utf8");
+  const universe = readFileSync(join(process.cwd(), "src/components/marketing/StoryUniversePage.tsx"), "utf8");
+  assert.match(landing, /href: "\/mascotas"/);
+  assert.match(landing, /href: "\/historias-en-vida"/);
+  assert.match(pets, /StoryUniversePage universe="pets"/);
+  assert.match(living, /StoryUniversePage universe="living"/);
+  assert.match(universe, /Privado desde el inicio/);
+  assert.match(universe, /href="\/register"/);
+  assert.match(universe, /href="\/login"/);
+  assert.match(universe, /Crear la historia de mi mascota/);
+  assert.match(universe, /Tu historia no espera al mañana/);
 });
