@@ -2023,3 +2023,9 @@ Aplicar su paradigma **Editorial Craft + Modern Spatial Web**, paleta cálida ad
 
 Las propuestas técnicas del documento son patrones sujetos a compatibilidad y evaluación: no habilitan datos ficticios, QR no funcionales, persistencia local insegura, dependencias/costos innecesarios ni cambios que debiliten privacidad, RLS, permisos o accesibilidad. En conflictos, prevalecen seguridad, privacidad, accesibilidad, funcionamiento real y restricciones de costo de InMemori.
 
+
+
+## Continuidad UI — 2026-12-22
+- La ruta principal `src/app/page.tsx` debe montar la experiencia app-like `ModernLandingShell`, no la landing editorial larga `LifeFirstLanding`, para priorizar navegación persistente por secciones/paneles y el flujo real de creación de vista previa.
+- La dirección visual debe seguir subordinada al Prompt Maestro de Diseño UI/UX v3: Editorial Craft + Modern Spatial Web, contraste AA, móvil primero, sin mocks de capacidades ni persistencia local insegura.
+- Esta activación es una etapa de interfaz; no acredita por sí sola operación completa de autenticación, pagos, QR o publicación.
