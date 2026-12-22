@@ -7020,3 +7020,26 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Las primeras CI intermedias señalaron expectativas estáticas históricas que debían reflejar el nuevo SELECT del estado publicado; se actualizaron las pruebas y la suite final quedó verde. No se iniciaron ni reintentaron workflows manualmente.
 - Estado final verificado: rama `chore/reproducible-npm-lock` en `1c66667cd2326abb5c47792ced2290e3b9b33e8d`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 sigue abierto, Draft, sin merge y mergeable. Compare: 853 commits adelante / 2 atrás; merge base `87d1da1f2020076445e424382187ba60b87caac8`.
 - Sin deploy, merge, migraciones remotas ni escrituras remotas Supabase/Storage. Render y AutoDeploy sin cambios. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+
+
+## Hito 089 — edición de biografía en homenajes publicados (21/12/2026)
+
+- **Discontinuidad corregida:** el asistente de una orden paga seguía mostrando el editor IA de biografía para homenajes ya publicados, pero el endpoint `/api/memorials/[id]/biography-ai` acepta exclusivamente borradores privados. El titular podía corregir los datos básicos desde Hito 088, pero no guardar una actualización de la historia desde el mismo espacio.
+- **Contrato de datos:** `publishedMemorialDetailsSchema` incorpora `biography` nullable, con máximo de 6.000 caracteres y mínimo de 30 cuando no está vacía. La ruta existente `PATCH /api/memorials/[id]/details` vuelve a verificar sesión, titularidad, estado publicado no-borrador, pago aprobado y coincidencia del plan/importe. Obtiene los campos de biografía actuales y utiliza `buildMemorialBiographyUpdate` para actualizar la versión mejorada si existe o el texto fuente en caso contrario; al vaciarla, limpia ambas variantes para que el perfil público no recupere el texto anterior por fallback.
+- **Integridad y privacidad:** no se agrega una ruta nueva ni una migración. El endpoint mantiene la allowlist de datos editables y no acepta cambios de slug/QR, categoría, titular, orden, estado de publicación ni consentimientos. No se generan textos con IA durante la edición publicada ni se envían datos a proveedores externos.
+- **Interfaz:** `MemorialWizardForm` muestra una sección mobile-first «Actualizar la biografía» únicamente cuando el memorial ya está publicado. Precarga la versión visible (`biography_ai_enhanced` o `biography_raw`) y envía la biografía junto con los datos básicos al PATCH existente. En el recorrido publicado se oculta el generador IA; los borradores conservan intacto el editor IA y su consentimiento explícito. El enlace QR continúa de solo lectura.
+- **Pruebas:** se amplía `tests/published-memorial-edit.test.ts` para cubrir validación de biografía, rechazo de texto no vacío demasiado corto, limpieza nullable, autorización existente, actualización mediante el helper y la integración de la interfaz. El test ya forma parte de `npm run test:preview`.
+- **CI automática del commit funcional `8559e6793939a644406dd618920aeb7693436b38`:** los ocho workflows terminaron `completed/success`, con todos sus jobs sin pasos fallidos:
+  - `50930703885` — Prepare reproducible npm lockfile (push).
+  - `50930703941` — Reproducible npm and Dockerfile contract (push).
+  - `50930715977` — Anonymous preview, commercial landing and partner portal checks.
+  - `50930715930` — Render queue, supervisor and PostgreSQL integration tests.
+  - `50930716166` — Migration-chain 001–042 + 044–049 (043 excluida).
+  - `50930716168` — Private memorial audio validation helpers.
+  - `50930715970` — Read-only memorial video inventory tests.
+  - `50930716187` — Docker runtime contract checks (sin ejecución de contenedores).
+- La suite principal ejecutó **274 pruebas: 274 aprobadas, 0 fallidas y 0 omitidas**. TypeScript estricto pasó. ESLint finalizó con 0 errores y 3 advertencias preexistentes por elementos `<img>` en componentes ajenos al hito. Las pruebas PostgreSQL y de migraciones usaron bases desechables de CI; el contrato Docker fue estático y no ejecutó contenedores. Esto no equivale a E2E de navegador ni a validar Supabase/Storage remoto.
+- No se añadieron dependencias ni migraciones. No se hicieron escrituras ni migraciones remotas Supabase/Storage, no se desplegó, no se mergeó PR #1, no se modificó Render/AutoDeploy ni se iniciaron/reintentaron workflows manuales. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+- Estado de Git tras el commit funcional: rama `chore/reproducible-npm-lock` en `8559e6793939a644406dd618920aeb7693436b38`; `main` en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft, sin merge y mergeable. Compare: 855 commits adelante / 2 atrás; merge base `87d1da1f2020076445e424382187ba60b87caac8`.
+
