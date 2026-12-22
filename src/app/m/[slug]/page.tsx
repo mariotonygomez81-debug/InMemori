@@ -57,9 +57,10 @@ async function loadMemorial(slug: string): Promise<PublicMemorial | null> {
   };
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
   try {
-    const memorial = await loadMemorial(params.slug);
+    const memorial = await loadMemorial(slug);
     if (!memorial) return { title: "Homenaje no disponible | InMemori", robots: { index: false, follow: false } };
     return {
       title: `${memorial.full_name} | ${publicPurposeLabel(memorial.story_purpose)} · InMemori`,
@@ -83,16 +84,17 @@ function formatDate(value: string | null) {
   return new Intl.DateTimeFormat("es-AR", { dateStyle: "long", timeZone: "UTC" }).format(date);
 }
 
-export default async function PublicMemorialPage({ params }: { params: { slug: string } }) {
+export default async function PublicMemorialPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
   let memorial: PublicMemorial | null;
   try {
-    memorial = await loadMemorial(params.slug);
+    memorial = await loadMemorial(slug);
   } catch {
     return <main className="grid min-h-screen place-items-center bg-[#FAF9F6] px-5 text-center text-[#0F172A]">
       <section className="max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <h1 className="font-display text-3xl font-semibold">No pudimos cargar el homenaje</h1>
         <p className="mt-3 text-sm leading-6 text-slate-600">No mostramos una versión incompleta de esta memoria. Volvé a intentar en unos instantes.</p>
-        <Link href={`/m/${params.slug}`} className="mt-6 inline-flex rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white">Reintentar</Link>
+        <Link href={`/m/${slug}`} className="mt-6 inline-flex rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white">Reintentar</Link>
       </section>
     </main>;
   }
