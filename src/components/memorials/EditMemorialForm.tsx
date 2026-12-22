@@ -40,6 +40,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
   const [photos] = useState(initialPhotos);
   const [pendingPhotoCount] = useState(initialPendingPhotoCount);
   const [file, setFile] = useState<File | null>(null);
+  const [fileInputVersion, setFileInputVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -76,7 +77,8 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
       const response = await fetch("/api/memorials/" + memorial.id + "/photos", { method: "POST", body: data });
       const result = await response.json();
       if (!response.ok) { setError(result.error || "No se pudo cargar la fotografía."); return; }
-      setMessage("Fotografía cargada correctamente."); setFile(null);
+      setMessage("Fotografía cargada correctamente. Actualizando la galería…"); setFile(null);
+      setFileInputVersion(version => version + 1);
       router.refresh();
       window.location.reload();
     } catch { setError("No se pudo conectar con el servicio de fotografías."); }
@@ -210,9 +212,9 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
         </aside>
       </div>
 
-      <section id="fotografias" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+      <section id="fotografias" aria-labelledby="photo-gallery-title" className="inmemori-photo-manager scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">04 · Galería</p><h2 className="mt-1 font-display text-2xl font-semibold">Fotografías</h2></div>
+          <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">04 · Galería</p><h2 id="photo-gallery-title" className="mt-1 font-display text-2xl font-semibold">Fotografías</h2></div>
           <span className="text-sm text-slate-500">{photos.length} listas de 3{pendingPhotoCount > 0 ? ` · ${pendingPhotoCount} pendiente(s)` : ""}</span>
         </div>
         {pendingPhotoCount > 0 && <p role="status" className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{pendingPhotoCount} fotografía(s) todavía están en proceso. No se muestran como cargadas hasta que su almacenamiento quede confirmado. Actualizá esta página en unos minutos para consultar el estado.</p>}
@@ -224,7 +226,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
         {photos.length + pendingPhotoCount < 3 && <form onSubmit={uploadPhoto} className="mt-5 space-y-3 rounded-xl border border-dashed border-slate-300 p-4">
           <label className="block text-sm font-semibold">Agregar fotografía
             <span className="mt-1 block text-xs font-normal text-slate-500">JPG, PNG o WebP · máximo 5 MB</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setFile(e.target.files?.[0] ?? null)} className="mt-3 block min-h-11 w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-semibold" />
+            <input key={fileInputVersion} type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-upload-help" onChange={e => setFile(e.target.files?.[0] ?? null)} className="mt-3 block min-h-11 w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-semibold" />\n            <span id="photo-upload-help" className="block text-xs leading-5 text-slate-600">La imagen se guarda en el espacio privado de esta historia. No se publica al cargarla.</span>\n            {file && <p role="status" className="rounded-lg bg-[#F1E8DA] px-3 py-2 text-xs font-medium text-[#34483D]">Archivo seleccionado: {file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</p>}
           </label>
           <button disabled={busy || !file} className="min-h-11 rounded-full border border-slate-300 px-5 text-sm font-semibold disabled:opacity-50">{busy ? "Procesando..." : "Cargar fotografía"}</button>
         </form>}
