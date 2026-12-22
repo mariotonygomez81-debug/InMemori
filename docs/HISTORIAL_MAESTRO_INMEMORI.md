@@ -7718,3 +7718,9 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Pruebas de contrato añadidas en `tests/dashboard-workspace.test.ts` para recuperación privada estricta, respuestas ambiguas y preservación de edición al refrescar galería. No se modificaron esquemas, migraciones, datos, APIs de publicación ni permisos.
 - Commits: API `72922db0b35da652a0f591878f5f27074e4cf76a`; formulario de creación `ebc4a6c5f13f11ce8ab62f41f115f0d8fc4a43ce`; editor `522b91e78473ba98d1b2e0559df16414787e18a3`; pruebas `84d8696b6e8002b49eccd4ec09de03185c9cec26`, `01541341f180d9cb34c986329cf6b7d23264d98d`.
 - Sin escrituras remotas en Supabase/Storage, sin migraciones, sin despliegues ni cambios Render, sin workflows manuales, sin dependencias/recursos/costos. CI se verifica automáticamente al cierre.
+
+## HITO 126 — Reconciliación de estados y continuidad de historias — 22/12/2026
+- La edición ahora verifica que el PATCH confirme el mismo borrador privado del usuario y sincroniza los campos del formulario con la instantánea persistida por el servidor. La API devuelve campos completos y no cacheables; el UI no anuncia éxito si la respuesta no identifica correctamente el borrador privado.
+- El endpoint comprueba privacidad antes de mutar y conserva filtros `user_id`, `is_preview_draft=true` e `is_public=false` en el UPDATE. Se evita editar/adoptar historias ajenas, públicas o en estado contradictorio.
+- Prueba de contrato añadida en `tests/dashboard-workspace.test.ts`. Biblioteca y vista previa mantienen lecturas server-first y publicación explícita.
+- Sin escrituras remotas en Supabase/Storage, migraciones, cambios Render ni despliegues; no se lanzaron workflows manuales ni pruebas locales.
