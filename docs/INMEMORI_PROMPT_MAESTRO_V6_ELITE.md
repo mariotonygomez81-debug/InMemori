@@ -1773,3 +1773,13 @@ Esta directiva organiza el trabajo en paralelo, pero **no concede por sí misma 
 - La CI de aplicación confirmó que TypeScript estricto pasó después de reemplazar la iteración de `Set`; la suite encontró una prueba previa de placa QR que inspeccionaba exclusivamente el dashboard y asumía que `OwnerQrPlatePanel` seguía montado directamente allí.
 - Se actualizó `tests/owner-qr-plate.test.ts` para verificar el montaje y la condición de pago dentro de `StoryCollection`, donde ahora residen las tarjetas. Se conserva la comprobación de titularidad, pago verificado y borrador no publicado; no se alteró la API ni el control de acceso.
 - Commit correctivo: `48bf25b725fde942c32d6c244a8a3e04392ea4a8`. La validación del commit corregido queda pendiente de las ejecuciones automáticas; no se reintentó ningún workflow manualmente.
+
+
+### Hito 099 — cierre de validación automática (22/12/2026)
+
+- Las **ocho ejecuciones automáticas** del estado final `9c996ee27cf2af9021b5f6feb0b9e14ff27d8f74` finalizaron `completed/success`: `51083066738` (aplicación), `51083066778` (Render queue/supervisor/PostgreSQL), `51083066854` (cadena de migraciones en PostgreSQL desechable), `51083066903` (contrato Docker estático, sin ejecución de contenedores), `51083066819` (audio privado), `51083066895` (inventario MP4 read-only), `51083048774` (npm/Docker contract) y `51083048792` (lockfile reproducible).
+- Suite de aplicación: **283/283 pruebas aprobadas, 0 fallidas**. TypeScript estricto SUCCESS. ESLint SUCCESS con **4 advertencias y 0 errores**; las advertencias corresponden a reglas/archivos preexistentes ajenos al componente nuevo.
+- La cadena PostgreSQL desechable aplicó las migraciones versionadas y completó las aserciones de RLS, Storage, proyección pública y consentimiento; el workflow Render/PostgreSQL completó integración de cola, supervisor, concurrencia y geometría QR. Estas pruebas no se conectaron a Supabase remoto.
+- El primer corte tuvo dos regresiones detectadas por CI y corregidas antes del cierre: iteración directa de `Set` incompatible con el target TypeScript, y una prueba QR que aún buscaba el panel en la página anterior en lugar de la nueva biblioteca. Los resultados fallidos intermedios no se contabilizan como validación final.
+- Estado Git final: `chore/reproducible-npm-lock` en `9c996ee27cf2af9021b5f6feb0b9e14ff27d8f74`; `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft y sin merge.
+- La biblioteca está implementada y validada en CI, pero no desplegada ni visible en la URL demo/producción. Sin cambios remotos Supabase/Storage, sin modificaciones Render/AutoDeploy, sin despliegue, sin merge y sin workflows manuales.
