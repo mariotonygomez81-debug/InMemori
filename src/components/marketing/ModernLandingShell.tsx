@@ -39,10 +39,10 @@ export function ModernLandingShell() {
   const activeItem = navItems.find((item) => item.id === active) ?? navItems[0];
 
   return (
-    <main className="min-h-screen bg-[#F4F0E8] text-slate-900">
+    <main className="inmemori-app-shell min-h-screen text-slate-900">
       <ReferralCapture />
       <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-        <aside className="hidden border-r border-slate-200/80 bg-[#F8F5EE] px-5 py-7 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+        <aside className="inmemori-sidebar hidden border-r px-5 py-7 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
           <InMemoriLogo />
           <div className="mt-12">
             <p className="px-3 text-[10px] font-bold uppercase tracking-[.2em] text-slate-400">Espacio InMemori</p>
@@ -66,7 +66,7 @@ export function ModernLandingShell() {
         </aside>
 
         <div className="min-w-0">
-          <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-[#F8F5EE]/95 px-4 py-3 backdrop-blur-xl sm:px-7 lg:px-10">
+          <header className="inmemori-topbar sticky top-0 z-30 border-b px-4 py-3 backdrop-blur-xl sm:px-7 lg:px-10">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 lg:hidden"><InMemoriLogo /></div>
               <div className="hidden lg:block">
@@ -94,7 +94,16 @@ export function ModernLandingShell() {
             </nav>}
           </header>
 
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-7 sm:py-9 lg:px-10">
+          <nav className="inmemori-mobile-nav fixed inset-x-3 bottom-3 z-50 grid grid-cols-5 gap-1 rounded-[1.4rem] border border-white/70 bg-[#FBF9F5]/95 p-2 shadow-[0_18px_55px_-20px_rgba(25,31,29,.45)] backdrop-blur-2xl lg:hidden" aria-label="Navegación inferior">
+            {navItems.map(({ id, label, icon: Icon }) => (
+              <button key={id} type="button" onClick={() => navigate(id)} aria-current={active === id ? "page" : undefined}
+                className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[9px] font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A66B4B] ${active === id ? "bg-[#26352F] text-[#F8E9D2] shadow-sm" : "text-[#53615A] hover:bg-[#EEE8DE]"}`}>
+                <Icon size={18} strokeWidth={active === id ? 2.2 : 1.7} />
+                <span className="max-w-full truncate">{label === "Crear homenaje" ? "Crear" : label === "Cómo funciona" ? "Cómo" : label}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="inmemori-content mx-auto w-full max-w-[1440px] px-4 py-6 pb-28 sm:px-7 sm:py-9 sm:pb-28 lg:px-10 lg:pb-10">
             {active === "inicio" && <section className="space-y-10">
               <div className="relative isolate overflow-hidden rounded-[2rem] bg-[#17232B] text-[#F7F1E7] shadow-[0_30px_90px_-38px_rgba(23,35,43,.65)]">
                 <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[30rem] w-[30rem] rounded-full border border-[#D9B88A]/15" />
