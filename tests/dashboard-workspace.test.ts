@@ -53,3 +53,14 @@ test("story library keeps private previews and paid-owner capabilities gated", (
   assert.match(storyCollection, /capsuleEligibleOrderIds\.includes\(story\.order_id\)/);
   assert.match(storyCollection, /MemorialCondolencesManager/);
 });
+
+test("creating a story opens its private preview without publishing it", () => {
+  const form = readFileSync(join(process.cwd(), "src/components/memorials/CreateMemorialForm.tsx"), "utf8");
+  const createRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/route.ts"), "utf8");
+  assert.match(form, /const memorialId = result\.memorial\?\.id/);
+  assert.match(form, /router\.push\(\`\/dashboard\/memorials\/\$\{memorialId\}\/preview\`\)/);
+  assert.match(form, /El servidor no confirmó el identificador del borrador/);
+  assert.match(createRoute, /is_public: false/);
+  assert.match(createRoute, /is_preview_draft: true/);
+  assert.match(createRoute, /if \(existing && isSameFreeMemorialDraft\(existing, input\)\)/);
+});
