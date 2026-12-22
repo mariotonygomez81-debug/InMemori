@@ -47,7 +47,7 @@ export async function POST(request: Request) {
 
     if (!order) {
       const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      const referralCookie = cookies().get(REFERRAL_COOKIE_NAME)?.value;
+      const referralCookie = (await cookies()).get(REFERRAL_COOKIE_NAME)?.value;
       const referral = secret && referralCookie ? readReferralCookieValue(referralCookie, secret) : null;
       let partnerId: string | null = null;
       let commissionRate: number | null = null;
