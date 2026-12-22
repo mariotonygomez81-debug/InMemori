@@ -2190,3 +2190,10 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - Se conserva la reconciliación de objetos MP4 por hash/tamaño y leases existentes. No se altera Storage, YouTube, titularidad, privacidad ni permisos. No se publican videos/historias automáticamente.
 - Cambios: `src/app/api/admin/videos/route.ts`, `src/components/admin/YoutubeVideoManagementPanel.tsx`, `tests/admin-youtube.test.ts`.
 - Verificación: workflows automáticos existentes; sin ejecuciones manuales ni pruebas locales. El resultado CI se registra al cierre. No se aplican migraciones remotas ni se escriben datos en Supabase/Storage; Render no se modifica ni despliega. Sin dependencias, recursos o costos nuevos. `main` intacta; PR #1 abierta, Draft y sin fusionar.
+
+
+### Cierre de verificación Hito 122
+- SHA de implementación sometido a CI: `c65f2ef537f2388f2b2a80078a3169ca7d962005`.
+- En `push`, los dos workflows automáticos terminaron correctamente. En `pull_request`, cinco workflows terminaron correctamente (migraciones/seguridad, cola render/PostgreSQL, worker de audio privado, inventario de videos y contrato Docker sin ejecución de contenedores). El workflow de aplicación falló: TypeScript estricto pasó, pero el conjunto de tests registró seis fallos preexistentes fuera de multimedia (cuatro contratos de refresco del Centro de Administración, uno de biblioteca Hito 118 y uno del wizard de historias vivas). Los contratos multimedia modificados en este hito no figuran entre los fallos finales. CI global queda **no aprobado** hasta resolver esos seis fallos; no se iniciaron workflows manuales.
+- No se ejecutaron pruebas localmente. No hubo escrituras remotas Supabase/Storage ni migraciones aplicadas; Render no se modificó ni desplegó. Sin nuevas dependencias, recursos o costos.
+- PR #1 permanece abierta, Draft y sin fusionar; `main` no se modificó.
