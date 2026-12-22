@@ -167,3 +167,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - PR #1 permanece abierta, en Draft y sin fusionar, con base `main`; no se modificó `main`.
 
 - Verificación automática consultada sobre el HEAD de implementación `307f0a1b76fea1b4e982821cbe5894355095c269`: cero ejecuciones para eventos `push` y `pull_request`, y cero checks combinados. CI **sin confirmar**; no equivale a CI aprobado. No se inició ningún workflow manualmente.
+
+
+## Aplicación UI — HITO 122 — Observabilidad de producción multimedia — 22/12/2026
+- El panel administrativo incluye los últimos 100 trabajos de render, también cuando todavía no existe un MP4 privado. La ausencia de archivo ya no oculta estados pendientes, activos o fallidos.
+- Separar los contadores de intentos de render y YouTube y mostrar la fecha de reintento programada para el render cuando exista.
+- Mostrar mensajes de error de render comprensibles y seguros; nunca mostrar `error_log` bruto, rutas locales, tokens ni detalles internos. Mantener mensajes y estados de YouTube privados diferenciados.
+- Preservar contraste, lectura móvil y navegación existente. No añadir acciones de reintento de render, publicación, cambios de privacidad ni permisos que el backend no respalde.
