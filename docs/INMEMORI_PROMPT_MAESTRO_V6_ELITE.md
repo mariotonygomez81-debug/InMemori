@@ -2097,3 +2097,15 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 ### Cierre de verificación Hito 115
 - Registrar aquí el resultado de Actions y estado combinado consultados para el último commit documental. No iniciar workflows manuales. No afirmar CI aprobado si no hay ejecución/checks asociados.
 - No realizar escrituras remotas en Supabase/Storage ni cambios/despliegues en Render. main permanece intacta y PR #1 sin fusionar.
+
+
+## HITO 116 — Revisión privada y preparación para compartir — 22/12/2026
+- Se amplía la lista de revisión de la vista previa privada a cuatro puntos: identidad, historia, galería y privacidad/datos sensibles. La información refleja el contenido cargado y el estado real de las fotografías; no representa aprobación editorial automática.
+- Se incorpora un panel de preparación consciente para compartir: revisar contenido, derechos de uso de imágenes y datos de ubicación; informa expresamente que el borrador no tiene enlace público y que publicar, si corresponde según la orden, requiere un flujo separado y confirmación explícita.
+- Se conserva autenticación, consulta filtrada por titular, `is_preview_draft=true`, `is_public=false` y URLs firmadas de corta duración desde `memorial-uploads`. La ubicación sigue apareciendo solo en la revisión privada. No se añade Web Share, copia de enlaces ni endpoint de publicación.
+- Estilos de foco visible y movimiento reducido. Prueba de contrato versionada. Sin dependencias, datos, recursos ni costos nuevos.
+- Commits: checklist `235ee2b90eb3ddb64ce1343dfa087bbfdb07d3ac`; preparación para compartir `fd0d2fd86f18d29df138615216331675f09f2f5f`; CSS `32b0087bf0f0a24d5a93dbc9b44fa1091e84d5de`; test `a4c583979070da2b64bfe2e8a515ea40acc0ce57`.
+
+### Cierre de verificación Hito 116
+- Registrar la consulta final de Actions y estado combinado para el commit documental. No iniciar workflows manuales. CI no se considera aprobado sin ejecución/checks.
+- No se publicaron historias ni se compartieron enlaces. No se realizaron escrituras remotas en Supabase/Storage ni cambios/despliegues en Render. main intacta y PR #1 sin fusionar.
