@@ -407,3 +407,18 @@ test("private pre-publication preview shows cemetery details and a walking map l
   assert.match(preview, /Este apartado es opcional/);
   assert.doesNotMatch(preview, /\.update\(|is_public:\s*true/);
 });
+
+
+test("creation flow models living stories and explicit purposes without publishing drafts", () => {
+  const api = readFileSync("src/app/api/memorials/route.ts", "utf8");
+  const form = readFileSync("src/components/memorials/CreateMemorialForm.tsx", "utf8");
+  assert.match(api, /story_purpose: z\.enum\(\["memorial","personal_story","pet_profile","family_album","celebration","legacy"\]\)/);
+  assert.match(api, /life_status: z\.enum\(\["alive","deceased","not_specified"\]\)/);
+  assert.match(api, /story_purpose: input\.story_purpose/);
+  assert.match(api, /life_status: input\.life_status/);
+  assert.match(api, /is_public: false/);
+  assert.match(api, /is_preview_draft: true/);
+  assert.match(form, /Historia personal/);
+  assert.match(form, /Vivo\/a/);
+  assert.match(form, /No se publica ni cambia su visibilidad/);
+});

@@ -13,6 +13,8 @@ const createMemorialSchema = z.object({
     .max(80, "El enlace no puede superar los 80 caracteres.")
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Usá solo minúsculas, números y guiones."),
   category: z.enum(["person", "pet", "historical"]),
+  story_purpose: z.enum(["memorial","personal_story","pet_profile","family_album","celebration","legacy"]).default("memorial"),
+  life_status: z.enum(["alive","deceased","not_specified"]).default("not_specified"),
   full_name: z.string().trim().min(2, "Ingresá un nombre de al menos 2 caracteres.").max(120),
   birth_date: dateSchema,
   death_date: dateSchema,
@@ -57,6 +59,8 @@ export async function POST(request: Request) {
         user_id: user.id,
         slug: input.slug,
         category: input.category,
+        story_purpose: input.story_purpose,
+        life_status: input.life_status,
         full_name: input.full_name,
         birth_date: input.birth_date,
         death_date: input.death_date,

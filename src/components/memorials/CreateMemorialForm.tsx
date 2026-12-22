@@ -4,6 +4,8 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type Category = "person" | "pet" | "historical";
+type StoryPurpose = "memorial" | "personal_story" | "pet_profile" | "family_album" | "celebration" | "legacy";
+type LifeStatus = "alive" | "deceased" | "not_specified";
 
 function toSlug(value: string): string {
   return value
@@ -22,6 +24,8 @@ export function CreateMemorialForm() {
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
   const [category, setCategory] = useState<Category>("person");
+  const [purpose, setPurpose] = useState<StoryPurpose>("memorial");
+  const [lifeStatus, setLifeStatus] = useState<LifeStatus>("not_specified");
   const [birthDate, setBirthDate] = useState("");
   const [deathDate, setDeathDate] = useState("");
   const [epitaph, setEpitaph] = useState("");
@@ -45,6 +49,8 @@ export function CreateMemorialForm() {
         body: JSON.stringify({
           slug,
           category,
+          story_purpose: purpose,
+          life_status: lifeStatus,
           full_name: fullName,
           birth_date: birthDate || null,
           death_date: deathDate || null,
@@ -60,12 +66,14 @@ export function CreateMemorialForm() {
         return;
       }
 
-      setSuccess("El borrador se guardó correctamente. Ya aparece en Mis homenajes.");
+      setSuccess("La historia se guardó como borrador privado. Ya aparece en Mi espacio.");
       router.refresh();
       setFullName("");
       setSlug("");
       setSlugEdited(false);
       setCategory("person");
+      setPurpose("memorial");
+      setLifeStatus("not_specified");
       setBirthDate("");
       setDeathDate("");
       setEpitaph("");
@@ -81,11 +89,23 @@ export function CreateMemorialForm() {
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
-          ¿A quién recordamos?
+          ¿De quién es esta historia?
           <select value={category} onChange={(event) => setCategory(event.target.value as Category)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3">
             <option value="person">Persona</option>
             <option value="pet">Mascota</option>
             <option value="historical">Figura histórica</option>
+          </select>
+        </label>
+        <label className="block text-sm font-medium">
+          Tipo de historia
+          <select value={purpose} onChange={(event) => setPurpose(event.target.value as StoryPurpose)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3">
+            <option value="memorial">Homenaje</option><option value="personal_story">Historia personal</option><option value="pet_profile">Perfil de mascota</option><option value="family_album">Álbum familiar</option><option value="celebration">Celebración</option><option value="legacy">Legado</option>
+          </select>
+        </label>
+        <label className="block text-sm font-medium">
+          Estado vital
+          <select value={lifeStatus} onChange={(event) => setLifeStatus(event.target.value as LifeStatus)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3">
+            <option value="alive">Vivo/a</option><option value="deceased">Fallecido/a</option><option value="not_specified">Prefiero no indicarlo</option>
           </select>
         </label>
         <label className="block text-sm font-medium">
@@ -108,7 +128,7 @@ export function CreateMemorialForm() {
       </div>
 
       <label className="block text-sm font-medium">
-        Enlace del homenaje
+        Enlace de la historia
         <div className="mt-2 flex items-center rounded-xl border border-slate/15 bg-white px-3">
           <span className="text-sm text-slate/45">/m/</span>
           <input
@@ -125,7 +145,7 @@ export function CreateMemorialForm() {
           />
         </div>
         {fieldErrors.slug?.[0] && <span className="mt-1 block text-xs text-red-700">{fieldErrors.slug[0]}</span>}
-        <span className="mt-1 block text-xs text-slate/50">Este enlace identificará el homenaje cuando se publique.</span>
+        <span className="mt-1 block text-xs text-slate/50">Este enlace identificará la historia cuando decidas compartirla.</span>
       </label>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -155,7 +175,7 @@ export function CreateMemorialForm() {
       <button type="submit" disabled={busy || !fullName.trim() || !slug.trim()} className="inline-flex w-full items-center justify-center rounded-full bg-slate px-6 py-3.5 font-semibold text-white transition hover:bg-slate/90 disabled:cursor-not-allowed disabled:opacity-50">
         {busy ? "Guardando homenaje..." : "Guardar borrador"}
       </button>
-      <p className="text-xs leading-5 text-slate/50">Se guarda como borrador privado. No será visible públicamente ni requiere pago en este paso.</p>
+      <p className="text-xs leading-5 text-slate/50">Se guarda como borrador privado. No se publica ni cambia su visibilidad; podés decidir más adelante si compartirla.</p>
     </form>
   );
 }

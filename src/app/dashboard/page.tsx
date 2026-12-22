@@ -33,7 +33,7 @@ export default async function DashboardPage() {
   const [{ data: profile }, { data: memorials, error: memorialsError }, { data: orders, error: ordersError }] = await Promise.all([
     supabase.from("profiles").select("full_name,email,phone,role,created_at").eq("id", user.id).maybeSingle(),
     supabase.from("memorials")
-      .select("id,order_id,slug,category,full_name,birth_date,death_date,epitaph,created_at,is_preview_draft,is_public,published_at")
+      .select("id,order_id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,created_at,is_preview_draft,is_public,published_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
     supabase.from("orders")
