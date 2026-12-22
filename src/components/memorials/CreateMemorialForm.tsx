@@ -87,11 +87,13 @@ export function CreateMemorialForm() {
         return;
       }
 
-      setSuccess("La historia se guardó como borrador privado. Abriendo tu vista previa...");
+      setSuccess(result.alreadyCreated
+        ? "Recuperamos el borrador privado que ya se había guardado. No se creó una copia."
+        : "La historia se guardó como borrador privado. Abriendo tu vista previa...");
       router.push(`/dashboard/memorials/${memorialId}/preview`);
       router.refresh();
     } catch {
-      setError("No pudimos conectar con el servicio. Revisá tu conexión e intentá otra vez.");
+      setError("No pudimos confirmar la respuesta. Tu borrador podría haberse guardado: revisá Mis historias antes de cambiar los datos. Si reintentás con los mismos datos y enlace, InMemori recuperará el borrador coincidente sin crear una copia.");
     } finally {
       setBusy(false);
     }
