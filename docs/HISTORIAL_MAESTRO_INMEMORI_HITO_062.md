@@ -1226,3 +1226,4 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Se endurece la precondición de edición: titular autenticado, borrador privado y no contratado. La actualización conserva condiciones de titularidad y privacidad en SQL/API; si el estado cambia o la respuesta no corresponde al borrador esperado, la UI no muestra éxito.
 - Se incorpora contrato estático de Hito 126. Sin cambios de publicación, permisos, esquema, migraciones, datos remotos, Storage, Render, infraestructura ni dependencias.
 - CI consultado al SHA final; no se ejecutaron pruebas locales ni workflows manuales.
+- Cierre de CI: GitHub Actions consultado para `push` y `pull_request` sobre el SHA documental final; no se encontraron ejecuciones y el estado combinado no contiene checks. CI queda **sin confirmar**, no aprobado. No se inició ningún workflow manual.
