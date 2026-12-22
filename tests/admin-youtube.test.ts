@@ -25,7 +25,7 @@ test("admin YouTube retry is server-only, authorized, state-limited and audited"
 test("admin YouTube API exposes only safe metadata and uses an audited retry RPC", () => {
   const api = read("src/app/api/admin/videos/route.ts");
   assert.match(api, /getAdminContext\(\)/);
-  assert.match(api, /generated_video_storage_path/);
+  assert.match(api, /safeRenderError/);
   assert.match(api, /safeError/);
   assert.match(api, /admin_retry_youtube_upload/);
   assert.match(api, /readJsonBodyLimited/);
@@ -67,7 +67,7 @@ test("admin multimedia panel summarizes real render and private-upload states wi
   assert.match(panel, /Estado de render no reconocido/);
   assert.match(panel, /Estado de sincronización no reconocido/);
   assert.match(panel, /aria-valuenow/);
-  assert.match(panel, /hasta 100 trabajos recientes/);
+  assert.match(panel, /últimos 100 trabajos de render/);
 });
 
 test("admin multimedia refresh discards stale responses and hides unconfirmed old data", () => {
