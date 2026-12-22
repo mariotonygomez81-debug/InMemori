@@ -57,8 +57,8 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
   const completedItems = reviewItems.filter(item => item.complete).length;
 
   return (
-    <main className="min-h-screen bg-[#FAF9F6] pb-24 text-[#0F172A] sm:pb-10">
-      <div className="sticky top-0 z-20 border-b border-slate-200/80 bg-[#FAF9F6]/95 backdrop-blur">
+    <main className="min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] sm:pb-10">
+      <div className="sticky top-0 z-20 border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
           <Link href="/dashboard" className="shrink-0 font-display text-lg font-semibold tracking-tight">InMemori<span className="text-[#D97706]">.</span></Link>
           <div className="hidden min-w-0 text-center sm:block">
@@ -127,7 +127,7 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
           </article>
 
           <aside aria-label="Lista de revisión del homenaje" className="space-y-4 lg:sticky lg:top-24">
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section className="rounded-[1.75rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_20px_60px_-44px_rgba(23,35,43,.5)]">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">Tu revisión</p>
               <div className="mt-3 flex items-end justify-between gap-3">
                 <p className="font-display text-3xl font-semibold tabular-nums">{completedItems}<span className="text-lg text-slate-400">/3</span></p>
