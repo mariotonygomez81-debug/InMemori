@@ -8,8 +8,8 @@ import { ReferralCapture } from "@/components/marketing/ReferralCapture";
 
 const stories = [
   { icon: Heart, number: "01", title: "Personas", copy: "Una vida entera merece ser contada: sus comienzos, pasiones, logros y momentos cotidianos." },
-  { icon: PawPrint, number: "02", title: "Mascotas", copy: "Porque también dejan huellas imborrables. Guardá sus fotos, aventuras y esa personalidad única." },
-  { icon: Leaf, number: "03", title: "Historias en vida", copy: "Empezá hoy. Conservá recuerdos, voces y capítulos mientras todavía se siguen escribiendo." },
+  { icon: PawPrint, number: "02", title: "Mascotas", href: "/mascotas", copy: "Porque también dejan huellas imborrables. Guardá sus fotos, aventuras y esa personalidad única." },
+  { icon: Leaf, number: "03", title: "Historias en vida", href: "/historias-en-vida", copy: "Empezá hoy. Conservá recuerdos, voces y capítulos mientras todavía se siguen escribiendo." },
   { icon: Users, number: "04", title: "Legado familiar", copy: "Un lugar para reunir generaciones, relatos, fotografías y vínculos que forman una familia." },
 ];
 
@@ -98,7 +98,7 @@ export function LifeFirstLanding() {
         <div className="mt-14 grid gap-px overflow-hidden rounded-[2rem] border border-[#17212B]/10 bg-[#17212B]/10 sm:grid-cols-2 xl:grid-cols-4">
           {stories.map(({icon:Icon,number,title,copy})=><article key={number} className="group min-h-[285px] bg-[#FAF9F6] p-7 transition duration-300 hover:bg-[#F4E8D7] sm:p-8">
             <div className="flex items-center justify-between"><span className="font-display text-3xl italic text-[#C9784B]">{number}</span><Icon size={26} strokeWidth={1.5} className="text-[#A65318] transition group-hover:-translate-y-1"/></div>
-            <h3 className="mt-12 font-display text-2xl font-semibold">{title}</h3><p className="mt-3 text-sm leading-7 text-[#647078]">{copy}</p>
+            <h3 className="mt-12 font-display text-2xl font-semibold">{title}</h3><p className="mt-3 text-sm leading-7 text-[#647078]">{copy}</p>{"href" in stories[Number(number)-1] && <Link href={stories[Number(number)-1].href} className="mt-5 inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.16em] text-[#A65318]">Explorar este universo <ArrowRight size={14}/></Link>}
           </article>)}
         </div>
       </section>
