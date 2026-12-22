@@ -65,7 +65,8 @@ class ApiAuthorizationContractTests(unittest.TestCase):
             self.assertIn('context.access.scope !== "global"', source(path))
         for path in ("src/app/api/admin/orders/route.ts", "src/app/api/admin/orders/[id]/route.ts",
                      "src/app/api/admin/memorials/route.ts", "src/app/api/admin/overview/route.ts",
-                     "src/app/api/admin/memorials/[memorialId]/qr-plate/route.ts"):
+                     "src/app/api/admin/memorials/[memorialId]/qr-plate/route.ts",
+                     "src/app/api/admin/plans/route.ts"):
             self.assertIn("getAdminContext()", source(path))
 
     def test_admin_sql_rpc_checks_actor_and_audits_sensitive_changes(self):
@@ -76,6 +77,11 @@ class ApiAuthorizationContractTests(unittest.TestCase):
                        "admin_audit_events"):
             self.assertIn(marker, legacy)
         self.assertIn("ADMIN_GLOBAL_SCOPE_REQUIRED", unified)
+        plan_price = source("supabase/migrations/055_admin_plan_price_management.sql")
+        for marker in ("admin_update_plan_price", "scope = 'global'", "for update",
+                       "platform.plan_price.updated", "previous_price_ars", "new_price_ars",
+                       "future_orders_only", "grant execute on function public.admin_update_plan_price"):
+            self.assertIn(marker, plan_price)
         self.assertIn("pg_get_functiondef", unified)
         self.assertIn("revoke all on public.admin_audit_events from public,anon,authenticated", legacy)
         self.assertIn("grant select,insert on public.admin_audit_events to service_role", legacy)

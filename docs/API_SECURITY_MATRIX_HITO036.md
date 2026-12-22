@@ -16,6 +16,7 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 | /api/admin/memorials/[memorialId]/qr-plate | GET, POST | Sesión + contexto admin | Admin autorizado; memorial y orden pagada/plan/placas verificados | M en POST | — (POST sin body) | no-store |
 | /api/admin/memorials | GET | Sesión + contexto admin | Admin autorizado; listado institucional | — | — | no-store |
 | /api/admin/orders/[id] | PATCH | Sesión + contexto admin | Admin autorizado; RPC valida transición, pago y orden | M | JSON 8 KiB | no-store |
+| /api/admin/plans | GET, PATCH | Sesión + contexto admin global; PATCH valida precio y ejecuta RPC transaccional que vuelve a validar grant activo y registra auditoría | M en PATCH | PATCH JSON 8 KiB; GET sin cuerpo | no-store |
 | /api/admin/orders | GET | Sesión + contexto admin | Admin autorizado; listado y compradores acotados | — | — | no-store |
 | /api/admin/overview | GET | Sesión + contexto admin | Métricas agregadas según alcance administrativo | — | — | no-store |
 | /api/admin/users | GET | Sesión + contexto admin | Solo superadmin; directorio y grants | — | — | no-store |

@@ -20,6 +20,7 @@
 | /api/admin/memorials/[memorialId]/qr-plate | GET, POST | Contexto administrativo y autorización del memorial/orden | POST same-origin | Sin cuerpo | No-store global |
 | /api/admin/memorials | GET | Contexto administrativo; filas limitadas y alcance del contexto | No aplica | Sin cuerpo | No-store global |
 | /api/admin/orders/[id] | PATCH | Contexto admin; pedido validado por ID y transición permitida | Same-origin | JSON 8 KiB | No-store global |
+| /api/admin/plans | GET, PATCH | Sesión + contexto admin global; PATCH valida precio y ejecuta RPC transaccional que vuelve a validar grant activo y registra auditoría | M en PATCH | PATCH JSON 8 KiB; GET sin cuerpo | no-store |
 | /api/admin/orders | GET | Contexto admin; listado limitado al alcance permitido | No aplica | Sin cuerpo | No-store global |
 | /api/admin/overview | GET | Contexto admin; métricas de alcance permitido | No aplica | Sin cuerpo | No-store global |
 | /api/admin/users | GET | Sesión superadmin global; directorio limitado a 200 perfiles y grants | No aplica | Sin cuerpo | No-store global |
