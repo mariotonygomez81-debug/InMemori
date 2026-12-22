@@ -109,32 +109,32 @@ export default async function PublicMemorialPage({ params }: { params: Promise<{
     ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${memorial.grave_lat},${memorial.grave_lng}`)}&travelmode=walking`
     : null;
 
-  return <main className="min-h-screen bg-[#FAF9F6] text-[#0F172A]">
+  return <main className="min-h-screen bg-[#F2EEE6] text-[#17232B]">
     <meta name="inmemori-public-profile" content="published" />
     <meta name="inmemori-storage-host" content={storageHost} />
-    <header className="border-b border-slate-200/70 bg-white/90">
-      <div className="mx-auto flex max-w-4xl items-center justify-between px-5 py-4">
-        <span className="font-display text-xl font-semibold tracking-tight">InMemori</span>
+    <header className="border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
+        <span className="font-display text-2xl font-semibold tracking-tight text-[#17232B]">InMemori</span>
         <span className="text-right text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-700">Homenajes digitales<br/>Memorias que trascienden</span>
       </div>
     </header>
-    <article className="mx-auto max-w-4xl px-5 py-10 sm:py-16">
-      <div className="mx-auto max-w-2xl text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-700">{memorial.story_purpose === "memorial" ? "En memoria de" : publicPurposeLabel(memorial.story_purpose)}</p>
-        <h1 className="mt-4 font-display text-4xl font-semibold leading-tight sm:text-5xl">{memorial.full_name}</h1>
-        {memorial.category === "pet" && <p className="mt-2 text-sm text-slate-500">Un compañero de vida inolvidable</p>}
+    <article className="mx-auto max-w-6xl px-5 py-10 sm:py-16">
+      <div className="relative mx-auto max-w-4xl overflow-hidden rounded-[2.5rem] bg-[#17232B] px-6 py-14 text-center text-[#FAF9F6] shadow-[0_32px_90px_-48px_rgba(23,35,43,.75)] sm:px-12 sm:py-20">
+        <p className="text-xs font-extrabold uppercase tracking-[0.24em] text-[#D9B88A]">{memorial.story_purpose === "memorial" ? "En memoria de" : publicPurposeLabel(memorial.story_purpose)}</p>
+        <h1 className="mt-5 font-display text-5xl font-medium leading-[1.02] tracking-[-.04em] text-[#FAF9F6] sm:text-7xl">{memorial.full_name}</h1>
+        {memorial.category === "pet" && <p className="mt-3 text-sm text-[#E7E0D5]">Un compañero de vida inolvidable</p>}
         {memorial.category === "historical" && <p className="mt-2 text-sm text-slate-500">Figura histórica</p>}
         {memorial.life_status && <p className="mt-2 text-xs font-medium text-slate-500">{memorial.life_status === "alive" ? "Vivo/a" : "Fallecido/a"}</p>}
-        {(memorial.birth_date || memorial.death_date) && <p className="mt-4 text-sm text-slate-600">
+        {(memorial.birth_date || memorial.death_date) && <p className="mt-5 text-sm text-[#E7E0D5]">
           {formatDate(memorial.birth_date)}{memorial.birth_date && memorial.death_date ? " — " : ""}{formatDate(memorial.death_date)}
         </p>}
-        {memorial.epitaph && <blockquote className="mt-7 font-display text-xl italic leading-relaxed text-slate-700">“{memorial.epitaph}”</blockquote>}
+        {memorial.epitaph && <blockquote className="mx-auto mt-8 max-w-2xl font-display text-2xl italic leading-relaxed text-[#F1DCC0] sm:text-3xl">“{memorial.epitaph}”</blockquote>}
         <MemorialShareActions title={memorial.full_name} />
       </div>
 
       <PublicMemorialGallery photos={photos} memorialName={memorial.full_name} />
 
-      {memorial.biography && <section className="mx-auto mt-12 max-w-2xl" aria-labelledby="story-title">
+      {memorial.biography && <section className="mx-auto mt-16 max-w-3xl rounded-[2rem] bg-[#FAF9F6] p-7 sm:p-10" aria-labelledby="story-title">
         <h2 id="story-title" className="font-display text-2xl font-semibold">Su historia</h2>
         <p className="mt-4 whitespace-pre-wrap text-base leading-8 text-slate-700">{memorial.biography}</p>
       </section>}
