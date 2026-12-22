@@ -117,3 +117,9 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - El panel de publicación comunica lectura y mutación mediante `aria-busy`, conservando feedback accesible y los estados reconciliados con el servidor.
 - Se bloquean clics repetidos por memorial antes de enviar solicitudes de publicación o retiro, evitando duplicidad visual/operativa sin añadir pasos ni cambiar el consentimiento.
 - Se mantiene la composición editorial existente y la prioridad de privacidad, seguridad y permisos sobre microinteracciones.
+
+
+## Aplicación UI — HITO 118 — Biblioteca y estados verificables — 22/12/2026
+- La biblioteca ofrece una acción accesible para volver a consultar el estado real del servidor, con indicador durante la actualización; no usa mutaciones optimistas para representar publicación o retiro.
+- Las tarjetas diferencian visual y textualmente borrador privado, perfil público e historia privada. Los estados contradictorios se señalan en vez de sugerir acciones que podrían ser inseguras.
+- Mantener controles táctiles, foco visible, contraste y navegación responsive; no ofrecer edición a historias cuyo backend no la autoriza.
