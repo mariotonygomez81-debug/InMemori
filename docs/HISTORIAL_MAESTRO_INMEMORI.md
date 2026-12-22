@@ -7703,3 +7703,8 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Se amplía tests/dashboard-workspace.test.ts con contrato de lenguaje life-first, regreso a biblioteca y preservación de las restricciones de titularidad/privacidad.
 - Implementación: 5a31bf3c00987424cb080991f813fd4f2a0e7bfb. Prueba: dd039cbf3e4a203711fe552a2aa7df9bbc080bf2.
 - Sin cambios en APIs de mutación, publicación, titularidad, roles o permisos; no se cambian datos ni migraciones. Sin escrituras remotas en Supabase/Storage, sin cambios/despliegues Render, sin workflows manuales, sin dependencias ni costos. La verificación CI se consigna al cierre.
+
+
+### Hito 124 — ajuste de lenguaje para estado vital no especificado
+- Cuando el estado vital no está indicado, la introducción también es neutral («La historia de»); solo el estado explícito deceased usa el lenguaje de recuerdo/memoria. Esto evita inferir fallecimiento por defecto.
+- Ajuste de implementación `d6f7bd621a4446148305c0b2e738bd2b538fc77c` y contrato `3959f2c594172a0066b48e074b27835a112e2cc4`.
