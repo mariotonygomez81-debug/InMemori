@@ -49,7 +49,7 @@ export default async function DashboardPage() {
   const verifiedPaidOrderIds = new Set((orders ?? []).filter(isVerifiedPaid).map(order => order.id));
 
   return (
-    <main className="min-h-screen bg-[#F2EEE6] text-[#17232B]">
+    <main className="min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] lg:pb-0">
       <header className="sticky top-0 z-30 border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-7 lg:px-10">
           <InMemoriLogo />
@@ -107,7 +107,7 @@ export default async function DashboardPage() {
                 <p className="mt-3 text-3xl font-semibold tabular-nums">{memorials?.length ?? 0}</p>
                 <p className="mt-1 text-xs text-slate-500">{draftCount} {draftCount === 1 ? "borrador privado" : "borradores privados"} · {publishedStoryCount} publicadas</p>
               </article>
-              <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <article className="rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis órdenes</span><ShoppingBag size={18} className="text-amber-700" /></div>
                 <p className="mt-3 text-3xl font-semibold tabular-nums">{orders?.length ?? 0}</p>
                 <p className="mt-1 text-xs text-slate-500">{paidOrderCount} con pago verificado</p>
@@ -148,7 +148,7 @@ export default async function DashboardPage() {
             <CreateMemorialForm />
           </section>
 
-          <section id="historias" className="mt-8 scroll-mt-36 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <section id="historias" className="mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Tu biblioteca personal</p><h2 className="mt-1 font-display text-2xl font-semibold">Mis historias</h2><p className="mt-1 text-sm text-slate-500">Encontrá, filtrá y administrá tus borradores y publicaciones.</p></div>
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{memorialsError ? "No disponible" : `${memorials?.length ?? 0} historias`}</span>
