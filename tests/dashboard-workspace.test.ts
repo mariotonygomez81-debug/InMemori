@@ -266,3 +266,30 @@ test("Hito 114 improves private photo management without widening upload permiss
   assert.match(styles, /inmemori-photo-manager/);
   assert.match(styles, /focus-visible/);
 });
+
+
+test("Hito 115 improves story editing feedback and accessible paid gallery controls", () => {
+  const editor = readFileSync(join(process.cwd(), "src/components/memorials/EditMemorialForm.tsx"), "utf8");
+  const paidGallery = readFileSync(join(process.cwd(), "src/components/memorials/PaidMemorialPhotoGallery.tsx"), "utf8");
+  const editRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/[id]/route.ts"), "utf8");
+  const photoRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/[id]/photos/route.ts"), "utf8");
+
+  assert.match(editor, /aria-live="polite"/);
+  assert.match(editor, /aria-describedby="story-biography-help story-biography-count"/);
+  assert.match(editor, /Cambios guardados correctamente/);
+  assert.match(editRoute, /\.eq\("user_id", user\.id\)/);
+  assert.match(editRoute, /\.eq\("is_preview_draft", true\)/);
+  assert.match(editRoute, /\.eq\("is_public", false\)/);
+
+  assert.match(paidGallery, /inmemori-paid-photo-gallery/);
+  assert.match(paidGallery, /aria-busy=\{busy \|\| restoringPhotoId !== null\}/);
+  assert.match(paidGallery, /Mover fotografía \$\{index \+ 1\} antes/);
+  assert.match(paidGallery, /Eliminar fotografía \$\{index \+ 1\}/);
+  assert.match(paidGallery, /Eliminación de fotografía programada/);
+  assert.match(photoRoute, /reorder_paid_memorial_photos/);
+  assert.match(photoRoute, /request_delete_paid_memorial_photo/);
+  assert.match(photoRoute, /getOwnerContext\(id\)/);
+
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(styles, /inmemori-paid-photo-gallery/);
+});
