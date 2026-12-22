@@ -340,3 +340,18 @@ test("Hito 124 keeps private preview language accurate for living stories and re
   assert.match(preview, /createSignedUrl\(item\.storage_path, 900\)/);
   assert.doesNotMatch(preview, /navigator\.share|navigator\.clipboard|fetch\(["'].*publish/);
 });
+
+
+test("Hito 125 recovers only an identical private free draft after an ambiguous create response", () => {
+  const createRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/route.ts"), "utf8");
+  const createForm = readFileSync(join(process.cwd(), "src/components/memorials/CreateMemorialForm.tsx"), "utf8");
+  assert.match(createRoute, /order_id,is_preview_draft,is_public,created_at/);
+  assert.match(createRoute, /existing\.order_id === null && existing\.is_preview_draft === true && existing\.is_public === false && isSameFreeMemorialDraft\(existing, input\)/);
+  assert.match(createRoute, /alreadyCreated: true/);
+  assert.match(createRoute, /Ese enlace ya está en uso\. Elegí otro\./);
+  assert.match(createRoute, /Cache-Control": "no-store"/);
+  assert.match(createForm, /result\.alreadyCreated/);
+  assert.match(createForm, /No se creó una copia/);
+  assert.match(createForm, /Tu borrador podría haberse guardado/);
+  assert.match(createForm, /con los mismos datos y enlace/);
+});
