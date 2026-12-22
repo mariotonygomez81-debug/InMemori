@@ -216,3 +216,8 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Respuestas de edición no cacheables. Una respuesta ausente, incompleta o contradictoria muestra error y no actualiza el estado visible como si el guardado hubiera sido confirmado.
 - Biblioteca y vista previa permanecen basadas en lecturas server-first. Mantener filtros de titularidad/privacidad, navegación de retorno, foco accesible y sin publicación automática ni mutaciones optimistas de estado público.
 - Cierre de CI: GitHub Actions consultado para `push` y `pull_request` sobre el SHA documental final; no se encontraron ejecuciones y el estado combinado no contiene checks. CI queda **sin confirmar**, no aprobado. No se inició ningún workflow manual.
+
+## HITO 127 — Continuidad de edición y confianza en el estado visible — 22/12/2026
+- Mostrar de manera clara cuándo el formulario tiene cambios pendientes; evitar que la vista previa se abra con una versión anterior sin avisar. Ofrecer confirmación explícita al abandonar la edición y descartar cambios.
+- El éxito de guardado limpia el indicador solo tras validar la respuesta canónica del servidor. Biblioteca y vista previa privada deben consultar datos recientes, no reutilizar una representación cacheada obsoleta.
+- Mantener foco y feedback accesible, lenguaje breve, navegación móvil y el estado privado del borrador. No publicar ni compartir automáticamente.
