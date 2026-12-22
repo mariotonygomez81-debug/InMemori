@@ -89,10 +89,17 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
           grave_sector_notes: sectorNotes.trim() || null
         })
       });
-      const result = await response.json();
-      if (!response.ok) { setError(result.error || "No se pudo guardar."); return; }
+      let result: { error?: string; memorial?: Partial<Memorial> & { is_preview_draft?: boolean; is_public?: boolean } };
+      try { result = await response.json(); }
+      catch {
+        setError("La respuesta del servidor está incompleta. No podemos confirmar el guardado; tus cambios siguen pendientes.");
+        return;
+      }
+      if (!response.ok) { setError(result.error || "No se pudo guardar. Tus cambios siguen pendientes."); return; }
       const saved = result.memorial;
-      if (!saved || saved.id !== memorial.id || saved.is_preview_draft !== true || saved.is_public !== false) {
+      if (!saved || saved.id !== memorial.id || saved.is_preview_draft !== true || saved.is_public !== false ||
+          typeof saved.full_name !== "string" || typeof saved.slug !== "string" || !saved.category ||
+          !saved.story_purpose || !saved.life_status) {
         setError("El servidor no devolvió una confirmación válida del borrador. No se actualizaron los datos mostrados; volvé a consultar la historia antes de continuar.");
         return;
       }
@@ -126,7 +133,11 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
       const response = await fetch("/api/memorials/" + memorial.id + "/photos", { method: "POST", body: data });
       const result = await response.json();
       if (!response.ok) { setError(result.error || "No se pudo cargar la fotografía."); return; }
-      setMessage("Fotografía cargada correctamente. Actualizando la galería…"); setFile(null);
+      if (!result || typeof result !== "object" || !result.media || typeof result.media.id !== "string") {
+        setError("La respuesta no confirmó la fotografía. La galería no se marcará como actualizada; volvé a consultarla.");
+        return;
+      }
+      setMessage("Fotografía recibida por el servidor. Actualizando la galería privada…"); setFile(null);
       setFileInputVersion(version => version + 1);
       router.refresh();
     } catch { setError("No se pudo conectar con el servicio de fotografías."); }
