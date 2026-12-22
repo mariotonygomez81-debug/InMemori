@@ -15,6 +15,7 @@ const stories = [
 ];
 
 export function LifeFirstLanding() {
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <main className="min-h-screen overflow-hidden bg-[#FAF9F6] text-[#17212B]">
       <ReferralCapture />
