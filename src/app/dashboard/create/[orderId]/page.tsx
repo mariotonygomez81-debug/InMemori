@@ -62,12 +62,13 @@ export default async function CreateMemorialWizardPage({ params }: { params: { o
         <div className="mt-8 rounded-2xl border border-slate/10 bg-white p-6 shadow-sm sm:p-8">
           <section id="identidad" aria-labelledby="identity-stage-title" className="scroll-mt-6">
             <h2 id="identity-stage-title" className="sr-only">Etapa 1 · Identidad y datos del homenaje</h2>
-            <MemorialWizardForm orderId={order.id} initialMemorial={(memorial as WizardMemorial | null) ?? null} published={published} />
+            <MemorialWizardForm orderId={order.id} initialMemorial={(memorial as WizardMemorial | null) ?? null} published={published}
+              initialBiography={memorial?.biography_ai_enhanced ?? memorial?.biography_raw ?? ""} />
             {memorial && <ContinueStage href="#historia" />}
           </section>
           {memorial && <>
             <section id="historia" className="scroll-mt-6" aria-label="Etapa 2 · Biografía">
-              <BiographyAiEditor memorialId={memorial.id} initialSource={memorial.biography_ai_source ?? memorial.biography_raw} initialBiography={memorial.biography_ai_enhanced} consentAt={memorial.biography_ai_consent_at} />
+              {!published && <BiographyAiEditor memorialId={memorial.id} initialSource={memorial.biography_ai_source ?? memorial.biography_raw} initialBiography={memorial.biography_ai_enhanced} consentAt={memorial.biography_ai_consent_at} />}
               <ContinueStage href="#recuerdos" />
             </section>
             <section id="recuerdos" className="scroll-mt-6" aria-label="Etapa 3 · Fotografías">

@@ -8,12 +8,13 @@ import { GraveLocationCapture } from "@/components/memorials/GraveLocationCaptur
 type WizardMemorial = {
   id: string; slug: string; category: "person" | "pet"; full_name: string;
   birth_date: string | null; death_date: string | null; epitaph: string | null;
+  biography_raw?: string | null; biography_ai_enhanced?: string | null;
   cemetery_name: string | null; grave_lat: number | null; grave_lng: number | null;
   grave_sector_notes: string | null;
 };
 
-export function MemorialWizardForm({ orderId, initialMemorial, published = false }: {
-  orderId: string; initialMemorial: WizardMemorial | null; published?: boolean;
+export function MemorialWizardForm({ orderId, initialMemorial, published = false, initialBiography = "" }: {
+  orderId: string; initialMemorial: WizardMemorial | null; published?: boolean; initialBiography?: string;
 }) {
   const router = useRouter();
   const [memorialId, setMemorialId] = useState(initialMemorial?.id ?? null);
@@ -24,6 +25,7 @@ export function MemorialWizardForm({ orderId, initialMemorial, published = false
   const [birthDate, setBirthDate] = useState(initialMemorial?.birth_date ?? "");
   const [deathDate, setDeathDate] = useState(initialMemorial?.death_date ?? "");
   const [epitaph, setEpitaph] = useState(initialMemorial?.epitaph ?? "");
+  const [biography, setBiography] = useState(initialBiography);
   const [cemeteryName, setCemeteryName] = useState(initialMemorial?.cemetery_name ?? "");
   const [latitude, setLatitude] = useState(initialMemorial?.grave_lat?.toString() ?? "");
   const [longitude, setLongitude] = useState(initialMemorial?.grave_lng?.toString() ?? "");
@@ -43,7 +45,7 @@ export function MemorialWizardForm({ orderId, initialMemorial, published = false
       grave_lng: longitude.trim() ? Number(longitude) : null,
       grave_sector_notes: sectorNotes || null
     };
-    const payload = published ? details : { category, slug, ...details };
+    const payload = published ? { ...details, biography: biography.trim() || null } : { category, slug, ...details };
     try {
       const response = await fetch(
         published && memorialId ? `/api/memorials/${memorialId}/details` : memorialId ? `/api/memorials/${memorialId}/wizard` : `/api/orders/${orderId}/memorial`,
@@ -106,6 +108,16 @@ export function MemorialWizardForm({ orderId, initialMemorial, published = false
       <label className="block text-sm font-medium">Epitafio o frase para recordar
         <input maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Una frase significativa (opcional)" />
       </label>
+
+      {published && <section className="border-t border-slate/10 pt-6" aria-labelledby="published-biography-title">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">Historia</p>
+        <h2 id="published-biography-title" className="mt-1 font-display text-xl font-semibold">Actualizar la biografía</h2>
+        <p className="mt-1 text-sm leading-6 text-slate-500">Podés corregir el texto que aparece en el perfil público. Esta edición no envía contenido a un proveedor de IA.</p>
+        <label className="mt-4 block text-sm font-medium">Biografía visible
+          <textarea rows={8} maxLength={6000} value={biography} onChange={event => setBiography(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3 text-base leading-7" placeholder="Escribí la historia que querés compartir..." />
+          <span className="mt-1 block text-right text-xs text-slate-500">{biography.length}/6.000 caracteres · mínimo 30 si completás el texto</span>
+        </label>
+      </section>}
 
       <div className="border-t border-slate/10 pt-6">
         <h2 className="font-display text-xl font-semibold">Ubicación de la sepultura</h2>

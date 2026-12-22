@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { publishedMemorialDetailsSchema } from "../src/lib/memorial-wizard";
-const valid = { full_name:"María Gómez", birth_date:"1940-03-02", death_date:"2020-05-01", epitaph:"Siempre en nuestros corazones", cemetery_name:"Cementerio", grave_lat:-26.8241, grave_lng:-65.2226, grave_sector_notes:"Sector B" };
+const valid = { full_name:"María Gómez", birth_date:"1940-03-02", death_date:"2020-05-01", epitaph:"Siempre en nuestros corazones", biography:"Una historia compartida con cariño por toda su familia y amistades.", cemetery_name:"Cementerio", grave_lat:-26.8241, grave_lng:-65.2226, grave_sector_notes:"Sector B" };
 test("published memorial details accept bounded editable fields without changing QR identity",()=>{
  assert.equal(publishedMemorialDetailsSchema.safeParse(valid).success,true);
  assert.equal(publishedMemorialDetailsSchema.safeParse({...valid,slug:"nuevo-enlace"}).success,false);
@@ -13,6 +13,8 @@ test("published memorial details reject invalid chronology and partial GPS coord
  assert.equal(publishedMemorialDetailsSchema.safeParse({...valid,grave_lng:null}).success,false);
  assert.equal(publishedMemorialDetailsSchema.safeParse({...valid,grave_lat:91}).success,false);
  assert.equal(publishedMemorialDetailsSchema.safeParse({...valid,full_name:" "}).success,false);
+ assert.equal(publishedMemorialDetailsSchema.safeParse({...valid,biography:"breve"}).success,false);
+ assert.equal(publishedMemorialDetailsSchema.safeParse({...valid,biography:null}).success,true);
 });
 test("published details API requires owner session, paid order and still-published memorial",()=>{
  const api=readFileSync("src/app/api/memorials/[id]/details/route.ts","utf8");
@@ -23,7 +25,9 @@ test("published details API requires owner session, paid order and still-publish
  assert.match(api,/private, no-store/);
  const schema=readFileSync("src/lib/memorial-wizard.ts","utf8").split("export const publishedMemorialDetailsSchema")[1] || "";
  assert.doesNotMatch(schema,/^\s*(slug|category)\s*:/m);
- assert.match(api,/\.update\(parsed\.data\)/);
+ assert.match(api,/buildMemorialBiographyUpdate\(/);
+ assert.match(api,/biography_raw,biography_ai_enhanced/);
+ assert.match(api,/\.update\(\{ \.\.\.details, \.\.\.biographyUpdate \}\)/);
 });
 test("paid memorial form switches to published editing without altering the QR slug",()=>{
  const form=readFileSync("src/components/memorials/MemorialWizardForm.tsx","utf8");
@@ -31,4 +35,8 @@ test("paid memorial form switches to published editing without altering the QR s
  assert.match(form,/published = false/); assert.match(form,/\/api\/memorials\/\$\{memorialId\}\/details/);
  assert.match(form,/readOnly=\{published\}/); assert.match(form,/Guardar cambios publicados/);
  assert.match(page,/published=\{published\}/); assert.match(page,/!memorial\.is_preview_draft/);
+ assert.match(page,/initialBiography=\{memorial\?\.biography_ai_enhanced \?\? memorial\?\.biography_raw \?\? ""\}/);
+ assert.match(page, /!published && <BiographyAiEditor/);
+ assert.match(form, /Actualizar la biografía/);
+ assert.match(form, /biography: biography\.trim\(\) \|\| null/);
 });

@@ -91,7 +91,9 @@ export function isSameFreeMemorialDraft(
 
 export const publishedMemorialDetailsSchema = z.object({
   full_name: z.string().trim().min(2).max(120), birth_date: dateField, death_date: dateField,
-  epitaph: nullableText(180), cemetery_name: nullableText(180),
+  epitaph: nullableText(180),
+  biography: z.string().trim().max(6000).refine(value => value.length === 0 || value.length >= 30, "La biografía debe tener al menos 30 caracteres o quedar vacía.").nullable(),
+  cemetery_name: nullableText(180),
   grave_lat: z.number().finite().min(-90).max(90).nullable(),
   grave_lng: z.number().finite().min(-180).max(180).nullable(),
   grave_sector_notes: nullableText(1000)
