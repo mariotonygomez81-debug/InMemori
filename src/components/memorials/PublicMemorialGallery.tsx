@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 type Photo = { path: string; url: string };
 
-export default function PublicMemorialGallery({ photos, memorialName }: { photos: Photo[]; memorialName: string }) {
+export default function PublicMemorialGallery({ photos, memorialName, isPet = false }: { photos: Photo[]; memorialName: string; isPet?: boolean }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const close = useCallback(() => setActiveIndex(null), []);
   const previous = useCallback(() => {
@@ -45,7 +45,7 @@ export default function PublicMemorialGallery({ photos, memorialName }: { photos
 
       {activeIndex !== null && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#17232B]/[.97] p-3 sm:p-8"
-          role="dialog" aria-modal="true" aria-label={`Galería de ${memorialName}`} onClick={close}>
+          role="dialog" aria-modal="true" aria-label={`${isPet ? "Álbum de" : "Galería de"} ${memorialName}`} onClick={close}>
           <div className="relative flex max-h-full w-full max-w-5xl flex-col items-center" onClick={event => event.stopPropagation()}>
             <div className="mb-3 flex w-full items-center justify-between gap-3 text-white">
               <p className="text-sm font-medium" aria-live="polite">{activeIndex + 1} de {photos.length} · {memorialName}</p>
@@ -60,7 +60,7 @@ export default function PublicMemorialGallery({ photos, memorialName }: { photos
               <button type="button" onClick={next} aria-label="Fotografía siguiente"
                 className="absolute right-0 z-10 grid min-h-11 min-w-11 place-items-center rounded-full bg-black/60 text-3xl text-white hover:bg-black/80">›</button>
             </div>
-            <p className="mt-3 text-center text-xs text-white/75">Usá las flechas del teclado o los controles para recorrer los recuerdos.</p>
+            <p className="mt-3 text-center text-xs text-white/75">Usá las flechas del teclado o los controles para recorrer las fotografías.</p>
           </div>
         </div>
       )}
