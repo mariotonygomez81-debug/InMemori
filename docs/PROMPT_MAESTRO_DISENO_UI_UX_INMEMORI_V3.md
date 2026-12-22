@@ -195,3 +195,8 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - La revisión añade una ruta clara de vuelta a la biblioteca, además de la edición. La jerarquía visual mantiene la revisión privada como contexto, sin botón de publicación ni compartir.
 - Se preservan contraste, foco, navegación móvil y filtros de privacidad/titularidad del servidor; el cambio es de contenido y navegación.
 - Implementación 5a31bf3c00987424cb080991f813fd4f2a0e7bfb; contrato dd039cbf3e4a203711fe552a2aa7df9bbc080bf2.
+
+
+### Hito 124 — ajuste de lenguaje para estado vital no especificado
+- Cuando el estado vital no está indicado, la introducción también es neutral («La historia de»); solo el estado explícito deceased usa el lenguaje de recuerdo/memoria. Esto evita inferir fallecimiento por defecto.
+- Ajuste de implementación `d6f7bd621a4446148305c0b2e738bd2b538fc77c` y contrato `3959f2c594172a0066b48e074b27835a112e2cc4`.
