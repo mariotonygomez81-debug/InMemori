@@ -612,3 +612,19 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 
 - La revisión de la nueva suite detectó que una segunda aserción histórica todavía exigía `15 * 60`, aunque el helper y la prueba de renovación ya se habían alineado a 60 segundos. Se actualiza esa expectativa restante a 60 segundos para que todas las regresiones coincidan con Blueprint V6.1.
 - No cambia código de acceso ni se amplía la duración del enlace. La corrección es exclusivamente de contrato automatizado y documentación append-only; CI automática pendiente.
+
+### Hito 091 — cierre de CI automática (21/12/2026)
+
+- Commit funcional y contractual validado: `ae8677352a6527333f45e6e49bfee7bbfb607544`. Los ocho workflows automáticos asociados finalizaron `completed/success` y se consultaron jobs/pasos:
+  - `50940504026` — Prepare reproducible npm lockfile (push).
+  - `50940504080` — Reproducible npm and Dockerfile contract (push).
+  - `50940511557` — InMemori migrations 001–042 + 044–049, excluyendo 043 (PostgreSQL desechable).
+  - `50940511621` — Render queue, supervisor and PostgreSQL integration tests.
+  - `50940511669` — Private memorial audio validation helpers; TypeScript, validación, API, handler inyectado y contratos UI todos SUCCESS.
+  - `50940511709` — Read-only memorial video inventory tests.
+  - `50940511563` — Docker runtime contract checks, sin ejecución de contenedores.
+  - `50940512350` — Anonymous preview, commercial landing and partner portal checks; TypeScript, suite de aplicación y ESLint SUCCESS.
+- La CI confirmó el TTL de 60 segundos y las aserciones corregidas para el catálogo de audio. Las pruebas PostgreSQL se ejecutaron en contenedores/base desechables; no equivalen a migraciones ni Storage remoto. No hubo E2E con proveedor Storage real.
+- Estado Git: `chore/reproducible-npm-lock` en `ae8677352a6527333f45e6e49bfee7bbfb607544`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 sigue abierto, Draft y sin merge.
+- Hallazgo de configuración: la API de ramas reporta `main.protected=false` y la colección de rulesets del repositorio está vacía. No se modificó `main`; la integración GitHub disponible no permite administrar branch protection. Requiere corrección desde Settings de GitHub antes de considerar cumplida la protección exigida.
+- Sin despliegues, merge, migraciones ni escrituras remotas Supabase/Storage, creación de buckets, cargas de archivos, activación de release latches ni cambios Render. Render AutoDeploy permanece OFF. El Prompt Maestro de Mejoras Futuras no fue ejecutado ni modificado.
