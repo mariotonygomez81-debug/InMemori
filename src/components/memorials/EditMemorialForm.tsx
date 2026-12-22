@@ -148,9 +148,9 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
                   <span className="mt-1 block text-right text-xs font-normal text-slate-500">{epitaph.length}/180</span>
                 </label>
                 <label className="block text-sm font-semibold">Historia para compartir
-                  <span className="mt-1 block text-xs font-normal leading-5 text-slate-500">Se muestra la versión actual de tu homenaje. Podés corregirla o ampliarla cuando quieras.</span>
-                  <textarea rows={8} maxLength={10000} value={biography} onChange={e => setBiography(e.target.value)} placeholder="Compartí recuerdos, momentos y aquello que merece permanecer..." className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-base leading-7" />
-                  <span className="mt-1 block text-right text-xs font-normal text-slate-500">{biography.length}/10.000 caracteres</span>
+                  <span id="story-biography-help" className="mt-1 block text-xs font-normal leading-5 text-slate-500">Se muestra la versión actual de tu homenaje. Podés corregirla o ampliarla cuando quieras.</span>
+                  <textarea id="story-biography" aria-describedby="story-biography-help story-biography-count" rows={8} maxLength={10000} value={biography} onChange={e => setBiography(e.target.value)} placeholder="Compartí recuerdos, momentos y aquello que merece permanecer..." className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-base leading-7" />
+                  <span id="story-biography-count" aria-live="polite" className="mt-1 block text-right text-xs font-normal text-slate-500">{biography.length}/10.000 caracteres</span>
                 </label>
               </div>
             </section>
