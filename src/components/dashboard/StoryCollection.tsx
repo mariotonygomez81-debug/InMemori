@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowUpRight, Search, SlidersHorizontal } from "lucide-react";
 import MemorialFamilyManager from "@/components/memorials/MemorialFamilyManager";
@@ -49,12 +50,22 @@ function purposeLabel(value: string | null) {
 }
 
 function statusLabel(story: Story) {
+  if (story.is_preview_draft && story.is_public) return "Estado inconsistente";
   if (story.is_preview_draft) return "Borrador privado";
   if (story.is_public) return "Publicado";
-  return "Privado";
+  return "Privada";
+}
+
+function statusDescription(story: Story) {
+  if (story.is_preview_draft && story.is_public) return "El estado recibido requiere revisión. No se muestran acciones de publicación desde esta tarjeta.";
+  if (story.is_preview_draft) return "Solo vos podés revisar este borrador. Todavía no tiene una página pública.";
+  if (story.is_public) return "La página está disponible públicamente. Podés abrirla y gestionar su publicación desde las herramientas habilitadas.";
+  return "Esta historia no está disponible públicamente. Su contenido permanece fuera de la página pública.";
 }
 
 export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligibleOrderIds }: StoryCollectionProps) {
+  const router = useRouter();
+  const [isRefreshing, startRefresh] = useTransition();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const visibleStories = useMemo(() => {
@@ -73,7 +84,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
 
   return (
     <div className="inmemori-story-library">
-      <div className="inmemori-story-controls mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="inmemori-story-controls mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-100">
           <Search size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
           <span className="sr-only">Buscar historias</span>
@@ -90,6 +101,11 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
             <option value="pets">Mascotas</option>
           </select>
         </label>
+        <button type="button" onClick={() => startRefresh(() => router.refresh())} disabled={isRefreshing}
+          aria-label="Actualizar estados de mis historias" aria-busy={isRefreshing}
+          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#17232B]/15 bg-white px-4 text-sm font-semibold text-[#17232B] transition hover:bg-[#F7F3EB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 disabled:cursor-wait disabled:opacity-60">
+          {isRefreshing ? "Actualizando…" : "Actualizar estados"}
+        </button>
       </div>
 
       <p className="mt-3 text-xs text-slate-500" aria-live="polite">
@@ -109,9 +125,10 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${story.is_preview_draft ? "bg-amber-50 text-amber-800" : story.is_public ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
                   {statusLabel(story)}
                 </span>
+                <p className="mt-4 text-xs leading-5 text-slate-600" role="status">{statusDescription(story)}</p>
               </div>
 
-              {story.is_preview_draft && (
+              {story.is_preview_draft && !story.is_public && (
                 <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3">
                   {story.order_id ? <Link href={`/dashboard/create/${story.order_id}`} className="text-sm font-semibold text-amber-800 hover:underline">Continuar asistente</Link> : <Link href={`/dashboard/memorials/${story.id}`} className="text-sm font-semibold text-amber-800 hover:underline">Editar historia</Link>}
                   <Link href={`/dashboard/memorials/${story.id}/preview`} className="text-sm font-semibold text-slate-700 hover:underline">Vista previa privada</Link>
