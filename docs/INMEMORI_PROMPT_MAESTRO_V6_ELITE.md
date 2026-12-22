@@ -2085,3 +2085,15 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - SHA documental consultado: 608ff386b2be01691e47160ea874d1acafe61da6. GitHub Actions no devolvió ejecuciones para push ni pull_request; el estado combinado no contiene checks. CI queda **sin confirmar**. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
 - La prueba de contrato está versionada, pero no se ejecutó localmente. No se realizó inspección visual E2E.
 - No se realizaron escrituras en Supabase/Storage ni cambios en Render; no se desplegó. No se crearon recursos ni se incurrió en costos. main no se modificó y PR #1 sigue sin fusionar.
+
+
+## HITO 115 — Edición de historias y gestión de galerías — 22/12/2026
+- Se refuerza la edición de historias privadas con feedback accesible de guardado/error y asociación explícita de la descripción y contador del texto biográfico. Se conserva el PATCH existente, la validación de esquema, la titularidad del usuario y la condición de borrador privado no publicado.
+- Se mejora la galería de órdenes pagas con estados de operación accesibles, anuncio de actividad, nombres accesibles específicos por fotografía y controles de orden/eliminación más claros. Las acciones siguen llamando exclusivamente a los endpoints existentes: PATCH para reordenar mediante RPC y DELETE para programar eliminación segura; reemplazo continúa usando POST con replaceMediaId.
+- Se mantiene el límite entre flujos: el borrador gratuito no recibe controles de eliminación/reordenamiento que su endpoint no soporta. La galería paga conserva las restricciones de orden verificada, titularidad, lectura privada y bloqueo de mutaciones cuando el homenaje está publicado.
+- CSS editorial responsive, foco visible y movimiento reducido. Se añade prueba de contrato; no se incorporan dependencias, tablas, buckets, servicios ni costos.
+- Commits: galería c1f22816910fac53623ff0d98d869e1677e169fd; editor 608029e96991bb1b8e76c23cd1ecf361eb0edbb1; CSS 275a963866c8514d348c8715a20697850e26c639; test d193aec5c87462dfaa7f773791fa31ab865ced2a.
+
+### Cierre de verificación Hito 115
+- Registrar aquí el resultado de Actions y estado combinado consultados para el último commit documental. No iniciar workflows manuales. No afirmar CI aprobado si no hay ejecución/checks asociados.
+- No realizar escrituras remotas en Supabase/Storage ni cambios/despliegues en Render. main permanece intacta y PR #1 sin fusionar.
