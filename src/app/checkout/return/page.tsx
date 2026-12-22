@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CheckoutReturnStatus } from "@/components/checkout/CheckoutReturnStatus";
 
 export default async function CheckoutReturnPage({ searchParams }: {
-  searchParams: { order?: string; result?: string }
+  searchParams: Promise<{ order?: string; result?: string }>
 }) {
   const orderId = searchParams.order;
   if (!orderId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
