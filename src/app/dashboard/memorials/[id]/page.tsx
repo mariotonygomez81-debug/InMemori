@@ -31,7 +31,7 @@ export default async function EditMemorialPage({ params }: { params: Promise<{ i
   }));
 
   return (
-    <main className="min-h-screen bg-[#F2EEE6] text-[#17232B]">
+    <main className="inmemori-story-editor min-h-screen bg-[#F2EEE6] text-[#17232B]">
       <section className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
         <Link href="/dashboard" className="text-sm font-semibold text-amber-800 hover:underline">← Volver a mis historias</Link>
         <p className="mt-10 text-xs font-extrabold uppercase tracking-[0.24em] text-[#A66B4B]">Borrador privado</p>
