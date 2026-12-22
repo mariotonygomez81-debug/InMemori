@@ -143,3 +143,8 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Diferenciar estado de pago verificado del estado logístico. Las etiquetas de producción y despacho deben evitar códigos internos sin traducción.
 - En el resumen de historias, diferenciar borradores privados de estados públicos contradictorios con un indicador específico; nunca resolver la anomalía automáticamente.
 - Las categorías Persona, Mascota e Histórico se muestran con nombres comprensibles. Mantener contraste, navegación responsive, controles táctiles y prioridad de privacidad.
+
+
+### Cierre visual Hito 120
+- Etiquetas de estado/categoría tipadas y legibles; el selector de estado mantiene el conjunto visible y declara su límite de 100 órdenes recientes.
+- El resumen utiliza superficies de alto contraste y métricas separadas para borradores privados y anomalías de publicación; no se agregan controles de publicación ni edición privada.
