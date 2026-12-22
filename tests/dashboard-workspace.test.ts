@@ -54,6 +54,22 @@ test("story library keeps private previews and paid-owner capabilities gated", (
   assert.match(storyCollection, /MemorialCondolencesManager/);
 });
 
+test("Next.js 15 pages await search parameters", () => {
+  const pages = [
+    "src/app/checkout/return/page.tsx",
+    "src/app/login/page.tsx",
+    "src/app/partner/claim/page.tsx",
+    "src/app/preview-claim/page.tsx",
+    "src/app/register/page.tsx"
+  ];
+  for (const path of pages) {
+    const source = readFileSync(join(process.cwd(), path), "utf8");
+    assert.match(source, /searchParams\s*:\s*Promise</, path);
+    assert.match(source, /await searchParams/, path);
+    assert.doesNotMatch(source, /searchParams\.(?:order|result|preview|next|token|id)/, path);
+  }
+});
+
 test("Next.js 15 dynamic pages await route params", () => {
   const pages = [
     "src/app/checkout/[plan]/page.tsx",
