@@ -394,3 +394,28 @@ test("Hito 127 protects unsaved editor work and refreshes private library and pr
   assert.match(preview, /export const dynamic = "force-dynamic"/);
   assert.match(library, /export const dynamic = "force-dynamic"/);
 });
+
+
+test("Hito 128 requires confirmed private draft snapshots and preserves ambiguous editor work", () => {
+  const createRoute = readFileSync("src/app/api/memorials/route.ts", "utf8");
+  const createForm = readFileSync("src/components/memorials/CreateMemorialForm.tsx", "utf8");
+  const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
+  const editorPage = readFileSync("src/app/dashboard/memorials/[id]/page.tsx", "utf8");
+  const library = readFileSync("src/app/dashboard/page.tsx", "utf8");
+
+  assert.match(createRoute, /is_preview_draft,is_public,created_at/);
+  assert.match(createRoute, /is_preview_draft: existing\.is_preview_draft, is_public: existing\.is_public/);
+  assert.match(createForm, /let result: \{ error\?/);
+  assert.match(createForm, /result\.memorial\?\.is_preview_draft !== true/);
+  assert.match(createForm, /result\.memorial\?\.is_public !== false/);
+  assert.match(createForm, /respuesta de forma incompleta/);
+
+  assert.match(editor, /La respuesta del servidor está incompleta/);
+  assert.match(editor, /Tus cambios siguen pendientes/);
+  assert.match(editor, /typeof saved\.full_name !== "string"/);
+  assert.match(editor, /result\.media\.id/);
+  assert.match(editorPage, /export const dynamic = "force-dynamic"/);
+
+  assert.match(library, /Estado no disponible; actualizá para volver a consultar/);
+  assert.match(library, /export const dynamic = "force-dynamic"/);
+});
