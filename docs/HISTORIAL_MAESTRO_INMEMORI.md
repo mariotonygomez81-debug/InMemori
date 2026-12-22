@@ -7314,3 +7314,8 @@ El usuario autoriza expresamente los cambios necesarios para entregar InMemori 1
 - Render: se eligió el workspace correcto `InMemori` y el servicio de vista previa existente gratuito `inmemori-demo-preview`, rama `chore/reproducible-npm-lock`. Build de HEAD `c934333862326e723abbf99292f7fea64937d8c3` completado correctamente (Next.js 14.2.35; 25 páginas estáticas; rutas de dashboard, login, registro, historias, preview y APIs presentes). Se configuraron variables públicas de URL y Supabase sin exponer secretos.
 - Pendiente de cierre: confirmar el estado final del segundo deploy que incorpora las variables públicas y hacer smoke test HTTP. El conector no ofrece lectura de la clave secreta `SUPABASE_SERVICE_ROLE_KEY`; debe configurarse privadamente en Render para activar operaciones server-side protegidas. La clave pública no reemplaza ese secreto.
 - El servicio principal Render en `main` no fue modificado; AutoDeploy sigue desactivado. No se modificó `main`, no se fusionó PR #1, no se crearon recursos ni se incurrió en costos adicionales.
+
+
+### Actualización de cierre del Hito 100
+
+Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333862326e723abbf99292f7fea64937d8c3`; logs muestran `npm start` y Next.js `Ready`. El acceso HTTP externo no pudo validarse con el lector web disponible, así que queda pendiente un smoke test desde navegador real. La clave `SUPABASE_SERVICE_ROLE_KEY` sigue ausente del servicio y es necesaria para las rutas server-side privilegiadas.
