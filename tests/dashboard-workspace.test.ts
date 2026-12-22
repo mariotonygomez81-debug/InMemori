@@ -9,6 +9,7 @@ const landing = readFileSync(join(process.cwd(), "src/components/marketing/LifeF
 const adminConsole = readFileSync(join(process.cwd(), "src/components/admin/AdminConsole.tsx"), "utf8");
 const publicStory = readFileSync(join(process.cwd(), "src/app/m/[slug]/page.tsx"), "utf8");
 const publicGallery = readFileSync(join(process.cwd(), "src/components/memorials/PublicMemorialGallery.tsx"), "utf8");
+const storyEditor = readFileSync(join(process.cwd(), "src/components/memorials/CreateMemorialForm.tsx"), "utf8");
 
 test("member workspace exposes responsive navigation to every existing dashboard flow", () => {
   for (const section of ["resumen", "ordenes", "crear", "historias", "cuenta"]) {
@@ -197,4 +198,16 @@ test("public pet profiles use an animal-specific editorial story and photo album
   assert.match(storyCollection, /Buscar personas, mascotas, historias o enlaces/);
   assert.match(storyCollection, /filter === "pets" && story.category === "pet"/);
   assert.match(storyCollection, /option value="pets">Mascotas/);
+});
+
+
+test("story editor adapts fields and language to pet and life-first stories", () => {
+  assert.match(storyEditor, /const isPet = category === "pet"/);
+  assert.match(storyEditor, /setPurpose\("pet_profile"\)/);
+  assert.match(storyEditor, /disabled=\{category !== "pet"\}/);
+  assert.match(storyEditor, /Está viviendo su historia/);
+  assert.match(storyEditor, /Fecha de llegada o nacimiento/);
+  assert.match(storyEditor, /Su personalidad y aventuras/);
+  assert.match(storyEditor, /lifeStatus === "deceased"/);
+  assert.match(storyEditor, /Borrador privado · Solo vos podés verlo/);
 });
