@@ -52,3 +52,46 @@ test("YouTube worker keeps resumable private upload and marker reconciliation", 
   assert.match(worker, /complete_youtube_upload/);
   assert.doesNotMatch(worker, /videos\(\)\.update/);
 });
+
+
+test("admin multimedia panel summarizes real render and private-upload states with readable labels", () => {
+  const panel = read("src/components/admin/YoutubeVideoManagementPanel.tsx");
+  assert.match(panel, /Producción multimedia y videos privados/);
+  assert.match(panel, /Renders en proceso/);
+  assert.match(panel, /Renders fallidos/);
+  assert.match(panel, /Sincronizaciones activas/);
+  assert.match(panel, /Errores de sincronización/);
+  assert.match(panel, /Videos privados subidos/);
+  assert.match(panel, /Render completado/);
+  assert.match(panel, /Requiere intervención/);
+  assert.match(panel, /Estado de render no reconocido/);
+  assert.match(panel, /Estado de sincronización no reconocido/);
+  assert.match(panel, /aria-valuenow/);
+  assert.match(panel, /hasta 100 trabajos recientes/);
+});
+
+test("admin multimedia refresh discards stale responses and hides unconfirmed old data", () => {
+  const panel = read("src/components/admin/YoutubeVideoManagementPanel.tsx");
+  assert.match(panel, /const loadVersion = useRef\(0\)/);
+  assert.match(panel, /const version = \+\+loadVersion\.current/);
+  assert.match(panel, /if \(version !== loadVersion\.current\) return/);
+  assert.match(panel, /setJobs\(\[\]\)/);
+  assert.match(panel, /Los datos anteriores se ocultaron/);
+  assert.match(panel, /cache: "no-store"/);
+});
+
+test("admin multimedia filters use only existing GET status query and existing audited retry POST", () => {
+  const panel = read("src/components/admin/YoutubeVideoManagementPanel.tsx");
+  const api = read("src/app/api/admin/videos/route.ts");
+  assert.match(panel, /params\.set\("status", youtubeFilter\)/);
+  assert.match(panel, /\/api\/admin\/videos\$\{suffix\}/);
+  assert.match(panel, /\/api\/admin\/videos/);
+  assert.match(panel, /body: JSON\.stringify\(\{ jobId \}\)/);
+  assert.match(panel, /retryInFlight\.current\.has\(jobId\)/);
+  assert.match(panel, /retryInFlight\.current\.add\(jobId\)/);
+  assert.match(panel, /retryInFlight\.current\.delete\(jobId\)/);
+  assert.match(api, /admin_retry_youtube_upload/);
+  assert.match(api, /youtube_upload_status/);
+  assert.match(panel, /no se genera un render nuevo/);
+  assert.match(panel, /no publica videos o historias/);
+});
