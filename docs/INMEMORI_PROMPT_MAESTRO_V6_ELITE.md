@@ -1700,3 +1700,11 @@ El modelo unificado de cuentas y la migración 054 quedaron implementados y vali
 - Bajo un mismo directorio padre de App Router debe existir un solo nombre de segmento dinámico. El endpoint de placa del titular se aloja en `src/app/api/memorials/[id]/qr-plate/route.ts`, junto a los demás endpoints de memorial, evitando el conflicto entre `[id]` y `[memorialId]`.
 - Al consolidar rutas dinámicas se preservan las comprobaciones de sesión, titularidad, orden pagada, elegibilidad del plan, almacenamiento privado y URLs firmadas de corta duración. Actualizar los contratos de ruta correspondientes y exigir CI automática antes de declarar el bloqueo resuelto.
 - Un fallo de build debe corregirse en código antes de solicitar cualquier despliegue. La landing nueva no se considera disponible en demo/producción hasta verificar el deploy LIVE y abrir la URL pública.
+
+
+## REQUISITO TRANSVERSAL — botón «Continuar» al cierre de cada etapa de construcción
+
+- Al finalizar cada etapa/hito de construcción de InMemori, la respuesta de ChatGPT debe terminar con un botón/acción visible «Continuar» que permita al usuario iniciar la siguiente etapa de construcción.
+- Este botón pertenece exclusivamente a la interacción de ChatGPT: **no forma parte de la interfaz, navegación ni funcionalidades del producto InMemori** y nunca debe incorporarse al sitio web.
+- El botón debe aparecer al cierre de cada etapa, después del resumen de lo construido, las validaciones y las limitaciones pendientes. Su acción debe continuar el trabajo desde el estado real y el HEAD verificado, sin repetir etapas cerradas ni afirmar validaciones no realizadas.
+- Si el entorno de respuesta no permite renderizar un botón interactivo, incluir una instrucción textual inequívoca «Continuar» como alternativa; no omitir el requisito.
