@@ -1220,3 +1220,9 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Pruebas de contrato añadidas en `tests/dashboard-workspace.test.ts` para recuperación privada estricta, respuestas ambiguas y preservación de edición al refrescar galería. No se modificaron esquemas, migraciones, datos, APIs de publicación ni permisos.
 - Commits: API `72922db0b35da652a0f591878f5f27074e4cf76a`; formulario de creación `ebc4a6c5f13f11ce8ab62f41f115f0d8fc4a43ce`; editor `522b91e78473ba98d1b2e0559df16414787e18a3`; pruebas `84d8696b6e8002b49eccd4ec09de03185c9cec26`, `01541341f180d9cb34c986329cf6b7d23264d98d`.
 - Sin escrituras remotas en Supabase/Storage, sin migraciones, sin despliegues ni cambios Render, sin workflows manuales, sin dependencias/recursos/costos. CI se verifica automáticamente al cierre.
+
+## HITO 126 — Reconciliación de biblioteca, editor y vista previa — 22/12/2026
+- Se corrige la brecha entre respuesta de guardado y estado visible: el servidor devuelve la instantánea completa y el formulario adopta los valores confirmados, no solo el texto enviado por el cliente. La respuesta lleva `Cache-Control: no-store`.
+- Se endurece la precondición de edición: titular autenticado, borrador privado y no contratado. La actualización conserva condiciones de titularidad y privacidad en SQL/API; si el estado cambia o la respuesta no corresponde al borrador esperado, la UI no muestra éxito.
+- Se incorpora contrato estático de Hito 126. Sin cambios de publicación, permisos, esquema, migraciones, datos remotos, Storage, Render, infraestructura ni dependencias.
+- CI consultado al SHA final; no se ejecutaron pruebas locales ni workflows manuales.
