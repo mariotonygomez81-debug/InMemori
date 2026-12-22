@@ -1176,3 +1176,11 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - PR #1 permanece abierta, en Draft y sin fusionar, con base `main`; no se modificó `main`.
 
 - Verificación automática consultada sobre el HEAD de implementación `307f0a1b76fea1b4e982821cbe5894355095c269`: cero ejecuciones para eventos `push` y `pull_request`, y cero checks combinados. CI **sin confirmar**; no equivale a CI aprobado. No se inició ningún workflow manualmente.
+
+
+## HITO 122 — Recuperación y observabilidad multimedia — 22/12/2026
+- Se corrige el alcance de la consulta de `/api/admin/videos`: los trabajos sin `generated_video_storage_path` también deben aparecer mientras el render está pendiente, procesándose o fallido. El panel deja de omitir esos estados.
+- Mostrar intentos de render, próxima fecha programada y un resumen de error saneado; no entregar `error_log` bruto al cliente.
+- Mantener separadas las señales de render y de sincronización YouTube. La recuperación automática de render continúa en el worker/RPC con máximo de intentos, backoff y token de fencing. El reintento administrativo continúa limitado a la subida privada existente.
+- No inventar endpoint ni permiso, ni habilitar reintentos manuales de render, publicación automática, cambios de privacidad o cambios de titularidad.
+- Verificación y límites operativos se documentan en el cierre del hito.
