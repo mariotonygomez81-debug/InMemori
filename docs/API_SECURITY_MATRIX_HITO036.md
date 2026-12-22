@@ -69,7 +69,7 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 
 No ejecutado: pgbench, migración 023, migraciones remotas, Docker build, contenedores, Next build, E2E real, credenciales ni despliegues.
 
-| /api/memorials/[memorialId]/qr-plate | GET, POST | Sesión SSR obligatoria; memorial y orden filtrados por el usuario autenticado; pago aprobado con fecha/ID/provider status y plan con placa cotejados; paths de Storage comparados con identidad order/memorial antes de firmar | POST same-origin mediante middleware | Sin cuerpo; slug del memorial obtenido de DB; artefactos generados en directorio temporal acotado | private/no-store; signed URLs privadas de 60 segundos |
+| /api/memorials/[id]/qr-plate | GET, POST | Sesión SSR obligatoria; memorial y orden filtrados por el usuario autenticado; pago aprobado con fecha/ID/provider status y plan con placa cotejados; paths de Storage comparados con identidad order/memorial antes de firmar | POST same-origin mediante middleware | Sin cuerpo; slug del memorial obtenido de DB; artefactos generados en directorio temporal acotado | private/no-store; signed URLs privadas de 60 segundos |
 
 
 ### Hito 088 — edición segura de datos básicos del homenaje publicado
