@@ -148,3 +148,5 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 ### Cierre visual Hito 120
 - Etiquetas de estado/categoría tipadas y legibles; el selector de estado mantiene el conjunto visible y declara su límite de 100 órdenes recientes.
 - El resumen utiliza superficies de alto contraste y métricas separadas para borradores privados y anomalías de publicación; no se agregan controles de publicación ni edición privada.
+
+- Verificación del HEAD final `c21e73b014649603a3e87cd111719fc6c6e28b75`: sin runs ni checks CI; estado sin confirmar. Sin pruebas locales ni inspección E2E.
