@@ -330,6 +330,7 @@ test("Hito 124 keeps private preview language accurate for living stories and re
   assert.match(preview, /function storyIntroduction\(category: string, lifeStatus: string \| null\)/);
   assert.match(preview, /Celebrando la historia de/);
   assert.match(preview, /La historia de/);
+  assert.match(preview, /lifeStatus !== "deceased"/);
   assert.match(preview, /Ubicación y referencias/);
   assert.match(preview, /Abrir indicaciones/);
   assert.match(preview, /href="\/dashboard#historias"/);
