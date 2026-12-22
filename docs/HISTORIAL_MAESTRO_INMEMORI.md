@@ -7637,3 +7637,10 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - El selector de concesiones excluye al actor y el directorio presenta solo los dos tipos de cuenta vigentes. Se actualizó también la guía de administración segura para eliminar contradicciones heredadas de Superadministrador.
 - Commits adicionales: `0a02adb58f97e14697ee567f69ee7ee5eadd64b3`, `e48103a9a885ddeac84ba1cdc4ec1962ff2bac03`, `755a6ee9f87124c4c362c6e2a575b0c59eae9d64`.
 - HEAD final consultado: `e48103a9a885ddeac84ba1cdc4ec1962ff2bac03`. Sin runs `push`/`pull_request` ni checks combinados; CI sin confirmar. No se ejecutaron pruebas locales ni workflows manuales. PR #1 abierta/draft/no fusionada. Sin cambios remotos, despliegue ni costo.
+
+
+## HITO 120 — Seguimiento operativo de cuentas, órdenes e historias — 22/12/2026
+- Se incorpora filtro por estado y etiquetas legibles para órdenes; la interfaz declara el límite real de 100 órdenes recientes y mantiene la señal de pago verificado independiente del estado logístico.
+- El overview separa borradores privados de historias que aparecen públicas y marcadas como borrador; las anomalías quedan visibles como contador independiente, sin reparaciones automáticas.
+- Categorías de historias traducidas a etiquetas de producto. No se añaden acciones ni se amplía el acceso al contenido privado.
+- Commits: `5ef8555ba6bb434cfefd3e72d555ae365b06e8d4`, `d890b9cb279b9b8010509c5acbc78df2c7d09c15`, `0ee129b7375768c7ec28e02da64e952b4d77ee51`, `c3b596fa9493da7738170c391f1d9460d317ca7f`.
