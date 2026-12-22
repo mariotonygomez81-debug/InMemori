@@ -308,3 +308,17 @@ test("Hito 116 adds private review and explicit share-readiness guidance without
   assert.match(preview, /no se compartió ningún enlace/);
   assert.doesNotMatch(preview, /navigator\.share|navigator\.clipboard|fetch\(["'].*publish/);
 });
+
+
+test("Hito 118 refreshes the story library from server state and explains privacy without inventing edit permissions", () => {
+  const library = readFileSync("src/components/dashboard/StoryCollection.tsx", "utf8");
+  assert.match(library, /useRouter/);
+  assert.match(library, /router\\.refresh\\(\\)/);
+  assert.match(library, /Actualizar estados/);
+  assert.match(library, /aria-busy=\\{isRefreshing\\}/);
+  assert.match(library, /Solo vos podés revisar este borrador/);
+  assert.match(library, /Esta historia no está disponible públicamente/);
+  assert.match(library, /La página está disponible públicamente/);
+  assert.match(library, /story\\.is_preview_draft && story\\.is_public/);
+  assert.match(library, /story\\.is_preview_draft && !story\\.is_public/);
+});
