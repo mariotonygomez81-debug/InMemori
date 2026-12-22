@@ -320,5 +320,5 @@ test("Hito 118 refreshes the story library from server state and explains privac
   assert.match(library, /Esta historia no está disponible públicamente/);
   assert.match(library, /La página está disponible públicamente/);
   assert.match(library, /story\.is_preview_draft && story\.is_public/);
-  assert.match(library, /story\\.is_preview_draft && !story\\.is_public/);
+  assert.match(library, /story\.is_preview_draft && !story\.is_public/);
 });
