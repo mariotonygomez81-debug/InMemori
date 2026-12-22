@@ -1197,3 +1197,11 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Se actualizaron los contratos para validar el comportamiento actual sin debilitar la cobertura ni eliminar aserciones de privacidad y autorización. Se conserva la exclusión del actor como destinatario de concesión y el fallback a un usuario elegible.
 - CI automático sobre `130ff50249d13ba2438963e6d1de1bbe2fab82f0`: 312/312 tests de aplicación; TypeScript y ESLint aprobados; 6/6 workflows PR y 2/2 workflows push aprobados. No se usaron workflows manuales ni tests locales.
 - Sin cambios remotos Supabase/Storage, sin despliegue ni cambios Render, sin costo; `main` intacta y PR #1 sin fusionar.
+
+
+## HITO 124 — Revisión privada adaptable y retorno a biblioteca — 22/12/2026
+- La página privada de revisión consulta life_status y presenta una introducción coherente con historias de vida, mascotas y homenajes; deja de describir todo contenido como sepultura.
+- La ubicación se rotula de forma neutral y se ofrece «Abrir indicaciones». La revisión incorpora acceso explícito a la biblioteca.
+- Se mantienen los filtros de servidor por usuario propietario, is_preview_draft=true e is_public=false, además de Storage privado con URL firmada de 15 minutos.
+- Contrato actualizado en tests/dashboard-workspace.test.ts. Commits: 5a31bf3c00987424cb080991f813fd4f2a0e7bfb, dd039cbf3e4a203711fe552a2aa7df9bbc080bf2.
+- No se publican historias ni se cambian permisos/roles. Sin operaciones remotas Supabase/Storage, migraciones, despliegue Render, workflows manuales o costos. CI pendiente de consulta automática.
