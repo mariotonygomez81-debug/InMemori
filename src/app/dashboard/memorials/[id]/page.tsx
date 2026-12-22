@@ -3,14 +3,14 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { EditMemorialForm } from "@/components/memorials/EditMemorialForm";
 
-export default async function EditMemorialPage({ params }: { params: { id: string } }) {
+export default async function EditMemorialPage({ params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
   const { data: memorial, error } = await supabase.from("memorials")
     .select("id,order_id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes,is_preview_draft,is_public")
-    .eq("id", params.id).eq("user_id", user.id)
+    .eq("id", id).eq("user_id", user.id)
     .eq("is_preview_draft", true).eq("is_public", false).maybeSingle();
 
   if (error || !memorial) notFound();
