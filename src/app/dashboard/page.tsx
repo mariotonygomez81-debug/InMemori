@@ -5,23 +5,14 @@ import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { AccountProfileForm } from "@/components/auth/AccountProfileForm";
 import { CreateMemorialForm } from "@/components/memorials/CreateMemorialForm";
-import MemorialFamilyManager from "@/components/memorials/MemorialFamilyManager";
-import MemorialTimeCapsulesManager from "@/components/memorials/MemorialTimeCapsulesManager";
-import MemorialCondolencesManager from "@/components/memorials/MemorialCondolencesManager";
-import { OwnerQrPlatePanel } from "@/components/memorials/OwnerQrPlatePanel";
+import { StoryCollection } from "@/components/dashboard/StoryCollection";
 import { createClient } from "@/lib/supabase/server";
-
-const categoryLabels: Record<string, string> = {
-  person: "Persona",
-  pet: "Mascota",
-  historical: "Figura histórica"
-};
 
 const navigation = [
   { href: "#resumen", label: "Resumen", icon: LayoutDashboard },
   { href: "#ordenes", label: "Mis órdenes", icon: ShoppingBag },
-  { href: "#crear", label: "Crear homenaje", icon: Heart },
-  { href: "#homenajes", label: "Mis homenajes", icon: FileText },
+  { href: "#crear", label: "Crear historia", icon: Heart },
+  { href: "#historias", label: "Mis historias", icon: FileText },
   { href: "#cuenta", label: "Mi cuenta", icon: UserRound }
 ];
 
@@ -53,6 +44,7 @@ export default async function DashboardPage() {
   const displayName = profile?.full_name || user.user_metadata?.full_name || user.email || "Usuario";
   const firstName = displayName.trim().split(/\s+/)[0] || "bienvenido";
   const draftCount = (memorials ?? []).filter(memorial => memorial.is_preview_draft).length;
+  const publishedStoryCount = (memorials ?? []).filter(memorial => memorial.is_public && !memorial.is_preview_draft).length;
   const paidOrderCount = (orders ?? []).filter(isVerifiedPaid).length;
   const verifiedPaidOrderIds = new Set((orders ?? []).filter(isVerifiedPaid).map(order => order.id));
 
@@ -104,16 +96,16 @@ export default async function DashboardPage() {
                   <p className="mt-3 max-w-xl text-sm leading-6 text-white/65">Este es tu lugar para crear, cuidar y compartir las historias que merecen permanecer.</p>
                 </div>
                 <a href="#crear" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#D97706] px-5 py-3 text-sm font-bold text-white transition hover:bg-amber-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                  Crear un homenaje <ArrowUpRight size={17} aria-hidden="true" />
+                  Crear una historia <ArrowUpRight size={17} aria-hidden="true" />
                 </a>
               </div>
             </div>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
               <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis homenajes</span><Heart size={18} className="text-amber-700" /></div>
+                <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis historias</span><Heart size={18} className="text-amber-700" /></div>
                 <p className="mt-3 text-3xl font-semibold tabular-nums">{memorials?.length ?? 0}</p>
-                <p className="mt-1 text-xs text-slate-500">{draftCount} {draftCount === 1 ? "borrador privado" : "borradores privados"}</p>
+                <p className="mt-1 text-xs text-slate-500">{draftCount} {draftCount === 1 ? "borrador privado" : "borradores privados"} · {publishedStoryCount} publicadas</p>
               </article>
               <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis órdenes</span><ShoppingBag size={18} className="text-amber-700" /></div>
@@ -148,33 +140,22 @@ export default async function DashboardPage() {
                   </li>;
                 })}
               </ul>
-            ) : <p className="mt-4 rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">Todavía no tenés órdenes. Podés explorar los planes desde el sitio público cuando quieras.</p>}
+            ) : <p className="mt-4 rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">Todavía no tenés órdenes. Podés empezar creando una historia en tu espacio personal.</p>}
           </section>
 
           <section id="crear" className="mt-8 scroll-mt-36 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-            <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Empezá por una historia</p><h2 className="mt-1 font-display text-2xl font-semibold">Vista previa gratuita</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Podés probar el editor gratuito sin vincular una orden. Guardá un borrador privado y revisalo antes de decidir cómo continuar.</p></div>
+            <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Empezá por una historia</p><h2 className="mt-1 font-display text-2xl font-semibold">Crear una historia</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Elegí el propósito de tu historia y guardá una vista previa privada. Podés revisar y editar antes de decidir si querés publicarla.</p></div>
             <CreateMemorialForm />
           </section>
 
-          <section id="homenajes" className="mt-8 scroll-mt-36 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-            <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Tus historias</p><h2 className="mt-1 font-display text-2xl font-semibold">Mis homenajes</h2><p className="mt-1 text-sm text-slate-500">Administrá tus borradores y homenajes desde un mismo lugar.</p></div><span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{memorialsError ? "No disponible" : `${memorials?.length ?? 0} en total`}</span></div>
-            {memorialsError ? <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">No se pudieron cargar tus homenajes. Volvé a intentar más tarde.</p> : memorials?.length ? (
-              <ul className="mt-5 grid gap-3 xl:grid-cols-2">
-                {memorials.map(memorial => (
-                  <li key={memorial.id} className="min-w-0 rounded-xl border border-slate-200 p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h3 className="truncate font-semibold">{memorial.full_name}</h3><p className="mt-1 text-xs text-slate-500">{categoryLabels[memorial.category] ?? memorial.category} · /m/{memorial.slug}</p></div><span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">{memorial.is_preview_draft ? "Borrador privado" : memorial.is_public ? "Publicado" : "Privado"}</span></div>
-                    {memorial.is_preview_draft && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">{memorial.order_id ? <Link href={`/dashboard/create/${memorial.order_id}`} className="text-sm font-semibold text-amber-800 hover:underline">Continuar asistente</Link> : <Link href={`/dashboard/memorials/${memorial.id}`} className="text-sm font-semibold text-amber-800 hover:underline">Editar vista previa</Link>}<Link href={`/dashboard/memorials/${memorial.id}/preview`} className="text-sm font-semibold text-slate-700 hover:underline">Ver vista previa</Link></div>}
-                    {memorial.is_public && !memorial.is_preview_draft && <div className="mt-3"><Link href={`/m/${memorial.slug}`} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">Abrir homenaje público <ArrowUpRight size={15} aria-hidden="true" className="ml-2" /></Link></div>}
-                    {memorial.order_id && verifiedPaidOrderIds.has(memorial.order_id) && !memorial.is_preview_draft && <div className="mt-2"><Link href={`/dashboard/create/${memorial.order_id}`} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">Administrar homenaje</Link></div>}
-                    {memorial.order_id && verifiedPaidOrderIds.has(memorial.order_id) && !memorial.is_preview_draft && <OwnerQrPlatePanel memorialId={memorial.id} />}
-                    {memorial.epitaph && <p className="mt-3 border-l-2 border-amber-400 pl-3 text-sm italic text-slate-600">{memorial.epitaph}</p>}
-                    {memorial.is_public && !memorial.is_preview_draft && <MemorialFamilyManager memorialId={memorial.id} />}
-                    {memorial.order_id && capsuleEligibleOrderIds.has(memorial.order_id) && <MemorialTimeCapsulesManager memorialId={memorial.id} published={Boolean(memorial.is_public && !memorial.is_preview_draft && memorial.published_at)} />}
-                    <MemorialCondolencesManager memorialId={memorial.id} published={Boolean(memorial.is_public && !memorial.is_preview_draft && memorial.published_at)} />
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="mt-4 rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">Todavía no creaste vistas previas. Los homenajes vinculados a órdenes pagadas también aparecerán acá.</p>}
+          <section id="historias" className="mt-8 scroll-mt-36 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Tu biblioteca personal</p><h2 className="mt-1 font-display text-2xl font-semibold">Mis historias</h2><p className="mt-1 text-sm text-slate-500">Encontrá, filtrá y administrá tus borradores y publicaciones.</p></div>
+              <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{memorialsError ? "No disponible" : `${memorials?.length ?? 0} historias`}</span>
+            </div>
+            {memorialsError ? <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">No se pudieron cargar tus historias. Volvé a intentar más tarde.</p> : (
+              <StoryCollection stories={memorials ?? []} verifiedPaidOrderIds={[...verifiedPaidOrderIds]} capsuleEligibleOrderIds={[...capsuleEligibleOrderIds]} />
+            )}
           </section>
 
           <section id="cuenta" className="mt-8 scroll-mt-36 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
