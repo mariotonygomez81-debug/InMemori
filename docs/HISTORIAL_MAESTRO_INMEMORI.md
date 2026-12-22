@@ -7663,3 +7663,4 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Se añadieron pruebas de contrato estáticas en `tests/admin-youtube.test.ts`. No se ejecutaron localmente.
 - Sin cambios remotos en Supabase/Storage, sin migraciones aplicadas, sin cambios ni despliegues en Render, sin nuevas dependencias/recursos/costos. PR #1 continúa abierta en Draft y sin fusionar; `main` permanece intacta.
 - Verificación CI del HEAD final: se consultaron ejecuciones automáticas push/pull_request y estado combinado. Resultado consignado: sin ejecuciones/checks asociados; CI sin confirmar. No se iniciaron workflows manuales.
+- Complemento: la cola de revisión de MP4 conserva sus filtros y decisiones humanas existentes; se tradujeron estados técnicos y se corrigió el texto de autorización para reflejar administrador con alcance global, sin introducir un tercer rol.
