@@ -29,7 +29,8 @@ type WizardMemorial = {
   is_public: boolean; is_preview_draft: boolean; published_at: string | null;
 };
 
-export default async function CreateMemorialWizardPage({ params }: { params: Promise<{ orderId: string }> }) {\n  const { orderId } = await params;
+export default async function CreateMemorialWizardPage({ params }: { params: Promise<{ orderId: string }> }) {
+  const { orderId } = await params;
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
