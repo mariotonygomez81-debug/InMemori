@@ -20,6 +20,19 @@ class ApiAuthorizationContractTests(unittest.TestCase):
                 self.assertIn("| " + relative + " |", matrix)
 
 
+    def test_life_status_publication_consent_is_owner_scoped_and_versioned(self):
+        route = source("src/app/api/memorials/[id]/life-status-publication/route.ts")
+        migration = source("supabase/migrations/058_explicit_life_status_publication_consent.sql")
+        self.assertIn('session.auth.getUser()', route)
+        self.assertIn('.eq("user_id",user.id)', route)
+        self.assertIn("readJsonBodyLimited", route)
+        self.assertIn("inmemori-life-status-v1", route)
+        self.assertIn("set_memorial_life_status_publication_consent", route)
+        self.assertIn("revoke_memorial_life_status_publication_consent", route)
+        self.assertIn("life_status_consent_revoked", migration)
+        self.assertIn("show_life_status", migration)
+        self.assertIn("service_role", migration)
+
     def test_photo_restoration_requires_owner_paid_order_and_explicit_consent(self):
         route = source("src/app/api/ai/restore-photo/route.ts")
         self.assertIn("photoRestorationRequestSchema.safeParse(raw)", route)
