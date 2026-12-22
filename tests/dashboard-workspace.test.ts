@@ -247,3 +247,22 @@ test("Hito 113 gives the personal library, editor and private preview a coherent
   assert.match(previewPage, /createSignedUrl/);
   assert.match(editorPage, /eq\("user_id", user\.id\)/);
 });
+
+
+test("Hito 114 improves private photo management without widening upload permissions", () => {
+  const editor = readFileSync(join(process.cwd(), "src/components/memorials/EditMemorialForm.tsx"), "utf8");
+  const photoRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/[id]/photos/route.ts"), "utf8");
+  assert.match(editor, /inmemori-photo-manager/);
+  assert.match(editor, /aria-labelledby="photo-gallery-title"/);
+  assert.match(editor, /aria-describedby="photo-upload-help"/);
+  assert.match(editor, /Archivo seleccionado:/);
+  assert.match(editor, /No se publica al cargarla/);
+  assert.match(editor, /window\.location\.reload\(\)/);
+  assert.match(photoRoute, /is_preview_draft/);
+  assert.match(photoRoute, /ownedMemorial\.is_public/);
+  assert.match(photoRoute, /postFreePreviewPhoto/);
+  assert.match(photoRoute, /MAX.*PHOTO.*BYTES|PAID_PHOTO_MAX_BYTES/);
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(styles, /inmemori-photo-manager/);
+  assert.match(styles, /focus-visible/);
+});
