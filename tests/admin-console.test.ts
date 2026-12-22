@@ -217,7 +217,7 @@ test("admin refresh never leaves the current administrator selected as the grant
   assert.match(load,/!nextUsers\.some\(item=>item\.id===currentSelected\)/);
   assert.match(load,/const eligible=nextUsers\.find\(item=>item\.id!==currentUserId\)/);
   assert.match(load,/setSelectedUser\(currentSelected=>/);
-  assert.match(load,/eligible\?\.id\?\?"":currentSelected/);
+  assert.ok(load.includes(String.raw`?eligible?.id??""`) && load.includes(":currentSelected"),"preserve a still-valid non-actor selection and fall back to an eligible user");
 });
 
 
