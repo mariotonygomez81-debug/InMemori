@@ -7731,3 +7731,4 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Tras confirmación del servidor, el estado pendiente se limpia; la galería puede refrescarse sin recarga completa. Biblioteca y preview se fuerzan dinámicos para consultar datos recientes, manteniendo filtros de titularidad y privacidad.
 - Se añade contrato estático en `tests/dashboard-workspace.test.ts`. No se cambia publicación ni autorización.
 - Sin escrituras remotas Supabase/Storage, migraciones, Render, despliegues, workflows manuales ni pruebas locales.
+- Cierre de CI Hito 127: consulta de GitHub Actions para `push` y `pull_request` en el SHA documental final no devuelve ejecuciones; el estado combinado no contiene checks. CI **sin confirmar**, no aprobado. No se lanzó ningún workflow manual.
