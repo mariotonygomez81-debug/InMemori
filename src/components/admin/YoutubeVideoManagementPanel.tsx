@@ -10,6 +10,9 @@ type VideoJob = {
   render_status: string;
   progress: number;
   current_step: string;
+  render_error: string | null;
+  render_attempts: number;
+  render_next_attempt_at: string | null;
   youtube_upload_status: string;
   youtube_video_id: string | null;
   youtube_video_url: string | null;
@@ -120,7 +123,7 @@ export function YoutubeVideoManagementPanel() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-semibold">Producción multimedia y videos privados</h2>
-          <p className="mt-1 text-sm text-slate/60">Seguimiento de renders y sincronización de MP4. Se consultan hasta 100 trabajos recientes; los indicadores reflejan únicamente ese conjunto.</p>
+          <p className="mt-1 text-sm text-slate/60">Seguimiento de renders y sincronización de MP4. Se consultan los últimos 100 trabajos de render, incluidos los que todavía no tienen MP4 privado. Los indicadores reflejan únicamente ese conjunto.</p>
         </div>
         <button type="button" onClick={() => void load()} disabled={loading || Boolean(busyId)} aria-busy={loading} className="rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">
           {loading ? "Actualizando…" : "Actualizar estados"}
@@ -181,7 +184,7 @@ export function YoutubeVideoManagementPanel() {
             <table className="w-full min-w-[980px] text-left text-sm">
               <thead><tr className="border-b text-xs text-slate/55">
                 <th className="p-3">Homenaje / trabajo</th><th className="p-3">Render</th><th className="p-3">YouTube</th>
-                <th className="p-3">Intentos</th><th className="p-3">Actualizado</th><th className="p-3">Resultado / error</th><th className="p-3">Acción</th>
+                <th className="p-3">Intentos (render / YouTube)</th><th className="p-3">Actualizado</th><th className="p-3">Resultado / error</th><th className="p-3">Acción</th>
               </tr></thead>
               <tbody>
                 {visibleJobs.map(job => <tr key={job.id} className="border-b border-slate/5 align-top">
@@ -194,12 +197,17 @@ export function YoutubeVideoManagementPanel() {
                     </div>
                   </td>
                   <td className="p-3"><span className={job.youtube_upload_status === "error" ? "font-semibold text-red-700" : job.youtube_upload_status === "uploaded" ? "font-semibold text-emerald-700" : "text-slate-700"}>{youtubeLabel(job.youtube_upload_status)}</span>{job.youtube_next_attempt_at && <p className="mt-1 text-xs text-slate/50">Próximo intento: {date(job.youtube_next_attempt_at)}</p>}</td>
-                  <td className="p-3 tabular-nums">{job.youtube_upload_attempts}</td>
+                  <td className="p-3 tabular-nums">
+                    <p>Render: {job.render_attempts}</p>
+                    <p>YouTube: {job.youtube_upload_attempts}</p>
+                    {job.render_next_attempt_at && <p className="mt-1 text-xs text-slate/50">Próximo render: {date(job.render_next_attempt_at)}</p>}
+                  </td>
                   <td className="p-3 whitespace-nowrap">{date(job.updated_at)}</td>
                   <td className="p-3 max-w-[280px] break-words text-xs">
+                    {job.render_error && <p className="mb-1 text-amber-800">Render: {job.render_error}</p>}
                     {job.youtube_upload_status === "uploaded" && job.youtube_video_url
                       ? <a href={job.youtube_video_url} target="_blank" rel="noreferrer" className="font-semibold underline">Abrir video privado</a>
-                      : job.youtube_upload_error || "—"}
+                      : job.youtube_upload_error || (!job.render_error ? "—" : null)}
                     {job.youtube_uploaded_at && <p className="mt-1 text-slate/50">Subido: {date(job.youtube_uploaded_at)}</p>}
                   </td>
                   <td className="p-3">
