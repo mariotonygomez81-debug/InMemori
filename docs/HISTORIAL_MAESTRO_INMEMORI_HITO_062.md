@@ -1125,3 +1125,12 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - No se amplían permisos de edición, titularidad ni pagos. Se conserva el acceso actual a herramientas respaldadas por el backend. Prueba de contrato versionada.
 - Commits: `558f41b28f105d53536eb0654fba66f050cfb586`, `202dc4f9d2dd30b0891b5f8b82d6e616b9f5f51a`.
 - CI pendiente de consulta; no se ejecutaron pruebas locales ni workflows manuales. Sin operaciones remotas Supabase/Storage ni Render/deploy. main intacta; PR #1 sigue sin fusionar.
+
+
+## HITO 119 — Centro de Administración: carga, estados y selección estable — 22/12/2026
+- Se incorporan estados visibles y accesibles para actualización y carga de datos; cuando una consulta falla se limpia el snapshot anterior y los valores quedan como no disponibles, no como ceros ni como resultados vacíos.
+- La selección de usuario para concesiones se conserva mediante actualización funcional y deja de disparar consultas completas del panel en cada cambio.
+- El directorio de homenajes identifica la combinación pública+borrador como inconsistente y evita sugerir una publicación válida.
+- Archivos: `src/components/admin/AdminConsole.tsx`, `tests/admin-console.test.ts`.
+- Commits: `656ee8d5ab7514acd61198b4e82e073766d0cdd8`, `80fb8696c4b5a763b046fb49beccde7c396ed085`.
+- No se modificaron APIs, roles, titularidad, permisos, pagos, consentimientos, políticas RLS, migraciones ni datos remotos. Sin deploy ni costo. CI se documenta al cierre.
