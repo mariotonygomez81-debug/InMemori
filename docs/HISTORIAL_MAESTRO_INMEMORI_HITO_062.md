@@ -1184,3 +1184,8 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Mantener separadas las señales de render y de sincronización YouTube. La recuperación automática de render continúa en el worker/RPC con máximo de intentos, backoff y token de fencing. El reintento administrativo continúa limitado a la subida privada existente.
 - No inventar endpoint ni permiso, ni habilitar reintentos manuales de render, publicación automática, cambios de privacidad o cambios de titularidad.
 - Verificación y límites operativos se documentan en el cierre del hito.
+
+
+### Cierre de verificación Hito 122
+- SHA de implementación: `c65f2ef537f2388f2b2a80078a3169ca7d962005`. Workflows automáticos `push`: 2/2 correctos. Workflows `pull_request`: 5/6 correctos; el único fallo es el workflow general de aplicación con seis tests no relacionados con multimedia (Centro de Administración, biblioteca Hito 118 y wizard). TypeScript estricto pasó; los tests multimedia afectados por el cambio se corrigieron y no figuran en el fallo final. No declarar CI global aprobado.
+- No se ejecutaron workflows manuales ni pruebas locales. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegue ni costos. PR #1 permanece abierta y Draft; `main` intacta.
