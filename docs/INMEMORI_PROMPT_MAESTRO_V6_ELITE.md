@@ -2134,3 +2134,11 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - Se mantienen consultas reales server-side, verificación de concesiones por RPC, dos tipos de cuenta (`user`/`admin`), alcance `operations`/`global`, relación B2B separada, privacidad y titularidad. No se añadieron acciones ni datos simulados.
 - Commits de código: `656ee8d5ab7514acd61198b4e82e073766d0cdd8`, `80fb8696c4b5a763b046fb49beccde7c396ed085`.
 - CI se consulta al cierre; no se ejecutan workflows manuales ni pruebas locales. Sin escrituras remotas Supabase/Storage, cambios Render, despliegues, recursos o costos. `main` intacta; PR #1 no se fusiona.
+
+
+### Cierre técnico Hito 119
+- Ajuste final del directorio: etiqueta únicamente los tipos de cuenta Usuario/Administrador, excluye al administrador actor del selector de concesiones y comunica el estado vacío de accesos activos; no permite auto-concesión desde la interfaz.
+- Se actualizó `docs/ADMINISTRACION_SEGURA_INMEMORI.md` para retirar instrucciones heredadas de Superadministrador y reflejar el modelo vigente de dos tipos de cuenta, concesiones `operations`/`global` y relaciones B2B separadas.
+- Commits adicionales: `0a02adb58f97e14697ee567f69ee7ee5eadd64b3`, `e48103a9a885ddeac84ba1cdc4ec1962ff2bac03`, `755a6ee9f87124c4c362c6e2a575b0c59eae9d64`.
+- Verificación final: HEAD `e48103a9a885ddeac84ba1cdc4ec1962ff2bac03`; consultas de GitHub Actions para `push` y `pull_request` sin ejecuciones y estado combinado sin checks. CI **sin confirmar**. No se iniciaron workflows manuales ni se ejecutaron pruebas locales.
+- PR #1 continúa abierta, en borrador y sin fusionar. No se hicieron escrituras remotas Supabase/Storage, cambios Render ni despliegues. Sin recursos nuevos ni costos.
