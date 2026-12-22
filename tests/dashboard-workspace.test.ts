@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
 const storyCollection = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");
 const landing = readFileSync(join(process.cwd(), "src/components/marketing/LifeFirstLanding.tsx"), "utf8");
+const adminConsole = readFileSync(join(process.cwd(), "src/components/admin/AdminConsole.tsx"), "utf8");
 
 test("member workspace exposes responsive navigation to every existing dashboard flow", () => {
   for (const section of ["resumen", "ordenes", "crear", "historias", "cuenta"]) {
@@ -177,4 +178,6 @@ test("pet and living-story universes have dedicated routes and account entry poi
   assert.match(universe, /href="\/login"/);
   assert.match(universe, /Crear la historia de mi mascota/);
   assert.match(universe, /Tu historia no espera al mañana/);
+  assert.match(adminConsole, /rounded-\[1.75rem\].*bg-\[#FAF9F6\]/);
+  assert.match(adminConsole, /bg-\[#17232B\]/);
 });
