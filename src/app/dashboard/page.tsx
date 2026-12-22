@@ -49,8 +49,8 @@ export default async function DashboardPage() {
   const verifiedPaidOrderIds = new Set((orders ?? []).filter(isVerifiedPaid).map(order => order.id));
 
   return (
-    <main className="min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] lg:pb-0">
-      <header className="sticky top-0 z-30 border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
+    <main className="inmemori-workspace min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] lg:pb-0">
+      <header className="inmemori-workspace-header sticky top-0 z-30 border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-7 lg:px-10">
           <InMemoriLogo />
           <div className="flex items-center gap-2 sm:gap-3">
@@ -67,9 +67,9 @@ export default async function DashboardPage() {
         </nav>
       </header>
 
-      <div className="mx-auto grid max-w-[1480px] gap-7 px-4 py-7 sm:px-7 sm:py-9 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-10 lg:px-10">
+      <div className="inmemori-workspace-layout mx-auto grid max-w-[1480px] gap-7 px-4 py-7 sm:px-7 sm:py-9 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-10 lg:px-10">
         <aside className="hidden lg:block">
-          <div className="sticky top-36 rounded-[1.75rem] border border-[#17232B]/10 bg-[#FAF9F6] p-4 shadow-[0_18px_60px_-42px_rgba(23,35,43,.45)]">
+          <div className="inmemori-workspace-sidebar sticky top-36 rounded-[1.75rem] border border-[#17232B]/10 bg-[#FAF9F6] p-4 shadow-[0_18px_60px_-42px_rgba(23,35,43,.45)]">
             <p className="px-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Tu espacio</p>
             <nav aria-label="Secciones de tu espacio" className="mt-3 space-y-1">
               {navigation.map(({ href, label, icon: Icon }) => (
@@ -87,7 +87,7 @@ export default async function DashboardPage() {
 
         <div className="min-w-0">
           <section id="resumen" className="scroll-mt-36">
-            <div className="relative isolate overflow-hidden rounded-[2.25rem] bg-[#17232B] p-7 text-[#FAF9F6] shadow-[0_28px_80px_-38px_rgba(23,35,43,.75)] sm:p-11">
+            <div className="inmemori-workspace-hero relative isolate overflow-hidden rounded-[2.25rem] bg-[#17232B] p-7 text-[#FAF9F6] shadow-[0_28px_80px_-38px_rgba(23,35,43,.75)] sm:p-11">
               <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full border border-[#D9B88A]/25 bg-[#D9B88A]/10 blur-3xl" />
               <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
                 <div className="max-w-2xl">
@@ -120,7 +120,7 @@ export default async function DashboardPage() {
             </div>
           </section>
 
-          <section id="ordenes" className="mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
+          <section id="ordenes" className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Compras y seguimiento</p><h2 className="mt-1 font-display text-2xl font-semibold">Mis órdenes</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">El asistente de creación se habilita únicamente después de confirmar el pago.</p></div>
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{ordersError ? "Órdenes no disponibles" : `${orders?.length ?? 0} órdenes`}</span>
@@ -143,12 +143,12 @@ export default async function DashboardPage() {
             ) : <p className="mt-4 rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">Todavía no tenés órdenes. Podés empezar creando una historia en tu espacio personal.</p>}
           </section>
 
-          <section id="crear" className="mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
+          <section id="crear" className="inmemori-workspace-panel inmemori-workspace-create mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
             <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Empezá por una historia</p><h2 className="mt-1 font-display text-2xl font-semibold">Crear una historia</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Elegí el propósito de tu historia y guardá una vista previa privada. Podés revisar y editar antes de decidir si querés publicarla.</p></div>
             <CreateMemorialForm />
           </section>
 
-          <section id="historias" className="mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
+          <section id="historias" className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Tu biblioteca personal</p><h2 className="mt-1 font-display text-2xl font-semibold">Mis historias</h2><p className="mt-1 text-sm text-slate-500">Encontrá, filtrá y administrá tus borradores y publicaciones.</p></div>
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{memorialsError ? "No disponible" : `${memorials?.length ?? 0} historias`}</span>
@@ -158,7 +158,7 @@ export default async function DashboardPage() {
             )}
           </section>
 
-          <section id="cuenta" className="mt-8 scroll-mt-36 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <section id="cuenta" className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
             <div className="mb-5"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Preferencias personales</p><h2 className="mt-1 font-display text-2xl font-semibold">Tu cuenta</h2><p className="mt-1 text-sm text-slate-500">Mantené actualizados tus datos de contacto.</p></div>
             <div className="max-w-xl"><AccountProfileForm userId={user.id} initialFullName={profile?.full_name ?? ""} initialPhone={profile?.phone ?? ""} email={user.email ?? ""} role={profile?.role ?? "user"} /></div>
           </section>
