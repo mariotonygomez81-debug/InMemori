@@ -7622,3 +7622,12 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - No se agregan permisos de edición a historias no-borrador; se mantienen los enlaces y gates ya existentes. Prueba de contrato añadida.
 - Commits: `558f41b28f105d53536eb0654fba66f050cfb586`, `202dc4f9d2dd30b0891b5f8b82d6e616b9f5f51a`.
 - Sin pruebas locales ni workflows manuales; CI pendiente. Sin escrituras Supabase/Storage, cambios Render, deploys, nuevos recursos o costos. main intacta; PR #1 no fusionada.
+
+
+## HITO 119 — Centro de Administración con estados fiables — 22/12/2026
+- Mejora de la carga y actualización del panel: feedback `aria-busy`, estado de actualización, estados diferenciados de carga/vacío/error y descarte de refrescos obsoletos conservado.
+- Se elimina una dependencia innecesaria del usuario seleccionado que provocaba una recarga completa de métricas, órdenes, homenajes y auditoría al cambiar el destino de una concesión.
+- La visibilidad de homenajes advierte estados contradictorios en lugar de clasificarlos como publicados. No se muestra contenido privado.
+- Pruebas de contrato añadidas. Commits: `656ee8d5ab7514acd61198b4e82e073766d0cdd8`, `80fb8696c4b5a763b046fb49beccde7c396ed085`.
+- Dos roles de cuenta únicamente; las facultades administrativas se basan en concesiones server-side con alcance, no en metadatos editables. B2B continúa como relación comercial.
+- Sin pruebas locales ni workflows manuales. CI pendiente de verificación final; sin operaciones remotas Supabase/Storage, Render ni despliegue. Sin costo; `main` no modificada y PR #1 sin fusionar.
