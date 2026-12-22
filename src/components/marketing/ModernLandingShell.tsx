@@ -194,9 +194,9 @@ export function ModernLandingShell() {
               </div>
             </section>}
 
-            {active === "crear" && <section className="mx-auto max-w-4xl">
+            {active === "crear" && <section className="inmemori-create-stage mx-auto max-w-4xl">
               <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.18em] text-[#A66B4B]">Tu primer paso</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Creá un homenaje con calma.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Prepará una vista previa gratuita. Podés revisar el resultado antes de decidir cómo continuar.</p></div>
-              <div className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-sm sm:p-7"><FreePreviewForm /></div>
+              <div className="inmemori-create-card rounded-[26px] border border-slate-200 bg-white p-4 shadow-sm sm:p-7"><FreePreviewForm /></div>
             </section>}
 
             {active === "experiencia" && <section className="space-y-6">
