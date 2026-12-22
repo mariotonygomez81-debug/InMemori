@@ -32,6 +32,8 @@ test("dashboard keeps existing authenticated and payment-gated actions", () => {
 test("personal story library supports search, status filters and purpose labels", () => {
   assert.match(dashboard, /Tu biblioteca personal/);
   assert.match(dashboard, /<StoryCollection/);
+  assert.match(dashboard, /Array\.from\(verifiedPaidOrderIds\)/);
+  assert.match(dashboard, /Array\.from\(capsuleEligibleOrderIds\)/);
   assert.match(storyCollection, /Buscar historias/);
   assert.match(storyCollection, /setFilter/);
   assert.match(storyCollection, /personal_story/);
