@@ -154,7 +154,7 @@ export default async function DashboardPage() {
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{memorialsError ? "No disponible" : `${memorials?.length ?? 0} historias`}</span>
             </div>
             {memorialsError ? <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">No se pudieron cargar tus historias. Volvé a intentar más tarde.</p> : (
-              <StoryCollection stories={memorials ?? []} verifiedPaidOrderIds={[...verifiedPaidOrderIds]} capsuleEligibleOrderIds={[...capsuleEligibleOrderIds]} />
+              <StoryCollection stories={memorials ?? []} verifiedPaidOrderIds={Array.from(verifiedPaidOrderIds)} capsuleEligibleOrderIds={Array.from(capsuleEligibleOrderIds)} />
             )}
           </section>
 
