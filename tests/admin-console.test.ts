@@ -291,7 +291,7 @@ test("global plan pricing is authorized, transactional and audited without chang
 
 test("admin console uses responsive workspace navigation with a desktop sidebar and touch-scroll mobile navigation",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
-  assert.match(ui,/lg:grid-cols-\[230px_minmax\(0,1fr\)\]/);
+  assert.match(ui,/lg:grid-cols-\[250px_minmax\(0,1fr\)\]/);
   assert.match(ui,/aria-label="Navegación administrativa"/);
   assert.match(ui,/aria-label="Secciones administrativas"/);
   assert.match(ui,/flex gap-2 overflow-x-auto pb-1 lg:flex-col/);
