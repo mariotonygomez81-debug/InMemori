@@ -1149,3 +1149,9 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Categorías persona/mascota/histórico se presentan con etiquetas legibles.
 - APIs existentes inspeccionadas: `/api/admin/overview`, `/api/admin/orders`, `/api/admin/orders/[id]`, `/api/admin/memorials`, `/api/admin/users`, `/api/admin/audit` y `/api/admin/videos`. Se conservan sus límites de autorización y operaciones.
 - Commits: `5ef8555ba6bb434cfefd3e72d555ae365b06e8d4`, `d890b9cb279b9b8010509c5acbc78df2c7d09c15`, `0ee129b7375768c7ec28e02da64e952b4d77ee51`, `c3b596fa9493da7738170c391f1d9460d317ca7f`.
+
+
+### Cierre de implementación Hito 120
+- Correcciones finales de formato/tipado en el panel y endpoint de métricas. Se conserva la separación entre borradores privados y anomalías públicas; filtro de órdenes solo opera sobre las 100 órdenes recientes recibidas.
+- Commits adicionales: `49fc3824a92eba60f3331d7b8244eeb585dc1928`, `d76389d81407b6e8b520232695015cdfbb23e944`, `0ac3cdc14740fe2335f59855cf2ea536cd68ebf9`, `b04a4314850319b762ebd596dc5412ad790dbc8f`.
+- CI automático observado en cola al consultar ese SHA; sin ejecución manual ni tests locales. Estado final documentado después de consultar el HEAD documental.
