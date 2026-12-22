@@ -179,3 +179,11 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 ### Cierre de verificación UI Hito 122
 - El panel y endpoint de multimedia fueron verificados mediante CI automático en el SHA `c65f2ef537f2388f2b2a80078a3169ca7d962005`. TypeScript estricto pasó y los contratos multimedia de este hito no aparecen entre los fallos finales. El workflow general de aplicación conserva seis fallos ajenos a multimedia; por ello, CI global no queda aprobado (otros cinco workflows PR y los dos push sí pasaron).
 - No se ejecutaron pruebas locales ni workflows manuales. No se modificó backend remoto, Storage o Render; no hubo despliegue ni costo. No se añadieron permisos, acciones de publicación o reintentos manuales.
+
+
+## Aplicación UI — HITO 123 — Contratos vigentes y accesibilidad del flujo de historias — 22/12/2026
+- Se corrigieron pruebas que describían una interfaz anterior, no el comportamiento visible actual: refresh de biblioteca con `router.refresh()`, atributos accesibles `aria-busy`, estados de privacidad diferenciados y etiqueta «Está viviendo su historia» para el estado vital `alive`.
+- Se mantienen las acciones de edición limitadas a borradores privados, las páginas públicas solo para historias publicadas y la ausencia de publicación automática al crear una historia.
+- Los contratos del Centro de Administración validan selección segura de destinatario, descarte de respuestas obsoletas y aislamiento de feedback de placas por homenaje. No se cambiaron controles ni permisos de producto.
+- CI sobre SHA `130ff50249d13ba2438963e6d1de1bbe2fab82f0`: 312/312 tests; TypeScript y ESLint correctos; 6/6 workflows PR y 2/2 push aprobados. Sin tests locales ni workflows manuales.
+- Sin cambios remotos en Supabase/Storage, Render ni despliegue. Sin costo. PR #1 permanece abierta/Draft/no fusionada.
