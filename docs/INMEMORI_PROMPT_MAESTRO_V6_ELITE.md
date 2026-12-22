@@ -2207,3 +2207,10 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - Archivos de tests ajustados: `tests/admin-console.test.ts`, `tests/dashboard-workspace.test.ts`, `tests/memorial-wizard.test.ts`.
 - Verificación automática en SHA `130ff50249d13ba2438963e6d1de1bbe2fab82f0`: workflow de aplicación **312/312 tests aprobados**, TypeScript estricto y ESLint aprobados; seis workflows de pull_request aprobados y dos workflows push aprobados (8 check runs, todos success). No se iniciaron workflows manuales ni se ejecutaron tests locales.
 - El workflow de migraciones usó PostgreSQL desechable de CI; no se modificó Supabase remoto ni Storage. No se cambió ni desplegó Render. Sin recursos ni costos nuevos. PR #1 sigue abierta, Draft y sin fusionar; `main` intacta.
+
+
+## HITO 124 — Revisión privada coherente con historias de vida — 22/12/2026
+- La vista previa privada ahora utiliza el estado vital y la categoría reales para presentar historias de personas y mascotas vivas con lenguaje de celebración, sin encabezados funerarios heredados.
+- La sección de ubicación usa una denominación neutral («Ubicación y referencias») y una acción de indicaciones genérica, adecuada para historias personales, mascotas y homenajes.
+- Se incorpora retorno explícito a la biblioteca personal desde la revisión. Se conserva el acceso autenticado, la titularidad, el filtro estricto de borrador privado y las URLs firmadas de corta duración.
+- No se modifica publicación, visibilidad, permisos, roles ni datos. No se incorporan dependencias ni servicios.
