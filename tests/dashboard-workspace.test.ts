@@ -211,3 +211,20 @@ test("story editor adapts fields and language to pet and life-first stories", ()
   assert.match(storyEditor, /lifeStatus === "alive"/);
   assert.match(storyEditor, /Borrador privado · Solo vos podés verlo/);
 });
+
+
+test("internal workspaces use the Editorial Craft visual system without changing real flows", () => {
+  assert.match(dashboard, /inmemori-workspace/);
+  assert.match(dashboard, /inmemori-workspace-hero/);
+  assert.match(dashboard, /inmemori-workspace-panel/);
+  assert.match(storyEditor, /inmemori-create-form/);
+  assert.match(adminConsole, /inmemori-admin-console/);
+  assert.match(adminConsole, /inmemori-admin-nav/);
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  for (const token of ["inmemori-workspace-hero", "inmemori-create-card", "inmemori-admin-nav", "prefers-reduced-motion", "focus-visible"]) {
+    assert.ok(styles.includes(token), `missing internal workspace style: ${token}`);
+  }
+  assert.match(dashboard, /if \(authError \|\| !user\) redirect\("\/login"\)/);
+  assert.match(storyEditor, /fetch\("\/api\/memorials"/);
+  assert.match(adminConsole, /fetch\("\/api\/admin\/overview"/);
+});
