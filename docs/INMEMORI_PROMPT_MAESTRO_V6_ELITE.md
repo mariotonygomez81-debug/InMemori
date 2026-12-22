@@ -2158,3 +2158,5 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - Commits adicionales de corrección: `49fc3824a92eba60f3331d7b8244eeb585dc1928`, `d76389d81407b6e8b520232695015cdfbb23e944`, `0ac3cdc14740fe2335f59855cf2ea536cd68ebf9`, `b04a4314850319b762ebd596dc5412ad790dbc8f`.
 - Verificación inicial del SHA `b04a4314850319b762ebd596dc5412ad790dbc8f`: workflows automáticos push y pull_request en cola; no se ejecutó ningún workflow manual. El estado final se vuelve a consultar tras la documentación.
 - No se ejecutaron pruebas locales. No se hicieron escrituras remotas en Supabase/Storage, cambios en Render ni despliegues. PR #1 permanece abierta, Draft y sin fusionar; `main` no se modificó. Sin nuevos recursos ni costos.
+
+- **Consulta final tras documentación:** HEAD `c21e73b014649603a3e87cd111719fc6c6e28b75`; GitHub Actions no devuelve runs `push` ni `pull_request` y el estado combinado no tiene checks. CI queda **sin confirmar** para el HEAD final (los runs en cola observados anteriormente correspondían a un SHA previo). PR #1 abierta/Draft/no fusionada.
