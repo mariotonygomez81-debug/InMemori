@@ -156,9 +156,83 @@ export function ModernLandingShell() {
               <p className="mt-5 text-center text-xs text-slate-400">La vista previa gratuita no activa un plan ni genera cargos.</p>
             </section>}
 
-            {active === "aliados" && <section className="grid gap-6 xl:grid-cols-[1fr_.9fr]">
-              <div className="rounded-[26px] bg-slate-950 p-7 text-white sm:p-10"><p className="text-xs font-bold uppercase tracking-[.18em] text-amber-400">Programa de aliados · B2B</p><h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">Una nueva forma de acompañar a las familias.</h2><p className="mt-4 text-sm leading-7 text-white/65">Marmolerías y funerarias pueden sumar homenajes digitales a sus servicios, acercar la tecnología QR a cada familia y recibir atribución por las ventas que generen con su código de aliado.</p><button onClick={()=>navigate("crear")} className="mt-7 inline-flex items-center rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950">Preparar un homenaje <ArrowRight className="ml-2" size={16}/></button></div>
-              <div className="grid gap-4 sm:grid-cols-2"><article className="rounded-2xl border border-slate-200 bg-white p-6"><Handshake className="text-amber-700" size={25}/><h3 className="mt-4 font-semibold">Marmolerías</h3><p className="mt-2 text-sm leading-6 text-slate-500">Incorporá placas 3D personalizadas y un QR que conecta con el homenaje digital.</p></article><article className="rounded-2xl border border-slate-200 bg-white p-6"><Heart className="text-amber-700" size={25}/><h3 className="mt-4 font-semibold">Funerarias</h3><p className="mt-2 text-sm leading-6 text-slate-500">Ofrecé a las familias un espacio para conservar historias, fotos y recuerdos.</p></article><article className="rounded-2xl border border-slate-200 bg-[#eeeae2] p-6 sm:col-span-2"><p className="text-xs font-bold uppercase tracking-[.15em] text-amber-800">Atribución transparente</p><p className="mt-2 text-sm leading-6 text-slate-600">El código de aliado se valida en el servidor. La tasa de comisión configurada para cada cuenta determina el importe estimado; no se registra una venta ni se liquida dinero en esta etapa.</p></article></div>
+            {active === "aliados" && <section className="space-y-6">
+              <div className="relative isolate overflow-hidden rounded-[30px] bg-slate-950 text-white shadow-[0_24px_70px_-32px_rgba(15,23,42,.7)]">
+                <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 -z-10 h-80 w-80 rounded-full bg-amber-500/20 blur-3xl" />
+                <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 left-1/3 -z-10 h-72 w-72 rounded-full bg-sky-400/10 blur-3xl" />
+                <div className="grid gap-8 p-6 sm:p-9 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:p-12">
+                  <div className="max-w-2xl">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/25 bg-amber-300/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.18em] text-amber-300">
+                      <Handshake size={14} /> Programa de aliados · B2B
+                    </span>
+                    <h2 className="mt-6 font-display text-3xl font-semibold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-5xl">
+                      Tu trabajo acompaña a las familias. <span className="text-amber-300">Su historia merece permanecer.</span>
+                    </h2>
+                    <p className="mt-5 max-w-xl text-base leading-7 text-slate-200 sm:text-lg sm:leading-8">
+                      Sumá homenajes digitales a tus servicios. Acercá a cada familia un espacio cuidado para conservar fotografías, historias y recuerdos, conectado con una placa QR.
+                    </p>
+                    <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                      <button onClick={() => navigate("crear")} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-amber-400 px-5 py-3 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-950/20 transition hover:-translate-y-0.5 hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">
+                        Preparar un homenaje <ArrowRight className="ml-2" size={17} />
+                      </button>
+                      <button onClick={() => navigate("experiencia")} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/25 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                        Conocer la experiencia
+                      </button>
+                    </div>
+                    <div className="mt-7 flex flex-wrap gap-x-5 gap-y-3 text-xs font-medium text-slate-300">
+                      <span className="inline-flex items-center gap-2"><ShieldCheck size={15} className="text-amber-300" /> Privacidad cuidada</span>
+                      <span className="inline-flex items-center gap-2"><QrCode size={15} className="text-amber-300" /> Homenaje conectado por QR</span>
+                      <span className="inline-flex items-center gap-2"><Heart size={15} className="text-amber-300" /> Una experiencia para las familias</span>
+                    </div>
+                  </div>
+                  <div className="mx-auto w-full max-w-md">
+                    <div className="rounded-[26px] border border-white/15 bg-white/[.07] p-4 shadow-2xl shadow-black/20 backdrop-blur-sm sm:p-5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-amber-300">Del recuerdo al legado</p><p className="mt-1 text-sm font-semibold text-white">Una conexión que permanece</p></div>
+                        <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2.5 py-1 text-[10px] font-bold text-emerald-200">InMemori</span>
+                      </div>
+                      <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                        <div className="rounded-2xl bg-white p-3 text-center text-slate-900">
+                          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-slate-950 text-white"><QrCode size={42} strokeWidth={1.5} /></div>
+                          <p className="mt-2 text-[11px] font-bold">Placa QR</p>
+                          <p className="mt-0.5 text-[10px] text-slate-500">Un acceso simple</p>
+                        </div>
+                        <ArrowRight size={19} className="text-amber-300" />
+                        <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-3 text-center">
+                          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-amber-300/10 text-amber-300"><Heart size={35} strokeWidth={1.5} /></div>
+                          <p className="mt-2 text-[11px] font-bold text-white">Historia digital</p>
+                          <p className="mt-0.5 text-[10px] text-slate-300">Fotos y recuerdos</p>
+                        </div>
+                      </div>
+                      <div className="mt-4 rounded-xl border border-white/10 bg-black/15 px-4 py-3">
+                        <p className="font-display text-lg text-white">“Sus historias viven para siempre.”</p>
+                        <p className="mt-1 text-[11px] text-slate-300">Una experiencia InMemori para cada familia.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-3">
+                <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-800"><Handshake size={22} /></span>
+                  <p className="mt-5 text-xs font-bold uppercase tracking-[.15em] text-amber-800">Para marmolerías</p>
+                  <h3 className="mt-2 font-display text-xl font-semibold text-slate-950">La placa se convierte en un puente.</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">Incorporá placas 3D personalizadas y un código QR que conecta con el homenaje digital.</p>
+                </article>
+                <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-800"><Heart size={22} /></span>
+                  <p className="mt-5 text-xs font-bold uppercase tracking-[.15em] text-rose-800">Para funerarias</p>
+                  <h3 className="mt-2 font-display text-xl font-semibold text-slate-950">Acompañamiento que continúa.</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">Ofrecé a las familias un lugar para reunir biografías, fotografías y recuerdos compartidos.</p>
+                </article>
+                <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800"><ShieldCheck size={22} /></span>
+                  <p className="mt-5 text-xs font-bold uppercase tracking-[.15em] text-emerald-800">Gestión transparente</p>
+                  <h3 className="mt-2 font-display text-xl font-semibold text-slate-950">Atribución clara de cada referido.</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">El código de aliado se valida en servidor. La comisión se calcula sobre pagos verificados y según la configuración de cada cuenta.</p>
+                </article>
+              </div>
             </section>}
 
             <footer className="mt-10 flex flex-col gap-2 border-t border-slate-200 pt-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>© InMemori · Sus historias viven para siempre.</span><span>Homenajes digitales · Memorias que trascienden</span></footer>
