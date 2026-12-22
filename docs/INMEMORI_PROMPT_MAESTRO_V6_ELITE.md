@@ -2125,3 +2125,12 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - Se preservan las consultas y filtros por `user_id`, los accesos existentes a vista previa y gestión, y las condiciones de pago. No se añade edición para historias no-borrador ni se altera publicación/retiro, roles, RLS o Storage.
 - Commits: `558f41b28f105d53536eb0654fba66f050cfb586` (biblioteca), `202dc4f9d2dd30b0891b5f8b82d6e616b9f5f51a` (prueba de contrato).
 - No se ejecutaron pruebas locales ni workflows manuales. CI pendiente de verificación final. Sin escrituras Supabase/Storage, Render ni despliegues; sin recursos/costos. main intacta y PR #1 sin fusionar.
+
+
+## HITO 119 — Centro de Administración: estados operativos y refresco fiable — 22/12/2026
+- El Centro de Administración diferencia explícitamente carga, ausencia de resultados y datos no disponibles tras error; el refresco muestra estado accesible y bloquea una segunda actualización simultánea.
+- Cambiar el usuario objetivo de una concesión ya no vuelve a consultar todos los endpoints del panel; la selección se reconcilia con la página de usuarios más reciente sin reemplazar una selección válida.
+- El directorio administrativo marca como inconsistente el estado imposible/contradictorio `is_public=true` junto con `is_preview_draft=true`; no lo presenta como publicado ni como borrador normal.
+- Se mantienen consultas reales server-side, verificación de concesiones por RPC, dos tipos de cuenta (`user`/`admin`), alcance `operations`/`global`, relación B2B separada, privacidad y titularidad. No se añadieron acciones ni datos simulados.
+- Commits de código: `656ee8d5ab7514acd61198b4e82e073766d0cdd8`, `80fb8696c4b5a763b046fb49beccde7c396ed085`.
+- CI se consulta al cierre; no se ejecutan workflows manuales ni pruebas locales. Sin escrituras remotas Supabase/Storage, cambios Render, despliegues, recursos o costos. `main` intacta; PR #1 no se fusiona.
