@@ -192,7 +192,7 @@ test("public pet profiles use an animal-specific editorial story and photo album
   assert.match(publicStory, /isPet=\{memorial.category === "pet"\}/);
   assert.match(publicGallery, /Su álbum de aventuras/);
   assert.match(publicGallery, /Momentos de su mundo/);
-  assert.match(publicGallery, /fotografías autorizadas/);
+  assert.match(publicGallery, /Galería de \$\{memorialName\}/);
   assert.match(storyCollection, /Su mundo, sus aventuras y los momentos que compartieron/);
   assert.match(storyCollection, /Buscar personas, mascotas, historias o enlaces/);
 });
