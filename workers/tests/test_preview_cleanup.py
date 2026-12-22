@@ -277,7 +277,7 @@ class PreviewCleanupTests(unittest.TestCase):
 
     def test_preview_draft_get_signs_only_finalized_photos_and_reports_pending_count(self):
         route = (ROOT / "src/app/api/preview-drafts/[id]/route.ts").read_text()
-        self.assertIn('upload_status").eq("draft_id", params.id)', route)
+        self.assertIn('upload_status").eq("draft_id", id)', route)
         self.assertIn('photo.upload_status !== "ready"', route)
         self.assertIn('photo.upload_status !== "ready"', route)
         self.assertIn("pending_photo_count: pendingPhotoCount", route)
@@ -287,7 +287,7 @@ class PreviewCleanupTests(unittest.TestCase):
     def test_pending_preview_photo_retry_reuses_path_and_verifies_exact_storage_bytes(self):
         route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text()
         self.assertIn('.select("id,storage_path,mime_type,byte_size,sort_order,upload_status")', route)
-        self.assertIn('.eq("draft_id", params.id).order("sort_order")', route)
+        self.assertIn('.eq("draft_id", id).order("sort_order")', route)
         self.assertIn("const pending = nonReadyRows[0]", route)
         self.assertIn("reusedPendingReservation = true", route)
         self.assertIn(".download(pendingStoragePath)", route)
