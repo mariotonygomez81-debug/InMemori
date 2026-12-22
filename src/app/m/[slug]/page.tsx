@@ -1,9 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createPublicClient } from "@/lib/supabase/public";
 import PublicMemorialOffline from "@/components/memorials/PublicMemorialOffline";
+import PublicMemorialGallery from "@/components/memorials/PublicMemorialGallery";
 import PrivateMemorialVideoPlayback from "@/components/memorials/PrivateMemorialVideoPlayback";
 import PublicCondolenceBook, { type PublicCondolence } from "@/components/memorials/PublicCondolenceBook";
 import MemorialShareActions from "@/components/memorials/MemorialShareActions";
@@ -124,13 +124,7 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
         <MemorialShareActions title={memorial.full_name} />
       </div>
 
-      {photos.length > 0 && <section className="mt-10" aria-label="Galería de fotografías autorizadas">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {photos.map((photo,index) => <figure key={photo.path} className="overflow-hidden rounded-2xl bg-white shadow-sm">
-            <Image src={photo.url} alt={`Recuerdo ${index+1} de ${memorial.full_name}`} width={900} height={900} unoptimized className="aspect-square w-full object-cover" priority={index===0} />
-          </figure>)}
-        </div>
-      </section>}
+      <PublicMemorialGallery photos={photos} memorialName={memorial.full_name} />
 
       {memorial.biography && <section className="mx-auto mt-12 max-w-2xl" aria-labelledby="story-title">
         <h2 id="story-title" className="font-display text-2xl font-semibold">Su historia</h2>

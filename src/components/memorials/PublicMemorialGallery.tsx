@@ -1,0 +1,69 @@
+"use client";
+
+import Image from "next/image";
+import { useCallback, useEffect, useState } from "react";
+
+type Photo = { path: string; url: string };
+
+export default function PublicMemorialGallery({ photos, memorialName }: { photos: Photo[]; memorialName: string }) {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const close = useCallback(() => setActiveIndex(null), []);
+  const previous = useCallback(() => {
+    setActiveIndex(current => current === null ? null : (current - 1 + photos.length) % photos.length);
+  }, [photos.length]);
+  const next = useCallback(() => {
+    setActiveIndex(current => current === null ? null : (current + 1) % photos.length);
+  }, [photos.length]);
+
+  useEffect(() => {
+    if (activeIndex === null) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+      if (event.key === "ArrowLeft") previous();
+      if (event.key === "ArrowRight") next();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeIndex, close, next, previous]);
+
+  if (photos.length === 0) return null;
+
+  return (
+    <>
+      <section className="mt-10" aria-label="Galería de fotografías autorizadas">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {photos.map((photo, index) => (
+            <button key={photo.path} type="button" onClick={() => setActiveIndex(index)}
+              aria-label={`Ampliar fotografía ${index + 1} de ${photos.length} de ${memorialName}`}
+              className="group overflow-hidden rounded-2xl bg-white text-left shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-700">
+              <Image src={photo.url} alt={`Recuerdo ${index + 1} de ${memorialName}`} width={900} height={900}
+                unoptimized className="aspect-square w-full object-cover transition duration-200 group-hover:scale-[1.02]" priority={index === 0} />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {activeIndex !== null && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/95 p-3 sm:p-8"
+          role="dialog" aria-modal="true" aria-label={`Galería de ${memorialName}`} onClick={close}>
+          <div className="relative flex max-h-full w-full max-w-5xl flex-col items-center" onClick={event => event.stopPropagation()}>
+            <div className="mb-3 flex w-full items-center justify-between gap-3 text-white">
+              <p className="text-sm font-medium" aria-live="polite">{activeIndex + 1} de {photos.length} · {memorialName}</p>
+              <button type="button" onClick={close} autoFocus aria-label="Cerrar galería"
+                className="grid min-h-11 min-w-11 place-items-center rounded-full border border-white/40 text-2xl hover:bg-white/10">×</button>
+            </div>
+            <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
+              <button type="button" onClick={previous} aria-label="Fotografía anterior"
+                className="absolute left-0 z-10 grid min-h-11 min-w-11 place-items-center rounded-full bg-black/60 text-3xl text-white hover:bg-black/80">‹</button>
+              <Image src={photos[activeIndex].url} alt={`Recuerdo ${activeIndex + 1} de ${memorialName}`} width={1600} height={1200}
+                unoptimized className="max-h-[78vh] w-auto max-w-[calc(100%-6rem)] rounded-lg object-contain" />
+              <button type="button" onClick={next} aria-label="Fotografía siguiente"
+                className="absolute right-0 z-10 grid min-h-11 min-w-11 place-items-center rounded-full bg-black/60 text-3xl text-white hover:bg-black/80">›</button>
+            </div>
+            <p className="mt-3 text-center text-xs text-white/75">Usá las flechas del teclado o los controles para recorrer los recuerdos.</p>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
