@@ -66,18 +66,16 @@ export function CreateMemorialForm() {
         return;
       }
 
-      setSuccess("La historia se guardó como borrador privado. Ya aparece en Mi espacio.");
+      const memorialId = result.memorial?.id;
+      if (typeof memorialId !== "string" || !memorialId) {
+        setError("El servidor no confirmó el identificador del borrador. Revisá Mis historias antes de volver a enviarlo.");
+        router.refresh();
+        return;
+      }
+
+      setSuccess("La historia se guardó como borrador privado. Abriendo tu vista previa...");
+      router.push(`/dashboard/memorials/${memorialId}/preview`);
       router.refresh();
-      setFullName("");
-      setSlug("");
-      setSlugEdited(false);
-      setCategory("person");
-      setPurpose("memorial");
-      setLifeStatus("not_specified");
-      setBirthDate("");
-      setDeathDate("");
-      setEpitaph("");
-      setBiography("");
     } catch {
       setError("No pudimos conectar con el servicio. Revisá tu conexión e intentá otra vez.");
     } finally {
@@ -170,7 +168,7 @@ export function CreateMemorialForm() {
         <textarea maxLength={10000} rows={5} value={biography} onChange={(event) => setBiography(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Compartí recuerdos, momentos importantes y aquello que quieran conservar..." />
       </label>
 
-      {success && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</p>}
+      {success && <div role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</div>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
       <button type="submit" disabled={busy || !fullName.trim() || !slug.trim()} className="inline-flex w-full items-center justify-center rounded-full bg-slate px-6 py-3.5 font-semibold text-white transition hover:bg-slate/90 disabled:cursor-not-allowed disabled:opacity-50">
         {busy ? "Guardando homenaje..." : "Guardar borrador"}
