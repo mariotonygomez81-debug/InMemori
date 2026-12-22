@@ -44,3 +44,9 @@ La arquitectura debe sentirse como una plataforma/app organizada —menús, secc
 
 ## Registro de implementación — 2026-12-22
 La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-like: navegación persistente y secciones de Inicio, Crear homenaje, Cómo funciona, Planes y Aliados. La implementación debe seguir evolucionando con la dirección Editorial Craft + Modern Spatial Web descrita arriba; este cambio de enrutamiento no implica que todas las capacidades de producto o integraciones estén operativas.
+
+
+## Aplicación de diseño — 22/12/2026
+- `ModernLandingShell` adopta navegación inferior persistente en móvil para Inicio, Crear, Cómo funciona, Planes y Aliados, con estados activos distinguibles y espacio seguro inferior.
+- Se incorporan fondos marfil con iluminación radial sutil en bronce/salvia, superficies cálidas para sidebar y topbar, tipografía fluida, realce de tarjetas y foco visible.
+- La elevación de tarjetas se limita a dispositivos con hover y movimiento permitido; se conserva `prefers-reduced-motion`. El cambio es visual/navegacional y no declara nuevas capacidades backend.
