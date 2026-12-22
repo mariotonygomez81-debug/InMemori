@@ -395,3 +395,43 @@ button, input, textarea, select { font: inherit; }
   .inmemori-auth-form button[type="submit"] { transition: none; }
   .inmemori-auth-form button[type="submit"]:hover:not(:disabled) { transform: none; }
 }
+
+/* HITO 113 — biblioteca, editor y vista previa: superficies editoriales accesibles */
+.inmemori-story-library { color: #20332D; }
+.inmemori-story-controls > label {
+  border-color: rgb(74 93 78 / 22%); border-radius: 16px;
+  background: linear-gradient(145deg, #FFFEFC, #F8F5EF);
+  box-shadow: inset 0 1px 0 #fff, 0 10px 30px -26px rgb(23 35 43 / 45%);
+}
+.inmemori-story-controls input, .inmemori-story-controls select { color: #263A34; }
+.inmemori-story-controls input::placeholder { color: #68756D; opacity: 1; }
+.inmemori-story-controls :is(input,select):focus-visible { outline: 2px solid #805B3D; outline-offset: 3px; }
+.inmemori-story-card {
+  border-color: rgb(74 93 78 / 18%);
+  background: radial-gradient(circle at 100% 0%, rgb(184 134 85 / 8%), transparent 17rem), linear-gradient(145deg, #FFFEFC, #F8F5EF);
+  box-shadow: 0 22px 65px -48px rgb(23 35 43 / 48%), inset 0 1px 0 #fff;
+}
+.inmemori-story-card > div:first-child { border-color: rgb(74 93 78 / 15%); }
+.inmemori-story-card h3 { text-wrap: balance; }
+.inmemori-story-card a:not([href^="/m/"]) { text-underline-offset: 4px; }
+.inmemori-story-card a:focus-visible, .inmemori-story-empty button:focus-visible { outline: 2px solid #805B3D; outline-offset: 3px; }
+.inmemori-story-empty { border-color: rgb(74 93 78 / 28%); background: linear-gradient(145deg, #F8F5EF, #EEEAE1); }
+.inmemori-story-editor > section, .inmemori-story-preview article, .inmemori-story-preview aside > section {
+  box-shadow: 0 24px 70px -52px rgb(23 35 43 / 48%), inset 0 1px 0 #fff;
+}
+.inmemori-story-editor input, .inmemori-story-editor select, .inmemori-story-editor textarea {
+  color: #20332D; border-color: rgb(74 93 78 / 24%); background-color: #FFFEFC;
+}
+.inmemori-story-editor :is(input,select,textarea,button,a):focus-visible, .inmemori-story-preview :is(a,button):focus-visible {
+  outline: 2px solid #805B3D; outline-offset: 3px;
+}
+.inmemori-story-preview article { border-color: rgb(74 93 78 / 16%); background: linear-gradient(155deg, #FFFEFC, #F9F6F0); }
+.inmemori-story-preview article > header {
+  background: radial-gradient(circle at 50% 0%, rgb(184 134 85 / 12%), transparent 18rem), linear-gradient(145deg, #FFFEFC, #F5F0E7);
+}
+.inmemori-story-preview article figure img { background: #E9E5DC; }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .inmemori-story-card { transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease; }
+  .inmemori-story-card:hover { transform: translateY(-2px); border-color: rgb(154 112 76 / 42%); box-shadow: 0 28px 75px -48px rgb(23 35 43 / 52%), inset 0 1px 0 #fff; }
+}
+@media (prefers-reduced-motion: reduce) { .inmemori-story-card { transition: none; } }
