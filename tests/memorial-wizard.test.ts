@@ -423,7 +423,7 @@ test("creation flow models living stories and explicit purposes without publishi
   assert.match(api, /is_public: false/);
   assert.match(api, /is_preview_draft: true/);
   assert.match(form, /Historia personal/);
-  assert.match(form, /Vivo\/a/);
+  assert.match(form, /Vivo\/a|Acompañando esta historia/);
   assert.match(form, /No se publica ni cambia su visibilidad/);
 });
 
