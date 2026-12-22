@@ -98,3 +98,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - SHA documental consultado: 608ff386b2be01691e47160ea874d1acafe61da6. GitHub Actions no devolvió ejecuciones para push ni pull_request; el estado combinado no contiene checks. CI queda **sin confirmar**. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
 - La prueba de contrato está versionada, pero no se ejecutó localmente. No se realizó inspección visual E2E.
 - No se realizaron escrituras en Supabase/Storage ni cambios en Render; no se desplegó. No se crearon recursos ni se incurrió en costos. main no se modificó y PR #1 sigue sin fusionar.
+
+
+## Aplicación UI — HITO 115 — Edición de historias y galerías — 22/12/2026
+- En el editor, anunciar guardados y errores de forma perceptible por tecnologías de asistencia; vincular la ayuda y el contador al campo biográfico.
+- En galerías pagas, presentar controles de orden y eliminación con nombres accesibles por elemento, estados de operación y feedback legible. Mantener superficies cálidas, foco visible y movimiento reducido.
+- No ofrecer controles en galerías gratuitas si el backend no soporta la mutación. En galerías publicadas, respetar el estado de solo lectura y dirigir a la gestión de publicación existente.
+- La mejora visual no modifica permisos ni implica nuevas capacidades de backend.
