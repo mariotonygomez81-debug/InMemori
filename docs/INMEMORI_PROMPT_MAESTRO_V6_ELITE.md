@@ -1913,3 +1913,11 @@ El deploy de Render `dep-dcl90ec0916s73d8r3h0` finalizó con estado `live` sobre
 - Render existente inmemori-demo-preview (srv-dck6kp61egvs73dm393g), plan Free, AutoDeploy OFF, rama chore/reproducible-npm-lock; se verificó configuración y deploy activo anterior 745abc475b6d8708f0b63b7ab8a24d341540667d en estado live. El nuevo código todavía no está desplegado. No modificar main, no fusionar PR #1, no crear recursos ni ejecutar cambios remotos de Supabase.
 - Estado de seguridad: sin migraciones, escrituras de base de datos, cambios de roles/RLS, cobros ni alteraciones de privacidad. Se preservan login/registro existentes y la creación gratuita privada.
 - Pendiente inmediato: esperar CI automática o validar build de Render en el servicio Free existente; corregir cualquier error antes de desplegar/publicar. Luego comprobar despliegue live y pedir captura móvil para revisión visual real. La compilación no sustituye inspección visual.
+
+## Regla de administración designada — Hito 106 (22/12/2026)
+
+- La cuenta cuyo correo de autenticación confirmado coincide, sin distinguir mayúsculas/minúsculas ni espacios laterales, con `Mario.tony.gomez81@gmail.com` recibe automáticamente `admin` al crearse su perfil mediante el trigger seguro `public.handle_new_user()`.
+- La designación se decide exclusivamente en PostgreSQL a partir de `auth.users.email`; nunca se acepta `role`, `is_admin` ni privilegios desde metadata editable del cliente, formularios, parámetros URL o perfil.
+- El cliente autenticado solo puede actualizar `full_name` y `phone` en `public.profiles`; no puede actualizar `role`, `email`, `id` ni `created_at`. Mantener únicamente los tipos de cuenta Usuario y Administrador de la plataforma; las relaciones B2B siguen separadas de autorización.
+- La regla vive en `supabase/migrations/20261222170000_designated_platform_admin.sql` y se aplicó al proyecto Supabase existente `sxarcjyqrvxbpudgahat`. No registrar ni exponer secretos. Si se cambia el correo designado, requiere una nueva migración revisada y prueba de permisos.
+
