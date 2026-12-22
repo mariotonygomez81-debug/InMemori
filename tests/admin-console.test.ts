@@ -114,12 +114,15 @@ test("platform admin console exposes real tools and a global-scope user director
 test("admin stale refreshes cannot change the default selected user",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   const loadStart=ui.indexOf("const load=useCallback(async()=>{");
-  const loadEnd=ui.indexOf("},[accessScope,currentUserId,selectedUser]);",loadStart);
+  const loadEnd=ui.indexOf("},[accessScope,currentUserId]);",loadStart);
   assert.ok(loadStart>=0&&loadEnd>loadStart);
   const load=ui.slice(loadStart,loadEnd);
   const responseGuard=load.indexOf("if(requestId!==loadRequestId.current)return;");
-  const selectedUserMutation=load.indexOf('setSelectedUser(eligible?.id??"");');
-  assert.ok(responseGuard>=0&&selectedUserMutation>responseGuard,"only the latest refresh may initialize the selected user");
+  const selectedUserUpdate=load.indexOf("setSelectedUser(currentSelected=>");
+  assert.ok(responseGuard>=0&&selectedUserUpdate>responseGuard,"only the latest refresh may initialize or preserve the selected user");
+  assert.match(load,/currentSelected===currentUserId/);
+  assert.match(load,/!nextUsers\.some\(item=>item\.id===currentSelected\)/);
+  assert.match(load,/const eligible=nextUsers\.find\(item=>item\.id!==currentUserId\)/);
 });
 
 test("admin QR plate links are hidden and cleared when their signed URL expires",()=>{
@@ -135,10 +138,10 @@ test("admin QR plate links are hidden and cleared when their signed URL expires"
 test("admin refresh ignores stale concurrent responses and stale failures",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   assert.match(ui,/const loadRequestId=useRef\(0\)/);
-  assert.match(ui,/\},\[accessScope,currentUserId,selectedUser\]\);/,"refresh must track the current administrator identity");
+  assert.match(ui,/\},\[accessScope,currentUserId\]\);/,"refresh identity is scoped to the current administrator and access scope");
   assert.match(ui,/const requestId=\+\+loadRequestId\.current/);
   const loadStart=ui.indexOf("const load=useCallback(async()=>{");
-  const loadEnd=ui.indexOf("},[accessScope,currentUserId,selectedUser]);",loadStart);
+  const loadEnd=ui.indexOf("},[accessScope,currentUserId]);",loadStart);
   assert.ok(loadStart>=0&&loadEnd>loadStart);
   const load=ui.slice(loadStart,loadEnd);
   const successGuard=load.indexOf("if(requestId!==loadRequestId.current)return;");
@@ -152,7 +155,7 @@ test("admin refresh ignores stale concurrent responses and stale failures",()=>{
 test("admin refresh publishes one coherent snapshot and clears stale data on any endpoint failure",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   const loadStart=ui.indexOf("const load=useCallback(async()=>{");
-  const loadEnd=ui.indexOf("},[accessScope,currentUserId,selectedUser]);",loadStart);
+  const loadEnd=ui.indexOf("},[accessScope,currentUserId]);",loadStart);
   assert.ok(loadStart>=0&&loadEnd>loadStart);
   const load=ui.slice(loadStart,loadEnd);
   const commit=load.indexOf("setMetrics(overview.metrics)");
@@ -207,13 +210,14 @@ test("admin QR plate generation rejects duplicate in-flight requests for the sam
 test("admin refresh never leaves the current administrator selected as the grant target",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   const loadStart=ui.indexOf("const load=useCallback(async()=>{");
-  const loadEnd=ui.indexOf("},[accessScope,currentUserId,selectedUser]);",loadStart);
+  const loadEnd=ui.indexOf("},[accessScope,currentUserId]);",loadStart);
   assert.ok(loadStart>=0&&loadEnd>loadStart);
   const load=ui.slice(loadStart,loadEnd);
-  assert.match(load,/selectedUser===currentUserId/);
-  assert.match(load,/!nextUsers\.some\(item=>item\.id===selectedUser\)/);
+  assert.match(load,/currentSelected===currentUserId/);
+  assert.match(load,/!nextUsers\.some\(item=>item\.id===currentSelected\)/);
   assert.match(load,/const eligible=nextUsers\.find\(item=>item\.id!==currentUserId\)/);
-  assert.ok(load.includes('setSelectedUser(eligible?.id??"");'));
+  assert.match(load,/setSelectedUser\(currentSelected=>/);
+  assert.match(load,/eligible\?\.id\?\?"":currentSelected/);
 });
 
 
@@ -255,7 +259,7 @@ test("global-scope grant and revoke require an explicit validated reason and aud
   assert.match(ui,/function requestAccessReason\(action:"grant"\|"revoke"\)/);
   assert.match(ui,/window\.prompt\(action==="grant"/);
   assert.match(ui,/if\(raw===null\)return null/);
-  assert.match(ui,/\^\[a-z\]\[a-z0-9_\]\{2,39\}\$/);
+  assert.ok(ui.includes("^[a-z][a-z0-9_]{2,39}$"),"the UI validates the same bounded reason format as the server");
   assert.match(ui,/reasonCode=requestAccessReason\("grant"\)/);
   assert.match(ui,/reasonCode=requestAccessReason\("revoke"\)/);
   assert.match(ui,/if\(reasonCode\)void runAction/);
