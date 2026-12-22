@@ -37,6 +37,9 @@ export function CreateMemorialForm() {
   const completedBasics = Number(fullName.trim().length >= 2) + Number(slug.trim().length >= 3);
   const progressPercent = completedBasics * 50;
   const categoryLabel = category === "pet" ? "Mascota" : category === "historical" ? "Figura histórica" : "Persona";
+  const isPet = category === "pet";
+  const isLivingStory = lifeStatus === "alive";
+  const subjectLabel = isPet ? "compañero/a" : category === "historical" ? "figura" : "persona";
   const purposeLabel = {
     memorial: "Homenaje",
     personal_story: "Historia personal",
@@ -115,13 +118,13 @@ export function CreateMemorialForm() {
       </section>
       <div>
         <h3 className="font-display text-2xl font-semibold tracking-tight text-[#17232B]">Identidad de la historia</h3>
-        <p className="mt-1 text-xs leading-5 text-slate-500">Elegí cómo querés presentar este recuerdo.</p>
+        <p className="mt-1 text-xs leading-5 text-slate-500">Elegí el universo de la historia y adaptaremos el lenguaje de edición a esa elección.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
           ¿De quién es esta historia?
-          <select value={category} onChange={(event) => setCategory(event.target.value as Category)} className="mt-2 w-full rounded-2xl border border-[#17232B]/15 bg-[#FAF9F6] px-4 py-3.5 text-[#17232B] shadow-sm outline-none transition focus:border-[#A66B4B] focus:ring-2 focus:ring-[#A66B4B]/15">
+          <select value={category} onChange={(event) => { const next = event.target.value as Category; setCategory(next); if (next === "pet") setPurpose("pet_profile"); else if (purpose === "pet_profile") setPurpose("personal_story"); }} className="mt-2 w-full rounded-2xl border border-[#17232B]/15 bg-[#FAF9F6] px-4 py-3.5 text-[#17232B] shadow-sm outline-none transition focus:border-[#A66B4B] focus:ring-2 focus:ring-[#A66B4B]/15">
             <option value="person">Persona</option>
             <option value="pet">Mascota</option>
             <option value="historical">Figura histórica</option>
@@ -130,13 +133,13 @@ export function CreateMemorialForm() {
         <label className="block text-sm font-medium">
           Tipo de historia
           <select value={purpose} onChange={(event) => setPurpose(event.target.value as StoryPurpose)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3">
-            <option value="memorial">Homenaje</option><option value="personal_story">Historia personal</option><option value="pet_profile">Perfil de mascota</option><option value="family_album">Álbum familiar</option><option value="celebration">Celebración</option><option value="legacy">Legado</option>
+            <option value="memorial">Homenaje</option><option value="personal_story">Historia personal</option><option value="pet_profile" disabled={category !== "pet"}>Perfil de mascota</option><option value="family_album">Álbum familiar</option><option value="celebration">Celebración de vida</option><option value="legacy">Legado</option>
           </select>
         </label>
         <label className="block text-sm font-medium">
           Estado vital
           <select value={lifeStatus} onChange={(event) => setLifeStatus(event.target.value as LifeStatus)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3">
-            <option value="alive">Vivo/a</option><option value="deceased">Fallecido/a</option><option value="not_specified">Prefiero no indicarlo</option>
+            <option value="alive">Está viviendo su historia</option><option value="deceased">Su recuerdo permanece</option><option value="not_specified">Prefiero no indicarlo</option>
           </select>
         </label>
         <label className="block text-sm font-medium">
@@ -152,7 +155,7 @@ export function CreateMemorialForm() {
               if (!slugEdited) setSlug(toSlug(value));
             }}
             className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3"
-            placeholder="Nombre de la persona o mascota"
+            placeholder={isPet ? "Nombre de tu compañero/a" : "Nombre de la persona"}
           />
           {fieldErrors.full_name?.[0] && <span className="mt-1 block text-xs text-red-700">{fieldErrors.full_name[0]}</span>}
         </label>
@@ -185,7 +188,7 @@ export function CreateMemorialForm() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
-          Fecha de nacimiento (opcional)
+          {isPet ? "Fecha de llegada o nacimiento (opcional)" : "Fecha de nacimiento (opcional)"}
           <input type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
         </label>
         <label className="block text-sm font-medium">
@@ -196,7 +199,7 @@ export function CreateMemorialForm() {
       </div>
 
       <label className="block text-sm font-medium">
-        Frase o epitafio (opcional)
+        {isLivingStory ? "Frase que lo/la representa (opcional)" : isPet ? "Una frase sobre su huella (opcional)" : "Frase o dedicatoria (opcional)"}
         <input maxLength={180} value={epitaph} onChange={(event) => setEpitaph(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Una frase que lo/la represente" />
       </label>
 
@@ -205,8 +208,8 @@ export function CreateMemorialForm() {
         <p className="mt-1 text-xs leading-5 text-slate-500">Podés completar estos textos ahora o volver más adelante.</p>
       </div>
       <label className="block text-sm font-medium">
-        Su historia (opcional)
-        <textarea maxLength={10000} rows={5} value={biography} onChange={(event) => setBiography(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Compartí recuerdos, momentos importantes y aquello que quieran conservar..." />
+        {isPet ? "Su personalidad y aventuras (opcional)" : isLivingStory ? "Momentos de su vida (opcional)" : "Su historia (opcional)"}
+        <textarea maxLength={10000} rows={5} value={biography} onChange={(event) => setBiography(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="{isPet ? "Contá cómo llegó a sus vidas, sus ocurrencias, juegos favoritos y los momentos que comparten..." : isLivingStory ? "Compartí experiencias, sueños, aprendizajes y momentos que quieras celebrar..." : "Compartí recuerdos, momentos importantes y aquello que quieran conservar..."}" />
       </label>
 
       <section aria-label="Vista previa de la historia" className="overflow-hidden rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] shadow-[0_22px_65px_-45px_rgba(23,35,43,.5)]">
@@ -218,13 +221,13 @@ export function CreateMemorialForm() {
           <h3 className="mt-3 break-words font-display text-2xl font-semibold text-slate-900">{fullName.trim() || "Nombre de tu historia"}</h3>
           {epitaph.trim() && <p className="mx-auto mt-3 max-w-xl font-display text-base italic leading-relaxed text-slate-600">“{epitaph.trim()}”</p>}
           <p className="mt-4 text-xs text-slate-400">/m/{slug || "tu-enlace"}</p>
-          <p className="mt-3 inline-flex rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">Solo vos podés verla por ahora</p>
+          <p className="mt-3 inline-flex rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">Borrador privado · Solo vos podés verlo</p>
         </div>
       </section>
       {success && <div role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</div>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
       <button type="submit" disabled={busy || !fullName.trim() || !slug.trim()} className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-[#17232B] px-6 py-4 font-bold text-[#FAF9F6] shadow-lg transition hover:-translate-y-0.5 hover:bg-[#263A43] disabled:cursor-not-allowed disabled:opacity-50">
-        {busy ? "Guardando homenaje..." : "Guardar borrador"}
+        {busy ? "Guardando homenaje..." : "Guardar mi historia"}
       </button>
       <p className="text-xs leading-5 text-slate/50">Se guarda como borrador privado. No se publica ni cambia su visibilidad; podés decidir más adelante si compartirla.</p>
     </form>
