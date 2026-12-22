@@ -1157,3 +1157,12 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - CI automático observado en cola al consultar ese SHA; sin ejecución manual ni tests locales. Estado final documentado después de consultar el HEAD documental.
 
 - **Verificación final:** HEAD documental `c21e73b014649603a3e87cd111719fc6c6e28b75`; no hay runs automáticos ni checks para ese SHA. CI sin confirmar. PR #1 abierta/Draft/no fusionada.
+
+
+## HITO 121 — Observabilidad multimedia administrativa — 22/12/2026
+- Se inspeccionaron `src/app/api/admin/videos/route.ts`, `YoutubeVideoManagementPanel.tsx`, `RenderUploadReviewPanel.tsx`, `046_admin_youtube_upload_retry.sql`, `054_unified_account_types_and_partner_relationships.sql`, `workers/queue_worker.py` y `workers/youtube_upload_worker.py`.
+- Se mejoró el panel existente sin crear endpoints: etiquetas legibles para render/sincronización, filtros, resumen de estados, barra accesible de progreso y límite explícito de 100 trabajos recientes.
+- La recarga usa control de versión para ignorar respuestas obsoletas; en error se eliminan datos viejos. El reintento conserva la protección contra duplicados y llama al POST existente, cuyo RPC verifica grant administrativo vigente, render completado, MP4 privado y estado de subida fallido; la operación queda auditada y reutiliza el archivo ya renderizado.
+- No se cambió el worker ni la política privada de YouTube. No se publica ni modifica la privacidad de videos/historias.
+- Pruebas de contrato añadidas, no ejecutadas localmente. CI consultado sin runs/checks para el HEAD final; estado sin confirmar. Sin workflows manuales.
+- Sin escrituras remotas en Supabase/Storage, sin despliegue ni cambios en Render, sin costos. PR #1 abierta/Draft/no fusionada; main intacta.
