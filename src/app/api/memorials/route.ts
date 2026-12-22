@@ -77,12 +77,12 @@ export async function POST(request: Request) {
         // A retry after a lost HTTP response may collide with the draft this
         // same owner already created. Confirm exact identity; never overwrite it.
         const { data: existing, error: existingError } = await supabase.from("memorials")
-          .select("id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography_raw,created_at")
+          .select("id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography_raw,order_id,is_preview_draft,is_public,created_at")
           .eq("user_id", user.id).eq("slug", input.slug).maybeSingle();
         if (existingError) {
           return NextResponse.json({ error: "No se pudo verificar si el borrador ya había sido guardado. Reintentá la lectura." }, { status: 503, headers: { "Cache-Control": "no-store" } });
         }
-        if (existing && isSameFreeMemorialDraft(existing, input)) {
+        if (existing && existing.order_id === null && existing.is_preview_draft === true && existing.is_public === false && isSameFreeMemorialDraft(existing, input)) {
           return NextResponse.json({
             memorial: {
               id: existing.id, slug: existing.slug, category: existing.category, story_purpose: existing.story_purpose, life_status: existing.life_status, full_name: existing.full_name,
@@ -99,7 +99,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "No se pudo guardar el homenaje. Intentá nuevamente." }, { status: 500 });
     }
 
-    return NextResponse.json({ memorial }, { status: 201 });
+    return NextResponse.json({ memorial }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "El servicio de homenajes no está disponible en este momento." }, { status: 503 });
   }
