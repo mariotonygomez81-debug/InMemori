@@ -54,6 +54,13 @@ test("story library keeps private previews and paid-owner capabilities gated", (
   assert.match(storyCollection, /MemorialCondolencesManager/);
 });
 
+test("Next.js 15 QR plate route awaits dynamic route params", () => {
+  const route = readFileSync(join(process.cwd(), "src/app/api/admin/memorials/[memorialId]/qr-plate/route.ts"), "utf8");
+  assert.match(route, /type RouteParams = \{ params: Promise<\{ memorialId: string \}> \}/);
+  assert.match(route, /const \{ memorialId \} = await params/);
+  assert.doesNotMatch(route, /params\.memorialId/);
+});
+
 test("Next.js 15 request cookies are awaited in server-side session and preview helpers", () => {
   const checkout = readFileSync(join(process.cwd(), "src/app/api/checkout/route.ts"), "utf8");
   const previewDrafts = readFileSync(join(process.cwd(), "src/lib/preview-drafts.ts"), "utf8");
