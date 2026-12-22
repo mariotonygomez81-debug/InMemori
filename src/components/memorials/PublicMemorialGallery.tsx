@@ -35,16 +35,16 @@ export default function PublicMemorialGallery({ photos, memorialName }: { photos
           {photos.map((photo, index) => (
             <button key={photo.path} type="button" onClick={() => setActiveIndex(index)}
               aria-label={`Ampliar fotografía ${index + 1} de ${photos.length} de ${memorialName}`}
-              className="group overflow-hidden rounded-2xl bg-white text-left shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-700">
+              className="group overflow-hidden rounded-[1.75rem] border border-[#17232B]/10 bg-[#FAF9F6] text-left shadow-[0_20px_55px_-38px_rgba(23,35,43,.65)] transition duration-500 hover:-translate-y-1 hover:shadow-[0_28px_65px_-38px_rgba(23,35,43,.65)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A66B4B]">
               <Image src={photo.url} alt={`Recuerdo ${index + 1} de ${memorialName}`} width={900} height={900}
-                unoptimized className="aspect-square w-full object-cover transition duration-200 group-hover:scale-[1.02]" priority={index === 0} />
+                unoptimized className="aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-[1.045]" priority={index === 0} />
             </button>
           ))}
         </div>
       </section>
 
       {activeIndex !== null && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/95 p-3 sm:p-8"
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#17232B]/[.97] p-3 sm:p-8"
           role="dialog" aria-modal="true" aria-label={`Galería de ${memorialName}`} onClick={close}>
           <div className="relative flex max-h-full w-full max-w-5xl flex-col items-center" onClick={event => event.stopPropagation()}>
             <div className="mb-3 flex w-full items-center justify-between gap-3 text-white">
