@@ -7631,3 +7631,9 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Pruebas de contrato añadidas. Commits: `656ee8d5ab7514acd61198b4e82e073766d0cdd8`, `80fb8696c4b5a763b046fb49beccde7c396ed085`.
 - Dos roles de cuenta únicamente; las facultades administrativas se basan en concesiones server-side con alcance, no en metadatos editables. B2B continúa como relación comercial.
 - Sin pruebas locales ni workflows manuales. CI pendiente de verificación final; sin operaciones remotas Supabase/Storage, Render ni despliegue. Sin costo; `main` no modificada y PR #1 sin fusionar.
+
+
+### Cierre Hito 119 — verificación
+- El selector de concesiones excluye al actor y el directorio presenta solo los dos tipos de cuenta vigentes. Se actualizó también la guía de administración segura para eliminar contradicciones heredadas de Superadministrador.
+- Commits adicionales: `0a02adb58f97e14697ee567f69ee7ee5eadd64b3`, `e48103a9a885ddeac84ba1cdc4ec1962ff2bac03`, `755a6ee9f87124c4c362c6e2a575b0c59eae9d64`.
+- HEAD final consultado: `e48103a9a885ddeac84ba1cdc4ec1962ff2bac03`. Sin runs `push`/`pull_request` ni checks combinados; CI sin confirmar. No se ejecutaron pruebas locales ni workflows manuales. PR #1 abierta/draft/no fusionada. Sin cambios remotos, despliegue ni costo.
