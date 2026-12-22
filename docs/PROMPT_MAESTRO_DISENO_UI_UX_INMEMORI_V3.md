@@ -157,3 +157,4 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Los filtros de estado tienen etiquetas humanas y controles táctiles; la barra de progreso expone su valor mediante atributos accesibles. Estados desconocidos permanecen visibles y se nombran como no reconocidos.
 - La actualización comunica carga y errores; una consulta fallida no deja métricas antiguas a la vista como si fueran actuales. La acción de reintento indica su estado y no ofrece acciones para cambiar privacidad o publicar.
 - Mantener contraste AA, superficies cálidas, navegación responsive y foco visible. La interfaz usa solo endpoints existentes y nunca sugiere que el video privado sea accesible públicamente.
+- La cola de revisión de MP4 usa etiquetas de estado comprensibles y comunica el alcance global administrativo vigente; no utiliza la etiqueta obsoleta «superadministrador». Las decisiones humanas siguen siendo explícitas y no modifican objetos.
