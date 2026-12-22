@@ -324,3 +324,11 @@ test("admin memorial directory explicitly flags contradictory public-draft state
   assert.match(ui,/m\.is_public&&m\.is_preview_draft\?"Estado inconsistente"/);
   assert.match(ui,/m\.is_public&&m\.published_at\?"Publicado":m\.is_preview_draft\?"Borrador privado":"Privado"/);
 });
+
+
+test("admin grant selector excludes the acting administrator and labels only the two account types",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/users\.filter\(u=>u\.id!==currentUserId\)\.map/);
+  assert.match(ui,/u\.role==="admin"\?"Administrador":"Usuario"/);
+  assert.match(ui,/No hay accesos administrativos activos en los usuarios cargados/);
+});
