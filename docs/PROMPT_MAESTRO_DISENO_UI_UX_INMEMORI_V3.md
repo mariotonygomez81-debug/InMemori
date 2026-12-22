@@ -187,3 +187,11 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Los contratos del Centro de Administración validan selección segura de destinatario, descarte de respuestas obsoletas y aislamiento de feedback de placas por homenaje. No se cambiaron controles ni permisos de producto.
 - CI sobre SHA `130ff50249d13ba2438963e6d1de1bbe2fab82f0`: 312/312 tests; TypeScript y ESLint correctos; 6/6 workflows PR y 2/2 push aprobados. Sin tests locales ni workflows manuales.
 - Sin cambios remotos en Supabase/Storage, Render ni despliegue. Sin costo. PR #1 permanece abierta/Draft/no fusionada.
+
+
+## Aplicación UI — HITO 124 — Revisión de historias life-first — 22/12/2026
+- La vista previa privada adapta el encabezado al estado vital y categoría: las historias vivas se presentan desde la celebración de la vida, y las mascotas mantienen un lenguaje propio sin asumir fallecimiento.
+- Se sustituye el rótulo funerario universal por «Ubicación y referencias» y «Abrir indicaciones», evitando que una historia personal o de una mascota parezca necesariamente una sepultura.
+- La revisión añade una ruta clara de vuelta a la biblioteca, además de la edición. La jerarquía visual mantiene la revisión privada como contexto, sin botón de publicación ni compartir.
+- Se preservan contraste, foco, navegación móvil y filtros de privacidad/titularidad del servidor; el cambio es de contenido y navegación.
+- Implementación 5a31bf3c00987424cb080991f813fd4f2a0e7bfb; contrato dd039cbf3e4a203711fe552a2aa7df9bbc080bf2.
