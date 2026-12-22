@@ -76,7 +76,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-100">
           <Search size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
           <span className="sr-only">Buscar historias</span>
-          <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar por nombre, propósito o enlace" className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-slate-400" />
+          <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar personas, mascotas, historias o enlaces" className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-slate-400" />
         </label>
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm">
           <SlidersHorizontal size={16} className="text-slate-400" aria-hidden="true" />
@@ -101,7 +101,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#17232B]/10 pb-5">
                 <div className="min-w-0">
                   <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[.22em] text-[#A66B4B]">{categoryLabels[story.category] ?? story.category} · {purposeLabel(story.story_purpose)}</p><h3 className="truncate font-display text-2xl font-semibold tracking-tight text-[#17232B] sm:text-3xl">{story.full_name}</h3>
-                  <p className="mt-2 text-sm text-[#687078]">Tu historia, conservada en InMemori.</p>
+                  <p className="mt-2 text-sm text-[#687078]">{story.category === "pet" ? "Su mundo, sus aventuras y los momentos que compartieron." : story.story_purpose === "personal_story" ? "Tu recorrido, contado con tus propias palabras." : story.story_purpose === "family_album" ? "Un álbum para reunir recuerdos y generaciones." : "Tu historia, conservada en InMemori."}</p>
                   <p className="mt-2 truncate text-[11px] font-medium tracking-wide text-[#8B8175]">inmemori.ar/m/{story.slug}</p>
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${story.is_preview_draft ? "bg-amber-50 text-amber-800" : story.is_public ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
