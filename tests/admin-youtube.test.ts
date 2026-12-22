@@ -35,11 +35,11 @@ test("admin YouTube API exposes only safe metadata and uses an audited retry RPC
 test("admin YouTube panel shows private status, errors and retry without rendering again", () => {
   const panel = read("src/components/admin/YoutubeVideoManagementPanel.tsx");
   const consoleUi = read("src/components/admin/AdminConsole.tsx");
-  assert.match(panel, /Videos privados de YouTube/);
+  assert.match(panel, /Producción multimedia y videos privados/);
   assert.match(panel, /Requiere intervención/);
   assert.match(panel, /Reintentar subida/);
   assert.match(panel, /no se genera un render nuevo/);
-  assert.match(panel, /solo para el propietario del canal/);
+  assert.match(panel, /solo puede verlo el propietario del canal/);
   assert.match(consoleUi, /Videos YouTube/);
   assert.match(consoleUi, /YoutubeVideoManagementPanel/);
 });
