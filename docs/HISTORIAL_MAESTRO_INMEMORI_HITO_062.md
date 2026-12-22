@@ -823,3 +823,8 @@ El usuario otorgó autorización expresa para ejecutar los cambios necesarios en
 - Render workspace `InMemori`: servicio existente `inmemori-demo-preview`, plan Free, rama `chore/reproducible-npm-lock`. Deploy del HEAD `c934333862326e723abbf99292f7fea64937d8c3` compiló correctamente y Next.js inició. Se configuraron variables públicas de Supabase y URL de aplicación; AutoDeploy permanece OFF.
 - Falta verificación HTTP del deploy actualizado y provisión privada de `SUPABASE_SERVICE_ROLE_KEY`, no recuperable mediante las herramientas de conexión actuales. No se imprime ni se sustituye por una clave pública.
 - Servicio Render principal en `main` intacto; `main` de GitHub intacta; PR #1 abierto/Draft/sin merge. Sin infraestructura nueva ni costos adicionales.
+
+
+### Cierre de despliegue — Hito 100
+
+Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servicio muestran Next.js `Ready` tras `npm start`. No fue posible confirmar respuesta HTTP desde el lector externo, por lo que queda pendiente la prueba manual desde navegador. Falta configurar en Render el secreto privado `SUPABASE_SERVICE_ROLE_KEY` para operaciones server-side privilegiadas.
