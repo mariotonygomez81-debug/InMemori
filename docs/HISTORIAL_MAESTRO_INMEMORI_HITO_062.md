@@ -1028,3 +1028,11 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Commit correctivo: `b0887d4fd1ab1c59a590cd3927eec0a6a102cc56`. Se espera la nueva ejecución automática sobre este HEAD; no se considera CI aprobado hasta que finalice.
 - La consulta read-only actual a Supabase sigue devolviendo cero filas para el correo administrador designado; no se crea cuenta ni grant.
 - Render permanece en `dep-dclcmlbncjis73fnqlag` live, AutoDeploy OFF. No se inicia deploy de código hasta comprobar CI del commit correctivo.
+
+
+### 2026-12-22 — Activación de shell app-like en la ruta principal
+- Cambio: `src/app/page.tsx` monta `ModernLandingShell` en lugar de `LifeFirstLanding`.
+- Objetivo: sustituir el recorrido de landing larga como entrada principal por navegación persistente con secciones Inicio, Crear homenaje, Cómo funciona, Planes y Aliados; mantener el formulario real de vista previa y rutas existentes del componente.
+- Diseño: la estructura app-like se toma como base de implementación del paradigma Editorial Craft + Modern Spatial Web, sin declarar implementadas funciones que el backend no respalde.
+- Commit: `1039d675ec1d0786f1a9c76ea78ca0ece1122b61`.
+- Verificación: cambio versionado en GitHub. CI para este SHA aún no se ha confirmado; no se afirma build, pruebas ni despliegue. No se modificó `main`, no se fusionó PR ni se alteraron Supabase/Render.
