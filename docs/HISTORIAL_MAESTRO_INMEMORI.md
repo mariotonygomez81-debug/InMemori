@@ -7590,3 +7590,11 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - SHA documental consultado: 608ff386b2be01691e47160ea874d1acafe61da6. GitHub Actions no devolvió ejecuciones para push ni pull_request; el estado combinado no contiene checks. CI queda **sin confirmar**. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
 - La prueba de contrato está versionada, pero no se ejecutó localmente. No se realizó inspección visual E2E.
 - No se realizaron escrituras en Supabase/Storage ni cambios en Render; no se desplegó. No se crearon recursos ni se incurrió en costos. main no se modificó y PR #1 sigue sin fusionar.
+
+
+## HITO 115 — Edición de historias y gestión real de galerías — 22/12/2026
+- Mejorado feedback accesible de guardado, errores y contador de biografía en el editor de borrador privado.
+- Mejorada la presentación accesible y el feedback operativo de la galería paga, sin alterar las mutaciones de backend. Reordenar, reemplazar y solicitar eliminación continúan conectados a las rutas existentes y sus RPC seguras.
+- No se agregaron acciones a la galería gratuita que no estén respaldadas por su endpoint. Se preservan titularidad, pago verificado, almacenamiento privado y bloqueo de edición de galería publicada.
+- Commits de código: c1f22816910fac53623ff0d98d869e1677e169fd, 608029e96991bb1b8e76c23cd1ecf361eb0edbb1, 275a963866c8514d348c8715a20697850e26c639, d193aec5c87462dfaa7f773791fa31ab865ced2a.
+- Estado de CI y restricciones: ver cierre de Hito 115 en este historial. Sin pruebas locales acreditadas ni cambios remotos.
