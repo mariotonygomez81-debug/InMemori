@@ -9,7 +9,7 @@ export default async function EditMemorialPage({ params }: { params: { id: strin
   if (authError || !user) redirect("/login");
 
   const { data: memorial, error } = await supabase.from("memorials")
-    .select("id,order_id,slug,category,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes,is_preview_draft,is_public")
+    .select("id,order_id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes,is_preview_draft,is_public")
     .eq("id", params.id).eq("user_id", user.id)
     .eq("is_preview_draft", true).eq("is_public", false).maybeSingle();
 
@@ -32,9 +32,9 @@ export default async function EditMemorialPage({ params }: { params: { id: strin
   return (
     <main className="min-h-screen bg-[#FAF9F6]">
       <section className="mx-auto max-w-3xl px-5 py-10 sm:px-8">
-        <Link href="/dashboard" className="text-sm font-semibold text-amber-800 hover:underline">← Volver a mis homenajes</Link>
+        <Link href="/dashboard" className="text-sm font-semibold text-amber-800 hover:underline">← Volver a mis historias</Link>
         <p className="mt-8 text-xs font-bold uppercase tracking-[0.18em] text-gold">Borrador privado</p>
-        <h1 className="mt-2 font-display text-4xl font-semibold">Editar homenaje</h1>
+        <h1 className="mt-2 font-display text-4xl font-semibold">Editar historia</h1>
         <p className="mb-8 mt-3 text-sm text-slate/60">Los cambios y fotografías se guardan de forma privada en tu cuenta.</p>
         <div className="rounded-2xl border border-slate/10 bg-white p-6">
           <EditMemorialForm memorial={memorial} initialPhotos={initialPhotos} initialPendingPhotoCount={pendingPhotoCount} />

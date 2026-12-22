@@ -422,3 +422,9 @@ test("creation flow models living stories and explicit purposes without publishi
   assert.match(form, /Vivo\/a/);
   assert.match(form, /No se publica ni cambia su visibilidad/);
 });
+
+
+test("private draft edit persists story purpose and life status without publishing", () => {
+ const api=readFileSync("src/app/api/memorials/[id]/route.ts","utf8"); const schema=readFileSync("src/lib/memorial-wizard.ts","utf8"); const form=readFileSync("src/components/memorials/EditMemorialForm.tsx","utf8"); const page=readFileSync("src/app/dashboard/memorials/[id]/page.tsx","utf8");
+ assert.match(schema,/story_purpose: z\.enum\(/); assert.match(schema,/life_status: z\.enum\(/); assert.match(form,/story_purpose: purpose, life_status: lifeStatus/); assert.match(form,/Tipo de historia/); assert.match(form,/Estado vital/); assert.match(page,/story_purpose,life_status/); assert.match(api,/\.eq\("is_preview_draft", true\)/); assert.match(api,/\.eq\("is_public", false\)/); assert.match(api,/\.select\("id,slug,category,story_purpose,life_status/);
+});

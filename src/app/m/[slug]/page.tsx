@@ -18,7 +18,7 @@ type PublicFamilyLink = { slug: string; full_name: string; category: "person" | 
 type PublicTimeCapsule = { title: string; message: string; unlock_date: string; released_at: string };
 const familyLabels: Record<string,string> = { parent: "Progenitor/a", child: "Hijo/a", spouse: "Cónyuge", sibling: "Hermano/a", grandparent: "Abuelo/a", grandchild: "Nieto/a", other: "Familiar" };
 type PublicMemorial = {
-  slug: string; category: "person" | "pet" | "historical"; full_name: string;
+  slug: string; category: "person" | "pet" | "historical"; story_purpose: "memorial" | "personal_story" | "pet_profile" | "family_album" | "celebration" | "legacy"; full_name: string;
   birth_date: string | null; death_date: string | null; epitaph: string | null; biography: string | null;
   cemetery_name: string | null; grave_lat: number | null; grave_lng: number | null;
   grave_sector_notes: string | null; photos: PublicPhoto[]; family_links: PublicFamilyLink[]; published_at: string; has_private_video: boolean; time_capsules: PublicTimeCapsule[]; condolences: PublicCondolence[]; accepting_condolences: boolean;
@@ -62,14 +62,19 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     const memorial = await loadMemorial(params.slug);
     if (!memorial) return { title: "Homenaje no disponible | InMemori", robots: { index: false, follow: false } };
     return {
-      title: `${memorial.full_name} | Homenaje InMemori`,
-      description: memorial.epitaph || `Homenaje digital a ${memorial.full_name}. Sus historias viven para siempre.`,
+      title: `${memorial.full_name} | ${publicPurposeLabel(memorial.story_purpose)} · InMemori`,
+      description: memorial.epitaph || `${publicPurposeLabel(memorial.story_purpose)} de ${memorial.full_name}.`,
       robots: { index: true, follow: true },
       openGraph: { title: `${memorial.full_name} | InMemori`, description: memorial.epitaph || "Un espacio para recordar y honrar su historia." }
     };
   } catch {
     return { title: "Homenaje temporalmente no disponible | InMemori", robots: { index: false, follow: false } };
   }
+}
+
+function publicPurposeLabel(purpose: PublicMemorial["story_purpose"]) {
+  const labels = { memorial: "Homenaje", personal_story: "Historia personal", pet_profile: "Perfil de mascota", family_album: "Álbum familiar", celebration: "Celebración de vida", legacy: "Legado" };
+  return labels[purpose] ?? "Historia";
 }
 
 function formatDate(value: string | null) {
@@ -113,7 +118,7 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
     </header>
     <article className="mx-auto max-w-4xl px-5 py-10 sm:py-16">
       <div className="mx-auto max-w-2xl text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-700">En memoria de</p>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-700">{memorial.story_purpose === "memorial" ? "En memoria de" : publicPurposeLabel(memorial.story_purpose)}</p>
         <h1 className="mt-4 font-display text-4xl font-semibold leading-tight sm:text-5xl">{memorial.full_name}</h1>
         {memorial.category === "pet" && <p className="mt-2 text-sm text-slate-500">Un compañero de vida inolvidable</p>}
         {memorial.category === "historical" && <p className="mt-2 text-sm text-slate-500">Figura histórica</p>}
@@ -131,7 +136,7 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
         <p className="mt-4 whitespace-pre-wrap text-base leading-8 text-slate-700">{memorial.biography}</p>
       </section>}
 
-      {(memorial.cemetery_name || mapsUrl || memorial.grave_sector_notes) && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-7" aria-labelledby="place-title">
+      {memorial.story_purpose === "memorial" && (memorial.cemetery_name || mapsUrl || memorial.grave_sector_notes) && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-7" aria-labelledby="place-title">
         <h2 id="place-title" className="font-display text-xl font-semibold">Lugar de descanso</h2>
         {memorial.cemetery_name && <p className="mt-3 text-sm text-slate-700">{memorial.cemetery_name}</p>}
         {memorial.grave_sector_notes && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{memorial.grave_sector_notes}</p>}
@@ -155,9 +160,9 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
         </div>
       </section>}
 
-      <PublicCondolenceBook slug={memorial.slug} messages={memorial.condolences} acceptingMessages={memorial.accepting_condolences} />
+      {memorial.story_purpose === "memorial" && <PublicCondolenceBook slug={memorial.slug} messages={memorial.condolences} acceptingMessages={memorial.accepting_condolences} />}
 
-      {memorial.time_capsules.length > 0 && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="time-capsules-title">
+      {memorial.story_purpose === "legacy" && memorial.time_capsules.length > 0 && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="time-capsules-title">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">Mensajes que esperaron su momento</p>
         <h2 id="time-capsules-title" className="mt-1 font-display text-2xl font-semibold">Cápsulas del tiempo</h2>
         <ul className="mt-5 space-y-4">{memorial.time_capsules.map((capsule,index) => <li key={index} className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-4 sm:p-5">
@@ -177,8 +182,8 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
       </>}
 
       <footer className="mt-16 border-t border-slate-200 pt-6 text-center">
-        <p className="font-display text-lg">Sus historias viven para siempre.</p>
-        <p className="mt-2 text-xs text-slate-500">InMemori · Homenajes digitales</p>
+        <p className="font-display text-lg">{memorial.story_purpose === "memorial" ? "Sus historias viven para siempre." : "Una historia para conservar y compartir."}</p>
+        <p className="mt-2 text-xs text-slate-500">InMemori · Historias que permanecen</p>
       </footer>
     </article>
   </main>;

@@ -39,6 +39,8 @@ export function isPaidOrder(status: string, paidAt: string | null, paymentId: st
 export const memorialEditSchema = z.object({
   slug: z.string().trim().min(3).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   category: z.enum(["person", "pet", "historical"]),
+  story_purpose: z.enum(["memorial","personal_story","pet_profile","family_album","celebration","legacy"]),
+  life_status: z.enum(["alive","deceased","not_specified"]),
   full_name: z.string().trim().min(2).max(120),
   birth_date: dateField,
   death_date: dateField,

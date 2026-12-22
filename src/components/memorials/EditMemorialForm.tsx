@@ -8,6 +8,8 @@ import { GraveLocationCapture } from "@/components/memorials/GraveLocationCaptur
 
 type Memorial = {
   id: string; slug: string; category: "person" | "pet" | "historical";
+  story_purpose: "memorial" | "personal_story" | "pet_profile" | "family_album" | "celebration" | "legacy";
+  life_status: "alive" | "deceased" | "not_specified";
   full_name: string; birth_date: string | null; death_date: string | null;
   epitaph: string | null; biography_raw: string | null; biography_ai_enhanced: string | null;
   cemetery_name: string | null; grave_lat: number | null; grave_lng: number | null;
@@ -25,6 +27,8 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
   const [fullName, setFullName] = useState(memorial.full_name);
   const [slug, setSlug] = useState(memorial.slug);
   const [category, setCategory] = useState(memorial.category);
+  const [purpose, setPurpose] = useState(memorial.story_purpose);
+  const [lifeStatus, setLifeStatus] = useState(memorial.life_status);
   const [birthDate, setBirthDate] = useState(memorial.birth_date ?? "");
   const [deathDate, setDeathDate] = useState(memorial.death_date ?? "");
   const [epitaph, setEpitaph] = useState(memorial.epitaph ?? "");
@@ -46,7 +50,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
       const response = await fetch("/api/memorials/" + memorial.id, {
         method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          full_name: fullName, slug, category,
+          full_name: fullName, slug, category, story_purpose: purpose, life_status: lifeStatus,
           birth_date: birthDate || null, death_date: deathDate || null,
           epitaph: epitaph || null, biography: biography.trim() || null,
           cemetery_name: cemeteryName.trim() || null,
@@ -88,7 +92,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
         <div className="min-w-0 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
             <div>
-              <p className="text-sm font-semibold text-amber-950">Tu homenaje, siempre privado</p>
+              <p className="text-sm font-semibold text-amber-950">Tu historia, siempre privada</p>
               <p className="mt-1 text-xs leading-5 text-amber-900/80">Podés revisar los cambios antes de compartirlo. Nada se publica desde esta pantalla.</p>
             </div>
             <Link href={`/dashboard/memorials/${memorial.id}/preview`} className="inline-flex min-h-11 items-center rounded-full bg-[#0F172A] px-5 text-sm font-semibold text-white transition hover:bg-slate-700">Ver vista previa</Link>
@@ -97,17 +101,24 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
           <form onSubmit={save} className="space-y-5">\n            <fieldset disabled={busy} className="contents">
             <section id="identidad" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">01 · Identidad</p>
-              <h2 className="mt-1 font-display text-2xl font-semibold">¿A quién recordamos?</h2>
+              <h2 className="mt-1 font-display text-2xl font-semibold">¿De quién es esta historia?</h2>
               <div className="mt-5 space-y-4">
                 <label className="block text-sm font-semibold">Nombre
                   <input required minLength={2} maxLength={120} value={fullName} onChange={e => setFullName(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base outline-none transition focus:border-[#D97706] focus:ring-2 focus:ring-amber-100" />
                 </label>
-                <label className="block text-sm font-semibold">Enlace del homenaje
+                <label className="block text-sm font-semibold">Enlace de la historia
                   <span className="mt-1 block text-xs font-normal text-slate-500">Será parte de la dirección de tu homenaje.</span>
                   <div className="mt-2 flex min-h-12 items-center overflow-hidden rounded-xl border border-slate-300 focus-within:border-[#D97706]">
                     <span className="whitespace-nowrap bg-slate-50 px-3 py-3 text-xs text-slate-500">/m/</span>
                     <input required minLength={3} maxLength={80} value={slug} onChange={e => setSlug(toSlug(e.target.value))} className="min-w-0 flex-1 px-3 py-3 text-base outline-none" />
                   </div>
+                </label>
+                <label className="block text-sm font-semibold">Tipo de historia
+                  <select value={purpose} onChange={e => setPurpose(e.target.value as Memorial["story_purpose"])} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base"><option value="memorial">Homenaje</option><option value="personal_story">Historia personal</option><option value="pet_profile">Perfil de mascota</option><option value="family_album">Álbum familiar</option><option value="celebration">Celebración</option><option value="legacy">Legado</option></select>
+                </label>
+                <label className="block text-sm font-semibold">Estado vital
+                  <select value={lifeStatus} onChange={e => setLifeStatus(e.target.value as Memorial["life_status"])} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base"><option value="alive">Vivo/a</option><option value="deceased">Fallecido/a</option><option value="not_specified">Prefiero no indicarlo</option></select>
+                  <span className="mt-1 block text-xs font-normal text-slate-500">Este dato permanece privado y no se publica en el perfil público.</span>
                 </label>
                 <label className="block text-sm font-semibold">Categoría
                   <select value={category} onChange={e => setCategory(e.target.value as Memorial["category"])} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base">

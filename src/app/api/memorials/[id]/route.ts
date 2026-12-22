@@ -40,7 +40,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       .eq("user_id", user.id)
       .eq("is_preview_draft", true)
       .eq("is_public", false)
-      .select("id,slug,category,full_name,birth_date,death_date,epitaph,biography_raw,created_at")
+      .select("id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography_raw,created_at")
       .maybeSingle();
 
     if (error?.code === "23505") return NextResponse.json({ error: "Ese enlace ya está en uso." }, { status: 409 });
