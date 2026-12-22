@@ -726,3 +726,15 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - Suite de aplicación: 282 pruebas aprobadas, 0 fallidas. TypeScript estricto y ESLint terminaron SUCCESS.
 - La migración 057 se aplicó en PostgreSQL desechable; se verificó que la vista pública expone story_purpose y no expone life_status. No se conectó ni escribió en Supabase remoto.
 - Estado Git al registrar el cierre funcional: rama chore/reproducible-npm-lock en 0351efd8b358e547c5ce2c1dbc95c3c42663345a; main permanece en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; PR #1 abierto, Draft y sin merge.
+
+
+## Hito 096 — consentimiento independiente y revocable del estado vital (22/12/2026)
+
+- Se incorpora una autorización separada del consentimiento general de publicación para exponer `life_status` (`alive` / `deceased`). El valor `not_specified` no se publica.
+- La migración aditiva 058 agrega a `memorial_publications` un indicador desactivado por defecto, versión y fecha de consentimiento. La vista pública solo proyecta el estado vital cuando existe consentimiento específico vigente `inmemori-life-status-v1`; sin ese permiso el campo se devuelve como NULL.
+- Se agregan RPCs SECURITY DEFINER limitadas a service_role. La activación bloquea la fila de la historia y exige titularidad, publicación activa y estado vital publicable. La revocación bloquea la fila, registra evento de auditoría y desactiva la proyección de forma transaccional.
+- Se agrega API autenticada y acotada al titular para consultar, conceder y revocar el permiso. La UI del titular presenta el control independiente en historias ya publicadas y requiere confirmación antes de conceder o revocar. La página pública solo muestra la etiqueta de estado cuando la vista la autoriza.
+- La migración 058 se incorpora al workflow de PostgreSQL desechable, con aserciones de columnas, proyección y privilegios de RPC. Se añade suite contractual de API, UI y vista pública.
+- Alcance pendiente de validar por CI: compilación TypeScript/Next, tests de aplicación y aplicación secuencial de migración 058 en PostgreSQL desechable. No se considera cerrado hasta revisar todas las ejecuciones automáticas.
+- No se aplicó migración a Supabase remoto, no hubo escrituras remotas ni cambios en Storage, Render o AutoDeploy. No se desplegó producción ni demo. `main` permanece intacta; PR #1 continúa Draft y sin merge. El Prompt Maestro de Mejoras Futuras no fue consultado, ejecutado ni modificado.
+- Commit funcional inicial del Hito 096: `6daa77c81a473feab2de254ff2a34f5a53f8e77a`.
