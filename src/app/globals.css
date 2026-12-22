@@ -435,3 +435,31 @@ button, input, textarea, select { font: inherit; }
   .inmemori-story-card:hover { transform: translateY(-2px); border-color: rgb(154 112 76 / 42%); box-shadow: 0 28px 75px -48px rgb(23 35 43 / 52%), inset 0 1px 0 #fff; }
 }
 @media (prefers-reduced-motion: reduce) { .inmemori-story-card { transition: none; } }
+
+/* HITO 114 — administración de contenido y fotografías */
+.inmemori-photo-manager {
+  border-color: rgb(74 93 78 / 18%);
+  background: linear-gradient(150deg, #FFFEFC, #F8F5EF);
+  box-shadow: 0 22px 65px -50px rgb(23 35 43 / 42%), inset 0 1px 0 #fff;
+}
+.inmemori-photo-manager figure { box-shadow: 0 12px 28px -24px rgb(23 35 43 / 48%); }
+.inmemori-photo-manager input[type="file"] {
+  color: #34483D;
+  border-radius: 12px;
+}
+.inmemori-photo-manager input[type="file"]::file-selector-button {
+  cursor: pointer;
+}
+.inmemori-photo-manager :is(input,button):focus-visible {
+  outline: 2px solid #805B3D;
+  outline-offset: 3px;
+}
+.inmemori-photo-manager button:not(:disabled) {
+  border-color: rgb(74 93 78 / 28%);
+  background: #203B32;
+  color: #FFFEFC;
+}
+.inmemori-photo-manager button:disabled { cursor: not-allowed; opacity: .55; }
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-photo-manager * { scroll-behavior: auto; transition-duration: 0.01ms !important; }
+}
