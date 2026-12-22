@@ -1141,3 +1141,11 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Se alinea `docs/ADMINISTRACION_SEGURA_INMEMORI.md` al modelo vigente; la guía anterior contenía semántica obsoleta de Superadministrador.
 - Commits adicionales: `0a02adb58f97e14697ee567f69ee7ee5eadd64b3`, `e48103a9a885ddeac84ba1cdc4ec1962ff2bac03`, `755a6ee9f87124c4c362c6e2a575b0c59eae9d64`.
 - HEAD `e48103a9a885ddeac84ba1cdc4ec1962ff2bac03`; CI no confirmado (sin runs ni checks). Sin pruebas locales/workflows manuales, sin Supabase remoto, Storage, Render o deploy. Sin costo.
+
+
+## HITO 120 — Estados administrativos verificables — 22/12/2026
+- Órdenes: filtro por estado y búsqueda, etiquetas de estado legibles, pago verificado como dimensión independiente y límite de 100 órdenes recientes informado en pantalla.
+- Historias: el indicador de borradores cuenta solo borradores privados. Las historias públicas que siguen marcadas como borrador se cuentan aparte como anomalías. La administración no altera el estado ni accede al contenido privado.
+- Categorías persona/mascota/histórico se presentan con etiquetas legibles.
+- APIs existentes inspeccionadas: `/api/admin/overview`, `/api/admin/orders`, `/api/admin/orders/[id]`, `/api/admin/memorials`, `/api/admin/users`, `/api/admin/audit` y `/api/admin/videos`. Se conservan sus límites de autorización y operaciones.
+- Commits: `5ef8555ba6bb434cfefd3e72d555ae365b06e8d4`, `d890b9cb279b9b8010509c5acbc78df2c7d09c15`, `0ee129b7375768c7ec28e02da64e952b4d77ee51`, `c3b596fa9493da7738170c391f1d9460d317ca7f`.
