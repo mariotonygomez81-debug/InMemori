@@ -7,7 +7,7 @@ import PublicMemorialGallery from "@/components/memorials/PublicMemorialGallery"
 import PrivateMemorialVideoPlayback from "@/components/memorials/PrivateMemorialVideoPlayback";
 import PublicCondolenceBook, { type PublicCondolence } from "@/components/memorials/PublicCondolenceBook";
 import MemorialShareActions from "@/components/memorials/MemorialShareActions";
-import { getRuntimeEnv } from "@/lib/runtime-env";
+import { getRuntimeEnv } from "@/lib/runtime-env";\nimport { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -114,17 +114,17 @@ export default async function PublicMemorialPage({ params }: { params: Promise<{
     <meta name="inmemori-storage-host" content={storageHost} />
     <header className="border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
-        <span className="font-display text-2xl font-semibold tracking-tight text-[#17232B]">InMemori</span>
+        <Link href="/" aria-label="InMemori, inicio"><InMemoriLogo /></Link>
         <span className="text-right text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-700">Homenajes digitales<br/>Memorias que trascienden</span>
       </div>
     </header>
     <article className="mx-auto max-w-6xl px-5 py-10 sm:py-16">
       <div className="relative mx-auto max-w-4xl overflow-hidden rounded-[2.5rem] bg-[#17232B] px-6 py-14 text-center text-[#FAF9F6] shadow-[0_32px_90px_-48px_rgba(23,35,43,.75)] sm:px-12 sm:py-20">
-        <p className="text-xs font-extrabold uppercase tracking-[0.24em] text-[#D9B88A]">{memorial.story_purpose === "memorial" ? "En memoria de" : publicPurposeLabel(memorial.story_purpose)}</p>
+        <p className="text-xs font-extrabold uppercase tracking-[0.24em] text-[#D9B88A]">{memorial.category === "pet" ? "Una historia de compañía y cariño" : memorial.story_purpose === "memorial" ? "En memoria de" : publicPurposeLabel(memorial.story_purpose)}</p>
         <h1 className="mt-5 font-display text-5xl font-medium leading-[1.02] tracking-[-.04em] text-[#FAF9F6] sm:text-7xl">{memorial.full_name}</h1>
-        {memorial.category === "pet" && <p className="mt-3 text-sm text-[#E7E0D5]">Un compañero de vida inolvidable</p>}
+        {memorial.category === "pet" && <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#E7E0D5]">Una vida compartida hecha de juegos, compañía y momentos que merecen seguir cerca.</p>}
         {memorial.category === "historical" && <p className="mt-2 text-sm text-slate-500">Figura histórica</p>}
-        {memorial.life_status && <p className="mt-2 text-xs font-medium text-slate-500">{memorial.life_status === "alive" ? "Vivo/a" : "Fallecido/a"}</p>}
+        {memorial.life_status && <p className="mt-3 inline-flex rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-[#E7E0D5]">{memorial.category === "pet" ? (memorial.life_status === "alive" ? "Acompañando esta historia" : "Siempre en nuestros recuerdos") : (memorial.life_status === "alive" ? "Historia en vida" : "En memoria")}</p>}
         {(memorial.birth_date || memorial.death_date) && <p className="mt-5 text-sm text-[#E7E0D5]">
           {formatDate(memorial.birth_date)}{memorial.birth_date && memorial.death_date ? " — " : ""}{formatDate(memorial.death_date)}
         </p>}
@@ -132,10 +132,10 @@ export default async function PublicMemorialPage({ params }: { params: Promise<{
         <MemorialShareActions title={memorial.full_name} />
       </div>
 
-      <PublicMemorialGallery photos={photos} memorialName={memorial.full_name} />
+      <PublicMemorialGallery photos={photos} memorialName={memorial.full_name} isPet={memorial.category === "pet"} />
 
       {memorial.biography && <section className="mx-auto mt-16 max-w-3xl rounded-[2rem] bg-[#FAF9F6] p-7 sm:p-10" aria-labelledby="story-title">
-        <h2 id="story-title" className="font-display text-2xl font-semibold">Su historia</h2>
+        <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#A66B4B]">{memorial.category === "pet" ? "Su personalidad, sus costumbres, su mundo" : "Palabras para conservar"}</p><h2 id="story-title" className="mt-2 font-display text-3xl font-medium">{memorial.category === "pet" ? `La historia de ${memorial.full_name}` : "Su historia"}</h2>
         <p className="mt-4 whitespace-pre-wrap text-base leading-8 text-slate-700">{memorial.biography}</p>
       </section>}
 
@@ -185,7 +185,7 @@ export default async function PublicMemorialPage({ params }: { params: Promise<{
       </>}
 
       <footer className="mt-16 border-t border-slate-200 pt-6 text-center">
-        <p className="font-display text-lg">{memorial.story_purpose === "memorial" ? "Sus historias viven para siempre." : "Una historia para conservar y compartir."}</p>
+        <p className="font-display text-lg">{memorial.category === "pet" ? "Las huellas del cariño permanecen." : memorial.story_purpose === "memorial" ? "Sus historias viven para siempre." : "Una historia para conservar y compartir."}</p>
         <p className="mt-2 text-xs text-slate-500">InMemori · Historias que permanecen</p>
       </footer>
     </article>
