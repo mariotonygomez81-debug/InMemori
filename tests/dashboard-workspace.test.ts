@@ -381,3 +381,16 @@ test("Hito 126 reconciles editor state from the canonical server snapshot and fa
   assert.match(editor, /setBiography\(saved\.biography_ai_enhanced \?\? saved\.biography_raw \?\? ""\)/);
   assert.match(editor, /Cambios guardados y confirmados por el servidor/);
 });
+test("Hito 127 protects unsaved editor work and refreshes private library and preview from the server", () => {
+  const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
+  const preview = readFileSync("src/app/dashboard/memorials/[id]/preview/page.tsx", "utf8");
+  const library = readFileSync("src/app/dashboard/page.tsx", "utf8");
+  assert.match(editor, /onChange=\{\(\) => setHasUnsavedChanges\(true\)\}/);
+  assert.match(editor, /beforeunload/);
+  assert.match(editor, /guardInternalNavigation/);
+  assert.match(editor, /Tenés cambios sin guardar/);
+  assert.match(editor, /Guardá los cambios pendientes antes de abrir la vista previa/);
+  assert.match(editor, /setHasUnsavedChanges\(false\)/);
+  assert.match(preview, /export const dynamic = "force-dynamic"/);
+  assert.match(library, /export const dynamic = "force-dynamic"/);
+});
