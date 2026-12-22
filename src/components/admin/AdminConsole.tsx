@@ -191,13 +191,13 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
   const filteredMemorials=memorials.filter(m=>!query||[m.slug,m.full_name,m.ownerName,m.category].some(v=>String(v??"").toLowerCase().includes(query.toLowerCase())));
   const tabs=[["overview","Resumen"],["orders","Órdenes"],["memorials","Homenajes"],["commissions","Comisiones B2B"],["videos","Videos YouTube"],...(accessScope==="global"?[["users","Usuarios"],["access","Permisos"],["audit","Auditoría"],["render-review","Revisión MP4"],["plans","Planes y precios"]]:[]),["tools","Herramientas"]] as Array<[typeof tab,string]>;
 
-  return <div className="mt-8">
+  return <div className="mt-8 text-[#17232B]">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">{accessScope==="global"?"Administrador · Alcance global":"Administrador · Operaciones de plataforma"}</p><h1 className="mt-2 font-display text-4xl font-semibold">Centro de Administración</h1><p className="mt-2 max-w-3xl text-sm text-slate/65">Información operativa verificada. Las decisiones personales y los consentimientos de cada homenaje permanecen bajo control de sus titulares.</p></div>
+      <div><p className="text-[10px] font-extrabold uppercase tracking-[.24em] text-[#A66B4B]">{accessScope==="global"?"Administrador · Alcance global":"Administrador · Operaciones de plataforma"}</p><h1 className="mt-3 font-display text-4xl font-medium tracking-[-.04em] text-[#17232B] sm:text-5xl">Centro de Administración</h1><p className="mt-2 max-w-3xl text-sm text-slate/65">Información operativa verificada. Las decisiones personales y los consentimientos de cada homenaje permanecen bajo control de sus titulares.</p></div>
       <button onClick={()=>void load()} className="rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold hover:bg-slate/5" disabled={busy}>Actualizar datos</button>
     </div>
-    <div className="mt-7 grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)] lg:items-start">
-      <aside className="rounded-2xl border border-slate/10 bg-white p-3 shadow-sm lg:sticky lg:top-5" aria-label="Navegación administrativa">
+    <div className="mt-8 grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start">
+      <aside className="rounded-[1.75rem] border border-[#17232B]/10 bg-[#FAF9F6] p-3 shadow-[0_20px_60px_-44px_rgba(23,35,43,.5)] lg:sticky lg:top-5" aria-label="Navegación administrativa">
         <p className="px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-slate/45">Administración</p>
         <nav className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible" aria-label="Secciones administrativas">
           {tabs.map(([id,label])=><button key={id} type="button" onClick={()=>setTab(id)} aria-current={tab===id?"page":undefined} className={tab===id?"min-h-11 shrink-0 rounded-xl bg-slate px-4 py-3 text-left text-sm font-semibold text-white shadow-sm lg:w-full":"min-h-11 shrink-0 rounded-xl px-4 py-3 text-left text-sm font-medium text-slate/70 transition hover:bg-slate/5 hover:text-slate lg:w-full"}>{label}</button>)}
