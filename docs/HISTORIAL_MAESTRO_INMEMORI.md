@@ -7644,3 +7644,9 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - El overview separa borradores privados de historias que aparecen públicas y marcadas como borrador; las anomalías quedan visibles como contador independiente, sin reparaciones automáticas.
 - Categorías de historias traducidas a etiquetas de producto. No se añaden acciones ni se amplía el acceso al contenido privado.
 - Commits: `5ef8555ba6bb434cfefd3e72d555ae365b06e8d4`, `d890b9cb279b9b8010509c5acbc78df2c7d09c15`, `0ee129b7375768c7ec28e02da64e952b4d77ee51`, `c3b596fa9493da7738170c391f1d9460d317ca7f`.
+
+
+### Cierre de implementación Hito 120
+- Corrección de tipado en las etiquetas de estado/categoría y de saltos de línea de los archivos afectados; se mantiene el contrato de estados separados.
+- Commits adicionales: `49fc3824a92eba60f3331d7b8244eeb585dc1928`, `d76389d81407b6e8b520232695015cdfbb23e944`, `0ac3cdc14740fe2335f59855cf2ea536cd68ebf9`, `b04a4314850319b762ebd596dc5412ad790dbc8f`.
+- Workflows automáticos detectados en cola para el SHA consultado; CI todavía no confirmado. Sin pruebas locales, sin workflows manuales, sin cambios remotos ni despliegues. PR #1 Draft/no fusionada; main intacta; costo cero.
