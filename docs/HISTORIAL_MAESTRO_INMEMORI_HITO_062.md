@@ -1109,3 +1109,11 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Se preservan autenticación, titularidad, `is_preview_draft=true`, `is_public=false`, lectura de media del propietario y signed URLs temporales de bucket privado.
 - Commits: `235ee2b90eb3ddb64ce1343dfa087bbfdb07d3ac`, `fd0d2fd86f18d29df138615216331675f09f2f5f`, `32b0087bf0f0a24d5a93dbc9b44fa1091e84d5de`, `a4c583979070da2b64bfe2e8a515ea40acc0ce57`.
 - No escrituras Supabase/Storage, cambios Render, recursos o costos. main intacta; PR #1 no fusionada.
+
+
+## HITO 117 — Protección de acciones duplicadas en publicación y retiro — 22/12/2026
+- Se añade bloqueo síncrono por memorial en `MemorialPublicationPanel` para evitar POST/DELETE duplicados por clics repetidos; se adquiere después del consentimiento/confirmación y antes de la red, y se libera siempre en `finally`.
+- `aria-busy` comunica las fases de lectura y mutación. Se mantiene la semántica del backend y no se alteran privacidad, roles, titularidad, pago, consentimiento ni RPC/migraciones.
+- Prueba de contrato añadida en `tests/memorial-publication.test.ts`.
+- Commits de código: `4ff6d8b0c86804b20c55a912981c94a909244307`, `00c072c0e0023f036d7eda7d1bf8c4e6ead8fd9d`.
+- CI y estado final pendientes de consulta; no se lanzaron workflows manuales. Sin pruebas locales, Supabase/Storage remoto, Render ni despliegues. main no se modifica; PR #1 no se fusiona.
