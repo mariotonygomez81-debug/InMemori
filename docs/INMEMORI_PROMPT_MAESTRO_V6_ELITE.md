@@ -1880,3 +1880,21 @@ El deploy de Render `dep-dcl90ec0916s73d8r3h0` finalizó con estado `live` sobre
 - GitHub Actions asociadas al commit de código 88ecec3e629a15fe7d60340568003d0aec3d1d47: seis workflows consultados completados con conclusión success, incluyendo pruebas de landing/preview anónimo/portal de aliados, contratos de audio privado, inventario de video, migraciones/seguridad, queue/supervisor/PostgreSQL y contratos de runtime Docker (sin ejecución de contenedores).
 - El estado live acredita que Render sirve el nuevo commit; no equivale a inspección visual automatizada del navegador. El usuario debe abrir el menú móvil y seleccionar «Aliados» para ver la sección rediseñada. El lector web externo no pudo abrir la URL, por lo que no se declara screenshot/smoke visual independiente.
 - HEAD documental final de rama/PR #1: 69a89f87a45ed45c7c3b9771fed9ab1ab0864ade; main sigue intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; PR #1 abierto, Draft y sin merge.
+
+
+## HITO 105 — Dirección artística distintiva para Inicio (22/12/2026)
+
+- Solicitud basada en cuatro capturas móviles del usuario: el Hito 104 mejoró la legibilidad, pero la interfaz seguía pareciendo una plantilla clásica, con colores y módulos poco cohesionados. Se solicita una marca con más personalidad y diseño competitivo.
+- Investigación actualizada de plataformas del sector:
+  - Keeper Memorials: narrativa del homenaje, contenido multimedia y conexión directa entre memorial digital y placa QR. https://www.mykeeper.com/
+  - Online-Tribute: temas personalizables, módulos de historias/fotos/árbol familiar y dashboard móvil. https://www.online-tribute.com/overview
+  - Memoreva: biografía, línea de vida, fotos, vídeos, voz, mensajes y QR permanente. https://www.memoreva.com/en/
+  - Life's QR: recorrido claro de placa física → creación del tributo → compartir recuerdos. https://lifesqr.com/
+  - Legacy in Memoriam: demostración del producto con QR, vista previa y acabados físicos. https://www.legacyinmemoriam.com/
+- Decisión de dirección artística: abandonar la combinación anterior de azul-negro + amarillo brillante + beige/gris + tarjetas blancas repetidas. Nueva paleta coherente y cálida: tinta profunda #17232B, marfil #F7F1E7, piedra #F4F0E8, cobre #A66B4B y champagne #D9B88A; verde apagado queda reservado a estados semánticos, no como acento decorativo.
+- Rediseño de Inicio en src/components/marketing/ModernLandingShell.tsx: hero editorial asimétrico, tipografía display de gran escala, jerarquía emocional, panel QR enmarcado, detalles concéntricos, CTA redondeados, banda de identidad y secciones editoriales numeradas. Se reemplazó el patrón de tres tarjetas genéricas por una secuencia de tres pasos con separadores y tipografía expresiva. Se agregó bloque visual QR con la misma paleta.
+- Cohesión del resto del shell público: fondos del contenedor y cabecera armonizados; se sustituyeron acentos amarillos, rosas y verdes decorativos dispersos por cobre/champagne y tonos tierra para reducir la fragmentación cromática. No se alteraron navegación, rutas, auth, privacidad, cobros, datos ni permisos.
+- Commits de código: 59127c2d2fc050bd8ec24634e9fc863df6f5484d (nuevo hero y composición editorial) y 745abc475b6d8708f0b63b7ab8a24d341540667d (unificación de paleta). El commit final se desplegó en Render existente inmemori-demo-preview, deploy dep-dclafacs728c73elnk0g, estado live; build bld-dclafacs728c73elnk10 succeeded, Next.js 15.5.31 y runtime Ready in 3.3s. URL: https://inmemori-demo-preview.onrender.com.
+- CI: dos workflows de push consultados para commit 745abc475b6d8708f0b63b7ab8a24d341540667d, ambos success (contrato reproducible npm/Dockerfile y lockfile). No se dispone aún de una suite completa de workflows asociada a este commit; no se declara validación integral de CI.
+- PR #1 permanece abierto, Draft, sin merge. main no se modificó. No se realizaron cambios remotos en Supabase, no se crearon recursos ni hubo costos. Render sigue siendo el servicio gratuito existente.
+- Verificación visual: despliegue live y proceso iniciado correctamente, pero no se obtuvo una inspección independiente del DOM/screenshot en navegador. Se requiere confirmación del usuario en su móvil para revisar el resultado visual real y ajustar detalles de escala/recorte si corresponde.
