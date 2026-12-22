@@ -1101,3 +1101,11 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Galería gratuita: no se añadieron controles de borrado/reordenamiento porque su endpoint no expone esas operaciones. No se amplían permisos ni se cambia privacidad.
 - Commits: c1f22816910fac53623ff0d98d869e1677e169fd, 608029e96991bb1b8e76c23cd1ecf361eb0edbb1, 275a963866c8514d348c8715a20697850e26c639, d193aec5c87462dfaa7f773791fa31ab865ced2a.
 - Sin escrituras remotas de Supabase/Storage, sin despliegues Render, sin recursos o dependencias nuevas. main intacta; PR #1 no fusionada.
+
+
+## HITO 116 — Revisión privada y preparación para compartir — 22/12/2026
+- Vista previa: lista de cuatro puntos (identidad, historia, galería y privacidad/datos sensibles), con estado derivado de contenido real. La ubicación se señala como dato a revisar antes de una eventual publicación.
+- Se añade orientación para preparar la historia sin compartirla: revisar nombres, textos, fotos, derechos de uso y datos sensibles. No se crea URL pública, no se llama a endpoint de publicación y no se activa Web Share/clipboard.
+- Se preservan autenticación, titularidad, `is_preview_draft=true`, `is_public=false`, lectura de media del propietario y signed URLs temporales de bucket privado.
+- Commits: `235ee2b90eb3ddb64ce1343dfa087bbfdb07d3ac`, `fd0d2fd86f18d29df138615216331675f09f2f5f`, `32b0087bf0f0a24d5a93dbc9b44fa1091e84d5de`, `a4c583979070da2b64bfe2e8a515ea40acc0ce57`.
+- No escrituras Supabase/Storage, cambios Render, recursos o costos. main intacta; PR #1 no fusionada.
