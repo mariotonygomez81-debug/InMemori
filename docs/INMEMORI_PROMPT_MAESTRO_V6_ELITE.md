@@ -2117,3 +2117,11 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - La publicación y el retiro siguen requiriendo acciones separadas y confirmación; no se automatiza ninguna transición. Se añade prueba de contrato para el orden de confirmación/adquisición del cerrojo/solicitud y liberación.
 - Commits: `4ff6d8b0c86804b20c55a912981c94a909244307` (panel), `00c072c0e0023f036d7eda7d1bf8c4e6ead8fd9d` (prueba).
 - Verificación CI y estado final: pendientes de consulta; no ejecutar workflows manuales. Sin escrituras Supabase/Storage, sin cambios ni despliegues Render, sin nuevas dependencias/recursos/costos. main intacta; PR #1 sin fusionar.
+
+
+## HITO 118 — Biblioteca con estados actualizables y privacidad explícita — 22/12/2026
+- La biblioteca personal incorpora una acción «Actualizar estados» que ejecuta `router.refresh()` y vuelve a consultar las filas reales del usuario autenticado en Supabase; no simula cambios ni mantiene un estado local alternativo.
+- Cada tarjeta explica la visibilidad efectiva: borrador privado, historia publicada o historia privada. El estado contradictorio `is_preview_draft && is_public` se señala para revisión y no muestra el flujo de edición de borrador.
+- Se preservan las consultas y filtros por `user_id`, los accesos existentes a vista previa y gestión, y las condiciones de pago. No se añade edición para historias no-borrador ni se altera publicación/retiro, roles, RLS o Storage.
+- Commits: `558f41b28f105d53536eb0654fba66f050cfb586` (biblioteca), `202dc4f9d2dd30b0891b5f8b82d6e616b9f5f51a` (prueba de contrato).
+- No se ejecutaron pruebas locales ni workflows manuales. CI pendiente de verificación final. Sin escrituras Supabase/Storage, Render ni despliegues; sin recursos/costos. main intacta y PR #1 sin fusionar.
