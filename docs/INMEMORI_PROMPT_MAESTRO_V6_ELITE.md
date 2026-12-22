@@ -2054,3 +2054,13 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - Commits: shell `72d6d154c4133cf5ea3183c1697291e10396dde7`; AuthForm `5483f747cb35d78d90602b86aec6e8dbcc622716`; recovery `1db18ee3b078f7ae96669e5907fbe67329f067f4`; CSS `b64e05c286a7b7e88af50346d3c63300e8de8f14`; test `e83e3ef753d9cdf9988e9c5ece030e67f8244c01`.
 - Se amplía `tests/auth-experience.test.ts` para verificar clases visuales, accesibilidad de inputs y contratos de autenticación existentes. CI debe verificarse en el SHA final; no iniciar workflows manualmente.
 - No se modifican proveedor, configuración ni datos de Supabase; no se tocan Render, `main` ni PR #1; no se despliega hasta disponer de CI confirmado. Sin recursos o costos nuevos.
+
+
+## HITO 113 — Biblioteca personal, gestión de historias, fotografías y vista previa — 22/12/2026
+- Biblioteca personal: se incorpora una capa editorial a la búsqueda, filtros, estados y tarjetas de historias. Se conserva el filtrado real en cliente, los accesos existentes a borradores, asistente, vista previa, perfil público y herramientas habilitadas por orden/pago.
+- Editor de historia: se aplica el lenguaje visual InMemori al espacio de edición, con superficies cálidas, campos de contraste reforzado y foco visible. Se conservan las consultas y mutaciones existentes, el control de titularidad y el estado de borrador privado.
+- Fotografías: se mantiene el flujo real ya existente de carga y lectura desde el bucket privado, las URLs firmadas de duración limitada y los límites gratuitos/por plan. No se habilita acceso público, borrado directo de Storage ni permisos nuevos.
+- Vista previa: se refuerza la composición editorial de la revisión privada y la presentación de galería. La página sigue consultando solo historias del usuario autenticado que sean borradores (is_preview_draft=true, is_public=false) y firma URLs desde memorial-uploads; la ubicación sensible continúa dentro del espacio privado. No se publica ni comparte automáticamente.
+- CSS responsive con foco visible y prefers-reduced-motion; prueba de contrato ampliada en tests/dashboard-workspace.test.ts. Sin nuevas dependencias, servicios, buckets, tablas ni costos.
+- Commits de implementación: biblioteca d79a6ea12b400835e5df1fccf31eb022f40098c1; editor dbc104100df37e6f217b3854f5a4c074c9736c42; preview 14efb11920fbbabdbf9ea005f2f916a2e8ca9acf; CSS 800e11027e80e2e4f5f4a567911154148ce88ecc; prueba d584d59200ef4592b2e5ec67d54397c8335c4768.
+- La verificación de CI se registra en el cierre documental de este hito. No se inician workflows manualmente. No se hacen escrituras remotas en Supabase/Storage ni cambios en Render; main permanece intacta y PR #1 no se fusiona.
