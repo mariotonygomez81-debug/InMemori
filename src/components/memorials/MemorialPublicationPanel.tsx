@@ -45,6 +45,7 @@ const fields: Array<{ key: FieldKey; label: string; value: (m: Preview) => strin
 export function MemorialPublicationPanel({ memorialId }: { memorialId: string }) {
   const refreshRequest = useRef(0);
   const publicationContext = useRef(0);
+  const activeOperationMemorialId = useRef<string | null>(null);
   const [state, setState] = useState<PublicationState | null>(null);
   const [reviewMemorialId, setReviewMemorialId] = useState<string | null>(null);
   const [flags, setFlags] = useState<Record<FieldKey, boolean>>({
@@ -109,6 +110,8 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
     if (!state?.published) return;
     const contextId = publicationContext.current;
     if (!window.confirm("El perfil dejará de estar disponible públicamente de inmediato. La limpieza de las copias públicas de fotografías puede continuar en segundo plano; las fotos originales seguirán privadas en tu galería. ¿Querés retirar el homenaje?")) return;
+    if (activeOperationMemorialId.current === memorialId) return;
+    activeOperationMemorialId.current = memorialId;
     setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch(`/api/memorials/${memorialId}/publication`, { method: "DELETE" });
@@ -145,7 +148,10 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
         ? `${failureMessage} No se pudo verificar el estado actual; reintentá la lectura antes de volver a operar.`
         : failureMessage);
     }
-    finally { if (contextId === publicationContext.current) setBusy(false); }
+    finally {
+      if (activeOperationMemorialId.current === memorialId) activeOperationMemorialId.current = null;
+      if (contextId === publicationContext.current) setBusy(false);
+    }
   }
 
   async function publish() {
@@ -161,6 +167,8 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
       "El video generado, si existe, seguirá siendo privado y no se reproducirá públicamente."
     ].join("\n");
     if (!window.confirm(`Vas a publicar este homenaje con estos datos:\n\n${summary}\n\n¿Confirmás la publicación?`)) return;
+    if (activeOperationMemorialId.current === memorialId) return;
+    activeOperationMemorialId.current = memorialId;
     setBusy(true); setError("");
     try {
       const response = await fetch(`/api/memorials/${memorialId}/publication`, {
@@ -198,7 +206,10 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
         ? `${failureMessage} No se pudo verificar el estado actual; reintentá la lectura antes de volver a operar.`
         : failureMessage);
     }
-    finally { if (contextId === publicationContext.current) setBusy(false); }
+    finally {
+      if (activeOperationMemorialId.current === memorialId) activeOperationMemorialId.current = null;
+      if (contextId === publicationContext.current) setBusy(false);
+    }
   }
 
   const reviewIsCurrent = isCurrentPublicationReview(reviewMemorialId, memorialId);
@@ -208,7 +219,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
   const visibleError = reviewIsCurrent ? error : "";
   const visibleNotice = reviewIsCurrent ? notice : "";
 
-  return <section className="mt-9 border-t border-slate/10 pt-7" aria-labelledby="publication-title">
+  return <section className="mt-9 border-t border-slate/10 pt-7" aria-labelledby="publication-title" aria-busy={visibleBusy || visibleLoading}>
     <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">Paso final · Publicación</p>
     <h2 id="publication-title" className="mt-1 font-display text-2xl font-semibold">Perfil público del homenaje</h2>
     {visibleLoading ? <p className="mt-3 text-sm text-slate-500">Preparando la revisión de privacidad…</p> : !visibleState ? <div className="mt-3 rounded-xl border border-red-200 bg-white p-4 text-sm text-red-800" role="alert">
