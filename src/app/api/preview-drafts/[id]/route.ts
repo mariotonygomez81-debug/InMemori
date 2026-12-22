@@ -3,16 +3,16 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPreviewDraft, PREVIEW_BUCKET } from "@/lib/preview-drafts";
 
-type Context = { params: { id: string } };
+type Context = { params: Promise<{ id: string }> };
 
-export async function GET(_request: Request, { params }: Context) {
-  if (!z.string().uuid().safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function GET(_request: Request, { params }: Context) { const { id } = await params; 
+  if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   try {
-    const draft = await getOwnedPreviewDraft(params.id);
+    const draft = await getOwnedPreviewDraft(id);
     if (!draft) return NextResponse.json({ error: "La vista previa no existe, venció o no te pertenece." }, { status: 404 });
     const admin = createAdminClient();
     const { data: photoRows, error } = await admin.from("preview_draft_photos")
-      .select("id,storage_path,mime_type,sort_order,upload_status").eq("draft_id", params.id).order("sort_order");
+      .select("id,storage_path,mime_type,sort_order,upload_status").eq("draft_id", id).order("sort_order");
     if (error || !Array.isArray(photoRows)) return NextResponse.json({ error: "No se pudieron recuperar las fotografías." }, { status: 503 });
     // Only a finalized row is evidence that its private object is ready to display.
     // Every other state (pending upload, deleting, or future non-ready states) must

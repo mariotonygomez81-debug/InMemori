@@ -7,9 +7,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 const paramsSchema = z.string().uuid();
 
-export async function POST(_request: Request, context: { params: { id: string } }) {
+export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) { const { id } = await context.params; 
   try {
-    const intakeId = paramsSchema.safeParse(context.params.id);
+    const intakeId = paramsSchema.safeParse(id);
     if (!intakeId.success) return NextResponse.json({ error: "Pedido inválido." }, { status: 400 });
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();

@@ -27,10 +27,10 @@ async function ownerContext(id: string): Promise<OwnerContext> {
   return { user, memorial, admin };
 }
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
-  if (!idSchema.safeParse(params.id).success) return json({ error: "Identificador inválido." }, 400);
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) { const { id } = await params; 
+  if (!idSchema.safeParse(id).success) return json({ error: "Identificador inválido." }, 400);
   try {
-    const ctx = await ownerContext(params.id); if (ctx.response) return ctx.response;
+    const ctx = await ownerContext(id); if (ctx.response) return ctx.response;
     const { data, error } = await ctx.admin!.from("condolences")
       .select("id,author_name,message,moderation_status,candle_lit,created_at,moderated_at")
       .eq("memorial_id", ctx.memorial!.id).order("created_at", { ascending: false }).limit(150);
@@ -47,13 +47,13 @@ export async function GET(_request: Request, { params }: { params: { id: string 
   } catch { return json({ error: "No se pudieron cargar los mensajes." }, 503); }
 }
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
-  if (!idSchema.safeParse(params.id).success) return json({ error: "Identificador inválido." }, 400);
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) { const { id } = await params; 
+  if (!idSchema.safeParse(id).success) return json({ error: "Identificador inválido." }, 400);
   let body: unknown; try { body = await readJsonBodyLimited(request, 16384); } catch (error) { return requestBodyErrorResponse(error) ?? json({ error: "Solicitud inválida." }, 400); }
   const parsed = condolenceOwnerActionSchema.safeParse(body);
   if (!parsed.success) return json({ error: "Acción de moderación inválida." }, 400);
   try {
-    const ctx = await ownerContext(params.id); if (ctx.response) return ctx.response;
+    const ctx = await ownerContext(id); if (ctx.response) return ctx.response;
     if (parsed.data.action === "consent") {
       const { data, error } = await ctx.admin!.rpc("set_memorial_condolences_consent", {
         p_memorial_id: ctx.memorial!.id, p_owner_id: ctx.user!.id, p_enabled: parsed.data.enabled
@@ -76,13 +76,13 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   } catch { return json({ error: "No se pudo aplicar la moderación." }, 503); }
 }
 
-export async function DELETE(request: Request, { params }: { params: { id: string } }) {
-  if (!idSchema.safeParse(params.id).success) return json({ error: "Identificador inválido." }, 400);
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) { const { id } = await params; 
+  if (!idSchema.safeParse(id).success) return json({ error: "Identificador inválido." }, 400);
   let body: unknown; try { body = await readJsonBodyLimited(request, 16384); } catch (error) { return requestBodyErrorResponse(error) ?? json({ error: "Solicitud inválida." }, 400); }
   const parsed = condolenceDeleteSchema.safeParse(body);
   if (!parsed.success) return json({ error: "Mensaje inválido." }, 400);
   try {
-    const ctx = await ownerContext(params.id); if (ctx.response) return ctx.response;
+    const ctx = await ownerContext(id); if (ctx.response) return ctx.response;
     const { data, error } = await ctx.admin!.rpc("delete_public_condolence", {
       p_condolence_id: parsed.data.condolenceId, p_owner_id: ctx.user!.id
     });

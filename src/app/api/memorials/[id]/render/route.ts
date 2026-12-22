@@ -9,7 +9,7 @@ import { isMemorialAudioFeatureEnabled } from "@/lib/memorial-audio-feature";
 import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 
 const idSchema = z.string().uuid();
-type Context = { params: { id: string } };
+type Context = { params: Promise<{ id: string }> };
 
 function renderError(message: string) {
   if (message.includes("PRIVATE_MEMORIAL_NOT_FOUND")) return NextResponse.json({ error: "No se encontró un borrador privado propio." }, { status: 404 });
@@ -20,8 +20,8 @@ function renderError(message: string) {
   return NextResponse.json({ error: "No se pudo reservar el trabajo de render." }, { status: 503 });
 }
 
-export async function POST(request: Request, { params }: Context) {
-  if (!idSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador de homenaje inválido." }, { status: 400 });
+export async function POST(request: Request, { params }: Context) { const { id } = await params; 
+  if (!idSchema.safeParse(id).success) return NextResponse.json({ error: "Identificador de homenaje inválido." }, { status: 400 });
   try {
     let body: unknown;
     try { body = await readJsonBodyLimited(request, 4096); }
@@ -42,7 +42,7 @@ export async function POST(request: Request, { params }: Context) {
     const admin = createAdminClient();
     const { data: memorial, error: memorialError } = await admin.from("memorials")
       .select("id,user_id,order_id,is_preview_draft,is_public,category,full_name,cemetery_name,grave_lat,grave_lng")
-      .eq("id", params.id).eq("user_id", user.id).maybeSingle();
+      .eq("id", id).eq("user_id", user.id).maybeSingle();
     if (memorialError) return NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 });
     if (!memorial || !memorial.order_id || !memorial.is_preview_draft || memorial.is_public) {
       return NextResponse.json({ error: "No se encontró un borrador privado propio." }, { status: 404 });

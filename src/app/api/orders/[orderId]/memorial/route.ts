@@ -7,11 +7,11 @@ import { isPaidOrder, memorialWizardSchema } from "@/lib/memorial-wizard";
 import { getCommercialPlan } from "@/lib/commercial";
 
 const idSchema = z.string().uuid();
-type RouteContext = { params: { orderId: string } };
+type RouteContext = { params: Promise<{ orderId: string }> };
 
-export async function POST(request: Request, { params }: RouteContext) {
+export async function POST(request: Request, { params }: RouteContext) { const { orderId } = await params; 
   try {
-    if (!idSchema.safeParse(params.orderId).success) {
+    if (!idSchema.safeParse(orderId).success) {
       return NextResponse.json({ error: "Identificador de orden inválido." }, { status: 400 });
     }
     const userClient = await createClient();
@@ -29,7 +29,7 @@ export async function POST(request: Request, { params }: RouteContext) {
 
     const { data: order, error: orderError } = await userClient.from("orders")
       .select("id,status,amount_ars,plan_id,paid_at,mp_payment_id,mp_provider_status")
-      .eq("id", params.orderId).eq("user_id", user.id).maybeSingle();
+      .eq("id", orderId).eq("user_id", user.id).maybeSingle();
     if (orderError) return NextResponse.json({ error: "No se pudo verificar la orden." }, { status: 503 });
     if (!order) return NextResponse.json({ error: "La orden no existe o no pertenece a tu cuenta." }, { status: 404 });
     if (!isPaidOrder(order.status, order.paid_at, order.mp_payment_id, order.mp_provider_status)) {
@@ -48,7 +48,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     }
     const input = parsed.data;
     const { data: memorialId, error: createError } = await admin.rpc("create_paid_order_memorial", {
-      p_order_id: params.orderId,
+      p_order_id: orderId,
       p_user_id: user.id,
       p_slug: input.slug,
       p_category: input.category,
@@ -89,7 +89,7 @@ export async function POST(request: Request, { params }: RouteContext) {
         grave_sector_notes: input.grave_sector_notes
       })
       .eq("id", memorialId)
-      .eq("order_id", params.orderId)
+      .eq("order_id", orderId)
       .eq("user_id", user.id)
       .eq("is_preview_draft", true)
       .eq("is_public", false)

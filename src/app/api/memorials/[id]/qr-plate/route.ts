@@ -79,13 +79,13 @@ async function getDownloads(context: OwnerContext, row: Record<string, unknown>)
   };
 }
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
-  if (!idSchema.safeParse(params.id).success) return NextResponse.json({ error: "Homenaje inválido." }, { status: 400, headers: NO_STORE });
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) { const { id } = await params; 
+  if (!idSchema.safeParse(id).success) return NextResponse.json({ error: "Homenaje inválido." }, { status: 400, headers: NO_STORE });
   try {
-    const context = await getOwnerContext(params.id);
+    const context = await getOwnerContext(id);
     if (context instanceof NextResponse) return context;
     const { data: row, error } = await context.admin.from("memorial_qr_plates")
-      .select("*").eq("memorial_id", params.id).eq("order_id", context.order.id).maybeSingle();
+      .select("*").eq("memorial_id", id).eq("order_id", context.order.id).maybeSingle();
     if (error) return NextResponse.json({ error: "No se pudo consultar la placa." }, { status: 503, headers: NO_STORE });
     if (!row) return NextResponse.json({ generated: false }, { headers: NO_STORE });
     return NextResponse.json(await getDownloads(context, row), { headers: NO_STORE });
@@ -94,11 +94,11 @@ export async function GET(_request: Request, { params }: { params: { id: string 
   }
 }
 
-export async function POST(_request: Request, { params }: { params: { id: string } }) {
-  if (!idSchema.safeParse(params.id).success) return NextResponse.json({ error: "Homenaje inválido." }, { status: 400, headers: NO_STORE });
+export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) { const { id } = await params; 
+  if (!idSchema.safeParse(id).success) return NextResponse.json({ error: "Homenaje inválido." }, { status: 400, headers: NO_STORE });
   let tempDir = "";
   try {
-    const context = await getOwnerContext(params.id);
+    const context = await getOwnerContext(id);
     if (context instanceof NextResponse) return context;
     const { data: existing, error: existingError } = await context.admin.from("memorial_qr_plates")
       .select("*").eq("memorial_id", context.memorial.id).eq("order_id", context.order.id).maybeSingle();

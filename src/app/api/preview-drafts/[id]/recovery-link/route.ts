@@ -3,16 +3,16 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOwnedPreviewDraft, hashPreviewToken, newPreviewToken, PREVIEW_TTL_SECONDS, previewCookieName } from "@/lib/preview-drafts";
 
-type Context = { params: { id: string } };
+type Context = { params: Promise<{ id: string }> };
 
-export async function POST(_request: Request, { params }: Context) {
-  if (!z.string().uuid().safeParse(params.id).success) {
+export async function POST(_request: Request, { params }: Context) { const { id } = await params; 
+  if (!z.string().uuid().safeParse(id).success) {
     return NextResponse.json({ error: "Identificador inválido." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
   try {
     // The existing HttpOnly cookie is the proof of ownership. Never issue a
     // portable bearer token from a draft ID alone.
-    const draft = await getOwnedPreviewDraft(params.id);
+    const draft = await getOwnedPreviewDraft(id);
     if (!draft) {
       return NextResponse.json({ error: "La vista previa venció o no te pertenece." }, { status: 404, headers: { "Cache-Control": "no-store" } });
     }
@@ -24,7 +24,7 @@ export async function POST(_request: Request, { params }: Context) {
     // from reviving a draft after its authorization state has changed.
     const { data, error } = await admin.from("preview_drafts").update({
       token_hash: hashPreviewToken(token)
-    }).eq("id", params.id).eq("token_hash", draft.token_hash)
+    }).eq("id", id).eq("token_hash", draft.token_hash)
       .gt("expires_at", new Date().toISOString()).is("claimed_at", null)
       .is("cleanup_lease_token", null)
       .or(`claim_lease_token.is.null,claim_lease_expires_at.lte.${claimLeaseCutoff}`)
@@ -34,9 +34,9 @@ export async function POST(_request: Request, { params }: Context) {
     }
 
     const response = NextResponse.json({ recovery_token: token }, { headers: { "Cache-Control": "no-store", "Vary": "Cookie" } });
-    response.cookies.set(previewCookieName(params.id), token, {
+    response.cookies.set(previewCookieName(id), token, {
       httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
-      path: "/api/preview-drafts/" + params.id, maxAge: PREVIEW_TTL_SECONDS
+      path: "/api/preview-drafts/" + id, maxAge: PREVIEW_TTL_SECONDS
     });
     return response;
   } catch {

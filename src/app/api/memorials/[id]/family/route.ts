@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { familyApproveSchema, familyConsentSchema, familyRequestSchema, familyRevokeSchema, inverseFamilyRelationship, type FamilyRelationship } from "@/lib/family-tree";
 
-type RouteContext = { params: { id: string } };
+type RouteContext = { params: Promise<{ id: string }> };
 const uuid = z.string().uuid();
 
 async function ownerContext(memorialId: string) {
@@ -43,16 +43,16 @@ function familyReadErrorResponse() {
   );
 }
 
-export async function GET(_request: Request, { params }: RouteContext) {
-  if (!uuid.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function GET(_request: Request, { params }: RouteContext) { const { id } = await params; 
+  if (!uuid.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   try {
-    const ctx = await ownerContext(params.id);
+    const ctx = await ownerContext(id);
     if ("response" in ctx) return ctx.response;
     const isPublished = Boolean(ctx.memorial.is_public && !ctx.memorial.is_preview_draft && ctx.memorial.published_at && !ctx.publication?.revoked_at);
     // This lookup was unused by the response; avoid an unnecessary unchecked read.
     const { data: pending, error } = await ctx.admin.from("memorial_family_links")
       .select("id,requester_memorial_id,relationship_type,created_at")
-      .eq("target_memorial_id", params.id).eq("status", "pending").order("created_at", { ascending: true });
+      .eq("target_memorial_id", id).eq("status", "pending").order("created_at", { ascending: true });
     if (error) return NextResponse.json({ error: "No se pudieron consultar las solicitudes familiares." }, { status: 503 });
 
     const requesterIds = (pending ?? []).map(row => row.requester_memorial_id);
@@ -76,7 +76,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 
     const { data: outgoingPending, error: outgoingPendingError } = await ctx.admin.from("memorial_family_links")
       .select("id,target_memorial_id,relationship_type,created_at")
-      .eq("requester_memorial_id", params.id).eq("status", "pending").order("created_at", { ascending: true });
+      .eq("requester_memorial_id", id).eq("status", "pending").order("created_at", { ascending: true });
     if (outgoingPendingError) return familyReadErrorResponse();
     const outgoingIds = (outgoingPending ?? []).map(row => row.target_memorial_id);
     const { data: outgoingRows, error: outgoingRowsError } = outgoingIds.length
@@ -98,9 +98,9 @@ export async function GET(_request: Request, { params }: RouteContext) {
 
     const { data: approvedLinks, error: approvedLinksError } = await ctx.admin.from("memorial_family_links")
       .select("id,requester_memorial_id,target_memorial_id,relationship_type")
-      .eq("status", "approved").or(`requester_memorial_id.eq.${params.id},target_memorial_id.eq.${params.id}`);
+      .eq("status", "approved").or(`requester_memorial_id.eq.${id},target_memorial_id.eq.${id}`);
     if (approvedLinksError) return familyReadErrorResponse();
-    const otherIds = (approvedLinks ?? []).map(row => row.requester_memorial_id === params.id ? row.target_memorial_id : row.requester_memorial_id);
+    const otherIds = (approvedLinks ?? []).map(row => row.requester_memorial_id === id ? row.target_memorial_id : row.requester_memorial_id);
     const { data: otherRows, error: otherRowsError } = otherIds.length
       ? await ctx.admin.from("memorials").select("id,slug").in("id", otherIds)
       : { data: [], error: null };
@@ -113,10 +113,10 @@ export async function GET(_request: Request, { params }: RouteContext) {
     const otherBySlug = new Map((otherProfiles ?? []).map(row => [row.slug, row]));
     const otherSlugById = new Map((otherRows ?? []).map(row => [row.id, row.slug]));
     const familyLinks = (approvedLinks ?? []).flatMap(row => {
-      const otherId = row.requester_memorial_id === params.id ? row.target_memorial_id : row.requester_memorial_id;
+      const otherId = row.requester_memorial_id === id ? row.target_memorial_id : row.requester_memorial_id;
       const slug = otherSlugById.get(otherId);
       const profile = slug ? otherBySlug.get(slug) : null;
-      const relation = row.requester_memorial_id === params.id
+      const relation = row.requester_memorial_id === id
         ? row.relationship_type as FamilyRelationship
         : inverseFamilyRelationship(row.relationship_type as FamilyRelationship);
       return profile ? [{ id: row.id, slug: profile.slug, full_name: profile.full_name, category: profile.category, relationship: relation }] : [];
@@ -134,14 +134,14 @@ export async function GET(_request: Request, { params }: RouteContext) {
   }
 }
 
-export async function POST(request: Request, { params }: RouteContext) {
-  if (!uuid.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function POST(request: Request, { params }: RouteContext) { const { id } = await params; 
+  if (!uuid.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let body: unknown;
   try { body = await readJsonBodyLimited(request, 16384); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
   const parsed = familyRequestSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Indicá un slug público válido y el tipo de parentesco." }, { status: 400 });
   try {
-    const ctx = await ownerContext(params.id);
+    const ctx = await ownerContext(id);
     if ("response" in ctx) return ctx.response;
     if (!ctx.publication?.show_family_tree || ctx.publication.revoked_at || !ctx.memorial.is_public || ctx.memorial.is_preview_draft || !ctx.memorial.published_at) {
       return NextResponse.json({ error: "Primero publicá este homenaje y habilitá expresamente su árbol familiar." }, { status: 409 });
@@ -155,7 +155,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (targetError) return NextResponse.json({ error: "No se pudo verificar el homenaje de destino." }, { status: 503 });
     if (!target) return NextResponse.json({ error: "Solo podés solicitar vínculos con un homenaje actualmente público." }, { status: 404 });
     const { data, error } = await ctx.admin.rpc("request_memorial_family_link", {
-      p_requester_memorial_id: params.id, p_target_memorial_id: target.id,
+      p_requester_memorial_id: id, p_target_memorial_id: target.id,
       p_owner_id: ctx.user.id, p_relationship_type: parsed.data.relationship
     });
     if (error || !data) throw error ?? new Error("FAMILY_REQUEST_FAILED");
@@ -163,17 +163,17 @@ export async function POST(request: Request, { params }: RouteContext) {
   } catch (error) { return dbError(error); }
 }
 
-export async function PATCH(request: Request, { params }: RouteContext) {
-  if (!uuid.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function PATCH(request: Request, { params }: RouteContext) { const { id } = await params; 
+  if (!uuid.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let body: unknown;
   try { body = await readJsonBodyLimited(request, 16384); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
   try {
-    const ctx = await ownerContext(params.id);
+    const ctx = await ownerContext(id);
     if ("response" in ctx) return ctx.response;
     const consent = familyConsentSchema.safeParse(body);
     if (consent.success) {
       const { data, error } = await ctx.admin.rpc("set_memorial_family_consent", {
-        p_memorial_id: params.id, p_owner_id: ctx.user.id, p_enabled: consent.data.enabled
+        p_memorial_id: id, p_owner_id: ctx.user.id, p_enabled: consent.data.enabled
       });
       if (error || !data) throw error ?? new Error("FAMILY_CONSENT_FAILED");
       return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
@@ -190,14 +190,14 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   } catch (error) { return dbError(error); }
 }
 
-export async function DELETE(request: Request, { params }: RouteContext) {
-  if (!uuid.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function DELETE(request: Request, { params }: RouteContext) { const { id } = await params; 
+  if (!uuid.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let body: unknown;
   try { body = await readJsonBodyLimited(request, 16384); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Indicá el vínculo que querés retirar." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
   const parsed = familyRevokeSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Identificador de vínculo inválido." }, { status: 400 });
   try {
-    const ctx = await ownerContext(params.id);
+    const ctx = await ownerContext(id);
     if ("response" in ctx) return ctx.response;
     const { data, error } = await ctx.admin.rpc("revoke_memorial_family_link", {
       p_link_id: parsed.data.linkId, p_owner_id: ctx.user.id

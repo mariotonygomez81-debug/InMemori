@@ -14,7 +14,7 @@ const NO_STORE = {
 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Context = { params: { slug: string } };
+type Context = { params: Promise<{ slug: string }> };
 
 function response(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: NO_STORE });
@@ -32,8 +32,8 @@ function safeVideoPath(path: string, memorialId: string, jobId: string) {
   return UUID.test(token) && path === `${prefix}${token}.mp4`;
 }
 
-export async function GET(_request: Request, { params }: Context) {
-  if (!validSlug(params.slug)) return response({ error: "Homenaje no válido." }, 400);
+export async function GET(_request: Request, { params }: Context) { const { slug } = await params; 
+  if (!validSlug(slug)) return response({ error: "Homenaje no válido." }, 400);
 
   try {
     const session = await createClient();
@@ -43,7 +43,7 @@ export async function GET(_request: Request, { params }: Context) {
     const admin = createAdminClient();
     const { data: memorial, error: memorialError } = await admin.from("memorials")
       .select("id,user_id,order_id,is_public,is_preview_draft,published_at")
-      .eq("slug", params.slug)
+      .eq("slug", slug)
       .eq("user_id", user.id)
       .maybeSingle();
     if (memorialError) return response({ error: "No se pudo verificar el acceso al homenaje." }, 503);

@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isVerifiedPaidOrder } from "@/lib/payments/order-status";
 
-type RouteContext = { params: { orderId: string } };
+type RouteContext = { params: Promise<{ orderId: string }> };
 
-export async function GET(_request: Request, { params }: RouteContext) {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(params.orderId)) {
+export async function GET(_request: Request, { params }: RouteContext) { const { orderId } = await params; 
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
     return NextResponse.json({ error: "Identificador de orden inválido." }, {
       status: 400, headers: { "Cache-Control": "private, no-store" }
     });
@@ -22,7 +22,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 
     const { data: order, error } = await supabase.from("orders")
       .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status")
-      .eq("id", params.orderId).eq("user_id", user.id).maybeSingle();
+      .eq("id", orderId).eq("user_id", user.id).maybeSingle();
     if (error) {
       return NextResponse.json({ error: "No se pudo actualizar el estado de la orden." }, {
         status: 503, headers: { "Cache-Control": "private, no-store", Vary: "Cookie" }

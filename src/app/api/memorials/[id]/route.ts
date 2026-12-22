@@ -5,11 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 import { buildMemorialBiographyUpdate, memorialEditSchema } from "@/lib/memorial-wizard";
 
 
-type RouteContext = { params: { id: string } };
+type RouteContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: Request, { params }: RouteContext) {
+export async function PATCH(request: Request, { params }: RouteContext) { const { id } = await params; 
   try {
-    if (!z.string().uuid().safeParse(params.id).success) {
+    if (!z.string().uuid().safeParse(id).success) {
       return NextResponse.json({ error: "Identificador de homenaje inválido." }, { status: 400 });
     }
 
@@ -27,7 +27,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     }
 
     const { data: existing, error: existingError } = await supabase.from("memorials")
-      .select("order_id,biography_ai_enhanced").eq("id", params.id).eq("user_id", user.id).maybeSingle();
+      .select("order_id,biography_ai_enhanced").eq("id", id).eq("user_id", user.id).maybeSingle();
     if (existingError) return NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 });
     if (!existing) return NextResponse.json({ error: "No se encontró un borrador propio editable." }, { status: 404 });
     if (existing.order_id) return NextResponse.json({ error: "Los homenajes contratados se editan desde el asistente de su orden." }, { status: 409 });
@@ -36,7 +36,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const biographyUpdate = buildMemorialBiographyUpdate(existing.biography_ai_enhanced, biography);
     const { data: memorial, error } = await supabase.from("memorials")
       .update({ ...memorialFields, ...biographyUpdate })
-      .eq("id", params.id)
+      .eq("id", id)
       .eq("user_id", user.id)
       .eq("is_preview_draft", true)
       .eq("is_public", false)

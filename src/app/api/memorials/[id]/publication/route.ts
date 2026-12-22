@@ -19,7 +19,7 @@ import {
 const uuidSchema = z.string().uuid();
 const PRIVATE_BUCKET = "memorial-uploads";
 const PUBLIC_BUCKET = "memorial-public";
-type Context = { params: { id: string } };
+type Context = { params: Promise<{ id: string }> };
 
 // Keep the request shorter than the 15-minute publication reservation and cleanup grace.
 export const maxDuration = 300;
@@ -76,16 +76,16 @@ async function hasPendingPublicObjects(
   return (data ?? []).length > 0;
 }
 
-export async function GET(_request: Request, { params }: Context) {
-  if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function GET(_request: Request, { params }: Context) { const { id } = await params; 
+  if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   try {
-    const ctx = await ownerContext(params.id);
+    const ctx = await ownerContext(id);
     if ("response" in ctx) return ctx.response;
     if (ctx.alreadyPublished) return NextResponse.json({ published: true, slug: ctx.memorial.slug, url: `/m/${ctx.memorial.slug}` }, { headers: { "Cache-Control": "no-store" } });
 
     const { data: photos, error } = await ctx.admin.from("media_items")
       .select("id,sort_order,mime_type,byte_size,caption,storage_path")
-      .eq("memorial_id", params.id).eq("owner_id", ctx.user.id)
+      .eq("memorial_id", id).eq("owner_id", ctx.user.id)
       .eq("media_type", "photo").eq("upload_status", "ready").order("sort_order", { ascending: true });
     if (error) return NextResponse.json({ error: "No se pudo consultar la galería privada." }, { status: 503 });
     const signedPhotos = await Promise.all((photos ?? []).map(async photo => {
@@ -122,8 +122,8 @@ export async function GET(_request: Request, { params }: Context) {
   }
 }
 
-export async function POST(request: Request, { params }: Context) {
-  if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function POST(request: Request, { params }: Context) { const { id } = await params; 
+  if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let admin: ReturnType<typeof createAdminClient> | null = null;
   let publicationAttemptId: string | null = null;
   let publicationOwnerId: string | null = null;
@@ -133,13 +133,13 @@ export async function POST(request: Request, { params }: Context) {
     const parsed = memorialPublicationRequestSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Confirmá expresamente la publicación y revisá los campos seleccionados.", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
 
-    const ctx = await ownerContext(params.id);
+    const ctx = await ownerContext(id);
     if ("response" in ctx) return ctx.response;
     if (ctx.alreadyPublished) return NextResponse.json({ published: true, alreadyPublished: true, url: `/m/${ctx.memorial.slug}` }, { headers: { "Cache-Control": "no-store" } });
     admin = ctx.admin;
 
     // Recover abandoned, not-yet-published copies from an earlier interrupted attempt.
-    const pendingCleanup = await hasPendingPublicObjects(admin, params.id, ctx.user.id);
+    const pendingCleanup = await hasPendingPublicObjects(admin, id, ctx.user.id);
     if (pendingCleanup === null || pendingCleanup) {
       return NextResponse.json({ error: "Hay archivos pendientes de limpieza. El memorial sigue privado; reintentá cuando finalice el barrido seguro." }, { status: 503, headers: { "Cache-Control": "no-store" } });
     }
@@ -149,7 +149,7 @@ export async function POST(request: Request, { params }: Context) {
     }
     const { data: photos, error: photoError } = parsed.data.photoIds.length
       ? await admin.from("media_items").select("id,storage_path,mime_type,byte_size")
-          .in("id", parsed.data.photoIds).eq("memorial_id", params.id).eq("owner_id", ctx.user.id)
+          .in("id", parsed.data.photoIds).eq("memorial_id", id).eq("owner_id", ctx.user.id)
           .eq("media_type", "photo").eq("upload_status", "ready")
       : { data: [], error: null };
     if (photoError || (photos ?? []).length !== parsed.data.photoIds.length) {
@@ -162,7 +162,7 @@ export async function POST(request: Request, { params }: Context) {
     publicationAttemptId = randomUUID();
     publicationOwnerId = ctx.user.id;
     const { data: reservation, error: reservationError } = await admin.rpc("reserve_memorial_publication", {
-      p_memorial_id: params.id,
+      p_memorial_id: id,
       p_owner_id: ctx.user.id,
       p_attempt_id: publicationAttemptId,
       p_lease_seconds: 900
@@ -178,7 +178,7 @@ export async function POST(request: Request, { params }: Context) {
     const publicMedia: Array<{ media_id: string; path: string }> = [];
     for (const photo of photos ?? []) {
       const extension = publicPhotoExtension(photo.mime_type);
-      const publicPath = publicPhotoPath(params.id, photo.id, photo.mime_type, publicationAttemptId!);
+      const publicPath = publicPhotoPath(id, photo.id, photo.mime_type, publicationAttemptId!);
       if (!extension || !photo.mime_type || !publicPath || !photo.byte_size || photo.byte_size > PAID_PHOTO_MAX_BYTES) {
         throw new Error("La fotografía no tiene metadatos válidos para publicarse.");
       }
@@ -190,7 +190,7 @@ export async function POST(request: Request, { params }: Context) {
         throw new Error("Una fotografía no superó la validación binaria antes de publicarse.");
       }
       const { data: staged, error: reservePathError } = await admin.rpc("stage_memorial_publication_media_path", {
-        p_memorial_id: params.id,
+        p_memorial_id: id,
         p_owner_id: ctx.user.id,
         p_attempt_id: publicationAttemptId,
         p_media_id: photo.id,
@@ -205,7 +205,7 @@ export async function POST(request: Request, { params }: Context) {
     }
 
     const { data: publication, error: publishError } = await admin.rpc("publish_memorial_secure_reserved", {
-      p_memorial_id: params.id,
+      p_memorial_id: id,
       p_owner_id: ctx.user.id,
       p_attempt_id: publicationAttemptId,
       p_consent_version: parsed.data.consentVersion,
@@ -234,7 +234,7 @@ export async function POST(request: Request, { params }: Context) {
       // by the leased cleanup worker; never delete Storage objects inline here.
       try {
         await admin.rpc("release_memorial_publication_reservation", {
-          p_memorial_id: params.id, p_owner_id: publicationOwnerId, p_attempt_id: publicationAttemptId
+          p_memorial_id: id, p_owner_id: publicationOwnerId, p_attempt_id: publicationAttemptId
         });
       } catch { /* expiry is the recovery path if the release RPC is unavailable */ }
     }
@@ -249,20 +249,20 @@ export async function POST(request: Request, { params }: Context) {
 }
 
 
-export async function DELETE(_request: Request, { params }: Context) {
-  if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function DELETE(_request: Request, { params }: Context) { const { id } = await params; 
+  if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   try {
     const session = await createClient();
     const { data: { user }, error: authError } = await session.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para retirar el homenaje." }, { status: 401 });
     const admin = createAdminClient();
     const { data: memorial, error: memorialError } = await admin.from("memorials")
-      .select("id,slug").eq("id", params.id).eq("user_id", user.id).maybeSingle();
+      .select("id,slug").eq("id", id).eq("user_id", user.id).maybeSingle();
     if (memorialError) return NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 });
     if (!memorial) return NextResponse.json({ error: "No se encontró el homenaje propio." }, { status: 404 });
 
     const { data, error } = await admin.rpc("unpublish_memorial_secure", {
-      p_memorial_id: params.id, p_owner_id: user.id
+      p_memorial_id: id, p_owner_id: user.id
     });
     if (error || !data) return NextResponse.json({ error: "No se pudo retirar el perfil público." }, { status: 503 });
     const result = data as { unpublished?: boolean; paths?: string[] };

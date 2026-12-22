@@ -7,12 +7,12 @@ import { isPreviewClaimLeaseActive } from "@/lib/preview-validation";
 import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { consumePublicRateLimit } from "@/lib/security/public-rate-limit";
 
-type Context = { params: { id: string } };
+type Context = { params: Promise<{ id: string }> };
 const bodySchema = z.object({ token: z.string().min(40).max(64).regex(/^[A-Za-z0-9_-]+$/) }).strict();
 const MAX_RECOVERY_BODY_BYTES = 2048;
 
-export async function POST(request: Request, { params }: Context) {
-  if (!z.string().uuid().safeParse(params.id).success) {
+export async function POST(request: Request, { params }: Context) { const { id } = await params; 
+  if (!z.string().uuid().safeParse(id).success) {
     return NextResponse.json({ error: "Identificador inválido." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
   // Bearer-token recovery is intentionally portable; bound anonymous attempts
@@ -41,7 +41,7 @@ export async function POST(request: Request, { params }: Context) {
     const admin = createAdminClient();
     const { data, error } = await admin.from("preview_drafts")
       .select("token_hash,expires_at,claimed_at,cleanup_lease_token,claim_lease_token,claim_lease_expires_at")
-      .eq("id", params.id).gt("expires_at", new Date().toISOString()).maybeSingle();
+      .eq("id", id).gt("expires_at", new Date().toISOString()).maybeSingle();
     if (error || !data || data.claimed_at || data.cleanup_lease_token || isPreviewClaimLeaseActive(data.claim_lease_token, data.claim_lease_expires_at)) {
       return NextResponse.json({ error: "El borrador no existe, venció o ya no se puede recuperar." }, { status: 404, headers: { "Cache-Control": "no-store" } });
     }
@@ -52,9 +52,9 @@ export async function POST(request: Request, { params }: Context) {
     }
 
     const response = NextResponse.json({ recovered: true }, { headers: { "Cache-Control": "no-store", "Vary": "Cookie" } });
-    response.cookies.set(previewCookieName(params.id), parsed.data.token, {
+    response.cookies.set(previewCookieName(id), parsed.data.token, {
       httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
-      path: "/api/preview-drafts/" + params.id, maxAge: PREVIEW_TTL_SECONDS
+      path: "/api/preview-drafts/" + id, maxAge: PREVIEW_TTL_SECONDS
     });
     return response;
   } catch {

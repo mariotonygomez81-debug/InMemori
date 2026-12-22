@@ -11,7 +11,7 @@ const paramsSchema = z.string().uuid();
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 export const maxDuration = 300;
 
-type Context = { params: { id: string } };
+type Context = { params: Promise<{ id: string }> };
 
 const MAX_MULTIPART_BODY_BYTES = 6 * 1024 * 1024;
 async function readBoundedPhotoForm(request: Request): Promise<FormData | null> {
@@ -32,15 +32,15 @@ async function readBoundedPhotoForm(request: Request): Promise<FormData | null> 
 }
 
 
-export async function POST(request: Request, { params }: Context) {
-  if (!paramsSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function POST(request: Request, { params }: Context) { const { id } = await params; 
+  if (!paramsSchema.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let admin: ReturnType<typeof createAdminClient> | null = null;
   let reservedId: string | null = null;
   let storagePath: string | null = null;
   let storageUploadStarted = false;
   let reusedPendingReservation = false;
   try {
-    const draft = await getOwnedPreviewDraft(params.id);
+    const draft = await getOwnedPreviewDraft(id);
     if (!draft) return NextResponse.json({ error: "La vista previa no existe, venció o no te pertenece." }, { status: 404 });
 
     // Photo uploads have their own trusted-IP budget: a single draft is capped
@@ -71,7 +71,7 @@ export async function POST(request: Request, { params }: Context) {
     admin = createAdminClient();
     const { data: rows, error: rowsError } = await admin.from("preview_draft_photos")
       .select("id,storage_path,mime_type,byte_size,sort_order,upload_status")
-      .eq("draft_id", params.id).order("sort_order");
+      .eq("draft_id", id).order("sort_order");
     if (rowsError || !Array.isArray(rows)) {
       return NextResponse.json({ error: "No se pudo recuperar el estado de las fotografías." }, { status: 503 });
     }
@@ -109,9 +109,9 @@ export async function POST(request: Request, { params }: Context) {
         return NextResponse.json({ photo_id: reservedId, sort_order: sortOrder, resumed: true }, { status: 200 });
       }
     } else {
-      storagePath = `${params.id}/${crypto.randomUUID()}.${extension}`;
+      storagePath = `${id}/${crypto.randomUUID()}.${extension}`;
       const { data: reservationData, error: reserveError } = await admin.rpc("reserve_preview_photo", {
-        p_draft_id: params.id, p_storage_path: storagePath, p_mime_type: file.type, p_byte_size: file.size
+        p_draft_id: id, p_storage_path: storagePath, p_mime_type: file.type, p_byte_size: file.size
       }).single();
       const reservation = reservationData as { photo_id: string; sort_order: number } | null;
       if (reserveError || !reservation) {

@@ -13,9 +13,9 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, {
   status, headers: { "Cache-Control": "private, no-store, max-age=0", "Pragma": "no-cache", "Vary": "Cookie" }
 });
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) { const { id } = await params; 
   try {
-    if (!idSchema.safeParse(params.id).success) return json({ error: "Identificador inválido." }, 400);
+    if (!idSchema.safeParse(id).success) return json({ error: "Identificador inválido." }, 400);
     const session = await createClient();
     const { data: { user }, error: authError } = await session.auth.getUser();
     if (authError || !user) return json({ error: "Iniciá sesión para editar el homenaje." }, 401);
@@ -27,7 +27,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 
     const admin = createAdminClient();
     const { data: memorial, error: memorialError } = await admin.from("memorials")
-      .select("id,order_id,is_public,is_preview_draft,published_at,biography_raw,biography_ai_enhanced").eq("id", params.id).eq("user_id", user.id).maybeSingle();
+      .select("id,order_id,is_public,is_preview_draft,published_at,biography_raw,biography_ai_enhanced").eq("id", id).eq("user_id", user.id).maybeSingle();
     if (memorialError) return json({ error: "No se pudo verificar el homenaje." }, 503);
     if (!memorial || !memorial.order_id) return json({ error: "No se encontró un homenaje propio editable." }, 404);
     if (!memorial.is_public || memorial.is_preview_draft || !memorial.published_at)

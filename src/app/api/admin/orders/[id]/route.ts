@@ -11,8 +11,8 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("ship"), trackingCode: z.string().trim().min(3).max(80) })
 ]);
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
-  if (!idSchema.safeParse(params.id).success) return NextResponse.json({ error: "Orden inválida." }, { status: 400 });
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) { const { id } = await params; 
+  if (!idSchema.safeParse(id).success) return NextResponse.json({ error: "Orden inválida." }, { status: 400 });
   const context = await getAdminContext();
   if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, { status: 403 });
   let raw: unknown;
@@ -20,7 +20,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const parsed = bodySchema.safeParse(raw);
   if (!parsed.success) return NextResponse.json({ error: "Acción o datos logísticos inválidos." }, { status: 400 });
   const { data, error } = await context.admin.rpc("admin_advance_order_fulfillment", {
-    p_actor_id: context.user.id, p_order_id: params.id,
+    p_actor_id: context.user.id, p_order_id: id,
     p_next_status: parsed.data.action === "mark_printed" ? "printed" : "shipped",
     p_tracking_code: parsed.data.action === "ship" ? parsed.data.trackingCode : null
   });
