@@ -119,6 +119,17 @@ jobs:
           node-version: "20"
       - name: Install application dependencies
         run: npm install --no-audit --no-fund
+      - name: Report exact npm audit findings without applying fixes
+        run: |
+          npm audit --json > npm-audit-report.json || true
+          node <<'NODE'
+          const report = require('./npm-audit-report.json');
+          for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+            const via = (item.via || []).map(entry => typeof entry === 'string' ? entry : `${entry.title} [${entry.range}]`);
+            console.log(JSON.stringify({ name, severity: item.severity, direct: item.isDirect, range: item.range, fixAvailable: item.fixAvailable, via }));
+          }
+          console.log('AUDIT_TOTALS=' + JSON.stringify(report.metadata?.vulnerabilities || {}));
+          NODE
       - name: TypeScript strict check
         run: npm run typecheck
       - name: Application, Wizard, commercial and biography AI tests
