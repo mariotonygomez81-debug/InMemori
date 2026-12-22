@@ -4,14 +4,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
-const storyCollection = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");\nconst landing = readFileSync(join(process.cwd(), "src/components/marketing/LifeFirstLanding.tsx"), "utf8");
+const storyCollection = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");
+const landing = readFileSync(join(process.cwd(), "src/components/marketing/LifeFirstLanding.tsx"), "utf8");
 
 test("member workspace exposes responsive navigation to every existing dashboard flow", () => {
   for (const section of ["resumen", "ordenes", "crear", "historias", "cuenta"]) {
     assert.ok(dashboard.includes(`id="${section}"`));
     assert.ok(dashboard.includes(`href: "#${section}"`));
   }
-  assert.match(dashboard, /aria-label="Navegación de Mi espacio"/);\n  assert.match(dashboard, /aria-label="Accesos rápidos"/);\n  assert.match(dashboard, /safe-area-inset-bottom/);
+  assert.match(dashboard, /aria-label="Navegación de Mi espacio"/);
+  assert.match(dashboard, /aria-label="Accesos rápidos"/);
+  assert.match(dashboard, /safe-area-inset-bottom/);
   assert.match(dashboard, /overflow-x-auto/);
   assert.match(dashboard, /lg:grid-cols-\[248px_minmax\(0,1fr\)\]/);
 });
