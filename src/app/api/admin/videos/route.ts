@@ -32,7 +32,7 @@ const renderErrorLabels: Record<string, string> = {
 function safeRenderError(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
   const raw = value.trim();
-  const code = raw.match(/^([A-Z][A-Z0-9_]{2,79})(?:\\b|:|$)/)?.[1];
+  const code = raw.match(/^([A-Z][A-Z0-9_]{2,79})(?:\s|:|$)/)?.[1];
   return code
     ? renderErrorLabels[code] ?? "Error de render registrado; los detalles técnicos están protegidos."
     : "Error de render registrado; los detalles técnicos están protegidos.";
