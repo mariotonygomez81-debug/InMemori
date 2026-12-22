@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { CheckoutStart } from "@/components/checkout/CheckoutStart";
 import { getCommercialPlan } from "@/lib/commercial";
 
-export default async function CheckoutPage({ params }: { params: Promise<{ plan: string }> }) {\n  const { plan: planSlug } = await params;
+export default async function CheckoutPage({ params }: { params: Promise<{ plan: string }> }) {
+  const { plan: planSlug } = await params;
   const plan = getCommercialPlan(planSlug);
   if (!plan) notFound();
   return (
