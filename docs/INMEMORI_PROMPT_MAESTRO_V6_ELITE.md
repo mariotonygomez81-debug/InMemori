@@ -1716,3 +1716,32 @@ El modelo unificado de cuentas y la migración 054 quedaron implementados y vali
 - Se conservan fondo alabastro, pizarra y acento dorado, tipografía del sistema y operaciones administrativas existentes; no se incorporan capacidades simuladas ni permisos adicionales.
 - La interfaz se implementa en src/components/admin/AdminConsole.tsx y se cubre mediante tests/admin-console.test.ts. CI del corte funcional 23a913a7b95e03c3d82c8dc0766fb60409a173ac: 283/283 pruebas, TypeScript y ESLint SUCCESS; contrato Docker estático SUCCESS.
 - Esta entrega queda versionada en la rama aislada y no desplegada. No modifica main, no fusiona PR, no activa Render ni realiza migraciones/escrituras remotas Supabase/Storage.
+
+
+## DIRECTIVA OPERATIVA — CONSTRUCCIÓN PARALELA EN GITHUB, SUPABASE Y RENDER
+
+**Objetivo:** reducir el tiempo total de entrega de InMemori 1.0 mediante trabajo coordinado y paralelo sobre las tres plataformas que componen la solución: GitHub, Supabase y Render. Esta directiva prioriza construir y conectar funcionalidades reales en paralelo, evitando que una plataforma quede esperando innecesariamente a otra.
+
+### Método de trabajo paralelo
+1. **GitHub:** avanzar en paralelo en interfaz web, lógica de negocio, APIs, tipos, pruebas focalizadas, documentación, migraciones versionadas, workers, configuración reproducible y workflows existentes. Mantener todos los cambios de código versionados en la rama de trabajo autorizada.
+2. **Supabase:** en paralelo, diseñar y preparar el esquema PostgreSQL, migraciones SQL, RLS, Auth, Storage, Realtime, RPC y contratos de datos necesarios para las funcionalidades que se construyen en GitHub. Conectar el código con los contratos existentes y detectar incompatibilidades de forma temprana. La preparación y versionado de migraciones no equivale a aplicarlas en el proyecto remoto.
+3. **Render:** en paralelo, preparar y mantener la configuración reproducible de web, workers, cron/colas, variables documentadas, health checks, arranque y observabilidad que requiera la funcionalidad. Coordinar la compatibilidad de render.yaml, Dockerfiles y procesos con el código y los contratos de Supabase. La preparación en GitHub no equivale a modificar servicios remotos ni desplegar.
+4. Dividir cada hito en frentes compatibles y avanzar simultáneamente cuando no exista dependencia técnica real. Definir primero los contratos compartidos (API, datos, variables y eventos) y luego integrar los frentes; no esperar a terminar toda una plataforma para comenzar la siguiente.
+5. Entregar incrementos verticales integrados: interfaz + API + datos/migración + worker/infraestructura cuando correspondan. No declarar una funcionalidad completa si alguno de esos componentes requeridos sigue siendo solo una propuesta, mock o configuración sin conectar.
+
+### Validaciones y auditorías proporcionales
+- Limitar auditorías generales, revisiones repetidas y validaciones redundantes durante la construcción. No convertirlas en bloqueos para avanzar en interfaz y funcionalidad.
+- Por cada incremento, realizar únicamente controles focalizados y suficientes para los archivos/contratos modificados; aprovechar la CI automática ya existente y sus resultados, sin iniciar manualmente workflows si está prohibido.
+- Reservar auditorías integrales, revisiones exhaustivas y pruebas de aceptación de extremo a extremo para hitos de estabilización, cierre de versión o cuando exista un riesgo concreto que lo justifique.
+- **No reducir ni omitir controles críticos** de autorización, RLS, privacidad, secretos, pagos, consentimiento, integridad de datos o prevención de exposición. Corregir cualquier fallo crítico antes de integrar o declarar terminado el recorrido afectado.
+- Registrar con precisión qué se implementó, qué se validó y qué queda pendiente; no presentar una configuración preparada como servicio conectado, ni CI como prueba de operación real.
+
+### Precedencia de permisos y límites de ejecución
+Esta directiva organiza el trabajo en paralelo, pero **no concede por sí misma autorización para operaciones remotas** ni reemplaza restricciones más específicas vigentes. Se mantienen las siguientes salvaguardas hasta que el usuario las cambie explícitamente:
+- GitHub: trabajar en la rama autorizada y no modificar main, fusionar PR ni crear recursos/repositorios adicionales sin autorización.
+- Supabase: se permite preparar y versionar código, SQL, migraciones y contratos en GitHub; no aplicar migraciones, ejecutar escrituras remotas ni modificar datos, Auth, Storage o configuración remota sin autorización expresa.
+- Render: se permite preparar y versionar código, Blueprint, Dockerfiles y configuración; no modificar servicios, variables/secretos, AutoDeploy ni desplegar sin autorización expresa.
+- No crear recursos pagos ni incurrir en costos; no exponer ni versionar secretos.
+- Si una operación remota necesaria está bloqueada por estas reglas, continuar en paralelo con todo el trabajo local/versionado que sí esté permitido y dejar claramente identificado el paso remoto pendiente, sin detener los demás frentes.
+
+**Regla de prioridad:** maximizar el avance simultáneo y la integración temprana entre GitHub, Supabase y Render; minimizar la burocracia de auditoría, no la seguridad esencial ni el respeto de autorizaciones.
