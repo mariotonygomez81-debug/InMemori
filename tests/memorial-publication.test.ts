@@ -111,7 +111,7 @@ test("public memorial page supports and labels historical profiles", () => {
   const page = readFileSync("src/app/m/[slug]/page.tsx", "utf8");
   assert.match(page, /category: "person" \| "pet" \| "historical"/);
   assert.match(page, /memorial\.category === "historical" && <p[^>]*>Figura histórica<\/p>/);
-  assert.match(page, /memorial\.category === "pet" && <p[^>]*>Un compañero de vida inolvidable<\/p>/);
+  assert.match(page, /memorial\.category === "pet" && <p[^>]*>Una vida compartida hecha de juegos, compañía y momentos que merecen seguir cerca\.<\/p>/);
 });
 
 
