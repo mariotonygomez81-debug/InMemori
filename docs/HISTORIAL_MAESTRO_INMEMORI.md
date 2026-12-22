@@ -7156,3 +7156,24 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Se agrega `tests/public-memorial-gallery.test.ts` a `test:preview`, verificando el montaje desde la página pública, el diálogo accesible, controles, teclado, contador y navegación.
 - **CI pendiente** al registrar esta entrada; no se declara validado hasta comprobar los workflows del commit.
 - Sin dependencias ni migraciones nuevas, sin escrituras/migraciones remotas Supabase/Storage, sin despliegue, merge, cambios Render/AutoDeploy ni ejecución/modificación del Prompt Maestro de Mejoras Futuras.
+
+
+### Hito 093 — cierre de CI automática (22/12/2026)
+
+- Commit funcional validado: `a5a5d045d7a7506536eeaebca369378b884ddfb9`. **11 ejecuciones automáticas** asociadas finalizaron `completed/success`:
+  - `50944309833` — Prepare reproducible npm lockfile.
+  - `50944309733` — Reproducible npm and Dockerfile contract.
+  - `50944315539` — Anonymous preview, commercial landing and partner portal checks.
+  - `50944315502` — Render queue, supervisor and PostgreSQL integration tests.
+  - `50944315451` — Migrations 001–042 + 044 + 055, con 043 excluida.
+  - `50944315430` y `50944309908` — Private memorial audio validation helpers (ejecuciones asociadas a eventos distintos).
+  - `50944315459` — Docker runtime contract checks, sin ejecución de contenedores.
+  - `50944315750` — Read-only memorial video inventory tests.
+  - `50944309834` — Render audio mix tests.
+  - `50944309721` — Private memorial audio SQL contract.
+- El workflow principal de aplicación ejecutó **279 pruebas: 279 aprobadas, 0 fallidas**; TypeScript estricto y ESLint terminaron SUCCESS.
+- PostgreSQL desechable aplicó las migraciones incluidas en la cadena y ejecutó **25 pruebas** de integración B2B, YouTube retry, condolencias públicas idempotentes, mutaciones atómicas de cápsulas y leases de recuperación de borradores. No se ejecutaron migraciones remotas.
+- La CI del commit documental `c89e592b463cce8d7039d8867fbfc35922d61516` también terminó con sus ocho workflows `completed/success`: `50944378322`, `50944378204`, `50944378247`, `50944378361`, `50944378245`, `50944378184`, `50944371627` y `50944372429`.
+- La suite de aplicación del commit funcional confirmó el nuevo test de galería dentro de las 279 pruebas. No se ejecutó E2E de navegador ni se verificó una sesión real de visitante; la validación es automatizada de aplicación/contrato.
+- Estado final Git al registrar este cierre: rama `chore/reproducible-npm-lock` en `c89e592b463cce8d7039d8867fbfc35922d61516`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft y sin merge.
+- Sin despliegue, merge, cambios en `main`, escrituras/migraciones remotas Supabase/Storage, cambios Render/AutoDeploy ni activación de release latches. El Prompt Maestro de Mejoras Futuras no fue leído, ejecutado ni modificado.
