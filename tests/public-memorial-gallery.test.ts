@@ -20,7 +20,7 @@ test("public memorial gallery opens an accessible lightbox and supports keyboard
 });
 
 
-test("public story page renders purpose labels while keeping life status private", () => {
- const page=readFileSync("src/app/m/[slug]/page.tsx","utf8"); const migration=readFileSync("supabase/migrations/057_public_story_purpose_projection.sql","utf8");
+test("public story page renders purpose labels and only consented life status", () => {
+ const page=readFileSync("src/app/m/[slug]/page.tsx","utf8"); const migration=readFileSync("supabase/migrations/057_public_story_purpose_projection.sql","utf8"); const consent=readFileSync("supabase/migrations/058_explicit_life_status_publication_consent.sql","utf8");
  assert.match(page,/publicPurposeLabel\(memorial\.story_purpose\)/); assert.match(page,/memorial\.story_purpose === "memorial"/); assert.match(page,/memorial\.story_purpose === "legacy"/); assert.doesNotMatch(page,/memorial\.life_status/); assert.match(migration,/m\.story_purpose/); assert.match(migration,/security_invoker=true, security_barrier=true/); assert.match(migration,/m\.is_public=true and m\.is_preview_draft=false/);
 });
