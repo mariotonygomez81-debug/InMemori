@@ -7,10 +7,10 @@ type YoutubeStatus = "not_required" | "pending" | "processing" | "retry" | "uplo
 type VideoJob = {
   id: string;
   memorial: { slug: string; full_name: string } | null;
-  render_status: RenderStatus;
+  render_status: string;
   progress: number;
   current_step: string;
-  youtube_upload_status: YoutubeStatus;
+  youtube_upload_status: string;
   youtube_video_id: string | null;
   youtube_video_url: string | null;
   youtube_uploaded_at: string | null;
@@ -42,11 +42,8 @@ const date = (value: string | null) => {
     ? "Fecha no disponible"
     : new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", timeStyle: "short" }).format(parsed);
 };
-const isRenderStatus = (value: string): value is RenderStatus =>
-  value === "pending" || value === "processing" || value === "completed" || value === "failed";
-const isYoutubeStatus = (value: string): value is YoutubeStatus =>
-  value === "not_required" || value === "pending" || value === "processing" ||
-  value === "retry" || value === "uploaded" || value === "error";
+const renderLabel = (value: string) => renderLabels[value as RenderStatus] ?? "Estado de render no reconocido";
+const youtubeLabel = (value: string) => labels[value as YoutubeStatus] ?? "Estado de sincronización no reconocido";
 
 export function YoutubeVideoManagementPanel() {
   const [jobs, setJobs] = useState<VideoJob[]>([]);
@@ -72,7 +69,7 @@ export function YoutubeVideoManagementPanel() {
       if (!response.ok) throw new Error(result.error || "No se pudo consultar el estado de YouTube.");
       if (version !== loadVersion.current) return;
       const rows = Array.isArray(result.jobs) ? result.jobs as VideoJob[] : [];
-      setJobs(rows.filter(job => isRenderStatus(job.render_status) && isYoutubeStatus(job.youtube_upload_status)));
+      setJobs(rows);
     } catch (reason) {
       if (version !== loadVersion.current) return;
       setJobs([]);
@@ -190,13 +187,13 @@ export function YoutubeVideoManagementPanel() {
                 {visibleJobs.map(job => <tr key={job.id} className="border-b border-slate/5 align-top">
                   <td className="p-3"><p className="font-semibold">{job.memorial?.full_name || "Homenaje"}</p><p className="text-xs text-slate/55">/{job.memorial?.slug || "—"}</p><p className="mt-1 font-mono text-[10px] text-slate/40">{job.id}</p></td>
                   <td className="p-3">
-                    <p>{renderLabels[job.render_status]}</p>
+                    <p>{renderLabel(job.render_status)}</p>
                     <p className="text-xs text-slate/50">{job.progress}% · {job.current_step}</p>
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate/10" role="progressbar" aria-label={`Progreso de render ${job.progress}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, job.progress))}>
                       <div className="h-full rounded-full bg-[#4A5D4E]" style={{ width: `${Math.max(0, Math.min(100, job.progress))}%` }} />
                     </div>
                   </td>
-                  <td className="p-3"><span className={job.youtube_upload_status === "error" ? "font-semibold text-red-700" : job.youtube_upload_status === "uploaded" ? "font-semibold text-emerald-700" : "text-slate-700"}>{labels[job.youtube_upload_status]}</span>{job.youtube_next_attempt_at && <p className="mt-1 text-xs text-slate/50">Próximo intento: {date(job.youtube_next_attempt_at)}</p>}</td>
+                  <td className="p-3"><span className={job.youtube_upload_status === "error" ? "font-semibold text-red-700" : job.youtube_upload_status === "uploaded" ? "font-semibold text-emerald-700" : "text-slate-700"}>{youtubeLabel(job.youtube_upload_status)}</span>{job.youtube_next_attempt_at && <p className="mt-1 text-xs text-slate/50">Próximo intento: {date(job.youtube_next_attempt_at)}</p>}</td>
                   <td className="p-3 tabular-nums">{job.youtube_upload_attempts}</td>
                   <td className="p-3 whitespace-nowrap">{date(job.updated_at)}</td>
                   <td className="p-3 max-w-[280px] break-words text-xs">
