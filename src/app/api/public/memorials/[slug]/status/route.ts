@@ -5,8 +5,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) { const { slug } = await params; 
-  const slug = slug;
+export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) { const { slug } = await params;
   const headers = { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" };
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) {
     return NextResponse.json({ published: false }, { status: 404, headers });
