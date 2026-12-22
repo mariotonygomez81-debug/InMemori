@@ -34,3 +34,27 @@ test("authentication screens expose password visibility and preserve preview/rec
 test("the conversational Continue control is not added to product landing sections", () => {
   assert.doesNotMatch(read("src/components/marketing/ModernLandingShell.tsx"), /ContinueLanding/);
 });
+
+
+test("authentication screens apply the editorial visual system with accessible controls", () => {
+  const shell = read("src/components/auth/AuthExperienceShell.tsx");
+  const auth = read("src/components/auth/AuthForm.tsx");
+  const recovery = read("src/components/auth/PasswordRecoveryForm.tsx");
+  const styles = read("src/app/globals.css");
+  assert.match(shell, /inmemori-auth-shell/);
+  assert.match(shell, /inmemori-auth-story/);
+  assert.match(auth, /inmemori-auth-card/);
+  assert.match(auth, /inmemori-auth-form/);
+  assert.match(recovery, /inmemori-recovery-card/);
+  assert.match(auth, /aria-label="Correo electrónico"/);
+  assert.match(auth, /aria-label="Contraseña"/);
+  assert.match(recovery, /aria-label="Nueva contraseña"/);
+  assert.match(recovery, /aria-label="Repetir contraseña"/);
+  for (const token of ["inmemori-auth-story", "inmemori-auth-card", "inmemori-auth-form", "focus-visible", "prefers-reduced-motion"]) {
+    assert.ok(styles.includes(token), `missing authentication style: ${token}`);
+  }
+  assert.match(auth, /supabase\.auth\.signInWithPassword/);
+  assert.match(auth, /supabase\.auth\.signUp/);
+  assert.match(recovery, /resetPasswordForEmail/);
+  assert.match(recovery, /updateUser\(\{ password \}\)/);
+});
