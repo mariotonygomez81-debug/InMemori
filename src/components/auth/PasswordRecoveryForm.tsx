@@ -45,23 +45,23 @@ export function PasswordRecoveryForm({ mode }: { mode: "request" | "update" }) {
   }
 
   return (
-    <section className="w-full max-w-md rounded-3xl border border-slate/10 bg-white p-7 shadow-xl shadow-slate/5 sm:p-9">
+    <section className="inmemori-auth-card inmemori-recovery-card w-full max-w-md rounded-3xl border border-slate/10 bg-white p-7 shadow-xl shadow-slate/5 sm:p-9">
       <div className="mb-4 grid h-11 w-11 place-items-center rounded-2xl bg-amber-50 text-amber-800"><MailCheck size={21} aria-hidden="true" /></div>
       <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-700">Seguridad de tu cuenta</p>
       <h1 className="mt-3 font-display text-3xl font-semibold">{mode === "request" ? "Recuperar acceso" : "Crear nueva contraseña"}</h1>
       <p className="mt-2 text-sm leading-6 text-slate/60">{mode === "request" ? "Te enviaremos un enlace seguro al correo asociado a tu cuenta." : "Elegí una contraseña nueva para volver a tu espacio InMemori."}</p>
-      <form onSubmit={submit} className="mt-7 space-y-4">
+      <form onSubmit={submit} className="inmemori-auth-form mt-7 space-y-4">
         {mode === "request" ? <label className="block text-sm font-medium">Correo electrónico
-          <input required type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-[#FAF9F6] px-4 py-3 outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-600/15" />
+          <input aria-label="Correo electrónico" required type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-[#FAF9F6] px-4 py-3 outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-600/15" />
         </label> : <>
           <label className="block text-sm font-medium">Nueva contraseña
             <div className="relative mt-2">
-              <input required type={showPassword ? "text" : "password"} minLength={8} autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} className="w-full rounded-xl border border-slate/15 bg-[#FAF9F6] px-4 py-3 pr-12 outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-600/15" />
+              <input aria-label="Nueva contraseña" required type={showPassword ? "text" : "password"} minLength={8} autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} className="w-full rounded-xl border border-slate/15 bg-[#FAF9F6] px-4 py-3 pr-12 outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-600/15" />
               <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} aria-pressed={showPassword} className="absolute inset-y-0 right-2 inline-flex w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-600">{showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}</button>
             </div>
           </label>
           <label className="block text-sm font-medium">Repetir contraseña
-            <input required type={showPassword ? "text" : "password"} minLength={8} autoComplete="new-password" value={confirmation} onChange={event => setConfirmation(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-[#FAF9F6] px-4 py-3 outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-600/15" />
+            <input aria-label="Repetir contraseña" required type={showPassword ? "text" : "password"} minLength={8} autoComplete="new-password" value={confirmation} onChange={event => setConfirmation(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-[#FAF9F6] px-4 py-3 outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-600/15" />
           </label>
           <p className="text-xs text-slate-500">Usá al menos 8 caracteres. Podés mostrar u ocultar la contraseña antes de guardarla.</p>
         </>}
