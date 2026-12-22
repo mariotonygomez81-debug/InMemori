@@ -7694,3 +7694,12 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - No se modificó código de producto ni se ampliaron permisos. No hubo cambios de rol, titularidad, publicación, privacidad ni datos.
 - SHA verificado `130ff50249d13ba2438963e6d1de1bbe2fab82f0`: aplicación 312/312; TypeScript y ESLint correctos; 6/6 workflows PR y 2/2 workflows push correctos. CI global aprobado para este SHA.
 - Sin pruebas locales ni workflows manuales. Sin escrituras Supabase/Storage ni migraciones remotas; Render sin cambios/deploy. Costo cero. PR #1 abierta/Draft/no fusionada; `main` intacta.
+
+
+## HITO 124 — Recorrido de revisión privada y biblioteca — 22/12/2026
+- Se inspeccionó el recorrido existente de creación, biblioteca, editor y vista previa. Se identificó una inconsistencia de contenido: la vista previa presentaba siempre lenguaje de memoria/sepultura, incluso para historias de vida y mascotas.
+- La vista previa ahora lee life_status junto con la categoría y adapta su introducción para historias vivas. La ubicación se presenta de forma neutral y el botón de indicaciones no presupone una sepultura.
+- Se añade un enlace directo a «Volver a mi biblioteca» desde la revisión privada para cerrar el recorrido crear → revisar → editar → biblioteca.
+- Se amplía tests/dashboard-workspace.test.ts con contrato de lenguaje life-first, regreso a biblioteca y preservación de las restricciones de titularidad/privacidad.
+- Implementación: 5a31bf3c00987424cb080991f813fd4f2a0e7bfb. Prueba: dd039cbf3e4a203711fe552a2aa7df9bbc080bf2.
+- Sin cambios en APIs de mutación, publicación, titularidad, roles o permisos; no se cambian datos ni migraciones. Sin escrituras remotas en Supabase/Storage, sin cambios/despliegues Render, sin workflows manuales, sin dependencias ni costos. La verificación CI se consigna al cierre.
