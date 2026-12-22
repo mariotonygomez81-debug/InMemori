@@ -864,6 +864,21 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("No se pudo verificar el estado de las placas.", source)
 
 
+    def test_admin_plan_pricing_route_is_global_and_audited(self) -> None:
+        route = (ROOT / "src/app/api/admin/plans/route.ts").read_text(encoding="utf-8")
+        migration = (ROOT / "supabase/migrations/055_admin_plan_price_management.sql").read_text(encoding="utf-8")
+        panel = (ROOT / "src/components/admin/PlanPricingPanel.tsx").read_text(encoding="utf-8")
+        self.assertIn('context.access.scope !== "global"', route)
+        self.assertIn('admin_update_plan_price', route)
+        self.assertIn('readJsonBodyLimited', route)
+        self.assertIn("for update", migration.lower())
+        self.assertIn("platform.plan_price.updated", migration)
+        self.assertIn("previous_price_ars", migration)
+        self.assertIn("new_price_ars", migration)
+        self.assertIn("future_orders_only", migration)
+        self.assertIn("El cambio solo afectará nuevas órdenes", panel)
+
+
 @unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
 class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
     @classmethod
