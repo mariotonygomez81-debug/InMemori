@@ -2109,3 +2109,11 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 ### Cierre de verificación Hito 116
 - Registrar la consulta final de Actions y estado combinado para el commit documental. No iniciar workflows manuales. CI no se considera aprobado sin ejecución/checks.
 - No se publicaron historias ni se compartieron enlaces. No se realizaron escrituras remotas en Supabase/Storage ni cambios/despliegues en Render. main intacta y PR #1 sin fusionar.
+
+
+## HITO 117 — Protección de acciones duplicadas en publicación y retiro — 22/12/2026
+- En el panel de publicación se añade un cerrojo síncrono por memorial para impedir que dos clics rápidos inicien solicitudes POST/DELETE concurrentes antes de que React actualice el estado visual. El cerrojo se adquiere después de la confirmación explícita del usuario, antes de la petición de red, y se libera en `finally`.
+- Se expone `aria-busy` durante lectura y mutación para comunicar el estado de la operación. No se cambia el contrato API, la lógica SQL/RPC, el consentimiento, la titularidad, los permisos, el gate de pago ni el tratamiento de Storage.
+- La publicación y el retiro siguen requiriendo acciones separadas y confirmación; no se automatiza ninguna transición. Se añade prueba de contrato para el orden de confirmación/adquisición del cerrojo/solicitud y liberación.
+- Commits: `4ff6d8b0c86804b20c55a912981c94a909244307` (panel), `00c072c0e0023f036d7eda7d1bf8c4e6ead8fd9d` (prueba).
+- Verificación CI y estado final: pendientes de consulta; no ejecutar workflows manuales. Sin escrituras Supabase/Storage, sin cambios ni despliegues Render, sin nuevas dependencias/recursos/costos. main intacta; PR #1 sin fusionar.
