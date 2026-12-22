@@ -29,14 +29,14 @@ type WizardMemorial = {
   is_public: boolean; is_preview_draft: boolean; published_at: string | null;
 };
 
-export default async function CreateMemorialWizardPage({ params }: { params: { orderId: string } }) {
+export default async function CreateMemorialWizardPage({ params }: { params: Promise<{ orderId: string }> }) {\n  const { orderId } = await params;
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
   const { data: order, error } = await supabase.from("orders")
     .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,plans(name,slug)")
-    .eq("id", params.orderId).eq("user_id", user.id).maybeSingle();
+    .eq("id", orderId).eq("user_id", user.id).maybeSingle();
   if (error || !order) notFound();
   if (!isPaidOrder(order.status, order.paid_at, order.mp_payment_id, order.mp_provider_status)) redirect("/dashboard");
 
