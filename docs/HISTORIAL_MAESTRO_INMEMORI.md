@@ -7681,3 +7681,8 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - El panel diferencia intentos de render y de YouTube, comunica el próximo reintento de render y mantiene visible el estado de sincronización privada.
 - Se reutilizan los endpoints y permisos existentes. El worker conserva sus reintentos acotados/backoff y fencing; la RPC administrativa existente solo reencola una subida privada fallida con MP4 disponible. No se añade reintento manual de render ni se altera publicación, titularidad o privacidad.
 - Prueba de contrato añadida en `tests/admin-youtube.test.ts`; no se ejecuta localmente. Sin escrituras remotas Supabase/Storage, migraciones aplicadas, cambios/despliegues Render ni costos. CI se documenta al cierre.
+
+
+### Cierre de verificación Hito 122
+- Implementación verificada en el SHA `c65f2ef537f2388f2b2a80078a3169ca7d962005`. Los dos workflows `push` pasaron. Cinco workflows `pull_request` pasaron; el workflow de aplicación falló por seis tests ajenos a multimedia: cuatro contratos antiguos del Centro de Administración, uno de biblioteca Hito 118 y uno del wizard de historias vivas. TypeScript estricto pasó y los contratos multimedia de este hito dejaron de aparecer entre los fallos. CI global queda **no aprobado** hasta corregir los seis tests preexistentes.
+- No se ejecutaron tests locales ni workflows manuales. No hubo cambios remotos en Supabase/Storage, migraciones aplicadas ni cambios/despliegues Render. Sin costos ni recursos nuevos. PR #1 sigue abierta/Draft/no fusionada y `main` intacta.
