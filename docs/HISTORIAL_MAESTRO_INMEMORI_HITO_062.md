@@ -1053,3 +1053,12 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - CSS global añade estilos de alcance, responsive, foco visible y reduced motion. Prueba nueva en `tests/dashboard-workspace.test.ts`.
 - Commits: `744cf1cc6a0ff9ad6e944b9f5d0d9952ed1de332`, `5f22bc6bd06de2f6dc8a4d7d35e08fe683700724`, `011d61c96e57d6d1545198c8b79c5512c2a901b6`, `1cc279bb471e7be9ba69ed016f2f1471b4866f34`, `9125e859d887d33c4f35502809aacbd410f44f52`, `11c97407b7f0405136312466def41b6f267f0641`, `ce893649fac7334cf812d949859fff27d1237c09`.
 - Estado: CI no confirmado (sin runs push/PR ni checks combinados); sin pruebas locales. El último Render live sigue en `d3507e89511ff18a11d04d35537a31a5c3f9bd66`, AutoDeploy OFF. Sin escrituras Supabase ni cambios de recursos, main o merge.
+
+
+## HITO 112 — Rediseño de autenticación — 22/12/2026
+- `AuthExperienceShell`: panel de marca oscuro con iluminación bronce/salvia, tarjetas de confianza, composición responsive y versión móvil más compacta.
+- `AuthForm`: login/registro con tarjeta editorial, tipografía y campos de alto contraste; conserva el estado busy, validación, visibilidad de contraseña, registro sin rol seleccionable, confirmación de email y vinculación de preview.
+- `PasswordRecoveryForm`: solicitud y actualización de contraseña con superficies coherentes, feedback accesible, campos etiquetados y foco visible. Conserva los métodos Supabase Auth y respuesta neutra contra enumeración de cuentas.
+- CSS de alcance en `src/app/globals.css`, soporte safe-area y `prefers-reduced-motion`. Test visual/funcional ampliado en `tests/auth-experience.test.ts`.
+- Commits: `72d6d154c4133cf5ea3183c1697291e10396dde7`, `5483f747cb35d78d90602b86aec6e8dbcc622716`, `1db18ee3b078f7ae96669e5907fbe67329f067f4`, `b64e05c286a7b7e88af50346d3c63300e8de8f14`, `e83e3ef753d9cdf9988e9c5ece030e67f8244c01`.
+- Estado de CI, despliegue y restricciones: consultar resultado final de Actions/combined status; no se inicia CI manual ni deploy antes de validación. No se cambian servicios remotos, `main` ni PR #1.
