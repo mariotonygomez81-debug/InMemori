@@ -2214,3 +2214,8 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - La sección de ubicación usa una denominación neutral («Ubicación y referencias») y una acción de indicaciones genérica, adecuada para historias personales, mascotas y homenajes.
 - Se incorpora retorno explícito a la biblioteca personal desde la revisión. Se conserva el acceso autenticado, la titularidad, el filtro estricto de borrador privado y las URLs firmadas de corta duración.
 - No se modifica publicación, visibilidad, permisos, roles ni datos. No se incorporan dependencias ni servicios.
+
+
+### Hito 124 — ajuste de lenguaje para estado vital no especificado
+- Cuando el estado vital no está indicado, la introducción también es neutral («La historia de»); solo el estado explícito deceased usa el lenguaje de recuerdo/memoria. Esto evita inferir fallecimiento por defecto.
+- Ajuste de implementación `d6f7bd621a4446148305c0b2e738bd2b538fc77c` y contrato `3959f2c594172a0066b48e074b27835a112e2cc4`.
