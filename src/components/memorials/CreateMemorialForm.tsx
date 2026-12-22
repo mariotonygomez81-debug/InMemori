@@ -209,7 +209,7 @@ export function CreateMemorialForm() {
       </div>
       <label className="block text-sm font-medium">
         {isPet ? "Su personalidad y aventuras (opcional)" : isLivingStory ? "Momentos de su vida (opcional)" : "Su historia (opcional)"}
-        <textarea maxLength={10000} rows={5} value={biography} onChange={(event) => setBiography(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="{isPet ? "Contá cómo llegó a sus vidas, sus ocurrencias, juegos favoritos y los momentos que comparten..." : isLivingStory ? "Compartí experiencias, sueños, aprendizajes y momentos que quieras celebrar..." : "Compartí recuerdos, momentos importantes y aquello que quieran conservar..."}" />
+        <textarea maxLength={10000} rows={5} value={biography} onChange={(event) => setBiography(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder={isPet ? "Contá cómo llegó a sus vidas, sus ocurrencias, juegos favoritos y los momentos que comparten..." : isLivingStory ? "Compartí experiencias, sueños, aprendizajes y momentos que quieras celebrar..." : "Compartí recuerdos, momentos importantes y aquello que quieran conservar..."} />
       </label>
 
       <section aria-label="Vista previa de la historia" className="overflow-hidden rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] shadow-[0_22px_65px_-45px_rgba(23,35,43,.5)]">
