@@ -4,7 +4,7 @@ export const photoRestorationRequestSchema = z.object({
   memorialId: z.string().uuid(),
   mediaId: z.string().uuid(),
   consent: z.literal(true, {
-    errorMap: () => ({ message: "Necesitamos tu consentimiento para enviar la fotografía al servicio de IA." })
+    error: "Necesitamos tu consentimiento para enviar la fotografía al servicio de IA."
   })
 }).strict();
 
