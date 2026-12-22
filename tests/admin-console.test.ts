@@ -332,3 +332,30 @@ test("admin grant selector excludes the acting administrator and labels only the
   assert.match(ui,/u\.role==="admin"\?"Administrador":"Usuario"/);
   assert.match(ui,/No hay accesos administrativos activos en los usuarios cargados/);
 });
+
+
+test("admin overview counts private drafts separately from public-draft anomalies",()=>{
+  const api=read("src/app/api/admin/overview/route.ts");
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(api,/\.eq\("is_preview_draft", true\)\.eq\("is_public", false\)/);
+  assert.match(api,/inconsistentMemorials/);
+  assert.match(api,/\.eq\("is_preview_draft", true\)\.eq\("is_public", true\)/);
+  assert.match(api,/inconsistentMemorialStates: inconsistentMemorials\.count \?\? 0/);
+  assert.match(ui,/inconsistentMemorialStates:number/);
+  assert.match(ui,/\["Borradores privados",metrics\?\.previewDrafts\]/);
+  assert.match(ui,/\["Estados públicos inconsistentes",metrics\?\.inconsistentMemorialStates\]/);
+});
+
+test("admin order list provides human-readable operational states and an explicit local filter",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const api=read("src/app/api/admin/orders/route.ts");
+  assert.match(ui,/const orderStatusLabel=/);
+  assert.match(ui,/pending_payment:"Pago pendiente"/);
+  assert.match(ui,/queued_render:"En cola de producción"/);
+  assert.match(ui,/ready_to_print:"Lista para imprimir"/);
+  assert.match(ui,/orderStatusFilter/);
+  assert.match(ui,/Todos los estados/);
+  assert.match(ui,/Últimas 100 órdenes disponibles/);
+  assert.match(ui,/paymentVerified\?"Verificado":"No verificado"/);
+  assert.match(api,/const allowedStatuses = \["draft","pending_payment","paid","queued_render","ready_to_print","printed","shipped"\]/);
+});
