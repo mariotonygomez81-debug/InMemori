@@ -16,6 +16,27 @@ type Filter="open"|"escalated"|"resolved";
 const formatDate=(v:string|null)=>v?new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(v)):"Sin fecha";
 const shortHash=(v:string|null)=>v?v.slice(0,16)+"…":"No disponible";
 const size=(v:number|null)=>v===null?"No disponible":new Intl.NumberFormat("es-AR").format(v)+" bytes";
+const reconciliationLabel=(value:string)=>({
+  identical_manual_review:"Coincidencia exacta · revisión manual",
+  different_manual_review:"Contenido diferente · revisión manual",
+  manual_review:"Revisión manual requerida"
+} as Record<string,string>)[value]??"Estado de reconciliación no reconocido";
+const outcomeLabel=(value:string|null)=>({
+  absent:"Objeto no encontrado en la última consulta",
+  identical:"Contenido idéntico",
+  different:"Contenido diferente",
+  uncertain:"Resultado no concluyente"
+} as Record<string,string>)[value??""]??"Sin resultado disponible";
+const storageLabel=(value:string)=>({
+  pending:"Carga pendiente de verificación",
+  verified:"Carga verificada"
+} as Record<string,string>)[value]??"Estado de carga no reconocido";
+const decisionLabel=(value:string|null)=>({
+  acknowledge_preserve_evidence:"Revisado · evidencia conservada",
+  confirm_absent:"Ausencia confirmada por revisión humana",
+  escalate:"Escalado para segunda revisión"
+} as Record<string,string>)[value??""]??"Sin decisión";
+
 
 export function RenderUploadReviewPanel(){
   const [status,setStatus]=useState<Filter>("open");
@@ -85,15 +106,15 @@ export function RenderUploadReviewPanel(){
     {notice&&<p role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {loading?<p className="py-8 text-sm text-slate/55">Cargando revisiones…</p>:reviews.length===0?<p className="py-8 text-sm text-slate/55">No hay revisiones en este estado.</p>:
       <div className="mt-4 space-y-4">{reviews.map(review=><article key={review.review_id} className="rounded-xl border border-slate/10 p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-gold">{review.reconciliation_state.replaceAll("_"," ")}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-gold">{reconciliationLabel(review.reconciliation_state)}</p>
           <h3 className="mt-1 text-sm font-semibold">Trabajo {review.job_id.slice(0,8)} · Revisión {review.review_version}</h3>
           <p className="mt-1 text-xs text-slate/55">Creada {formatDate(review.created_at)} · Observada {formatDate(review.reconciled_at)} · Intentos {review.reconciliation_attempts}</p></div>
           <span className="rounded-full bg-slate/5 px-3 py-1 text-xs">{review.review_status==="escalated"?"Escalada":review.review_status==="resolved"?"Resuelta":"Pendiente"}</span></div>
         <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
           <div><dt className="text-slate/55">Hash original · tamaño</dt><dd className="mt-1 font-mono">{shortHash(review.original_sha256)} · {size(review.original_byte_size)}</dd></div>
           <div><dt className="text-slate/55">Hash observado · tamaño</dt><dd className="mt-1 font-mono">{shortHash(review.observed_sha256)} · {size(review.observed_byte_size)}</dd></div>
-          <div><dt className="text-slate/55">Última observación</dt><dd className="mt-1">{review.last_outcome??"Sin dato"} · {review.reconciliation_error_code??"Sin error de lectura"}</dd></div>
-          <div><dt className="text-slate/55">Estado de la intención</dt><dd className="mt-1">{review.storage_status}</dd></div>
+          <div><dt className="text-slate/55">Última observación</dt><dd className="mt-1">{outcomeLabel(review.last_outcome)} · {review.reconciliation_error_code??"Sin error de lectura"}</dd></div>
+          <div><dt className="text-slate/55">Estado de la intención</dt><dd className="mt-1">{storageLabel(review.storage_status)}</dd></div>
         </dl>
         {review.review_status!=="resolved"&&<div className="mt-4 flex flex-wrap gap-2">
           {review.last_outcome==="absent"&&review.reconciliation_state==="manual_review"&&<button type="button" disabled={busyId!==null} onClick={()=>void decide(review,"confirm_absent")} className="rounded-full border border-slate/20 px-3 py-2 text-xs font-semibold disabled:opacity-50">Confirmar ausencia observada</button>}
@@ -101,10 +122,10 @@ export function RenderUploadReviewPanel(){
           {review.review_status!=="escalated"&&<button type="button" disabled={busyId!==null} onClick={()=>void decide(review,"escalate")} className="rounded-full border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-900 disabled:opacity-50">Escalar</button>}
           {busyId===review.review_id&&<span className="self-center text-xs text-slate/55">Guardando…</span>}
         </div>}
-        {review.review_status==="resolved"&&<p className="mt-3 text-xs text-slate/55">Decisión {review.review_decision} · {formatDate(review.reviewed_at)} · {review.review_reason_code}</p>}
+        {review.review_status==="resolved"&&<p className="mt-3 text-xs text-slate/55">Decisión {decisionLabel(review.review_decision)} · {formatDate(review.reviewed_at)}</p>}
         <RenderUploadReviewHistory reviewId={review.review_id}/>
       </article>)}</div>}
     {hasMore&&<button type="button" onClick={()=>void load(false,cursor)} disabled={loadingMore} className="mt-4 rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">{loadingMore?"Cargando…":"Cargar más revisiones"}</button>}
-    <p className="mt-4 text-xs leading-5 text-slate/50">No se muestran rutas de Storage ni tokens de ejecución. Confirmar ausencia describe únicamente la última observación y no activa borrado. Toda decisión requiere permiso superadministrador y queda en un historial append-only.</p>
+    <p className="mt-4 text-xs leading-5 text-slate/50">No se muestran rutas de Storage ni tokens de ejecución. Confirmar ausencia describe únicamente la última observación y no activa borrado. Toda decisión requiere un administrador con alcance global vigente y queda en un historial append-only.</p>
   </section>;
 }
