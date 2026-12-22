@@ -95,8 +95,8 @@ export function CreateMemorialForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <section aria-label="Progreso de tu historia" className="rounded-2xl border border-amber-200 bg-[#F7F3EB] p-4 sm:p-5">
+    <form onSubmit={handleSubmit} className="space-y-7">
+      <section aria-label="Progreso de tu historia" className="rounded-[1.75rem] border border-[#A66B4B]/20 bg-[#F1E8DA] p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.16em] text-amber-800">Tu historia comienza acá</p>
@@ -114,14 +114,14 @@ export function CreateMemorialForm() {
         </div>
       </section>
       <div>
-        <h3 className="text-base font-semibold text-slate-900">Identidad de la historia</h3>
+        <h3 className="font-display text-2xl font-semibold tracking-tight text-[#17232B]">Identidad de la historia</h3>
         <p className="mt-1 text-xs leading-5 text-slate-500">Elegí cómo querés presentar este recuerdo.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
           ¿De quién es esta historia?
-          <select value={category} onChange={(event) => setCategory(event.target.value as Category)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3">
+          <select value={category} onChange={(event) => setCategory(event.target.value as Category)} className="mt-2 w-full rounded-2xl border border-[#17232B]/15 bg-[#FAF9F6] px-4 py-3.5 text-[#17232B] shadow-sm outline-none transition focus:border-[#A66B4B] focus:ring-2 focus:ring-[#A66B4B]/15">
             <option value="person">Persona</option>
             <option value="pet">Mascota</option>
             <option value="historical">Figura histórica</option>
@@ -164,7 +164,7 @@ export function CreateMemorialForm() {
       </div>
       <label className="block text-sm font-medium">
         Enlace de la historia
-        <div className="mt-2 flex items-center rounded-xl border border-slate/15 bg-white px-3">
+        <div className="mt-2 flex items-center rounded-2xl border border-[#17232B]/15 bg-[#FAF9F6] px-4 focus-within:border-[#A66B4B] focus-within:ring-2 focus-within:ring-[#A66B4B]/15">
           <span className="text-sm text-slate/45">/m/</span>
           <input
             required
@@ -175,7 +175,7 @@ export function CreateMemorialForm() {
               setSlugEdited(true);
               setSlug(toSlug(event.target.value));
             }}
-            className="min-w-0 flex-1 bg-transparent px-2 py-3 outline-none"
+            className="min-w-0 flex-1 bg-transparent px-2 py-3.5 text-[#17232B] outline-none"
             placeholder="nombre-del-homenaje"
           />
         </div>
@@ -209,8 +209,8 @@ export function CreateMemorialForm() {
         <textarea maxLength={10000} rows={5} value={biography} onChange={(event) => setBiography(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Compartí recuerdos, momentos importantes y aquello que quieran conservar..." />
       </label>
 
-      <section aria-label="Vista previa de la historia" className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="border-b border-slate-100 bg-[#FAF9F6] px-4 py-3">
+      <section aria-label="Vista previa de la historia" className="overflow-hidden rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] shadow-[0_22px_65px_-45px_rgba(23,35,43,.5)]">
+        <div className="border-b border-[#17232B]/10 bg-[#F1E8DA] px-5 py-4">
           <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-800">Así va tomando forma</p>
         </div>
         <div className="px-5 py-6 text-center">
@@ -223,7 +223,7 @@ export function CreateMemorialForm() {
       </section>
       {success && <div role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</div>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
-      <button type="submit" disabled={busy || !fullName.trim() || !slug.trim()} className="inline-flex w-full items-center justify-center rounded-full bg-slate px-6 py-3.5 font-semibold text-white transition hover:bg-slate/90 disabled:cursor-not-allowed disabled:opacity-50">
+      <button type="submit" disabled={busy || !fullName.trim() || !slug.trim()} className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-[#17232B] px-6 py-4 font-bold text-[#FAF9F6] shadow-lg transition hover:-translate-y-0.5 hover:bg-[#263A43] disabled:cursor-not-allowed disabled:opacity-50">
         {busy ? "Guardando homenaje..." : "Guardar borrador"}
       </button>
       <p className="text-xs leading-5 text-slate/50">Se guarda como borrador privado. No se publica ni cambia su visibilidad; podés decidir más adelante si compartirla.</p>
