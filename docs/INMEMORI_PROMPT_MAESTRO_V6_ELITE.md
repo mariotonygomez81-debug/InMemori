@@ -1601,3 +1601,14 @@ El modelo unificado de cuentas y la migración 054 quedaron implementados y vali
 - La primera ejecución de la comprobación SQL de 055 falló por el delimitador dollar-quoted truncado en el bloque de shell. Se corrigió a delimitador explícito `$plancheck$`; la nueva ejecución aplicó la migración y validó permisos correctamente.
 - Estado Git final de este hito: `chore/reproducible-npm-lock` en `bbb2e6f8188a5e0b70e5dfce5c000166ed6fca9f`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft y sin merge.
 - No se desplegó, no se fusionó PR, no se ejecutaron migraciones ni escrituras remotas Supabase/Storage, no se crearon buckets ni se cargaron archivos. Render/AutoDeploy permanecen sin cambios. El Prompt Maestro de Mejoras Futuras no fue leído, ejecutado ni modificado.
+
+
+## Hito 093 — galería pública ampliable con visor accesible (22/12/2026)
+
+- **Requisito Blueprint retomado:** la experiencia pública del memorial contempla galería fotográfica con Lightbox. La página pública ya mostraba la selección de fotos autorizadas en una grilla, pero no permitía ampliarlas ni recorrerlas sin salir del perfil.
+- Se incorpora `PublicMemorialGallery`, conectada a `/m/[slug]`, que conserva la grilla de fotografías autorizadas y abre un visor modal sobre la misma página. Incluye navegación anterior/siguiente circular, contador visible, cierre por botón, clic en el fondo y tecla Escape, además de flechas izquierda/derecha.
+- **Accesibilidad y responsive:** el visor expone `role=dialog`, `aria-modal`, nombres accesibles para sus controles, estado anunciado con `aria-live`, foco inicial en cerrar y controles táctiles de al menos 44 px. La imagen se adapta al alto disponible en móvil y escritorio.
+- El componente recibe exclusivamente las URLs públicas ya derivadas de los paths presentes en la vista autorizada del memorial; no agrega consultas, endpoints, permisos, copias de Storage ni cambios de privacidad. La galería permanece vacía si el perfil no tiene fotografías autorizadas.
+- Se agrega `tests/public-memorial-gallery.test.ts` a `test:preview`, verificando el montaje desde la página pública, el diálogo accesible, controles, teclado, contador y navegación.
+- **CI pendiente** al registrar esta entrada; no se declara validado hasta comprobar los workflows del commit.
+- Sin dependencias ni migraciones nuevas, sin escrituras/migraciones remotas Supabase/Storage, sin despliegue, merge, cambios Render/AutoDeploy ni ejecución/modificación del Prompt Maestro de Mejoras Futuras.
