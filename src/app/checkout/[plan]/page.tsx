@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { CheckoutStart } from "@/components/checkout/CheckoutStart";
 import { getCommercialPlan } from "@/lib/commercial";
 
-export default function CheckoutPage({ params }: { params: { plan: string } }) {
-  const plan = getCommercialPlan(params.plan);
+export default async function CheckoutPage({ params }: { params: Promise<{ plan: string }> }) {\n  const { plan: planSlug } = await params;
+  const plan = getCommercialPlan(planSlug);
   if (!plan) notFound();
   return (
     <main className="grid min-h-screen place-items-center px-5 py-12">
