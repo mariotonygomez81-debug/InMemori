@@ -65,7 +65,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
       const matchesFilter = filter === "all" ||
         (filter === "draft" && story.is_preview_draft) ||
         (filter === "published" && story.is_public && !story.is_preview_draft) ||
-        (filter === "private" && !story.is_public && !story.is_preview_draft);
+        (filter === "private" && !story.is_public && !story.is_preview_draft) ||\n        (filter === "pets" && story.category === "pet");
       return matchesQuery && matchesFilter;
     });
   }, [stories, query, filter]);
@@ -85,7 +85,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
             <option value="all">Todas</option>
             <option value="draft">Borradores</option>
             <option value="published">Publicadas</option>
-            <option value="private">Privadas</option>
+            <option value="private">Privadas</option>\n            <option value="pets">Mascotas</option>
           </select>
         </label>
       </div>
