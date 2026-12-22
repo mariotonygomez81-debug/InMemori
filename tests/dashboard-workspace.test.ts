@@ -7,6 +7,8 @@ const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx")
 const storyCollection = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");
 const landing = readFileSync(join(process.cwd(), "src/components/marketing/LifeFirstLanding.tsx"), "utf8");
 const adminConsole = readFileSync(join(process.cwd(), "src/components/admin/AdminConsole.tsx"), "utf8");
+const publicStory = readFileSync(join(process.cwd(), "src/app/m/[slug]/page.tsx"), "utf8");
+const publicGallery = readFileSync(join(process.cwd(), "src/components/memorials/PublicMemorialGallery.tsx"), "utf8");
 
 test("member workspace exposes responsive navigation to every existing dashboard flow", () => {
   for (const section of ["resumen", "ordenes", "crear", "historias", "cuenta"]) {
@@ -180,4 +182,17 @@ test("pet and living-story universes have dedicated routes and account entry poi
   assert.match(universe, /Tu historia no espera al mañana/);
   assert.match(adminConsole, /rounded-\[1.75rem\].*bg-\[#FAF9F6\]/);
   assert.match(adminConsole, /bg-\[#17232B\]/);
+});
+
+
+test("public pet profiles use an animal-specific editorial story and photo album", () => {
+  assert.match(publicStory, /Una historia de compañía y cariño/);
+  assert.match(publicStory, /Acompañando esta historia/);
+  assert.match(publicStory, /Siempre en nuestros recuerdos/);
+  assert.match(publicStory, /isPet=\{memorial.category === "pet"\}/);
+  assert.match(publicGallery, /Su álbum de aventuras/);
+  assert.match(publicGallery, /Momentos de su mundo/);
+  assert.match(publicGallery, /fotografías autorizadas/);
+  assert.match(storyCollection, /Su mundo, sus aventuras y los momentos que compartieron/);
+  assert.match(storyCollection, /Buscar personas, mascotas, historias o enlaces/);
 });
