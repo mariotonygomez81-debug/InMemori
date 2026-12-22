@@ -1,0 +1,43 @@
+# Prompt Maestro v3: Arquitectura Web/App de Vanguardia — InMemori
+
+**Documento rector de diseño UI/UX e ingeniería frontend.** Transcripción estructurada del PDF proporcionado por el usuario: `Prompt_Diseno_UI_UX_InMemori_v3_Vanguardia.pdf` (2 páginas).
+
+## 1. Visión de producto y paradigma App-Like Web
+
+Actuar como Principal Product Designer e Ingeniero Frontend Senior especializado en experiencias web de próxima generación que se sienten tan fluidas, táctiles y rápidas como una aplicación nativa.
+
+**Concepto: Editorial Craft + Modern Spatial Web.** Combinar la calidez de un libro artesanal con las capacidades avanzadas de la web moderna: transiciones de estado sin cortes, física natural en gestos táctiles, adaptación inteligente al contexto del dispositivo y asistencia creativa fluida.
+
+## 2. Sistema visual, iluminación y tipografía fluida
+
+- **Paleta dual adaptativa (Light cálido por defecto + Dark nocturno opcional):**
+  - Modo Día (Papel Marfil): fondo `#FAF8F5`, tarjetas `#F2EFE9`, tinta `#1E1E1E`, acento Bronce `#B88655`, Salvia `#4A5D4E`.
+  - Modo Vela/Nocturno (`prefers-color-scheme`): fondo Carbón Cálido `#161513`, superficies `#211F1C`, tinta Crema `#F4F1EA`, acento Dorado Suave `#D4A373`.
+- **Tipografía fluida con `clamp()`:** escala matemática sin saltos entre móvil y escritorio. Ejemplo H1: `clamp(2.4rem, 5vw + 1rem, 4.5rem)`. Combinar serif expresiva (Fraunces o Playfair Display, ejes variables de peso/suavidad) con sans-serif geométrica humana (Plus Jakarta Sans).
+- **Materialidad y profundidad sutil:** bordes interiores iluminados (`inset 0 1px 0 rgba(255,255,255,0.6)`), textura orgánica casi imperceptible (opacidad 0.02, SVG noise) y glassmorphism saturado (`backdrop-filter: blur(16px) saturate(140%)`). Aplicar con moderación y sin perjudicar legibilidad, rendimiento ni accesibilidad.
+
+## 3. Tecnologías web y patrones App de vanguardia
+
+- **View Transitions API y Shared Element Transitions:** al abrir un universo (Personas o Mascotas) o un ejemplo, animar la transición entre miniatura y vista ampliada para lograr continuidad de app nativa. Usar fallback cuando la API no esté disponible.
+- **Scroll-Driven Animations (CSS nativo):** usar timelines vinculadas al desplazamiento (`animation-timeline: view()`) para revelar fotografías, conectar la línea temporal de «Cómo funciona» y aplicar parallax sutil al mockup de smartphone + placa QR. No sobrecargar el hilo principal de JavaScript.
+- **Bento Grid interactivo con Spotlight Hover:** cuadrícula asimétrica responsive con CSS Subgrid y Container Queries. En hover, halo cálido radial que sigue el puntero. En táctil y teclado, ofrecer estados equivalentes; no depender exclusivamente del hover.
+- **Estudio creativo Live Preview, Optimistic UI y Local-First:**
+  - Persistencia instantánea del borrador en navegador (IndexedDB/localStorage) con indicador discreto de guardado local y vencimiento de 48 h, únicamente si coincide con las políticas reales de privacidad, consentimiento, retención y sincronización del producto. No persistir fotos o datos sensibles sin controles y protección adecuados.
+  - Asistente de escritura guiada mediante Prompt Chips editables: «Un recuerdo favorito», «Lo que nos enseñó», «Su personalidad».
+  - Generación/actualización de QR en vivo en la vista previa, con bordes redondeados y marca central, vinculado al destino real y válido. Nunca presentar un QR ficticio como funcional.
+- **Experiencia móvil nativa (PWA y gestos táctiles):**
+  - Bottom Sheets y Floating Pill Switcher para alternar Editar/Vista Previa, con `env(safe-area-inset-bottom)`, gestos accesibles y alternativa visible para teclado.
+  - Web Share API para compartir la vista previa por aplicaciones compatibles; fallback de copiar enlace y compartir tradicional.
+
+## 4. Rendimiento, accesibilidad y estándares de ingeniería
+
+- **Core Web Vitals:** lazy loading inteligente, `decoding="async"`, formatos WebP/AVIF, placeholders LQIP/Blur-up y compresión cliente cuando aporte valor y sea segura.
+- **Microinteracciones y accesibilidad:** foco visible elegante (`:focus-visible`), navegación completa por teclado, soporte estricto para `prefers-reduced-motion` y contraste WCAG AA como mínimo. No sacrificar contraste por estética.
+
+## 5. Aplicación obligatoria en InMemori
+
+Este documento debe consultarse antes de diseñar, modificar o construir cualquier interfaz gráfica de InMemori: landing, navegación, login/registro, dashboard, panel de administración, biblioteca, perfiles de personas y mascotas, editor, galerías, vista previa, memorial/historia pública y experiencia móvil/PWA.
+
+La arquitectura debe sentirse como una plataforma/app organizada —menús, secciones, pestañas, paneles y navegación persistente— y no como una landing interminable ni una plantilla SaaS genérica. Mantener el paradigma life-first: celebrar la vida presente, historias personales, familias, mascotas y recuerdos/legados; no reducir el producto a fallecimientos.
+
+**Jerarquía de decisión:** primero privacidad, seguridad, permisos, accesibilidad, integridad de datos y funcionamiento real; luego rendimiento y compatibilidad; después fidelidad visual y animaciones. Las técnicas descritas son patrones a evaluar, no autorización para inventar capacidades, persistir datos sin consentimiento, romper compatibilidad o introducir dependencias/costos innecesarios. Verificar soporte del navegador y proporcionar fallbacks.
