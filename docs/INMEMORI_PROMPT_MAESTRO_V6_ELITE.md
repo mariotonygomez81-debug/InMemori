@@ -2236,3 +2236,10 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - Se añadió contrato estático para el aislamiento de titularidad, estado privado, respuesta canónica y reconciliación de UI. Biblioteca y vista previa siguen consultando datos del servidor; no se añaden mutaciones optimistas ni publicación automática.
 - Sin cambios de esquema, migraciones, roles, permisos, datos remotos, Storage, Render, despliegues, workflows manuales, dependencias ni costos. CI se verifica sobre el SHA documental final; los contratos no se consideran ejecutados localmente.
 - Cierre de CI: GitHub Actions consultado para `push` y `pull_request` sobre el SHA documental final; no se encontraron ejecuciones y el estado combinado no contiene checks. CI queda **sin confirmar**, no aprobado. No se inició ningún workflow manual.
+
+## HITO 127 — Navegación segura y lecturas frescas — 22/12/2026
+- El editor detecta cambios pendientes en el formulario y los comunica visiblemente. Abrir la vista previa con cambios sin guardar se bloquea con instrucción clara; la navegación interna general pide confirmación explícita antes de descartar, y `beforeunload` protege la salida del documento.
+- Después de un PATCH válido, el editor adopta la instantánea confirmada y limpia el estado pendiente. La galería sigue refrescándose sin recargar el documento ni borrar campos aún editados.
+- Biblioteca y vista previa privadas se marcan `force-dynamic`, evitando reutilizar una página cacheada como si reflejara el último estado confirmado. Ambas continúan filtrando por usuario y el preview solo consulta borradores privados.
+- Prueba de contrato añadida para protección de navegación y lecturas frescas. Sin cambios en publicación, roles, titularidad, permisos, esquema, migraciones o Storage.
+- Sin escrituras remotas en Supabase/Storage, Render, despliegues, workflows manuales, pruebas locales, dependencias, recursos ni costos. CI se consultó sobre el SHA documental final y se registra su estado real.
