@@ -1,14 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+type RenderStatus = "pending" | "processing" | "completed" | "failed";
+type YoutubeStatus = "not_required" | "pending" | "processing" | "retry" | "uploaded" | "error";
 type VideoJob = {
   id: string;
   memorial: { slug: string; full_name: string } | null;
-  render_status: string;
+  render_status: RenderStatus;
   progress: number;
   current_step: string;
-  youtube_upload_status: "not_required" | "pending" | "processing" | "retry" | "uploaded" | "error";
+  youtube_upload_status: YoutubeStatus;
   youtube_video_id: string | null;
   youtube_video_url: string | null;
   youtube_uploaded_at: string | null;
@@ -19,7 +21,7 @@ type VideoJob = {
   updated_at: string;
 };
 
-const labels: Record<VideoJob["youtube_upload_status"], string> = {
+const labels: Record<YoutubeStatus, string> = {
   not_required: "No solicitada",
   pending: "En cola",
   processing: "Subiendo",
@@ -27,34 +29,64 @@ const labels: Record<VideoJob["youtube_upload_status"], string> = {
   uploaded: "Subido como privado",
   error: "Requiere intervención"
 };
-const date = (value: string | null) => value
-  ? new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
-  : "—";
+const renderLabels: Record<RenderStatus, string> = {
+  pending: "Pendiente",
+  processing: "En proceso",
+  completed: "Render completado",
+  failed: "Render fallido"
+};
+const date = (value: string | null) => {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? "Fecha no disponible"
+    : new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", timeStyle: "short" }).format(parsed);
+};
+const isRenderStatus = (value: string): value is RenderStatus =>
+  value === "pending" || value === "processing" || value === "completed" || value === "failed";
+const isYoutubeStatus = (value: string): value is YoutubeStatus =>
+  value === "not_required" || value === "pending" || value === "processing" ||
+  value === "retry" || value === "uploaded" || value === "error";
 
 export function YoutubeVideoManagementPanel() {
   const [jobs, setJobs] = useState<VideoJob[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
+  const [youtubeFilter, setYoutubeFilter] = useState<"all" | YoutubeStatus>("all");
+  const [renderFilter, setRenderFilter] = useState<"all" | RenderStatus>("all");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const loadVersion = useRef(0);
+  const retryInFlight = useRef(new Set<string>());
 
   const load = useCallback(async () => {
+    const version = ++loadVersion.current;
+    setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/admin/videos", { cache: "no-store" });
+      const params = new URLSearchParams();
+      if (youtubeFilter !== "all") params.set("status", youtubeFilter);
+      const suffix = params.size ? `?${params.toString()}` : "";
+      const response = await fetch(`/api/admin/videos${suffix}`, { cache: "no-store" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo consultar el estado de YouTube.");
-      setJobs(Array.isArray(result.jobs) ? result.jobs as VideoJob[] : []);
+      if (version !== loadVersion.current) return;
+      const rows = Array.isArray(result.jobs) ? result.jobs as VideoJob[] : [];
+      setJobs(rows.filter(job => isRenderStatus(job.render_status) && isYoutubeStatus(job.youtube_upload_status)));
     } catch (reason) {
+      if (version !== loadVersion.current) return;
+      setJobs([]);
       setError(reason instanceof Error ? reason.message : "No se pudo consultar el estado de YouTube.");
     } finally {
-      setLoading(false);
+      if (version === loadVersion.current) setLoading(false);
     }
-  }, []);
+  }, [youtubeFilter]);
 
   useEffect(() => { void load(); }, [load]);
 
   async function retry(jobId: string) {
+    if (retryInFlight.current.has(jobId)) return;
+    retryInFlight.current.add(jobId);
     setBusyId(jobId);
     setError("");
     setNotice("");
@@ -67,32 +99,87 @@ export function YoutubeVideoManagementPanel() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo solicitar el reintento.");
-      setNotice("Reintento registrado y auditado. El worker procesará el mismo MP4 privado; no se genera un render nuevo.");
+      setNotice("Reintento registrado y auditado. Se reutilizará el mismo MP4 privado; no se genera un render nuevo.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo solicitar el reintento.");
     } finally {
+      retryInFlight.current.delete(jobId);
       setBusyId("");
     }
   }
 
+  const visibleJobs = jobs.filter(job => renderFilter === "all" || job.render_status === renderFilter);
+  const counts = {
+    rendering: jobs.filter(job => job.render_status === "processing").length,
+    failedRender: jobs.filter(job => job.render_status === "failed").length,
+    waitingUpload: jobs.filter(job => ["pending", "processing", "retry"].includes(job.youtube_upload_status)).length,
+    uploadErrors: jobs.filter(job => job.youtube_upload_status === "error").length,
+    uploaded: jobs.filter(job => job.youtube_upload_status === "uploaded").length
+  };
+
   return (
-    <section className="mt-6 space-y-4 rounded-2xl border border-slate/10 bg-white p-5">
+    <section className="mt-6 space-y-4 rounded-2xl border border-slate/10 bg-white p-5" aria-busy={loading}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-semibold">Videos privados de YouTube</h2>
-          <p className="mt-1 text-sm text-slate/60">Estado del MP4, sincronización, errores de autorización/subida y reintentos. Se muestran hasta 100 trabajos recientes.</p>
+          <h2 className="font-display text-2xl font-semibold">Producción multimedia y videos privados</h2>
+          <p className="mt-1 text-sm text-slate/60">Seguimiento de renders y sincronización de MP4. Se consultan hasta 100 trabajos recientes; los indicadores reflejan únicamente ese conjunto.</p>
         </div>
-        <button type="button" onClick={() => void load()} disabled={loading || Boolean(busyId)} className="rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">Actualizar</button>
+        <button type="button" onClick={() => void load()} disabled={loading || Boolean(busyId)} aria-busy={loading} className="rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">
+          {loading ? "Actualizando…" : "Actualizar estados"}
+        </button>
       </div>
 
       <p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-        La subida usa OAuth del canal autorizado y privacidad <strong>private</strong>. El video no queda visible para todos los visitantes: solo para el propietario del canal y las cuentas que este autorice. El panel no modifica la privacidad ni publica videos.
+        La sincronización usa el canal autorizado y privacidad <strong>private</strong>. El video solo puede verlo el propietario del canal y las cuentas que este autorice. Este panel no cambia privacidad ni publica videos o historias.
       </p>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="Resumen de trabajos recientes">
+        {[
+          ["Renders en proceso", counts.rendering],
+          ["Renders fallidos", counts.failedRender],
+          ["Sincronizaciones activas", counts.waitingUpload],
+          ["Errores de sincronización", counts.uploadErrors],
+          ["Videos privados subidos", counts.uploaded]
+        ].map(([label, value]) => (
+          <article key={String(label)} className="rounded-xl border border-slate/10 bg-[#FAF9F6] p-3">
+            <p className="text-xs text-slate/60">{label}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{loading ? "…" : value}</p>
+          </article>
+        ))}
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1 text-xs font-semibold text-slate/65">
+          Estado de sincronización
+          <select value={youtubeFilter} onChange={event => setYoutubeFilter(event.target.value as "all" | YoutubeStatus)} disabled={loading || Boolean(busyId)} className="min-h-11 rounded-xl border border-slate/15 bg-white px-3 text-sm text-[#17232B]">
+            <option value="all">Todos los estados de YouTube</option>
+            <option value="pending">En cola</option>
+            <option value="processing">Subiendo</option>
+            <option value="retry">Reintento programado</option>
+            <option value="uploaded">Subido como privado</option>
+            <option value="error">Requiere intervención</option>
+            <option value="not_required">No solicitada</option>
+          </select>
+        </label>
+        <label className="grid gap-1 text-xs font-semibold text-slate/65">
+          Estado de render
+          <select value={renderFilter} onChange={event => setRenderFilter(event.target.value as "all" | RenderStatus)} disabled={loading || Boolean(busyId)} className="min-h-11 rounded-xl border border-slate/15 bg-white px-3 text-sm text-[#17232B]">
+            <option value="all">Todos los estados de render</option>
+            <option value="pending">Pendiente</option>
+            <option value="processing">En proceso</option>
+            <option value="completed">Render completado</option>
+            <option value="failed">Render fallido</option>
+          </select>
+        </label>
+      </div>
+
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+      {!loading && !error && <p className="text-xs text-slate/50">{visibleJobs.length} de {jobs.length} trabajos recientes visibles con los filtros actuales.</p>}
       {loading ? <p className="py-5 text-sm text-slate-500">Consultando trabajos de video…</p> :
-        jobs.length === 0 ? <p className="py-5 text-sm text-slate-500">Todavía no hay MP4 privados en la cola de YouTube.</p> :
+        error ? <p className="py-5 text-sm text-slate-500">Los datos anteriores se ocultaron porque no se pudo confirmar la consulta actual.</p> :
+        visibleJobs.length === 0 ? <p className="py-5 text-sm text-slate-500">No hay trabajos que coincidan con los filtros actuales.</p> :
           <div className="overflow-x-auto">
             <table className="w-full min-w-[980px] text-left text-sm">
               <thead><tr className="border-b text-xs text-slate/55">
@@ -100,9 +187,15 @@ export function YoutubeVideoManagementPanel() {
                 <th className="p-3">Intentos</th><th className="p-3">Actualizado</th><th className="p-3">Resultado / error</th><th className="p-3">Acción</th>
               </tr></thead>
               <tbody>
-                {jobs.map(job => <tr key={job.id} className="border-b border-slate/5 align-top">
+                {visibleJobs.map(job => <tr key={job.id} className="border-b border-slate/5 align-top">
                   <td className="p-3"><p className="font-semibold">{job.memorial?.full_name || "Homenaje"}</p><p className="text-xs text-slate/55">/{job.memorial?.slug || "—"}</p><p className="mt-1 font-mono text-[10px] text-slate/40">{job.id}</p></td>
-                  <td className="p-3"><p>{job.render_status}</p><p className="text-xs text-slate/50">{job.progress}% · {job.current_step}</p></td>
+                  <td className="p-3">
+                    <p>{renderLabels[job.render_status]}</p>
+                    <p className="text-xs text-slate/50">{job.progress}% · {job.current_step}</p>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate/10" role="progressbar" aria-label={`Progreso de render ${job.progress}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, job.progress))}>
+                      <div className="h-full rounded-full bg-[#4A5D4E]" style={{ width: `${Math.max(0, Math.min(100, job.progress))}%` }} />
+                    </div>
+                  </td>
                   <td className="p-3"><span className={job.youtube_upload_status === "error" ? "font-semibold text-red-700" : job.youtube_upload_status === "uploaded" ? "font-semibold text-emerald-700" : "text-slate-700"}>{labels[job.youtube_upload_status]}</span>{job.youtube_next_attempt_at && <p className="mt-1 text-xs text-slate/50">Próximo intento: {date(job.youtube_next_attempt_at)}</p>}</td>
                   <td className="p-3 tabular-nums">{job.youtube_upload_attempts}</td>
                   <td className="p-3 whitespace-nowrap">{date(job.updated_at)}</td>
