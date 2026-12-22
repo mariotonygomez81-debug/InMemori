@@ -1,4 +1,4 @@
-name: InMemori migrations 001-042 + 044-049 security, B2B, media and capsule validation (043 excluded)
+name: InMemori migrations 001-042 + 044 + 055 security and plan pricing validation (043 excluded)
 
 on:
   push:
@@ -70,6 +70,30 @@ jobs:
           done
       - name: Apply versioned public-view security correction 044 (043 intentionally excluded)
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/044_public_view_invoker_security.sql
+      - name: Apply audited global plan pricing migration 055
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/055_admin_plan_price_management.sql
+      - name: Assert plan pricing RPC remains server-only and auditable
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $
+          begin
+            if to_regprocedure('public.admin_update_plan_price(uuid,uuid,integer)') is null then
+              raise exception 'ADMIN_PLAN_PRICE_RPC_MISSING';
+            end if;
+            if has_function_privilege('anon','public.admin_update_plan_price(uuid,uuid,integer)','EXECUTE')
+              or has_function_privilege('authenticated','public.admin_update_plan_price(uuid,uuid,integer)','EXECUTE')
+              or not has_function_privilege('service_role','public.admin_update_plan_price(uuid,uuid,integer)','EXECUTE') then
+              raise exception 'ADMIN_PLAN_PRICE_RPC_GRANTS_MISMATCH';
+            end if;
+            if not exists (
+              select 1 from pg_constraint
+              where conrelid='public.admin_audit_events'::regclass
+                and contype='c'
+            ) then
+              raise exception 'ADMIN_AUDIT_EVENT_CONSTRAINT_MISSING';
+            end if;
+          end $;
+          SQL
       - name: Assert full schema, all six Storage buckets and access contracts
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
