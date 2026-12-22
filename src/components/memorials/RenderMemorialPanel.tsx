@@ -3,6 +3,7 @@
 import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_RENDER_AUDIO_OPTIONS, type RenderAudioOptions } from "@/lib/render-audio-options";
+import PrivateMemorialVideoPlayback from "@/components/memorials/PrivateMemorialVideoPlayback";
 
 type RenderJob = {
   id: string; status: "pending" | "processing" | "completed" | "failed";
@@ -26,7 +27,7 @@ const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 const MIN_AUDIO_BYTES = 1024 * 1024;
 const formatAudioSize = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 
-export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }: { memorialId: string; audioFeatureEnabled?: boolean }) {
+export function RenderMemorialPanel({ memorialId, slug, published = false, audioFeatureEnabled = false }: { memorialId: string; slug: string; published?: boolean; audioFeatureEnabled?: boolean }) {
   const [supabase] = useState(() => createClient());
   const latestRequest = useRef(0);
   const memorialContext = useRef(0);
@@ -82,7 +83,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
   const loadAudioTracks = useCallback(async () => {
     const contextId = memorialContext.current;
     const requestId = ++latestAudioTracksRequest.current;
-    if (!audioFeatureEnabled) { setAudioTracks([]); return; }
+    if (!audioFeatureEnabled || published) { setAudioTracks([]); setAudioTracksLoading(false); return; }
     setAudioTracksLoading(true); setAudioError("");
     try {
       const response = await fetch(`/api/memorials/${memorialId}/audio`, { cache: "no-store" });
@@ -92,7 +93,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
       setAudioTracks(Array.isArray(result.tracks) ? result.tracks as MemorialAudioTrack[] : []);
     } catch { if (contextId === memorialContext.current && requestId === latestAudioTracksRequest.current) setAudioError("No se pudo conectar con el catálogo privado de audio."); }
     finally { if (contextId === memorialContext.current && requestId === latestAudioTracksRequest.current) setAudioTracksLoading(false); }
-  }, [audioFeatureEnabled, memorialId]);
+  }, [audioFeatureEnabled, memorialId, published]);
 
   useEffect(() => {
     let active = true;
@@ -112,7 +113,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
     setLoading(true);
     const refresh = async () => { await loadLatest(); if (active) setLoading(false); };
     void refresh();
-    if (audioFeatureEnabled) void loadAudioTracks();
+    if (audioFeatureEnabled && !published) void loadAudioTracks();
     const channel = supabase.channel(`render-job-${memorialId}`).on("postgres_changes", {
       event: "*", schema: "public", table: "render_jobs", filter: `memorial_id=eq.${memorialId}`,
     }, payload => {
@@ -132,12 +133,12 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
       if (status === "SUBSCRIBED") void loadLatest();
     });
     return () => { active = false; memorialContext.current += 1; latestAudioTracksRequest.current += 1; latestRequest.current += 1; void supabase.removeChannel(channel); };
-  }, [audioFeatureEnabled, loadAudioTracks, loadLatest, memorialId, supabase]);
+  }, [audioFeatureEnabled, loadAudioTracks, loadLatest, memorialId, published, supabase]);
 
   async function uploadAudio(event: ChangeEvent<HTMLInputElement>) {
     const contextId = memorialContext.current;
     const file = event.target.files?.[0]; event.target.value = "";
-    if (!file || !audioFeatureEnabled || active) return;
+    if (!file || !audioFeatureEnabled || published || active) return;
     setAudioError(""); setAudioMessage("");
     if (file.size < MIN_AUDIO_BYTES || file.size > MAX_AUDIO_BYTES) { setAudioError("La pista debe pesar entre 1 y 50 MiB."); return; }
     setAudioUploadBusy(true);
@@ -158,7 +159,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
 
   async function retireAudio(trackId: string) {
     const contextId = memorialContext.current;
-    if (!audioFeatureEnabled || active) return;
+    if (!audioFeatureEnabled || published || active) return;
     if (confirmRetireTrackId !== trackId) { setConfirmRetireTrackId(trackId); return; }
     setAudioRetireBusy(true); setAudioError(""); setAudioMessage("");
     try {
@@ -176,6 +177,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
   }
 
   async function enqueueRender() {
+    if (published) return;
     const contextId = memorialContext.current;
     setBusy(true); setError("");
     try {
@@ -239,7 +241,7 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
       <div><h2 className="font-display text-2xl font-semibold">Video homenaje</h2>
         <p className="mt-2 text-sm leading-6 text-slate-600">El video se procesa en segundo plano. Primero se guarda en almacenamiento privado y luego se intenta subir al canal autorizado de YouTube con privacidad privada.</p></div>
 
-      <section className="space-y-3 rounded-xl border border-slate/10 bg-white p-4" aria-labelledby="memorial-audio-title">
+      {!published && <section className="space-y-3 rounded-xl border border-slate/10 bg-white p-4" aria-labelledby="memorial-audio-title">
         <div><h3 id="memorial-audio-title" className="font-semibold">Música del homenaje</h3>
           <p className="mt-1 text-sm text-slate-500">Podés usar la pista instrumental de InMemori o incorporar una pista propia/licenciada para este homenaje.</p></div>
         {audioFeatureEnabled ? (
@@ -268,9 +270,9 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
         ) : <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">La carga de pistas propias está deshabilitada de forma preventiva. Se habilitará únicamente después de autorizar y preparar la migración 042 y el bucket privado, y activar las dos banderas operativas del servidor. No se enviarán solicitudes de carga, listado ni retiro mientras permanezca deshabilitada.</p>}
         {audioMessage && <p role="status" className="text-sm text-emerald-800">{audioMessage}</p>}
         {audioError && <p role="alert" className="text-sm text-red-700">{audioError}</p>}
-      </section>
+      </section>}
 
-      {!active && job?.status !== "completed" && <fieldset disabled={busy} className="space-y-3 rounded-xl border border-slate/10 bg-white p-4">
+      {!published && !active && job?.status !== "completed" && <fieldset disabled={busy} className="space-y-3 rounded-xl border border-slate/10 bg-white p-4">
         <legend className="px-1 text-sm font-semibold">Opciones de audio por trabajo</legend>
         <label className="block text-sm">Voz de narración
           <select value={audioOptions.voice_id} onChange={event => setAudioOptions(current => ({ ...current, voice_id: event.target.value as RenderAudioOptions["voice_id"] }))} className="mt-1 w-full rounded-lg border border-slate/20 bg-white px-3 py-2">
@@ -307,9 +309,11 @@ export function RenderMemorialPanel({ memorialId, audioFeatureEnabled = false }:
         </div>
       ) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Todavía no se generó un video para este homenaje.</p>}
 
-      <button type="button" disabled={busy || active || job?.status === "completed"} onClick={enqueueRender} className="rounded-full bg-slate px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+      {published && <p className="rounded-xl border border-slate/10 bg-slate-50 p-4 text-sm text-slate-600">El homenaje está publicado. La configuración y generación del video quedan en modo de solo lectura; podés reproducir el MP4 privado desde esta cuenta.</p>}
+      {published && job?.status === "completed" && <PrivateMemorialVideoPlayback slug={slug} />}
+      {!published && <button type="button" disabled={busy || active || job?.status === "completed"} onClick={enqueueRender} className="rounded-full bg-slate px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
         {busy ? "Procesando solicitud…" : active ? "Video en proceso" : job?.status === "completed" ? "Video renderizado" : job?.status === "failed" ? "Reintentar render" : "Generar video homenaje"}
-      </button>
+      </button>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
       <p className="text-xs leading-5 text-slate-500">Las opciones de voz, narración y música se guardan por trabajo y se conservan en los reintentos. La subida de YouTube queda privada: solo el propietario del canal y las cuentas que autorice podrán reproducirla. Si falla, el MP4 permanece en el bucket privado para permitir reintentos.</p>
     </section>

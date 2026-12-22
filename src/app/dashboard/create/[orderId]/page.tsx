@@ -76,7 +76,7 @@ export default async function CreateMemorialWizardPage({ params }: { params: { o
               <ContinueStage href={plan?.slug === "homenaje" || plan?.slug === "legado" ? "#video" : "#publicacion"} />
             </section>
             {(plan?.slug === "homenaje" || plan?.slug === "legado") && <section id="video" className="scroll-mt-6" aria-label="Etapa 4 · Video homenaje">
-              <RenderMemorialPanel memorialId={memorial.id} audioFeatureEnabled={isMemorialAudioFeatureEnabled()} />
+              <RenderMemorialPanel memorialId={memorial.id} slug={memorial.slug} published={published} audioFeatureEnabled={isMemorialAudioFeatureEnabled()} />
               <ContinueStage href="#publicacion" />
             </section>}
             <section id="publicacion" className="scroll-mt-6" aria-label="Etapa 5 · Publicación">
