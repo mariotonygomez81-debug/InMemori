@@ -1155,3 +1155,5 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Correcciones finales de formato/tipado en el panel y endpoint de métricas. Se conserva la separación entre borradores privados y anomalías públicas; filtro de órdenes solo opera sobre las 100 órdenes recientes recibidas.
 - Commits adicionales: `49fc3824a92eba60f3331d7b8244eeb585dc1928`, `d76389d81407b6e8b520232695015cdfbb23e944`, `0ac3cdc14740fe2335f59855cf2ea536cd68ebf9`, `b04a4314850319b762ebd596dc5412ad790dbc8f`.
 - CI automático observado en cola al consultar ese SHA; sin ejecución manual ni tests locales. Estado final documentado después de consultar el HEAD documental.
+
+- **Verificación final:** HEAD documental `c21e73b014649603a3e87cd111719fc6c6e28b75`; no hay runs automáticos ni checks para ese SHA. CI sin confirmar. PR #1 abierta/Draft/no fusionada.
