@@ -228,3 +228,22 @@ test("internal workspaces use the Editorial Craft visual system without changing
   assert.match(storyEditor, /fetch\("\/api\/memorials"/);
   assert.match(adminConsole, /fetch\("\/api\/admin\/overview"/);
 });
+
+
+test("Hito 113 gives the personal library, editor and private preview a coherent accessible visual system", () => {
+  assert.match(storyCollection, /inmemori-story-library/);
+  assert.match(storyCollection, /inmemori-story-controls/);
+  assert.match(storyCollection, /inmemori-story-card/);
+  const editorPage = readFileSync(join(process.cwd(), "src/app/dashboard/memorials/[id]/page.tsx"), "utf8");
+  const previewPage = readFileSync(join(process.cwd(), "src/app/dashboard/memorials/[id]/preview/page.tsx"), "utf8");
+  assert.match(editorPage, /inmemori-story-editor/);
+  assert.match(previewPage, /inmemori-story-preview/);
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  for (const token of ["inmemori-story-card", "inmemori-story-controls", "focus-visible", "prefers-reduced-motion"]) {
+    assert.ok(styles.includes(token), "missing Hito 113 style: " + token);
+  }
+  assert.match(previewPage, /is_preview_draft", true/);
+  assert.match(previewPage, /is_public", false/);
+  assert.match(previewPage, /createSignedUrl/);
+  assert.match(editorPage, /eq\("user_id", user\.id\)/);
+});
