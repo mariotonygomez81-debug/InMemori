@@ -166,6 +166,11 @@ export default async function DashboardPage() {
           <footer className="mt-8 flex flex-col gap-2 border-t border-slate-200 py-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>© InMemori · Sus historias viven para siempre.</span><Link href="/" className="font-semibold text-amber-800 hover:underline">Volver al sitio público</Link></footer>
         </div>
       </div>
+      <nav aria-label="Accesos rápidos" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-[#17232B]/10 bg-[#FAF9F6]/95 px-3 py-2 pb-[max(.5rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_-30px_rgba(23,35,43,.35)] backdrop-blur-xl lg:hidden">
+        <a href="#resumen" className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-bold text-[#53616A]"><LayoutDashboard size={18}/>Inicio</a>
+        <a href="#crear" className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-bold text-[#A65318]"><Heart size={18}/>Crear historia</a>
+        <a href="#historias" className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-bold text-[#53616A]"><FileText size={18}/>Biblioteca</a>
+      </nav>
     </main>
   );
 }
