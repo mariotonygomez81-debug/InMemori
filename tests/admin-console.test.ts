@@ -300,3 +300,27 @@ test("admin console uses responsive workspace navigation with a desktop sidebar 
   assert.match(ui,/min-w-0/);
   assert.match(ui,/Acceso según permisos vigentes de la plataforma/);
 });
+
+
+test("admin console distinguishes loading from empty or unavailable data and exposes refresh state",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/const \[loading,setLoading\]=useState\(true\)/);
+  assert.match(ui,/aria-busy=\{loading\}/);
+  assert.match(ui,/loading\?"Actualizando…":"Actualizar datos"/);
+  assert.match(ui,/loading\?"Cargando…":"No disponible"/);
+  assert.match(ui,/loading\?"Cargando órdenes…":"No hay órdenes que coincidan\."/);
+  assert.match(ui,/loading\?"Cargando homenajes…":"No hay homenajes que coincidan\."/);
+});
+
+test("admin refresh does not refetch the entire console when the access target changes",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/setSelectedUser\(currentSelected=>/);
+  assert.match(ui,/\},\[accessScope,currentUserId\]\);/);
+  assert.doesNotMatch(ui,/\},\[accessScope,currentUserId,selectedUser\]\);/);
+});
+
+test("admin memorial directory explicitly flags contradictory public-draft state",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/m\.is_public&&m\.is_preview_draft\?"Estado inconsistente"/);
+  assert.match(ui,/m\.is_public&&m\.published_at\?"Publicado":m\.is_preview_draft\?"Borrador privado":"Privado"/);
+});
