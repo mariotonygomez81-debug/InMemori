@@ -109,3 +109,17 @@ test("render upload review uses the existing global-admin scope and readable rec
   assert.match(panel, /administrador con alcance global vigente/);
   assert.doesNotMatch(panel, /superadministrador/i);
 });
+
+
+test("admin multimedia includes render jobs without private MP4 and exposes only safe recovery metadata", () => {
+  const api = read("src/app/api/admin/videos/route.ts");
+  const panel = read("src/components/admin/YoutubeVideoManagementPanel.tsx");
+  assert.match(api, /error_log,render_attempts,render_next_attempt_at/);
+  assert.match(api, /safeRenderError/);
+  assert.match(api, /detalles técnicos están protegidos/);
+  assert.doesNotMatch(api, /\\.not\\("generated_video_storage_path"/);
+  assert.match(panel, /incluidos los que todavía no tienen MP4 privado/);
+  assert.match(panel, /Intentos \\(render \\/ YouTube\\)/);
+  assert.match(panel, /Próximo render:/);
+  assert.match(panel, /job\\.render_error/);
+});
