@@ -1189,3 +1189,11 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 ### Cierre de verificación Hito 122
 - SHA de implementación: `c65f2ef537f2388f2b2a80078a3169ca7d962005`. Workflows automáticos `push`: 2/2 correctos. Workflows `pull_request`: 5/6 correctos; el único fallo es el workflow general de aplicación con seis tests no relacionados con multimedia (Centro de Administración, biblioteca Hito 118 y wizard). TypeScript estricto pasó; los tests multimedia afectados por el cambio se corrigieron y no figuran en el fallo final. No declarar CI global aprobado.
 - No se ejecutaron workflows manuales ni pruebas locales. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegue ni costos. PR #1 permanece abierta y Draft; `main` intacta.
+
+
+## HITO 123 — Contratos de regresión alineados con la implementación vigente — 22/12/2026
+- Se investigaron los seis fallos del workflow general: cuatro tests de Centro de Administración, uno de biblioteca (Hito 118) y uno del wizard de historias vivas.
+- Se comprobó que los comportamientos de producto ya estaban implementados correctamente; los tests aún esperaban una dependencia obsoleta (`selectedUser`), una asignación directa en vez de un setter funcional, expresiones regex doblemente escapadas y un texto anterior del selector de estado vital.
+- Se actualizaron los contratos para validar el comportamiento actual sin debilitar la cobertura ni eliminar aserciones de privacidad y autorización. Se conserva la exclusión del actor como destinatario de concesión y el fallback a un usuario elegible.
+- CI automático sobre `130ff50249d13ba2438963e6d1de1bbe2fab82f0`: 312/312 tests de aplicación; TypeScript y ESLint aprobados; 6/6 workflows PR y 2/2 workflows push aprobados. No se usaron workflows manuales ni tests locales.
+- Sin cambios remotos Supabase/Storage, sin despliegue ni cambios Render, sin costo; `main` intacta y PR #1 sin fusionar.
