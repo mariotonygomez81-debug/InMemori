@@ -7551,3 +7551,11 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Commits: `744cf1cc6a0ff9ad6e944b9f5d0d9952ed1de332`, `5f22bc6bd06de2f6dc8a4d7d35e08fe683700724`, `011d61c96e57d6d1545198c8b79c5512c2a901b6`, `1cc279bb471e7be9ba69ed016f2f1471b4866f34`, `9125e859d887d33c4f35502809aacbd410f44f52`, `11c97407b7f0405136312466def41b6f267f0641`, `ce893649fac7334cf812d949859fff27d1237c09`.
 - Se añade una prueba de contrato visual que verifica clases y estilos junto a contratos de autenticación, creación y endpoint administrativo.
 - CI de `ce893649...`: sin ejecuciones devueltas para push/pull_request y sin checks combinados; no confirmado. Sin pruebas locales ni inspección visual real de navegador. Render sigue en deploy `d3507e89511ff18a11d04d35537a31a5c3f9bd66` (live), anterior a este hito; AutoDeploy OFF. Sin cambios remotos en Supabase/Render, main intacta y PR #1 sin fusionar.
+
+
+## HITO 112 — Rediseño de autenticación — 22/12/2026
+- Se unifica el lenguaje visual de `/login`, `/register`, `/forgot-password` y `/reset-password` mediante `AuthExperienceShell`: panel editorial oscuro con mensajes de privacidad y panel de formulario marfil. El panel se oculta en móvil y se mantiene logo, navegación de retorno y sello de acceso protegido.
+- `AuthForm` y `PasswordRecoveryForm` reciben superficies, tipografía, inputs y botones de contraste reforzado; se agregan nombres accesibles explícitos a campos y foco visible. Se preserva el control mostrar/ocultar contraseña.
+- Flujos intactos: inicio y registro mediante Supabase Auth, confirmación de correo, `auth/callback`, redirecciones seguras, vinculación de preview y recuperación mediante correo/updateUser. El mensaje de recuperación no revela si una cuenta existe. No se altera el rol desde el cliente.
+- Commits: `72d6d154c4133cf5ea3183c1697291e10396dde7`, `5483f747cb35d78d90602b86aec6e8dbcc622716`, `1db18ee3b078f7ae96669e5907fbe67329f067f4`, `b64e05c286a7b7e88af50346d3c63300e8de8f14`, `e83e3ef753d9cdf9988e9c5ece030e67f8244c01`.
+- Prueba de contrato extendida en `tests/auth-experience.test.ts`. No se ejecutaron pruebas localmente; estado de CI se documenta según consulta de Actions y checks al SHA final. No hay inspección visual E2E ni despliegue de este hito confirmado. Sin cambios Supabase/Render, sin costo, `main` intacta y PR #1 sin merge.
