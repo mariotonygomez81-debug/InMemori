@@ -1232,3 +1232,4 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Estado de edición pendiente visible; navegación a vista previa bloqueada hasta guardar; navegación interna solicita confirmación explícita para descartar y `beforeunload` protege salida del documento.
 - Biblioteca y vista previa privadas son `force-dynamic` y vuelven a consultar el servidor. La vista previa conserva la consulta por `user_id`, `is_preview_draft=true` e `is_public=false`.
 - Contrato estático incorporado. Sin cambios remotos, permisos, roles, publicación, esquema, Storage o infraestructura.
+- Cierre de CI Hito 127: consulta de GitHub Actions para `push` y `pull_request` en el SHA documental final no devuelve ejecuciones; el estado combinado no contiene checks. CI **sin confirmar**, no aprobado. No se lanzó ningún workflow manual.
