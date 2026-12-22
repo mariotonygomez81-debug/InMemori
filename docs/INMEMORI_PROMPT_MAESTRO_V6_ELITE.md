@@ -1805,3 +1805,8 @@ Se integró en el proyecto Supabase existente `sxarcjyqrvxbpudgahat` la cadena p
 En Render, el servicio gratuito existente `inmemori-demo-preview` (`srv-dck6kp61egvs73dm393g`) quedó asociado a la rama `chore/reproducible-npm-lock`. El build del HEAD `c934333862326e723abbf99292f7fea64937d8c3` compiló correctamente y el proceso de despliegue inicializó Next.js. Se configuraron las variables públicas de Supabase y URL de aplicación; nunca se expuso una clave de servicio. La clave `SUPABASE_SERVICE_ROLE_KEY` no está disponible mediante la conexión de Supabase actual y debe configurarse como secreto privado en Render para habilitar las rutas servidor que requieren privilegios elevados. No se debe sustituir por la clave pública.
 
 El servicio principal `InMemori` permanece intacto en `main`; no se activó AutoDeploy, no se cambió la rama principal, no se fusionó PR #1 y no se crearon recursos ni costos adicionales. El despliegue de la vista previa queda sujeto a verificación final de estado y smoke test HTTP antes de declararlo operativo.
+
+
+### Cierre de despliegue — Hito 100
+
+El deploy de Render `dep-dcl90ec0916s73d8r3h0` finalizó con estado `live` sobre el HEAD `c934333862326e723abbf99292f7fea64937d8c3`; el proceso ejecutó `npm start` y Next.js informó `Ready`. El lector HTTP externo no pudo recuperar la URL para un smoke test independiente, por lo que el estado `live` de Render no se presenta como prueba de todos los recorridos funcionales. La clave privada de servicio continúa siendo el requisito para habilitar APIs server-side privilegiadas.
