@@ -1117,3 +1117,11 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Prueba de contrato añadida en `tests/memorial-publication.test.ts`.
 - Commits de código: `4ff6d8b0c86804b20c55a912981c94a909244307`, `00c072c0e0023f036d7eda7d1bf8c4e6ead8fd9d`.
 - CI y estado final pendientes de consulta; no se lanzaron workflows manuales. Sin pruebas locales, Supabase/Storage remoto, Render ni despliegues. main no se modifica; PR #1 no se fusiona.
+
+
+## HITO 118 — Biblioteca con estados actualizables y privacidad explícita — 22/12/2026
+- Se añade actualización explícita de la biblioteca desde el servidor (`router.refresh()`), para reconciliar estados tras publicar/retirar sin confiar en datos locales optimistas.
+- Se explica la visibilidad efectiva en cada tarjeta: borrador privado, publicada o privada. La combinación contradictoria de borrador y publicación se señala para revisión y no presenta el acceso de edición de borrador.
+- No se amplían permisos de edición, titularidad ni pagos. Se conserva el acceso actual a herramientas respaldadas por el backend. Prueba de contrato versionada.
+- Commits: `558f41b28f105d53536eb0654fba66f050cfb586`, `202dc4f9d2dd30b0891b5f8b82d6e616b9f5f51a`.
+- CI pendiente de consulta; no se ejecutaron pruebas locales ni workflows manuales. Sin operaciones remotas Supabase/Storage ni Render/deploy. main intacta; PR #1 sigue sin fusionar.
