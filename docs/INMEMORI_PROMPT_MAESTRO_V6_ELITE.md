@@ -2243,3 +2243,4 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - Biblioteca y vista previa privadas se marcan `force-dynamic`, evitando reutilizar una página cacheada como si reflejara el último estado confirmado. Ambas continúan filtrando por usuario y el preview solo consulta borradores privados.
 - Prueba de contrato añadida para protección de navegación y lecturas frescas. Sin cambios en publicación, roles, titularidad, permisos, esquema, migraciones o Storage.
 - Sin escrituras remotas en Supabase/Storage, Render, despliegues, workflows manuales, pruebas locales, dependencias, recursos ni costos. CI se consultó sobre el SHA documental final y se registra su estado real.
+- Cierre de CI Hito 127: consulta de GitHub Actions para `push` y `pull_request` en el SHA documental final no devuelve ejecuciones; el estado combinado no contiene checks. CI **sin confirmar**, no aprobado. No se lanzó ningún workflow manual.
