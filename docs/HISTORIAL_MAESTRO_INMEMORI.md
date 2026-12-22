@@ -7228,3 +7228,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance pendiente de validar por CI: compilación TypeScript/Next, tests de aplicación y aplicación secuencial de migración 058 en PostgreSQL desechable. No se considera cerrado hasta revisar todas las ejecuciones automáticas.
 - No se aplicó migración a Supabase remoto, no hubo escrituras remotas ni cambios en Storage, Render o AutoDeploy. No se desplegó producción ni demo. `main` permanece intacta; PR #1 continúa Draft y sin merge. El Prompt Maestro de Mejoras Futuras no fue consultado, ejecutado ni modificado.
 - Commit funcional inicial del Hito 096: `6daa77c81a473feab2de254ff2a34f5a53f8e77a`.
+
+
+### Hito 096 — cierre de validación CI (22/12/2026)
+
+- Suite de aplicación: **282/282 aprobadas, 0 fallidas**; TypeScript estricto y ESLint SUCCESS en workflow `50952892681`.
+- Migración 058 aplicada secuencialmente en PostgreSQL desechable; las aserciones de proyección pública y privilegios service_role finalizaron SUCCESS en workflow `50952892692`. La vista solo entrega `life_status` cuando el consentimiento separado está activo y versionado.
+- También finalizaron SUCCESS los workflows: `50952892617` (validación de audio), `50952892645` (Render queue/PostgreSQL), `50952892720` (inventario de video), `50952886179` (contrato npm/Docker), `50952886282` (lockfile reproducible), `50953062487` (contrato estático Docker) y `50953062439` (inventario de video sobre commit documental).
+- Se corrigieron dos regresiones de contrato durante la validación: inclusión de la nueva ruta en ambas matrices de seguridad API y expectativa pública actualizada para permitir el estado vital únicamente con consentimiento separado. Las ejecuciones finales correspondientes terminaron SUCCESS.
+- HEAD funcional/documental de cierre: `28afdc5039fbd56300803b6b9777271a02638675` en `chore/reproducible-npm-lock`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 continúa abierto, Draft y sin merge.
+- La migración 058 queda versionada y probada solo en PostgreSQL desechable. No se aplicó a Supabase remoto; no hubo escrituras remotas, cambios de Storage, deploys ni cambios Render/AutoDeploy. El Prompt Maestro de Mejoras Futuras no fue consultado, ejecutado ni modificado.
