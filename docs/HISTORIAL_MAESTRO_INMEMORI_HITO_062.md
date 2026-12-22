@@ -708,3 +708,21 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - El workflow de migraciones incorpora desde este hito la aplicación y aserción de 056 en PostgreSQL desechable; migration 043 continúa excluida. El workflow Docker sigue siendo contractual/estático y no ejecuta contenedores.
 - La validación cubre la persistencia del propósito/estado en el borrador privado. No cubre todavía edición de esos campos, proyección pública por propósito ni experiencia pública completa de perfiles vivos; quedan expresamente como continuación del recorrido.
 - Estado Git al cierre documental: rama `chore/reproducible-npm-lock` en `e25ccd8c3770d55dafef900156a24ecc88574ee2`; `main` sin cambios en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft y sin merge. Sin deploy ni escrituras remotas. El Prompt Maestro de Mejoras Futuras no se ejecutó ni modificó.
+
+
+## Hito 095 — edición de historias y proyección pública por propósito (22/12/2026)
+
+- Se completa el tramo de edición para borradores gratuitos privados: el editor carga y permite modificar story_purpose y life_status; la API valida ambos valores y actualiza exclusivamente registros del titular que continúan con is_preview_draft=true e is_public=false. El selector conserva los seis propósitos y tres estados vitales.
+- La identidad de reintento idempotente de creación incorpora también propósito y estado vital. Un mismo slug con clasificación diferente ya no se confunde con una repetición idéntica; no se sobrescribe un borrador previo.
+- La migración 057_public_story_purpose_projection.sql agrega el propósito explícito a las vistas pública interna y SECURITY INVOKER, solo para perfiles ya publicados y no revocados. La página /m/[slug] adapta etiqueta, metadata y apartados según el propósito; los datos del lugar de descanso y el libro de condolencias se reservan para homenajes, y las cápsulas se presentan en historias de legado.
+- Privacidad por diseño: life_status no se incorpora a la proyección pública ni al HTML público. Permanece en la consulta autenticada del titular. La comprobación PostgreSQL falla si aparece en public.public_memorial_profiles. No se habilita publicación automática ni se cambian consentimientos o visibilidad.
+- Se amplían las regresiones de edición e idempotencia y se agrega comprobación de migración 057 en el workflow PostgreSQL desechable. El flujo de publicación sigue usando los controles y consentimientos existentes; esta entrega solo añade el propósito público explícitamente seleccionado.
+- No se aplicó ninguna migración a Supabase remoto, ni se hicieron escrituras remotas, cambios Storage, despliegues o cambios Render/AutoDeploy. main no se modifica; PR #1 permanece Draft y sin merge. El Prompt Maestro de Mejoras Futuras no se ejecuta ni modifica.
+- Commit funcional de cierre: 0351efd8b358e547c5ce2c1dbc95c3c42663345a. La primera ejecución encontró dos fixtures de edición que aún no incluían los nuevos campos; se corrigieron y el comparador de idempotencia quedó reforzado antes del cierre CI.
+
+### Hito 095 — cierre de CI automática
+
+- Las ocho ejecuciones del commit funcional 0351efd8b358e547c5ce2c1dbc95c3c42663345a terminaron completed/success: 50949358805 (aplicación), 50949358822 (Render/PostgreSQL), 50949358836 (inventario de video), 50949358847 (contrato Docker), 50949358878 (cadena PostgreSQL y migraciones), 50949358881 (audio), 50949347631 (lockfile) y 50949347629 (npm/Docker contract).
+- Suite de aplicación: 282 pruebas aprobadas, 0 fallidas. TypeScript estricto y ESLint terminaron SUCCESS.
+- La migración 057 se aplicó en PostgreSQL desechable; se verificó que la vista pública expone story_purpose y no expone life_status. No se conectó ni escribió en Supabase remoto.
+- Estado Git al registrar el cierre funcional: rama chore/reproducible-npm-lock en 0351efd8b358e547c5ce2c1dbc95c3c42663345a; main permanece en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; PR #1 abierto, Draft y sin merge.
