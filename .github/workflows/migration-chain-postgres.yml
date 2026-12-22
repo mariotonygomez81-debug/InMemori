@@ -72,6 +72,22 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/044_public_view_invoker_security.sql
       - name: Apply audited global plan pricing migration 055
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/055_admin_plan_price_management.sql
+      - name: Apply Hito 094 story purpose and life status migration 056
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/056_story_purpose_and_life_status.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $storycheck$
+          begin
+            if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='memorials' and column_name='story_purpose')
+              or not exists (select 1 from information_schema.columns where table_schema='public' and table_name='memorials' and column_name='life_status') then
+              raise exception 'STORY_LIFECYCLE_COLUMNS_MISSING';
+            end if;
+            if not exists (select 1 from pg_constraint where conrelid='public.memorials'::regclass and conname='memorials_story_purpose_check')
+              or not exists (select 1 from pg_constraint where conrelid='public.memorials'::regclass and conname='memorials_life_status_check') then
+              raise exception 'STORY_LIFECYCLE_CHECKS_MISSING';
+            end if;
+          end $storycheck$;
+          SQL
       - name: Assert plan pricing RPC remains server-only and auditable
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
