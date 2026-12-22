@@ -815,3 +815,11 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 ### Decisión de autorización operativa — Supabase y Render reales — 22/12/2026
 
 El usuario otorgó autorización expresa para ejecutar los cambios necesarios en los recursos reales existentes de Supabase y Render a fin de entregar InMemori 1.0 funcional y completa. Esto habilita, cuando sea necesario, aplicar migraciones y realizar escrituras/configuraciones en Supabase (incluidos Auth, RLS, Storage, Realtime, RPC y Edge Functions), y modificar configuración, servicios, workers, variables/secretos seguros y desplegar en Render. Esta decisión sustituye las prohibiciones remotas anteriores de esos proveedores. Continúan vigentes el costo cero/planes gratuitos, la prohibición de crear infraestructura alternativa o incurrir en cargos, la protección de datos y los controles de seguridad. Si una operación no puede demostrarse segura y gratuita, se pausa únicamente esa operación. La autorización no incluye modificar main ni fusionar PR #1, que siguen requiriendo permiso específico.
+
+
+## Hito 100 — Integración remota y publicación de vista previa (22/12/2026)
+
+- Supabase remoto `sxarcjyqrvxbpudgahat`: aplicadas en secuencia las migraciones versionadas 045–058. La tabla de historial confirma 14 nuevas migraciones; verificados columnas de propósito/estado vital, consentimiento revocable, tablas de liquidación B2B y RPC de administración. Cero publicaciones activas al verificar; no se modificaron registros de historias.
+- Render workspace `InMemori`: servicio existente `inmemori-demo-preview`, plan Free, rama `chore/reproducible-npm-lock`. Deploy del HEAD `c934333862326e723abbf99292f7fea64937d8c3` compiló correctamente y Next.js inició. Se configuraron variables públicas de Supabase y URL de aplicación; AutoDeploy permanece OFF.
+- Falta verificación HTTP del deploy actualizado y provisión privada de `SUPABASE_SERVICE_ROLE_KEY`, no recuperable mediante las herramientas de conexión actuales. No se imprime ni se sustituye por una clave pública.
+- Servicio Render principal en `main` intacto; `main` de GitHub intacta; PR #1 abierto/Draft/sin merge. Sin infraestructura nueva ni costos adicionales.
