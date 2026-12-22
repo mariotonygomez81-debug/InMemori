@@ -7,7 +7,8 @@ import PublicMemorialGallery from "@/components/memorials/PublicMemorialGallery"
 import PrivateMemorialVideoPlayback from "@/components/memorials/PrivateMemorialVideoPlayback";
 import PublicCondolenceBook, { type PublicCondolence } from "@/components/memorials/PublicCondolenceBook";
 import MemorialShareActions from "@/components/memorials/MemorialShareActions";
-import { getRuntimeEnv } from "@/lib/runtime-env";\nimport { InMemoriLogo } from "@/components/brand/InMemoriLogo";
+import { getRuntimeEnv } from "@/lib/runtime-env";
+import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
