@@ -15,7 +15,8 @@ export async function GET() {
       db.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending_payment"),
       db.from("memorials").select("id", { count: "exact", head: true }),
       db.from("memorials").select("id", { count: "exact", head: true }).eq("is_public", true).eq("is_preview_draft", false).not("published_at", "is", null),
-      db.from("memorials").select("id", { count: "exact", head: true }).eq("is_preview_draft", true).eq("is_public", false),\n      db.from("memorials").select("id", { count: "exact", head: true }).eq("is_preview_draft", true).eq("is_public", true),
+      db.from("memorials").select("id", { count: "exact", head: true }).eq("is_preview_draft", true).eq("is_public", false),
+      db.from("memorials").select("id", { count: "exact", head: true }).eq("is_preview_draft", true).eq("is_public", true),
       db.from("render_jobs").select("id", { count: "exact", head: true }).eq("status", "failed"),
       db.from("profiles").select("id", { count: "exact", head: true })
     ]);
@@ -27,7 +28,8 @@ export async function GET() {
       metrics: {
         totalOrders: orders.count ?? 0, verifiedPaidOrders: paid.count ?? 0,
         pendingPaymentOrders: pending.count ?? 0, totalMemorials: memorials.count ?? 0,
-        publishedMemorials: published.count ?? 0, previewDrafts: drafts.count ?? 0,\n        inconsistentMemorialStates: inconsistentMemorials.count ?? 0,
+        publishedMemorials: published.count ?? 0, previewDrafts: drafts.count ?? 0,
+        inconsistentMemorialStates: inconsistentMemorials.count ?? 0,
         failedRenders: failedRenders.count ?? 0, registeredUsers: users.count ?? 0
       }
     }, { headers: { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" } });
