@@ -1583,3 +1583,21 @@ El modelo unificado de cuentas y la migración 054 quedaron implementados y vali
 - La API valida el cuerpo con Zod, limita el tamaño de la solicitud y vuelve a comprobar el alcance global en cada operación. La mutación se delega a la RPC transaccional `admin_update_plan_price`, que verifica de nuevo el permiso activo, bloquea la fila del plan, valida el importe y registra en `admin_audit_events` el identificador/slug, precio anterior, precio nuevo y alcance futuro del cambio. La RPC no se ejecuta por anon ni authenticated.
 - Se añade la migración versionada `055_admin_plan_price_management.sql`; queda pendiente de revisión y nunca se aplica a Supabase remoto en este hito. Se agrega una regresión contractual al conjunto `test:preview`.
 - No se habilita edición de características, cantidades, planes ni integración de pagos. No se agregan dependencias. No hay escrituras ni migraciones remotas Supabase/Storage, despliegues, merge, cambios Render ni activación de AutoDeploy. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+
+### Hito 092 — cierre de CI automática (22/12/2026)
+
+- Commit final validado: `bbb2e6f8188a5e0b70e5dfce5c000166ed6fca9f`. Los ocho workflows distintos finalizaron `completed/success`:
+  - `50942691654` — Prepare reproducible npm lockfile.
+  - `50942691702` — Reproducible npm and Dockerfile contract.
+  - `50942708678` — InMemori migrations 001–042 + 044 + 055; la migración 055 se aplicó en PostgreSQL desechable y se verificaron existencia y permisos server-only de la RPC.
+  - `50942708765` — Render queue, supervisor and PostgreSQL integration tests.
+  - `50942708692` — Private memorial audio validation helpers.
+  - `50942708801` — Anonymous preview, commercial landing and partner portal checks: **278 pruebas aprobadas, 0 fallidas**, TypeScript estricto y ESLint SUCCESS.
+  - `50942708796` — Docker runtime contract checks, sin construir ni ejecutar contenedores.
+  - `50942708685` — Read-only memorial video inventory tests.
+- El workflow de migraciones se disparó también como ejecución duplicada por los eventos de la rama/PR: `50942691697` terminó igualmente `completed/success`; no se reintentó manualmente.
+- La primera ejecución del contrato Docker había señalado que la nueva API faltaba en la matriz de seguridad (47 filas frente a 48 handlers). Se incorporó la ruta `/api/admin/plans` y se extendió la prueba de autorización; el contrato Docker posterior terminó SUCCESS.
+- La primera ejecución de la comprobación SQL de 055 falló por el delimitador dollar-quoted truncado en el bloque de shell. Se corrigió a delimitador explícito `$plancheck$`; la nueva ejecución aplicó la migración y validó permisos correctamente.
+- Estado Git final de este hito: `chore/reproducible-npm-lock` en `bbb2e6f8188a5e0b70e5dfce5c000166ed6fca9f`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft y sin merge.
+- No se desplegó, no se fusionó PR, no se ejecutaron migraciones ni escrituras remotas Supabase/Storage, no se crearon buckets ni se cargaron archivos. Render/AutoDeploy permanecen sin cambios. El Prompt Maestro de Mejoras Futuras no fue leído, ejecutado ni modificado.
