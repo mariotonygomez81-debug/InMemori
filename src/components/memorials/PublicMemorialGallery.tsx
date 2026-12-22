@@ -30,7 +30,11 @@ export default function PublicMemorialGallery({ photos, memorialName, isPet = fa
 
   return (
     <>
-      <section className="mt-10" aria-label="Galería de fotografías autorizadas">
+      <section className="mt-12" aria-labelledby="memory-gallery-title">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-[#17232B]/10 pb-4">
+          <div><p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-[#A66B4B]">{isPet ? "Momentos de su mundo" : "Fragmentos de una historia"}</p><h2 id="memory-gallery-title" className="mt-2 font-display text-3xl font-medium tracking-tight text-[#17232B]">{isPet ? "Su álbum de aventuras" : "Una vida en imágenes"}</h2></div>
+          <span className="rounded-full border border-[#17232B]/10 bg-[#FAF9F6] px-3 py-2 text-xs font-semibold text-[#59636A]">{photos.length} {photos.length === 1 ? "fotografía" : "fotografías"}</span>
+        </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {photos.map((photo, index) => (
             <button key={photo.path} type="button" onClick={() => setActiveIndex(index)}
