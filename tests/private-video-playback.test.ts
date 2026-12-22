@@ -61,14 +61,13 @@ test("private video plan lookup failures are retryable and distinct from genuine
 });
 
 
-test("private video URL outlives the longest supported memorial render", () => {
-  const commercial = read("src/lib/commercial.ts");
-  const worker = read("workers/queue_worker.py");
+test("private video playback links expire after 60 seconds and can be renewed on demand", () => {
   const ttl = read("src/lib/private-video-playback.ts");
-  assert.match(commercial, /slug: "legado"[\s\S]*?maxPhotos: 60/);
-  assert.match(worker, /"-t", "5"/);
-  assert.ok(ttl.includes("PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS = 15 * 60"));
-  assert.ok(15 * 60 > 60 * 5, "signed URL must outlive 60 photos rendered for five seconds each");
+  const component = read("src/components/memorials/PrivateMemorialVideoPlayback.tsx");
+  assert.ok(ttl.includes("PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS = 60;"));
+  assert.match(component, /url \? "Renovar acceso temporal" : "Reproducir MP4 privado"/);
+  assert.match(component, /setUrl\(""/);
+  assert.match(component, /cache: "no-store"/);
 });
 
 

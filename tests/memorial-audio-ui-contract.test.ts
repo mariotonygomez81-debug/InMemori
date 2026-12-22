@@ -29,9 +29,12 @@ test("custom audio feature stays closed until a separately authorized infrastruc
   }
 });
 
-test("UI performs no audio catalog request while the server gate is disabled", () => {
-  assert.match(component, /if \(!audioFeatureEnabled\) \{/);
-  assert.match(component, /No se enviarán solicitudes de carga, listado ni retiro/);
+test("UI makes no private audio catalog request while the feature is disabled or the memorial is published", () => {
+  assert.match(component, /if \(!audioFeatureEnabled \|\| published\) \{ setAudioTracks\(\[\]\); setAudioTracksLoading\(false\); return; \}/);
+  assert.match(component, /if \(audioFeatureEnabled && !published\) void loadAudioTracks\(\);/);
+  assert.match(component, /if \(!file \|\| !audioFeatureEnabled \|\| published \|\| active\) return;/);
+  assert.match(component, /if \(!audioFeatureEnabled \|\| published \|\| active\) return;/);
+  assert.match(component, /\{!published && <section className="space-y-3 rounded-xl border border-slate\/10 bg-white p-4" aria-labelledby="memorial-audio-title">/);
 });
 
 test("enabled UI uploads, lists and retires private tracks without exposing storage details", () => {
