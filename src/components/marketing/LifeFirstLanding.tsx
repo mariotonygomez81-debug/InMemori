@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDown, ArrowRight, BookHeart, Camera, Heart, Leaf, LockKeyhole, PawPrint, QrCode, Sparkles, Users, Volume2 } from "lucide-react";
+import { ArrowDown, ArrowRight, BookHeart, Camera, Heart, Leaf, LockKeyhole, PawPrint, QrCode, Sparkles, Users, Volume2, Menu, X, LayoutDashboard } from "lucide-react";
+import { useState } from "react";
 import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 import { FreePreviewForm } from "@/components/memorials/FreePreviewForm";
 import { ReferralCapture } from "@/components/marketing/ReferralCapture";
@@ -26,15 +27,23 @@ export function LifeFirstLanding() {
             <a href="#recuerdos" className="text-sm font-semibold text-[#46515A] transition hover:text-[#D97706]">Lo que podés guardar</a>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
+            <Link href="/dashboard" aria-label="Mi espacio" className="hidden items-center gap-2 rounded-full border border-[#17212B]/15 px-4 py-3 text-sm font-bold text-[#17212B] transition hover:border-[#D97706] md:inline-flex"><LayoutDashboard size={16}/> Mi espacio</Link>
             <Link href="/login" className="hidden rounded-full px-4 py-3 text-sm font-bold text-[#17212B] transition hover:bg-[#17212B]/5 sm:inline-flex">Ingresar</Link>
             <Link href="/register" className="hidden rounded-full border border-[#17212B]/20 px-4 py-3 text-sm font-bold text-[#17212B] transition hover:border-[#D97706] hover:text-[#A65318] sm:inline-flex">Crear cuenta</Link>
-            <a href="#crear" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#D97706] px-5 py-3 text-sm font-bold text-white shadow-[0_8px_24px_-12px_rgba(217,119,6,.75)] transition hover:-translate-y-0.5 hover:bg-[#B85F05]">Comenzar <ArrowRight size={16}/></a>
+            <a href="#crear" className="hidden min-h-11 items-center gap-2 rounded-full bg-[#D97706] px-5 py-3 text-sm font-bold text-white shadow-[0_8px_24px_-12px_rgba(217,119,6,.75)] transition hover:-translate-y-0.5 hover:bg-[#B85F05] sm:inline-flex">Comenzar <ArrowRight size={16}/></a>
+            <button type="button" aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)} className="grid h-11 w-11 place-items-center rounded-full border border-[#17212B]/15 text-[#17212B] sm:hidden">{menuOpen ? <X size={21}/> : <Menu size={21}/>}</button>
           </div>
         </div>
-        <div className="flex items-center justify-center gap-5 border-t border-[#17212B]/[.06] px-4 py-2.5 sm:hidden">
-          <Link href="/login" className="text-xs font-bold text-[#17212B]">Ingresar</Link>
-          <span className="h-3 w-px bg-[#17212B]/20"/>
-          <Link href="/register" className="text-xs font-bold text-[#17212B]">Crear cuenta</Link>
+        <div className="border-t border-[#17212B]/[.08] bg-white/70 px-4 py-2.5 sm:hidden">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 text-xs font-bold text-[#34414A]">
+            <a href="#universo" onClick={() => setMenuOpen(false)}>Universos</a><a href="#experiencia" onClick={() => setMenuOpen(false)}>Experiencia</a><a href="#recuerdos" onClick={() => setMenuOpen(false)}>Recuerdos</a>
+          </div>
+          {menuOpen && <div className="mx-auto grid max-w-5xl gap-2 border-t border-[#17212B]/10 py-4">
+            <Link href="/dashboard" className="flex items-center gap-3 rounded-xl bg-[#17212B] px-4 py-3 font-bold text-white"><LayoutDashboard size={17}/> Mi espacio</Link>
+            <Link href="/login" className="rounded-xl border border-[#17212B]/10 px-4 py-3 font-bold">Ingresar a mi cuenta</Link>
+            <Link href="/register" className="rounded-xl border border-[#17212B]/10 px-4 py-3 font-bold">Crear una cuenta</Link>
+            <a href="#crear" onClick={() => setMenuOpen(false)} className="rounded-xl bg-[#D97706] px-4 py-3 font-bold text-white">Crear vista previa gratuita</a>
+          </div>}
         </div>
       </header>
 
