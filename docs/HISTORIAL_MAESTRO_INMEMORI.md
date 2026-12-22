@@ -7673,3 +7673,11 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - PR #1 permanece abierta, en Draft y sin fusionar, con base `main`; no se modificó `main`.
 
 - Verificación automática consultada sobre el HEAD de implementación `307f0a1b76fea1b4e982821cbe5894355095c269`: cero ejecuciones para eventos `push` y `pull_request`, y cero checks combinados. CI **sin confirmar**; no equivale a CI aprobado. No se inició ningún workflow manualmente.
+
+
+## HITO 122 — Recuperación y observabilidad multimedia — 22/12/2026
+- El endpoint administrativo ya no excluye trabajos sin MP4 privado: el panel puede observar renders pendientes, en proceso y fallidos, además de los trabajos con MP4 generado.
+- La respuesta incorpora intentos y próxima fecha de reintento del render. Los errores técnicos se traducen mediante una lista de códigos reconocidos; los detalles internos no se exponen al navegador.
+- El panel diferencia intentos de render y de YouTube, comunica el próximo reintento de render y mantiene visible el estado de sincronización privada.
+- Se reutilizan los endpoints y permisos existentes. El worker conserva sus reintentos acotados/backoff y fencing; la RPC administrativa existente solo reencola una subida privada fallida con MP4 disponible. No se añade reintento manual de render ni se altera publicación, titularidad o privacidad.
+- Prueba de contrato añadida en `tests/admin-youtube.test.ts`; no se ejecuta localmente. Sin escrituras remotas Supabase/Storage, migraciones aplicadas, cambios/despliegues Render ni costos. CI se documenta al cierre.
