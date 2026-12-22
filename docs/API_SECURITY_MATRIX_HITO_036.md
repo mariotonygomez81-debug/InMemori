@@ -768,7 +768,7 @@ La UI de wizard lista/carga/retira pistas únicamente con el gate activo; sin ga
 
 El release latch de código MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED permanece en false; por ello, incluso si ambas variables runtime estuvieran presentes, la UI/API no realizan operaciones. No se configuraron variables ni se verificó infraestructura remota.
 
-| /api/memorials/[memorialId]/qr-plate | GET, POST | Sesión SSR obligatoria; memorial y orden filtrados por el usuario autenticado; pago aprobado con fecha/ID/provider status y plan con placa cotejados; paths de Storage comparados con identidad order/memorial antes de firmar | POST same-origin mediante middleware | Sin cuerpo; slug del memorial obtenido de DB; artefactos generados en directorio temporal acotado | private/no-store; signed URLs privadas de 60 segundos |
+| /api/memorials/[id]/qr-plate | GET, POST | Sesión SSR obligatoria; memorial y orden filtrados por el usuario autenticado; pago aprobado con fecha/ID/provider status y plan con placa cotejados; paths de Storage comparados con identidad order/memorial antes de firmar | POST same-origin mediante middleware | Sin cuerpo; slug del memorial obtenido de DB; artefactos generados en directorio temporal acotado | private/no-store; signed URLs privadas de 60 segundos |
 
 
 ### Hito 088 — edición segura de datos básicos del homenaje publicado
