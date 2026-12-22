@@ -145,16 +145,23 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
               </ul>
             </section>
 
-            <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
-              <p className="text-sm font-semibold text-amber-950">Tu homenaje sigue siendo privado</p>
-              <p className="mt-2 text-xs leading-5 text-amber-900/80">Esta revisión no publica ni comparte el homenaje. Solo vos podés verlo desde tu cuenta mientras permanezca como borrador.</p>
-              <Link href={`/dashboard/memorials/${memorial.id}`} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-amber-300 bg-white px-4 text-sm font-semibold text-amber-950 transition hover:bg-amber-100">Editar contenido</Link>
+            <section className="inmemori-share-readiness rounded-2xl border border-[#D7C5A8] bg-[#F7F1E7] p-5" aria-labelledby="share-readiness-title">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8A6038]">Preparación para compartir</p>
+              <h3 id="share-readiness-title" className="mt-2 font-display text-xl font-semibold text-[#263A34]">Primero revisá, después decidís</h3>
+              <p className="mt-2 text-sm leading-6 text-[#4D5B52]">Tu historia todavía no tiene un enlace público. Esta pantalla no publica ni comparte nada.</p>
+              <ul className="mt-3 space-y-2 text-xs leading-5 text-[#4D5B52]">
+                <li>• Revisá nombres, fechas, textos y fotografías.</li>
+                <li>• Comprobá que tenés permiso para usar las imágenes.</li>
+                <li>• Evaluá si los datos de ubicación deben permanecer privados.</li>
+                <li>• La publicación, si está habilitada para tu orden, requiere una acción separada y confirmación explícita.</li>
+              </ul>
+              <Link href={`/dashboard/memorials/${memorial.id}`} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#B99A75] bg-white px-4 text-sm font-semibold text-[#263A34] transition hover:bg-[#F0E6D7]">Volver a revisar y editar</Link>
             </section>
           </aside>
         </div>
 
-        <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
-          Esta vista solo está disponible desde tu cuenta. El homenaje continúa siendo un borrador privado: no tiene una página pública ni se ha iniciado ningún pago.
+        <div className="inmemori-preview-privacy-note mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950" role="note">
+          Esta vista solo está disponible desde tu cuenta. El homenaje continúa siendo un borrador privado: no tiene una página pública y no se compartió ningún enlace. Los datos de ubicación mostrados arriba pertenecen a esta revisión privada.
         </div>
       </div>
 
