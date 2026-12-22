@@ -111,3 +111,9 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - La vista previa ofrece una revisión compacta de cuatro dimensiones y un panel editorial de preparación para compartir, con lenguaje claro que diferencia revisar un borrador de publicarlo.
 - Comunicar privacidad y datos sensibles sin alarmismo: los datos de ubicación pertenecen a la revisión privada y deben evaluarse antes de cualquier publicación.
 - Mantener navegación de retorno al editor, foco visible, contraste AA, composición cálida y movimiento reducido. No incluir acciones de compartir/copia/publicación si no existe flujo explícito respaldado por backend.
+
+
+## Aplicación UI — HITO 117 — Estado operativo de publicación — 22/12/2026
+- El panel de publicación comunica lectura y mutación mediante `aria-busy`, conservando feedback accesible y los estados reconciliados con el servidor.
+- Se bloquean clics repetidos por memorial antes de enviar solicitudes de publicación o retiro, evitando duplicidad visual/operativa sin añadir pasos ni cambiar el consentimiento.
+- Se mantiene la composición editorial existente y la prioridad de privacidad, seguridad y permisos sobre microinteracciones.
