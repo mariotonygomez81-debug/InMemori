@@ -49,8 +49,8 @@ export default async function DashboardPage() {
   const verifiedPaidOrderIds = new Set((orders ?? []).filter(isVerifiedPaid).map(order => order.id));
 
   return (
-    <main className="min-h-screen bg-[#FAF9F6] text-[#0F172A]">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+    <main className="min-h-screen bg-[#F2EEE6] text-[#17232B]">
+      <header className="sticky top-0 z-30 border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-7 lg:px-10">
           <InMemoriLogo />
           <div className="flex items-center gap-2 sm:gap-3">
@@ -67,9 +67,9 @@ export default async function DashboardPage() {
         </nav>
       </header>
 
-      <div className="mx-auto grid max-w-[1440px] gap-7 px-4 py-7 sm:px-7 sm:py-9 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10 lg:px-10">
+      <div className="mx-auto grid max-w-[1480px] gap-7 px-4 py-7 sm:px-7 sm:py-9 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-10 lg:px-10">
         <aside className="hidden lg:block">
-          <div className="sticky top-36 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="sticky top-36 rounded-[1.75rem] border border-[#17232B]/10 bg-[#FAF9F6] p-4 shadow-[0_18px_60px_-42px_rgba(23,35,43,.45)]">
             <p className="px-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Tu espacio</p>
             <nav aria-label="Secciones de tu espacio" className="mt-3 space-y-1">
               {navigation.map(({ href, label, icon: Icon }) => (
@@ -87,22 +87,22 @@ export default async function DashboardPage() {
 
         <div className="min-w-0">
           <section id="resumen" className="scroll-mt-36">
-            <div className="relative overflow-hidden rounded-[28px] bg-[#0F172A] p-6 text-white sm:p-9">
-              <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-amber-500/20 blur-3xl" />
+            <div className="relative isolate overflow-hidden rounded-[2.25rem] bg-[#17232B] p-7 text-[#FAF9F6] shadow-[0_28px_80px_-38px_rgba(23,35,43,.75)] sm:p-11">
+              <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full border border-[#D9B88A]/25 bg-[#D9B88A]/10 blur-3xl" />
               <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
                 <div className="max-w-2xl">
-                  <p className="text-xs font-bold uppercase tracking-[.18em] text-amber-300">Mi espacio · InMemori</p>
-                  <h1 className="mt-3 font-display text-3xl font-semibold leading-tight sm:text-4xl">Hola, {firstName}.</h1>
-                  <p className="mt-3 max-w-xl text-sm leading-6 text-white/65">Este es tu lugar para crear, cuidar y compartir las historias que merecen permanecer.</p>
+                  <p className="text-xs font-bold uppercase tracking-[.24em] text-[#D9B88A]">Mi espacio · InMemori</p>
+                  <h1 className="mt-4 font-display text-4xl font-medium leading-[1.02] tracking-[-.04em] sm:text-6xl">Hola, {firstName}.</h1>
+                  <p className="mt-4 max-w-xl text-base leading-8 text-[#E7E0D5] sm:text-lg">Este es tu lugar para crear, cuidar y compartir las historias que merecen permanecer.</p>
                 </div>
-                <a href="#crear" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#D97706] px-5 py-3 text-sm font-bold text-white transition hover:bg-amber-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                <a href="#crear" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#D97706] px-6 py-3.5 text-sm font-extrabold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#B85F05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                   Crear una historia <ArrowUpRight size={17} aria-hidden="true" />
                 </a>
               </div>
             </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              <article className="rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis historias</span><Heart size={18} className="text-amber-700" /></div>
                 <p className="mt-3 text-3xl font-semibold tabular-nums">{memorials?.length ?? 0}</p>
                 <p className="mt-1 text-xs text-slate-500">{draftCount} {draftCount === 1 ? "borrador privado" : "borradores privados"} · {publishedStoryCount} publicadas</p>
@@ -120,7 +120,7 @@ export default async function DashboardPage() {
             </div>
           </section>
 
-          <section id="ordenes" className="mt-8 scroll-mt-36 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <section id="ordenes" className="mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Compras y seguimiento</p><h2 className="mt-1 font-display text-2xl font-semibold">Mis órdenes</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">El asistente de creación se habilita únicamente después de confirmar el pago.</p></div>
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{ordersError ? "Órdenes no disponibles" : `${orders?.length ?? 0} órdenes`}</span>
@@ -143,7 +143,7 @@ export default async function DashboardPage() {
             ) : <p className="mt-4 rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">Todavía no tenés órdenes. Podés empezar creando una historia en tu espacio personal.</p>}
           </section>
 
-          <section id="crear" className="mt-8 scroll-mt-36 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <section id="crear" className="mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
             <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Empezá por una historia</p><h2 className="mt-1 font-display text-2xl font-semibold">Crear una historia</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Elegí el propósito de tu historia y guardá una vista previa privada. Podés revisar y editar antes de decidir si querés publicarla.</p></div>
             <CreateMemorialForm />
           </section>
