@@ -2142,3 +2142,12 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - Commits adicionales: `0a02adb58f97e14697ee567f69ee7ee5eadd64b3`, `e48103a9a885ddeac84ba1cdc4ec1962ff2bac03`, `755a6ee9f87124c4c362c6e2a575b0c59eae9d64`.
 - Verificación final: HEAD `e48103a9a885ddeac84ba1cdc4ec1962ff2bac03`; consultas de GitHub Actions para `push` y `pull_request` sin ejecuciones y estado combinado sin checks. CI **sin confirmar**. No se iniciaron workflows manuales ni se ejecutaron pruebas locales.
 - PR #1 continúa abierta, en borrador y sin fusionar. No se hicieron escrituras remotas Supabase/Storage, cambios Render ni despliegues. Sin recursos nuevos ni costos.
+
+
+## HITO 120 — Seguimiento operativo de órdenes e historias — 22/12/2026
+- En el Centro de Administración, el listado de órdenes presenta estados logísticos y de pago con etiquetas legibles, filtro por estado y búsqueda por comprador/orden/seguimiento. Se explicita que la tabla muestra las últimas 100 órdenes, evitando sugerir que el listado es exhaustivo.
+- El resumen distingue borradores privados de historias con estado contradictorio público+borrador. El conteo de borradores se limita a `is_preview_draft=true AND is_public=false`; la anomalía se cuenta por separado y no se corrige automáticamente.
+- El directorio muestra categorías de historias con nombres comprensibles y conserva titularidad y metadatos mínimos; no expone biografías, coordenadas, PIN, galerías, condolencias ni cápsulas.
+- Se reutilizan APIs existentes. No se agregan transiciones logísticas, acciones de publicación, cambios de pago ni permisos. La transición de orden continúa respaldada por RPC con pago verificado y reglas de estado.
+- Commits de implementación/pruebas: `5ef8555ba6bb434cfefd3e72d555ae365b06e8d4`, `d890b9cb279b9b8010509c5acbc78df2c7d09c15`, `0ee129b7375768c7ec28e02da64e952b4d77ee51`, `c3b596fa9493da7738170c391f1d9460d317ca7f`.
+- Sin pruebas locales ni workflows manuales; CI, Supabase/Storage y Render se verifican por separado al cierre. Sin cambios de infraestructura ni costo.
