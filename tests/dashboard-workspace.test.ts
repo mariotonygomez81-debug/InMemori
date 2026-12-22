@@ -355,3 +355,14 @@ test("Hito 125 recovers only an identical private free draft after an ambiguous 
   assert.match(createForm, /Tu borrador podría haberse guardado/);
   assert.match(createForm, /con los mismos datos y enlace/);
 });
+
+
+test("Hito 125 refreshes uploaded photos without reloading and losing unsaved story edits", () => {
+  const editor = readFileSync(join(process.cwd(), "src/components/memorials/EditMemorialForm.tsx"), "utf8");
+  assert.match(editor, /useEffect\(\(\) => \{\s*setPhotos\(initialPhotos\);\s*setPendingPhotoCount\(initialPendingPhotoCount\);/);
+  assert.match(editor, /\}, \[initialPhotos, initialPendingPhotoCount\]\)/);
+  assert.match(editor, /router\.refresh\(\)/);
+  assert.doesNotMatch(editor, /window\.location\.reload\(\)/);
+  assert.match(editor, /const \[fullName, setFullName\] = useState\(memorial\.full_name\)/);
+  assert.match(editor, /const \[biography, setBiography\] = useState/);
+});
