@@ -1043,3 +1043,13 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Se añadió navegación inferior persistente para móvil con las cinco secciones ya existentes. El contenido incorpora padding inferior para no quedar cubierto por la barra y esta respeta el área segura del dispositivo.
 - Commits: `f5fa204d5f346ffdb5cbb653342055998537054d` y `b7b2fdad3faca51450da6b851631e286ba25f2c9`.
 - CI para el SHA final no confirmado: consultas de Actions para push/pull_request sin ejecuciones y estado combinado sin checks. No se iniciaron ni reintentaron workflows manualmente. Sin pruebas locales ni despliegue acreditado; Supabase/Render y `main` permanecen sin cambios.
+
+
+## HITO 111 — Rediseño de espacios internos — 22/12/2026
+- Dashboard de usuario: se refuerza el hero, el menú de secciones, tarjetas de resumen y paneles de órdenes, biblioteca y cuenta. Se conserva la navegación inferior móvil y los anclajes existentes.
+- Creación: el formulario real recibe superficies y campos más legibles, jerarquía editorial y foco visible. Se conserva el POST, validación, feedback, preview privada y ausencia de publicación automática.
+- Administración: se elevan visualmente cabecera, navegación lateral/scroll horizontal, paneles, tablas y controles. Se conservan scopes y endpoints; no se altera autorización.
+- ModernLandingShell: la sección pública de creación y su tarjeta de formulario reciben estilos coordinados con el espacio interno.
+- CSS global añade estilos de alcance, responsive, foco visible y reduced motion. Prueba nueva en `tests/dashboard-workspace.test.ts`.
+- Commits: `744cf1cc6a0ff9ad6e944b9f5d0d9952ed1de332`, `5f22bc6bd06de2f6dc8a4d7d35e08fe683700724`, `011d61c96e57d6d1545198c8b79c5512c2a901b6`, `1cc279bb471e7be9ba69ed016f2f1471b4866f34`, `9125e859d887d33c4f35502809aacbd410f44f52`, `11c97407b7f0405136312466def41b6f267f0641`, `ce893649fac7334cf812d949859fff27d1237c09`.
+- Estado: CI no confirmado (sin runs push/PR ni checks combinados); sin pruebas locales. El último Render live sigue en `d3507e89511ff18a11d04d35537a31a5c3f9bd66`, AutoDeploy OFF. Sin escrituras Supabase ni cambios de recursos, main o merge.
