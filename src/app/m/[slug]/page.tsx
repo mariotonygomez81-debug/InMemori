@@ -18,7 +18,7 @@ type PublicFamilyLink = { slug: string; full_name: string; category: "person" | 
 type PublicTimeCapsule = { title: string; message: string; unlock_date: string; released_at: string };
 const familyLabels: Record<string,string> = { parent: "Progenitor/a", child: "Hijo/a", spouse: "Cónyuge", sibling: "Hermano/a", grandparent: "Abuelo/a", grandchild: "Nieto/a", other: "Familiar" };
 type PublicMemorial = {
-  slug: string; category: "person" | "pet" | "historical"; story_purpose: "memorial" | "personal_story" | "pet_profile" | "family_album" | "celebration" | "legacy"; full_name: string;
+  slug: string; category: "person" | "pet" | "historical"; story_purpose: "memorial" | "personal_story" | "pet_profile" | "family_album" | "celebration" | "legacy"; life_status: "alive" | "deceased" | null; full_name: string;
   birth_date: string | null; death_date: string | null; epitaph: string | null; biography: string | null;
   cemetery_name: string | null; grave_lat: number | null; grave_lng: number | null;
   grave_sector_notes: string | null; photos: PublicPhoto[]; family_links: PublicFamilyLink[]; published_at: string; has_private_video: boolean; time_capsules: PublicTimeCapsule[]; condolences: PublicCondolence[]; accepting_condolences: boolean;
@@ -122,6 +122,7 @@ export default async function PublicMemorialPage({ params }: { params: { slug: s
         <h1 className="mt-4 font-display text-4xl font-semibold leading-tight sm:text-5xl">{memorial.full_name}</h1>
         {memorial.category === "pet" && <p className="mt-2 text-sm text-slate-500">Un compañero de vida inolvidable</p>}
         {memorial.category === "historical" && <p className="mt-2 text-sm text-slate-500">Figura histórica</p>}
+        {memorial.life_status && <p className="mt-2 text-xs font-medium text-slate-500">{memorial.life_status === "alive" ? "Vivo/a" : "Fallecido/a"}</p>}
         {(memorial.birth_date || memorial.death_date) && <p className="mt-4 text-sm text-slate-600">
           {formatDate(memorial.birth_date)}{memorial.birth_date && memorial.death_date ? " — " : ""}{formatDate(memorial.death_date)}
         </p>}

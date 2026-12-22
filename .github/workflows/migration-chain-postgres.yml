@@ -295,6 +295,26 @@ jobs:
             if exists (select 1 from information_schema.columns where table_schema='public' and table_name='public_memorial_profiles' and column_name='life_status') then raise exception 'PRIVATE_LIFE_STATUS_LEAKED'; end if;
           end $storypublic$;
           SQL
+      - name: Apply Hito 096 explicit and revocable life-status consent 058
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/058_explicit_life_status_publication_consent.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $lifeconsent$
+          begin
+            if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='memorial_publications' and column_name='show_life_status')
+              or not exists (select 1 from information_schema.columns where table_schema='public' and table_name='public_memorial_profiles' and column_name='life_status') then
+              raise exception 'LIFE_STATUS_CONSENT_PROJECTION_MISSING';
+            end if;
+            if has_function_privilege('anon','public.set_memorial_life_status_publication_consent(uuid,uuid,text)','EXECUTE')
+              or has_function_privilege('authenticated','public.set_memorial_life_status_publication_consent(uuid,uuid,text)','EXECUTE')
+              or not has_function_privilege('service_role','public.set_memorial_life_status_publication_consent(uuid,uuid,text)','EXECUTE')
+              or has_function_privilege('anon','public.revoke_memorial_life_status_publication_consent(uuid,uuid)','EXECUTE')
+              or has_function_privilege('authenticated','public.revoke_memorial_life_status_publication_consent(uuid,uuid)','EXECUTE')
+              or not has_function_privilege('service_role','public.revoke_memorial_life_status_publication_consent(uuid,uuid)','EXECUTE') then
+              raise exception 'LIFE_STATUS_CONSENT_RPC_GRANTS_MISMATCH';
+            end if;
+          end $lifeconsent$;
+          SQL
       - name: Run isolated B2B commission and admin YouTube retry PostgreSQL tests
         run: |
           python -m pip install "psycopg2-binary==2.9.10"

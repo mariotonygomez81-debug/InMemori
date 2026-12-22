@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isCurrentPublicationReview, publicationRecoveryNotice } from "@/lib/memorial-publication";
+import { LifeStatusPublicationConsent } from "@/components/memorials/LifeStatusPublicationConsent";
 
 type FieldKey = "showBirthDate" | "showDeathDate" | "showEpitaph" | "showBiography" | "showCemetery" | "showGps" | "showSectorNotes";
 type Preview = {
@@ -216,6 +217,7 @@ export function MemorialPublicationPanel({ memorialId }: { memorialId: string })
     </div> : visibleState.published ? <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
       <p className="font-semibold text-emerald-900">Este homenaje ya está publicado.</p>
       <Link className="mt-2 inline-flex font-semibold text-emerald-900 underline" href={visibleState.url}>Abrir perfil público /m/{visibleState.slug}</Link>
+      <LifeStatusPublicationConsent memorialId={memorialId} />
       <div><button type="button" onClick={withdraw} disabled={visibleBusy} className="mt-4 rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-800 disabled:opacity-40">{visibleBusy ? "Retirando…" : "Retirar perfil público"}</button></div>
     </div> : <>
       <p className="mt-2 text-sm leading-6 text-slate-600">El homenaje sigue privado. Elegí qué información y fotografías autorizás a mostrar. El nombre siempre será visible; los demás datos y las fotos son opcionales. Nada se hará público hasta que confirmes al final.</p>
