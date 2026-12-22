@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDown, ArrowRight, BookHeart, Camera, Cat, Dog, Heart, Leaf, LockKeyhole, PawPrint, QrCode, Sparkles, Users, Volume2 } from "lucide-react";
+import { ArrowDown, ArrowRight, BookHeart, Camera, Heart, Leaf, LockKeyhole, PawPrint, QrCode, Sparkles, Users, Volume2 } from "lucide-react";
 import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 import { FreePreviewForm } from "@/components/memorials/FreePreviewForm";
 import { ReferralCapture } from "@/components/marketing/ReferralCapture";
@@ -96,7 +96,7 @@ export function LifeFirstLanding() {
           <p className="max-w-2xl text-base leading-8 text-[#59636A] sm:text-lg">Hay historias que recién empiezan, otras que siguen creciendo y otras que queremos abrazar cada vez que volvemos a ellas. Todas merecen un espacio propio.</p>
         </div>
         <div className="mt-14 grid gap-px overflow-hidden rounded-[2rem] border border-[#17212B]/10 bg-[#17212B]/10 sm:grid-cols-2 xl:grid-cols-4">
-          {stories.map(({icon:Icon,number,title,copy},index)=><article key={number} className="group min-h-[285px] bg-[#FAF9F6] p-7 transition duration-300 hover:bg-[#F4E8D7] sm:p-8">
+          {stories.map(({icon:Icon,number,title,copy})=><article key={number} className="group min-h-[285px] bg-[#FAF9F6] p-7 transition duration-300 hover:bg-[#F4E8D7] sm:p-8">
             <div className="flex items-center justify-between"><span className="font-display text-3xl italic text-[#C9784B]">{number}</span><Icon size={26} strokeWidth={1.5} className="text-[#A65318] transition group-hover:-translate-y-1"/></div>
             <h3 className="mt-12 font-display text-2xl font-semibold">{title}</h3><p className="mt-3 text-sm leading-7 text-[#647078]">{copy}</p>
           </article>)}
