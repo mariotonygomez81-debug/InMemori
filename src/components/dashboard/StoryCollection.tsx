@@ -1,0 +1,147 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight, Search, SlidersHorizontal } from "lucide-react";
+import MemorialFamilyManager from "@/components/memorials/MemorialFamilyManager";
+import MemorialTimeCapsulesManager from "@/components/memorials/MemorialTimeCapsulesManager";
+import MemorialCondolencesManager from "@/components/memorials/MemorialCondolencesManager";
+import { OwnerQrPlatePanel } from "@/components/memorials/OwnerQrPlatePanel";
+
+type Story = {
+  id: string;
+  order_id: string | null;
+  slug: string;
+  category: string;
+  story_purpose: string | null;
+  life_status: string | null;
+  full_name: string;
+  epitaph: string | null;
+  is_preview_draft: boolean;
+  is_public: boolean;
+  published_at: string | null;
+};
+
+type StoryCollectionProps = {
+  stories: Story[];
+  verifiedPaidOrderIds: string[];
+  capsuleEligibleOrderIds: string[];
+};
+
+const purposeLabels: Record<string, string> = {
+  memorial: "Homenaje",
+  tribute: "Homenaje",
+  personal_story: "Historia personal",
+  pet_profile: "Perfil de mascota",
+  family_album: "Álbum familiar",
+  celebration: "Celebración",
+  legacy: "Legado"
+};
+
+const categoryLabels: Record<string, string> = {
+  person: "Persona",
+  pet: "Mascota",
+  historical: "Figura histórica"
+};
+
+function purposeLabel(value: string | null) {
+  return value ? purposeLabels[value] ?? "Historia" : "Historia";
+}
+
+function statusLabel(story: Story) {
+  if (story.is_preview_draft) return "Borrador privado";
+  if (story.is_public) return "Publicado";
+  return "Privado";
+}
+
+export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligibleOrderIds }: StoryCollectionProps) {
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const visibleStories = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase("es-AR");
+    return stories.filter(story => {
+      const matchesQuery = !normalizedQuery || [story.full_name, story.slug, purposeLabel(story.story_purpose)]
+        .some(value => value.toLocaleLowerCase("es-AR").includes(normalizedQuery));
+      const matchesFilter = filter === "all" ||
+        (filter === "draft" && story.is_preview_draft) ||
+        (filter === "published" && story.is_public && !story.is_preview_draft) ||
+        (filter === "private" && !story.is_public && !story.is_preview_draft);
+      return matchesQuery && matchesFilter;
+    });
+  }, [stories, query, filter]);
+
+  return (
+    <div>
+      <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-100">
+          <Search size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
+          <span className="sr-only">Buscar historias</span>
+          <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar por nombre, propósito o enlace" className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-slate-400" />
+        </label>
+        <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm">
+          <SlidersHorizontal size={16} className="text-slate-400" aria-hidden="true" />
+          <span className="sr-only">Filtrar historias</span>
+          <select value={filter} onChange={event => setFilter(event.target.value)} className="min-w-32 bg-transparent py-2 font-semibold text-slate-700 outline-none">
+            <option value="all">Todas</option>
+            <option value="draft">Borradores</option>
+            <option value="published">Publicadas</option>
+            <option value="private">Privadas</option>
+          </select>
+        </label>
+      </div>
+
+      <p className="mt-3 text-xs text-slate-500" aria-live="polite">
+        Mostrando {visibleStories.length} de {stories.length} {stories.length === 1 ? "historia" : "historias"}
+      </p>
+
+      {visibleStories.length ? (
+        <ul className="mt-3 grid gap-3 xl:grid-cols-2">
+          {visibleStories.map(story => (
+            <li key={story.id} className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-amber-300">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="truncate font-semibold">{story.full_name}</h3>
+                  <p className="mt-1 text-xs text-slate-500">{purposeLabel(story.story_purpose)} · {categoryLabels[story.category] ?? story.category}</p>
+                  <p className="mt-1 truncate text-[11px] text-slate-400">inmemori.ar/m/{story.slug}</p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${story.is_preview_draft ? "bg-amber-50 text-amber-800" : story.is_public ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
+                  {statusLabel(story)}
+                </span>
+              </div>
+
+              {story.is_preview_draft && (
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+                  {story.order_id ? <Link href={`/dashboard/create/${story.order_id}`} className="text-sm font-semibold text-amber-800 hover:underline">Continuar asistente</Link> : <Link href={`/dashboard/memorials/${story.id}`} className="text-sm font-semibold text-amber-800 hover:underline">Editar historia</Link>}
+                  <Link href={`/dashboard/memorials/${story.id}/preview`} className="text-sm font-semibold text-slate-700 hover:underline">Vista previa privada</Link>
+                </div>
+              )}
+              {story.is_public && !story.is_preview_draft && (
+                <div className="mt-3">
+                  <Link href={`/m/${story.slug}`} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">
+                    Abrir historia pública <ArrowUpRight size={15} aria-hidden="true" className="ml-2" />
+                  </Link>
+                </div>
+              )}
+              {story.order_id && verifiedPaidOrderIds.includes(story.order_id) && !story.is_preview_draft && (
+                <div className="mt-2">
+                  <Link href={`/dashboard/create/${story.order_id}`} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">Administrar historia</Link>
+                </div>
+              )}
+              {story.order_id && verifiedPaidOrderIds.includes(story.order_id) && !story.is_preview_draft && <OwnerQrPlatePanel memorialId={story.id} />}
+              {story.epitaph && <p className="mt-3 border-l-2 border-amber-400 pl-3 text-sm italic text-slate-600">{story.epitaph}</p>}
+              {story.is_public && !story.is_preview_draft && <MemorialFamilyManager memorialId={story.id} />}
+              {story.order_id && capsuleEligibleOrderIds.includes(story.order_id) && <MemorialTimeCapsulesManager memorialId={story.id} published={Boolean(story.is_public && !story.is_preview_draft && story.published_at)} />}
+              <MemorialCondolencesManager memorialId={story.id} published={Boolean(story.is_public && !story.is_preview_draft && story.published_at)} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-[#F7F3EB] p-6 text-center">
+          <p className="text-sm font-semibold text-slate-800">{stories.length ? "No encontramos historias con esos filtros." : "Todavía no creaste historias."}</p>
+          <p className="mt-1 text-xs text-slate-500">{stories.length ? "Probá con otro nombre o cambiá el estado seleccionado." : "Tus borradores privados y las historias publicadas aparecerán acá."}</p>
+          {stories.length > 0 && <button type="button" onClick={() => { setQuery(""); setFilter("all"); }} className="mt-3 text-sm font-semibold text-amber-800 underline">Limpiar filtros</button>}
+        </div>
+      )}
+    </div>
+  );
+}
