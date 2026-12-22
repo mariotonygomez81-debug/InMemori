@@ -7542,3 +7542,12 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 **Commits:** componente `f5fa204d5f346ffdb5cbb653342055998537054d`; estilos `b7b2fdad3faca51450da6b851631e286ba25f2c9`.
 
 **Verificación y límites:** el commit se recuperó correctamente desde GitHub y el diff confirma los cambios. Para el SHA final, GitHub no devolvió ejecuciones de Actions en los eventos `push` ni `pull_request`, y el estado combinado no muestra checks; por tanto CI queda **sin confirmar**, no se ejecutaron workflows manualmente. No se realizaron pruebas locales. No se modificaron Supabase ni Render; no hay despliegue de estos commits confirmado. No se tocó `main` ni se fusionó PR #1.
+
+
+## HITO 111 — Rediseño de espacios internos — 22/12/2026
+- Se rediseñan visualmente dashboard de usuario, área de creación, editor de historia, shell de creación pública y panel de administración con superficies cálidas, composición de paneles, fondos adaptativos, jerarquía visual, campos más legibles y estados de foco accesibles.
+- Se agregan clases de alcance (`inmemori-workspace`, `inmemori-create-form`, `inmemori-admin-console`, etc.) para evitar alterar estilos de otras rutas. Se mantiene navegación móvil y áreas seguras. No se añade persistencia local, dependencias ni recursos externos.
+- Flujos preservados: autenticación obligatoria en dashboard; datos de historias y órdenes limitados al `user.id`; formulario real `/api/memorials` que crea borrador privado y redirige a preview; capacidades de biblioteca condicionadas por publicación/pago; `getAdminContext` y tabs/API sujetos al scope administrativo existente. La UI no cambia RLS, roles ni reglas de pago.
+- Commits: `744cf1cc6a0ff9ad6e944b9f5d0d9952ed1de332`, `5f22bc6bd06de2f6dc8a4d7d35e08fe683700724`, `011d61c96e57d6d1545198c8b79c5512c2a901b6`, `1cc279bb471e7be9ba69ed016f2f1471b4866f34`, `9125e859d887d33c4f35502809aacbd410f44f52`, `11c97407b7f0405136312466def41b6f267f0641`, `ce893649fac7334cf812d949859fff27d1237c09`.
+- Se añade una prueba de contrato visual que verifica clases y estilos junto a contratos de autenticación, creación y endpoint administrativo.
+- CI de `ce893649...`: sin ejecuciones devueltas para push/pull_request y sin checks combinados; no confirmado. Sin pruebas locales ni inspección visual real de navegador. Render sigue en deploy `d3507e89511ff18a11d04d35537a31a5c3f9bd66` (live), anterior a este hito; AutoDeploy OFF. Sin cambios remotos en Supabase/Render, main intacta y PR #1 sin fusionar.
