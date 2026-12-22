@@ -8,8 +8,8 @@ function safeContinuationPath(value?: string): string | undefined {
   return /^\/partner\/claim\?token=[a-f0-9]{64}$/.test(value) ? value : undefined;
 }
 
-export default function LoginPage({ searchParams }: { searchParams: { preview?: string; next?: string } }) {
-  const previewId = searchParams.preview && /^[0-9a-f-]{36}$/i.test(searchParams.preview) ? searchParams.preview : undefined;
-  const nextPath = previewId ? undefined : safeContinuationPath(searchParams.next);
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ preview?: string; next?: string }> }) {\n  const resolvedSearchParams = await searchParams;
+  const previewId = resolvedSearchParams.preview && /^[0-9a-f-]{36}$/i.test(resolvedSearchParams.preview) ? resolvedSearchParams.preview : undefined;
+  const nextPath = previewId ? undefined : safeContinuationPath(resolvedSearchParams.next);
   return <AuthExperienceShell><AuthForm mode="login" previewId={previewId} nextPath={nextPath} /></AuthExperienceShell>;
 }
