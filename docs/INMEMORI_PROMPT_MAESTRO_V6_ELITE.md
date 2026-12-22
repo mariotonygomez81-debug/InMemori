@@ -2170,3 +2170,4 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - Se conserva el alcance administrativo vigente, la privacidad `private`, los errores saneados y el control de autorización del servidor. No se agregan endpoints, permisos, migraciones, tablas, buckets, credenciales, dependencias ni operaciones remotas.
 - No se publica ningún video ni historia automáticamente y no se cambia la privacidad de objetos existentes.
 - CI, ejecución de tests y despliegue se consignan en el cierre documental del Hito 121.
+- Complemento de revisión de MP4: los estados de reconciliación, observación y verificación se presentan con etiquetas comprensibles; las decisiones siguen restringidas al alcance administrativo global vigente y conservan evidencia. La interfaz no describe roles de superadministrador ni incorpora facultades nuevas.
