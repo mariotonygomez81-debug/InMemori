@@ -84,7 +84,7 @@ test("paid photo gallery access errors also carry private no-store headers", () 
   const getRoute = route.slice(getStart, getEnd);
   assert.match(getRoute, /const privateHeaders = \{ "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" \}/);
   assert.match(getRoute, /if \("response" in ctx && ctx\.response\) \{/);
-  assert.match(getRoute, /if \(!uuidSchema\.safeParse\(params\.id\)\.success\) return NextResponse\.json\(\{ error: "Identificador inválido\." \}, \{ status: 400, headers: privateHeaders \}\)/);
+  assert.match(getRoute, /if \(!uuidSchema\.safeParse\(id\)\.success\) return NextResponse\.json\(\{ error: "Identificador inválido\." \}, \{ status: 400, headers: privateHeaders \}\)/);
   assert.match(getRoute, /if \("response" in ctx && ctx\.response\) \{[\s\S]*?ctx\.response\.headers\.set\(name, value\)[\s\S]*?return ctx\.response/);
 });
 
@@ -132,14 +132,14 @@ test("published owner can read private originals while every photo mutation rema
   assert.match(route, /allowPublishedRead && isPublished/);
   const getStart = route.indexOf("export async function GET(");
   const getEnd = route.indexOf("async function postFreePreviewPhoto", getStart);
-  assert.match(route.slice(getStart, getEnd), /getOwnerContext\(params\.id, true\)/);
+  assert.match(route.slice(getStart, getEnd), /getOwnerContext\(id, true\)/);
   assert.match(route.slice(getStart, getEnd), /published: ctx\.isPublished/);
   for (const operation of ["export async function POST(", "export async function PATCH(", "export async function DELETE("]) {
     const start = route.indexOf(operation);
     const next = route.indexOf("\nexport async function ", start + operation.length);
     const body = route.slice(start, next > start ? next : undefined);
-    assert.match(body, /getOwnerContext\(params\.id\)/);
-    assert.doesNotMatch(body, /getOwnerContext\(params\.id, true\)/);
+    assert.match(body, /getOwnerContext\(id\)/);
+    assert.doesNotMatch(body, /getOwnerContext\(id, true\)/);
   }
   assert.match(page, /PaidMemorialPhotoGallery memorialId=\{memorial\.id\} published=\{published\}/);
   assert.match(gallery, /const readOnly = published \|\| gallery\?\.published === true/);
