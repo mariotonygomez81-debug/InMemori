@@ -7598,3 +7598,11 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - No se agregaron acciones a la galería gratuita que no estén respaldadas por su endpoint. Se preservan titularidad, pago verificado, almacenamiento privado y bloqueo de edición de galería publicada.
 - Commits de código: c1f22816910fac53623ff0d98d869e1677e169fd, 608029e96991bb1b8e76c23cd1ecf361eb0edbb1, 275a963866c8514d348c8715a20697850e26c639, d193aec5c87462dfaa7f773791fa31ab865ced2a.
 - Estado de CI y restricciones: ver cierre de Hito 115 en este historial. Sin pruebas locales acreditadas ni cambios remotos.
+
+
+## HITO 116 — Revisión y preparación para compartir historias — 22/12/2026
+- La vista previa privada incorpora un cuarto punto de revisión para privacidad/datos sensibles, junto con identidad, historia y galería; se aclara que el indicador es una guía de revisión y no una aprobación automática.
+- Se agrega orientación antes de compartir: revisar contenido y derechos de imágenes, evaluar la ubicación sensible y entender que el borrador no tiene enlace público. No se publica ni comparte automáticamente; no se añadió Web Share ni copia de URL.
+- Se conserva autenticación y titularidad en la consulta, los filtros de borrador privado/no público y las URLs firmadas temporales de fotografías.
+- Commits: `235ee2b90eb3ddb64ce1343dfa087bbfdb07d3ac`, `fd0d2fd86f18d29df138615216331675f09f2f5f`, `32b0087bf0f0a24d5a93dbc9b44fa1091e84d5de`, `a4c583979070da2b64bfe2e8a515ea40acc0ce57`.
+- Sin operaciones remotas, despliegues ni costos. CI y límites de verificación constan en el cierre del Hito 116.
