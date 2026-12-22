@@ -1021,3 +1021,10 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Render Free `inmemori-demo-preview` sigue en el último deploy `dep-dclcmlbncjis73fnqlag` (live, commit documental de Hito 109); AutoDeploy está desactivado. El código Hito 110 aún no se publica. No se inicia deploy duplicado antes de validar CI.
 - Supabase `sxarcjyqrvxbpudgahat` permanece `ACTIVE_HEALTHY`. Consulta SQL estrictamente read-only no encuentra cuenta en `auth.users` ni grant global vigente para `Mario.tony.gomez81@gmail.com`. No se crea cuenta de prueba ni se otorga privilegio; la verificación del grant queda pendiente de que exista la cuenta designada.
 - No se modifican datos remotos, esquema, migraciones, RLS, roles, pagos o Storage. No se modifica `main`, no se fusiona PR #1, no se crean recursos y no se generan costos. Sin prueba E2E de navegador en este hito.
+
+
+### Corrección de CI Hito 110 — 22/12/2026
+- La ejecución automática sobre el commit `e61d85d278bca4b8a125956eeb8be6bf45a9bb3e` detectó un error TSX en el placeholder contextual del textarea de biografía: la expresión condicional se había quedado entre comillas como texto literal, rompiendo el parseo. Se corrigió el atributo para usar una expresión JSX real, manteniendo los textos por categoría.
+- Commit correctivo: `b0887d4fd1ab1c59a590cd3927eec0a6a102cc56`. Se espera la nueva ejecución automática sobre este HEAD; no se considera CI aprobado hasta que finalice.
+- La consulta read-only actual a Supabase sigue devolviendo cero filas para el correo administrador designado; no se crea cuenta ni grant.
+- Render permanece en `dep-dclcmlbncjis73fnqlag` live, AutoDeploy OFF. No se inicia deploy de código hasta comprobar CI del commit correctivo.
