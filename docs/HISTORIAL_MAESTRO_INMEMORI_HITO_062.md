@@ -1036,3 +1036,10 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Diseño: la estructura app-like se toma como base de implementación del paradigma Editorial Craft + Modern Spatial Web, sin declarar implementadas funciones que el backend no respalde.
 - Commit: `1039d675ec1d0786f1a9c76ea78ca0ece1122b61`.
 - Verificación: cambio versionado en GitHub. CI para este SHA aún no se ha confirmado; no se afirma build, pruebas ni despliegue. No se modificó `main`, no se fusionó PR ni se alteraron Supabase/Render.
+
+
+### Continuidad UI — rediseño de ModernLandingShell — 22/12/2026
+- Se aplicó una capa visual editorial al shell público: fondo marfil con iluminación radial discreta, superficies cálidas, barra lateral y topbar con materialidad sutil, títulos fluidos, foco visible y elevación de tarjetas en hover accesible.
+- Se añadió navegación inferior persistente para móvil con las cinco secciones ya existentes. El contenido incorpora padding inferior para no quedar cubierto por la barra y esta respeta el área segura del dispositivo.
+- Commits: `f5fa204d5f346ffdb5cbb653342055998537054d` y `b7b2fdad3faca51450da6b851631e286ba25f2c9`.
+- CI para el SHA final no confirmado: consultas de Actions para push/pull_request sin ejecuciones y estado combinado sin checks. No se iniciaron ni reintentaron workflows manualmente. Sin pruebas locales ni despliegue acreditado; Supabase/Render y `main` permanecen sin cambios.
