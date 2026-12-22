@@ -148,7 +148,7 @@ export function PaidMemorialPhotoGallery({ memorialId, published = false }: { me
     finally { setBusy(false); }
   }
 
-  return <section className="mt-8 border-t border-slate/10 pt-7" aria-labelledby="paid-gallery-title">
+  return <section className="inmemori-paid-photo-gallery mt-8 border-t border-slate/10 pt-7" aria-labelledby="paid-gallery-title" aria-busy={busy || restoringPhotoId !== null}>
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">Paso 3 · Recuerdos</p><h2 id="paid-gallery-title" className="mt-1 font-display text-2xl font-semibold">Galería fotográfica</h2><p className="mt-1 text-sm text-slate-600">Tus fotografías se guardan en almacenamiento privado.</p></div>
       {gallery && <p className="text-sm font-semibold text-slate-700">{gallery.count} de {gallery.limit} fotos · {gallery.remaining} disponibles</p>}
@@ -165,14 +165,15 @@ export function PaidMemorialPhotoGallery({ memorialId, published = false }: { me
       <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || !gallery || gallery.remaining <= 0} onChange={event => upload(event)} />
     </label>}
     {!readOnly && gallery && gallery.remaining <= 0 && <p className="mt-2 text-xs text-slate-500">Alcanzaste el cupo de tu plan. Podés reemplazar una fotografía existente.</p>}
-    {message && <p role="status" className="mt-3 text-sm text-emerald-700">{message}</p>}{error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+    {message && <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</p>}{error && <p role="alert" aria-live="assertive" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+    {busy && <p className="mt-2 text-xs text-slate-500" role="status">Estamos actualizando tu galería. No cierres esta pantalla hasta recibir confirmación.</p>}
     <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {gallery?.photos.map((photo,index) => <article key={photo.id} className="overflow-hidden rounded-xl border border-slate/10 bg-white">
-        {photo.url ? <Image src={photo.url} width={480} height={480} unoptimized alt={"Fotografía " + (index+1) + " del homenaje"} className="aspect-square w-full object-cover" /> : <div className="flex aspect-square items-center justify-center bg-slate-100 text-xs text-slate-500">Vista no disponible</div>}
+      {gallery?.photos.map((photo,index) => <article key={photo.id} aria-label={`Fotografía ${index + 1} de ${gallery?.count ?? 0}`} className="overflow-hidden rounded-xl border border-slate/10 bg-white">
+        {photo.url ? <Image src={photo.url} width={480} height={480} unoptimized alt={"Fotografía " + (index+1) + " de la galería del homenaje"} className="aspect-square w-full object-cover" /> : <div className="flex aspect-square items-center justify-center bg-slate-100 text-xs text-slate-500">Vista no disponible</div>}
         {!readOnly && <div className="flex flex-wrap items-center justify-between gap-1 p-2"><div className="flex gap-1">
-          <button type="button" disabled={busy || index===0} onClick={() => reorder(index,-1)} className="rounded border px-2 py-1 text-xs disabled:opacity-30" aria-label="Mover antes">↑</button>
-          <button type="button" disabled={busy || index===gallery.photos.length-1} onClick={() => reorder(index,1)} className="rounded border px-2 py-1 text-xs disabled:opacity-30" aria-label="Mover después">↓</button>
-        </div><button type="button" disabled={busy} onClick={() => remove(photo.id)} className="text-xs font-semibold text-red-700">Eliminar</button></div>}
+          <button type="button" disabled={busy || index===0} onClick={() => reorder(index,-1)} className="rounded border px-2 py-1 text-xs disabled:opacity-30" aria-label={`Mover fotografía ${index + 1} antes`}>↑</button>
+          <button type="button" disabled={busy || index===gallery.photos.length-1} onClick={() => reorder(index,1)} className="rounded border px-2 py-1 text-xs disabled:opacity-30" aria-label={`Mover fotografía ${index + 1} después`}>↓</button>
+        </div><button type="button" disabled={busy} onClick={() => remove(photo.id)} aria-label={`Eliminar fotografía ${index + 1}`} className="text-xs font-semibold text-red-700">Eliminar</button></div>}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate/10 px-3 py-2">
           {photo.url ? <a href={photo.url} target="_blank" rel="noreferrer" download={"inmemori-original-" + (index+1)} className="text-xs font-semibold text-slate-700 underline">Descargar original</a> : <span className="text-xs text-slate-400">Original no disponible</span>}
           {!readOnly && <button type="button" disabled={busy || !restorationConsent || restoringPhotoId !== null} onClick={() => restore(photo)} className="text-xs font-semibold text-amber-800 disabled:opacity-40">
