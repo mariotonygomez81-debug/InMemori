@@ -139,7 +139,7 @@ class ApiAuthorizationContractTests(unittest.TestCase):
             "src/app/api/memorials/route.ts": "user_id: user.id",
             "src/app/api/memorials/[id]/route.ts": '.eq("user_id", user.id)',
             "src/app/api/memorials/[id]/wizard/route.ts": '.eq("id", params.id).eq("user_id", user.id)',
-            "src/app/api/memorials/[memorialId]/qr-plate/route.ts": '.eq("id", memorialId).eq("user_id", user.id)',
+            "src/app/api/memorials/[id]/qr-plate/route.ts": '.eq("id", id).eq("user_id", user.id)',
             "src/app/api/orders/[orderId]/memorial/route.ts": '.eq("id", params.orderId).eq("user_id", user.id)',
             "src/app/api/orders/[orderId]/status/route.ts": '.eq("id", params.orderId).eq("user_id", user.id)',
             "src/app/api/memorials/[id]/render/route.ts": '.eq("id", params.id).eq("user_id", user.id)',
