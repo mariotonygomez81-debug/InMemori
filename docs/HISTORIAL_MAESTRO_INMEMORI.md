@@ -7725,3 +7725,9 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Prueba de contrato añadida en `tests/dashboard-workspace.test.ts`. Biblioteca y vista previa mantienen lecturas server-first y publicación explícita.
 - Sin escrituras remotas en Supabase/Storage, migraciones, cambios Render ni despliegues; no se lanzaron workflows manuales ni pruebas locales.
 - Cierre de CI: GitHub Actions consultado para `push` y `pull_request` sobre el SHA documental final; no se encontraron ejecuciones y el estado combinado no contiene checks. CI queda **sin confirmar**, no aprobado. No se inició ningún workflow manual.
+
+## HITO 127 — Continuidad al guardar y navegar — 22/12/2026
+- El editor marca los cambios pendientes, impide abrir la vista previa sin guardarlos y solicita confirmación antes de descartar cambios mediante navegación interna. También protege la salida del documento con `beforeunload`.
+- Tras confirmación del servidor, el estado pendiente se limpia; la galería puede refrescarse sin recarga completa. Biblioteca y preview se fuerzan dinámicos para consultar datos recientes, manteniendo filtros de titularidad y privacidad.
+- Se añade contrato estático en `tests/dashboard-workspace.test.ts`. No se cambia publicación ni autorización.
+- Sin escrituras remotas Supabase/Storage, migraciones, Render, despliegues, workflows manuales ni pruebas locales.
