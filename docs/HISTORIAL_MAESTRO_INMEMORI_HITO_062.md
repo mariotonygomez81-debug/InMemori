@@ -1166,3 +1166,4 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - No se cambió el worker ni la política privada de YouTube. No se publica ni modifica la privacidad de videos/historias.
 - Pruebas de contrato añadidas, no ejecutadas localmente. CI consultado sin runs/checks para el HEAD final; estado sin confirmar. Sin workflows manuales.
 - Sin escrituras remotas en Supabase/Storage, sin despliegue ni cambios en Render, sin costos. PR #1 abierta/Draft/no fusionada; main intacta.
+- Complemento de interfaz: la revisión de MP4 traduce estados de reconciliación, observación, carga y decisión; su permiso sigue siendo alcance global administrativo. Se añadió prueba de contrato para etiquetas y autorización.
