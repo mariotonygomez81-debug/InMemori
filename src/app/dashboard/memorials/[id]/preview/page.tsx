@@ -14,6 +14,7 @@ function storyIntroduction(category: string, lifeStatus: string | null) {
     if (category === "historical") return "Conociendo a";
     return "Celebrando la historia de";
   }
+  if (lifeStatus !== "deceased") return "La historia de";
   return categoryLabels[category] ?? "La historia de";
 }
 
