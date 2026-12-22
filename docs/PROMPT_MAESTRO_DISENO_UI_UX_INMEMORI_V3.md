@@ -59,3 +59,11 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - No usar estilos para sugerir permisos o acciones no disponibles. Privacidad, autorización, datos reales, gates de pago y flujos de borrador/preview tienen prioridad sobre estética.
 - Commits: `744cf1cc6a0ff9ad6e944b9f5d0d9952ed1de332`, `5f22bc6bd06de2f6dc8a4d7d35e08fe683700724`, `011d61c96e57d6d1545198c8b79c5512c2a901b6`, `1cc279bb471e7be9ba69ed016f2f1471b4866f34`, `9125e859d887d33c4f35502809aacbd410f44f52`, `11c97407b7f0405136312466def41b6f267f0641`, `ce893649fac7334cf812d949859fff27d1237c09`.
 - Verificación: contrato visual añadido; CI sin confirmar, sin pruebas locales ni inspección visual E2E. No se despliega hasta contar con CI comprobado.
+
+
+## Aplicación UI — HITO 112 — Autenticación — 22/12/2026
+- Aplicar Editorial Craft + Modern Spatial Web al ciclo completo de acceso: login, registro, solicitud de recuperación y nueva contraseña. El panel de marca debe reforzar el propósito life-first y comunicar privacidad sin insinuar garantías absolutas.
+- Panel oscuro verde bosque con acentos bronce/salvia, tarjetas marfil, tipografía fluida, campos de alto contraste, botones táctiles, feedback de error/éxito legible y foco de teclado visible.
+- En móvil priorizar formulario y reducir ornamentos; respetar safe-area, navegación de retorno, zoom y tamaño de texto del sistema. Respetar `prefers-reduced-motion`.
+- No cambiar lógica de autenticación, callback, confirmación, rutas seguras, protección anti-enumeración, claim de borrador privado ni roles para resolver estética. No añadir datos personales persistidos, dependencias ni servicios de pago.
+- Implementación registrada en commits `72d6d154c4133cf5ea3183c1697291e10396dde7`, `5483f747cb35d78d90602b86aec6e8dbcc622716`, `1db18ee3b078f7ae96669e5907fbe67329f067f4`, `b64e05c286a7b7e88af50346d3c63300e8de8f14`, `e83e3ef753d9cdf9988e9c5ece030e67f8244c01`.
