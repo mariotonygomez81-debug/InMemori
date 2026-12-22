@@ -2029,3 +2029,10 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - La ruta principal `src/app/page.tsx` debe montar la experiencia app-like `ModernLandingShell`, no la landing editorial larga `LifeFirstLanding`, para priorizar navegación persistente por secciones/paneles y el flujo real de creación de vista previa.
 - La dirección visual debe seguir subordinada al Prompt Maestro de Diseño UI/UX v3: Editorial Craft + Modern Spatial Web, contraste AA, móvil primero, sin mocks de capacidades ni persistencia local insegura.
 - Esta activación es una etapa de interfaz; no acredita por sí sola operación completa de autenticación, pagos, QR o publicación.
+
+
+## Continuidad de construcción UI — 22/12/2026
+- Se mantiene como entrada principal `ModernLandingShell` y se eleva su experiencia visual con la paleta cálida Editorial Craft (marfil, bronce y salvia), fondos radiales sutiles, superficies translúcidas, tipografía fluida y estados de foco visibles.
+- En móvil se incorpora navegación inferior persistente para las cinco secciones de la experiencia pública, con área segura inferior; el contenido reserva espacio para que la barra no tape formularios ni contenido.
+- Se respeta `prefers-reduced-motion`; los efectos de elevación solo se aplican en dispositivos con hover y movimiento permitido.
+- La interfaz no acredita por sí misma disponibilidad operativa de QR, publicación, pagos ni integraciones; no introducir datos ficticios ni persistencia local sensible.
