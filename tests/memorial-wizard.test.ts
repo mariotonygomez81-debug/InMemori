@@ -69,6 +69,8 @@ test("private linked memorial edit persists cemetery and GPS fields with paired-
   const input = {
     slug: "maria-del-carmen",
     category: "person",
+    story_purpose: "memorial",
+    life_status: "deceased",
     full_name: "María del Carmen",
     birth_date: "1940-02-10",
     death_date: "2020-04-15",
@@ -100,7 +102,7 @@ test("private linked memorial edit persists cemetery and GPS fields with paired-
 
 test("linked memorial editor round-trips the biography currently shown without stale AI fallback", () => {
   const input = {
-    slug: "maria-del-carmen", category: "person", full_name: "María del Carmen",
+    slug: "maria-del-carmen", category: "person", story_purpose: "memorial", life_status: "deceased", full_name: "María del Carmen",
     birth_date: "1940-02-10", death_date: "2020-04-15", epitaph: null,
     biography: "Historia corregida por la familia.", cemetery_name: null,
     grave_lat: null, grave_lng: null, grave_sector_notes: null
