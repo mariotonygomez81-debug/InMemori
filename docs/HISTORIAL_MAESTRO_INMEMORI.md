@@ -7614,3 +7614,11 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Prueba de contrato añadida para comprobar que ambos flujos adquieren y liberan el cerrojo correctamente.
 - Commits: `4ff6d8b0c86804b20c55a912981c94a909244307`, `00c072c0e0023f036d7eda7d1bf8c4e6ead8fd9d`.
 - Sin pruebas locales ejecutadas ni workflows manuales. Sin escrituras Supabase/Storage, sin Render/deploy, sin recursos ni costos. main intacta y PR #1 no fusionada. CI pendiente de verificación final.
+
+
+## HITO 118 — Biblioteca con estados actualizables y privacidad explícita — 22/12/2026
+- La biblioteca permite actualizar los estados desde el servidor mediante `router.refresh()`, con estado accesible de operación y sin mutaciones de datos.
+- Las tarjetas aclaran la visibilidad real de borradores, historias publicadas y privadas. Un estado contradictorio de borrador público se marca para revisión y no habilita acciones de borrador.
+- No se agregan permisos de edición a historias no-borrador; se mantienen los enlaces y gates ya existentes. Prueba de contrato añadida.
+- Commits: `558f41b28f105d53536eb0654fba66f050cfb586`, `202dc4f9d2dd30b0891b5f8b82d6e616b9f5f51a`.
+- Sin pruebas locales ni workflows manuales; CI pendiente. Sin escrituras Supabase/Storage, cambios Render, deploys, nuevos recursos o costos. main intacta; PR #1 no fusionada.
