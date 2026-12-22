@@ -1796,3 +1796,12 @@ El usuario autoriza expresamente a realizar los cambios técnicos y operativos n
 5. **Seguridad y producción:** la autorización no permite degradar RLS, privacidad, consentimiento, autenticación, controles de pago, protección de datos ni manejo de secretos. Aplicar migraciones de forma ordenada, validar compatibilidad y preparar reversión. No borrar datos de usuarios ni sustituir información real para facilitar pruebas.
 6. **Ejecución integrada:** para cada incremento, trabajar en paralelo en los tres frentes cuando corresponda y entregar la unidad funcional integrada (UI/API + datos/RLS/Storage/Realtime + servicio/worker/infraestructura). Verificar el resultado real de cada proveedor antes de declararlo operativo y distinguir claramente implementado, aplicado, desplegado y validado.
 7. **Alcance de la autorización:** esta autorización se mantiene vigente para la construcción y entrega de InMemori 1.0 en los recursos existentes. No habilita la creación de repositorios, proyectos Supabase o servicios Render alternativos, ni cambios de plan o gastos.
+
+
+## Registro operativo — Hito 100 (22/12/2026)
+
+Se integró en el proyecto Supabase existente `sxarcjyqrvxbpudgahat` la cadena pendiente de migraciones 045–058 desde el repositorio, en orden secuencial. La tabla `supabase_migrations.schema_migrations` confirmó las 14 migraciones nuevas y se verificaron las columnas `story_purpose`, `life_status`, los campos de consentimiento y los RPC de consentimiento/revocación y precio de planes. No se alteraron datos de historias; no había publicaciones activas al verificar.
+
+En Render, el servicio gratuito existente `inmemori-demo-preview` (`srv-dck6kp61egvs73dm393g`) quedó asociado a la rama `chore/reproducible-npm-lock`. El build del HEAD `c934333862326e723abbf99292f7fea64937d8c3` compiló correctamente y el proceso de despliegue inicializó Next.js. Se configuraron las variables públicas de Supabase y URL de aplicación; nunca se expuso una clave de servicio. La clave `SUPABASE_SERVICE_ROLE_KEY` no está disponible mediante la conexión de Supabase actual y debe configurarse como secreto privado en Render para habilitar las rutas servidor que requieren privilegios elevados. No se debe sustituir por la clave pública.
+
+El servicio principal `InMemori` permanece intacto en `main`; no se activó AutoDeploy, no se cambió la rama principal, no se fusionó PR #1 y no se crearon recursos ni costos adicionales. El despliegue de la vista previa queda sujeto a verificación final de estado y smoke test HTTP antes de declararlo operativo.
