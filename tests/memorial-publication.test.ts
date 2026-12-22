@@ -281,3 +281,22 @@ test("ambiguous publication and withdrawal responses reconcile through the autho
     assert.match(body, /contextId !== publicationContext\.current/);
   }
 });
+
+
+test("Hito 117 serializes duplicate publication and withdrawal clicks per memorial", () => {
+  const panel = readFileSync("src/components/memorials/MemorialPublicationPanel.tsx", "utf8");
+  assert.match(panel, /const activeOperationMemorialId = useRef<string \| null>\(null\)/);
+  for (const operation of ["async function withdraw()", "async function publish()"]) {
+    const start = panel.indexOf(operation);
+    const end = panel.indexOf(operation === "async function withdraw()" ? "async function publish()" : "const reviewIsCurrent", start + operation.length);
+    const body = panel.slice(start, end > start ? end : undefined);
+    const confirmIndex = body.indexOf("window.confirm(");
+    const lockIndex = body.indexOf("if (activeOperationMemorialId.current === memorialId) return;");
+    const acquireIndex = body.indexOf("activeOperationMemorialId.current = memorialId;");
+    const requestIndex = body.indexOf("await fetch(");
+    assert.ok(confirmIndex >= 0 && confirmIndex < lockIndex, "user confirmation must happen before acquiring the operation lock");
+    assert.ok(lockIndex < acquireIndex && acquireIndex < requestIndex, "lock must be acquired synchronously before the network request");
+    assert.match(body, /finally \{[\s\S]*activeOperationMemorialId\.current === memorialId[\s\S]*activeOperationMemorialId\.current = null/);
+  }
+  assert.match(panel, /aria-busy=\{visibleBusy \|\| visibleLoading\}/);
+});
