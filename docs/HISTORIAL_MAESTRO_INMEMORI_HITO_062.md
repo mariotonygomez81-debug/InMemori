@@ -592,3 +592,9 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - Se agrega una prueba de contrato para el modo publicado, el paso de identidad/estado desde la página del dashboard, el ocultamiento de mutaciones de audio/render y la reproducción privada.
 - Alcance sin migraciones ni dependencias nuevas. No se aplican cambios remotos Supabase/Storage, no se despliega, no se mergea PR #1, no se modifica Render/AutoDeploy y no se inicia ni reintenta CI manualmente. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
 - La validación CI automática de este commit queda pendiente de consulta; no se anticipan resultados.
+
+### Hito 091 — corrección de compatibilidad del editor de borradores
+
+- La primera CI automática del Hito 091 señaló que RenderMemorialPanel también se monta desde EditMemorialForm, además de la página de la orden paga. Al incorporar el slug como dato necesario para el reproductor privado, esa llamada secundaria quedó sin la propiedad y TypeScript estricto la rechazó.
+- Se corrige la llamada del editor privado para pasar memorial.slug; se amplía la prueba de contrato para cubrir ambos puntos de montaje (editor de borrador y asistente de orden). No cambia el acceso: los borradores mantienen published=false por defecto y el endpoint de reproducción sigue exigiendo homenaje publicado y titular autenticado.
+- Los workflows automáticos iniciales 50939561646 (Render audio mix tests) y 50939561661 (Private memorial audio validation helpers) fallaron únicamente en el paso TypeScript por esta propiedad faltante; sus pruebas posteriores quedaron omitidas por el fallo temprano. Se deja que el nuevo commit active la validación automática completa, sin iniciar ni reintentar workflows manuales.

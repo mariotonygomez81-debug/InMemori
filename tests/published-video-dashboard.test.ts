@@ -9,6 +9,8 @@ test("published dashboard video panel is read-only and receives the verified mem
   const page = read("src/app/dashboard/create/[orderId]/page.tsx");
   const panel = read("src/components/memorials/RenderMemorialPanel.tsx");
   assert.match(page, /RenderMemorialPanel memorialId=\{memorial\.id\} slug=\{memorial\.slug\} published=\{published\}/);
+  const draftEditor = read("src/components/memorials/EditMemorialForm.tsx");
+  assert.match(draftEditor, /RenderMemorialPanel memorialId=\{memorial\.id\} slug=\{memorial\.slug\}/);
   assert.match(panel, /published = false/);
   assert.match(panel, /if \(published\) return;/);
   assert.match(panel, /!published && <button type="button" disabled=\{busy \|\| active \|\| job\?\.status === "completed"\}/);

@@ -219,7 +219,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
         </form>}
       </section>
 
-      <RenderMemorialPanel memorialId={memorial.id} />
+      <RenderMemorialPanel memorialId={memorial.id} slug={memorial.slug} />
       {message && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</p>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
     </div>
