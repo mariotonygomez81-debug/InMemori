@@ -628,3 +628,12 @@ Se priorizó y reconstruyó `src/app/dashboard/page.tsx` como la primera pantall
 - Estado Git: `chore/reproducible-npm-lock` en `ae8677352a6527333f45e6e49bfee7bbfb607544`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 sigue abierto, Draft y sin merge.
 - Hallazgo de configuración: la API de ramas reporta `main.protected=false` y la colección de rulesets del repositorio está vacía. No se modificó `main`; la integración GitHub disponible no permite administrar branch protection. Requiere corrección desde Settings de GitHub antes de considerar cumplida la protección exigida.
 - Sin despliegues, merge, migraciones ni escrituras remotas Supabase/Storage, creación de buckets, cargas de archivos, activación de release latches ni cambios Render. Render AutoDeploy permanece OFF. El Prompt Maestro de Mejoras Futuras no fue ejecutado ni modificado.
+
+
+## Hito 092 — administración global de planes y precios (22/12/2026)
+
+- Se construye el módulo Planes y precios en el Centro de Administración global. Permite consultar el catálogo y modificar únicamente `price_ars` de un plan, con confirmación de impacto limitada a nuevas órdenes.
+- Se incorpora `GET/PATCH /api/admin/plans`, validación Zod, permiso global en servidor y RPC transaccional `admin_update_plan_price`. La RPC vuelve a validar el grant global activo, bloquea la fila del plan, limita el precio y registra auditoría append-only con precio anterior y nuevo.
+- Las órdenes existentes conservan su importe y snapshots; no se modifican pagos, comisiones, features ni condiciones de elegibilidad.
+- Se añade migración 055 pendiente de revisión (sin aplicación remota) y prueba contractual dentro de `test:preview`. Validación CI pendiente al momento de este registro.
+- Sin dependencias nuevas, escrituras remotas Supabase/Storage, migraciones remotas, despliegue, merge ni cambios Render/AutoDeploy. No se ejecuta ni modifica el Prompt Maestro de Mejoras Futuras.

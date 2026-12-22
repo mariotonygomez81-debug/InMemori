@@ -1574,3 +1574,12 @@ El modelo unificado de cuentas y la migración 054 quedaron implementados y vali
 - Estado Git: `chore/reproducible-npm-lock` en `ae8677352a6527333f45e6e49bfee7bbfb607544`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 sigue abierto, Draft y sin merge.
 - Hallazgo de configuración: la API de ramas reporta `main.protected=false` y la colección de rulesets del repositorio está vacía. No se modificó `main`; la integración GitHub disponible no permite administrar branch protection. Requiere corrección desde Settings de GitHub antes de considerar cumplida la protección exigida.
 - Sin despliegues, merge, migraciones ni escrituras remotas Supabase/Storage, creación de buckets, cargas de archivos, activación de release latches ni cambios Render. Render AutoDeploy permanece OFF. El Prompt Maestro de Mejoras Futuras no fue ejecutado ni modificado.
+
+
+## Hito 092 — administración global de planes y precios (22/12/2026)
+
+- Se incorpora al Centro de Administración una sección real «Planes y precios», disponible únicamente para cuentas Administrador con alcance global concedido por la base de datos. No se introduce un tercer tipo de cuenta ni se concede acceso por metadatos del cliente.
+- La sección consulta el catálogo vigente y permite modificar el precio entero en ARS de cada plan. La interfaz informa y confirma que el cambio se aplica a nuevas órdenes; no recalcula importes ni comisiones de órdenes existentes.
+- La API valida el cuerpo con Zod, limita el tamaño de la solicitud y vuelve a comprobar el alcance global en cada operación. La mutación se delega a la RPC transaccional `admin_update_plan_price`, que verifica de nuevo el permiso activo, bloquea la fila del plan, valida el importe y registra en `admin_audit_events` el identificador/slug, precio anterior, precio nuevo y alcance futuro del cambio. La RPC no se ejecuta por anon ni authenticated.
+- Se añade la migración versionada `055_admin_plan_price_management.sql`; queda pendiente de revisión y nunca se aplica a Supabase remoto en este hito. Se agrega una regresión contractual al conjunto `test:preview`.
+- No se habilita edición de características, cantidades, planes ni integración de pagos. No se agregan dependencias. No hay escrituras ni migraciones remotas Supabase/Storage, despliegues, merge, cambios Render ni activación de AutoDeploy. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.

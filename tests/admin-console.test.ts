@@ -263,3 +263,27 @@ test("global-scope grant and revoke require an explicit validated reason and aud
   assert.match(api,/reasonCode: z\.string\(\)\.trim\(\)\.regex/);
   assert.match(api,/p_reason_code: parsed\.data\.reasonCode/);
 });
+
+
+test("global plan pricing is authorized, transactional and audited without changing existing orders",()=>{
+  const sql=read("supabase/migrations/055_admin_plan_price_management.sql");
+  const api=read("src/app/api/admin/plans/route.ts");
+  const panel=read("src/components/admin/PlanPricingPanel.tsx");
+  const consoleUi=read("src/components/admin/AdminConsole.tsx");
+  assert.match(sql,/admin_update_plan_price/);
+  assert.match(sql,/scope = 'global'/);
+  assert.match(sql,/for update/);
+  assert.match(sql,/platform\.plan_price\.updated/);
+  assert.match(sql,/previous_price_ars/);
+  assert.match(sql,/new_price_ars/);
+  assert.match(sql,/future_orders_only/);
+  assert.match(sql,/grant execute on function public\.admin_update_plan_price/);
+  assert.match(api,/context\.access\.scope !== "global"/);
+  assert.match(api,/admin_update_plan_price/);
+  assert.match(api,/readJsonBodyLimited/);
+  assert.match(api,/priceSchema/);
+  assert.match(panel,/El cambio solo afectará nuevas órdenes/);
+  assert.match(panel,/Actualizar precio/);
+  assert.match(consoleUi,/PlanPricingPanel/);
+  assert.match(consoleUi,/accessScope==="global"/);
+});

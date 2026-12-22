@@ -7118,3 +7118,12 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Estado Git: `chore/reproducible-npm-lock` en `ae8677352a6527333f45e6e49bfee7bbfb607544`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 sigue abierto, Draft y sin merge.
 - Hallazgo de configuración: la API de ramas reporta `main.protected=false` y la colección de rulesets del repositorio está vacía. No se modificó `main`; la integración GitHub disponible no permite administrar branch protection. Requiere corrección desde Settings de GitHub antes de considerar cumplida la protección exigida.
 - Sin despliegues, merge, migraciones ni escrituras remotas Supabase/Storage, creación de buckets, cargas de archivos, activación de release latches ni cambios Render. Render AutoDeploy permanece OFF. El Prompt Maestro de Mejoras Futuras no fue ejecutado ni modificado.
+
+
+## Hito 092 — administración global de planes y precios (22/12/2026)
+
+- **Recorrido construido:** Centro de Administración → Herramientas → Planes y precios. El administrador global consulta el catálogo y edita el precio ARS de un plan con confirmación previa; el panel no aparece a administradores de alcance operativo.
+- **Backend:** `GET /api/admin/plans` devuelve únicamente metadatos comerciales necesarios. `PATCH /api/admin/plans` valida plan/precio y llama a `admin_update_plan_price`. La RPC revalida el permiso global activo, bloquea la fila, modifica solo `plans.price_ars` y registra evento append-only en auditoría con valores anterior/nuevo. Un precio igual no genera una mutación ni un evento redundante.
+- **Integridad comercial:** la actualización afecta órdenes futuras. Los importes ya fijados en `orders.amount_ars`, comisiones y snapshots de compra no se recalculan. El panel no permite modificar nombres, features, elegibilidad, pagos ni órdenes.
+- **Prueba añadida:** contrato de autorización global, RPC, locking, auditoría, validación de API y exposición de UI desde el panel. Se incorpora en `tests/admin-console.test.ts`, ya incluido en `npm run test:preview`.
+- **Pendiente de validación:** TypeScript, suite de pruebas, ESLint y CI automática del nuevo commit. La migración 055 está versionada, no aplicada en Supabase remoto. Sin dependencias, despliegue, merge, cambios Render/AutoDeploy ni escrituras remotas.
