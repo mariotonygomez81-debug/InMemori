@@ -123,3 +123,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - La biblioteca ofrece una acción accesible para volver a consultar el estado real del servidor, con indicador durante la actualización; no usa mutaciones optimistas para representar publicación o retiro.
 - Las tarjetas diferencian visual y textualmente borrador privado, perfil público e historia privada. Los estados contradictorios se señalan en vez de sugerir acciones que podrían ser inseguras.
 - Mantener controles táctiles, foco visible, contraste y navegación responsive; no ofrecer edición a historias cuyo backend no la autoriza.
+
+
+## Aplicación UI — HITO 119 — Centro de Administración — 22/12/2026
+- La administración distingue visual y textualmente actualización en curso, ausencia real de resultados y datos no disponibles por error; no confunde una pantalla aún cargando con un directorio vacío.
+- Los controles de refresco comunican su estado con `aria-busy` y feedback visible. Las secciones conservan superficies editoriales cálidas, tipografía legible, navegación app-like y adaptación móvil.
+- Los estados contradictorios de publicación se identifican de forma explícita y neutral; el diseño no oculta anomalías ni promete acciones inexistentes.
+- No se amplían permisos ni se muestran datos privados. El backend existente sigue siendo la fuente de verdad para cuentas, órdenes, historias y operaciones.
