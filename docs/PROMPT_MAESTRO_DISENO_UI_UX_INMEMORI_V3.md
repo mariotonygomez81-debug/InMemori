@@ -130,3 +130,9 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Los controles de refresco comunican su estado con `aria-busy` y feedback visible. Las secciones conservan superficies editoriales cálidas, tipografía legible, navegación app-like y adaptación móvil.
 - Los estados contradictorios de publicación se identifican de forma explícita y neutral; el diseño no oculta anomalías ni promete acciones inexistentes.
 - No se amplían permisos ni se muestran datos privados. El backend existente sigue siendo la fuente de verdad para cuentas, órdenes, historias y operaciones.
+
+
+### Cierre visual Hito 119
+- Directorio de cuentas con etiquetas legibles de los dos tipos existentes, selector de concesión sin auto-selección del actor y estado vacío explícito para permisos activos.
+- La guía de administración se alineó con el modelo vigente para que la interfaz y la documentación no transmitan jerarquías de cuenta inexistentes.
+- Sin cambios de permisos, datos personales, contenido privado o acciones de backend.
