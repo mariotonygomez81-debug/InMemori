@@ -4,9 +4,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
+const storyCollection = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");
 
 test("member workspace exposes responsive navigation to every existing dashboard flow", () => {
-  for (const section of ["resumen", "ordenes", "crear", "homenajes", "cuenta"]) {
+  for (const section of ["resumen", "ordenes", "crear", "historias", "cuenta"]) {
     assert.ok(dashboard.includes(`id="${section}"`));
     assert.ok(dashboard.includes(`href: "#${section}"`));
   }
@@ -21,23 +22,32 @@ test("dashboard keeps existing authenticated and payment-gated actions", () => {
   assert.match(dashboard, /mp_provider_status === "approved"/);
   assert.match(dashboard, /CreateMemorialForm/);
   assert.match(dashboard, /AccountProfileForm/);
-  assert.match(dashboard, /MemorialFamilyManager/);
-  assert.match(dashboard, /MemorialTimeCapsulesManager/);
-  assert.match(dashboard, /MemorialCondolencesManager/);
+  assert.match(dashboard, /StoryCollection/);
+  assert.match(storyCollection, /MemorialFamilyManager/);
+  assert.match(storyCollection, /MemorialTimeCapsulesManager/);
+  assert.match(storyCollection, /MemorialCondolencesManager/);
 });
 
 
-test("published memorial cards provide a direct public-profile action without exposing private profiles", () => {
-  assert.match(dashboard, /memorial\.is_public && !memorial\.is_preview_draft/);
-  assert.match(dashboard, /href=\{`\/m\/\$\{memorial\.slug\}`\}/);
-  assert.match(dashboard, /Abrir homenaje público/);
-  assert.match(dashboard, /memorial\.is_preview_draft && <div/);
+test("personal story library supports search, status filters and purpose labels", () => {
+  assert.match(dashboard, /Tu biblioteca personal/);
+  assert.match(dashboard, /<StoryCollection/);
+  assert.match(storyCollection, /Buscar historias/);
+  assert.match(storyCollection, /setFilter/);
+  assert.match(storyCollection, /personal_story/);
+  assert.match(storyCollection, /pet_profile/);
+  assert.match(storyCollection, /Álbum familiar/);
+  assert.match(storyCollection, /Borradores/);
+  assert.match(storyCollection, /Publicadas/);
+  assert.match(storyCollection, /Privadas/);
+  assert.match(storyCollection, /Vista previa privada/);
+  assert.match(storyCollection, /Abrir historia pública/);
 });
 
-
-test("paid private and published memorial cards provide a direct owner-management route", () => {
-  assert.match(dashboard, /const verifiedPaidOrderIds = new Set\(\(orders \?\? \[\]\)\.filter\(isVerifiedPaid\)\.map\(order => order\.id\)\)/);
-  assert.match(dashboard, /memorial\.order_id && verifiedPaidOrderIds\.has\(memorial\.order_id\) && !memorial\.is_preview_draft/);
-  assert.match(dashboard, /href=\{`\/dashboard\/create\/\$\{memorial\.order_id\}`\}/);
-  assert.match(dashboard, /Administrar homenaje/);
+test("story library keeps private previews and paid-owner capabilities gated", () => {
+  assert.match(storyCollection, /story\.is_preview_draft/);
+  assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft/);
+  assert.match(storyCollection, /verifiedPaidOrderIds\.includes\(story\.order_id\)/);
+  assert.match(storyCollection, /capsuleEligibleOrderIds\.includes\(story\.order_id\)/);
+  assert.match(storyCollection, /MemorialCondolencesManager/);
 });
