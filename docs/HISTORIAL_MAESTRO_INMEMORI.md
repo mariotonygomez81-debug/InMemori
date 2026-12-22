@@ -7686,3 +7686,11 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 ### Cierre de verificación Hito 122
 - Implementación verificada en el SHA `c65f2ef537f2388f2b2a80078a3169ca7d962005`. Los dos workflows `push` pasaron. Cinco workflows `pull_request` pasaron; el workflow de aplicación falló por seis tests ajenos a multimedia: cuatro contratos antiguos del Centro de Administración, uno de biblioteca Hito 118 y uno del wizard de historias vivas. TypeScript estricto pasó y los contratos multimedia de este hito dejaron de aparecer entre los fallos. CI global queda **no aprobado** hasta corregir los seis tests preexistentes.
 - No se ejecutaron tests locales ni workflows manuales. No hubo cambios remotos en Supabase/Storage, migraciones aplicadas ni cambios/despliegues Render. Sin costos ni recursos nuevos. PR #1 sigue abierta/Draft/no fusionada y `main` intacta.
+
+
+## HITO 123 — Seis fallos de CI resueltos — 22/12/2026
+- Se analizaron los logs de los seis tests fallidos del workflow general y se verificó el código que cubrían. Eran expectativas estáticas obsoletas, no defectos de ejecución: refresh administrativo con setter funcional y dependencias reducidas, regex de biblioteca con escapes duplicados y etiqueta actual del wizard para historias vivas.
+- Se actualizaron los contratos para comprobar el comportamiento real: descarte de respuestas antiguas, selección de un usuario elegible distinto del actor, coherencia del snapshot, mensajes aislados por memorial, actualización de biblioteca y creación de borradores privados.
+- No se modificó código de producto ni se ampliaron permisos. No hubo cambios de rol, titularidad, publicación, privacidad ni datos.
+- SHA verificado `130ff50249d13ba2438963e6d1de1bbe2fab82f0`: aplicación 312/312; TypeScript y ESLint correctos; 6/6 workflows PR y 2/2 workflows push correctos. CI global aprobado para este SHA.
+- Sin pruebas locales ni workflows manuales. Sin escrituras Supabase/Storage ni migraciones remotas; Render sin cambios/deploy. Costo cero. PR #1 abierta/Draft/no fusionada; `main` intacta.
