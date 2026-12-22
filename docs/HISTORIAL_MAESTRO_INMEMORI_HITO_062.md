@@ -960,3 +960,10 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - CI: para el commit `00ba8425ef36ad2376ad06741e95a490d2aeeb98`, las verificaciones asociadas a PR incluyen workflows en progreso y dos éxitos; los dos workflows de push de contrato reproducible también estaban en progreso. Para el último commit `43fdf35e16e69272983427ce2e0ea45f84d6b7d5` todavía no había runs asociados. No declarar CI integral verde.
 - `main` verificada sin cambios en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. No se modificó ni fusionó PR #1. No se ejecutaron pruebas E2E reales ni inspección visual de navegador; build/deploy pendiente no equivale a prueba visual. Sin recursos nuevos ni costos.
 - Pendientes de cierre: confirmar que el último deploy de Render termina `live`, esperar los workflows automáticos y revisar el estado del PR #1 con una lectura directa disponible. La cuenta designada requiere registro y confirmación de correo para verificar el rol/grant real.
+
+
+### Ampliación de alcance visual Hito 107
+- Se amplió el trabajo al flujo de creación y galería: `src/components/memorials/CreateMemorialForm.tsx` ahora utiliza superficies marfil/piedra, inputs de mayor tamaño y preview visual coherente; conserva categorías persona/mascota/histórica, propósitos, estado vital, validación y guardado privado.
+- `src/components/memorials/PublicMemorialGallery.tsx` adopta una galería fotográfica editorial con recortes verticales, tratamiento de imagen más protagonista y lightbox oscuro de marca; conserva navegación con teclado, controles accesibles y las mismas URLs públicas autorizadas.
+- Commits adicionales: `3f9cfc7686f0051a4bd2b7ea92a45130036d03bc` (galería) y `50fbe24489a669957b0ad689c5d94d92bc6fccd8` (creación).
+- El último commit de código a desplegar es `50fbe24489a669957b0ad689c5d94d92bc6fccd8`; los commits documentales posteriores no alteran el bundle de la aplicación.
