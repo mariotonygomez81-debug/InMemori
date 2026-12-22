@@ -8,6 +8,15 @@ const categoryLabels: Record<string, string> = {
   historical: "Homenaje a"
 };
 
+function storyIntroduction(category: string, lifeStatus: string | null) {
+  if (lifeStatus === "alive") {
+    if (category === "pet") return "La historia de";
+    if (category === "historical") return "Conociendo a";
+    return "Celebrando la historia de";
+  }
+  return categoryLabels[category] ?? "La historia de";
+}
+
 export default async function PrivateMemorialPreview({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
@@ -15,7 +24,7 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
   if (authError || !user) redirect("/login");
 
   const { data: memorial, error } = await supabase.from("memorials")
-    .select("id,slug,category,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes,is_public,is_preview_draft,created_at")
+    .select("id,slug,category,life_status,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes,is_public,is_preview_draft,created_at")
     .eq("id", id).eq("user_id", user.id)
     .eq("is_preview_draft", true).eq("is_public", false)
     .maybeSingle();
@@ -85,7 +94,7 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_290px] lg:items-start">
           <article className="min-w-0 overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
             <header className="relative px-5 py-12 text-center sm:px-14 sm:py-16">
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#D97706]">{categoryLabels[memorial.category] ?? "En memoria de"}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#D97706]">{storyIntroduction(memorial.category, memorial.life_status)}</p>
               <h2 className="mx-auto mt-5 max-w-3xl break-words font-display text-3xl font-semibold leading-tight sm:text-5xl">{memorial.full_name}</h2>
               {(birth || death) && <p className="mt-5 text-sm tracking-wide text-slate-500 sm:text-base">{birth ?? " "} {birth && death ? "—" : ""} {death ?? " "}</p>}
               {memorial.epitaph && <p className="mx-auto mt-8 max-w-2xl font-display text-xl italic leading-relaxed text-slate-600 sm:text-2xl">“{memorial.epitaph}”</p>}
@@ -108,13 +117,13 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
             </section>}
 
             <section className="border-t border-slate-100 px-5 py-7 sm:px-9" aria-labelledby="private-location-title">
-              <h3 id="private-location-title" className="font-display text-2xl font-semibold">Ubicación de la sepultura</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">Revisá estos datos antes de compartir el homenaje. Esta vista es privada y solo está disponible para el titular.</p>
+              <h3 id="private-location-title" className="font-display text-2xl font-semibold">Ubicación y referencias</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Revisá estos datos antes de compartir la historia. Esta vista es privada y solo está disponible para el titular.</p>
               {hasLocationDetails ? <div className="mt-4 space-y-3 rounded-xl bg-[#FAF9F6] p-4">
                 {memorial.cemetery_name && <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cementerio</p><p className="mt-1 text-sm font-medium text-slate-800">{memorial.cemetery_name}</p></div>}
                 {hasCoordinates && <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Coordenadas GPS</p><p className="mt-1 break-all font-mono text-sm text-slate-800">{memorial.grave_lat!.toFixed(6)}, {memorial.grave_lng!.toFixed(6)}</p></div>}
                 {memorial.grave_sector_notes && <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Indicaciones</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{memorial.grave_sector_notes}</p></div>}
-                {mapsUrl && <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-700">Comprobar ruta peatonal</a>}
+                {mapsUrl && <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-700">Abrir indicaciones</a>}
               </div> : <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">Todavía no agregaste datos de ubicación. Este apartado es opcional y podés completarlo desde el editor.</p>}
             </section>
 
@@ -155,7 +164,10 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
                 <li>• Evaluá si los datos de ubicación deben permanecer privados.</li>
                 <li>• La publicación, si está habilitada para tu orden, requiere una acción separada y confirmación explícita.</li>
               </ul>
-              <Link href={`/dashboard/memorials/${memorial.id}`} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#B99A75] bg-white px-4 text-sm font-semibold text-[#263A34] transition hover:bg-[#F0E6D7]">Volver a revisar y editar</Link>
+              <div className="mt-4 grid gap-2">
+                <Link href={`/dashboard/memorials/${memorial.id}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#B99A75] bg-white px-4 text-sm font-semibold text-[#263A34] transition hover:bg-[#F0E6D7]">Volver a revisar y editar</Link>
+                <Link href="/dashboard#historias" className="inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-sm font-semibold text-[#52615B] transition hover:bg-white">Volver a mi biblioteca</Link>
+              </div>
             </section>
           </aside>
         </div>
