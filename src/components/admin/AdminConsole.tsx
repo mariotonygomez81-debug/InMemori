@@ -8,7 +8,7 @@ import { PlanPricingPanel } from "@/components/admin/PlanPricingPanel";
 
 type Metrics = {
   totalOrders:number; verifiedPaidOrders:number; pendingPaymentOrders:number;
-  totalMemorials:number; publishedMemorials:number; previewDrafts:number;
+  totalMemorials:number; publishedMemorials:number; previewDrafts:number; inconsistentMemorialStates:number;
   failedRenders:number; registeredUsers:number;
 };
 type Order = {
@@ -235,7 +235,7 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
       {[
         ["Órdenes registradas",metrics?.totalOrders],["Pagos verificados",metrics?.verifiedPaidOrders],
         ["Pagos pendientes",metrics?.pendingPaymentOrders],["Homenajes",metrics?.totalMemorials],
-        ["Perfiles publicados",metrics?.publishedMemorials],["Borradores de vista previa",metrics?.previewDrafts],
+        ["Perfiles publicados",metrics?.publishedMemorials],["Borradores privados",metrics?.previewDrafts],\n        ["Estados públicos inconsistentes",metrics?.inconsistentMemorialStates],
         ["Renders con error",metrics?.failedRenders],["Usuarios registrados",metrics?.registeredUsers]
       ].map(([label,value])=><article key={String(label)} className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-sm text-slate/60">{label}</p><p className="mt-2 text-3xl font-semibold tabular-nums">{value??(loading?"Cargando…":"No disponible")}</p></article>)}
       <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5 sm:col-span-2 xl:col-span-4"><h2 className="font-display text-xl font-semibold">Reglas de operación</h2><ul className="mt-3 grid gap-2 text-sm text-slate/70 md:grid-cols-2"><li>• El pago solo se considera confirmado por la verificación de Mercado Pago.</li><li>• El panel solo actualiza etapas logísticas permitidas; nunca marca pagos.</li><li>• No permite editar contenido privado ni retirar consentimientos personales.</li><li>• La concesión de acceso global está reservada a administradores con alcance global.</li></ul></article>
