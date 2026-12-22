@@ -136,3 +136,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Directorio de cuentas con etiquetas legibles de los dos tipos existentes, selector de concesión sin auto-selección del actor y estado vacío explícito para permisos activos.
 - La guía de administración se alineó con el modelo vigente para que la interfaz y la documentación no transmitan jerarquías de cuenta inexistentes.
 - Sin cambios de permisos, datos personales, contenido privado o acciones de backend.
+
+
+## Aplicación UI — HITO 120 — Seguimiento operativo — 22/12/2026
+- En Órdenes y logística, incorporar selector de estado con etiquetas claras, búsqueda compacta y resumen del conjunto visible; no presentar los últimos 100 registros como si fueran la totalidad histórica.
+- Diferenciar estado de pago verificado del estado logístico. Las etiquetas de producción y despacho deben evitar códigos internos sin traducción.
+- En el resumen de historias, diferenciar borradores privados de estados públicos contradictorios con un indicador específico; nunca resolver la anomalía automáticamente.
+- Las categorías Persona, Mascota e Histórico se muestran con nombres comprensibles. Mantener contraste, navegación responsive, controles táctiles y prioridad de privacidad.
