@@ -2171,3 +2171,10 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - No se publica ningún video ni historia automáticamente y no se cambia la privacidad de objetos existentes.
 - CI, ejecución de tests y despliegue se consignan en el cierre documental del Hito 121.
 - Complemento de revisión de MP4: los estados de reconciliación, observación y verificación se presentan con etiquetas comprensibles; las decisiones siguen restringidas al alcance administrativo global vigente y conservan evidencia. La interfaz no describe roles de superadministrador ni incorpora facultades nuevas.
+
+
+### Cierre de verificación Hito 121 — revisión final
+- HEAD final de esta etapa: `9060bed10e23a6a85f84e95e77de7668f25625c7` al completar los cambios de interfaz y pruebas de contrato. La verificación posterior de CI se documentará con el SHA documental resultante.
+- Las pruebas de contrato quedaron añadidas/modificadas en `tests/admin-youtube.test.ts`; no se ejecutaron localmente, por lo que no se declara que hayan pasado.
+- No se iniciaron workflows manuales. No se realizaron escrituras remotas en Supabase/Storage, no se aplicaron migraciones, no se modificó ni desplegó Render y no se generaron costos.
+- PR #1 permanece abierta, en Draft y sin fusionar, con base `main`; no se modificó `main`.
