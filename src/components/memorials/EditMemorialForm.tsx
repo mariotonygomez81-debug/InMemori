@@ -66,7 +66,26 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
       });
       const result = await response.json();
       if (!response.ok) { setError(result.error || "No se pudo guardar."); return; }
-      setMessage("Cambios guardados correctamente."); router.refresh();
+      const saved = result.memorial;
+      if (!saved || saved.id !== memorial.id || saved.is_preview_draft !== true || saved.is_public !== false) {
+        setError("El servidor no devolvió una confirmación válida del borrador. No se actualizaron los datos mostrados; volvé a consultar la historia antes de continuar.");
+        return;
+      }
+      setFullName(saved.full_name);
+      setSlug(saved.slug);
+      setCategory(saved.category);
+      setPurpose(saved.story_purpose);
+      setLifeStatus(saved.life_status);
+      setBirthDate(saved.birth_date ?? "");
+      setDeathDate(saved.death_date ?? "");
+      setEpitaph(saved.epitaph ?? "");
+      setBiography(saved.biography_ai_enhanced ?? saved.biography_raw ?? "");
+      setCemeteryName(saved.cemetery_name ?? "");
+      setLatitude(saved.grave_lat === null ? "" : String(saved.grave_lat));
+      setLongitude(saved.grave_lng === null ? "" : String(saved.grave_lng));
+      setSectorNotes(saved.grave_sector_notes ?? "");
+      setMessage("Cambios guardados y confirmados por el servidor. La vista muestra la versión persistida.");
+      router.refresh();
     } catch { setError("No se pudo conectar con el servicio."); }
     finally { setBusy(false); }
   }
