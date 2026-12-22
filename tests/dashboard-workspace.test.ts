@@ -322,3 +322,20 @@ test("Hito 118 refreshes the story library from server state and explains privac
   assert.match(library, /story\.is_preview_draft && story\.is_public/);
   assert.match(library, /story\.is_preview_draft && !story\.is_public/);
 });
+
+
+test("Hito 124 keeps private preview language accurate for living stories and returns to the library", () => {
+  const preview = readFileSync(join(process.cwd(), "src/app/dashboard/memorials/[id]/preview/page.tsx"), "utf8");
+  assert.match(preview, /life_status,full_name/);
+  assert.match(preview, /function storyIntroduction\(category: string, lifeStatus: string \| null\)/);
+  assert.match(preview, /Celebrando la historia de/);
+  assert.match(preview, /La historia de/);
+  assert.match(preview, /Ubicación y referencias/);
+  assert.match(preview, /Abrir indicaciones/);
+  assert.match(preview, /href="\/dashboard#historias"/);
+  assert.match(preview, /\.eq\("user_id", user\.id\)/);
+  assert.match(preview, /\.eq\("is_preview_draft", true\)/);
+  assert.match(preview, /\.eq\("is_public", false\)/);
+  assert.match(preview, /createSignedUrl\(item\.storage_path, 900\)/);
+  assert.doesNotMatch(preview, /navigator\.share|navigator\.clipboard|fetch\(["'].*publish/);
+});
