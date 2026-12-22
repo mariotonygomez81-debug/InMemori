@@ -95,38 +95,93 @@ export function ModernLandingShell() {
           </header>
 
           <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-7 sm:py-9 lg:px-10">
-            {active === "inicio" && <section className="space-y-6">
-              <div className="grid gap-5 xl:grid-cols-[1.15fr_.85fr]">
-                <div className="relative overflow-hidden rounded-[28px] bg-slate-950 p-7 text-white sm:p-10">
-                  <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-amber-500/20 blur-3xl" />
-                  <div className="relative max-w-2xl">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[.16em] text-amber-300"><Sparkles size={13} /> Homenajes digitales</span>
-                    <h2 className="mt-6 font-display text-4xl font-semibold leading-tight sm:text-5xl">Hay historias que merecen <span className="text-amber-400">permanecer.</span></h2>
-                    <p className="mt-4 max-w-lg text-sm leading-7 text-white/65 sm:text-base">Creá un lugar especial para reunir fotografías, recuerdos y palabras que mantienen viva una historia.</p>
-                    <div className="mt-7 flex flex-wrap gap-3">
-                      <button type="button" onClick={() => navigate("crear")} className="inline-flex items-center rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-amber-400">Crear vista previa gratis <ArrowRight className="ml-2" size={17} /></button>
-                      <button type="button" onClick={() => navigate("experiencia")} className="rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10">Descubrir la experiencia</button>
+            {active === "inicio" && <section className="space-y-10">
+              <div className="relative isolate overflow-hidden rounded-[2rem] bg-[#17232B] text-[#F7F1E7] shadow-[0_30px_90px_-38px_rgba(23,35,43,.65)]">
+                <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[30rem] w-[30rem] rounded-full border border-[#D9B88A]/15" />
+                <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 -z-10 h-[22rem] w-[22rem] rounded-full border border-[#D9B88A]/10" />
+                <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 -z-10 h-72 w-72 rounded-full bg-[#A66B4B]/20 blur-[90px]" />
+                <div className="grid min-h-[650px] items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.05fr_.95fr] lg:gap-5 lg:p-14">
+                  <div className="relative z-10 max-w-2xl py-5">
+                    <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[.28em] text-[#D9B88A] sm:text-xs">
+                      <span className="h-px w-8 bg-[#D9B88A]" /> Un lugar para lo que permanece
                     </div>
-                    <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/55"><span className="inline-flex items-center gap-2"><ShieldCheck size={14} /> Sin tarjeta</span><span className="inline-flex items-center gap-2"><ImageIcon size={14} /> Fotos y biografía</span><span className="inline-flex items-center gap-2"><QrCode size={14} /> Conexión QR</span></div>
+                    <h2 className="mt-7 font-display text-[2.85rem] font-medium leading-[1.06] tracking-[-.045em] text-[#FBF7F0] sm:text-6xl xl:text-[4.4rem]">
+                      Hay vidas que siguen <span className="italic text-[#D9B88A]">contándonos.</span>
+                    </h2>
+                    <p className="mt-6 max-w-lg text-base leading-8 text-[#D8D8D1] sm:text-lg">
+                      Un espacio íntimo para reunir fotografías, palabras y momentos. Una historia que la familia puede visitar, cuidar y compartir.
+                    </p>
+                    <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+                      <button type="button" onClick={() => navigate("crear")} className="inline-flex min-h-14 items-center justify-center rounded-full bg-[#D9B88A] px-7 py-4 text-sm font-bold text-[#17232B] shadow-[0_12px_35px_-16px_rgba(217,184,138,.75)] transition hover:-translate-y-0.5 hover:bg-[#E7CDA9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D9B88A]">
+                        Crear un homenaje <ArrowRight className="ml-3" size={17} />
+                      </button>
+                      <button type="button" onClick={() => navigate("experiencia")} className="inline-flex min-h-14 items-center justify-center rounded-full border border-white/25 px-7 py-4 text-sm font-semibold text-[#F7F1E7] transition hover:border-[#D9B88A]/70 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                        Descubrir InMemori
+                      </button>
+                    </div>
+                    <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/15 pt-5 text-xs font-medium text-[#C9CBC6]">
+                      <span className="inline-flex items-center gap-2"><ShieldCheck size={15} className="text-[#D9B88A]" /> Privado desde el inicio</span>
+                      <span className="inline-flex items-center gap-2"><QrCode size={15} className="text-[#D9B88A]" /> Conexión con QR</span>
+                    </div>
+                  </div>
+                  <div className="relative mx-auto w-full max-w-[540px]">
+                    <div className="absolute -inset-4 rounded-[2rem] border border-[#D9B88A]/20 sm:-inset-6" />
+                    <div className="relative overflow-hidden rounded-[1.6rem] bg-[#F2EDE3] p-3 shadow-2xl shadow-black/30 sm:p-5">
+                      <div className="mb-3 flex items-center justify-between px-2 pt-1 text-[9px] font-bold uppercase tracking-[.22em] text-[#66716C]">
+                        <span>InMemori · legado digital</span><span>01 / 03</span>
+                      </div>
+                      <QrScanDemo />
+                    </div>
+                    <div className="absolute -bottom-5 -left-3 hidden rounded-full border border-[#D9B88A]/30 bg-[#26343A] px-5 py-3 text-xs font-semibold tracking-wide text-[#F7F1E7] shadow-xl sm:block">
+                      Una vida. Muchas historias.
+                    </div>
                   </div>
                 </div>
-                <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white p-3 shadow-sm sm:p-4"><QrScanDemo /></div>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-6 py-4 text-[10px] font-semibold uppercase tracking-[.18em] text-[#B8C0BA] sm:px-10 lg:px-14">
+                  <span>Memorias que trascienden</span><span>Diseñado para las familias</span><span>Buenos Aires · Argentina</span>
+                </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <button onClick={() => navigate("crear")} className="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><Heart size={21} /></span><h3 className="mt-4 font-semibold">Crear un homenaje</h3><p className="mt-1 text-sm leading-6 text-slate-500">Comenzá con un borrador gratuito y personalizable.</p><span className="mt-4 inline-flex items-center text-xs font-bold text-amber-700">Empezar <ArrowRight className="ml-1" size={14} /></span>
+              <div className="grid gap-8 border-b border-[#D8D0C3] pb-9 md:grid-cols-[.8fr_1.2fr] md:items-end">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[.25em] text-[#A66B4B]">Más que un recuerdo</p>
+                  <h3 className="mt-3 max-w-sm font-display text-3xl leading-tight tracking-[-.03em] text-[#17232B] sm:text-4xl">La memoria también merece diseño.</h3>
+                </div>
+                <p className="max-w-2xl text-base leading-8 text-[#626A68] sm:text-lg">Cada homenaje se construye alrededor de una vida real. No es un perfil más: es un lugar propio donde las imágenes, las historias y las voces encuentran su espacio.</p>
+              </div>
+
+              <div className="grid gap-0 md:grid-cols-3">
+                <button onClick={() => navigate("crear")} className="group border-b border-[#D8D0C3] py-6 text-left transition hover:bg-white/40 md:border-b-0 md:border-r md:px-6 md:first:pl-0">
+                  <span className="font-display text-4xl italic text-[#B77B52]">01</span>
+                  <h3 className="mt-4 font-display text-2xl text-[#17232B]">Crear su espacio</h3>
+                  <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Comenzá con un borrador gratuito y dale forma a su historia.</p>
+                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#A66B4B]">Comenzar <ArrowRight className="ml-2" size={14}/></span>
                 </button>
-                <button onClick={() => navigate("experiencia")} className="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-700"><QrCode size={21} /></span><h3 className="mt-4 font-semibold">Conocer la experiencia QR</h3><p className="mt-1 text-sm leading-6 text-slate-500">Del recuerdo físico a una historia digital.</p><span className="mt-4 inline-flex items-center text-xs font-bold text-amber-700">Explorar <ArrowRight className="ml-1" size={14} /></span>
+                <button onClick={() => navigate("experiencia")} className="group border-b border-[#D8D0C3] py-6 text-left transition hover:bg-white/40 md:border-b-0 md:border-r md:px-6">
+                  <span className="font-display text-4xl italic text-[#B77B52]">02</span>
+                  <h3 className="mt-4 font-display text-2xl text-[#17232B]">Conectar generaciones</h3>
+                  <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Una placa QR une el recuerdo físico con su homenaje digital.</p>
+                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#A66B4B]">Ver cómo funciona <ArrowRight className="ml-2" size={14}/></span>
                 </button>
-                <button onClick={() => navigate("planes")} className="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md sm:col-span-2 xl:col-span-1">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><CreditCard size={21} /></span><h3 className="mt-4 font-semibold">Planes y opciones</h3><p className="mt-1 text-sm leading-6 text-slate-500">Compará alternativas y elegí cómo continuar.</p><span className="mt-4 inline-flex items-center text-xs font-bold text-amber-700">Ver planes <ArrowRight className="ml-1" size={14} /></span>
+                <button onClick={() => navigate("planes")} className="group py-6 text-left transition hover:bg-white/40 md:px-6 md:pr-0">
+                  <span className="font-display text-4xl italic text-[#B77B52]">03</span>
+                  <h3 className="mt-4 font-display text-2xl text-[#17232B]">Elegir cómo seguir</h3>
+                  <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Conocé las opciones cuando tu homenaje esté listo.</p>
+                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#A66B4B]">Explorar planes <ArrowRight className="ml-2" size={14}/></span>
                 </button>
               </div>
-              <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
-                <article className="rounded-2xl border border-slate-200 bg-white p-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Una experiencia cercana</p><h3 className="mt-2 font-display text-2xl font-semibold">Cada recuerdo tiene su lugar.</h3><p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">Fotografías, biografía y mensajes se reúnen en un espacio pensado para compartir en familia.</p></article>
-                <article className="rounded-2xl border border-slate-200 bg-[#eeeae2] p-6"><div className="flex items-center gap-2 text-slate-700"><MapPin size={17} /><span className="text-xs font-bold uppercase tracking-[.15em]">Tecnología con propósito</span></div><h3 className="mt-2 font-display text-2xl font-semibold">Un QR conecta generaciones.</h3><p className="mt-2 text-sm leading-6 text-slate-600">Una placa física puede abrir el homenaje digital desde el teléfono de cada visitante.</p></article>
+
+              <div className="grid overflow-hidden rounded-[1.8rem] bg-[#E8E1D5] md:grid-cols-[1.1fr_.9fr]">
+                <div className="p-7 sm:p-10">
+                  <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#A66B4B]">Tecnología con propósito</p>
+                  <h3 className="mt-4 max-w-lg font-display text-3xl leading-tight tracking-[-.03em] text-[#17232B] sm:text-4xl">Un pequeño código. Un universo de recuerdos.</h3>
+                  <p className="mt-4 max-w-lg text-sm leading-7 text-[#626A68] sm:text-base">La placa con QR abre la historia desde cualquier teléfono. Así, el homenaje acompaña a la familia también fuera de la pantalla.</p>
+                </div>
+                <div className="relative flex min-h-64 items-center justify-center overflow-hidden bg-[#D8CDBD] p-8">
+                  <div aria-hidden="true" className="absolute h-56 w-56 rounded-full border border-[#A66B4B]/25" />
+                  <div aria-hidden="true" className="absolute h-44 w-44 rounded-full border border-[#A66B4B]/25" />
+                  <div className="relative flex h-36 w-36 items-center justify-center rounded-[2rem] border border-[#A66B4B]/30 bg-[#F7F1E7] text-[#17232B] shadow-[0_24px_55px_-24px_rgba(23,35,43,.4)]"><QrCode size={92} strokeWidth={1.1}/></div>
+                </div>
               </div>
             </section>}
 
