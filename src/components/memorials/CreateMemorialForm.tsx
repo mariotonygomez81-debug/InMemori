@@ -72,7 +72,13 @@ export function CreateMemorialForm() {
           biography_raw: biography || null
         })
       });
-      const result = await response.json();
+      let result: { error?: string; fields?: Record<string, string[]>; memorial?: { id?: string; is_preview_draft?: boolean; is_public?: boolean }; alreadyCreated?: boolean };
+      try { result = await response.json(); }
+      catch {
+        setError("El servidor respondió de forma incompleta. No podemos confirmar el guardado; revisá Mis historias antes de volver a enviar los datos.");
+        router.refresh();
+        return;
+      }
 
       if (!response.ok) {
         setError(result.error || "No se pudo crear el borrador.");
@@ -81,8 +87,8 @@ export function CreateMemorialForm() {
       }
 
       const memorialId = result.memorial?.id;
-      if (typeof memorialId !== "string" || !memorialId) {
-        setError("El servidor no confirmó el identificador del borrador. Revisá Mis historias antes de volver a enviarlo.");
+      if (typeof memorialId !== "string" || !memorialId || result.memorial?.is_preview_draft !== true || result.memorial?.is_public !== false) {
+        setError("El servidor no confirmó un borrador privado válido. No se mostrará como guardado; revisá Mis historias antes de volver a enviarlo.");
         router.refresh();
         return;
       }
