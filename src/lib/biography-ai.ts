@@ -5,7 +5,7 @@ export const biographySourceSchema = z.string().trim().min(30, "Contanos un poco
   .max(5000, "La historia no puede superar los 5.000 caracteres.");
 export const biographyGenerateSchema = z.object({
   sourceBiography: biographySourceSchema,
-  consent: z.literal(true, { errorMap: () => ({ message: "Necesitamos tu consentimiento explícito para usar IA." }) })
+  consent: z.literal(true, { error: "Necesitamos tu consentimiento explícito para usar IA." })
 }).strict();
 export const biographySaveSchema = z.object({
   biography: z.string().trim().min(30).max(6000)
