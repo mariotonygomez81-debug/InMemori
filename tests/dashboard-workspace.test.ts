@@ -153,7 +153,7 @@ test("story creation provides a private progress indicator and live preview", ()
   assert.match(form, /Borrador privado/);
   assert.match(form, /Vista previa de la historia/);
   assert.match(form, /categoryLabel/);
-  assert.match(form, /Solo vos podés verla por ahora/);
+  assert.match(form, /Borrador privado · Solo vos podés verlo/);
 });
 
 test("creating a story opens its private preview without publishing it", () => {
@@ -208,6 +208,6 @@ test("story editor adapts fields and language to pet and life-first stories", ()
   assert.match(storyEditor, /Está viviendo su historia/);
   assert.match(storyEditor, /Fecha de llegada o nacimiento/);
   assert.match(storyEditor, /Su personalidad y aventuras/);
-  assert.match(storyEditor, /lifeStatus === "deceased"/);
+  assert.match(storyEditor, /lifeStatus === "alive"/);
   assert.match(storyEditor, /Borrador privado · Solo vos podés verlo/);
 });
