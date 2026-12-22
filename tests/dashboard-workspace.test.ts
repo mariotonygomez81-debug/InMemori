@@ -293,3 +293,18 @@ test("Hito 115 improves story editing feedback and accessible paid gallery contr
   const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
   assert.match(styles, /inmemori-paid-photo-gallery/);
 });
+
+
+test("Hito 116 adds private review and explicit share-readiness guidance without publishing", () => {
+  const preview = readFileSync(join(process.cwd(), "src/app/dashboard/memorials/[id]/preview/page.tsx"), "utf8");
+  assert.match(preview, /\.eq\("user_id", user\.id\)/);
+  assert.match(preview, /\.eq\("is_preview_draft", true\)/);
+  assert.match(preview, /\.eq\("is_public", false\)/);
+  assert.match(preview, /createSignedUrl\(item\.storage_path, 900\)/);
+  assert.match(preview, /Preparación para compartir/);
+  assert.match(preview, /Tu historia todavía no tiene un enlace público/);
+  assert.match(preview, /La publicación, si está habilitada para tu orden, requiere una acción separada y confirmación explícita/);
+  assert.match(preview, /Privacidad y datos sensibles/);
+  assert.match(preview, /no se compartió ningún enlace/);
+  assert.doesNotMatch(preview, /navigator\.share|navigator\.clipboard|fetch\(["'].*publish/);
+});
