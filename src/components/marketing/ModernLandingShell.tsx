@@ -39,10 +39,10 @@ export function ModernLandingShell() {
   const activeItem = navItems.find((item) => item.id === active) ?? navItems[0];
 
   return (
-    <main className="min-h-screen bg-[#f5f4f0] text-slate-900">
+    <main className="min-h-screen bg-[#F4F0E8] text-slate-900">
       <ReferralCapture />
       <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-        <aside className="hidden border-r border-slate-200/80 bg-white px-5 py-7 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+        <aside className="hidden border-r border-slate-200/80 bg-[#F8F5EE] px-5 py-7 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
           <InMemoriLogo />
           <div className="mt-12">
             <p className="px-3 text-[10px] font-bold uppercase tracking-[.2em] text-slate-400">Espacio InMemori</p>
@@ -58,7 +58,7 @@ export function ModernLandingShell() {
             </nav>
           </div>
           <div className="mt-auto rounded-2xl bg-[#f7f3eb] p-4">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-amber-700"><ShieldCheck size={18} /></div>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#A66B4B]"><ShieldCheck size={18} /></div>
             <p className="mt-3 text-sm font-semibold text-slate-800">Un espacio cuidado</p>
             <p className="mt-1 text-xs leading-5 text-slate-500">Tu historia, tus recuerdos y tus decisiones de privacidad.</p>
           </div>
@@ -66,7 +66,7 @@ export function ModernLandingShell() {
         </aside>
 
         <div className="min-w-0">
-          <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-xl sm:px-7 lg:px-10">
+          <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-[#F8F5EE]/95 px-4 py-3 backdrop-blur-xl sm:px-7 lg:px-10">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 lg:hidden"><InMemoriLogo /></div>
               <div className="hidden lg:block">
@@ -74,14 +74,14 @@ export function ModernLandingShell() {
                 <h1 className="mt-0.5 text-sm font-semibold text-slate-800">{activeItem.label}</h1>
               </div>
               <div className="ml-auto flex items-center gap-2">
-                <span className="hidden rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:inline-flex">Vista previa gratuita</span>
+                <span className="hidden rounded-full border border-emerald-200 bg-[#E8E7DD] px-3 py-1.5 text-xs font-semibold text-[#5F6B5D] sm:inline-flex">Vista previa gratuita</span>
                 <button type="button" onClick={() => setMobileMenuOpen((open) => !open)}
                   className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 lg:hidden"
                   aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"} aria-expanded={mobileMenuOpen}>
                   {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
                 </button>
                 <button type="button" onClick={() => navigate("crear")}
-                  className="hidden rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-amber-700 sm:inline-flex">
+                  className="hidden rounded-xl bg-[#A66B4B] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#85543B] sm:inline-flex">
                   Crear homenaje <ArrowRight className="ml-2" size={15} />
                 </button>
               </div>
@@ -186,25 +186,25 @@ export function ModernLandingShell() {
             </section>}
 
             {active === "crear" && <section className="mx-auto max-w-4xl">
-              <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.18em] text-amber-700">Tu primer paso</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Creá un homenaje con calma.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Prepará una vista previa gratuita. Podés revisar el resultado antes de decidir cómo continuar.</p></div>
+              <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.18em] text-[#A66B4B]">Tu primer paso</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Creá un homenaje con calma.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Prepará una vista previa gratuita. Podés revisar el resultado antes de decidir cómo continuar.</p></div>
               <div className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-sm sm:p-7"><FreePreviewForm /></div>
             </section>}
 
             {active === "experiencia" && <section className="space-y-6">
-              <div className="max-w-3xl"><p className="text-xs font-bold uppercase tracking-[.18em] text-amber-700">Simple, cercano y significativo</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">La memoria merece un lugar para permanecer.</h2><p className="mt-3 text-sm leading-7 text-slate-500">Una experiencia que une el homenaje físico con un espacio digital privado y accesible.</p></div>
+              <div className="max-w-3xl"><p className="text-xs font-bold uppercase tracking-[.18em] text-[#A66B4B]">Simple, cercano y significativo</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">La memoria merece un lugar para permanecer.</h2><p className="mt-3 text-sm leading-7 text-slate-500">Una experiencia que une el homenaje físico con un espacio digital privado y accesible.</p></div>
               <div className="grid gap-4 md:grid-cols-3">
-                {[{icon:QrCode,title:"Una placa, muchas historias",body:"Un código QR conecta el homenaje físico con un espacio digital dedicado."},{icon:MapPin,title:"Encontrar el lugar",body:"La ubicación de la parcela puede orientar a familiares y visitantes."},{icon:ShieldCheck,title:"Recuerdos protegidos",body:"El acceso y la privacidad se diseñan para cuidar cada historia compartida."}].map(({icon:Icon,title,body},i)=><article key={title} className="rounded-2xl border border-slate-200 bg-white p-6"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><Icon size={22}/></span><p className="mt-5 text-xs font-bold text-slate-400">0{i+1}</p><h3 className="mt-1 font-display text-xl font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{body}</p></article>)}
+                {[{icon:QrCode,title:"Una placa, muchas historias",body:"Un código QR conecta el homenaje físico con un espacio digital dedicado."},{icon:MapPin,title:"Encontrar el lugar",body:"La ubicación de la parcela puede orientar a familiares y visitantes."},{icon:ShieldCheck,title:"Recuerdos protegidos",body:"El acceso y la privacidad se diseñan para cuidar cada historia compartida."}].map(({icon:Icon,title,body},i)=><article key={title} className="rounded-2xl border border-slate-200 bg-white p-6"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F1E7D8] text-[#A66B4B]"><Icon size={22}/></span><p className="mt-5 text-xs font-bold text-slate-400">0{i+1}</p><h3 className="mt-1 font-display text-xl font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{body}</p></article>)}
               </div>
-              <div className="rounded-2xl bg-slate-950 p-7 text-white sm:p-9"><h3 className="font-display text-2xl font-semibold">Empezá por una vista previa.</h3><p className="mt-2 text-sm text-white/60">No necesitás contratar un plan para explorar el primer borrador.</p><button onClick={()=>navigate("crear")} className="mt-5 inline-flex items-center rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950">Crear gratis <ArrowRight className="ml-2" size={16}/></button></div>
+              <div className="rounded-2xl bg-slate-950 p-7 text-white sm:p-9"><h3 className="font-display text-2xl font-semibold">Empezá por una vista previa.</h3><p className="mt-2 text-sm text-white/60">No necesitás contratar un plan para explorar el primer borrador.</p><button onClick={()=>navigate("crear")} className="mt-5 inline-flex items-center rounded-xl bg-[#D9B88A] px-5 py-3 text-sm font-bold text-slate-950">Crear gratis <ArrowRight className="ml-2" size={16}/></button></div>
             </section>}
 
             {active === "planes" && <section>
-              <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-bold uppercase tracking-[.18em] text-amber-700">Planes InMemori</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Elegí cómo contar su historia.</h2><p className="mt-3 text-sm leading-6 text-slate-500">Podés comenzar con una vista previa gratuita. El pago se confirma mediante Mercado Pago.</p></div>
+              <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-bold uppercase tracking-[.18em] text-[#A66B4B]">Planes InMemori</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Elegí cómo contar su historia.</h2><p className="mt-3 text-sm leading-6 text-slate-500">Podés comenzar con una vista previa gratuita. El pago se confirma mediante Mercado Pago.</p></div>
               <div className="mt-8 grid items-stretch gap-4 lg:grid-cols-3">
-                {commercialPlans.map((plan)=><article key={plan.slug} className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${plan.slug==="homenaje"?"border-amber-400 ring-2 ring-amber-100":"border-slate-200"}`}>
-                  <div className="flex items-center justify-between gap-2"><h3 className="font-display text-2xl font-semibold">{plan.name}</h3>{plan.slug==="homenaje"&&<span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-800">DESTACADO</span>}</div>
+                {commercialPlans.map((plan)=><article key={plan.slug} className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${plan.slug==="homenaje"?"border-[#D9B88A] ring-2 ring-amber-100":"border-slate-200"}`}>
+                  <div className="flex items-center justify-between gap-2"><h3 className="font-display text-2xl font-semibold">{plan.name}</h3>{plan.slug==="homenaje"&&<span className="rounded-full bg-[#F1E7D8] px-2.5 py-1 text-[10px] font-bold text-[#85543B]">DESTACADO</span>}</div>
                   <p className="mt-5 text-3xl font-bold tracking-tight">{money(plan.priceArs)}</p><p className="mt-1 text-xs text-slate-400">ARS · precio de referencia</p><p className="mt-4 text-sm font-semibold text-slate-700">{plan.plaques} placa(s) 3D · hasta {plan.maxPhotos} fotografías</p>
-                  <ul className="mt-5 flex-1 space-y-3 text-sm text-slate-600">{plan.features.map((feature)=><li key={feature} className="flex gap-2"><span className="font-bold text-amber-600">✓</span>{feature}</li>)}</ul>
+                  <ul className="mt-5 flex-1 space-y-3 text-sm text-slate-600">{plan.features.map((feature)=><li key={feature} className="flex gap-2"><span className="font-bold text-[#A66B4B]">✓</span>{feature}</li>)}</ul>
                   <Link href={`/checkout/${plan.slug}`} className="mt-7 inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white hover:bg-slate-700">Elegir plan <ArrowRight className="ml-2" size={15}/></Link>
                 </article>)}
               </div>
@@ -213,21 +213,21 @@ export function ModernLandingShell() {
 
             {active === "aliados" && <section className="space-y-6">
               <div className="relative isolate overflow-hidden rounded-[30px] bg-slate-950 text-white shadow-[0_24px_70px_-32px_rgba(15,23,42,.7)]">
-                <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 -z-10 h-80 w-80 rounded-full bg-amber-500/20 blur-3xl" />
+                <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 -z-10 h-80 w-80 rounded-full bg-[#D9B88A]/20 blur-3xl" />
                 <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 left-1/3 -z-10 h-72 w-72 rounded-full bg-sky-400/10 blur-3xl" />
                 <div className="grid gap-8 p-6 sm:p-9 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:p-12">
                   <div className="max-w-2xl">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/25 bg-amber-300/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.18em] text-amber-300">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/25 bg-amber-300/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.18em] text-[#D9B88A]">
                       <Handshake size={14} /> Programa de aliados · B2B
                     </span>
                     <h2 className="mt-6 font-display text-3xl font-semibold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-5xl">
-                      Tu trabajo acompaña a las familias. <span className="text-amber-300">Su historia merece permanecer.</span>
+                      Tu trabajo acompaña a las familias. <span className="text-[#D9B88A]">Su historia merece permanecer.</span>
                     </h2>
                     <p className="mt-5 max-w-xl text-base leading-7 text-slate-200 sm:text-lg sm:leading-8">
                       Sumá homenajes digitales a tus servicios. Acercá a cada familia un espacio cuidado para conservar fotografías, historias y recuerdos, conectado con una placa QR.
                     </p>
                     <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                      <button onClick={() => navigate("crear")} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-amber-400 px-5 py-3 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-950/20 transition hover:-translate-y-0.5 hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">
+                      <button onClick={() => navigate("crear")} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#D9B88A] px-5 py-3 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-950/20 transition hover:-translate-y-0.5 hover:bg-[#E7CDA9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">
                         Preparar un homenaje <ArrowRight className="ml-2" size={17} />
                       </button>
                       <button onClick={() => navigate("experiencia")} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/25 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
@@ -235,15 +235,15 @@ export function ModernLandingShell() {
                       </button>
                     </div>
                     <div className="mt-7 flex flex-wrap gap-x-5 gap-y-3 text-xs font-medium text-slate-300">
-                      <span className="inline-flex items-center gap-2"><ShieldCheck size={15} className="text-amber-300" /> Privacidad cuidada</span>
-                      <span className="inline-flex items-center gap-2"><QrCode size={15} className="text-amber-300" /> Homenaje conectado por QR</span>
-                      <span className="inline-flex items-center gap-2"><Heart size={15} className="text-amber-300" /> Una experiencia para las familias</span>
+                      <span className="inline-flex items-center gap-2"><ShieldCheck size={15} className="text-[#D9B88A]" /> Privacidad cuidada</span>
+                      <span className="inline-flex items-center gap-2"><QrCode size={15} className="text-[#D9B88A]" /> Homenaje conectado por QR</span>
+                      <span className="inline-flex items-center gap-2"><Heart size={15} className="text-[#D9B88A]" /> Una experiencia para las familias</span>
                     </div>
                   </div>
                   <div className="mx-auto w-full max-w-md">
                     <div className="rounded-[26px] border border-white/15 bg-white/[.07] p-4 shadow-2xl shadow-black/20 backdrop-blur-sm sm:p-5">
                       <div className="flex items-center justify-between gap-3">
-                        <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-amber-300">Del recuerdo al legado</p><p className="mt-1 text-sm font-semibold text-white">Una conexión que permanece</p></div>
+                        <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#D9B88A]">Del recuerdo al legado</p><p className="mt-1 text-sm font-semibold text-white">Una conexión que permanece</p></div>
                         <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2.5 py-1 text-[10px] font-bold text-emerald-200">InMemori</span>
                       </div>
                       <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
@@ -252,9 +252,9 @@ export function ModernLandingShell() {
                           <p className="mt-2 text-[11px] font-bold">Placa QR</p>
                           <p className="mt-0.5 text-[10px] text-slate-500">Un acceso simple</p>
                         </div>
-                        <ArrowRight size={19} className="text-amber-300" />
+                        <ArrowRight size={19} className="text-[#D9B88A]" />
                         <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-3 text-center">
-                          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-amber-300/10 text-amber-300"><Heart size={35} strokeWidth={1.5} /></div>
+                          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-amber-300/10 text-[#D9B88A]"><Heart size={35} strokeWidth={1.5} /></div>
                           <p className="mt-2 text-[11px] font-bold text-white">Historia digital</p>
                           <p className="mt-0.5 text-[10px] text-slate-300">Fotos y recuerdos</p>
                         </div>
@@ -270,20 +270,20 @@ export function ModernLandingShell() {
 
               <div className="grid gap-4 md:grid-cols-3">
                 <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-800"><Handshake size={22} /></span>
-                  <p className="mt-5 text-xs font-bold uppercase tracking-[.15em] text-amber-800">Para marmolerías</p>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F1E7D8] text-[#85543B]"><Handshake size={22} /></span>
+                  <p className="mt-5 text-xs font-bold uppercase tracking-[.15em] text-[#85543B]">Para marmolerías</p>
                   <h3 className="mt-2 font-display text-xl font-semibold text-slate-950">La placa se convierte en un puente.</h3>
                   <p className="mt-2 text-sm leading-6 text-slate-600">Incorporá placas 3D personalizadas y un código QR que conecta con el homenaje digital.</p>
                 </article>
                 <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-800"><Heart size={22} /></span>
-                  <p className="mt-5 text-xs font-bold uppercase tracking-[.15em] text-rose-800">Para funerarias</p>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F1E7D8] text-[#85543B]"><Heart size={22} /></span>
+                  <p className="mt-5 text-xs font-bold uppercase tracking-[.15em] text-[#85543B]">Para funerarias</p>
                   <h3 className="mt-2 font-display text-xl font-semibold text-slate-950">Acompañamiento que continúa.</h3>
                   <p className="mt-2 text-sm leading-6 text-slate-600">Ofrecé a las familias un lugar para reunir biografías, fotografías y recuerdos compartidos.</p>
                 </article>
                 <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800"><ShieldCheck size={22} /></span>
-                  <p className="mt-5 text-xs font-bold uppercase tracking-[.15em] text-emerald-800">Gestión transparente</p>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E8E7DD] text-[#5F6B5D]"><ShieldCheck size={22} /></span>
+                  <p className="mt-5 text-xs font-bold uppercase tracking-[.15em] text-[#5F6B5D]">Gestión transparente</p>
                   <h3 className="mt-2 font-display text-xl font-semibold text-slate-950">Atribución clara de cada referido.</h3>
                   <p className="mt-2 text-sm leading-6 text-slate-600">El código de aliado se valida en servidor. La comisión se calcula sobre pagos verificados y según la configuración de cada cuenta.</p>
                 </article>
