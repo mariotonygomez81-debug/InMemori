@@ -18,7 +18,7 @@ test("published memorial details reject invalid chronology and partial GPS coord
 });
 test("published details API requires owner session, paid order and still-published memorial",()=>{
  const api=readFileSync("src/app/api/memorials/[id]/details/route.ts","utf8");
- assert.match(api,/auth\.getUser\(\)/); assert.match(api,/\.eq\("id", params\.id\)\.eq\("user_id", user\.id\)/);
+ assert.match(api,/auth\.getUser\(\)/); assert.match(api,/\.eq\("id", id\)\.eq\("user_id", user\.id\)/);
  assert.match(api,/!memorial\.is_public \|\| memorial\.is_preview_draft \|\| !memorial\.published_at/);
  assert.match(api,/isPaidOrder\(/); assert.match(api,/getCommercialPlan\(/);
  assert.match(api,/\.eq\("is_public", true\)\.eq\("is_preview_draft", false\)/);
