@@ -120,3 +120,32 @@ test("confirmed paid photo mutations remain successful when the follow-up galler
   assert.match(remove, /await refreshAfterConfirmedMutation\(/);
   assert.doesNotMatch(remove, /await refresh\(\)/);
 });
+
+
+test("published owner can read private originals while every photo mutation remains draft-only", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/photos/route.ts", "utf8");
+  const page = readFileSync("src/app/dashboard/create/[orderId]/page.tsx", "utf8");
+  const gallery = readFileSync("src/components/memorials/PaidMemorialPhotoGallery.tsx", "utf8");
+  assert.match(route, /async function getOwnerContext\(memorialId: string, allowPublishedRead = false\)/);
+  assert.match(route, /const isPrivateDraft = memorial\?\.is_preview_draft === true && memorial\.is_public === false/);
+  assert.match(route, /const isPublished = memorial\?\.is_preview_draft === false && memorial\.is_public === true/);
+  assert.match(route, /allowPublishedRead && isPublished/);
+  const getStart = route.indexOf("export async function GET(");
+  const getEnd = route.indexOf("async function postFreePreviewPhoto", getStart);
+  assert.match(route.slice(getStart, getEnd), /getOwnerContext\(params\.id, true\)/);
+  assert.match(route.slice(getStart, getEnd), /published: ctx\.isPublished/);
+  for (const operation of ["export async function POST(", "export async function PATCH(", "export async function DELETE("]) {
+    const start = route.indexOf(operation);
+    const next = route.indexOf("\nexport async function ", start + operation.length);
+    const body = route.slice(start, next > start ? next : undefined);
+    assert.match(body, /getOwnerContext\(params\.id\)/);
+    assert.doesNotMatch(body, /getOwnerContext\(params\.id, true\)/);
+  }
+  assert.match(page, /PaidMemorialPhotoGallery memorialId=\{memorial\.id\} published=\{published\}/);
+  assert.match(gallery, /const readOnly = published \|\| gallery\?\.published === true/);
+  assert.match(gallery, /Tus originales siguen privados y podés descargarlos/);
+  assert.match(gallery, /Ir a Publicación/);
+  assert.match(gallery, /!readOnly && <label/);
+  assert.match(gallery, /!readOnly && <button/);
+  assert.match(gallery, /!readOnly && restoredPreview/);
+});

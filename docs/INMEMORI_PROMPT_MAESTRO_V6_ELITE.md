@@ -1499,3 +1499,16 @@ El modelo unificado de cuentas y la migración 054 quedaron implementados y vali
 - No se añadieron dependencias ni migraciones. No se hicieron escrituras ni migraciones remotas Supabase/Storage, no se desplegó, no se mergeó PR #1, no se modificó Render/AutoDeploy ni se iniciaron/reintentaron workflows manuales. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
 - Estado de Git tras el commit funcional: rama `chore/reproducible-npm-lock` en `8559e6793939a644406dd618920aeb7693436b38`; `main` en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft, sin merge y mergeable. Compare: 855 commits adelante / 2 atrás; merge base `87d1da1f2020076445e424382187ba60b87caac8`.
 
+
+
+
+## Hito 090 — consulta segura de la galería del titular después de publicar (21/12/2026)
+
+- Se retoma desde HEAD documental `87d81b5aef29e01b998dfbf6196a001a62f7af8e` en `chore/reproducible-npm-lock`. Se consultan Prompt Maestro V6 e Historiales Maestros, se verifican HEAD, `main`, PR #1 y CI existente. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+- **Discontinuidad corregida:** el asistente del titular conserva la sección de galería después de publicar, pero `GET /api/memorials/[id]/photos` reutilizaba un guard que solo acepta borradores privados. La galería aparecía en pantalla y respondía 404 aunque el titular autenticado y propietario del homenaje intentara consultar sus fotos.
+- El contexto de titularidad ahora distingue expresamente borrador privado y homenaje publicado. El GET permite ambas situaciones únicamente para el titular autenticado, con orden propia, pago aprobado y plan/importe coincidentes. Devuelve metadatos mínimos y signed URLs de 15 minutos de los originales del bucket privado, con `private, no-store` y `Vary: Cookie`. No devuelve rutas de Storage.
+- POST, PATCH y DELETE conservan el guard por defecto de borrador privado: no se habilitan cargas, reemplazos, ordenamientos ni retiros mientras el perfil esté publicado. No se altera la copia pública, el consentimiento ni el estado de publicación.
+- `PaidMemorialPhotoGallery` recibe el estado publicado desde el servidor y también lo confirma con la respuesta GET. En modo publicado muestra las fotos y permite descargar los originales privados; oculta restauración IA, agregar, reemplazar, ordenar y eliminar. Informa que para cambiar la selección el titular debe retirar la publicación, editar la galería y confirmar nuevamente los consentimientos/fotos en el paso Publicación.
+- Se agrega una regresión a `tests/paid-photo-validation.test.ts`, ya incluido en `test:preview`, para verificar GET de lectura publicada, rechazo de mutaciones fuera de borrador, signed URLs privadas, modo de solo lectura y paso del estado publicado desde la página del asistente.
+- No se añade migración, dependencia, endpoint nuevo ni cambio de Storage. No se ejecutan escrituras ni migraciones remotas Supabase/Storage, no se despliega, no se mergea PR #1, no se modifica Render/AutoDeploy ni se inician/reintentan workflows manuales. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+- La validación de CI automática del commit funcional/documental queda sujeta a los workflows que se disparen por el push; no se anticipa un resultado hasta consultarlos.

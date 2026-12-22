@@ -72,7 +72,7 @@ export default async function CreateMemorialWizardPage({ params }: { params: { o
               <ContinueStage href="#recuerdos" />
             </section>
             <section id="recuerdos" className="scroll-mt-6" aria-label="Etapa 3 · Fotografías">
-              <PaidMemorialPhotoGallery memorialId={memorial.id} />
+              <PaidMemorialPhotoGallery memorialId={memorial.id} published={published} />
               <ContinueStage href={plan?.slug === "homenaje" || plan?.slug === "legado" ? "#video" : "#publicacion"} />
             </section>
             {(plan?.slug === "homenaje" || plan?.slug === "legado") && <section id="video" className="scroll-mt-6" aria-label="Etapa 4 · Video homenaje">

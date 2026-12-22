@@ -32,7 +32,7 @@ async function readBoundedPhotoForm(request: Request): Promise<FormData | null> 
 }
 
 
-async function getOwnerContext(memorialId: string) {
+async function getOwnerContext(memorialId: string, allowPublishedRead = false) {
   const userClient = await createClient();
   const { data: { user }, error: authError } = await userClient.auth.getUser();
   if (authError) return { response: NextResponse.json({ error: "No se pudo verificar la sesión." }, { status: 503 }) };
@@ -41,8 +41,10 @@ async function getOwnerContext(memorialId: string) {
     .select("id,user_id,order_id,is_public,is_preview_draft,orders(id,user_id,status,paid_at,mp_payment_id,mp_provider_status,amount_ars,plans(slug,max_photos,price_ars))")
     .eq("id", memorialId).eq("user_id", user.id).maybeSingle();
   if (error) return { response: NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 }) };
-  if (!memorial || !memorial.order_id || memorial.is_public || !memorial.is_preview_draft) {
-    return { response: NextResponse.json({ error: "No se encontró un homenaje pago propio editable." }, { status: 404 }) };
+  const isPrivateDraft = memorial?.is_preview_draft === true && memorial.is_public === false;
+  const isPublished = memorial?.is_preview_draft === false && memorial.is_public === true;
+  if (!memorial || !memorial.order_id || (!isPrivateDraft && !(allowPublishedRead && isPublished))) {
+    return { response: NextResponse.json({ error: "No se encontró un homenaje pago propio disponible." }, { status: 404 }) };
   }
   const order = Array.isArray(memorial.orders) ? memorial.orders[0] : memorial.orders;
   const plan = order && (Array.isArray(order.plans) ? order.plans[0] : order.plans);
@@ -53,7 +55,7 @@ async function getOwnerContext(memorialId: string) {
   }
   const limit = paidPhotoPlanLimit(plan.slug, Number(plan.max_photos));
   if (!limit) return { response: NextResponse.json({ error: "El plan contratado no tiene un cupo fotográfico válido." }, { status: 409 }) };
-  return { userClient, user, memorial, order, plan, limit };
+  return { userClient, user, memorial, order, plan, limit, isPublished };
 }
 
 function rpcStatus(message: string): number {
@@ -68,7 +70,7 @@ export async function GET(_request: Request, { params }: Context) {
   const privateHeaders = { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" };
   if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400, headers: privateHeaders });
   try {
-    const ctx = await getOwnerContext(params.id);
+    const ctx = await getOwnerContext(params.id, true);
     if ("response" in ctx && ctx.response) {
       for (const [name, value] of Object.entries(privateHeaders)) ctx.response.headers.set(name, value);
       return ctx.response;
@@ -91,7 +93,7 @@ export async function GET(_request: Request, { params }: Context) {
       id: photo.id, sort_order: photo.sort_order, created_at: photo.created_at,
       mime_type: photo.mime_type, byte_size: photo.byte_size, url: signedUrl as string
     }));
-    return NextResponse.json({ photos, limit: ctx.limit, count: photos.length, remaining: Math.max(0, ctx.limit - photos.length), plan: ctx.plan.slug }, { headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" } });
+    return NextResponse.json({ photos, limit: ctx.limit, count: photos.length, remaining: Math.max(0, ctx.limit - photos.length), plan: ctx.plan.slug, published: ctx.isPublished }, { headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" } });
   } catch { return NextResponse.json({ error: "La galería no está disponible." }, { status: 503, headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" } }); }
 }
 
