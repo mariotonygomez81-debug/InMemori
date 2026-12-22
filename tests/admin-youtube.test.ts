@@ -117,9 +117,9 @@ test("admin multimedia includes render jobs without private MP4 and exposes only
   assert.match(api, /error_log,render_attempts,render_next_attempt_at/);
   assert.match(api, /safeRenderError/);
   assert.match(api, /detalles técnicos están protegidos/);
-  assert.doesNotMatch(api, /\\.not\\("generated_video_storage_path"/);
-  assert.match(panel, /incluidos los que todavía no tienen MP4 privado/);
-  assert.match(panel, /Intentos \\(render \\/ YouTube\\)/);
-  assert.match(panel, /Próximo render:/);
-  assert.match(panel, /job\\.render_error/);
+  assert.ok(!api.includes('.not("generated_video_storage_path"'));
+  assert.ok(panel.includes("incluidos los que todavía no tienen MP4 privado"));
+  assert.ok(panel.includes("Intentos (render / YouTube)"));
+  assert.ok(panel.includes("Próximo render:"));
+  assert.ok(panel.includes("job.render_error"));
 });
