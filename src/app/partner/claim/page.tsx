@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function PartnerClaimPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
-  const token = searchParams.token ?? "";
+  const resolvedSearchParams = await searchParams;
+  const token = resolvedSearchParams.token ?? "";
   if (!/^[a-f0-9]{64}$/.test(token)) {
     return <main className="grid min-h-screen place-items-center bg-alabaster px-5"><p className="text-sm text-slate/65">El enlace de continuación es inválido.</p></main>;
   }
