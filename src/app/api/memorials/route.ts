@@ -69,7 +69,7 @@ export async function POST(request: Request) {
         is_public: false,
         is_preview_draft: true
       })
-      .select("id,slug,category,full_name,birth_date,death_date,created_at")
+      .select("id,slug,category,full_name,birth_date,death_date,is_preview_draft,is_public,created_at")
       .single();
 
     if (insertError) {
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
         if (existing && existing.order_id === null && existing.is_preview_draft === true && existing.is_public === false && isSameFreeMemorialDraft(existing, input)) {
           return NextResponse.json({
             memorial: {
-              id: existing.id, slug: existing.slug, category: existing.category, story_purpose: existing.story_purpose, life_status: existing.life_status, full_name: existing.full_name,
+              id: existing.id, slug: existing.slug, category: existing.category, is_preview_draft: existing.is_preview_draft, is_public: existing.is_public, story_purpose: existing.story_purpose, life_status: existing.life_status, full_name: existing.full_name,
               birth_date: existing.birth_date, death_date: existing.death_date, created_at: existing.created_at
             },
             alreadyCreated: true
