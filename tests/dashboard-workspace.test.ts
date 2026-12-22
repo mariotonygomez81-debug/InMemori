@@ -54,6 +54,15 @@ test("story library keeps private previews and paid-owner capabilities gated", (
   assert.match(storyCollection, /MemorialCondolencesManager/);
 });
 
+test("Next.js 15 request cookies are awaited in server-side session and preview helpers", () => {
+  const checkout = readFileSync(join(process.cwd(), "src/app/api/checkout/route.ts"), "utf8");
+  const previewDrafts = readFileSync(join(process.cwd(), "src/lib/preview-drafts.ts"), "utf8");
+  const supabaseServer = readFileSync(join(process.cwd(), "src/lib/supabase/server.ts"), "utf8");
+  assert.match(checkout, /\(await cookies\(\)\)\.get\(REFERRAL_COOKIE_NAME\)/);
+  assert.match(previewDrafts, /\(await cookies\(\)\)\.get\(previewCookieName\(id\)\)/);
+  assert.match(supabaseServer, /const cookieStore = await cookies\(\)/);
+});
+
 test("story creation provides a private progress indicator and live preview", () => {
   const form = readFileSync(join(process.cwd(), "src/components/memorials/CreateMemorialForm.tsx"), "utf8");
   assert.match(form, /Progreso de tu historia/);
