@@ -88,7 +88,7 @@ export function CreateMemorialForm() {
 
       const memorialId = result.memorial?.id;
       if (typeof memorialId !== "string" || !memorialId || result.memorial?.is_preview_draft !== true || result.memorial?.is_public !== false) {
-        setError("El servidor no confirmó un borrador privado válido. No se mostrará como guardado; revisá Mis historias antes de volver a enviarlo.");
+        setError("El servidor no confirmó el identificador del borrador ni su estado privado. No se mostrará como guardado; revisá Mis historias antes de volver a enviarlo.");
         router.refresh();
         return;
       }
