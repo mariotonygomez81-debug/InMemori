@@ -931,3 +931,12 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Render existente inmemori-demo-preview (srv-dck6kp61egvs73dm393g), plan Free, AutoDeploy OFF, rama chore/reproducible-npm-lock; se verificó configuración y deploy activo anterior 745abc475b6d8708f0b63b7ab8a24d341540667d en estado live. El nuevo código todavía no está desplegado. No modificar main, no fusionar PR #1, no crear recursos ni ejecutar cambios remotos de Supabase.
 - Estado de seguridad: sin migraciones, escrituras de base de datos, cambios de roles/RLS, cobros ni alteraciones de privacidad. Se preservan login/registro existentes y la creación gratuita privada.
 - Pendiente inmediato: esperar CI automática o validar build de Render en el servicio Free existente; corregir cualquier error antes de desplegar/publicar. Luego comprobar despliegue live y pedir captura móvil para revisión visual real. La compilación no sustituye inspección visual.
+
+## HITO 106 — Identidad life-first y administrador designado (22/12/2026)
+
+- Se continúa desde los documentos maestros y se conserva la dirección de producto: InMemori celebra la vida presente y las historias que continúan; incluye personas, mascotas, historias en vida y legado familiar. El acceso `/login` y `/register` debe estar visible desde Inicio, también en móvil. La vista previa gratuita sigue privada.
+- Se refinó el símbolo vectorial de InMemori para que tenga mayor presencia como icono y wordmark, conservando el concepto de marco QR abierto y llama/hoja dorada exigido por V6. Commit `ff2217af5f07d6c98a301041d3a9c9fbbb3aba5e`.
+- Se autorizó explícitamente que el correo `Mario.tony.gomez81@gmail.com` identifique al Administrador de la plataforma. La migración `20261222170000_designated_platform_admin.sql` reemplaza el trigger de alta para comparar el correo de `auth.users` normalizado, crea/actualiza perfil admin si la cuenta existe y bloquea cambios de rol desde el cliente autenticado. Migración aplicada con éxito al proyecto Supabase existente. No se crean cuentas ni se exponen secretos.
+- La lectura previa no encontró esa cuenta en `auth.users` ni perfil correspondiente; se requiere que el propietario complete el registro y confirmación de correo para que exista la cuenta. El trigger la designará admin al crear el perfil.
+- Quedan pendientes las verificaciones posteriores de permisos/trigger, CI de los commits recientes y deploy de Render. No modificar `main` ni fusionar PR #1.
+
