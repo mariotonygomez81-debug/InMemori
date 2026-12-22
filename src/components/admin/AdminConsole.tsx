@@ -196,7 +196,15 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
       <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">{accessScope==="global"?"Administrador · Alcance global":"Administrador · Operaciones de plataforma"}</p><h1 className="mt-2 font-display text-4xl font-semibold">Centro de Administración</h1><p className="mt-2 max-w-3xl text-sm text-slate/65">Información operativa verificada. Las decisiones personales y los consentimientos de cada homenaje permanecen bajo control de sus titulares.</p></div>
       <button onClick={()=>void load()} className="rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold hover:bg-slate/5" disabled={busy}>Actualizar datos</button>
     </div>
-    <nav className="mt-7 flex flex-wrap gap-2" aria-label="Secciones administrativas">{tabs.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={tab===id?"rounded-full bg-slate px-4 py-2 text-sm font-semibold text-white":"rounded-full border border-slate/15 px-4 py-2 text-sm font-semibold"}>{label}</button>)}</nav>
+    <div className="mt-7 grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)] lg:items-start">
+      <aside className="rounded-2xl border border-slate/10 bg-white p-3 shadow-sm lg:sticky lg:top-5" aria-label="Navegación administrativa">
+        <p className="px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-slate/45">Administración</p>
+        <nav className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible" aria-label="Secciones administrativas">
+          {tabs.map(([id,label])=><button key={id} type="button" onClick={()=>setTab(id)} aria-current={tab===id?"page":undefined} className={tab===id?"min-h-11 shrink-0 rounded-xl bg-slate px-4 py-3 text-left text-sm font-semibold text-white shadow-sm lg:w-full":"min-h-11 shrink-0 rounded-xl px-4 py-3 text-left text-sm font-medium text-slate/70 transition hover:bg-slate/5 hover:text-slate lg:w-full"}>{label}</button>)}
+        </nav>
+        <p className="mt-3 hidden border-t border-slate/10 px-3 pt-3 text-xs leading-5 text-slate/45 lg:block">Acceso según permisos vigentes de la plataforma.</p>
+      </aside>
+      <div className="min-w-0">
     {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice&&<p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {tab==="tools"&&<section className="mt-6"><div className="mb-4"><h2 className="font-display text-2xl font-semibold">Centro de herramientas</h2><p className="mt-1 text-sm text-slate/60">Accesos operativos disponibles según tu nivel de autorización.</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -230,5 +238,7 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
     {tab==="render-review"&&accessScope==="global"&&<RenderUploadReviewPanel />}
     {tab==="plans"&&accessScope==="global"&&<PlanPricingPanel />}
     {tab==="audit"&&accessScope==="global"&&<section className="mt-6 rounded-2xl border border-slate/10 bg-white p-5"><h2 className="font-display text-2xl font-semibold">Auditoría administrativa</h2><p className="mt-2 text-sm text-slate/60">Registro append-only de cambios de acceso y transiciones logísticas. No contiene mensajes ni contenido privado.</p><div className="mt-4 divide-y divide-slate/10">{audit.map(event=><div key={event.id} className="py-3"><p className="font-semibold">{event.action}</p><p className="text-xs text-slate/55">{event.target_type} · {event.target_id??"—"} · {date(event.created_at)}</p><p className="mt-1 text-xs text-slate/65">{JSON.stringify(event.details)}</p></div>)}</div>{!audit.length&&<p className="py-5 text-sm text-slate/55">Todavía no hay eventos administrativos.</p>}</section>}
+      </div>
+    </div>
   </div>;
 }
