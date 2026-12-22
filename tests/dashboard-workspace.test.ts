@@ -257,7 +257,7 @@ test("Hito 114 improves private photo management without widening upload permiss
   assert.match(editor, /aria-describedby="photo-upload-help"/);
   assert.match(editor, /Archivo seleccionado:/);
   assert.match(editor, /No se publica al cargarla/);
-  assert.match(editor, /window\.location\.reload\(\)/);
+  assert.doesNotMatch(editor, /window\.location\.reload\(\)/);
   assert.match(photoRoute, /is_preview_draft/);
   assert.match(photoRoute, /ownedMemorial\.is_public/);
   assert.match(photoRoute, /postFreePreviewPhoto/);
