@@ -111,3 +111,176 @@ button, input, textarea, select { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .inmemori-content article { transition: none; }
 }
+
+
+/* InMemori — internal workspaces: warm editorial surfaces and clearer hierarchy */
+.inmemori-workspace,
+.inmemori-admin-page {
+  background:
+    radial-gradient(ellipse at 88% 3%, rgb(184 134 85 / 11%), transparent 30rem),
+    radial-gradient(ellipse at 0% 38%, rgb(74 93 78 / 7%), transparent 32rem),
+    #F5F2EC;
+  color: #202522;
+}
+.inmemori-workspace-header {
+  border-color: rgb(74 93 78 / 14%);
+  background: rgb(250 248 245 / 91%);
+  box-shadow: 0 12px 34px -30px rgb(23 35 43 / 48%);
+}
+.inmemori-workspace-header nav a {
+  border: 1px solid transparent;
+  color: #46534D;
+}
+.inmemori-workspace-header nav a:hover {
+  border-color: rgb(184 134 85 / 22%);
+  background: #EEE9E0;
+}
+.inmemori-workspace-sidebar {
+  border-color: rgb(74 93 78 / 16%);
+  background: linear-gradient(155deg, #FCFAF6, #EEEAE2);
+}
+.inmemori-workspace-sidebar nav a {
+  min-height: 44px;
+  border: 1px solid transparent;
+}
+.inmemori-workspace-sidebar nav a:hover {
+  border-color: rgb(184 134 85 / 24%);
+  background: #F3EDE3;
+}
+.inmemori-workspace-hero {
+  background:
+    radial-gradient(circle at 90% 8%, rgb(217 184 138 / 20%), transparent 19rem),
+    linear-gradient(125deg, #172A2B 0%, #263B36 58%, #39463C 100%);
+}
+.inmemori-workspace-panel {
+  border-color: rgb(74 93 78 / 15%);
+  background: rgb(252 250 246 / 94%);
+  box-shadow: 0 22px 65px -48px rgb(23 35 43 / 48%), inset 0 1px 0 rgb(255 255 255 / 90%);
+}
+.inmemori-workspace-panel h2,
+.inmemori-admin-console h2 {
+  color: #25332D;
+  letter-spacing: -.025em;
+}
+.inmemori-workspace-panel input,
+.inmemori-workspace-panel select,
+.inmemori-create-form input,
+.inmemori-create-form select,
+.inmemori-create-form textarea,
+.inmemori-admin-console input,
+.inmemori-admin-console select {
+  min-height: 44px;
+  border-color: rgb(74 93 78 / 22%);
+  border-radius: 14px;
+  background-color: #FFFEFC;
+  color: #202522;
+}
+.inmemori-create-form textarea { min-height: 128px; }
+.inmemori-workspace-panel :is(a,button),
+.inmemori-create-form :is(button,input,select,textarea),
+.inmemori-admin-console :is(a,button,input,select) {
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.inmemori-create-stage > div:first-child h2 {
+  color: #23352E;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+}
+.inmemori-create-stage > div:first-child p:last-child {
+  color: #59645E;
+}
+.inmemori-create-card {
+  border-color: rgb(74 93 78 / 18%);
+  background: linear-gradient(145deg, #FFFEFC, #F8F5EF);
+  box-shadow: 0 28px 80px -55px rgb(23 35 43 / 55%), inset 0 1px 0 #fff;
+}
+.inmemori-create-form > section:first-child {
+  background:
+    radial-gradient(circle at 100% 0%, rgb(184 134 85 / 15%), transparent 15rem),
+    linear-gradient(135deg, #F1E8DA, #E9E9DE);
+}
+.inmemori-create-form label {
+  color: #35423B;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.inmemori-create-form input:focus,
+.inmemori-create-form select:focus,
+.inmemori-create-form textarea:focus,
+.inmemori-admin-console input:focus,
+.inmemori-admin-console select:focus {
+  border-color: #9A704C;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgb(184 134 85 / 17%);
+}
+.inmemori-create-form button[type="submit"] {
+  background: linear-gradient(110deg, #263A34, #172A2B);
+  box-shadow: 0 14px 35px -20px rgb(23 42 43 / 65%);
+}
+.inmemori-create-form button[type="submit"]:hover:not(:disabled) {
+  background: linear-gradient(110deg, #344B40, #263A34);
+}
+.inmemori-admin-page > header {
+  border-color: rgb(74 93 78 / 14%);
+  background: rgb(250 248 245 / 92%);
+  box-shadow: 0 12px 34px -30px rgb(23 35 43 / 48%);
+}
+.inmemori-admin-console > div:first-child {
+  align-items: end;
+  border-radius: 26px;
+  border: 1px solid rgb(74 93 78 / 15%);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  background:
+    radial-gradient(circle at 92% 0%, rgb(184 134 85 / 15%), transparent 18rem),
+    linear-gradient(135deg, #FCFAF6, #EEEAE2);
+  box-shadow: 0 25px 70px -54px rgb(23 35 43 / 55%);
+}
+.inmemori-admin-console > div:first-child h1 {
+  font-size: clamp(2rem, 4.4vw, 3.4rem);
+  line-height: 1.06;
+  letter-spacing: -.045em;
+}
+.inmemori-admin-nav {
+  border-color: rgb(74 93 78 / 16%);
+  background: linear-gradient(155deg, #FCFAF6, #EEEAE2);
+}
+.inmemori-admin-nav button[aria-current="page"] {
+  background: linear-gradient(115deg, #263A34, #172A2B);
+  color: #FAF8F5;
+  box-shadow: 0 8px 22px -14px rgb(23 42 43 / 75%);
+}
+.inmemori-admin-console section {
+  border-color: rgb(74 93 78 / 16%);
+  background: rgb(252 250 246 / 96%);
+  box-shadow: 0 20px 60px -48px rgb(23 35 43 / 48%), inset 0 1px 0 #fff;
+}
+.inmemori-admin-console table th {
+  color: #58645D;
+  font-weight: 750;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.inmemori-admin-console table tbody tr:hover { background: #F4F0E8; }
+.inmemori-admin-console button:not(:disabled):focus-visible,
+.inmemori-workspace a:focus-visible,
+.inmemori-workspace button:focus-visible {
+  outline: 2px solid #8B6845;
+  outline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .inmemori-workspace-panel { border-radius: 22px; padding: 1.1rem; }
+  .inmemori-workspace-hero { border-radius: 26px; }
+  .inmemori-admin-console > div:first-child { align-items: stretch; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .inmemori-workspace-panel:hover,
+  .inmemori-create-card:hover {
+    border-color: rgb(184 134 85 / 36%);
+    box-shadow: 0 28px 75px -48px rgb(23 35 43 / 52%), inset 0 1px 0 #fff;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-workspace-panel,
+  .inmemori-create-card { transition: none; }
+}
