@@ -463,3 +463,26 @@ button, input, textarea, select { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .inmemori-photo-manager * { scroll-behavior: auto; transition-duration: 0.01ms !important; }
 }
+
+
+/* HITO 115 — edición de historias y galería paga accesible */
+.inmemori-paid-photo-gallery {
+  color: #263A34;
+}
+.inmemori-paid-photo-gallery article {
+  border-color: rgb(74 93 78 / 18%);
+  background: linear-gradient(150deg, #FFFEFC, #F8F5EF);
+  box-shadow: 0 16px 42px -34px rgb(23 35 43 / 48%), inset 0 1px 0 #fff;
+}
+.inmemori-paid-photo-gallery :is(button, a, input):focus-visible {
+  outline: 2px solid #805B3D;
+  outline-offset: 3px;
+}
+.inmemori-paid-photo-gallery button:not(:disabled) {
+  min-height: 36px;
+}
+.inmemori-paid-photo-gallery [role="alert"] { color: #922B25; }
+.inmemori-paid-photo-gallery [role="status"] { text-wrap: pretty; }
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-paid-photo-gallery * { transition: none !important; }
+}
