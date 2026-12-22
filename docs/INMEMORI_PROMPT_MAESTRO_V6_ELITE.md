@@ -2151,3 +2151,10 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - Se reutilizan APIs existentes. No se agregan transiciones logísticas, acciones de publicación, cambios de pago ni permisos. La transición de orden continúa respaldada por RPC con pago verificado y reglas de estado.
 - Commits de implementación/pruebas: `5ef8555ba6bb434cfefd3e72d555ae365b06e8d4`, `d890b9cb279b9b8010509c5acbc78df2c7d09c15`, `0ee129b7375768c7ec28e02da64e952b4d77ee51`, `c3b596fa9493da7738170c391f1d9460d317ca7f`.
 - Sin pruebas locales ni workflows manuales; CI, Supabase/Storage y Render se verifican por separado al cierre. Sin cambios de infraestructura ni costo.
+
+
+### Cierre de implementación Hito 120
+- Se tiparon las etiquetas de estado/categoría como mapas `Record<string,string>` y se corrigieron las expresiones del panel. La prueba de contrato de `tests/admin-console.test.ts` cubre las métricas diferenciadas y los filtros/etiquetas de órdenes.
+- Commits adicionales de corrección: `49fc3824a92eba60f3331d7b8244eeb585dc1928`, `d76389d81407b6e8b520232695015cdfbb23e944`, `0ac3cdc14740fe2335f59855cf2ea536cd68ebf9`, `b04a4314850319b762ebd596dc5412ad790dbc8f`.
+- Verificación inicial del SHA `b04a4314850319b762ebd596dc5412ad790dbc8f`: workflows automáticos push y pull_request en cola; no se ejecutó ningún workflow manual. El estado final se vuelve a consultar tras la documentación.
+- No se ejecutaron pruebas locales. No se hicieron escrituras remotas en Supabase/Storage, cambios en Render ni despliegues. PR #1 permanece abierta, Draft y sin fusionar; `main` no se modificó. Sin nuevos recursos ni costos.
