@@ -7575,3 +7575,12 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - HEAD documental final: 75cde8a3b7486a3d1ca4ced7c1687233a6704c8c. GitHub Actions consultado para eventos push y pull_request: no devuelve ejecuciones para este SHA. Estado combinado: sin checks. Por tanto, CI queda **sin confirmar**, no aprobado. No se inició, reintentó ni canceló ningún workflow manualmente.
 - No se ejecutaron pruebas locales ni revisión visual E2E de navegador; la prueba de contrato quedó versionada, pero su ejecución no está acreditada.
 - No hubo cambios remotos en Supabase, Storage o Render. No se desplegó. Sin nuevos recursos, dependencias ni costos. main permanece sin cambios y PR #1 sigue sin fusionar.
+
+
+## HITO 114 — Administración de fotografías y contenidos — 22/12/2026
+- Se mejora la sección de fotografías del editor real: galería responsive con presentación editorial, textos de contexto y privacidad, descripción accesible del selector, nombre/tamaño del archivo seleccionado, estados de carga y descripciones alternativas específicas por fotografía.
+- Se conserva el envío multipart al endpoint existente y el refresco de la galería después de la carga confirmada. No se incorporan acciones de eliminación/reordenamiento para borradores gratuitos porque el endpoint de ese flujo no ofrece esas mutaciones; no se simulan acciones ni se habilitan permisos nuevos.
+- El endpoint existente sigue validando sesión, titularidad, estado de borrador privado, tipos y firma binaria de imagen, límites de tamaño y reserva/finalización de almacenamiento. Se conserva el bucket privado y no se publican URLs de Storage.
+- Se añade CSS de alcance para superficies, estados, foco visible y movimiento reducido. Prueba de contrato añadida en tests/dashboard-workspace.test.ts. Sin dependencias, recursos, tablas, buckets ni costos nuevos.
+- Commits: editor 69bc5b5b3b015d6a8a30cc142273ee2240429147; CSS 40560788024e124e99f5ab96d7424c70694ac9c1; test 7edaefb0bc305b668a19f707c128be50786f1413.
+- No se ejecutan pruebas localmente ni workflows manuales. CI, despliegue y estado remoto se documentan al cierre.
