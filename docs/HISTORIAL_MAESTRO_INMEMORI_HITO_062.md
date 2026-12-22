@@ -891,3 +891,10 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - CI GitHub consultada para el commit 88ecec3e629a15fe7d60340568003d0aec3d1d47: en la consulta inicial todavía no había runs ni estados asociados. No declarar CI verde por esta evidencia.
 - Supabase: no se realizaron migraciones ni escrituras remotas; el cambio es de interfaz/configuración Tailwind. No se crearon recursos, no se modificó el servicio principal, no hubo costos ni se tocó main.
 - Verificación visual pendiente: el lector externo no proporcionó una inspección de navegador de la página desplegada. Se solicita al usuario recargar la sección «Aliados» para confirmar la apariencia en su dispositivo; la compilación no sustituye la inspección visual real.
+
+
+### Verificación final del Hito 104
+- El deploy del código de interfaz dep-dcla616q1p3s73eloej0 terminó en estado live el 22/12/2026; build bld-dcla616q1p3s73eloejg terminó succeeded, npm ci reportó 0 vulnerabilidades, compilación Next.js 15.5.31 exitosa, proceso npm start y Ready in 3.1s.
+- GitHub Actions asociadas al commit de código 88ecec3e629a15fe7d60340568003d0aec3d1d47: seis workflows consultados completados con conclusión success, incluyendo pruebas de landing/preview anónimo/portal de aliados, contratos de audio privado, inventario de video, migraciones/seguridad, queue/supervisor/PostgreSQL y contratos de runtime Docker (sin ejecución de contenedores).
+- El estado live acredita que Render sirve el nuevo commit; no equivale a inspección visual automatizada del navegador. El usuario debe abrir el menú móvil y seleccionar «Aliados» para ver la sección rediseñada. El lector web externo no pudo abrir la URL, por lo que no se declara screenshot/smoke visual independiente.
+- HEAD documental final de rama/PR #1: 69a89f87a45ed45c7c3b9771fed9ab1ab0864ade; main sigue intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; PR #1 abierto, Draft y sin merge.
