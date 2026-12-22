@@ -486,3 +486,29 @@ button, input, textarea, select { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .inmemori-paid-photo-gallery * { transition: none !important; }
 }
+
+
+/* HITO 116 — revisión privada y preparación consciente para compartir */
+.inmemori-share-readiness {
+  box-shadow: 0 18px 48px -38px rgb(38 58 52 / 42%), inset 0 1px 0 rgb(255 255 255 / 85%);
+}
+.inmemori-share-readiness :is(a, button):focus-visible,
+.inmemori-story-preview a:focus-visible {
+  outline: 2px solid #805B3D;
+  outline-offset: 3px;
+}
+.inmemori-share-readiness li {
+  padding-inline-start: 0.1rem;
+  text-wrap: pretty;
+}
+.inmemori-preview-privacy-note {
+  box-shadow: inset 3px 0 0 #B88655;
+}
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-share-readiness,
+  .inmemori-story-preview * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
