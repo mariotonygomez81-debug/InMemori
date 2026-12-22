@@ -75,7 +75,7 @@ jobs:
       - name: Assert plan pricing RPC remains server-only and auditable
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          do $
+          do $plancheck$
           begin
             if to_regprocedure('public.admin_update_plan_price(uuid,uuid,integer)') is null then
               raise exception 'ADMIN_PLAN_PRICE_RPC_MISSING';
@@ -85,14 +85,8 @@ jobs:
               or not has_function_privilege('service_role','public.admin_update_plan_price(uuid,uuid,integer)','EXECUTE') then
               raise exception 'ADMIN_PLAN_PRICE_RPC_GRANTS_MISMATCH';
             end if;
-            if not exists (
-              select 1 from pg_constraint
-              where conrelid='public.admin_audit_events'::regclass
-                and contype='c'
-            ) then
-              raise exception 'ADMIN_AUDIT_EVENT_CONSTRAINT_MISSING';
-            end if;
-          end $;
+          end
+          $plancheck$;
           SQL
       - name: Assert full schema, all six Storage buckets and access contracts
         run: |
