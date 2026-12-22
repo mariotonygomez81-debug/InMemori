@@ -95,3 +95,17 @@ test("admin multimedia filters use only existing GET status query and existing a
   assert.match(panel, /no se genera un render nuevo/);
   assert.match(panel, /no publica videos o historias/);
 });
+
+
+test("render upload review uses the existing global-admin scope and readable recovery states", () => {
+  const api = read("src/app/api/admin/render-upload-reviews/route.ts");
+  const panel = read("src/components/admin/RenderUploadReviewPanel.tsx");
+  assert.match(api, /context\.access\.scope !== "global"/);
+  assert.match(panel, /Coincidencia exacta · revisión manual/);
+  assert.match(panel, /Contenido diferente · revisión manual/);
+  assert.match(panel, /Objeto no encontrado en la última consulta/);
+  assert.match(panel, /Carga verificada/);
+  assert.match(panel, /Revisado · evidencia conservada/);
+  assert.match(panel, /administrador con alcance global vigente/);
+  assert.doesNotMatch(panel, /superadministrador/i);
+});
