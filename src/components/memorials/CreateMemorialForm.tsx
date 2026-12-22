@@ -98,7 +98,7 @@ export function CreateMemorialForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-7">
+    <form onSubmit={handleSubmit} className="inmemori-create-form space-y-7">
       <section aria-label="Progreso de tu historia" className="rounded-[1.75rem] border border-[#A66B4B]/20 bg-[#F1E8DA] p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
