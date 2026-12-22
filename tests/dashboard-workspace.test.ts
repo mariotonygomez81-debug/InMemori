@@ -13,7 +13,7 @@ test("member workspace exposes responsive navigation to every existing dashboard
   }
   assert.match(dashboard, /aria-label="Navegación de Mi espacio"/);
   assert.match(dashboard, /overflow-x-auto/);
-  assert.match(dashboard, /lg:grid-cols-\[220px_minmax\(0,1fr\)\]/);
+  assert.match(dashboard, /lg:grid-cols-\[248px_minmax\(0,1fr\)\]/);
 });
 
 test("dashboard keeps existing authenticated and payment-gated actions", () => {
