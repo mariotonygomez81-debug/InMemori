@@ -7188,3 +7188,13 @@ La inspección directa de los SQL versionados en el HEAD `acd347231a21fbfd6b8825
 - Alcance de este corte: la clasificación queda persistida al crear el borrador. La edición posterior de esos dos atributos y la adaptación de la vista pública /m/[slug] para presentar cada propósito con semántica adecuada quedan como continuación funcional; no se afirma completado el ciclo público de historias vivas.
 - La migración 056 queda versionada, no aplicada a Supabase remoto. Sin escrituras remotas, Storage, despliegues, cambios Render/AutoDeploy ni merge. main permanece intacta; PR #1 sigue Draft. El Prompt Maestro de Mejoras Futuras no se ejecuta ni modifica.
 - CI automática del commit funcional pendiente de cierre; no se anticipan resultados.
+
+
+### Hito 094 — cierre de CI automática (21/12/2026)
+
+- Commit funcional `8faa1033c1fe259cf8fc92144c62c4bbcb1fa717`: suite de aplicación **280/280 aprobadas, 0 fallidas**, TypeScript estricto y ESLint SUCCESS (3 advertencias preexistentes de imágenes, sin errores).
+- La migración 056 se aplicó en PostgreSQL desechable en ambas ejecuciones del workflow de migraciones (`50945475197` y `50945482603`) y la comprobación verificó columnas `story_purpose` / `life_status` y sus restricciones CHECK. No se aplicó en Supabase remoto.
+- Las nueve ejecuciones automáticas del commit final `e25ccd8c3770d55dafef900156a24ecc88574ee2` finalizaron `completed/success`: `50945475197`, `50945475263`, `50945475196`, `50945482633`, `50945482620`, `50945482618`, `50945482603`, `50945482587` y `50945482575`. Se incluyen eventos push y pull_request; las dos ejecuciones de migraciones son duplicadas por eventos y ambas pasaron.
+- El workflow de migraciones incorpora desde este hito la aplicación y aserción de 056 en PostgreSQL desechable; migration 043 continúa excluida. El workflow Docker sigue siendo contractual/estático y no ejecuta contenedores.
+- La validación cubre la persistencia del propósito/estado en el borrador privado. No cubre todavía edición de esos campos, proyección pública por propósito ni experiencia pública completa de perfiles vivos; quedan expresamente como continuación del recorrido.
+- Estado Git al cierre documental: rama `chore/reproducible-npm-lock` en `e25ccd8c3770d55dafef900156a24ecc88574ee2`; `main` sin cambios en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft y sin merge. Sin deploy ni escrituras remotas. El Prompt Maestro de Mejoras Futuras no se ejecutó ni modificó.
