@@ -1,5 +1,5 @@
-import { ModernLandingShell } from "@/components/marketing/ModernLandingShell";
+import { LifeFirstLanding } from "@/components/marketing/LifeFirstLanding";
 
 export default function HomePage() {
-  return <ModernLandingShell />;
+  return <LifeFirstLanding />;
 }
