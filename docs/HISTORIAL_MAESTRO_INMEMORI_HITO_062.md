@@ -1227,3 +1227,8 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Se incorpora contrato estático de Hito 126. Sin cambios de publicación, permisos, esquema, migraciones, datos remotos, Storage, Render, infraestructura ni dependencias.
 - CI consultado al SHA final; no se ejecutaron pruebas locales ni workflows manuales.
 - Cierre de CI: GitHub Actions consultado para `push` y `pull_request` sobre el SHA documental final; no se encontraron ejecuciones y el estado combinado no contiene checks. CI queda **sin confirmar**, no aprobado. No se inició ningún workflow manual.
+
+## HITO 127 — Protección de cambios pendientes y frescura de lectura — 22/12/2026
+- Estado de edición pendiente visible; navegación a vista previa bloqueada hasta guardar; navegación interna solicita confirmación explícita para descartar y `beforeunload` protege salida del documento.
+- Biblioteca y vista previa privadas son `force-dynamic` y vuelven a consultar el servidor. La vista previa conserva la consulta por `user_id`, `is_preview_draft=true` e `is_public=false`.
+- Contrato estático incorporado. Sin cambios remotos, permisos, roles, publicación, esquema, Storage o infraestructura.
