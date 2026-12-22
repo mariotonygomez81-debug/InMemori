@@ -200,3 +200,13 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 ### Hito 124 — ajuste de lenguaje para estado vital no especificado
 - Cuando el estado vital no está indicado, la introducción también es neutral («La historia de»); solo el estado explícito deceased usa el lenguaje de recuerdo/memoria. Esto evita inferir fallecimiento por defecto.
 - Ajuste de implementación `d6f7bd621a4446148305c0b2e738bd2b538fc77c` y contrato `3959f2c594172a0066b48e074b27835a112e2cc4`.
+
+
+## HITO 125 — Persistencia, recuperación segura y continuidad de edición — 22/12/2026
+- Se identificaron dos riesgos reales de pérdida/recuperación incorrecta: (1) tras una respuesta HTTP perdida, el POST de creación buscaba un slug coincidente sin exigir que el registro fuera un borrador gratuito, privado y sin orden; (2) cargar una foto desde el editor disparaba una recarga completa del navegador, descartando campos de texto aún no guardados.
+- La recuperación idempotente de creación ahora acepta únicamente el mismo contenido exacto del mismo titular cuando el registro existente sigue siendo un borrador privado gratuito (`order_id=null`, `is_preview_draft=true`, `is_public=false`). Un registro publicado, contratado, diferente o ambiguo nunca se adopta ni se sobrescribe; se mantiene el conflicto de slug. Las respuestas de creación llevan `Cache-Control: no-store`.
+- El formulario distingue una recuperación idempotente («No se creó una copia») y, ante una respuesta de red ambigua, indica revisar la biblioteca o reintentar con los mismos datos/enlace para recuperar el borrador coincidente sin duplicarlo.
+- El editor de borradores ya no hace `window.location.reload()` tras cargar una foto. Actualiza la galería mediante `router.refresh()` y sincroniza únicamente las listas de fotos/pendientes recibidas del servidor, preservando los campos de texto que el usuario todavía está editando.
+- Pruebas de contrato añadidas en `tests/dashboard-workspace.test.ts` para recuperación privada estricta, respuestas ambiguas y preservación de edición al refrescar galería. No se modificaron esquemas, migraciones, datos, APIs de publicación ni permisos.
+- Commits: API `72922db0b35da652a0f591878f5f27074e4cf76a`; formulario de creación `ebc4a6c5f13f11ce8ab62f41f115f0d8fc4a43ce`; editor `522b91e78473ba98d1b2e0559df16414787e18a3`; pruebas `84d8696b6e8002b49eccd4ec09de03185c9cec26`, `01541341f180d9cb34c986329cf6b7d23264d98d`.
+- Sin escrituras remotas en Supabase/Storage, sin migraciones, sin despliegues ni cambios Render, sin workflows manuales, sin dependencias/recursos/costos. CI se verifica automáticamente al cierre.
