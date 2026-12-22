@@ -34,6 +34,17 @@ export function CreateMemorialForm() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const completedBasics = Number(fullName.trim().length >= 2) + Number(slug.trim().length >= 3);
+  const progressPercent = completedBasics * 50;
+  const categoryLabel = category === "pet" ? "Mascota" : category === "historical" ? "Figura histórica" : "Persona";
+  const purposeLabel = {
+    memorial: "Homenaje",
+    personal_story: "Historia personal",
+    pet_profile: "Perfil de mascota",
+    family_album: "Álbum familiar",
+    celebration: "Celebración",
+    legacy: "Legado"
+  }[purpose];
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -85,6 +96,28 @@ export function CreateMemorialForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      <section aria-label="Progreso de tu historia" className="rounded-2xl border border-amber-200 bg-[#F7F3EB] p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-amber-800">Tu historia comienza acá</p>
+            <p className="mt-1 text-sm text-slate-600">Completá los datos principales y después podrás sumar recuerdos.</p>
+          </div>
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" /> Borrador privado
+          </span>
+        </div>
+        <div className="mt-4 flex items-center justify-between text-xs font-semibold text-slate-600">
+          <span>Datos principales</span><span>{completedBasics}/2 completos</span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
+          <div className="h-full rounded-full bg-[#D97706] transition-all duration-300" style={{ width: `${progressPercent}%` }} />
+        </div>
+      </section>
+      <div>
+        <h3 className="text-base font-semibold text-slate-900">Identidad de la historia</h3>
+        <p className="mt-1 text-xs leading-5 text-slate-500">Elegí cómo querés presentar este recuerdo.</p>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
           ¿De quién es esta historia?
@@ -125,6 +158,10 @@ export function CreateMemorialForm() {
         </label>
       </div>
 
+      <div className="border-t border-slate-100 pt-5">
+        <h3 className="text-base font-semibold text-slate-900">Enlace y fechas</h3>
+        <p className="mt-1 text-xs leading-5 text-slate-500">El enlace queda reservado en tu borrador hasta que decidas compartir la historia.</p>
+      </div>
       <label className="block text-sm font-medium">
         Enlace de la historia
         <div className="mt-2 flex items-center rounded-xl border border-slate/15 bg-white px-3">
@@ -163,11 +200,27 @@ export function CreateMemorialForm() {
         <input maxLength={180} value={epitaph} onChange={(event) => setEpitaph(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Una frase que lo/la represente" />
       </label>
 
+      <div className="border-t border-slate-100 pt-5">
+        <h3 className="text-base font-semibold text-slate-900">Recuerdos y dedicatoria</h3>
+        <p className="mt-1 text-xs leading-5 text-slate-500">Podés completar estos textos ahora o volver más adelante.</p>
+      </div>
       <label className="block text-sm font-medium">
         Su historia (opcional)
         <textarea maxLength={10000} rows={5} value={biography} onChange={(event) => setBiography(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Compartí recuerdos, momentos importantes y aquello que quieran conservar..." />
       </label>
 
+      <section aria-label="Vista previa de la historia" className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-100 bg-[#FAF9F6] px-4 py-3">
+          <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-800">Así va tomando forma</p>
+        </div>
+        <div className="px-5 py-6 text-center">
+          <p className="text-xs font-semibold uppercase tracking-[.16em] text-amber-700">{categoryLabel} · {purposeLabel}</p>
+          <h3 className="mt-3 break-words font-display text-2xl font-semibold text-slate-900">{fullName.trim() || "Nombre de tu historia"}</h3>
+          {epitaph.trim() && <p className="mx-auto mt-3 max-w-xl font-display text-base italic leading-relaxed text-slate-600">“{epitaph.trim()}”</p>}
+          <p className="mt-4 text-xs text-slate-400">/m/{slug || "tu-enlace"}</p>
+          <p className="mt-3 inline-flex rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">Solo vos podés verla por ahora</p>
+        </div>
+      </section>
       {success && <div role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</div>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
       <button type="submit" disabled={busy || !fullName.trim() || !slug.trim()} className="inline-flex w-full items-center justify-center rounded-full bg-slate px-6 py-3.5 font-semibold text-white transition hover:bg-slate/90 disabled:cursor-not-allowed disabled:opacity-50">
