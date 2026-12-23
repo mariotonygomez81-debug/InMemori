@@ -21,7 +21,7 @@ test("account export requires a real authenticated session and scopes every data
 
 test("account export contains the linked structured data and fails closed on incomplete reads", () => {
   const route = read("src/app/api/account/export/route.ts");
-  for (const section of ["stories: memorials","orders,","orderStatusHistory","mediaMetadata","renderJobs","timeCapsules","familyRelationships","supportRequests","qrPlateArtifacts"]) assert.ok(route.includes(section), section);
+  for (const section of ["stories: memorials","orders,","orderStatusHistory","mediaMetadata","renderJobs","timeCapsules","familyRelationships","supportRequests","qrPlateArtifacts","publicationConsents","publicationHistory"]) assert.ok(route.includes(section), section);
   assert.match(route, /MAX_ROWS = 5000/);
   assert.match(route, /EXPORT_READ_FAILED/);
   assert.match(route, /Tus datos no fueron modificados/);
