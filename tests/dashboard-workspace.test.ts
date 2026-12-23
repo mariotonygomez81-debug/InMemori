@@ -12,6 +12,7 @@ const publicStory = readFileSync(join(process.cwd(), "src/app/m/[slug]/page.tsx"
 const privatePreview = readFileSync(join(process.cwd(), "src/app/dashboard/memorials/[id]/preview/page.tsx"), "utf8");
 const publicGallery = readFileSync(join(process.cwd(), "src/components/memorials/PublicMemorialGallery.tsx"), "utf8");
 const storyEditor = readFileSync(join(process.cwd(), "src/components/memorials/CreateMemorialForm.tsx"), "utf8");
+const editMemorialEditor = readFileSync(join(process.cwd(), "src/components/memorials/EditMemorialForm.tsx"), "utf8");
 
 test("member workspace exposes responsive navigation to every existing dashboard flow", () => {
   for (const section of ["resumen", "ordenes", "crear", "historias", "cuenta"]) {
@@ -441,4 +442,15 @@ test("Hito 132 keeps location privacy review pending until the owner resolves it
   assert.match(privatePreview, /href=\{`\/dashboard\/memorials\/\$\{memorial\.id\}`\}/);
   assert.match(privatePreview, /BORRADOR PRIVADO · NO PUBLICADO/);
   assert.doesNotMatch(privatePreview, /Confirmar y publicar homenaje/);
+});
+
+
+test("Hito 133 protects a selected private photo and in-flight editor work from navigation loss", () => {
+  assert.match(editMemorialEditor, /if \(!hasUnsavedChanges && !file && !busy\) return/);
+  assert.match(editMemorialEditor, /hasUnsavedChanges \|\| file/);
+  assert.match(editMemorialEditor, /una fotografía seleccionada/);
+  assert.match(editMemorialEditor, /Esperá a que termine la operación actual antes de salir del editor/);
+  assert.match(editMemorialEditor, /hasUnsavedChanges \|\| file \|\| busy/);
+  assert.match(editMemorialEditor, /Todavía no se cargó; si salís, se descarta/);
+  assert.match(editMemorialEditor, /setFile\(null\)/);
 });
