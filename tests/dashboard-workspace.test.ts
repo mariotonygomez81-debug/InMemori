@@ -373,7 +373,7 @@ test("Hito 125 refreshes uploaded photos without reloading and losing unsaved st
 test("Hito 126 reconciles editor state from the canonical server snapshot and fails closed on non-private records", () => {
   const editRoute = readFileSync("src/app/api/memorials/[id]/route.ts", "utf8");
   const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
-  assert.match(editRoute, /select\("order_id,biography_ai_enhanced,is_preview_draft,is_public"\)/);
+  assert.match(editRoute, /select\("order_id,biography_ai_enhanced,is_preview_draft,is_public,archived_at"\)/);
   assert.match(editRoute, /existing\.is_preview_draft !== true \|\| existing\.is_public !== false/);
   assert.match(editRoute, /\.eq\("user_id", user\.id\)/);
   assert.match(editRoute, /\.eq\("is_preview_draft", true\)/);
@@ -523,7 +523,7 @@ test("Hito 138 isolates inconsistent draft/public states for private owner revie
 
 
 test("Hito 139 surfaces inconsistent story states and opens an unfiltered owner review view", () => {
-  assert.match(storyCollection, /const reviewCount = stories\.filter\(story => story\.is_preview_draft && story\.is_public\)\.length/);
+  assert.match(storyCollection, /const reviewCount = stories\\.filter\\(story => !story\\.archived_at && story\\.is_preview_draft && story\\.is_public\\)\\.length/);
   assert.match(storyCollection, /reviewCount > 0 && filter !== "review"/);
   assert.match(storyCollection, /role="status"/);
   assert.match(storyCollection, /\{reviewCount\} \{reviewCount === 1 \? "historia requiere" : "historias requieren"\} revisión/);
@@ -579,7 +579,7 @@ test("Hito 142 validates story date order before submission and keeps server val
 
 
 test("Hito 143 sorts the owner's personal story library using existing creation timestamps", () => {
-  assert.match(dashboard, /created_at,is_preview_draft/);
+  assert.match(dashboard, /created_at,archived_at,is_preview_draft/);
   assert.match(storyCollection, /created_at: string/);
   assert.match(storyCollection, /const \[sortOrder, setSortOrder\] = useState\("newest"\)/);
   assert.match(storyCollection, /\.sort\(\(a, b\) =>/);
@@ -626,7 +626,7 @@ test("Hito 145 shows accurate owner-library counts in status and category filter
 
 
 test("Hito 146 shows and searches the creation date from the authenticated story snapshot", () => {
-  assert.match(dashboard, /created_at,is_preview_draft/);
+  assert.match(dashboard, /created_at,archived_at,is_preview_draft/);
   assert.match(storyCollection, /created_at: string/);
   assert.match(storyCollection, /story\.created_at,/);
   assert.match(storyCollection, /formatStoryDate\(story\.created_at\)/);
