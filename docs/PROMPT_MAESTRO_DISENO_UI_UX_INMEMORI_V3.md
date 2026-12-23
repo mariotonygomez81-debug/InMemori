@@ -385,3 +385,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Workflow de aplicación: TypeScript estricto SUCCESS; **330/330 pruebas, 0 fallos**; ESLint SUCCESS con 4 warnings no bloqueantes en otros componentes (tres usos de `<img>` y una dependencia `useEffect`). El contrato Hito 141 forma parte de la suite completada.
 - También SUCCESS: contrato Docker sin construir ni ejecutar contenedores, inventario de vídeo en modo lectura, validación de audio privado, cadena de migraciones/seguridad en PostgreSQL desechable y cola/worker con PostgreSQL desechable. No hubo escrituras en Supabase remoto. El workflow de lockfile también finalizó SUCCESS.
 - Los commits documentales posteriores no tienen CI propia; los resultados se atribuyen solo al SHA funcional/contrato indicado. No se iniciaron workflows manuales ni se ejecutaron pruebas locales.
+
+
+## Aplicación UI — HITO 142 — Validación de fechas durante la creación — 23/12/2026
+- En el formulario real de creación, limitar dinámicamente el selector de nacimiento a no superar la fecha de fallecimiento y el selector de fallecimiento a no preceder la fecha de nacimiento.
+- Si los valores ya son incoherentes, mostrar un mensaje asociado al campo de fallecimiento, exponer `aria-invalid` y deshabilitar el guardado hasta corregirlos. Al cambiar cualquiera de las fechas, limpiar el error anterior.
+- Mantener la validación Zod del endpoint como control definitivo. La interfaz no declara guardado, no altera el estado privado ni publica automáticamente.
+- Mantener controles táctiles, legibilidad y compatibilidad con teclado; sin dependencias, persistencia local ni cambios de permisos.
