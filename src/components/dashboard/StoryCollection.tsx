@@ -123,6 +123,13 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
     });
   }, [stories, query, filter, categoryFilter, sortOrder]);
   const reviewCount = stories.filter(story => story.is_preview_draft && story.is_public).length;
+  const hasActiveCriteria = Boolean(query.trim()) || filter !== "all" || categoryFilter !== "all" || sortOrder !== "newest";
+  const resetLibraryView = () => {
+    setQuery("");
+    setFilter("all");
+    setCategoryFilter("all");
+    setSortOrder("newest");
+  };
 
   return (
     <div className="inmemori-story-library">
@@ -170,6 +177,13 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
       <p className="mt-3 text-xs text-slate-500" aria-live="polite">
         Mostrando {visibleStories.length} de {stories.length} {stories.length === 1 ? "historia" : "historias"}
       </p>
+      {hasActiveCriteria && (
+        <div className="mt-2 flex justify-end">
+          <button type="button" onClick={resetLibraryView} className="inline-flex min-h-10 items-center justify-center rounded-lg px-3 text-sm font-semibold text-amber-800 underline decoration-amber-700/50 underline-offset-4 transition hover:bg-amber-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
+            Restablecer búsqueda, filtros y orden
+          </button>
+        </div>
+      )}
 
       {reviewCount > 0 && filter !== "review" && (
         <div role="status" className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -232,7 +246,6 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
         <div className="inmemori-story-empty mt-4 rounded-xl border border-dashed border-slate-300 bg-[#F7F3EB] p-6 text-center">
           <p className="text-sm font-semibold text-slate-800">{stories.length ? "No encontramos historias con esos filtros." : "Todavía no creaste historias."}</p>
           <p className="mt-1 text-xs text-slate-500">{stories.length ? "Probá con otro nombre o cambiá el estado seleccionado." : "Tus borradores privados y las historias publicadas aparecerán acá."}</p>
-          {stories.length > 0 && <button type="button" onClick={() => { setQuery(""); setFilter("all"); setCategoryFilter("all"); }} className="mt-3 text-sm font-semibold text-amber-800 underline">Limpiar filtros</button>}
         </div>
       )}
     </div>
