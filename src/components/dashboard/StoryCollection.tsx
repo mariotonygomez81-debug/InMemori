@@ -13,6 +13,7 @@ type Story = {
   id: string;
   order_id: string | null;
   slug: string;
+  created_at: string;
   category: string;
   story_purpose: string | null;
   life_status: string | null;
@@ -87,6 +88,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState("newest");
   const visibleStories = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("es-AR");
     return stories.filter(story => {
@@ -110,13 +112,21 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
         (filter === "review" && story.is_preview_draft && story.is_public);
       const matchesCategory = categoryFilter === "all" || story.category === categoryFilter;
       return matchesQuery && matchesFilter && matchesCategory;
+    }).sort((a, b) => {
+      if (sortOrder === "oldest" || sortOrder === "newest") {
+        const aTime = Date.parse(a.created_at);
+        const bTime = Date.parse(b.created_at);
+        const difference = (Number.isFinite(aTime) ? aTime : 0) - (Number.isFinite(bTime) ? bTime : 0);
+        return sortOrder === "oldest" ? difference : -difference;
+      }
+      return a.full_name.localeCompare(b.full_name, "es-AR", { sensitivity: "base" });
     });
-  }, [stories, query, filter, categoryFilter]);
+  }, [stories, query, filter, categoryFilter, sortOrder]);
   const reviewCount = stories.filter(story => story.is_preview_draft && story.is_public).length;
 
   return (
     <div className="inmemori-story-library">
-      <div className="inmemori-story-controls mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+      <div className="inmemori-story-controls mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]">
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-100">
           <Search size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
           <span className="sr-only">Buscar historias</span>
@@ -140,6 +150,14 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
             <option value="person">Personas</option>
             <option value="pet">Mascotas</option>
             <option value="historical">Figuras históricas</option>
+          </select>
+        </label>
+        <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm">
+          <span className="sr-only">Ordenar historias</span>
+          <select value={sortOrder} onChange={event => setSortOrder(event.target.value)} className="min-w-32 bg-transparent py-2 font-semibold text-slate-700 outline-none">
+            <option value="newest">Más recientes</option>
+            <option value="oldest">Más antiguas</option>
+            <option value="name">Nombre A–Z</option>
           </select>
         </label>
         <button type="button" onClick={() => startRefresh(() => router.refresh())} disabled={isRefreshing}
