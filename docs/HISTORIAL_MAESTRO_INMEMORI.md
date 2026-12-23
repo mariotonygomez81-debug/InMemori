@@ -8099,3 +8099,11 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - Archivos: migración `059_public_condolence_reports.sql`; rutas `/api/public/memorials/[slug]/condolence-reports` y `/api/admin/condolence-reports`; componentes `ReportPublicCondolence.tsx` y `CondolenceReportPanel.tsx`; integración en `PublicCondolenceBook.tsx`, `src/app/m/[slug]/page.tsx` y `AdminConsole.tsx`; contratos `tests/condolence-reports.test.ts`; matriz de seguridad actualizada a 51 endpoints.
 - SHA validado: `e67a56c6cb3eb3c3acff80e4139a3f0546e5cc70`. CI automática 8/8 SUCCESS (2 push, 6 pull_request). TypeScript PASS; 345/345 pruebas PASS; ESLint 0 errores y 4 warnings; migración 059 y seguridad de vista/grants validadas en PostgreSQL desechable.
 - No se ejecutaron workflows manuales, pruebas locales, Docker/contendedores, escrituras remotas Supabase/Storage ni operaciones/despliegues Render. PR #1 abierta Draft, no merge; main intacta.
+
+
+## HITO 153 — Archivo reversible de borradores privados — 23/12/2026
+- Se implementa el archivo reversible de borradores gratuitos, privados y sin orden asociada. La migración `060_reversible_free_draft_archive.sql` agrega `archived_at` e incorpora RPC transaccionales de archivo/recuperación con bloqueo de fila y ejecución exclusiva `service_role`.
+- API autenticada `POST /api/memorials/[id]/archive` valida UUID, cuerpo JSON limitado y acción `archive|restore`; el servidor pasa el ID del titular autenticado a la RPC. La operación no elimina el registro, fotos ni objetos de Storage.
+- La biblioteca permite filtrar archivadas y recuperar un borrador. El editor, la vista previa y la API de edición excluyen borradores archivados; no se ofrecen acciones para historias pagadas, publicadas o inconsistentes.
+- Se agrega contrato `tests/archived-drafts.test.ts` al conjunto `test:preview` y se amplía la matriz API a 52 rutas. La validación final queda atribuida exclusivamente al SHA que informe la CI automática.
+- Restricciones: sin tests locales, workflows manuales, Docker, escrituras/migraciones remotas Supabase/Storage, operaciones ni despliegues Render, dependencias o costos. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece intacto.
