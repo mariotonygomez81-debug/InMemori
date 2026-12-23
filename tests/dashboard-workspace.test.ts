@@ -528,6 +528,6 @@ test("Hito 139 surfaces inconsistent story states and opens an unfiltered owner 
   assert.match(storyCollection, /\{reviewCount\} \{reviewCount === 1 \? "historia requiere" : "historias requieren"\} revisión/);
   assert.match(storyCollection, /El estado recibido es contradictorio/);
   assert.match(storyCollection, /no se modificaron ni publicaron automáticamente/);
-  assert.match(storyCollection, /setQuery\(""); setCategoryFilter\("all"\); setFilter\("review"\)/);
+  assert.match(storyCollection, /setQuery\("".*setCategoryFilter\("all"\); setFilter\("review"\)\)/);
   assert.match(storyCollection, /Ver historias para revisar/);
 });
