@@ -367,3 +367,19 @@ class ApiAuthorizationContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+    def test_account_export_is_owner_scoped_bounded_and_does_not_expose_storage_paths(self):
+        route = source("src/app/api/account/export/route.ts")
+        self.assertIn("session.auth.getUser()", route)
+        self.assertIn('.eq("id", user.id)', route)
+        self.assertIn('.eq("user_id", user.id)', route)
+        self.assertIn('.eq("owner_id", user.id)', route)
+        self.assertIn('.in("memorial_id", memorialIds)', route)
+        self.assertIn('.in("order_id", orderIds)', route)
+        self.assertIn('.in("ticket_id", ticketIds)', route)
+        self.assertIn("MAX_ROWS = 5000", route)
+        self.assertIn("Content-Disposition", route)
+        self.assertIn("private, no-store", route)
+        self.assertNotIn("storage_path", route)
+        self.assertNotIn("access_pin", route)
+        self.assertNotIn("SUPABASE_SERVICE_ROLE_KEY", route)

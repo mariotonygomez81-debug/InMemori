@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de los handlers agregados en la rama de construcción; el inventario actual contiene 56 rutas API. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
+Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de los handlers agregados en la rama de construcción; el inventario actual contiene 57 rutas API. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
 
 ## Convenciones
 - CSRF M: middleware aplica a métodos mutadores. Rechaza Sec-Fetch-Site cross-site, Origin distinto y Referer distinto. Sin Origin/Referer exige Bearer o x-signature + x-request-id (firma verificada por el webhook). GET/HEAD/OPTIONS no requieren CSRF.
@@ -11,6 +11,7 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 | Ruta | Método(s) | Autenticación | Autorización / alcance | CSRF | Content-Type / límite | Cache-Control |
 |---|---|---|---|---|---|---|
 | /api/ai/restore-photo | POST | Sesión Supabase | Titular del memorial y foto; borrador privado, orden paga y plan verificados; consentimiento literal; origen privado | M | JSON 8 KiB | no-store |
+| /api/account/export | GET | Sesión Supabase obligatoria; identidad derivada de auth.getUser(); cada colección se limita al user_id/owner_id de sesión o a IDs de historias/órdenes/tickets propios; límite de 4.999 filas por colección y fallo cerrado ante truncamiento/consulta fallida | No aplica (GET) | Sin cuerpo | private/no-store; Vary: Cookie |
 | /api/admin/access | POST, DELETE | Sesión Supabase | Administrador global; RPC audita grants/revocaciones y bloquea auto-modificación | M | JSON 8 KiB | no-store |
 | /api/admin/condolence-reports | GET, POST | Sesión + contexto de administrador; RPC valida grant activo operations/global, versión y auditoría; no altera el mensaje | M en POST | GET sin cuerpo; POST JSON 4 KiB | no-store |
 | /api/admin/audit | GET | Sesión + contexto admin | Administrador global; últimos eventos auditados | — | — | no-store |

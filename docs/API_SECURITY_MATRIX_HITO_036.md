@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-**Alcance:** inventario estático de 56 rutas src/app/api/**/route.ts de la rama de construcción (36 rutas base de main más 15 handlers añadidos). Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
+**Alcance:** inventario estático de 57 rutas src/app/api/**/route.ts de la rama de construcción (36 rutas base de main más 21 handlers añadidos). Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
 
 ## Controles transversales verificados
 
@@ -15,6 +15,7 @@
 | Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
 |---|---|---|---|---|---|
 | /api/ai/restore-photo | POST | Sesión propietaria; consentimiento explícito versionado y persistido; RPC valida memorial/orden/foto; cuota durable 5 por usuario/hora; auditoría de estado/resultado | Same-origin | JSON 8 KiB | No-store global |
+| /api/account/export | GET | Sesión Supabase obligatoria; identidad derivada de auth.getUser(); cada colección se limita al user_id/owner_id de sesión o a IDs de historias/órdenes/tickets propios; límite de 4.999 filas por colección y fallo cerrado ante truncamiento/consulta fallida | No aplica (GET) | Sin cuerpo | private/no-store; Vary: Cookie |
 | /api/admin/access | POST, DELETE | Sesión de administrador con alcance global; RPC valida actor, usuario objetivo y motivo, impide auto-modificación | Middleware same-origin; sesión cookie | JSON 8 KiB | No-store global |
 | /api/admin/condolence-reports | GET, POST | Sesión autenticada con grant admin activo en alcance operations/global; RPC valida actor y alcance; decisiones versionadas y auditadas, sin modificar el mensaje | GET no aplica; POST same-origin | GET sin cuerpo; POST JSON 4 KiB | No-store global |
 | /api/admin/audit | GET | Sesión de administrador con alcance global; consulta de auditoría limitada a 100 eventos | No aplica (GET) | Sin cuerpo | No-store global |
