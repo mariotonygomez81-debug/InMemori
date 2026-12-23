@@ -129,6 +129,9 @@ begin
   select * into r from public.condolence_reports where id=p_report_id for update;
   if not found then raise exception 'CONDOLENCE_REPORT_NOT_FOUND'; end if;
   if r.last_request_id=p_request_id then
+    if r.status is distinct from p_decision or r.resolution_reason is distinct from p_reason_code then
+      raise exception 'CONDOLENCE_REPORT_REQUEST_CONFLICT';
+    end if;
     return jsonb_build_object('updated',false,'status',r.status,'version',r.version,'duplicate',true);
   end if;
   if r.status<>'open' or r.version<>p_expected_version then raise exception 'CONDOLENCE_REPORT_STALE'; end if;
