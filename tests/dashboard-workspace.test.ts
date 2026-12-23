@@ -598,7 +598,7 @@ test("Hito 143 sorts the owner's personal story library using existing creation 
 test("Hito 144 lets the owner reset search, filters and sorting from any library result state", () => {
   assert.match(storyCollection, /const hasActiveCriteria = Boolean\(query\.trim\(\)\) \|\| filter !== "all" \|\| categoryFilter !== "all" \|\| sortOrder !== "newest"/);
   assert.match(storyCollection, /const resetLibraryView = \(\) => \{/);
-  assert.match(storyCollection, /setQuery\("");\s*setFilter\("all"\);\s*setCategoryFilter\("all"\);\s*setSortOrder\("newest"\);/);
+  assert.match(storyCollection, /setQuery\(""\);\s*setFilter\("all"\);\s*setCategoryFilter\("all"\);\s*setSortOrder\("newest"\);/);
   assert.match(storyCollection, /hasActiveCriteria && \(/);
   assert.match(storyCollection, /onClick=\{resetLibraryView\}/);
   assert.match(storyCollection, /Restablecer búsqueda, filtros y orden/);
