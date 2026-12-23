@@ -519,3 +519,15 @@ test("Hito 138 isolates inconsistent draft/public states for private owner revie
   assert.match(storyCollection, /No se muestran acciones de publicación desde esta tarjeta/);
   assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft/);
 });
+
+
+test("Hito 139 surfaces inconsistent story states and opens an unfiltered owner review view", () => {
+  assert.match(storyCollection, /const reviewCount = stories\.filter\(story => story\.is_preview_draft && story\.is_public\)\.length/);
+  assert.match(storyCollection, /reviewCount > 0 && filter !== "review"/);
+  assert.match(storyCollection, /role="status"/);
+  assert.match(storyCollection, /\{reviewCount\} \{reviewCount === 1 \? "historia requiere" : "historias requieren"\} revisión/);
+  assert.match(storyCollection, /El estado recibido es contradictorio/);
+  assert.match(storyCollection, /no se modificaron ni publicaron automáticamente/);
+  assert.match(storyCollection, /setQuery\(""); setCategoryFilter\("all"\); setFilter\("review"\)/);
+  assert.match(storyCollection, /Ver historias para revisar/);
+});
