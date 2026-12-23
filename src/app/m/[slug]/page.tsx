@@ -44,7 +44,7 @@ async function loadMemorial(slug: string): Promise<PublicMemorial | null> {
   let condolences: PublicCondolence[] = [];
   if (acceptingCondolences) {
     const result = await supabase.from("public_memorial_condolences")
-      .select("author_name,message,created_at,candle_lit").eq("slug",slug)
+      .select("id,author_name,message,created_at,candle_lit").eq("slug",slug)
       .order("created_at",{ascending:false}).limit(100);
     if (result.error || !Array.isArray(result.data)) throw new Error("PUBLIC_MEMORIAL_CONDOLENCES_READ_FAILED");
     condolences = result.data as PublicCondolence[];
