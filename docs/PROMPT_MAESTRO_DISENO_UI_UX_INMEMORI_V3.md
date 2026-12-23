@@ -378,3 +378,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Incorporar ambas fechas a la búsqueda, tanto como cadena ISO como en formato localizado `es-AR`, para que el titular pueda localizar historias por su cronología.
 - Interpretar fechas civiles con zona UTC para evitar que el día cambie en dispositivos con otra zona horaria. Mantener tipografía secundaria, contraste legible y adaptación de tarjetas.
 - Reutilizar los campos ya consultados en el dashboard autenticado. No añadir persistencia local, consultas, permisos, publicación ni acciones nuevas; las fechas de historias privadas siguen mostrándose solo en el espacio autenticado del titular.
+
+
+### Hito 141 — verificación final de CI automática
+- SHA de implementación y contratos: `269c20d777a39da3ab69d818b3b9ebe75cf2cd85`. GitHub Actions finalizó **2/2 workflows `push` y 6/6 workflows `pull_request` en SUCCESS**. Runs `push`: `51375313051` y `51375312598`. Runs `pull_request`: `51375326478`, `51375326364`, `51375326692`, `51375326361`, `51375326466` y `51375326503`.
+- Workflow de aplicación: TypeScript estricto SUCCESS; **330/330 pruebas, 0 fallos**; ESLint SUCCESS con 4 warnings no bloqueantes en otros componentes (tres usos de `<img>` y una dependencia `useEffect`). El contrato Hito 141 forma parte de la suite completada.
+- También SUCCESS: contrato Docker sin construir ni ejecutar contenedores, inventario de vídeo en modo lectura, validación de audio privado, cadena de migraciones/seguridad en PostgreSQL desechable y cola/worker con PostgreSQL desechable. No hubo escrituras en Supabase remoto. El workflow de lockfile también finalizó SUCCESS.
+- Los commits documentales posteriores no tienen CI propia; los resultados se atribuyen solo al SHA funcional/contrato indicado. No se iniciaron workflows manuales ni se ejecutaron pruebas locales.
