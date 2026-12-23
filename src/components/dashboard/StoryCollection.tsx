@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowUpRight, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowUpRight, Search, SlidersHorizontal, X } from "lucide-react";
 import MemorialFamilyManager from "@/components/memorials/MemorialFamilyManager";
 import MemorialTimeCapsulesManager from "@/components/memorials/MemorialTimeCapsulesManager";
 import MemorialCondolencesManager from "@/components/memorials/MemorialCondolencesManager";
@@ -151,11 +151,19 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
   return (
     <div className="inmemori-story-library">
       <div className="inmemori-story-controls mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]">
-        <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-100">
-          <Search size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
-          <span className="sr-only">Buscar historias</span>
-          <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar personas, mascotas, historias o enlaces" className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-slate-400" />
-        </label>
+        <div className="flex min-w-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-sm focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-100">
+          <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2">
+            <Search size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
+            <span className="sr-only">Buscar historias</span>
+            <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar personas, mascotas, historias o enlaces" className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-slate-400" />
+          </label>
+          {query.length > 0 && (
+            <button type="button" onClick={() => setQuery("")} aria-label="Limpiar búsqueda de historias"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">
+              <X size={15} aria-hidden="true" />
+            </button>
+          )}
+        </div>
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm">
           <SlidersHorizontal size={16} className="text-slate-400" aria-hidden="true" />
           <span className="sr-only">Filtrar historias</span>
