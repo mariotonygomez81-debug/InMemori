@@ -68,23 +68,31 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
   const [isRefreshing, startRefresh] = useTransition();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const visibleStories = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("es-AR");
     return stories.filter(story => {
-      const matchesQuery = !normalizedQuery || [story.full_name, story.slug, purposeLabel(story.story_purpose)]
+      const searchableValues = [
+        story.full_name,
+        story.slug,
+        story.epitaph ?? "",
+        purposeLabel(story.story_purpose),
+        categoryLabels[story.category] ?? story.category
+      ];
+      const matchesQuery = !normalizedQuery || searchableValues
         .some(value => value.toLocaleLowerCase("es-AR").includes(normalizedQuery));
       const matchesFilter = filter === "all" ||
         (filter === "draft" && story.is_preview_draft) ||
         (filter === "published" && story.is_public && !story.is_preview_draft) ||
-        (filter === "private" && !story.is_public && !story.is_preview_draft) ||
-        (filter === "pets" && story.category === "pet");
-      return matchesQuery && matchesFilter;
+        (filter === "private" && !story.is_public && !story.is_preview_draft);
+      const matchesCategory = categoryFilter === "all" || story.category === categoryFilter;
+      return matchesQuery && matchesFilter && matchesCategory;
     });
-  }, [stories, query, filter]);
+  }, [stories, query, filter, categoryFilter]);
 
   return (
     <div className="inmemori-story-library">
-      <div className="inmemori-story-controls mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+      <div className="inmemori-story-controls mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-100">
           <Search size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
           <span className="sr-only">Buscar historias</span>
@@ -99,6 +107,15 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
             <option value="published">Publicadas</option>
             <option value="private">Privadas</option>
             <option value="pets">Mascotas</option>
+          </select>
+        </label>
+        <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm">
+          <span className="sr-only">Filtrar por tipo de historia</span>
+          <select value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)} className="min-w-32 bg-transparent py-2 font-semibold text-slate-700 outline-none">
+            <option value="all">Todos los tipos</option>
+            <option value="person">Personas</option>
+            <option value="pet">Mascotas</option>
+            <option value="historical">Figuras históricas</option>
           </select>
         </label>
         <button type="button" onClick={() => startRefresh(() => router.refresh())} disabled={isRefreshing}
@@ -120,7 +137,9 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
                 <div className="min-w-0">
                   <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[.22em] text-[#A66B4B]">{categoryLabels[story.category] ?? story.category} · {purposeLabel(story.story_purpose)}</p><h3 className="truncate font-display text-2xl font-semibold tracking-tight text-[#17232B] sm:text-3xl">{story.full_name}</h3>
                   <p className="mt-2 text-sm text-[#687078]">{story.category === "pet" ? "Su mundo, sus aventuras y los momentos que compartieron." : story.story_purpose === "personal_story" ? "Tu recorrido, contado con tus propias palabras." : story.story_purpose === "family_album" ? "Un álbum para reunir recuerdos y generaciones." : "Tu historia, conservada en InMemori."}</p>
-                  <p className="mt-2 truncate text-[11px] font-medium tracking-wide text-[#8B8175]">inmemori.ar/m/{story.slug}</p>
+                  <p className="mt-2 truncate text-[11px] font-medium tracking-wide text-[#8B8175]">
+                  {story.is_public && !story.is_preview_draft ? `inmemori.ar/m/${story.slug}` : `Identificador privado · ${story.slug}`}
+                </p>
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${story.is_preview_draft ? "bg-amber-50 text-amber-800" : story.is_public ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
                   {statusLabel(story)}
@@ -158,7 +177,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
         <div className="inmemori-story-empty mt-4 rounded-xl border border-dashed border-slate-300 bg-[#F7F3EB] p-6 text-center">
           <p className="text-sm font-semibold text-slate-800">{stories.length ? "No encontramos historias con esos filtros." : "Todavía no creaste historias."}</p>
           <p className="mt-1 text-xs text-slate-500">{stories.length ? "Probá con otro nombre o cambiá el estado seleccionado." : "Tus borradores privados y las historias publicadas aparecerán acá."}</p>
-          {stories.length > 0 && <button type="button" onClick={() => { setQuery(""); setFilter("all"); }} className="mt-3 text-sm font-semibold text-amber-800 underline">Limpiar filtros</button>}
+          {stories.length > 0 && <button type="button" onClick={() => { setQuery(""); setFilter("all"); setCategoryFilter("all"); }} className="mt-3 text-sm font-semibold text-amber-800 underline">Limpiar filtros</button>}
         </div>
       )}
     </div>
