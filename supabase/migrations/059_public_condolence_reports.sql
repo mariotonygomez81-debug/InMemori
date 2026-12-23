@@ -41,7 +41,12 @@ begin
   and moderation_status='approved' and is_approved=true;
  if not found then raise exception 'CONDOLENCE_REPORT_TARGET_NOT_PUBLIC'; end if;
  select * into existing from public.condolence_reports where condolence_id=p_condolence_id and report_key=p_report_key;
- if found then return jsonb_build_object('id',existing.id,'duplicate',true,'status',existing.status); end if;
+ if found then
+  if existing.reason is distinct from p_reason or existing.details is distinct from btrim(coalesce(p_details,'')) then
+   raise exception 'CONDOLENCE_REPORT_IDEMPOTENCY_CONFLICT';
+  end if;
+  return jsonb_build_object('id',existing.id,'duplicate',true,'status',existing.status);
+ end if;
  select count(*) into v_message_count from public.condolence_reports where condolence_id=p_condolence_id and created_at>now()-interval '1 hour';
  select count(*) into v_memorial_count from public.condolence_reports where memorial_id=m.id and created_at>now()-interval '1 hour';
  if v_message_count>=5 or v_memorial_count>=30 then raise exception 'CONDOLENCE_REPORT_RATE_LIMITED'; end if;
