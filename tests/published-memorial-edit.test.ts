@@ -53,10 +53,10 @@ test("Hito 150 associates editor date chronology errors with both accessible dat
   const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
   assert.ok(editor.includes('id="story-birth-date" type="date" value={birthDate} max={deathDate || undefined}'));
   assert.ok(editor.includes('id="story-death-date" type="date" value={deathDate} min={birthDate || undefined}'));
-  assert.match(editor, /aria-invalid=\\{datesInvalid\\}/);
+  assert.ok(editor.includes('aria-invalid={datesInvalid}'));
   assert.ok(editor.includes('aria-describedby={datesInvalid ? "story-date-order-error" : undefined}'));
-  assert.match(editor, /id="story-date-order-error" role="alert"/);
-  assert.match(editor, /disabled=\\{busy \\|\\| datesInvalid \\|\\| gpsIncomplete\\}/);
-  assert.match(editor, /setBirthDate\\(e.target.value\\)/);
-  assert.match(editor, /setDeathDate\\(e.target.value\\)/);
+  assert.ok(editor.includes('id="story-date-order-error" role="alert"'));
+  assert.ok(editor.includes('disabled={busy || datesInvalid || gpsIncomplete}'));
+  assert.ok(editor.includes('setBirthDate(e.target.value)'));
+  assert.ok(editor.includes('setDeathDate(e.target.value)'));
 });
