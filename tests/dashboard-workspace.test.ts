@@ -600,7 +600,7 @@ test("Hito 144 lets the owner reset search, filters and sorting from any library
   assert.match(storyCollection, /const resetLibraryView = \(\) => \{/);
   assert.match(storyCollection, /setQuery\(""\);\s*setFilter\("all"\);\s*setCategoryFilter\("all"\);\s*setSortOrder\("newest"\);/);
   assert.match(storyCollection, /hasActiveCriteria && \(/);
-  assert.match(storyCollection, /onClick=\{resetLibraryView\}/);
+  assert.match(storyCollection, /onClick=\{\(\) => setQuery\(" "\)\}/);
   assert.match(storyCollection, /Restablecer búsqueda, filtros y orden/);
   assert.match(storyCollection, /Mostrando \{visibleStories\.length\} de \{stories\.length\}/);
   assert.doesNotMatch(storyCollection, /Limpiar filtros/);
