@@ -2558,3 +2558,11 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - El archivo es reversible y no elimina la historia ni fotografías. La operación queda limitada en base de datos al titular, `is_preview_draft=true`, `is_public=false` y `order_id IS NULL`; las historias publicadas, contratadas o inconsistentes no son elegibles.
 - Las funciones transaccionales usan `FOR UPDATE`, exigen `service_role` y no conceden ejecución a `anon`/`authenticated`. La UI ofrece filtro Archivadas y recuperación; el editor y la vista previa rechazan borradores archivados.
 - No se borran objetos de Storage, no se crean recursos ni dependencias y la migración queda versionada para revisión/autorización; no se aplica en Supabase remoto.
+
+
+### Cierre y verificación CI — Hito 153 — SHA funcional `b6c13f1cdb259dd42ae6eee20e26d8f73080cde9`
+- CI automática del SHA funcional: **8/8 workflows SUCCESS**. `app-checks`: TypeScript estricto PASS, **347/347 pruebas PASS**, ESLint 0 errores (4 warnings), npm audit 0 vulnerabilidades. Contrato Docker estático, inventario de vídeo, audio privado, cola/worker, lockfile y preparación reproducible también SUCCESS.
+- La cadena PostgreSQL desechable aplicó la migración 060 y verificó `archived_at`, ambas RPC y sus grants exclusivos a `service_role`; resultado SUCCESS. No se ejecutaron tests locales ni workflows manuales.
+- La primera pasada detectó discrepancias temporales en el inventario de rutas, delimitador PL/pgSQL y contratos de pruebas existentes; se corrigieron y la CI del SHA final quedó verde. Las pruebas contractuales de biblioteca reflejan ahora el filtro de archivadas y sus recuentos.
+- PR #1 permanece abierta Draft y mergeable; head funcional verificado `b6c13f1cdb259dd42ae6eee20e26d8f73080cde9`. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; comparación: 1.586 commits ahead / 2 behind. No se hizo merge.
+- Migración 060 y cambios de aplicación están versionados en la rama; **no están activos en producción**: no se ejecutó ninguna escritura/migración remota en Supabase/Storage ni despliegue/operación Render. No hubo gasto ni nuevos recursos. El documento de mejoras futuras no fue modificado (SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
