@@ -42,8 +42,8 @@ export function StoryUniversePage({ universe }: { universe: Universe }) {
       <div className="mx-auto flex min-h-[78px] max-w-7xl items-center justify-between gap-3 px-5 sm:px-8">
         <Link href="/" aria-label="InMemori, inicio"><InMemoriLogo /></Link>
         <nav className="flex items-center gap-2 sm:gap-4" aria-label="Acceso de cuenta">
-          <Link href={`/login?next=${encodeURIComponent("${route}")}`} className="rounded-full px-3 py-3 text-sm font-bold text-[#17232B] hover:bg-[#17232B]/5">Ingresar</Link>
-          <Link href={`/register?next=${encodeURIComponent("${route}")}`} className="rounded-full bg-[#17232B] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#31434A]">Crear cuenta</Link>
+          <Link href={`/login?next=${encodeURIComponent(`/dashboard?universe=${universe}`)}`} className="rounded-full px-3 py-3 text-sm font-bold text-[#17232B] hover:bg-[#17232B]/5">Ingresar</Link>
+          <Link href={`/register?next=${encodeURIComponent(`/dashboard?universe=${universe}`)}`} className="rounded-full bg-[#17232B] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#31434A]">Crear cuenta</Link>
         </nav>
       </div>
     </header>
@@ -57,7 +57,7 @@ export function StoryUniversePage({ universe }: { universe: Universe }) {
           <h1 className="mt-7 max-w-3xl font-display text-5xl font-medium leading-[.98] tracking-[-.055em] sm:text-7xl">{item.title}</h1>
           <p className="mt-7 max-w-xl text-base leading-8 text-[#E3E2DC] sm:text-lg">{item.intro}</p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <Link href={`/register?next=${encodeURIComponent("${route}")}`} className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-[#D97706] px-7 py-4 text-sm font-extrabold text-white shadow-xl transition hover:-translate-y-0.5 hover:bg-[#E58A1C]">{item.cta}<ArrowRight size={17}/></Link>
+            <Link href={`/register?next=${encodeURIComponent(`/dashboard?universe=${universe}`)}`} className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-[#D97706] px-7 py-4 text-sm font-extrabold text-white shadow-xl transition hover:-translate-y-0.5 hover:bg-[#E58A1C]">{item.cta}<ArrowRight size={17}/></Link>
             <Link href="/" className="inline-flex min-h-14 items-center justify-center rounded-full border border-white/25 px-7 py-4 text-sm font-bold text-white hover:bg-white/5">Explorar InMemori</Link>
           </div>
           <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/15 pt-6 text-xs font-semibold text-[#D6D9D5]">
@@ -97,9 +97,9 @@ export function StoryUniversePage({ universe }: { universe: Universe }) {
     <section className="bg-[#EAE3D7] px-5 py-16 sm:px-8 lg:py-20">
       <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
         <div className="max-w-2xl"><p className="text-[10px] font-extrabold uppercase tracking-[.24em] text-[#A66B4B]">Empezá cuando quieras</p><h2 className="mt-4 font-display text-4xl leading-tight tracking-[-.04em] sm:text-5xl">Tu espacio. Tus recuerdos. Tu historia.</h2><p className="mt-4 text-base leading-7 text-[#59636A]">Podés comenzar con un borrador privado y decidir más adelante si querés compartirlo.</p></div>
-        <Link href={`/register?next=${encodeURIComponent("${route}")}`} className="inline-flex min-h-14 shrink-0 items-center gap-3 rounded-full bg-[#17232B] px-7 py-4 text-sm font-extrabold text-white transition hover:bg-[#30434B]">{item.cta}<ArrowRight size={17}/></Link>
+        <Link href={`/register?next=${encodeURIComponent(`/dashboard?universe=${universe}`)}`} className="inline-flex min-h-14 shrink-0 items-center gap-3 rounded-full bg-[#17232B] px-7 py-4 text-sm font-extrabold text-white transition hover:bg-[#30434B]">{item.cta}<ArrowRight size={17}/></Link>
       </div>
     </section>
-    <footer className="bg-[#101820] px-5 py-8 text-white sm:px-8"><div className="mx-auto flex max-w-7xl flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"><InMemoriLogo variant="inverted"/><div className="flex gap-5 text-sm font-semibold text-white/75"><Link href="/login">Ingresar</Link><Link href="/register">Crear cuenta</Link><Link href="/">Inicio</Link></div></div></footer>
+    <footer className="bg-[#101820] px-5 py-8 text-white sm:px-8"><div className="mx-auto flex max-w-7xl flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"><InMemoriLogo variant="inverted"/><div className="flex gap-5 text-sm font-semibold text-white/75"><Link href={`/login?next=${encodeURIComponent(`/dashboard?universe=${universe}`)}`}>Ingresar</Link><Link href={`/register?next=${encodeURIComponent(`/dashboard?universe=${universe}`)}`}>Crear cuenta</Link><Link href="/">Inicio</Link></div></div></footer>
   </main>;
 }
