@@ -2481,3 +2481,11 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - Workflow de aplicación: **335/335 pruebas, 0 fallos**; el contrato Hito 146 se ejecutó como subtest 119. TypeScript estricto y ESLint finalizaron sin errores. ESLint reportó 4 warnings no bloqueantes ya existentes en otros componentes.
 - No hubo fallos de la prueba Hito 146. Las comprobaciones PostgreSQL utilizaron infraestructura desechable de CI, no Supabase remoto. No se iniciaron workflows manuales ni se ejecutaron pruebas locales o Docker.
 - Los resultados se atribuyen al SHA funcional/contractual `f46e0b6de655d658651e5ba7c4bbe7feb5a5b74c`; los commits documentales posteriores no tienen CI propia.
+
+
+## HITO 147 — Limpieza contextual de la búsqueda en la biblioteca — 23/12/2026
+- La búsqueda de la biblioteca personal ofrece un control accesible para borrar únicamente el texto ingresado. El control aparece solo cuando existe una consulta no vacía; al activarlo, conserva los filtros de estado, categoría y el orden seleccionados, y vuelve a mostrar los resultados correspondientes a esos criterios.
+- El control tiene nombre accesible «Limpiar búsqueda de historias», foco visible y objetivo táctil. No se modifica ninguna historia ni se ejecutan acciones de servidor.
+- Implementación: `src/components/dashboard/StoryCollection.tsx`, commit `ba0006858bf45000216b5e840354f0a98bd0b09f`. Contrato: `tests/dashboard-workspace.test.ts`, SHA contractual `f4f8c522218928968714367656a7e55eea8f4154`.
+- No se agregan consultas, endpoints, persistencia, mutaciones, esquema, RLS, permisos, Storage, dependencias, recursos ni costos. Se mantiene el snapshot autenticado owner-scoped, la privacidad de borradores y la publicación explícita.
+- CI automática: 2/2 workflows push SUCCESS. De pull_request, dos de seis finalizaron SUCCESS y cuatro seguían en ejecución al registrar esta entrada; se añadirá el cierre al completarse. Sin workflows manuales, pruebas locales, Docker, escrituras remotas en Supabase/Storage ni operaciones o despliegues Render.
