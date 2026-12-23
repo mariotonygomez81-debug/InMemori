@@ -587,7 +587,7 @@ test("Hito 143 sorts the owner's personal story library using existing creation 
   assert.match(storyCollection, /Date\.parse\(b\.created_at\)/);
   assert.match(storyCollection, /sortOrder === "oldest" \? difference : -difference/);
   assert.match(storyCollection, /localeCompare\(b\.full_name, "es-AR", \{ sensitivity: "base" \}\)/);
-  assert.match(storyCollection, /aria-label="Ordenar historias"/);
+  assert.match(storyCollection, /sr-only">Ordenar historias/);
   assert.match(storyCollection, /option value="newest">Más recientes/);
   assert.match(storyCollection, /option value="oldest">Más antiguas/);
   assert.match(storyCollection, /option value="name">Nombre A–Z/);
