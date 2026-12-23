@@ -34,7 +34,7 @@ export async function GET() {
     const memorialIds = memorials.map((row: { id: string }) => row.id);
     const orderIds = orders.map((row: { id: string }) => row.id);
     const ticketIds = tickets.map((row: { id: string }) => row.id);
-    const [media, renderJobs, capsules, capsuleEvents, orderEvents, supportMessages, familyOut, familyIn, familyEventsOut, familyEventsIn, qrPlates] = await Promise.all([
+    const [media, renderJobs, capsules, capsuleEvents, orderEvents, supportMessages, familyOut, familyIn, familyEventsOut, familyEventsIn, qrPlates, publicationConsents, publicationHistory] = await Promise.all([
       memorialIds.length ? readRows(admin.from("media_items").select("id,memorial_id,media_type,caption,sort_order,created_at,upload_status,mime_type,byte_size").eq("owner_id", user.id).in("memorial_id", memorialIds).order("created_at", { ascending: true }), "media_items") : [],
       memorialIds.length ? readRows(admin.from("render_jobs").select("id,memorial_id,status,progress,current_step,created_at,updated_at").in("memorial_id", memorialIds).order("created_at", { ascending: true }), "render_jobs") : [],
       memorialIds.length ? readRows(admin.from("time_capsules").select("id,memorial_id,title,message,unlock_date,release_status,public_release_enabled,public_consent_at,released_at,created_at,updated_at").eq("owner_id", user.id).in("memorial_id", memorialIds).order("created_at", { ascending: true }), "time_capsules") : [],
@@ -45,7 +45,9 @@ export async function GET() {
       memorialIds.length ? readRows(admin.from("memorial_family_links").select("id,requester_memorial_id,target_memorial_id,relationship_type,status,created_at,responded_at,revoked_at").in("target_memorial_id", memorialIds), "family_links_in") : [],
       memorialIds.length ? readRows(admin.from("memorial_family_link_events").select("id,link_id,requester_memorial_id,target_memorial_id,event_type,created_at").in("requester_memorial_id", memorialIds), "family_events_out") : [],
       memorialIds.length ? readRows(admin.from("memorial_family_link_events").select("id,link_id,requester_memorial_id,target_memorial_id,event_type,created_at").in("target_memorial_id", memorialIds), "family_events_in") : [],
-      memorialIds.length ? readRows(admin.from("memorial_qr_plates").select("id,memorial_id,order_id,created_at,triangle_count,volume_mm3,qr_matrix_modules,geometry").in("memorial_id", memorialIds), "qr_plates") : []
+      memorialIds.length ? readRows(admin.from("memorial_qr_plates").select("id,memorial_id,order_id,created_at,triangle_count,volume_mm3,qr_matrix_modules,geometry").in("memorial_id", memorialIds), "qr_plates") : [],
+      memorialIds.length ? readRows(admin.from("memorial_publications").select("memorial_id,consent_version,consent_at,revoked_at,show_birth_date,show_death_date,show_epitaph,show_biography,show_cemetery,show_gps,show_sector_notes,public_photo_ids,show_family_tree,family_tree_consent_at,show_life_status,life_status_consent_version,life_status_consent_at").eq("owner_id", user.id).in("memorial_id", memorialIds), "publication_consents") : [],
+      memorialIds.length ? readRows(admin.from("memorial_publication_events").select("id,memorial_id,event_type,consent_version,event_data,created_at").eq("owner_id", user.id).in("memorial_id", memorialIds).order("created_at", { ascending: true }), "publication_history") : []
     ]);
 
     const uniqueById = (rows: any[]) => Array.from(new Map(rows.map(row => [row.id, row])).values());
@@ -75,6 +77,8 @@ export async function GET() {
       familyRelationshipHistory: uniqueEvents([...familyEventsOut, ...familyEventsIn]),
       supportRequests: messagesByTicket,
       qrPlateArtifacts: qrPlates,
+      publicationConsents,
+      publicationHistory,
       exportNotes: {
         includes: "Datos estructurados de la cuenta y de los recursos vinculados cuyo titular es esta cuenta.",
         mediaFilesIncluded: false,
