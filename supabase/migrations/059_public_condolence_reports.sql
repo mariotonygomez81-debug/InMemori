@@ -13,7 +13,7 @@ create table public.condolence_reports (
   created_at timestamptz not null default now(),
   reviewed_at timestamptz,
   reviewed_by uuid references auth.users(id) on delete set null,
-  resolution_reason text check (resolution_reason is null or resolution_reason in ('action_taken','no_action','duplicate','insufficient_information')),
+  resolution_reason text check (resolution_reason is null or resolution_reason in ('reviewed','no_action','duplicate','insufficient_information')),
   last_request_id uuid,
   unique (condolence_id,report_key)
 );
@@ -121,7 +121,7 @@ begin
       and g.scope in ('operations','global')
   ) then raise exception 'ADMIN_ACCESS_REQUIRED'; end if;
   if p_decision is null or p_decision not in ('resolved','dismissed')
-    or p_reason_code is null or p_reason_code not in ('action_taken','no_action','duplicate','insufficient_information')
+    or p_reason_code is null or p_reason_code not in ('reviewed','no_action','duplicate','insufficient_information')
     or p_expected_version is null or p_expected_version<0 or p_request_id is null then
     raise exception 'CONDOLENCE_REPORT_INPUT_INVALID';
   end if;
@@ -256,7 +256,7 @@ begin
       and g.scope in ('operations','global')
   ) then raise exception 'ADMIN_ACCESS_REQUIRED'; end if;
   if p_decision is null or p_decision not in ('resolved','dismissed')
-    or p_reason_code is null or p_reason_code not in ('action_taken','no_action','duplicate','insufficient_information')
+    or p_reason_code is null or p_reason_code not in ('reviewed','no_action','duplicate','insufficient_information')
     or p_expected_version is null or p_expected_version<0 or p_request_id is null then
     raise exception 'CONDOLENCE_REPORT_INPUT_INVALID';
   end if;
