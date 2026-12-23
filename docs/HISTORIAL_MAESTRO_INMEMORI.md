@@ -7949,3 +7949,21 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Workflow de aplicación: TypeScript estricto SUCCESS; **330/330 pruebas, 0 fallos**; ESLint SUCCESS con 4 warnings no bloqueantes en otros componentes (tres usos de `<img>` y una dependencia `useEffect`). El contrato Hito 141 forma parte de la suite completada.
 - También SUCCESS: contrato Docker sin construir ni ejecutar contenedores, inventario de vídeo en modo lectura, validación de audio privado, cadena de migraciones/seguridad en PostgreSQL desechable y cola/worker con PostgreSQL desechable. No hubo escrituras en Supabase remoto. El workflow de lockfile también finalizó SUCCESS.
 - Los commits documentales posteriores no tienen CI propia; los resultados se atribuyen solo al SHA funcional/contrato indicado. No se iniciaron workflows manuales ni se ejecutaron pruebas locales.
+
+
+## HITO 142 — Coherencia de fechas al crear historias — 23/12/2026
+
+### Objetivo
+Evitar que el titular complete un borrador con una fecha de fallecimiento anterior a la fecha de nacimiento y reciba el primer aviso recién después de enviar el formulario.
+
+### Implementación
+- `CreateMemorialForm.tsx`: validación inmediata por comparación de fechas ISO, límites dinámicos en ambos controles, `aria-invalid` y mensaje de error accesible. El botón de guardado permanece deshabilitado mientras el intervalo sea incoherente. Cambiar cualquiera de las fechas limpia el error previo.
+- La validación Zod `.superRefine` del endpoint POST existente se conserva como autoridad final. El cliente no cambia la fuente de verdad ni permite saltarse la validación servidor.
+- Contrato incorporado a `tests/dashboard-workspace.test.ts`, verificando límites, feedback, bloqueo de envío y presencia de la validación servidor.
+
+### Commits
+- Implementación: `b17922486ce280945283a15eed68d209e91b45b5`.
+- Contrato: `f86ef3a6fd766f5fe8452f7b17d321394c63a302`.
+
+### Restricciones
+Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, dependencias, recursos ni costos. Sin escrituras remotas Supabase/Storage, operaciones Render, despliegues, workflows manuales o pruebas locales. El borrador permanece privado hasta una decisión explícita del titular.
