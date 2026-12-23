@@ -328,3 +328,11 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - SHA corregido de implementación/contratos: `fe719967f87e54c5891d04f32c244312df3e029e`. GitHub Actions finalizó **2/2 workflows `push` y 6/6 `pull_request` en `success`**. El workflow de aplicación confirmó TypeScript estricto, **325/325 pruebas** y ESLint. También finalizaron correctamente los contratos de audio privado, migraciones y seguridad PostgreSQL, cola/worker/PostgreSQL, inventario de vídeo y runtime Docker sin ejecución de contenedores.
 - La primera ejecución había fallado por dos expectativas estáticas obsoletas (Hito 134 y contrato de fallo de firma de foto); se corrigieron sin debilitar los controles de seguridad. El contrato específico Hito 136 pasó en la ejecución corregida.
 - El estado combinado de GitHub no expone checks configurados; se verificaron los resultados individuales de Actions. Las pruebas PostgreSQL usaron infraestructura desechable de CI, no Supabase remoto. No se iniciaron workflows manuales. Los commits documentales posteriores no tienen CI propio; los resultados corresponden al SHA de contrato anterior.
+
+
+## Aplicación UI — HITO 137 — Biblioteca personal — 23/12/2026
+
+- La búsqueda de la biblioteca contempla nombre, identificador, dedicatoria, propósito y tipo de historia. Los filtros de estado y categoría son independientes, con categorías Persona, Mascota y Figura histórica.
+- Las historias privadas y borradores identifican su slug como dato interno privado; solo una historia marcada como pública y no borrador presenta la ruta pública. No sugerir que un borrador tiene enlace público.
+- Mantener controles responsive, etiquetas accesibles, feedback de cantidad de resultados y limpieza de filtros. El comportamiento se limita a datos que ya llegan desde la consulta autenticada; no ampliar permisos ni persistencia.
+- La prioridad continúa siendo privacidad, titularidad y publicación explícita por encima de la presentación visual.
