@@ -507,3 +507,15 @@ test("Hito 137 expands personal library discovery without exposing private draft
   assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft \? `inmemori\.ar\/m\//);
   assert.match(storyCollection, /setCategoryFilter\("all"\)/);
 });
+
+
+test("Hito 138 isolates inconsistent draft/public states for private owner review", () => {
+  assert.match(storyCollection, /filter === "draft" && story\.is_preview_draft && !story\.is_public/);
+  assert.match(storyCollection, /filter === "published" && story\.is_public && !story\.is_preview_draft/);
+  assert.match(storyCollection, /filter === "private" && !story\.is_public && !story\.is_preview_draft/);
+  assert.match(storyCollection, /filter === "review" && story\.is_preview_draft && story\.is_public/);
+  assert.match(storyCollection, /option value="review">Requieren revisión/);
+  assert.match(storyCollection, /if \(story\.is_preview_draft && story\.is_public\) return "Estado inconsistente"/);
+  assert.match(storyCollection, /No se muestran acciones de publicación desde esta tarjeta/);
+  assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft/);
+});
