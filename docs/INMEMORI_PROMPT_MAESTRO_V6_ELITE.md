@@ -2551,3 +2551,10 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - Migración nueva `059_public_condolence_reports.sql`: tabla privada con RLS, sin grants de lectura a anon/authenticated; RPCs server-only para recepción, listado y resolución; auditoría en `admin_audit_events`. Inventarios `API_SECURITY_MATRIX_HITO_036.md` y `API_SECURITY_MATRIX_HITO036.md` actualizados a 51 rutas. Pruebas de contrato en `tests/condolence-reports.test.ts` y contratos de inventario/límites en `workers/tests/test_container_runtime.py`.
 - SHA funcional/contratos y migración verificado por CI: `e67a56c6cb3eb3c3acff80e4139a3f0546e5cc70`. CI automática: 2/2 workflows push y 6/6 pull_request SUCCESS. `app-checks`: TypeScript estricto PASS, 345/345 pruebas PASS, ESLint PASS con 4 warnings y 0 errores. La cadena SQL 059 y sus grants/vista SECURITY INVOKER pasan en PostgreSQL desechable; el contrato Docker es estático y no ejecuta contenedores.
 - Restricciones: sin workflows manuales, sin pruebas locales, sin escrituras ni migraciones en Supabase remoto, sin Storage remoto, sin despliegues ni cambios Render, sin dependencias nuevas ni costos. PR #1 sigue abierta Draft y sin fusionar; `main` no fue modificada.
+
+
+## HITO 153 — Archivo reversible de borradores privados — 23/12/2026
+- Incorporar al ciclo de vida de la biblioteca una acción para archivar y recuperar borradores gratuitos privados sin orden asociada.
+- El archivo es reversible y no elimina la historia ni fotografías. La operación queda limitada en base de datos al titular, `is_preview_draft=true`, `is_public=false` y `order_id IS NULL`; las historias publicadas, contratadas o inconsistentes no son elegibles.
+- Las funciones transaccionales usan `FOR UPDATE`, exigen `service_role` y no conceden ejecución a `anon`/`authenticated`. La UI ofrece filtro Archivadas y recuperación; el editor y la vista previa rechazan borradores archivados.
+- No se borran objetos de Storage, no se crean recursos ni dependencias y la migración queda versionada para revisión/autorización; no se aplica en Supabase remoto.
