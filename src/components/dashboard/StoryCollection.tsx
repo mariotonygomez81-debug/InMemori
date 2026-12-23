@@ -122,6 +122,21 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
       return a.full_name.localeCompare(b.full_name, "es-AR", { sensitivity: "base" });
     });
   }, [stories, query, filter, categoryFilter, sortOrder]);
+  const libraryCounts = useMemo(() => ({
+    status: {
+      all: stories.length,
+      draft: stories.filter(story => story.is_preview_draft && !story.is_public).length,
+      published: stories.filter(story => story.is_public && !story.is_preview_draft).length,
+      private: stories.filter(story => !story.is_public && !story.is_preview_draft).length,
+      review: stories.filter(story => story.is_preview_draft && story.is_public).length
+    },
+    category: {
+      all: stories.length,
+      person: stories.filter(story => story.category === "person").length,
+      pet: stories.filter(story => story.category === "pet").length,
+      historical: stories.filter(story => story.category === "historical").length
+    }
+  }), [stories]);
   const reviewCount = stories.filter(story => story.is_preview_draft && story.is_public).length;
   const hasActiveCriteria = Boolean(query.trim()) || filter !== "all" || categoryFilter !== "all" || sortOrder !== "newest";
   const resetLibraryView = () => {
@@ -143,20 +158,20 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
           <SlidersHorizontal size={16} className="text-slate-400" aria-hidden="true" />
           <span className="sr-only">Filtrar historias</span>
           <select value={filter} onChange={event => setFilter(event.target.value)} className="min-w-32 bg-transparent py-2 font-semibold text-slate-700 outline-none">
-            <option value="all">Todas</option>
-            <option value="draft">Borradores</option>
-            <option value="published">Publicadas</option>
-            <option value="private">Privadas</option>
-            <option value="review">Requieren revisión</option>
+            <option value="all">Todas ({libraryCounts.status.all})</option>
+            <option value="draft">Borradores ({libraryCounts.status.draft})</option>
+            <option value="published">Publicadas ({libraryCounts.status.published})</option>
+            <option value="private">Privadas ({libraryCounts.status.private})</option>
+            <option value="review">Requieren revisión ({libraryCounts.status.review})</option>
           </select>
         </label>
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm">
           <span className="sr-only">Filtrar por tipo de historia</span>
           <select value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)} className="min-w-32 bg-transparent py-2 font-semibold text-slate-700 outline-none">
-            <option value="all">Todos los tipos</option>
-            <option value="person">Personas</option>
-            <option value="pet">Mascotas</option>
-            <option value="historical">Figuras históricas</option>
+            <option value="all">Todos los tipos ({libraryCounts.category.all})</option>
+            <option value="person">Personas ({libraryCounts.category.person})</option>
+            <option value="pet">Mascotas ({libraryCounts.category.pet})</option>
+            <option value="historical">Figuras históricas ({libraryCounts.category.historical})</option>
           </select>
         </label>
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm">
