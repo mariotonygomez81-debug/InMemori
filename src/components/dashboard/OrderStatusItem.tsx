@@ -101,8 +101,8 @@ export function OrderStatusItem({ initialOrder, planName, createdAt, initialStat
       if (payload.order.verified_paid !== confirmed) {
         throw new Error("La confirmación del pago requiere una nueva consulta.");
       }
-      setOrder(payload.order);
       setHasHistory(true);
+      setOrder(payload.order);
       if (!paid && confirmed) router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo actualizar el seguimiento de la orden.");
@@ -133,7 +133,7 @@ export function OrderStatusItem({ initialOrder, planName, createdAt, initialStat
           </div>
           <button type="button" onClick={() => void refreshStatus()} disabled={checking}
             className="inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60">
-            {checking ? "Actualizando…" : "Actualizar seguimiento"}
+            {checking ? "Actualizando…" : paid ? "Actualizar seguimiento" : "Actualizar estado"}
           </button>
         </div>
 
