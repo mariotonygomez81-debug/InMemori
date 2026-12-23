@@ -43,11 +43,13 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
 
   const readyMedia = media.filter(item => item.upload_status === "ready");
   const pendingPhotoCount = media.filter(item => item.upload_status === "pending").length;
-  const photos = await Promise.all(readyMedia.map(async item => {
+  const photoResults = await Promise.all(readyMedia.map(async item => {
     const { data, error: signedError } = await supabase.storage.from("memorial-uploads").createSignedUrl(item.storage_path, 900);
-    if (signedError || !data?.signedUrl) throw new Error("No se pudo preparar la galería privada del homenaje.");
+    if (signedError || !data?.signedUrl) return null;
     return { id: item.id, url: data.signedUrl, caption: item.caption };
   }));
+  const photos = photoResults.filter((photo): photo is NonNullable<typeof photo> => photo !== null);
+  const failedPhotoCount = readyMedia.length - photos.length;
 
   const biography = memorial.biography_ai_enhanced || memorial.biography_raw;
   const dateFormat = (value: string | null) => value
@@ -64,7 +66,7 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
   const reviewItems = [
     { label: "Identidad y fechas", detail: memorial.full_name ? (memorial.birth_date || memorial.death_date ? "Nombre y al menos una fecha cargados" : "Nombre cargado; fechas opcionales para revisar") : "Falta el nombre", complete: Boolean(memorial.full_name) },
     { label: "Historia y dedicatoria", detail: biography ? `${biography.trim().length.toLocaleString("es-AR")} caracteres de historia` : "Todavía sin historia", complete: Boolean(biography?.trim()) },
-    { label: "Galería de recuerdos", detail: photos.length ? `${photos.length} fotografía(s) listas` : pendingPhotoCount ? `${pendingPhotoCount} fotografía(s) pendientes` : "Sin fotografías listas", complete: photos.length > 0 },
+    { label: "Galería de recuerdos", detail: [photos.length ? `${photos.length} fotografía(s) listas` : null, pendingPhotoCount ? `${pendingPhotoCount} pendiente(s)` : null, failedPhotoCount ? `${failedPhotoCount} sin acceso temporal` : null].filter(Boolean).join(" · ") || "Sin fotografías listas", complete: photos.length > 0 && pendingPhotoCount === 0 && failedPhotoCount === 0 },
     { label: "Privacidad y datos sensibles", detail: hasLocationDetails ? "Hay datos de ubicación pendientes de tu decisión antes de compartir" : "No hay ubicación sensible cargada", complete: !hasLocationDetails },
   ];
   const completedItems = reviewItems.filter(item => item.complete).length;
@@ -130,8 +132,9 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
               </div> : <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">Todavía no agregaste datos de ubicación. Este apartado es opcional y podés completarlo desde el editor.</p>}
             </section>
 
-            {!biography && photos.length === 0 && pendingPhotoCount === 0 && <section className="px-6 py-12 text-center text-sm leading-6 text-slate-500">Este homenaje todavía no tiene fotografías ni historia. Podés agregarlas desde el editor.</section>}
+            {!biography && photos.length === 0 && pendingPhotoCount === 0 && failedPhotoCount === 0 && <section className="px-6 py-12 text-center text-sm leading-6 text-slate-500">Este homenaje todavía no tiene fotografías ni historia. Podés agregarlas desde el editor.</section>}
             {pendingPhotoCount > 0 && <section role="status" className="border-t border-amber-100 bg-amber-50 px-5 py-4 text-center text-sm leading-6 text-amber-900">{pendingPhotoCount} fotografía(s) todavía están en proceso de almacenamiento. Se mostrarán cuando su carga quede confirmada.</section>}
+            {failedPhotoCount > 0 && <section role="status" className="border-t border-amber-100 bg-amber-50 px-5 py-4 text-center text-sm leading-6 text-amber-900">{failedPhotoCount} fotografía(s) no pudieron prepararse para esta vista. El resto de tu historia sigue disponible; volvé al editor para revisar la galería e intentá actualizar la vista previa.</section>}
 
             <footer className="border-t border-slate-100 px-6 py-7 text-center">
               <p className="font-display text-lg italic text-slate-500">Sus historias viven para siempre.</p>
