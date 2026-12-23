@@ -7875,3 +7875,28 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 ### Hito 137 — precisión final y divergencia de ramas
 - El log del workflow de aplicación identifica la prueba Hito 137 como subtest 110, con resultado SUCCESS. Suite completa: **326/326, 0 fallos**; TypeScript estricto y ESLint SUCCESS. ESLint dejó 4 warnings no bloqueantes en otras rutas/componentes.
 - Comparación de ramas al cierre: main HEAD `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; rama `chore/reproducible-npm-lock` a 1.403 commits ahead y 2 behind. PR #1 reporta aún base_sha `87d1da1f2020076445e424382187ba60b87caac8`, está abierta/Draft/no fusionada. No se tocó main, no se rebasó ni actualizó la base y no se fusionó. La divergencia es preexistente y debe revisarse por separado antes de integrar la PR.
+
+
+## HITO 138 — Identificación y revisión de estados contradictorios en la biblioteca — 23/12/2026
+
+### Objetivo y decisión de producto
+- Evitar que una combinación contradictoria del snapshot (`is_preview_draft=true` e `is_public=true`) quede escondida entre los borradores o parezca una publicación válida. El titular necesita localizarla sin que la interfaz corrija o publique por su cuenta.
+
+### Implementación
+- `src/components/dashboard/StoryCollection.tsx`: se agregó el filtro «Requieren revisión». Los filtros «Borradores» y «Publicadas» ahora expresan estados válidos y excluyen el registro contradictorio; «Privadas» sigue distinguiendo registros no públicos y no borradores.
+- La tarjeta conserva «Estado inconsistente» y el mensaje de que no se muestran acciones de publicación. El nuevo filtro solo clasifica datos ya recibidos desde la consulta owner-scoped; no hace mutaciones, no altera la fuente de verdad y no agrega acceso.
+- `tests/dashboard-workspace.test.ts`: contrato Hito 138 que verifica los cuatro predicados mutuamente explícitos y la ausencia de acciones de publicación en el estado inconsistente.
+
+### Commits
+- UI: `23388d342516bfc22bcb90a95bd28e6808026f55`.
+- Contrato: `7895575f3da2a652ed9022eb6678d3690641909a`.
+
+### CI automático
+- En SHA de contrato `7895575f3da2a652ed9022eb6678d3690641909a`: **2/2 workflows push y 6/6 pull_request SUCCESS**.
+- Workflow de aplicación: TypeScript estricto SUCCESS, suite **327/327 pruebas, 0 fallos** (Hito 138 es subtest 111) y ESLint SUCCESS.
+- Otros workflows: inventario de vídeo, contrato Docker (sin ejecutar contenedores), validación de audio privado, cola/worker/PostgreSQL desechable y cadena de migraciones/PostgreSQL desechable, todos SUCCESS.
+- Runs push: `51354624854`, `51354624868`. Runs pull_request: `51354634550`, `51354634616`, `51354634787`, `51354634782`, `51354634681`, `51354635132`. No se iniciaron ni reintentaron workflows manuales. Los commits documentales posteriores no tienen CI propia; resultados atribuidos al SHA funcional/contrato.
+
+### Restricciones y estado
+- Sin escrituras remotas en Supabase/Storage, migraciones aplicadas, cambios/despliegues Render, dependencias, recursos ni costos. Sin pruebas locales ni workflows manuales.
+- PR #1 abierta, Draft y sin fusionar; `main` no modificada. No se cambió el estado contradictorio automáticamente; la titularidad y la decisión explícita siguen siendo requisitos para toda corrección o publicación.
