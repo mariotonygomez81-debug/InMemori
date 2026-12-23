@@ -100,7 +100,7 @@ grant execute on function public.resolve_public_condolence_report(uuid,uuid,inte
 -- Keep the owner-executed projection in the non-API schema; expose only its allowlisted wrapper.
 create or replace view inmemori_private.public_memorial_condolences
 with (security_barrier=true) as
-select c.id,m.slug,c.author_name,c.message,c.created_at,c.candle_lit
+select m.slug,c.author_name,c.message,c.created_at,c.candle_lit,c.id
 from public.condolences c
 join public.memorials m on m.id=c.memorial_id
 join public.memorial_publications p on p.memorial_id=m.id and p.owner_id=m.user_id
@@ -112,7 +112,7 @@ grant select on inmemori_private.public_memorial_condolences to anon,authenticat
 
 create or replace view public.public_memorial_condolences
 with (security_invoker=true,security_barrier=true) as
-select id,slug,author_name,message,created_at,candle_lit
+select slug,author_name,message,created_at,candle_lit,id
 from inmemori_private.public_memorial_condolences;
 revoke all on public.public_memorial_condolences from public,anon,authenticated;
 grant select on public.public_memorial_condolences to anon,authenticated;
