@@ -7900,3 +7900,16 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 ### Restricciones y estado
 - Sin escrituras remotas en Supabase/Storage, migraciones aplicadas, cambios/despliegues Render, dependencias, recursos ni costos. Sin pruebas locales ni workflows manuales.
 - PR #1 abierta, Draft y sin fusionar; `main` no modificada. No se cambió el estado contradictorio automáticamente; la titularidad y la decisión explícita siguen siendo requisitos para toda corrección o publicación.
+
+
+## HITO 139 — Acceso contextual a historias que requieren revisión — 23/12/2026
+
+### Objetivo y comportamiento
+- Reducir el esfuerzo para localizar estados contradictorios en la biblioteca. Cuando existen registros con `is_preview_draft=true` e `is_public=true`, la interfaz presenta la cantidad y un acceso directo «Ver historias para revisar».
+- El acceso elimina la búsqueda y la categoría seleccionadas y activa el filtro «Requieren revisión», evitando que un criterio anterior oculte el registro. El aviso desaparece al entrar al filtro dedicado, que conserva la explicación por tarjeta y no ofrece publicación automática.
+
+### Implementación y límites
+- `src/components/dashboard/StoryCollection.tsx`: recuento desde el snapshot ya cargado, aviso accesible `role=status` y acción local de filtrado.
+- `tests/dashboard-workspace.test.ts`: contrato para el predicado de revisión, visibilidad contextual, texto de privacidad y restablecimiento de filtros.
+- No se añadieron consultas, endpoints, mutaciones, campos, migraciones, dependencias ni permisos. Sin cambios en titularidad, RLS, Storage, pagos, publicación explícita ni datos.
+- Commits: UI `22ee6978ebefcce461b0c88c178f7dd492edd013`; contrato inicial `e28f55f1f8085e25095289b3a43ade8498af36ee`; corrección de regex del contrato `952ee588b4dc134378d8e28aa9508716a62fc12d`.
