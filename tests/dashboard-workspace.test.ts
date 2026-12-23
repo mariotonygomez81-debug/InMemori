@@ -605,3 +605,21 @@ test("Hito 144 lets the owner reset search, filters and sorting from any library
   assert.match(storyCollection, /Mostrando \{visibleStories\.length\} de \{stories\.length\}/);
   assert.doesNotMatch(storyCollection, /Limpiar filtros/);
 });
+
+
+test("Hito 145 shows accurate owner-library counts in status and category filters", () => {
+  assert.match(storyCollection, /const libraryCounts = useMemo\(\(\) => \(\{/);
+  assert.match(storyCollection, /all: stories\.length/);
+  assert.match(storyCollection, /draft: stories\.filter\(story => story\.is_preview_draft && !story\.is_public\)\.length/);
+  assert.match(storyCollection, /published: stories\.filter\(story => story\.is_public && !story\.is_preview_draft\)\.length/);
+  assert.match(storyCollection, /private: stories\.filter\(story => !story\.is_public && !story\.is_preview_draft\)\.length/);
+  assert.match(storyCollection, /review: stories\.filter\(story => story\.is_preview_draft && story\.is_public\)\.length/);
+  assert.match(storyCollection, /person: stories\.filter\(story => story\.category === "person"\)\.length/);
+  assert.match(storyCollection, /pet: stories\.filter\(story => story\.category === "pet"\)\.length/);
+  assert.match(storyCollection, /historical: stories\.filter\(story => story\.category === "historical"\)\.length/);
+  assert.match(storyCollection, /Borradores \(\{libraryCounts\.status\.draft\}\)/);
+  assert.match(storyCollection, /Requieren revisión \(\{libraryCounts\.status\.review\}\)/);
+  assert.match(storyCollection, /Personas \(\{libraryCounts\.category\.person\}\)/);
+  assert.match(storyCollection, /Mascotas \(\{libraryCounts\.category\.pet\}\)/);
+  assert.match(storyCollection, /\}, \[stories\]\)/);
+});
