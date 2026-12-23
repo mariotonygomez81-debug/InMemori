@@ -8039,3 +8039,10 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - No modifica historias, filtros, publicación, titularidad ni permisos. No agrega consultas, endpoints, persistencia, mutaciones, esquema, RLS, Storage ni dependencias.
 - CI automática: 2/2 workflows push SUCCESS. En pull_request, dos de seis workflows SUCCESS y cuatro en ejecución al momento del registro; el cierre se documentará al terminar.
 - Sin workflows manuales, pruebas locales, Docker, escrituras remotas Supabase/Storage, migraciones remotas ni cambios/despliegues Render.
+
+
+### Hito 147 — cierre y evidencia de CI automática
+- SHA contractual aprobado: `eb08c36992b2ec95e3da67eee43cfb7d996e9de9`. Resultado: **2/2 push SUCCESS y 6/6 pull_request SUCCESS**. Push: `51392986559`, `51392986682`. Pull request: `51392999927`, `51392999744`, `51392999941`, `51392999729`, `51392999917`, `51392999831`.
+- Aplicación: **336/336 pruebas aprobadas, 0 fallos**; el test Hito 147 es el subtest 120. TypeScript estricto y ESLint SUCCESS.
+- La primera corrección de test no se había aplicado realmente; CI identificó el matcher antiguo. Se actualizó el test para coincidir con `setQuery("")`. No se cambió el código de producto. El SHA final pasó toda la suite.
+- PostgreSQL se validó únicamente en CI desechable. No se hicieron workflows manuales, pruebas locales, Docker, escrituras/migraciones remotas Supabase ni cambios/despliegues Render. PR #1 abierta Draft, no fusionada; main intacta.
