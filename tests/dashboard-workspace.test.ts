@@ -465,3 +465,16 @@ test("Hito 134 adapts location language to the story purpose and vital status", 
   assert.match(editMemorialEditor, /placeholder=\{locationNotesPlaceholder\}/);
   assert.match(editMemorialEditor, /\.eq\("user_id", user\.id\)/);
 });
+
+test("Hito 135 keeps editor language consistent with pets and living stories", () => {
+  assert.match(editMemorialEditor, /const isPet = category === "pet"/);
+  assert.match(editMemorialEditor, /const isLivingStory = lifeStatus === "alive"/);
+  assert.match(editMemorialEditor, /const birthDateLabel = isPet \? "Fecha de llegada o nacimiento" : "Fecha de nacimiento"/);
+  assert.match(editMemorialEditor, /const epitaphLabel = isLivingStory \? "Frase que lo\/la representa" : isPet \? "Una frase sobre su huella" : "Frase o dedicatoria"/);
+  assert.match(editMemorialEditor, /const biographyLabel = isPet \? "Su personalidad y aventuras" : isLivingStory \? "Su historia en vida" : "Historia para compartir"/);
+  assert.match(editMemorialEditor, /const storySectionTitle = isPet \? "Su mundo y sus aventuras" : isLivingStory \? "Una vida en palabras" : "Palabras que permanecen"/);
+  assert.match(editMemorialEditor, /Compartí sus costumbres, juegos, personalidad y aventuras/);
+  assert.match(editMemorialEditor, /Compartí momentos, aprendizajes y aquello que querés dejar registrado/);
+  assert.match(editMemorialEditor, /setCategory\(saved\.category\)/);
+  assert.match(editMemorialEditor, /setLifeStatus\(saved\.life_status\)/);
+});
