@@ -7835,3 +7835,8 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 
 ### Hito 136 — segunda verificación automática tras corregir contratos
 - El SHA corregido `fe719967f87e54c5891d04f32c244312df3e029e` ya activó CI automática. En la última consulta, el workflow de aplicación había completado TypeScript estricto (`success`) y seguía ejecutando la suite de aplicación; ESLint estaba pendiente. El resto de workflows `push`/`pull_request` también estaba en ejecución, salvo el contrato Docker PR que ya había finalizado `success`. Resultado global **en curso**, no aprobado ni fallido en esta segunda ejecución. No se inició ningún workflow manual.
+
+### Hito 136 — resultado final de CI automática
+- SHA corregido de implementación/contratos: `fe719967f87e54c5891d04f32c244312df3e029e`. GitHub Actions finalizó **2/2 workflows `push` y 6/6 `pull_request` en `success`**. El workflow de aplicación confirmó TypeScript estricto, **325/325 pruebas** y ESLint. También finalizaron correctamente los contratos de audio privado, migraciones y seguridad PostgreSQL, cola/worker/PostgreSQL, inventario de vídeo y runtime Docker sin ejecución de contenedores.
+- La primera ejecución había fallado por dos expectativas estáticas obsoletas (Hito 134 y contrato de fallo de firma de foto); se corrigieron sin debilitar los controles de seguridad. El contrato específico Hito 136 pasó en la ejecución corregida.
+- El estado combinado de GitHub no expone checks configurados; se verificaron los resultados individuales de Actions. Las pruebas PostgreSQL usaron infraestructura desechable de CI, no Supabase remoto. No se iniciaron workflows manuales. Los commits documentales posteriores no tienen CI propio; los resultados corresponden al SHA de contrato anterior.
