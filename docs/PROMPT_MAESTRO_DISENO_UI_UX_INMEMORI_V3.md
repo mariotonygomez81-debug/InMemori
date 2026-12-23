@@ -540,3 +540,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 ### Cierre UI Hito 155 — verificación — 23/12/2026
 - La UI del titular y la bandeja administrativa quedaron cubiertas por CI sobre SHA `fcb82072da6bd3ce4319f6873e8fa077ddb4ef4a`: TypeScript estricto SUCCESS, 355/355 pruebas SUCCESS y ESLint sin errores (4 warnings no bloqueantes). El contrato Docker estático y la cadena PostgreSQL desechable también aprobaron.
 - La interfaz permanece en la rama Draft; no se declara disponible en producción. No se aplicó migración remota ni se desplegó.
+
+
+## Aplicación UI — HITO 156 — Exportación de datos personales — 23/12/2026
+- «Tu cuenta» incorpora una sección «Una copia de tus datos» y un botón «Descargar mis datos». El titular inicia la operación de forma explícita; la interfaz anuncia el progreso, confirma el inicio de la descarga y presenta errores recuperables.
+- La explicación visible enumera los dominios estructurados incluidos y aclara que los archivos originales de fotos, audio y video no forman parte del JSON. El archivo no incluye rutas internas, PIN, secretos ni datos de otras cuentas.
+- La descarga usa GET autenticado, `cache: no-store`, descarga de adjunto y revocación de URL temporal del navegador. No se almacenan copias en localStorage ni se añade una biblioteca de terceros.
+- La interfaz y su API quedaron validadas en CI: TypeScript PASS, 359/359 pruebas PASS y ESLint SUCCESS, SHA `4c0605a77e6b4564accc89afb8789f337112a142`. La UI permanece en la rama Draft, no desplegada.

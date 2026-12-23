@@ -8150,3 +8150,24 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - No se ejecutaron workflows manuales ni pruebas locales. No hubo escrituras/migraciones remotas Supabase/Storage, operaciones ni despliegues Render, merge, dependencias, recursos ni costos.
 
 - PR #1 permanece abierta Draft, sin fusionar; HEAD contractual `fcb82072da6bd3ce4319f6873e8fa077ddb4ef4a`, mergeable. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; comparación de rama: 1.600 commits ahead / 2 behind. El módulo no está desplegado y la migración 062 no se ha aplicado en Supabase remoto.
+
+
+
+## HITO 156 — Exportación privada de datos personales del titular — 23/12/2026
+- Se incorpora una descarga de datos estructurados desde «Mi cuenta» mediante el botón «Descargar mis datos». La operación es iniciada explícitamente por el titular y entrega un archivo JSON versionado con perfil, historias y sus datos narrativos/privacidad, pedidos y su historial de estados, metadatos de medios, estados de trabajos de render, cápsulas e historial, vínculos familiares e historial, solicitudes y mensajes de soporte, metadatos de placas QR y consentimientos/historial de publicación.
+- Nueva ruta read-only `GET /api/account/export`: exige sesión Supabase validada por `auth.getUser()`; deriva la identidad del servidor y limita cada colección a `user_id`/`owner_id` autenticado o a IDs de historias, órdenes y tickets pertenecientes a esa cuenta. No acepta IDs ni filtros de cuenta desde el cliente.
+- Las lecturas se paginan en bloques de 500 y se acotan a menos de 5.000 filas por colección. Cualquier error, ausencia de esquema o límite alcanzado aborta la exportación completa con respuesta genérica 503; no devuelve un archivo parcial ni altera datos.
+- La respuesta es adjunto JSON con `private, no-store` y `Vary: Cookie`. No incluye contraseñas, tokens, secretos, credenciales de proveedor, rutas internas de Storage, PIN de acceso ni datos de otras cuentas. Incluye metadatos de archivos multimedia, pero no los binarios originales de fotos, audio o video; la interfaz lo informa antes de descargar.
+- UI nueva `src/components/auth/AccountDataExport.tsx`, integrada en el panel «Tu cuenta». Pruebas `tests/account-data-export.test.ts` (4 contratos) integradas en `test:preview`; contrato estático adicional en `workers/tests/test_api_authorization_contract.py`. Las dos matrices de seguridad registran la ruta y sincronizan el inventario a 57 endpoints.
+- No requiere migración ni cambios de esquema. No se ejecutaron escrituras remotas, descargas/cargas Storage, operaciones Render ni despliegues. No se agregaron dependencias o recursos.
+
+
+### Hito 156 — verificación final CI automática
+- SHA de implementación y contratos: `4c0605a77e6b4564accc89afb8789f337112a142`. GitHub Actions: **6/6 workflows pull_request SUCCESS y 2/2 workflows push SUCCESS (8/8)**.
+- Aplicación: TypeScript estricto SUCCESS; **359/359 pruebas PASS, 0 fallos**; ESLint SUCCESS. npm audit reportó 0 vulnerabilidades.
+- Pull request SUCCESS: aplicación/Wizard/comercial/biografía IA; migraciones/seguridad PostgreSQL desechable; cola/worker/PostgreSQL; validación de audio privado; inventario de video de solo lectura; contrato Docker estático sin ejecución de contenedores.
+- Push SUCCESS: contrato npm/Dockerfile reproducible y preparación del lockfile. El contrato de autorización estático incluyó el nuevo endpoint y comprobó su autenticación, límites, alcance por propietario y ausencia de rutas/secretos.
+- No se ejecutaron pruebas locales ni workflows manuales. La validación PostgreSQL fue exclusivamente desechable de CI; no hubo escrituras/migraciones remotas Supabase/Storage, operaciones/despliegues Render, merge ni costos nuevos.
+- El primer ciclo detectó (a) compatibilidad del target TypeScript con iteradores Map y (b) un recuento histórico de 56 rutas en el contrato del Hito 155 tras añadir la exportación. Se corrigieron la deduplicación mediante `Array.from` y el inventario a 57; la CI final del SHA indicado aprobó completa.
+
+- PR #1 permanece abierta Draft, sin fusionar; HEAD de código/documentación al cierre de Hito 156: `4c0605a77e6b4564accc89afb8789f337112a142`. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; rama 1.610 commits ahead / 2 behind, merge-base `87d1da1f2020076445e424382187ba60b87caac8`. La exportación queda en la rama y no se considera activa en producción.
