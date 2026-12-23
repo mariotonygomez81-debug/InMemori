@@ -199,8 +199,8 @@ test("public pet profiles use an animal-specific editorial story and photo album
   assert.match(publicGallery, /isPet \? "Álbum de" : "Galería de"/);
   assert.match(storyCollection, /Su mundo, sus aventuras y los momentos que compartieron/);
   assert.match(storyCollection, /Buscar personas, mascotas, historias o enlaces/);
-  assert.match(storyCollection, /filter === "pets" && story.category === "pet"/);
-  assert.match(storyCollection, /option value="pets">Mascotas/);
+  assert.match(storyCollection, /categoryFilter === "all" \|\| story.category === categoryFilter/);
+  assert.match(storyCollection, /option value="pet">Mascotas/);
 });
 
 
