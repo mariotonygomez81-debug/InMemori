@@ -48,3 +48,15 @@ test("existing story editor associates and announces the epitaph character count
   assert.match(editor, /id="story-epitaph-count" aria-live="polite"[\s\S]*\{epitaph\.length\}\/180 caracteres/);
   assert.match(editor, /id="story-biography" aria-describedby="story-biography-help story-biography-count"/);
 });
+
+test("Hito 150 associates editor date chronology errors with both accessible date controls", () => {
+  const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
+  assert.match(editor, /id="story-birth-date" type="date"[\\s\\S]*max=\\{deathDate \\|\\| undefined\\}/);
+  assert.match(editor, /id="story-death-date" type="date"[\\s\\S]*min=\\{birthDate \\|\\| undefined\\}/);
+  assert.match(editor, /aria-invalid=\\{datesInvalid\\}/);
+  assert.match(editor, /aria-describedby=\\{datesInvalid \\? "story-date-order-error" : undefined\\}/);
+  assert.match(editor, /id="story-date-order-error" role="alert"/);
+  assert.match(editor, /disabled=\\{busy \\|\\| datesInvalid \\|\\| gpsIncomplete\\}/);
+  assert.match(editor, /setBirthDate\\(e.target.value\\)/);
+  assert.match(editor, /setDeathDate\\(e.target.value\\)/);
+});
