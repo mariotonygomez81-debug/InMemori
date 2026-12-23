@@ -216,7 +216,8 @@ export function CreateMemorialForm() {
 
       <label className="block text-sm font-medium">
         {isLivingStory ? "Frase que lo/la representa (opcional)" : isPet ? "Una frase sobre su huella (opcional)" : "Frase o dedicatoria (opcional)"}
-        <input maxLength={180} value={epitaph} onChange={(event) => setEpitaph(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Una frase que lo/la represente" />
+        <input id="story-epitaph" aria-describedby="story-epitaph-counter" maxLength={180} value={epitaph} onChange={(event) => setEpitaph(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Una frase que lo/la represente" />
+        <span id="story-epitaph-counter" className="mt-1 block text-right text-xs text-slate-500" aria-live="polite">{epitaph.length}/180 caracteres</span>
       </label>
 
       <div className="border-t border-slate-100 pt-5">
@@ -225,7 +226,8 @@ export function CreateMemorialForm() {
       </div>
       <label className="block text-sm font-medium">
         {isPet ? "Su personalidad y aventuras (opcional)" : isLivingStory ? "Momentos de su vida (opcional)" : "Su historia (opcional)"}
-        <textarea maxLength={10000} rows={5} value={biography} onChange={(event) => setBiography(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder={isPet ? "Contá cómo llegó a sus vidas, sus ocurrencias, juegos favoritos y los momentos que comparten..." : isLivingStory ? "Compartí experiencias, sueños, aprendizajes y momentos que quieras celebrar..." : "Compartí recuerdos, momentos importantes y aquello que quieran conservar..."} />
+        <textarea id="story-biography" aria-describedby="story-biography-counter" maxLength={10000} rows={5} value={biography} onChange={(event) => setBiography(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder={isPet ? "Contá cómo llegó a sus vidas, sus ocurrencias, juegos favoritos y los momentos que comparten..." : isLivingStory ? "Compartí experiencias, sueños, aprendizajes y momentos que quieras celebrar..." : "Compartí recuerdos, momentos importantes y aquello que quieran conservar..."} />
+        <span id="story-biography-counter" className="mt-1 block text-right text-xs text-slate-500" aria-live="polite">{biography.length.toLocaleString("es-AR")} / 10.000 caracteres</span>
       </label>
 
       <section aria-label="Vista previa de la historia" className="overflow-hidden rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] shadow-[0_22px_65px_-45px_rgba(23,35,43,.5)]">
