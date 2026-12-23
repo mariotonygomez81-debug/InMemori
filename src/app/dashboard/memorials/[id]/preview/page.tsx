@@ -65,7 +65,7 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
     { label: "Identidad y fechas", detail: memorial.full_name ? (memorial.birth_date || memorial.death_date ? "Nombre y al menos una fecha cargados" : "Nombre cargado; fechas opcionales para revisar") : "Falta el nombre", complete: Boolean(memorial.full_name) },
     { label: "Historia y dedicatoria", detail: biography ? `${biography.trim().length.toLocaleString("es-AR")} caracteres de historia` : "Todavía sin historia", complete: Boolean(biography?.trim()) },
     { label: "Galería de recuerdos", detail: photos.length ? `${photos.length} fotografía(s) listas` : pendingPhotoCount ? `${pendingPhotoCount} fotografía(s) pendientes` : "Sin fotografías listas", complete: photos.length > 0 },
-    { label: "Privacidad y datos sensibles", detail: hasLocationDetails ? "Hay datos de ubicación: comprobá qué información querés conservar" : "No hay ubicación sensible cargada", complete: true },
+    { label: "Privacidad y datos sensibles", detail: hasLocationDetails ? "Hay datos de ubicación pendientes de tu decisión antes de compartir" : "No hay ubicación sensible cargada", complete: !hasLocationDetails },
   ];
   const completedItems = reviewItems.filter(item => item.complete).length;
 
@@ -155,6 +155,9 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
                   <span className="min-w-0"><span className="block text-sm font-semibold">{item.label}</span><span className="mt-0.5 block text-xs leading-5 text-slate-500">{item.detail}</span></span>
                 </li>)}
               </ul>
+              {hasLocationDetails && <Link href={`/dashboard/memorials/${memorial.id}`} className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#B99A75] bg-white px-4 text-center text-sm font-semibold text-[#263A34] transition hover:bg-[#F0E6D7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
+                Revisar o quitar datos de ubicación
+              </Link>}
             </section>
 
             <section className="inmemori-share-readiness rounded-2xl border border-[#D7C5A8] bg-[#F7F1E7] p-5" aria-labelledby="share-readiness-title">
