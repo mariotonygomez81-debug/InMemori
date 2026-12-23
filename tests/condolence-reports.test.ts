@@ -15,7 +15,7 @@ test("public condolence reports are private, bounded and only refer to approved 
  assert.match(sql,/v_message_count>=5 or v_memorial_count>=30/);
  assert.match(sql,/r\.last_request_id=p_request_id/);
  assert.match(sql,/admin_audit_events/);
- assert.match(sql,/select c\.id,m\.slug,c\.author_name,c\.message,c\.created_at,c\.candle_lit/);
+ assert.match(sql,/select m\.slug,c\.author_name,c\.message,c\.created_at,c\.candle_lit,c\.id/);
  assert.doesNotMatch(sql,/drop table public\.condolences|delete from public\.condolences/);
 });
 
