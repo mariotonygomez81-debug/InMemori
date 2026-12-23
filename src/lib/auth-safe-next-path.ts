@@ -12,6 +12,7 @@ export function safeAuthNextPath(value: string | null): string {
   if (new RegExp("^/preview-claim\\?id=" + UUID_PATTERN + "$", "i").test(value)) return value;
   if (/^\/partner\/claim\?token=[a-f0-9]{64}$/.test(value)) return value;
   if (/^\/checkout\/(esencial|homenaje|legado)$/.test(value)) return value;
+  if (/^\/dashboard\?universe=(pets|living)$/.test(value)) return value;
   if (value === "/dashboard" || value === "/preview-claim" || value === "/admin" || value === "/reset-password") return value;
   return "/dashboard";
 }
