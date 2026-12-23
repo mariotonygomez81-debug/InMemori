@@ -365,9 +365,6 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn("lease_token=p_lease_token", migration)
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
-
     def test_account_export_is_owner_scoped_bounded_and_does_not_expose_storage_paths(self):
         route = source("src/app/api/account/export/route.ts")
         self.assertIn("session.auth.getUser()", route)
@@ -383,3 +380,6 @@ if __name__ == "__main__":
         self.assertNotIn("storage_path", route)
         self.assertNotIn("access_pin", route)
         self.assertNotIn("SUPABASE_SERVICE_ROLE_KEY", route)
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
