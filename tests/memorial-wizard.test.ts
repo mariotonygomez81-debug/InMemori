@@ -119,7 +119,7 @@ test("linked memorial editor round-trips the biography currently shown without s
   assert.match(page, /biography_raw,biography_ai_enhanced,cemetery_name/);
   assert.match(editor, /memorial\.biography_ai_enhanced \?\? memorial\.biography_raw/);
   assert.match(editor, /biography: biography\.trim\(\) \|\| null/);
-  assert.match(route, /select\("order_id,biography_ai_enhanced,is_preview_draft,is_public"\)/);
+  assert.match(route, /select\("order_id,biography_ai_enhanced,is_preview_draft,is_public,archived_at"\)/);
   assert.match(route, /buildMemorialBiographyUpdate\(existing\.biography_ai_enhanced, biography\)/);
   assert.match(preview, /memorial\.biography_ai_enhanced \|\| memorial\.biography_raw/);
 });
