@@ -106,7 +106,6 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
             <option value="draft">Borradores</option>
             <option value="published">Publicadas</option>
             <option value="private">Privadas</option>
-            <option value="pets">Mascotas</option>
           </select>
         </label>
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm">
