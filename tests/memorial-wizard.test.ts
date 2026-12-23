@@ -119,7 +119,7 @@ test("linked memorial editor round-trips the biography currently shown without s
   assert.match(page, /biography_raw,biography_ai_enhanced,cemetery_name/);
   assert.match(editor, /memorial\.biography_ai_enhanced \?\? memorial\.biography_raw/);
   assert.match(editor, /biography: biography\.trim\(\) \|\| null/);
-  assert.match(route, /select\("order_id,biography_ai_enhanced"\)/);
+  assert.match(route, /select\("order_id,biography_ai_enhanced,is_preview_draft,is_public"\)/);
   assert.match(route, /buildMemorialBiographyUpdate\(existing\.biography_ai_enhanced, biography\)/);
   assert.match(preview, /memorial\.biography_ai_enhanced \|\| memorial\.biography_raw/);
 });
@@ -402,7 +402,7 @@ test("private pre-publication preview shows cemetery details and a walking map l
   assert.match(preview, /\.eq\("user_id", user\.id\)/);
   assert.match(preview, /\.eq\("is_preview_draft", true\)\.eq\("is_public", false\)/);
   assert.match(preview, /aria-labelledby="private-location-title"/);
-  assert.match(preview, /Ubicación de la sepultura/);
+  assert.match(preview, /Ubicación y referencias/);
   assert.match(preview, /memorial\.grave_lat !== null && memorial\.grave_lng !== null/);
   assert.match(preview, /travelmode=walking/);
   assert.match(preview, /target="_blank" rel="noopener noreferrer"/);
