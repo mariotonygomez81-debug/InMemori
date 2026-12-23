@@ -623,3 +623,16 @@ test("Hito 145 shows accurate owner-library counts in status and category filter
   assert.match(storyCollection, /Mascotas \(\{libraryCounts\.category\.pet\}\)/);
   assert.match(storyCollection, /\}\), \[stories\]\)/);
 });
+
+
+test("Hito 146 shows and searches the creation date from the authenticated story snapshot", () => {
+  assert.match(dashboard, /created_at,is_preview_draft/);
+  assert.match(storyCollection, /created_at: string/);
+  assert.match(storyCollection, /story\.created_at,/);
+  assert.match(storyCollection, /formatStoryDate\(story\.created_at\)/);
+  assert.match(storyCollection, /Fecha de creación: /);
+  assert.match(storyCollection, /En tu biblioteca desde \{formatStoryDate\(story\.created_at\)\}/);
+  assert.match(storyCollection, /\[stories, query, filter, categoryFilter, sortOrder\]/);
+  assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft/);
+  assert.match(storyCollection, /Identificador privado · \$\{story\.slug\}/);
+});
