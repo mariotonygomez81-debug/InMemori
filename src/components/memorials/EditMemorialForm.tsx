@@ -157,6 +157,13 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
   const locationFieldPlaceholder = isRestingPlaceContext ? "Nombre del cementerio" : "Nombre del lugar (opcional)";
   const locationNotesLabel = isRestingPlaceContext ? "Sector, manzana y parcela" : "Zona, sector o indicaciones";
   const locationNotesPlaceholder = isRestingPlaceContext ? "Indicaciones para encontrar la sepultura..." : "Referencias para encontrar este lugar...";
+  const isPet = category === "pet";
+  const isLivingStory = lifeStatus === "alive";
+  const subjectNoun = isPet ? "su compañero/a" : category === "historical" ? "la figura" : "la persona";
+  const birthDateLabel = isPet ? "Fecha de llegada o nacimiento" : "Fecha de nacimiento";
+  const epitaphLabel = isLivingStory ? "Frase que lo/la representa" : isPet ? "Una frase sobre su huella" : "Frase o dedicatoria";
+  const biographyLabel = isPet ? "Su personalidad y aventuras" : isLivingStory ? "Su historia en vida" : "Historia para compartir";
+  const storySectionTitle = isPet ? "Su mundo y sus aventuras" : isLivingStory ? "Una vida en palabras" : "Palabras que permanecen";
 
   return (
     <div className="space-y-6 text-[#0F172A]">
@@ -174,7 +181,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
           <form onSubmit={save} onChange={() => setHasUnsavedChanges(true)} className="space-y-5">\n            <fieldset disabled={busy} className="contents">
             <section id="identidad" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">01 · Identidad</p>
-              <h2 className="mt-1 font-display text-2xl font-semibold">¿De quién es esta historia?</h2>
+              <h2 className="mt-1 font-display text-2xl font-semibold">{isPet ? "¿Quién es este compañero?" : "¿De quién es esta historia?"}</h2>
               <div className="mt-5 space-y-4">
                 <label className="block text-sm font-semibold">Nombre
                   <input required minLength={2} maxLength={120} value={fullName} onChange={e => setFullName(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base outline-none transition focus:border-[#D97706] focus:ring-2 focus:ring-amber-100" />
@@ -199,7 +206,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
                   </select>
                 </label>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block text-sm font-semibold">Nacimiento
+                  <label className="block text-sm font-semibold">{birthDateLabel}
                     <input type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base" />
                   </label>
                   <label className="block text-sm font-semibold">Fallecimiento
@@ -212,15 +219,15 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
 
             <section id="historia" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">02 · Palabras que permanecen</p>
-              <h2 className="mt-1 font-display text-2xl font-semibold">Su historia</h2>
+              <h2 className="mt-1 font-display text-2xl font-semibold">{storySectionTitle}</h2>
               <div className="mt-5 space-y-4">
-                <label className="block text-sm font-semibold">Epitafio
-                  <input maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} placeholder="Una frase que lo/la represente" className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 px-4 text-base" />
+                <label className="block text-sm font-semibold">{epitaphLabel}
+                  <input maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} placeholder={isPet ? "Una frase sobre su huella" : isLivingStory ? "Una frase que lo/la representa" : "Una frase o dedicatoria"} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 px-4 text-base" />
                   <span className="mt-1 block text-right text-xs font-normal text-slate-500">{epitaph.length}/180</span>
                 </label>
-                <label className="block text-sm font-semibold">Historia para compartir
+                <label className="block text-sm font-semibold">{biographyLabel}
                   <span id="story-biography-help" className="mt-1 block text-xs font-normal leading-5 text-slate-500">Se muestra la versión actual de tu homenaje. Podés corregirla o ampliarla cuando quieras.</span>
-                  <textarea id="story-biography" aria-describedby="story-biography-help story-biography-count" rows={8} maxLength={10000} value={biography} onChange={e => setBiography(e.target.value)} placeholder="Compartí recuerdos, momentos y aquello que merece permanecer..." className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-base leading-7" />
+                  <textarea id="story-biography" aria-describedby="story-biography-help story-biography-count" rows={8} maxLength={10000} value={biography} onChange={e => setBiography(e.target.value)} placeholder={isPet ? "Compartí sus costumbres, juegos, personalidad y aventuras..." : isLivingStory ? "Compartí momentos, aprendizajes y aquello que querés dejar registrado..." : "Compartí recuerdos, momentos y aquello que merece permanecer..."} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-base leading-7" />
                   <span id="story-biography-count" aria-live="polite" className="mt-1 block text-right text-xs font-normal text-slate-500">{biography.length}/10.000 caracteres</span>
                 </label>
               </div>
