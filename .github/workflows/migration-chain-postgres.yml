@@ -342,8 +342,9 @@ jobs:
               and table_name='public_memorial_condolences' and column_name='id') then
               raise exception 'PUBLIC_CONDOLENCE_REPORT_TARGET_ID_MISSING';
             end if;
-            if not exists(select 1 from pg_class c cross join lateral unnest(c.reloptions) option
-              where c.oid='public.public_memorial_condolences'::regclass and option='security_invoker=true') then
+            if not exists(select 1 from pg_class c
+              where c.oid='public.public_memorial_condolences'::regclass
+                and coalesce(c.reloptions,'{}') @> array['security_invoker=true']) then
               raise exception 'PUBLIC_CONDOLENCE_VIEW_NOT_INVOKER_SAFE';
             end if;
           end $reportcheck$;
