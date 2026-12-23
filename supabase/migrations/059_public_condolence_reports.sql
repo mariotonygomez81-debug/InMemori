@@ -92,14 +92,24 @@ end; $$;
 revoke all on function public.resolve_public_condolence_report(uuid,uuid,integer,uuid,text,text) from public,anon,authenticated;
 grant execute on function public.resolve_public_condolence_report(uuid,uuid,integer,uuid,text,text) to service_role;
 
--- Expose only the opaque ID needed to report a message; retain the public content allowlist.
-create or replace view public.public_memorial_condolences with (security_invoker=true,security_barrier=true) as
+-- Keep the owner-executed projection in the non-API schema; expose only its allowlisted wrapper.
+create or replace view inmemori_private.public_memorial_condolences
+with (security_barrier=true) as
 select c.id,m.slug,c.author_name,c.message,c.created_at,c.candle_lit
-from public.condolences c join public.memorials m on m.id=c.memorial_id
+from public.condolences c
+join public.memorials m on m.id=c.memorial_id
 join public.memorial_publications p on p.memorial_id=m.id and p.owner_id=m.user_id
 where m.is_public=true and m.is_preview_draft=false and m.published_at is not null
  and p.revoked_at is null and p.show_condolences=true and p.condolences_consent_at is not null
  and c.moderation_status='approved' and c.is_approved=true;
-revoke all on public.public_memorial_condolences from public;
+revoke all on inmemori_private.public_memorial_condolences from public,anon,authenticated,service_role;
+grant select on inmemori_private.public_memorial_condolences to anon,authenticated,service_role;
+
+create or replace view public.public_memorial_condolences
+with (security_invoker=true,security_barrier=true) as
+select id,slug,author_name,message,created_at,candle_lit
+from inmemori_private.public_memorial_condolences;
+revoke all on public.public_memorial_condolences from public,anon,authenticated;
 grant select on public.public_memorial_condolences to anon,authenticated;
+
 comment on table public.condolence_reports is 'Private reports of public condolence messages; only platform admin RPCs can review. Reporting never changes publication state.';
