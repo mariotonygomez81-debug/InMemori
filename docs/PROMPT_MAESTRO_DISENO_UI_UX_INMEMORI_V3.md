@@ -451,3 +451,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - La acción borra exclusivamente el texto buscado; no debe restablecer filtros de estado, categoría ni orden. Los resultados y el contador se actualizan a partir del mismo snapshot autenticado.
 - Mantener accesibilidad por teclado/lector de pantalla, adaptación móvil, titularidad, privacidad y ausencia de publicación implícita. Sin nuevas consultas ni dependencias.
 - Contrato en `tests/dashboard-workspace.test.ts`.
+
+
+### Hito 147 — verificación final de CI
+- SHA contractual aprobado: `eb08c36992b2ec95e3da67eee43cfb7d996e9de9`; 2/2 workflows push y 6/6 pull_request en SUCCESS.
+- La prueba de accesibilidad y conservación de filtros del botón «Limpiar búsqueda de historias» se ejecutó como subtest 120, dentro de una suite de 336/336 pruebas aprobadas. TypeScript estricto y ESLint SUCCESS.
+- El matcher del test se corrigió para reflejar la acción real `setQuery("")`; no se alteró la interfaz ni el comportamiento funcional.
+- La implementación sigue limitándose a limpiar el texto de búsqueda, preservando filtros de estado, categoría y orden; no agrega consultas ni dependencias. Sin pruebas locales, workflows manuales, Docker, escrituras remotas Supabase ni despliegues Render.
