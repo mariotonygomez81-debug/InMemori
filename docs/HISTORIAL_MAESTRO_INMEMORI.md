@@ -7795,3 +7795,12 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Implementación: `cfb732115f1f5626d5f71a3026b7cb9cb8ca6422`; contratos corregidos: `46079c24208b6784e03065d41be1bb408c698e76`.
 - CI automático sobre el SHA de contratos `46079c24208b6784e03065d41be1bb408c698e76`: 2/2 workflows `push` y 6/6 `pull_request` finalizaron `success`. El workflow de aplicación completó TypeScript estricto, 322/322 pruebas y ESLint (con advertencias no bloqueantes); audio privado, migraciones/PostgreSQL, cola/worker, inventario de vídeo y contrato Docker también finalizaron correctamente. Las pruebas PostgreSQL corrieron en instancias desechables de CI, no en Supabase remoto. El estado combinado de GitHub no expone checks configurados; se verificaron los resultados individuales de Actions.
 - Sin pruebas locales ni workflows manuales. Sin escrituras remotas Supabase/Storage, migraciones aplicadas, cambios o despliegues Render, dependencias, recursos ni costos. Los commits documentales posteriores no tienen CI propio; el resultado se atribuye al SHA de implementación/pruebas.
+
+
+## HITO 134 — Lenguaje contextual de ubicación en el editor — 22/12/2026
+- El editor ya no presenta «Encontrar el lugar de descanso» ni «Cementerio» como conceptos universales. Cuando el estado vital es deceased y el propósito memorial, conserva los rótulos de lugar de descanso/cementerio/sector; para historias personales, mascotas, celebraciones y otros propósitos, utiliza «Ubicación y referencias», «Lugar o espacio» y «Zona, sector o indicaciones».
+- La descripción aclara que la ubicación es opcional y permanece dentro del borrador privado. Se mantienen los mismos campos, validaciones, captura GPS y persistencia; no hay cambios de esquema ni de API.
+- Se añadió contrato en tests/dashboard-workspace.test.ts para la selección contextual y el carácter privado. No se modificaron titularidad, permisos, fotos, pagos ni publicación explícita.
+- Implementación: 8ba1fed8bb749162da2e7c5c5ae5bbad1ddd7a32. Contrato: 3695b2cc01687684ff2049d8a405b0ad2294d180.
+- Verificación al cierre: para el SHA de contrato no aparecían ejecuciones push ni pull_request y el estado combinado no exponía checks. CI queda sin confirmar, no aprobado. No se inició ningún workflow manual ni se ejecutaron pruebas locales.
+- Sin escrituras remotas en Supabase/Storage, migraciones, cambios ni despliegues Render, dependencias, recursos ni costos. main permanece intacta; PR #1 sigue abierta, Draft y sin fusionar.
