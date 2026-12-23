@@ -535,3 +535,8 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - El hilo diferencia mensajes del titular y del equipo InMemori, muestra fechas localizadas, estados y respuestas accesibles. Las solicitudes cerradas indican cómo abrir una nueva.
 - Administración incorpora bandeja de soporte con filtros táctiles por estado, lista de solicitudes y conversación seleccionada; permite responder y registrar el nuevo estado.
 - Se mantienen superficies cálidas, contraste, foco visible, estados de carga/error/vacío y límites de texto. No se sugiere correo ni plazo de respuesta no implementado.
+
+
+### Cierre UI Hito 155 — verificación — 23/12/2026
+- La UI del titular y la bandeja administrativa quedaron cubiertas por CI sobre SHA `fcb82072da6bd3ce4319f6873e8fa077ddb4ef4a`: TypeScript estricto SUCCESS, 355/355 pruebas SUCCESS y ESLint sin errores (4 warnings no bloqueantes). El contrato Docker estático y la cadena PostgreSQL desechable también aprobaron.
+- La interfaz permanece en la rama Draft; no se declara disponible en producción. No se aplicó migración remota ni se desplegó.

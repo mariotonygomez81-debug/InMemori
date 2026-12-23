@@ -8136,3 +8136,17 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - APIs: `/api/support/tickets`, `/api/support/tickets/[ticketId]/messages`, `/api/admin/support/tickets` y `/api/admin/support/tickets/[ticketId]`. Se validan sesión, titularidad/permiso, CSRF, límites de cuerpo y cache privado no-store.
 - UI: `SupportCenter.tsx` y `SupportInbox.tsx`; contrato `tests/support-center.test.ts` integrado en `test:preview` y workflow PostgreSQL.
 - Sin correo saliente, integraciones, SLA prometido, dependencias, buckets o recursos nuevos. Migración solo versionada, no aplicada en Supabase remoto. Sin Storage remoto, Render, despliegues ni workflows manuales. CI pendiente de verificación automática.
+
+
+### Hito 155 — cierre de CI automática
+
+### Hito 155 — cierre de verificación CI automática
+- SHA funcional/contractual: `fcb82072da6bd3ce4319f6873e8fa077ddb4ef4a`. GitHub Actions: **6/6 workflows pull_request SUCCESS y 3/3 workflows push SUCCESS (9/9)**.
+- Pull request: aplicación/preview SUCCESS, migración PostgreSQL 062 SUCCESS, contrato Docker estático SUCCESS, cola/worker/PostgreSQL SUCCESS, inventario de vídeo de solo lectura SUCCESS y validación de audio privado SUCCESS.
+- Push: migración PostgreSQL 062 SUCCESS, contrato npm reproducible SUCCESS y preparación del lockfile SUCCESS.
+- Aplicación: TypeScript estricto SUCCESS; **355/355 pruebas, 0 fallos**, incluidos los cinco contratos del Centro de soporte y sincronización de la matriz de rutas; ESLint SUCCESS, 0 errores y 4 advertencias no bloqueantes preexistentes.
+- La cadena de migraciones ejecutó 062 en PostgreSQL desechable y verificó tablas, triggers, RLS, grants y RPC server-only. El contrato Docker fue estático; no se construyeron imágenes ni se iniciaron contenedores.
+- Una primera ejecución del contrato Docker detectó que las dos matrices de seguridad seguían declarando 52 rutas cuando ya existían 56. Se incorporaron las cuatro rutas de soporte a ambas matrices, se actualizó el recuento y se añadió una prueba de sincronización; la ejecución final aprobó.
+- No se ejecutaron workflows manuales ni pruebas locales. No hubo escrituras/migraciones remotas Supabase/Storage, operaciones ni despliegues Render, merge, dependencias, recursos ni costos.
+
+- PR #1 permanece abierta Draft, sin fusionar; HEAD contractual `fcb82072da6bd3ce4319f6873e8fa077ddb4ef4a`, mergeable. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; comparación de rama: 1.600 commits ahead / 2 behind. El módulo no está desplegado y la migración 062 no se ha aplicado en Supabase remoto.

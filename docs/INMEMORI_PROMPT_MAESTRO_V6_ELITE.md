@@ -2586,3 +2586,15 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - Persistencia en `support_tickets` y `support_ticket_messages`, RLS habilitada, sin permisos directos para anon/authenticated, RPC server-only y mensajes append-only.
 - Las APIs validan sesión, titularidad o autorización administrativa, CSRF en mutaciones, límites de cuerpo y respuestas seguras. No se incorpora correo saliente, proveedor externo ni promesa de SLA.
 - Migración 062 versionada y añadida a la cadena PostgreSQL desechable de CI; no aplicar en Supabase remoto.
+
+
+## HITO 155 — Verificación final — 23/12/2026
+
+### Hito 155 — cierre de verificación CI automática
+- SHA funcional/contractual: `fcb82072da6bd3ce4319f6873e8fa077ddb4ef4a`. GitHub Actions: **6/6 workflows pull_request SUCCESS y 3/3 workflows push SUCCESS (9/9)**.
+- Pull request: aplicación/preview SUCCESS, migración PostgreSQL 062 SUCCESS, contrato Docker estático SUCCESS, cola/worker/PostgreSQL SUCCESS, inventario de vídeo de solo lectura SUCCESS y validación de audio privado SUCCESS.
+- Push: migración PostgreSQL 062 SUCCESS, contrato npm reproducible SUCCESS y preparación del lockfile SUCCESS.
+- Aplicación: TypeScript estricto SUCCESS; **355/355 pruebas, 0 fallos**, incluidos los cinco contratos del Centro de soporte y sincronización de la matriz de rutas; ESLint SUCCESS, 0 errores y 4 advertencias no bloqueantes preexistentes.
+- La cadena de migraciones ejecutó 062 en PostgreSQL desechable y verificó tablas, triggers, RLS, grants y RPC server-only. El contrato Docker fue estático; no se construyeron imágenes ni se iniciaron contenedores.
+- Una primera ejecución del contrato Docker detectó que las dos matrices de seguridad seguían declarando 52 rutas cuando ya existían 56. Se incorporaron las cuatro rutas de soporte a ambas matrices, se actualizó el recuento y se añadió una prueba de sincronización; la ejecución final aprobó.
+- No se ejecutaron workflows manuales ni pruebas locales. No hubo escrituras/migraciones remotas Supabase/Storage, operaciones ni despliegues Render, merge, dependencias, recursos ni costos.
