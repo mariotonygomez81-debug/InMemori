@@ -9,6 +9,13 @@ language plpgsql
 set search_path = public
 as $guard$
 begin
+  if old.archived_at is not null
+     and (new.order_id is distinct from old.order_id
+       or new.is_preview_draft is distinct from old.is_preview_draft
+       or new.is_public is distinct from old.is_public
+       or new.published_at is distinct from old.published_at) then
+    raise exception 'ARCHIVED_DRAFT_STATE_LOCKED';
+  end if;
   if new.archived_at is distinct from old.archived_at
      and (new.is_preview_draft is distinct from true
        or new.is_public is distinct from false
@@ -21,7 +28,7 @@ end;
 $guard$;
 drop trigger if exists memorials_guard_free_draft_archive_state on public.memorials;
 create trigger memorials_guard_free_draft_archive_state
-before update of archived_at on public.memorials
+before update on public.memorials
 for each row execute function public.guard_free_memorial_draft_archive_state();
 
 create or replace function public.archive_free_memorial_draft(p_memorial_id uuid, p_owner_id uuid)
