@@ -159,7 +159,6 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
   const locationNotesPlaceholder = isRestingPlaceContext ? "Indicaciones para encontrar la sepultura..." : "Referencias para encontrar este lugar...";
   const isPet = category === "pet";
   const isLivingStory = lifeStatus === "alive";
-  const subjectNoun = isPet ? "su compañero/a" : category === "historical" ? "la figura" : "la persona";
   const birthDateLabel = isPet ? "Fecha de llegada o nacimiento" : "Fecha de nacimiento";
   const epitaphLabel = isLivingStory ? "Frase que lo/la representa" : isPet ? "Una frase sobre su huella" : "Frase o dedicatoria";
   const biographyLabel = isPet ? "Su personalidad y aventuras" : isLivingStory ? "Su historia en vida" : "Historia para compartir";
