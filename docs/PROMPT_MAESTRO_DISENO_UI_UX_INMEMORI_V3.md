@@ -509,3 +509,9 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Se preserva la jerarquía visual y los controles existentes; no se cambia la publicación ni los consentimientos del titular. El recorrido administrativo muestra estados de carga, error, vacío, confirmación y conflicto por versión.
 - Implementación UI en `ReportPublicCondolence.tsx`, `CondolenceReportPanel.tsx`, `PublicCondolenceBook.tsx` y `AdminConsole.tsx`; la página pública consulta el ID opaco requerido por la denuncia. Contratos en `tests/condolence-reports.test.ts`.
 - SHA validado por CI: `e67a56c6cb3eb3c3acff80e4139a3f0546e5cc70`; 345 pruebas y TypeScript PASS, ESLint sin errores. Sin despliegue; el cambio permanece en la rama de construcción.
+
+
+## Aplicación UI — HITO 153 — Archivo de borradores — 23/12/2026
+- La biblioteca separa historias activas y archivadas con recuentos contextuales y un filtro dedicado; el estado archivado se comunica sin confundirlo con publicación o eliminación.
+- Cada borrador gratuito elegible presenta «Archivar borrador» con confirmación explícita; el filtro Archivadas presenta «Recuperar borrador». Estados de espera, error y confirmación son accesibles y se conservan al refrescar el snapshot del servidor.
+- La interfaz no ofrece archivo para historias con orden, publicadas, privadas no borrador o con estados contradictorios. No altera el diseño editorial ni la navegación app-like.
