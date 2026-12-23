@@ -29,7 +29,7 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
   const { data: memorial, error } = await supabase.from("memorials")
     .select("id,slug,category,life_status,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes,is_public,is_preview_draft,created_at")
     .eq("id", id).eq("user_id", user.id)
-    .eq("is_preview_draft", true).eq("is_public", false)
+    .eq("is_preview_draft", true).eq("is_public", false).is("archived_at", null)
     .maybeSingle();
 
   if (error || !memorial) notFound();

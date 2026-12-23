@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowUpRight, Search, SlidersHorizontal, X } from "lucide-react";
+import { Archive, ArrowUpRight, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import MemorialFamilyManager from "@/components/memorials/MemorialFamilyManager";
 import MemorialTimeCapsulesManager from "@/components/memorials/MemorialTimeCapsulesManager";
 import MemorialCondolencesManager from "@/components/memorials/MemorialCondolencesManager";
@@ -24,6 +24,7 @@ type Story = {
   is_preview_draft: boolean;
   is_public: boolean;
   published_at: string | null;
+  archived_at: string | null;
 };
 
 type StoryCollectionProps = {
@@ -69,6 +70,7 @@ function storyDateSummary(story: Story) {
 }
 
 function statusLabel(story: Story) {
+  if (story.archived_at) return "Archivada";
   if (story.is_preview_draft && story.is_public) return "Estado inconsistente";
   if (story.is_preview_draft) return "Borrador privado";
   if (story.is_public) return "Publicado";
@@ -76,6 +78,7 @@ function statusLabel(story: Story) {
 }
 
 function statusDescription(story: Story) {
+  if (story.archived_at) return "Este borrador está archivado. Podés recuperarlo cuando quieras; el contenido y sus fotografías siguen privados.";
   if (story.is_preview_draft && story.is_public) return "El estado recibido requiere revisión. No se muestran acciones de publicación desde esta tarjeta.";
   if (story.is_preview_draft) return "Solo vos podés revisar este borrador. Todavía no tiene una página pública.";
   if (story.is_public) return "La página está disponible públicamente. Podés abrirla y gestionar su publicación desde las herramientas habilitadas.";
@@ -89,6 +92,21 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
   const [filter, setFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [sortOrder, setSortOrder] = useState("newest");
+  const [archiveBusyId, setArchiveBusyId] = useState<string | null>(null);
+  const [archiveError, setArchiveError] = useState("");
+  const [archiveNotice, setArchiveNotice] = useState("");
+  async function changeArchiveState(story: Story, action: "archive" | "restore") {
+    if (action === "archive" && !window.confirm("¿Archivar este borrador privado? No se eliminará la historia ni sus fotografías.")) return;
+    setArchiveBusyId(story.id); setArchiveError(""); setArchiveNotice("");
+    try {
+      const response = await fetch(`/api/memorials/${story.id}/archive`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+      const payload = await response.json().catch(() => null) as { error?: string; archived?: boolean } | null;
+      if (!response.ok || payload?.archived !== (action === "archive")) throw new Error(payload?.error || "No se pudo actualizar el borrador.");
+      setArchiveNotice(action === "archive" ? "Borrador archivado. Podés recuperarlo desde el filtro Archivadas." : "Borrador recuperado y disponible en tu biblioteca.");
+      router.refresh();
+    } catch (error) { setArchiveError(error instanceof Error ? error.message : "No se pudo actualizar el borrador."); }
+    finally { setArchiveBusyId(null); }
+  }
   const visibleStories = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("es-AR");
     return stories.filter(story => {
@@ -107,11 +125,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
       ];
       const matchesQuery = !normalizedQuery || searchableValues
         .some(value => value.toLocaleLowerCase("es-AR").includes(normalizedQuery));
-      const matchesFilter = filter === "all" ||
-        (filter === "draft" && story.is_preview_draft && !story.is_public) ||
-        (filter === "published" && story.is_public && !story.is_preview_draft) ||
-        (filter === "private" && !story.is_public && !story.is_preview_draft) ||
-        (filter === "review" && story.is_preview_draft && story.is_public);
+      const matchesFilter = filter === "all" ? !story.archived_at : filter === "archived" ? Boolean(story.archived_at) : !story.archived_at && ((filter === "draft" && story.is_preview_draft && !story.is_public) || (filter === "published" && story.is_public && !story.is_preview_draft) || (filter === "private" && !story.is_public && !story.is_preview_draft) || (filter === "review" && story.is_preview_draft && story.is_public));
       const matchesCategory = categoryFilter === "all" || story.category === categoryFilter;
       return matchesQuery && matchesFilter && matchesCategory;
     }).sort((a, b) => {
@@ -126,20 +140,21 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
   }, [stories, query, filter, categoryFilter, sortOrder]);
   const libraryCounts = useMemo(() => ({
     status: {
-      all: stories.length,
-      draft: stories.filter(story => story.is_preview_draft && !story.is_public).length,
-      published: stories.filter(story => story.is_public && !story.is_preview_draft).length,
-      private: stories.filter(story => !story.is_public && !story.is_preview_draft).length,
-      review: stories.filter(story => story.is_preview_draft && story.is_public).length
+      all: stories.filter(story => !story.archived_at).length,
+      archived: stories.filter(story => Boolean(story.archived_at)).length,
+      draft: stories.filter(story => !story.archived_at && story.is_preview_draft && !story.is_public).length,
+      published: stories.filter(story => !story.archived_at && story.is_public && !story.is_preview_draft).length,
+      private: stories.filter(story => !story.archived_at && !story.is_public && !story.is_preview_draft).length,
+      review: stories.filter(story => !story.archived_at && story.is_preview_draft && story.is_public).length
     },
     category: {
       all: stories.length,
-      person: stories.filter(story => story.category === "person").length,
-      pet: stories.filter(story => story.category === "pet").length,
-      historical: stories.filter(story => story.category === "historical").length
+      person: stories.filter(story => !story.archived_at && story.category === "person").length,
+      pet: stories.filter(story => !story.archived_at && story.category === "pet").length,
+      historical: stories.filter(story => !story.archived_at && story.category === "historical").length
     }
   }), [stories]);
-  const reviewCount = stories.filter(story => story.is_preview_draft && story.is_public).length;
+  const reviewCount = stories.filter(story => !story.archived_at && story.is_preview_draft && story.is_public).length;
   const hasActiveCriteria = Boolean(query.trim()) || filter !== "all" || categoryFilter !== "all" || sortOrder !== "newest";
   const resetLibraryView = () => {
     setQuery("");
@@ -168,7 +183,8 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
           <SlidersHorizontal size={16} className="text-slate-400" aria-hidden="true" />
           <span className="sr-only">Filtrar historias</span>
           <select value={filter} onChange={event => setFilter(event.target.value)} className="min-w-32 bg-transparent py-2 font-semibold text-slate-700 outline-none">
-            <option value="all">Todas ({libraryCounts.status.all})</option>
+            <option value="all">Activas ({libraryCounts.status.all})</option>
+            <option value="archived">Archivadas ({libraryCounts.status.archived})</option>
             <option value="draft">Borradores ({libraryCounts.status.draft})</option>
             <option value="published">Publicadas ({libraryCounts.status.published})</option>
             <option value="private">Privadas ({libraryCounts.status.private})</option>
@@ -199,8 +215,10 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
         </button>
       </div>
 
+      {archiveError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{archiveError}</p>}
+      {archiveNotice && <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{archiveNotice}</p>}
       <p className="mt-3 text-xs text-slate-500" aria-live="polite">
-        Mostrando {visibleStories.length} de {stories.length} {stories.length === 1 ? "historia" : "historias"}
+        Mostrando {visibleStories.length} de {filter === "archived" ? libraryCounts.status.archived : libraryCounts.status.all} {stories.length === 1 ? "historia" : "historias"}
       </p>
       {hasActiveCriteria && (
         <div className="mt-2 flex justify-end">
@@ -236,16 +254,21 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
                   {story.is_public && !story.is_preview_draft ? `inmemori.ar/m/${story.slug}` : `Identificador privado · ${story.slug}`}
                 </p>
                 </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${story.is_preview_draft ? "bg-amber-50 text-amber-800" : story.is_public ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${story.archived_at ? "bg-slate-100 text-slate-600" : story.is_preview_draft ? "bg-amber-50 text-amber-800" : story.is_public ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
                   {statusLabel(story)}
                 </span>
                 <p className="mt-4 text-xs leading-5 text-slate-600" role="status">{statusDescription(story)}</p>
               </div>
 
-              {story.is_preview_draft && !story.is_public && (
+              {story.is_preview_draft && !story.is_public && !story.archived_at && (
                 <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3">
                   {story.order_id ? <Link href={`/dashboard/create/${story.order_id}`} className="text-sm font-semibold text-amber-800 hover:underline">Continuar asistente</Link> : <Link href={`/dashboard/memorials/${story.id}`} className="text-sm font-semibold text-amber-800 hover:underline">Editar historia</Link>}
                   <Link href={`/dashboard/memorials/${story.id}/preview`} className="text-sm font-semibold text-slate-700 hover:underline">Vista previa privada</Link>
+                </div>
+              )}
+              {story.is_preview_draft && !story.is_public && !story.order_id && (
+                <div className="mt-5 flex flex-wrap gap-3">
+                  {story.archived_at ? <button type="button" onClick={() => changeArchiveState(story, "restore")} disabled={archiveBusyId === story.id} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-emerald-700/30 bg-white px-4 py-2 text-sm font-semibold text-emerald-800 disabled:opacity-50"><RotateCcw size={15} aria-hidden="true" />{archiveBusyId === story.id ? "Recuperando…" : "Recuperar borrador"}</button> : <button type="button" onClick={() => changeArchiveState(story, "archive")} disabled={archiveBusyId === story.id} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"><Archive size={15} aria-hidden="true" />{archiveBusyId === story.id ? "Archivando…" : "Archivar borrador"}</button>}
                 </div>
               )}
               {story.is_public && !story.is_preview_draft && (

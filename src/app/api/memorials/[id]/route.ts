@@ -27,10 +27,11 @@ export async function PATCH(request: Request, { params }: RouteContext) { const 
     }
 
     const { data: existing, error: existingError } = await supabase.from("memorials")
-      .select("order_id,biography_ai_enhanced,is_preview_draft,is_public").eq("id", id).eq("user_id", user.id).maybeSingle();
+      .select("order_id,biography_ai_enhanced,is_preview_draft,is_public,archived_at").eq("id", id).eq("user_id", user.id).maybeSingle();
     if (existingError) return NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 });
     if (!existing) return NextResponse.json({ error: "No se encontró un borrador propio editable." }, { status: 404 });
     if (existing.is_preview_draft !== true || existing.is_public !== false) return NextResponse.json({ error: "Solo se pueden editar borradores privados." }, { status: 409, headers: { "Cache-Control": "no-store" } });
+    if (existing.archived_at) return NextResponse.json({ error: "Primero recuperá el borrador para poder editarlo." }, { status: 409, headers: { "Cache-Control": "no-store" } });
     if (existing.order_id) return NextResponse.json({ error: "Los homenajes contratados se editan desde el asistente de su orden." }, { status: 409 });
 
     const { biography, ...memorialFields } = parsed.data;
@@ -41,6 +42,7 @@ export async function PATCH(request: Request, { params }: RouteContext) { const 
       .eq("user_id", user.id)
       .eq("is_preview_draft", true)
       .eq("is_public", false)
+      .is("archived_at", null)
       .select("id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes,is_preview_draft,is_public,created_at")
       .maybeSingle();
 

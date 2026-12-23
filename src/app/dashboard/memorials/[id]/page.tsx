@@ -14,7 +14,7 @@ export default async function EditMemorialPage({ params }: { params: Promise<{ i
   const { data: memorial, error } = await supabase.from("memorials")
     .select("id,order_id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes,is_preview_draft,is_public")
     .eq("id", id).eq("user_id", user.id)
-    .eq("is_preview_draft", true).eq("is_public", false).maybeSingle();
+    .eq("is_preview_draft", true).eq("is_public", false).is("archived_at", null).maybeSingle();
 
   if (error || !memorial) notFound();
   if (memorial.order_id) redirect(`/dashboard/create/${memorial.order_id}`);
