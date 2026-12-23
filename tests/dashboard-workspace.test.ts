@@ -536,14 +536,15 @@ test("Hito 139 surfaces inconsistent story states and opens an unfiltered owner 
 });
 
 
-test("Hito 140 refreshes the owner workspace only after server-verified payment confirmation", () => {
+test("Hito 140 refreshes the owner workspace after payment confirmation and keeps paid order tracking refreshable", () => {
   assert.match(orderStatusItem, /import \{ useRouter \} from "next\/navigation"/);
   assert.match(orderStatusItem, /const router = useRouter\(\)/);
   assert.match(orderStatusItem, /const confirmed = isVerifiedPaidOrder\(payload\.order\)/);
   assert.match(orderStatusItem, /payload\.order\.verified_paid !== confirmed/);
   assert.match(orderStatusItem, /setOrder\(payload\.order\);\s*if \(!paid && confirmed\) router\.refresh\(\)/);
   assert.match(orderStatusItem, /cache: "no-store"/);
-  assert.match(orderStatusItem, /if \(checking \|\| paid\) return/);
+  assert.match(orderStatusItem, /if \(checking\) return/);
+  assert.match(orderStatusItem, /paid \? "Actualizar seguimiento" : "Actualizar estado"/);
   assert.match(dashboard, /const verifiedPaidOrderIds = new Set/);
   assert.match(storyCollection, /verifiedPaidOrderIds\.includes\(story\.order_id\)/);
 });
