@@ -1314,3 +1314,11 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Implementación: `18fdd9038c3fa52bb3c17d44596442195f0ef633`; limpieza de variable no utilizada: `d46bdd5a8a26883d822f9314cc077aae220a40a6`; contrato: `5f0bea075f219709c5bfada7d409a803db3146fd`.
 - CI consultado para el SHA de contrato: todavía no aparecen ejecuciones `push` ni `pull_request`; el estado combinado tampoco expone checks. CI **sin confirmar**, no aprobado. No se inició ningún workflow manual ni se ejecutaron pruebas locales.
 - Sin escrituras remotas en Supabase/Storage, migraciones, cambios/despliegues Render, dependencias, recursos ni costos. `main` permanece intacta; PR #1 continúa abierta, Draft y sin fusionar.
+
+
+## HITO 136 — Resiliencia de la galería en la vista previa privada — 22/12/2026
+
+- La vista previa continúa renderizando el contenido de la historia y las fotografías cuya URL firmada pudo prepararse, aunque falle la firma de otra fotografía. Las fallidas se cuentan y se informan sin revelar detalles internos; el usuario puede volver al editor y actualizar la vista.
+- Se preservan los filtros de titularidad y borrador privado, las URLs temporales del bucket privado y la prohibición de publicar/compartir automáticamente.
+- Contrato de regresión en `tests/dashboard-workspace.test.ts`; sin cambios de API, esquema, datos o permisos. Sin escrituras remotas, Storage real, migraciones, Render, despliegues, workflows manuales, tests locales, nuevas dependencias ni costos.
+- SHA del contrato `59c2e89e3e62346508fdf8a91c8c607a2f3f5318`: sin ejecuciones Actions `push`/`pull_request` y sin checks combinados en la primera consulta. CI **sin confirmar**; no se inició ningún workflow manual.
