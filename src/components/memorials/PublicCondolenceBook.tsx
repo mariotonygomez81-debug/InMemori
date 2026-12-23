@@ -69,7 +69,7 @@ export default function PublicCondolenceBook({
     <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">Un espacio para acompañar</p>
     <h2 id="condolence-book-title" className="mt-1 font-display text-2xl font-semibold">Libro de condolencias</h2>
     <p className="mt-2 text-sm leading-6 text-slate-600">Compartí un recuerdo o unas palabras de afecto. Cada mensaje es revisado por la familia antes de hacerse público.</p>
-    {messages.length>0 ? <ul className="mt-5 space-y-3">{messages.map((item,index)=><li key={item.created_at+index} className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-4">
+    {messages.length>0 ? <ul className="mt-5 space-y-3">{messages.map((item,index)=><li key={item.id} className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold text-slate-900">{item.author_name}</p>
         {item.candle_lit && <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900" aria-label="Vela virtual encendida">🕯️ Vela encendida</span>}</div>
       <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-slate-700">{item.message}</p>
