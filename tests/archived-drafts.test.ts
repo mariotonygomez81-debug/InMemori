@@ -16,7 +16,7 @@ test("Hito 153 archives only the owner's free private draft and restores it tran
  assert.match(migration,/add column if not exists archived_at timestamptz/i);
  assert.match(migration,/function public\.archive_free_memorial_draft/i);
  assert.match(migration,/function public\.restore_free_memorial_draft/i);
- assert.match(migration,/auth\.role\(\).*service_role/s);
+ assert.match(migration,/auth\.role\(\).*service_role/);
  assert.match(migration,/is_preview_draft is distinct from true/i);
  assert.match(migration,/is_public is distinct from false/i);
  assert.match(migration,/order_id is not null/i);
