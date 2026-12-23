@@ -58,6 +58,7 @@ test("public condolence cards offer a retry-safe reporting form without changing
  assert.match(form,/Denunciar este mensaje/);
  assert.match(form,/Enviar denuncia/);
  assert.match(page,/public_memorial_condolences/);
+ assert.match(page,/select\("id,author_name,message,created_at,candle_lit"\)/);
  assert.doesNotMatch(form,/DELETE|moderate_public_condolence|storage\.from/);
 });
 
