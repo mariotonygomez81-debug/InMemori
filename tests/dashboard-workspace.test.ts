@@ -12,6 +12,7 @@ const publicStory = readFileSync(join(process.cwd(), "src/app/m/[slug]/page.tsx"
 const privatePreview = readFileSync(join(process.cwd(), "src/app/dashboard/memorials/[id]/preview/page.tsx"), "utf8");
 const publicGallery = readFileSync(join(process.cwd(), "src/components/memorials/PublicMemorialGallery.tsx"), "utf8");
 const storyEditor = readFileSync(join(process.cwd(), "src/components/memorials/CreateMemorialForm.tsx"), "utf8");
+const createMemorialRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/route.ts"), "utf8");
 const editMemorialEditor = readFileSync(join(process.cwd(), "src/components/memorials/EditMemorialForm.tsx"), "utf8");
 
 test("member workspace exposes responsive navigation to every existing dashboard flow", () => {
@@ -559,4 +560,19 @@ test("Hito 141 makes story dates discoverable and visible without changing priva
   assert.match(storyCollection, /Fechas de la historia/);
   assert.match(dashboard, /\.eq\("user_id", user\.id\)/);
   assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft/);
+});
+
+
+test("Hito 142 validates story date order before submission and keeps server validation authoritative", () => {
+  assert.match(storyEditor, /const datesInvalid = Boolean\(birthDate && deathDate && birthDate > deathDate\)/);
+  assert.match(storyEditor, /if \(datesInvalid\) \{/);
+  assert.match(storyEditor, /setFieldErrors\(\{ death_date: \[dateOrderError\] \}\)/);
+  assert.match(storyEditor, /max=\{deathDate \|\| undefined\}/);
+  assert.match(storyEditor, /min=\{birthDate \|\| undefined\}/);
+  assert.match(storyEditor, /aria-invalid=\{datesInvalid \|\| Boolean\(fieldErrors\.death_date\?\.length\)\}/);
+  assert.match(storyEditor, /disabled=\{busy \|\| datesInvalid \|\| !fullName\.trim\(\) \|\| !slug\.trim\(\)\}/);
+  assert.match(storyEditor, /setFieldErrors\(current => \(\{ \.\.\.current, death_date: \[\] \}\)\)/);
+  assert.match(createMemorialRoute, /\.superRefine\(\(value, context\) => \{/);
+  assert.match(createMemorialRoute, /value\.birth_date && value\.death_date && value\.birth_date > value\.death_date/);
+  assert.match(createMemorialRoute, /path: \["death_date"\]/);
 });
