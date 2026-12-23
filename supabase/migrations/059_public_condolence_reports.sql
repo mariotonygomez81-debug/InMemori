@@ -93,7 +93,7 @@ begin
   if p_actor_id is null or not exists (
     select 1 from public.admin_access_grants g
     where g.user_id=p_actor_id and g.revoked_at is null
-      and g.access_level in ('admin','superadmin') and g.scope in ('operations','global')
+      and g.scope in ('operations','global')
   ) then raise exception 'ADMIN_ACCESS_REQUIRED'; end if;
   if p_limit is null or p_limit<1 or p_limit>50 then raise exception 'CONDOLENCE_REPORT_LIMIT_INVALID'; end if;
 
