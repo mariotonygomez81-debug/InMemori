@@ -645,6 +645,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
     def test_mutating_json_api_routes_use_streaming_endpoint_limits(self) -> None:
         routes = {
             "src/app/api/admin/access/route.ts": "8192",
+            "src/app/api/admin/condolence-reports/route.ts": "4096",
             "src/app/api/admin/orders/[id]/route.ts": "8192",
             "src/app/api/checkout/route.ts": "32768",
             "src/app/api/memorials/[id]/biography-ai/route.ts": "32768",
@@ -660,6 +661,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
             "src/app/api/partner/claim-intake/route.ts": "16384",
             "src/app/api/partner/counter-orders/route.ts": "32768",
             "src/app/api/public/memorials/[slug]/condolences/route.ts": "16384",
+            "src/app/api/public/memorials/[slug]/condolence-reports/route.ts": "4096",
             "src/app/api/preview-drafts/route.ts": "MAX_PREVIEW_REQUEST_BYTES",
             "src/app/api/referrals/capture/route.ts": "MAX_REFERRAL_REQUEST_BYTES",
             "src/app/api/webhooks/mercadopago/route.ts": "65536",
@@ -671,6 +673,22 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
                 self.assertIn("readJsonBodyLimited(request,", source)
                 self.assertIn(limit, source)
                 self.assertNotIn("request.json()", source)
+
+
+    def test_public_condolence_reporting_is_consent_bound_and_admin_review_only(self) -> None:
+        public_route = (ROOT / "src/app/api/public/memorials/[slug]/condolence-reports/route.ts").read_text(encoding="utf-8")
+        admin_route = (ROOT / "src/app/api/admin/condolence-reports/route.ts").read_text(encoding="utf-8")
+        migration = (ROOT / "supabase/migrations/059_public_condolence_reports.sql").read_text(encoding="utf-8")
+        self.assertIn("submit_public_condolence_report", public_route)
+        self.assertIn("readJsonBodyLimited(request, 4096)", public_route)
+        self.assertIn("getAdminContext()", admin_route)
+        self.assertIn("isCrossSiteMutation(request)", admin_route)
+        self.assertIn("resolve_public_condolence_report", admin_route)
+        self.assertIn("enable row level security", migration)
+        self.assertIn("revoke all on public.condolence_reports from public,anon,authenticated", migration)
+        self.assertIn("p.show_condolences=true and p.condolences_consent_at is not null", migration)
+        self.assertIn("moderation_status='approved' and is_approved=true", migration)
+        self.assertIn("public_condolence_report.'||p_decision", migration)
 
     def test_json_reader_rejects_oversize_chunked_and_invalid_json_bodies(self) -> None:
         helper = (ROOT / "src/lib/security/request-body-limit.ts").read_text(encoding="utf-8")
