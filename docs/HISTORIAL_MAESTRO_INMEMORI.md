@@ -7913,3 +7913,11 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - `tests/dashboard-workspace.test.ts`: contrato para el predicado de revisión, visibilidad contextual, texto de privacidad y restablecimiento de filtros.
 - No se añadieron consultas, endpoints, mutaciones, campos, migraciones, dependencias ni permisos. Sin cambios en titularidad, RLS, Storage, pagos, publicación explícita ni datos.
 - Commits: UI `22ee6978ebefcce461b0c88c178f7dd492edd013`; contrato inicial `e28f55f1f8085e25095289b3a43ade8498af36ee`; corrección de regex del contrato `952ee588b4dc134378d8e28aa9508716a62fc12d`.
+
+
+### Hito 139 — verificación final de CI automática
+- SHA final de implementación/contrato: `4dac2dc5db69f88de98c491b0e95f8b176f294b1`. GitHub Actions: **2/2 workflows `push` y 6/6 workflows `pull_request` SUCCESS**. Runs `push`: `51355983415` y `51355983213`. Runs `pull_request`: `51355997860`, `51355997935`, `51355997913`, `51355998007`, `51355997811` y `51355997909`.
+- Workflow de aplicación: TypeScript estricto SUCCESS; **328/328 pruebas, 0 fallos**, con Hito 139 identificado como subtest 112; ESLint SUCCESS con 4 warnings no bloqueantes ya existentes (tres recomendaciones de `<img>` y una dependencia de `useEffect`).
+- También SUCCESS: validación de audio privado, inventario de vídeo en modo lectura, contrato Docker (sin construir ni ejecutar contenedores), cola/worker con PostgreSQL desechable y cadena de migraciones en PostgreSQL desechable. Ninguna prueba escribió en el proyecto Supabase remoto.
+- La primera ejecución detectó errores únicamente en el contrato nuevo: una expresión regular mal escapada (fallo TypeScript) y luego una expectativa que intentaba cruzar saltos de línea. Se corrigió el test para comprobar por separado los tres setters; la ejecución final completa pasó. No se relajaron controles de privacidad ni titularidad.
+- Los commits documentales posteriores no tienen CI propia; el resultado se atribuye exclusivamente al SHA funcional/contrato `4dac2dc5db69f88de98c491b0e95f8b176f294b1`. No se inició ni reintentó ningún workflow manual.
