@@ -7863,3 +7863,10 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - CI automático: 2/2 workflows push SUCCESS (npm/lockfile y generación reproducible de lockfile). En pull_request, inventario de vídeo y contrato Docker finalizaron SUCCESS; aplicación, audio privado, migraciones/PostgreSQL y cola/worker estaban en ejecución al primer corte. El estado combinado no expone checks configurados.
 - No se inició, reintentó ni canceló ningún workflow manual. No se ejecutaron pruebas locales. Las validaciones PostgreSQL/Storage del CI corren en infraestructura desechable o mocks según cada workflow, no en Supabase remoto.
 - No se realizaron escrituras remotas en Supabase/Storage, migraciones remotas, cambios ni despliegues Render; no se añadieron dependencias ni recursos. main permanece en 87d1da1f2020076445e424382187ba60b87caac8; PR #1 sigue abierta/Draft/sin merge.
+
+
+### Hito 137 — verificación final de CI automática
+- SHA de implementación/contratos `26a6e37746e9faa9cae07dbfcc7091b6ba81f6cd`: **2/2 workflows push y 6/6 workflows pull_request en SUCCESS**.
+- Aplicación: TypeScript estricto, suite de aplicación/Wizard/comercial/biografía IA y ESLint finalizaron SUCCESS. Audio privado, cadena de migraciones/PostgreSQL, cola/worker/PostgreSQL, inventario de vídeo y contrato Docker (sin ejecutar contenedores) también finalizaron SUCCESS.
+- Runs push: `51353856828`, `51353856916`. Runs pull_request: `51353869620` (aplicación), `51353869190` (audio), `51353869303` (migraciones/PostgreSQL), `51353869222` (cola/worker), `51353869522` (inventario) y `51353869218` (Docker).
+- El estado combinado de GitHub no expone checks configurados; se verificaron los seis workflows individuales. Las pruebas PostgreSQL corrieron en infraestructura desechable de CI, no en Supabase remoto. No hubo workflows manuales, escrituras remotas, migraciones aplicadas, cambios/despliegues Render ni pruebas locales. Los commits documentales posteriores no tienen CI propio; el resultado se atribuye solo al SHA de implementación/contratos.
