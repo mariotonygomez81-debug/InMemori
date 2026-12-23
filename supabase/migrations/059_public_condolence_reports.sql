@@ -120,7 +120,7 @@ begin
   if p_actor_id is null or not exists (
     select 1 from public.admin_access_grants g
     where g.user_id=p_actor_id and g.revoked_at is null
-      and g.access_level in ('admin','superadmin') and g.scope in ('operations','global')
+      and g.scope in ('operations','global')
   ) then raise exception 'ADMIN_ACCESS_REQUIRED'; end if;
   if p_decision is null or p_decision not in ('resolved','dismissed')
     or p_reason_code is null or p_reason_code not in ('action_taken','no_action','duplicate','insufficient_information')
