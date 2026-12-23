@@ -579,7 +579,7 @@ test("Hito 142 validates story date order before submission and keeps server val
 
 
 test("Hito 143 sorts the owner's personal story library using existing creation timestamps", () => {
-  assert.match(dashboard, /created_at, is_preview_draft/);
+  assert.match(dashboard, /created_at,is_preview_draft/);
   assert.match(storyCollection, /created_at: string/);
   assert.match(storyCollection, /const \[sortOrder, setSortOrder\] = useState\("newest"\)/);
   assert.match(storyCollection, /\.sort\(\(a, b\) =>/);
