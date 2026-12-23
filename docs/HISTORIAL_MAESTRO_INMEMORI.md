@@ -7942,3 +7942,10 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - El formateo de fecha civil usa UTC para no desplazar el día por la zona horaria del navegador. La interfaz no inventa fechas ni transforma valores guardados.
 - El cambio consume exclusivamente campos ya seleccionados por el dashboard autenticado. No agrega consultas ni cambia filtros, estados, titularidad, publicación, permisos o almacenamiento.
 - Implementación: `e6cfe7abe7cb2e942696c9fe0f00c44853bd5af3`; corrección del parser: `e4e3a401132f55856f2e49955b81e940fc808fcc`; contrato final: `269c20d777a39da3ab69d818b3b9ebe75cf2cd85`. CI automática detectada para push y pull_request; pendiente de conclusión al cierre inicial. Sin workflows manuales ni pruebas locales.
+
+
+### Hito 141 — verificación final de CI automática
+- SHA de implementación y contratos: `269c20d777a39da3ab69d818b3b9ebe75cf2cd85`. GitHub Actions finalizó **2/2 workflows `push` y 6/6 workflows `pull_request` en SUCCESS**. Runs `push`: `51375313051` y `51375312598`. Runs `pull_request`: `51375326478`, `51375326364`, `51375326692`, `51375326361`, `51375326466` y `51375326503`.
+- Workflow de aplicación: TypeScript estricto SUCCESS; **330/330 pruebas, 0 fallos**; ESLint SUCCESS con 4 warnings no bloqueantes en otros componentes (tres usos de `<img>` y una dependencia `useEffect`). El contrato Hito 141 forma parte de la suite completada.
+- También SUCCESS: contrato Docker sin construir ni ejecutar contenedores, inventario de vídeo en modo lectura, validación de audio privado, cadena de migraciones/seguridad en PostgreSQL desechable y cola/worker con PostgreSQL desechable. No hubo escrituras en Supabase remoto. El workflow de lockfile también finalizó SUCCESS.
+- Los commits documentales posteriores no tienen CI propia; los resultados se atribuyen solo al SHA funcional/contrato indicado. No se iniciaron workflows manuales ni se ejecutaron pruebas locales.
