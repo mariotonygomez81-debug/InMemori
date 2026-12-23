@@ -151,6 +151,12 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
 
   const datesInvalid = Boolean(birthDate && deathDate && birthDate > deathDate);
   const gpsIncomplete = Boolean(latitude.trim()) !== Boolean(longitude.trim());
+  const isRestingPlaceContext = lifeStatus === "deceased" && purpose === "memorial";
+  const locationSectionTitle = isRestingPlaceContext ? "Lugar de descanso" : "Ubicación y referencias";
+  const locationFieldLabel = isRestingPlaceContext ? "Cementerio" : "Lugar o espacio";
+  const locationFieldPlaceholder = isRestingPlaceContext ? "Nombre del cementerio" : "Nombre del lugar (opcional)";
+  const locationNotesLabel = isRestingPlaceContext ? "Sector, manzana y parcela" : "Zona, sector o indicaciones";
+  const locationNotesPlaceholder = isRestingPlaceContext ? "Indicaciones para encontrar la sepultura..." : "Referencias para encontrar este lugar...";
 
   return (
     <div className="space-y-6 text-[#0F172A]">
@@ -222,11 +228,11 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
 
             <section id="ubicacion" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D97706]">03 · Ubicación</p>
-              <h2 className="mt-1 font-display text-2xl font-semibold">Encontrar el lugar de descanso</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-500">Estos datos son opcionales y permanecen dentro del borrador privado.</p>
+              <h2 className="mt-1 font-display text-2xl font-semibold">{locationSectionTitle}</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-500">{isRestingPlaceContext ? "Si querés, indicá dónde se encuentra el lugar de descanso. Estos datos permanecen en el borrador privado." : "Podés agregar un lugar significativo o referencias para esta historia. La ubicación es opcional y permanece en el borrador privado."}</p>
               <div className="mt-5 space-y-4">
-                <label className="block text-sm font-semibold">Cementerio
-                  <input maxLength={180} value={cemeteryName} onChange={e => setCemeteryName(e.target.value)} placeholder="Nombre del cementerio" className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 px-4 text-base" />
+                <label className="block text-sm font-semibold">{locationFieldLabel}
+                  <input maxLength={180} value={cemeteryName} onChange={e => setCemeteryName(e.target.value)} placeholder={locationFieldPlaceholder} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 px-4 text-base" />
                 </label>
                 <GraveLocationCapture latitude={latitude} longitude={longitude} onChange={(nextLatitude, nextLongitude) => { setLatitude(nextLatitude); setLongitude(nextLongitude); }} disabled={busy} />
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -238,8 +244,8 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
                   </label>
                 </div>
                 {gpsIncomplete && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">Completá latitud y longitud juntas, o dejá ambas vacías.</p>}
-                <label className="block text-sm font-semibold">Sector, manzana y parcela
-                  <textarea rows={3} maxLength={1000} value={sectorNotes} onChange={e => setSectorNotes(e.target.value)} placeholder="Indicaciones para encontrar la sepultura..." className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-base" />
+                <label className="block text-sm font-semibold">{locationNotesLabel}
+                  <textarea rows={3} maxLength={1000} value={sectorNotes} onChange={e => setSectorNotes(e.target.value)} placeholder={locationNotesPlaceholder} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-base" />
                 </label>
               </div>
             </section>
