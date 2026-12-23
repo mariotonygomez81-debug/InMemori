@@ -10,6 +10,7 @@ test("public condolence reports are private, bounded and only refer to approved 
  assert.match(sql,/enable row level security/);
  assert.match(sql,/revoke all on public\.condolence_reports from public,anon,authenticated/);
  assert.match(sql,/unique\s*\(condolence_id,report_key\)/);
+ assert.match(sql,/regexp_replace\(coalesce\(p_details/);
  assert.match(sql,/moderation_status='approved' and is_approved=true/);
  assert.match(sql,/show_condolences=true and p\.condolences_consent_at is not null/);
  assert.match(sql,/v_message_count>=5 or v_memorial_count>=30/);
