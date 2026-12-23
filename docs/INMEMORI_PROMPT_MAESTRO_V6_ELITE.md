@@ -2421,3 +2421,10 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - Workflow de aplicación: TypeScript estricto SUCCESS; **330/330 pruebas, 0 fallos**; ESLint SUCCESS con 4 warnings no bloqueantes en otros componentes (tres usos de `<img>` y una dependencia `useEffect`). El contrato Hito 141 forma parte de la suite completada.
 - También SUCCESS: contrato Docker sin construir ni ejecutar contenedores, inventario de vídeo en modo lectura, validación de audio privado, cadena de migraciones/seguridad en PostgreSQL desechable y cola/worker con PostgreSQL desechable. No hubo escrituras en Supabase remoto. El workflow de lockfile también finalizó SUCCESS.
 - Los commits documentales posteriores no tienen CI propia; los resultados se atribuyen solo al SHA funcional/contrato indicado. No se iniciaron workflows manuales ni se ejecutaron pruebas locales.
+
+
+## HITO 142 — Validación cronológica en la creación de historias — 23/12/2026
+- `src/components/memorials/CreateMemorialForm.tsx` ahora detecta en cliente una fecha de fallecimiento anterior a la fecha de nacimiento antes de enviar el borrador. Los inputs date aplican `max` a nacimiento y `min` a fallecimiento; el campo afectado expone `aria-invalid` y mensaje accesible, y el guardado queda bloqueado hasta corregir el orden.
+- Al cambiar cualquiera de las fechas se limpia el error de fecha asociado. El endpoint `src/app/api/memorials/route.ts` conserva su validación Zod `.superRefine` como autoridad final; la validación cliente solo mejora feedback y no sustituye seguridad servidor.
+- Contrato Hito 142 añadido a `tests/dashboard-workspace.test.ts`, incluyendo la validación server-side existente. Implementación `b17922486ce280945283a15eed68d209e91b45b5`; contrato `f86ef3a6fd766f5fe8452f7b17d321394c63a302`.
+- No se modificaron consultas, APIs, esquema, migraciones, RLS, titularidad, almacenamiento, pagos ni reglas de publicación. Sin dependencias, recursos ni costos nuevos. Sin escrituras remotas en Supabase/Storage, cambios/despliegues Render, workflows manuales ni pruebas locales.
