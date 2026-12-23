@@ -371,3 +371,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Workflow de aplicación: TypeScript estricto SUCCESS; **329/329 pruebas, 0 fallos**, con Hito 140 como subtest 113; ESLint SUCCESS con 4 warnings no bloqueantes (tres usos de `<img>` y una dependencia `useEffect` en otros componentes). El contrato Hito 140 verifica que la actualización global solo se solicita después de confirmar el pago mediante el snapshot validado del servidor.
 - También SUCCESS: audio privado, inventario de vídeo de solo lectura, contrato Docker sin ejecución de contenedores, cola/worker y PostgreSQL desechable, y cadena de migraciones/seguridad con PostgreSQL desechable. Sin escrituras en Supabase remoto. No se iniciaron workflows manuales.
 - Los commits documentales posteriores no tienen CI propia; los resultados se atribuyen solo al SHA funcional/contrato `c8a057ecea2d5843b8e221a311ab7efc522522ef`.
+
+
+## Aplicación UI — HITO 141 — Fechas de historias en la biblioteca — 23/12/2026
+- Mostrar de forma discreta las fechas existentes de nacimiento y fallecimiento en las tarjetas de la biblioteca, sin inferir ni completar valores ausentes.
+- Incorporar ambas fechas a la búsqueda, tanto como cadena ISO como en formato localizado `es-AR`, para que el titular pueda localizar historias por su cronología.
+- Interpretar fechas civiles con zona UTC para evitar que el día cambie en dispositivos con otra zona horaria. Mantener tipografía secundaria, contraste legible y adaptación de tarjetas.
+- Reutilizar los campos ya consultados en el dashboard autenticado. No añadir persistencia local, consultas, permisos, publicación ni acciones nuevas; las fechas de historias privadas siguen mostrándose solo en el espacio autenticado del titular.
