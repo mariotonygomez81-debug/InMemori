@@ -7967,3 +7967,16 @@ Evitar que el titular complete un borrador con una fecha de fallecimiento anteri
 
 ### Restricciones
 Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, dependencias, recursos ni costos. Sin escrituras remotas Supabase/Storage, operaciones Render, despliegues, workflows manuales o pruebas locales. El borrador permanece privado hasta una decisión explícita del titular.
+
+
+## HITO 143 — Ordenación de la biblioteca personal — 23/12/2026
+- La biblioteca del titular incorpora un selector de ordenación con tres opciones: más recientes (predeterminado), más antiguas y nombre A–Z con comparación localizada `es-AR` sin distinguir mayúsculas/minúsculas.
+- La ordenación se aplica después de la búsqueda y los filtros existentes, y se recalcula al cambiar los datos o el criterio. Reutiliza `created_at`, que ya forma parte del snapshot del dashboard autenticado; no agrega consultas ni persistencia.
+- Se conserva el alcance owner-scoped, la separación de estados privados/publicados/revisión, los enlaces públicos solo para historias publicadas y no borrador, y las capacidades condicionadas por pagos verificados. No se cambian APIs, esquema, RLS, Storage, permisos ni publicación explícita.
+- Implementación: `src/components/dashboard/StoryCollection.tsx`, commit `2e2109143ca6b627a2e07b6973d83a88b9c9fba1`. Contrato: `tests/dashboard-workspace.test.ts`; commits de pruebas/corrección `399db706aa7fa3442ae018d98763482eee1e7d5c`, `c80429271f20ccb9bd1101d852e7e037579b8870` y `1721f07870709f2fcdda98bcb9944115ea299a3e`. La primera ejecución reveló dos expectativas estáticas desalineadas con el código existente; se ajustaron las expectativas, sin cambiar la implementación funcional ni relajar controles.
+- SHA final de implementación y contrato: `1721f07870709f2fcdda98bcb9944115ea299a3e`. GitHub Actions: 2/2 workflows `push` y 6/6 workflows `pull_request` finalizaron `success`.
+- Runs `push`: `51379456608` (Prepare reproducible npm lockfile) y `51379456606` (Reproducible npm and Dockerfile contract).
+- Runs `pull_request`: `51379474303` (migraciones/seguridad sobre PostgreSQL desechable), `51379474357` (contrato Docker sin ejecutar contenedores), `51379474393` (validación de audio privado), `51379474438` (inventario de vídeo de solo lectura), `51379474469` (cola/worker y PostgreSQL desechable) y `51379474510` (aplicación).
+- Workflow de aplicación: TypeScript estricto SUCCESS; 332/332 pruebas, 0 fallos; ESLint SUCCESS. El contrato Hito 143 se ejecutó como subtest 116. No se iniciaron workflows manuales ni se ejecutaron pruebas locales.
+- Los workflows PostgreSQL usaron infraestructura desechable de CI, no Supabase remoto. Los commits documentales posteriores no tienen CI propia; estos resultados se atribuyen únicamente al SHA funcional/contractual indicado.
+- Sin escrituras remotas en Supabase/Storage, migraciones remotas, cambios/despliegues Render, dependencias, recursos ni costos. PR #1 continúa abierta, Draft y sin fusionar; `main` permanece intacta.
