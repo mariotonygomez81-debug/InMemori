@@ -90,6 +90,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
       return matchesQuery && matchesFilter && matchesCategory;
     });
   }, [stories, query, filter, categoryFilter]);
+  const reviewCount = stories.filter(story => story.is_preview_draft && story.is_public).length;
 
   return (
     <div className="inmemori-story-library">
@@ -129,6 +130,18 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
       <p className="mt-3 text-xs text-slate-500" aria-live="polite">
         Mostrando {visibleStories.length} de {stories.length} {stories.length === 1 ? "historia" : "historias"}
       </p>
+
+      {reviewCount > 0 && filter !== "review" && (
+        <div role="status" className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm leading-6 text-amber-950">
+            <span className="font-semibold">{reviewCount} {reviewCount === 1 ? "historia requiere" : "historias requieren"} revisión.</span>{" "}
+            El estado recibido es contradictorio. Revisá estos registros antes de tomar cualquier decisión; no se modificaron ni publicaron automáticamente.
+          </p>
+          <button type="button" onClick={() => { setQuery(""); setCategoryFilter("all"); setFilter("review"); }} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
+            Ver historias para revisar
+          </button>
+        </div>
+      )}
 
       {visibleStories.length ? (
         <ul className="mt-4 grid gap-4">
