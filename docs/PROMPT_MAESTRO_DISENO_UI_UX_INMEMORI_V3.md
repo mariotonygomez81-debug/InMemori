@@ -343,3 +343,9 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - No clasificar estos registros como borradores normales ni como publicaciones confirmadas. Mantener la etiqueta «Estado inconsistente», explicar que requiere revisión y no ofrecer acciones de publicación en la tarjeta.
 - No mutar ni reparar el estado automáticamente. La interfaz solo filtra el snapshot que ya fue obtenido con alcance del titular; cualquier corrección debe usar un flujo servidor autorizado y una decisión explícita del titular.
 - Conservar los filtros separados, accesibilidad del selector, diseño responsive y la regla de que solo `is_public=true` con `is_preview_draft=false` expone el enlace público.
+
+
+## Aplicación UI — HITO 139 — Acceso contextual a historias que requieren revisión — 23/12/2026
+- Cuando la biblioteca contiene estados contradictorios, mostrar un aviso breve con el total y una acción directa al filtro «Requieren revisión». Al activar el acceso, limpiar búsqueda y categoría para mostrar todos los registros pendientes.
+- Mantener el aviso accesible y responsive; explicar que el estado requiere revisión y que no se realizó ninguna modificación o publicación automática. No repetir el aviso cuando el filtro dedicado ya está activo.
+- El recuento usa exclusivamente el snapshot del titular ya consultado. No añadir consultas, persistencia, mutaciones ni acciones de publicación. Preservar los controles de privacidad y el control explícito del titular.
