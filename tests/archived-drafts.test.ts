@@ -21,6 +21,8 @@ test("Hito 153 archives only the owner's free private draft and restores it tran
  assert.match(migration,/is_public is distinct from false/i);
  assert.match(migration,/order_id is not null/i);
  assert.match(migration,/for update/i);
+ assert.match(migration,/guard_free_memorial_draft_archive_state/i);
+ assert.match(migration,/published_at is not null/i);
  assert.match(migration,/revoke all on function public\.archive_free_memorial_draft/i);
  assert.match(migration,/grant execute on function public\.restore_free_memorial_draft.*service_role/i);
  assert.match(route,/auth\.getUser\(\)/);

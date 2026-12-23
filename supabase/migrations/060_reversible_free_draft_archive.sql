@@ -3,6 +3,27 @@ alter table public.memorials add column if not exists archived_at timestamptz;
 create index if not exists memorials_owner_archived_created_idx on public.memorials(user_id, archived_at, created_at desc);
 comment on column public.memorials.archived_at is 'Archivo reversible elegido por el titular. Solo aplica a borradores gratuitos privados sin orden; no elimina contenido ni archivos.';
 
+create or replace function public.guard_free_memorial_draft_archive_state()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+begin
+  if new.archived_at is distinct from old.archived_at
+     and (new.is_preview_draft is distinct from true
+       or new.is_public is distinct from false
+       or new.order_id is not null
+       or new.published_at is not null) then
+    raise exception 'DRAFT_ARCHIVE_STATE_NOT_ELIGIBLE';
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists memorials_guard_free_draft_archive_state on public.memorials;
+create trigger memorials_guard_free_draft_archive_state
+before update of archived_at on public.memorials
+for each row execute function public.guard_free_memorial_draft_archive_state();
+
 create or replace function public.archive_free_memorial_draft(p_memorial_id uuid, p_owner_id uuid)
 returns jsonb language plpgsql security definer set search_path=public as $$
 declare m public.memorials;

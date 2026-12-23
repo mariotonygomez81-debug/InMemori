@@ -148,7 +148,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
       review: stories.filter(story => !story.archived_at && story.is_preview_draft && story.is_public).length
     },
     category: {
-      all: stories.length,
+      all: stories.filter(story => !story.archived_at).length,
       person: stories.filter(story => !story.archived_at && story.category === "person").length,
       pet: stories.filter(story => !story.archived_at && story.category === "pet").length,
       historical: stories.filter(story => !story.archived_at && story.category === "historical").length
