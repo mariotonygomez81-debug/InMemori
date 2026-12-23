@@ -205,14 +205,14 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
                   </select>
                 </label>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block text-sm font-semibold">{birthDateLabel}
-                    <input type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base" />
+                  <label htmlFor="story-birth-date" className="block text-sm font-semibold">{birthDateLabel}
+                    <input id="story-birth-date" type="date" value={birthDate} max={deathDate || undefined} aria-invalid={datesInvalid} aria-describedby={datesInvalid ? "story-date-order-error" : undefined} onChange={e => setBirthDate(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base" />
                   </label>
-                  <label className="block text-sm font-semibold">Fallecimiento
-                    <input type="date" value={deathDate} onChange={e => setDeathDate(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base" />
+                  <label htmlFor="story-death-date" className="block text-sm font-semibold">Fallecimiento
+                    <input id="story-death-date" type="date" value={deathDate} min={birthDate || undefined} aria-invalid={datesInvalid} aria-describedby={datesInvalid ? "story-date-order-error" : undefined} onChange={e => setDeathDate(e.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base" />
                   </label>
                 </div>
-                {datesInvalid && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">La fecha de fallecimiento no puede ser anterior al nacimiento.</p>}
+                {datesInvalid && <p id="story-date-order-error" role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">La fecha de fallecimiento no puede ser anterior al nacimiento. Corregí cualquiera de las dos fechas para continuar.</p>}
               </div>
             </section>
 
