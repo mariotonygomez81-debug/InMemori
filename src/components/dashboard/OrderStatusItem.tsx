@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { isVerifiedPaidOrder, orderPaymentStatusLabel, type OrderPaymentSnapshot } from "@/lib/payments/order-status";
 
@@ -23,6 +24,7 @@ export function OrderStatusItem({ initialOrder, planName, createdAt }: {
   planName: string | null;
   createdAt: string;
 }) {
+  const router = useRouter();
   const [order, setOrder] = useState<OrderPaymentSnapshot>(initialOrder);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
@@ -53,6 +55,7 @@ export function OrderStatusItem({ initialOrder, planName, createdAt }: {
         throw new Error("La confirmación del pago requiere una nueva consulta.");
       }
       setOrder(payload.order);
+      if (!paid && confirmed) router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo actualizar el estado de la orden.");
     } finally {
