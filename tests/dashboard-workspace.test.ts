@@ -456,6 +456,7 @@ test("Hito 133 protects a selected private photo and in-flight editor work from 
 });
 
 test("Hito 134 adapts location language to the story purpose and vital status", () => {
+  const editorPage = readFileSync("src/app/dashboard/memorials/[id]/page.tsx", "utf8");
   assert.match(editMemorialEditor, /const isRestingPlaceContext = lifeStatus === "deceased" && purpose === "memorial"/);
   assert.match(editMemorialEditor, /const locationSectionTitle = isRestingPlaceContext \? "Lugar de descanso" : "Ubicación y referencias"/);
   assert.match(editMemorialEditor, /const locationFieldLabel = isRestingPlaceContext \? "Cementerio" : "Lugar o espacio"/);
@@ -463,7 +464,7 @@ test("Hito 134 adapts location language to the story purpose and vital status", 
   assert.match(editMemorialEditor, /La ubicación es opcional y permanece en el borrador privado/);
   assert.match(editMemorialEditor, /placeholder=\{locationFieldPlaceholder\}/);
   assert.match(editMemorialEditor, /placeholder=\{locationNotesPlaceholder\}/);
-  assert.match(editMemorialEditor, /\.eq\("user_id", user\.id\)/);
+  assert.match(editorPage, /\.eq\("user_id", user\.id\)/);
 });
 
 test("Hito 135 keeps editor language consistent with pets and living stories", () => {
