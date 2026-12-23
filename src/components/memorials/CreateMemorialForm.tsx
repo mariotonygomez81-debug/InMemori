@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 type Category = "person" | "pet" | "historical";
 type StoryPurpose = "memorial" | "personal_story" | "pet_profile" | "family_album" | "celebration" | "legacy";
@@ -20,12 +20,16 @@ function toSlug(value: string): string {
 
 export function CreateMemorialForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialUniverse = searchParams.get("universe");
+  const startsWithPetStory = initialUniverse === "pets";
+  const startsWithLivingStory = initialUniverse === "living";
   const [fullName, setFullName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
-  const [category, setCategory] = useState<Category>("person");
-  const [purpose, setPurpose] = useState<StoryPurpose>("memorial");
-  const [lifeStatus, setLifeStatus] = useState<LifeStatus>("not_specified");
+  const [category, setCategory] = useState<Category>(startsWithPetStory ? "pet" : "person");
+  const [purpose, setPurpose] = useState<StoryPurpose>(startsWithPetStory ? "pet_profile" : startsWithLivingStory ? "personal_story" : "memorial");
+  const [lifeStatus, setLifeStatus] = useState<LifeStatus>(startsWithPetStory || startsWithLivingStory ? "alive" : "not_specified");
   const [birthDate, setBirthDate] = useState("");
   const [deathDate, setDeathDate] = useState("");
   const [epitaph, setEpitaph] = useState("");
@@ -134,7 +138,7 @@ export function CreateMemorialForm() {
       </section>
       <div>
         <h3 className="font-display text-2xl font-semibold tracking-tight text-[#17232B]">Identidad de la historia</h3>
-        <p className="mt-1 text-xs leading-5 text-slate-500">Elegí el universo de la historia y adaptaremos el lenguaje de edición a esa elección.</p>
+        <p className="mt-1 text-xs leading-5 text-slate-500">{startsWithPetStory ? "Comenzamos con una historia para tu mascota. Podés cambiar cualquier elección antes de guardar." : startsWithLivingStory ? "Comenzamos con tu historia en vida. Podés cambiar cualquier elección antes de guardar." : "Elegí el universo de la historia y adaptaremos el lenguaje de edición a esa elección."}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
