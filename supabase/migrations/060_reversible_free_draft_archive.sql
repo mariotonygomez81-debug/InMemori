@@ -7,7 +7,7 @@ create or replace function public.guard_free_memorial_draft_archive_state()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $guard$
 begin
   if new.archived_at is distinct from old.archived_at
      and (new.is_preview_draft is distinct from true
@@ -18,7 +18,7 @@ begin
   end if;
   return new;
 end;
-$;
+$guard$;
 drop trigger if exists memorials_guard_free_draft_archive_state on public.memorials;
 create trigger memorials_guard_free_draft_archive_state
 before update of archived_at on public.memorials
