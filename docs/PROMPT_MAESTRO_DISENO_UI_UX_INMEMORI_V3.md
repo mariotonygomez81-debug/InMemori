@@ -521,3 +521,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - La biblioteca de historias activas y archivadas quedó validada por CI en SHA `b6c13f1cdb259dd42ae6eee20e26d8f73080cde9`: TypeScript PASS y 347/347 pruebas PASS; ESLint sin errores (4 warnings).
 - El estado archivado tiene etiqueta neutral, filtro dedicado, recuentos coherentes y acción reversible con estados de carga/error/confirmación. Las historias archivadas no ofrecen enlaces de edición ni vista previa activa.
 - La funcionalidad permanece en la rama Draft y no está desplegada; no debe mostrarse como disponible en producción hasta autorizar y aplicar la migración correspondiente.
+
+
+## Aplicación UI — HITO 154 — Seguimiento de pedidos — 23/12/2026
+- En «Mis órdenes», cada pedido incluye un bloque de seguimiento accesible con estado actual, movimientos cronológicos y fechas registradas por el servidor. El código logístico se presenta en texto seleccionable, sin inventar un enlace al operador cuando no se conoce cuál es.
+- La acción «Actualizar seguimiento» permanece disponible para órdenes pagadas y despachadas; «Actualizar estado» se mantiene para órdenes cuyo pago aún se verifica. Estados de carga y error son visibles y anunciados.
+- Los eventos históricos de tipo snapshot se identifican como estado registrado al habilitar el seguimiento, sin atribuirles fechas de cambios que no se conservaron antes de la migración. El cliente no puede alterar el estado logístico.
+- Contratos UI/API/DB en `tests/order-tracking.test.ts`; SHA funcional validado `9555280f6d62f02b8f74a0107fe21eac40736b39`, 350/350 pruebas y TypeScript PASS, ESLint 0 errores. El módulo sigue sin desplegarse.
