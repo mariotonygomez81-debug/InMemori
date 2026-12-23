@@ -645,3 +645,12 @@ test("Hito 147 offers an accessible clear-search action without resetting librar
   assert.match(storyCollection, /aria-label="Limpiar búsqueda de historias"/);
   assert.match(storyCollection, /setFilter\("all"\)/);
 });
+
+
+test("story creation provides live character counters for optional text fields", () => {
+  assert.match(storyEditor, /id="story-epitaph" aria-describedby="story-epitaph-counter" maxLength={180}/);
+  assert.match(storyEditor, /id="story-epitaph-counter"[\s\S]*\{epitaph\.length\}\/180 caracteres/);
+  assert.match(storyEditor, /id="story-biography" aria-describedby="story-biography-counter" maxLength={10000}/);
+  assert.match(storyEditor, /id="story-biography-counter"[\s\S]*\{biography\.length\.toLocaleString\("es-AR"\)\} \/ 10\.000 caracteres/);
+  assert.match(storyEditor, /aria-live="polite"/);
+});
