@@ -478,3 +478,17 @@ test("Hito 135 keeps editor language consistent with pets and living stories", (
   assert.match(editMemorialEditor, /setCategory\(saved\.category\)/);
   assert.match(editMemorialEditor, /setLifeStatus\(saved\.life_status\)/);
 });
+
+
+test("Hito 136 keeps the private preview available when an individual photo URL cannot be signed", () => {
+  assert.match(privatePreview, /const photoResults = await Promise\.all\(readyMedia\.map/);
+  assert.match(privatePreview, /if \(signedError \|\| !data\?\.signedUrl\) return null/);
+  assert.match(privatePreview, /const failedPhotoCount = readyMedia\.length - photos\.length/);
+  assert.match(privatePreview, /sin acceso temporal/);
+  assert.match(privatePreview, /no pudieron prepararse para esta vista/);
+  assert.match(privatePreview, /El resto de tu historia sigue disponible/);
+  assert.match(privatePreview, /createSignedUrl\(item\.storage_path, 900\)/);
+  assert.match(privatePreview, /\.eq\("user_id", user\.id\)/);
+  assert.match(privatePreview, /\.eq\("is_preview_draft", true\)/);
+  assert.match(privatePreview, /\.eq\("is_public", false\)/);
+});
