@@ -454,3 +454,14 @@ test("Hito 133 protects a selected private photo and in-flight editor work from 
   assert.match(editMemorialEditor, /Todavía no se cargó; si salís, se descarta/);
   assert.match(editMemorialEditor, /setFile\(null\)/);
 });
+
+test("Hito 134 adapts location language to the story purpose and vital status", () => {
+  assert.match(editMemorialEditor, /const isRestingPlaceContext = lifeStatus === "deceased" && purpose === "memorial"/);
+  assert.match(editMemorialEditor, /const locationSectionTitle = isRestingPlaceContext \? "Lugar de descanso" : "Ubicación y referencias"/);
+  assert.match(editMemorialEditor, /const locationFieldLabel = isRestingPlaceContext \? "Cementerio" : "Lugar o espacio"/);
+  assert.match(editMemorialEditor, /const locationNotesLabel = isRestingPlaceContext \? "Sector, manzana y parcela" : "Zona, sector o indicaciones"/);
+  assert.match(editMemorialEditor, /La ubicación es opcional y permanece en el borrador privado/);
+  assert.match(editMemorialEditor, /placeholder=\{locationFieldPlaceholder\}/);
+  assert.match(editMemorialEditor, /placeholder=\{locationNotesPlaceholder\}/);
+  assert.match(editMemorialEditor, /\.eq\("user_id", user\.id\)/);
+});
