@@ -493,3 +493,17 @@ test("Hito 136 keeps the private preview available when an individual photo URL 
   assert.match(privatePreview, /\.eq\("is_preview_draft", true\)/);
   assert.match(privatePreview, /\.eq\("is_public", false\)/);
 });
+
+
+test("Hito 137 expands personal library discovery without exposing private drafts as public links", () => {
+  assert.match(storyCollection, /story\.epitaph \?\? ""/);
+  assert.match(storyCollection, /categoryLabels\[story\.category\]/);
+  assert.match(storyCollection, /const \[categoryFilter, setCategoryFilter\] = useState\("all"\)/);
+  assert.match(storyCollection, /categoryFilter === "all" \|\| story\.category === categoryFilter/);
+  assert.match(storyCollection, /option value="person">Personas/);
+  assert.match(storyCollection, /option value="pet">Mascotas/);
+  assert.match(storyCollection, /option value="historical">Figuras históricas/);
+  assert.match(storyCollection, /Identificador privado/);
+  assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft \? `inmemori\.ar\/m\//);
+  assert.match(storyCollection, /setCategoryFilter\("all"\)/);
+});
