@@ -8026,3 +8026,16 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - Workflow de aplicación: **335/335 pruebas, 0 fallos**; el contrato Hito 146 se ejecutó como subtest 119. TypeScript estricto y ESLint finalizaron sin errores. ESLint reportó 4 warnings no bloqueantes ya existentes en otros componentes.
 - No hubo fallos de la prueba Hito 146. Las comprobaciones PostgreSQL utilizaron infraestructura desechable de CI, no Supabase remoto. No se iniciaron workflows manuales ni se ejecutaron pruebas locales o Docker.
 - Los resultados se atribuyen al SHA funcional/contractual `f46e0b6de655d658651e5ba7c4bbe7feb5a5b74c`; los commits documentales posteriores no tienen CI propia.
+
+
+## HITO 147 — Limpieza contextual de la búsqueda en la biblioteca — 23/12/2026
+### Objetivo y comportamiento
+- Permitir borrar rápidamente el texto de búsqueda sin perder los filtros de estado, categoría o el orden elegidos.
+- El control aparece únicamente con una consulta no vacía, tiene etiqueta accesible y foco visible, y limpia exclusivamente el estado local `query`.
+
+### Implementación y límites
+- Implementación en `src/components/dashboard/StoryCollection.tsx`, commit `ba0006858bf45000216b5e840354f0a98bd0b09f`.
+- Contrato en `tests/dashboard-workspace.test.ts`, SHA contractual `f4f8c522218928968714367656a7e55eea8f4154`.
+- No modifica historias, filtros, publicación, titularidad ni permisos. No agrega consultas, endpoints, persistencia, mutaciones, esquema, RLS, Storage ni dependencias.
+- CI automática: 2/2 workflows push SUCCESS. En pull_request, dos de seis workflows SUCCESS y cuatro en ejecución al momento del registro; el cierre se documentará al terminar.
+- Sin workflows manuales, pruebas locales, Docker, escrituras remotas Supabase/Storage, migraciones remotas ni cambios/despliegues Render.
