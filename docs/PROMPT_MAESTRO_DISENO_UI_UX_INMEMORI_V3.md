@@ -515,3 +515,9 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - La biblioteca separa historias activas y archivadas con recuentos contextuales y un filtro dedicado; el estado archivado se comunica sin confundirlo con publicación o eliminación.
 - Cada borrador gratuito elegible presenta «Archivar borrador» con confirmación explícita; el filtro Archivadas presenta «Recuperar borrador». Estados de espera, error y confirmación son accesibles y se conservan al refrescar el snapshot del servidor.
 - La interfaz no ofrece archivo para historias con orden, publicadas, privadas no borrador o con estados contradictorios. No altera el diseño editorial ni la navegación app-like.
+
+
+### Verificación de implementación UI — Hito 153
+- La biblioteca de historias activas y archivadas quedó validada por CI en SHA `b6c13f1cdb259dd42ae6eee20e26d8f73080cde9`: TypeScript PASS y 347/347 pruebas PASS; ESLint sin errores (4 warnings).
+- El estado archivado tiene etiqueta neutral, filtro dedicado, recuentos coherentes y acción reversible con estados de carga/error/confirmación. Las historias archivadas no ofrecen enlaces de edición ni vista previa activa.
+- La funcionalidad permanece en la rama Draft y no está desplegada; no debe mostrarse como disponible en producción hasta autorizar y aplicar la migración correspondiente.
