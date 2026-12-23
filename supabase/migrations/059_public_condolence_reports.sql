@@ -57,7 +57,7 @@ returns table(report_id uuid,memorial_slug text,condolence_id uuid,author_name t
 language plpgsql security definer set search_path=public as $$
 begin
  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
- if not exists(select 1 from public.admin_access_grants g where g.user_id=p_actor_id and g.revoked_at is null and g.access_level='admin' and g.scope in ('operations','global'))
+ if not exists(select 1 from public.admin_access_grants g where g.user_id=p_actor_id and g.revoked_at is null and g.access_level in ('admin','superadmin') and g.scope in ('operations','global'))
  then raise exception 'ADMIN_ACCESS_REQUIRED'; end if;
  if p_limit<1 or p_limit>50 then raise exception 'CONDOLENCE_REPORT_LIMIT_INVALID'; end if;
  return query select r.id,m.slug,r.condolence_id,c.author_name,c.message,r.reason,r.details,r.status,r.created_at,r.version
@@ -85,15 +85,15 @@ begin
  update public.condolence_reports set status=p_decision,version=version+1,reviewed_at=now(),reviewed_by=p_actor_id,
   resolution_reason=p_reason_code,last_request_id=p_request_id where id=p_report_id;
  insert into public.admin_audit_events(actor_id,action,target_type,target_id,details)
- values(p_actor_id,'public_condolence_report.'||p_decision,'condolence_report',p_report_id,
-  jsonb_build_object('reason_code',p_reason_code,'previous_version',r.version,'version',r.version+1));
+ values(p_actor_id,'public_condolence_report.'||p_decision,'platform',null,
+  jsonb_build_object('report_id',p_report_id,'reason_code',p_reason_code,'previous_version',r.version,'version',r.version+1));
  return jsonb_build_object('updated',true,'status',p_decision,'version',r.version+1,'duplicate',false);
 end; $$;
 revoke all on function public.resolve_public_condolence_report(uuid,uuid,integer,uuid,text,text) from public,anon,authenticated;
 grant execute on function public.resolve_public_condolence_report(uuid,uuid,integer,uuid,text,text) to service_role;
 
 -- Expose only the opaque ID needed to report a message; retain the public content allowlist.
-create or replace view public.public_memorial_condolences with (security_barrier=true) as
+create or replace view public.public_memorial_condolences with (security_invoker=true,security_barrier=true) as
 select c.id,m.slug,c.author_name,c.message,c.created_at,c.candle_lit
 from public.condolences c join public.memorials m on m.id=c.memorial_id
 join public.memorial_publications p on p.memorial_id=m.id and p.owner_id=m.user_id
