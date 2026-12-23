@@ -392,7 +392,7 @@ test("Hito 127 protects unsaved editor work and refreshes private library and pr
   assert.match(editor, /beforeunload/);
   assert.match(editor, /guardInternalNavigation/);
   assert.match(editor, /Tenés cambios sin guardar/);
-  assert.match(editor, /Guardá los cambios pendientes antes de abrir la vista previa/);
+  assert.match(editor, /Guardá los cambios pendientes o cargá la fotografía seleccionada antes de abrir la vista previa/);
   assert.match(editor, /setHasUnsavedChanges\(false\)/);
   assert.match(preview, /export const dynamic = "force-dynamic"/);
   assert.match(library, /export const dynamic = "force-dynamic"/);
