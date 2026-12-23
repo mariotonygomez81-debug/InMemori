@@ -636,3 +636,12 @@ test("Hito 146 shows and searches the creation date from the authenticated story
   assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft/);
   assert.match(storyCollection, /Identificador privado · \$\{story\.slug\}/);
 });
+
+
+test("Hito 147 offers an accessible clear-search action without resetting library filters", () => {
+  assert.match(storyCollection, /import \{ ArrowUpRight, Search, SlidersHorizontal, X \} from "lucide-react"/);
+  assert.match(storyCollection, /query\.length > 0 && \(/);
+  assert.match(storyCollection, /onClick=\{\(\) => setQuery\(" "\)\}/);
+  assert.match(storyCollection, /aria-label="Limpiar búsqueda de historias"/);
+  assert.match(storyCollection, /setFilter\("all"\)/);
+});
