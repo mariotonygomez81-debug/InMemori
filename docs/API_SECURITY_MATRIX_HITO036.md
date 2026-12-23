@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de los handlers agregados en la rama de construcción; el inventario actual contiene 45 rutas API. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
+Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de los handlers agregados en la rama de construcción; el inventario actual contiene 51 rutas API. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
 
 ## Convenciones
 - CSRF M: middleware aplica a métodos mutadores. Rechaza Sec-Fetch-Site cross-site, Origin distinto y Referer distinto. Sin Origin/Referer exige Bearer o x-signature + x-request-id (firma verificada por el webhook). GET/HEAD/OPTIONS no requieren CSRF.
@@ -11,16 +11,17 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 | Ruta | Método(s) | Autenticación | Autorización / alcance | CSRF | Content-Type / límite | Cache-Control |
 |---|---|---|---|---|---|---|
 | /api/ai/restore-photo | POST | Sesión Supabase | Titular del memorial y foto; borrador privado, orden paga y plan verificados; consentimiento literal; origen privado | M | JSON 8 KiB | no-store |
-| /api/admin/access | POST, DELETE | Sesión Supabase | Superadmin; RPC audita grants/revocaciones y bloquea auto-modificación | M | JSON 8 KiB | no-store |
-| /api/admin/audit | GET | Sesión + contexto admin | Solo superadmin; últimos eventos auditados | — | — | no-store |
+| /api/admin/access | POST, DELETE | Sesión Supabase | Administrador global; RPC audita grants/revocaciones y bloquea auto-modificación | M | JSON 8 KiB | no-store |
+| /api/admin/condolence-reports | GET, POST | Sesión + contexto de administrador; RPC valida grant activo operations/global, versión y auditoría; no altera el mensaje | M en POST | GET sin cuerpo; POST JSON 4 KiB | no-store |
+| /api/admin/audit | GET | Sesión + contexto admin | Administrador global; últimos eventos auditados | — | — | no-store |
 | /api/admin/memorials/[memorialId]/qr-plate | GET, POST | Sesión + contexto admin | Admin autorizado; memorial y orden pagada/plan/placas verificados | M en POST | — (POST sin body) | no-store |
 | /api/admin/memorials | GET | Sesión + contexto admin | Admin autorizado; listado institucional | — | — | no-store |
 | /api/admin/orders/[id] | PATCH | Sesión + contexto admin | Admin autorizado; RPC valida transición, pago y orden | M | JSON 8 KiB | no-store |
 | /api/admin/plans | GET, PATCH | Sesión + contexto admin global; PATCH valida precio y ejecuta RPC transaccional que vuelve a validar grant activo y registra auditoría | M en PATCH | PATCH JSON 8 KiB; GET sin cuerpo | no-store |
 | /api/admin/orders | GET | Sesión + contexto admin | Admin autorizado; listado y compradores acotados | — | — | no-store |
 | /api/admin/overview | GET | Sesión + contexto admin | Métricas agregadas según alcance administrativo | — | — | no-store |
-| /api/admin/users | GET | Sesión + contexto admin | Solo superadmin; directorio y grants | — | — | no-store |
-| /api/admin/render-upload-reviews | GET, POST | Sesión + contexto admin | Solo superadmin global; RPC vuelve a validar grant vigente, exclusión de ruta referenciada, versión/lease y auditoría append-only | M en POST | GET sin cuerpo; POST JSON 4 KiB | no-store |
+| /api/admin/users | GET | Sesión + contexto admin | Administrador global; directorio y grants | — | — | no-store |
+| /api/admin/render-upload-reviews | GET, POST | Sesión + contexto admin | Administrador global; RPC vuelve a validar grant vigente, exclusión de ruta referenciada, versión/lease y auditoría append-only | M en POST | GET sin cuerpo; POST JSON 4 KiB | no-store |
 | /api/checkout | POST | Sesión Supabase | Usuario autenticado; orden propia, catálogo e idempotencia | M | JSON 32 KiB | no-store |
 | /api/health | GET | Sin sesión | Estado técnico booleano, sin secretos | — | — | no-store |
 | /api/internal/time-capsules/release | POST | Bearer secreto | Tarea interna; secreto comparado en tiempo constante | M; excepción Bearer | — | no-store |
@@ -45,13 +46,14 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 | /api/preview-drafts/[id] | GET | Cookie token preview | Solo draft propio y vigente; signed URLs breves | — | — | no-store |
 | /api/preview-drafts/cleanup | POST | Bearer secreto | Tarea interna; solo drafts vencidos/no reclamados y objetos temporales | M; excepción Bearer | — | no-store |
 | /api/preview-drafts | POST | Anónimo + rate limit | Preview con token aleatorio; cookie HttpOnly/SameSite y hash DB | M | JSON 16 KiB | no-store |
+| /api/public/memorials/[slug]/condolence-reports | POST | Anónimo; memorial publicado, consentimiento de condolencias vigente y mensaje aprobado; clave idempotente y rate limit por mensaje/memorial | M | JSON 4 KiB | no-store |
 | /api/public/memorials/[slug]/condolences | POST | Anónimo + rate limit | Memorial publicado; mensaje validado y moderación pendiente | M | JSON 16 KiB | no-store |
 | /api/public/memorials/[slug]/status | GET | Anónimo | Solo perfil público publicado; GET read-only, sin liberar cápsulas | — | — | no-store |
 | /api/referrals/capture | POST | Anónimo + rate limit | Código aliado activo consultado en DB; cookie firmada | M | JSON 2 KiB | no-store |
 | /api/webhooks/mercadopago | POST | Firma HMAC + consulta API proveedor | Pago, referencia, importe, moneda y estado reconciliados; no confía en body para aprobar | M; excepción headers firma/ID, firma obligatoria | JSON 64 KiB | no-store |
 | /api/admin/commissions | GET, POST | Sesión + contexto admin | Lectura de comisiones acotada; liquidación vía RPC con actor autenticado, aliado/órdenes/pago validados | M en POST | POST JSON 16 KiB | no-store |
-| /api/admin/render-upload-review-history | GET | Sesión + contexto superadmin global; RPC vuelve a validar actor no revocado | No aplica | Query UUID reviewId, límite 1–25 y cursor keyset timestamp/event UUID | no-store |
-| /api/admin/videos | GET, POST | Sesión + contexto admin | Inventario limitado de subidas privadas; reintento YouTube por RPC con actor superadmin/admin autorizado y job validado | M en POST | POST JSON 4 KiB | no-store |
+| /api/admin/render-upload-review-history | GET | Sesión + contexto admin global; RPC vuelve a validar actor no revocado | No aplica | Query UUID reviewId, límite 1–25 y cursor keyset timestamp/event UUID | no-store |
+| /api/admin/videos | GET, POST | Sesión + contexto admin | Inventario limitado de subidas privadas; reintento YouTube por RPC con actor admin autorizado y job validado | M en POST | POST JSON 4 KiB | no-store |
 | /api/memorials/[id]/life-status-publication | GET, POST, DELETE | Sesión Supabase; solo titular; exige publicación activa; RPC service_role valida fila, estado vital y versión de consentimiento | POST/DELETE same-origin mediante middleware; POST exige consentimiento true y versión inmemori-life-status-v1 | JSON POST 2 KiB; GET/DELETE sin cuerpo | private/no-store; revocación inmediata |
 | /api/memorials/[id]/audio | GET, POST, DELETE | Sesión Supabase | Titular del memorial privado; orden propia paga y plan elegible; reserva/finalización/retiro por RPC service-role | M en POST/DELETE | POST multipart 50 MiB + 256 KiB; resto sin cuerpo | private/no-store |
 | /api/memorials/by-slug/[slug]/private-video | GET | Sesión Supabase | Solo titular; memorial publicado propio, pago y plan de video cotejados; job completado y ruta validada; URL firmada temporal del bucket privado | — | — | private/no-store |
