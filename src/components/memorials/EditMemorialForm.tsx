@@ -221,8 +221,8 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
               <h2 className="mt-1 font-display text-2xl font-semibold">{storySectionTitle}</h2>
               <div className="mt-5 space-y-4">
                 <label className="block text-sm font-semibold">{epitaphLabel}
-                  <input maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} placeholder={isPet ? "Una frase sobre su huella" : isLivingStory ? "Una frase que lo/la representa" : "Una frase o dedicatoria"} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 px-4 text-base" />
-                  <span className="mt-1 block text-right text-xs font-normal text-slate-500">{epitaph.length}/180</span>
+                  <input id="story-epitaph" aria-describedby="story-epitaph-count" maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} placeholder={isPet ? "Una frase sobre su huella" : isLivingStory ? "Una frase que lo/la representa" : "Una frase o dedicatoria"} className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 px-4 text-base" />
+                  <span id="story-epitaph-count" aria-live="polite" className="mt-1 block text-right text-xs font-normal text-slate-500">{epitaph.length}/180 caracteres</span>
                 </label>
                 <label className="block text-sm font-semibold">{biographyLabel}
                   <span id="story-biography-help" className="mt-1 block text-xs font-normal leading-5 text-slate-500">Se muestra la versión actual de tu homenaje. Podés corregirla o ampliarla cuando quieras.</span>
