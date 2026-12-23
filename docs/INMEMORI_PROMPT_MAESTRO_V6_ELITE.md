@@ -2325,3 +2325,8 @@ Las propuestas técnicas del documento son patrones sujetos a compatibilidad y e
 - Implementación: `18fdd9038c3fa52bb3c17d44596442195f0ef633`; limpieza de variable no utilizada: `d46bdd5a8a26883d822f9314cc077aae220a40a6`; contrato: `5f0bea075f219709c5bfada7d409a803db3146fd`.
 - CI consultado para el SHA de contrato: todavía no aparecen ejecuciones `push` ni `pull_request`; el estado combinado tampoco expone checks. CI **sin confirmar**, no aprobado. No se inició ningún workflow manual ni se ejecutaron pruebas locales.
 - Sin escrituras remotas en Supabase/Storage, migraciones, cambios/despliegues Render, dependencias, recursos ni costos. `main` permanece intacta; PR #1 continúa abierta, Draft y sin fusionar.
+
+
+## HITO 136 — Resiliencia de la galería en la vista previa privada — 22/12/2026
+
+La vista previa privada debe tolerar fallos aislados al generar URLs temporales de Storage: una fotografía que no pueda firmarse no debe interrumpir la historia completa ni provocar una página de error. Mostrar las fotografías disponibles, contabilizar las que no pudieron prepararse y explicar al titular que puede revisar la galería desde el editor. Mantener bucket privado, URL firmada de duración limitada, titularidad, filtros de borrador y ausencia de publicación/compartición automática. No exponer rutas ni errores internos de Storage.
