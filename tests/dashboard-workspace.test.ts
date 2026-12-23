@@ -576,3 +576,20 @@ test("Hito 142 validates story date order before submission and keeps server val
   assert.match(createMemorialRoute, /value\.birth_date && value\.death_date && value\.birth_date > value\.death_date/);
   assert.match(createMemorialRoute, /path: \["death_date"\]/);
 });
+
+
+test("Hito 143 sorts the owner's personal story library using existing creation timestamps", () => {
+  assert.match(dashboard, /created_at, is_preview_draft/);
+  assert.match(storyCollection, /created_at: string/);
+  assert.match(storyCollection, /const \[sortOrder, setSortOrder\] = useState\("newest"\)/);
+  assert.match(storyCollection, /\.sort\(\(a, b\) =>/);
+  assert.match(storyCollection, /Date\.parse\(a\.created_at\)/);
+  assert.match(storyCollection, /Date\.parse\(b\.created_at\)/);
+  assert.match(storyCollection, /sortOrder === "oldest" \? difference : -difference/);
+  assert.match(storyCollection, /localeCompare\(b\.full_name, "es-AR", \{ sensitivity: "base" \}\)/);
+  assert.match(storyCollection, /aria-label="Ordenar historias"/);
+  assert.match(storyCollection, /option value="newest">Más recientes/);
+  assert.match(storyCollection, /option value="oldest">Más antiguas/);
+  assert.match(storyCollection, /option value="name">Nombre A–Z/);
+  assert.match(storyCollection, /\[stories, query, filter, categoryFilter, sortOrder\]/);
+});
