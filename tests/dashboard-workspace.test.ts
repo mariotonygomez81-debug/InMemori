@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 
 const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
 const storyCollection = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");
+const orderStatusItem = readFileSync(join(process.cwd(), "src/components/dashboard/OrderStatusItem.tsx"), "utf8");
 const landing = readFileSync(join(process.cwd(), "src/components/marketing/LifeFirstLanding.tsx"), "utf8");
 const adminConsole = readFileSync(join(process.cwd(), "src/components/admin/AdminConsole.tsx"), "utf8");
 const publicStory = readFileSync(join(process.cwd(), "src/app/m/[slug]/page.tsx"), "utf8");
@@ -426,6 +427,7 @@ test("Hito 130 does not present failed order queries as empty or unpaid account 
   assert.match(dashboard, /ordersError \? "Estado no disponible; actualizá para volver a consultar" :/);
   assert.match(dashboard, /Órdenes no disponibles/);
   assert.match(dashboard, /No se pudieron cargar tus órdenes/);
-  assert.match(dashboard, /Pago verificado/);
-  assert.match(dashboard, /Pago pendiente de verificación/);
+  assert.match(orderStatusItem, /orderPaymentStatusLabel\(order\)/);
+  assert.match(orderStatusItem, /Crear \/ continuar homenaje/);
+  assert.match(orderStatusItem, /El asistente se habilitará al verificar el pago/);
 });
