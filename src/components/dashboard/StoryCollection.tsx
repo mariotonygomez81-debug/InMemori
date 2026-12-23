@@ -17,6 +17,8 @@ type Story = {
   story_purpose: string | null;
   life_status: string | null;
   full_name: string;
+  birth_date: string | null;
+  death_date: string | null;
   epitaph: string | null;
   is_preview_draft: boolean;
   is_public: boolean;
@@ -49,6 +51,22 @@ function purposeLabel(value: string | null) {
   return value ? purposeLabels[value] ?? "Historia" : "Historia";
 }
 
+function formatStoryDate(value: string) {
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(value);
+  if (!match) return value;
+  const [, year, month, day] = match;
+  return new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", timeZone: "UTC" })
+    .format(new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))));
+}
+
+function storyDateSummary(story: Story) {
+  const birth = story.birth_date ? formatStoryDate(story.birth_date) : null;
+  const death = story.death_date ? formatStoryDate(story.death_date) : null;
+  if (birth && death) return birth + " — " + death;
+  if (birth) return "Desde " + birth;
+  return death;
+}
+
 function statusLabel(story: Story) {
   if (story.is_preview_draft && story.is_public) return "Estado inconsistente";
   if (story.is_preview_draft) return "Borrador privado";
@@ -75,6 +93,10 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
       const searchableValues = [
         story.full_name,
         story.slug,
+        story.birth_date ?? "",
+        story.death_date ?? "",
+        story.birth_date ? formatStoryDate(story.birth_date) : "",
+        story.death_date ? formatStoryDate(story.death_date) : "",
         story.epitaph ?? "",
         purposeLabel(story.story_purpose),
         categoryLabels[story.category] ?? story.category
@@ -151,6 +173,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
                 <div className="min-w-0">
                   <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[.22em] text-[#A66B4B]">{categoryLabels[story.category] ?? story.category} · {purposeLabel(story.story_purpose)}</p><h3 className="truncate font-display text-2xl font-semibold tracking-tight text-[#17232B] sm:text-3xl">{story.full_name}</h3>
                   <p className="mt-2 text-sm text-[#687078]">{story.category === "pet" ? "Su mundo, sus aventuras y los momentos que compartieron." : story.story_purpose === "personal_story" ? "Tu recorrido, contado con tus propias palabras." : story.story_purpose === "family_album" ? "Un álbum para reunir recuerdos y generaciones." : "Tu historia, conservada en InMemori."}</p>
+                  {storyDateSummary(story) && <p className="mt-2 text-xs font-medium text-[#687078]"><span className="sr-only">Fechas de la historia: </span>{storyDateSummary(story)}</p>}
                   <p className="mt-2 truncate text-[11px] font-medium tracking-wide text-[#8B8175]">
                   {story.is_public && !story.is_preview_draft ? `inmemori.ar/m/${story.slug}` : `Identificador privado · ${story.slug}`}
                 </p>
