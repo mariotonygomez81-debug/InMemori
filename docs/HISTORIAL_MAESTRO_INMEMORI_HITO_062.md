@@ -1305,3 +1305,12 @@ Render informó `dep-dcl90ec0916s73d8r3h0` en estado `live`; los logs del servic
 - Implementación: 8ba1fed8bb749162da2e7c5c5ae5bbad1ddd7a32. Contrato: 3695b2cc01687684ff2049d8a405b0ad2294d180.
 - Verificación al cierre: para el SHA de contrato no aparecían ejecuciones push ni pull_request y el estado combinado no exponía checks. CI queda sin confirmar, no aprobado. No se inició ningún workflow manual ni se ejecutaron pruebas locales.
 - Sin escrituras remotas en Supabase/Storage, migraciones, cambios ni despliegues Render, dependencias, recursos ni costos. main permanece intacta; PR #1 sigue abierta, Draft y sin fusionar.
+
+
+## HITO 135 — Coherencia editorial en la edición de historias — 22/12/2026
+- El formulario de edición ahora adapta el título de identidad, el nombre de la sección narrativa, el rótulo de fecha de nacimiento/llegada, la frase breve y el campo de biografía al contexto de mascotas e historias de personas vivas. Para mascotas se usan «Fecha de llegada o nacimiento», «Una frase sobre su huella» y «Su personalidad y aventuras»; para historias vivas, «Una vida en palabras», «Su historia en vida» y una invitación a registrar momentos y aprendizajes. Los demás casos conservan el lenguaje general.
+- Se mantiene el mismo modelo y payload; no se eliminan ni reescriben fechas existentes, no se agregan columnas ni rutas. Los valores siguen guardándose mediante el PATCH existente y se reconcilian desde la respuesta canónica del servidor.
+- Contrato añadido en `tests/dashboard-workspace.test.ts` para categorías y estados vitales contextuales. No se alteran titularidad, filtros de borrador privado, permisos, ubicación privada, fotos, pagos ni publicación explícita.
+- Implementación: `18fdd9038c3fa52bb3c17d44596442195f0ef633`; limpieza de variable no utilizada: `d46bdd5a8a26883d822f9314cc077aae220a40a6`; contrato: `5f0bea075f219709c5bfada7d409a803db3146fd`.
+- CI consultado para el SHA de contrato: todavía no aparecen ejecuciones `push` ni `pull_request`; el estado combinado tampoco expone checks. CI **sin confirmar**, no aprobado. No se inició ningún workflow manual ni se ejecutaron pruebas locales.
+- Sin escrituras remotas en Supabase/Storage, migraciones, cambios/despliegues Render, dependencias, recursos ni costos. `main` permanece intacta; PR #1 continúa abierta, Draft y sin fusionar.
