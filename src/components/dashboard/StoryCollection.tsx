@@ -97,8 +97,10 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
         story.slug,
         story.birth_date ?? "",
         story.death_date ?? "",
+        story.created_at,
         story.birth_date ? formatStoryDate(story.birth_date) : "",
         story.death_date ? formatStoryDate(story.death_date) : "",
+        formatStoryDate(story.created_at),
         story.epitaph ?? "",
         purposeLabel(story.story_purpose),
         categoryLabels[story.category] ?? story.category
@@ -221,6 +223,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
                   <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[.22em] text-[#A66B4B]">{categoryLabels[story.category] ?? story.category} · {purposeLabel(story.story_purpose)}</p><h3 className="truncate font-display text-2xl font-semibold tracking-tight text-[#17232B] sm:text-3xl">{story.full_name}</h3>
                   <p className="mt-2 text-sm text-[#687078]">{story.category === "pet" ? "Su mundo, sus aventuras y los momentos que compartieron." : story.story_purpose === "personal_story" ? "Tu recorrido, contado con tus propias palabras." : story.story_purpose === "family_album" ? "Un álbum para reunir recuerdos y generaciones." : "Tu historia, conservada en InMemori."}</p>
                   {storyDateSummary(story) && <p className="mt-2 text-xs font-medium text-[#687078]"><span className="sr-only">Fechas de la historia: </span>{storyDateSummary(story)}</p>}
+                  <p className="mt-1 text-xs text-[#687078]"><span className="sr-only">Fecha de creación: </span>En tu biblioteca desde {formatStoryDate(story.created_at)}</p>
                   <p className="mt-2 truncate text-[11px] font-medium tracking-wide text-[#8B8175]">
                   {story.is_public && !story.is_preview_draft ? `inmemori.ar/m/${story.slug}` : `Identificador privado · ${story.slug}`}
                 </p>
