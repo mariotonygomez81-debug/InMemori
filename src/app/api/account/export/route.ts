@@ -6,13 +6,18 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 const NO_STORE = { "Cache-Control": "private, no-store, max-age=0, must-revalidate", Vary: "Cookie" };
 const MAX_ROWS = 5000;
+const PAGE_SIZE = 500;
 
 async function readRows(query: any, label: string) {
-  const { data, error } = await query.range(0, MAX_ROWS - 1);
-  if (error || (data?.length ?? 0) === MAX_ROWS) {
-    throw new Error(`EXPORT_READ_FAILED:${label}`);
+  const rows: any[] = [];
+  for (let offset = 0; offset < MAX_ROWS; offset += PAGE_SIZE) {
+    const { data, error } = await query.range(offset, offset + PAGE_SIZE - 1);
+    if (error) throw new Error(`EXPORT_READ_FAILED:${label}`);
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < PAGE_SIZE) return rows;
   }
-  return data ?? [];
+  throw new Error(`EXPORT_LIMIT_REACHED:${label}`);
 }
 
 export async function GET() {
