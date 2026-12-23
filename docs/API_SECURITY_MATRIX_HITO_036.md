@@ -40,7 +40,7 @@
 | /api/memorials/[id]/wizard | PATCH | Sesión propietaria; memorial ligado a orden paga y plan/importe verificados | Same-origin | JSON 16 KiB | No-store global |
 | /api/memorials | POST | Sesión requerida; owner_id deriva del usuario autenticado; esquema y restricciones de borrador validados | Same-origin | JSON 16 KiB | No-store global |
 | /api/orders/[orderId]/memorial | POST | Sesión requerida; orden propia y elegible; memorial creado bajo propietario de sesión | Same-origin | JSON 16 KiB | No-store global |
-| /api/orders/[orderId]/status | GET | Sesión requerida; consulta solo la orden propia por user_id; no muta el pago | No aplica | Sin cuerpo | Private, no-store; Vary: Cookie |
+| /api/orders/[orderId]/status | GET | Sesión requerida; consulta la orden propia por user_id y eventos bajo RLS owner-only; expone solo el código de seguimiento de esa orden; no muta pago ni logística | No aplica | Sin cuerpo | Private, no-store; Vary: Cookie |
 | /api/partner/claim-intake | POST | Sesión requerida; claim asociado al usuario autenticado y token/intake válido | Same-origin | JSON 16 KiB | No-store global |
 | /api/partner/counter-orders/[id]/claim-link | POST | Sesión de aliado; intake del aliado autenticado y estado reclamable | Same-origin | Sin cuerpo | No-store global |
 | /api/partner/counter-orders | POST | Sesión; perfil debe ser partner activo; comisión, plan y clave idempotente validados | Same-origin | JSON 32 KiB | No-store global |

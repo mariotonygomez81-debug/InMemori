@@ -4,7 +4,8 @@ import { isVerifiedPaidOrder } from "@/lib/payments/order-status";
 
 type RouteContext = { params: Promise<{ orderId: string }> };
 
-export async function GET(_request: Request, { params }: RouteContext) { const { orderId } = await params; 
+export async function GET(_request: Request, { params }: RouteContext) {
+  const { orderId } = await params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
     return NextResponse.json({ error: "Identificador de orden inválido." }, {
       status: 400, headers: { "Cache-Control": "private, no-store" }
@@ -21,7 +22,7 @@ export async function GET(_request: Request, { params }: RouteContext) { const {
     }
 
     const { data: order, error } = await supabase.from("orders")
-      .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status")
+      .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code")
       .eq("id", orderId).eq("user_id", user.id).maybeSingle();
     if (error) {
       return NextResponse.json({ error: "No se pudo actualizar el estado de la orden." }, {
@@ -34,6 +35,17 @@ export async function GET(_request: Request, { params }: RouteContext) { const {
       });
     }
 
+    const { data: statusEvents, error: eventsError } = await supabase.from("order_status_events")
+      .select("id,event_type,previous_status,status,occurred_at")
+      .eq("order_id", orderId)
+      .order("occurred_at", { ascending: true })
+      .order("id", { ascending: true });
+    if (eventsError) {
+      return NextResponse.json({ error: "No se pudo consultar el historial de tu orden." }, {
+        status: 503, headers: { "Cache-Control": "private, no-store", Vary: "Cookie" }
+      });
+    }
+
     return NextResponse.json({
       order: {
         id: order.id,
@@ -42,6 +54,8 @@ export async function GET(_request: Request, { params }: RouteContext) { const {
         paid_at: order.paid_at,
         mp_payment_id: order.mp_payment_id,
         mp_provider_status: order.mp_provider_status,
+        tracking_code: order.tracking_code,
+        status_events: statusEvents ?? [],
         verified_paid: isVerifiedPaidOrder(order)
       }
     }, { headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } });

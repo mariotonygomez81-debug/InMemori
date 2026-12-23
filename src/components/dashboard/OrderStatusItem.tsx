@@ -5,7 +5,28 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { isVerifiedPaidOrder, orderPaymentStatusLabel, type OrderPaymentSnapshot } from "@/lib/payments/order-status";
 
-type OrderSnapshot = OrderPaymentSnapshot & { verified_paid: boolean };
+type OrderStatusEvent = {
+  id: string;
+  event_type: "created" | "status_changed" | "snapshot";
+  previous_status: string | null;
+  status: string;
+  occurred_at: string;
+};
+type OrderView = OrderPaymentSnapshot & {
+  tracking_code: string | null;
+  status_events: OrderStatusEvent[];
+};
+type OrderSnapshot = OrderView & { verified_paid: boolean };
+
+function isOrderStatusEvent(value: unknown): value is OrderStatusEvent {
+  if (!value || typeof value !== "object") return false;
+  const event = value as Record<string, unknown>;
+  return typeof event.id === "string"
+    && (event.event_type === "created" || event.event_type === "status_changed" || event.event_type === "snapshot")
+    && (typeof event.previous_status === "string" || event.previous_status === null)
+    && typeof event.status === "string"
+    && typeof event.occurred_at === "string";
+}
 
 function isOrderSnapshot(value: unknown, expectedId: string): value is OrderSnapshot {
   if (!value || typeof value !== "object") return false;
@@ -16,22 +37,48 @@ function isOrderSnapshot(value: unknown, expectedId: string): value is OrderSnap
     && (typeof candidate.paid_at === "string" || candidate.paid_at === null)
     && (typeof candidate.mp_payment_id === "string" || candidate.mp_payment_id === null)
     && (typeof candidate.mp_provider_status === "string" || candidate.mp_provider_status === null)
+    && (typeof candidate.tracking_code === "string" || candidate.tracking_code === null)
+    && Array.isArray(candidate.status_events)
+    && candidate.status_events.every(isOrderStatusEvent)
     && typeof candidate.verified_paid === "boolean";
 }
 
-export function OrderStatusItem({ initialOrder, planName, createdAt }: {
-  initialOrder: OrderPaymentSnapshot;
+const statusLabels: Record<string, string> = {
+  draft: "Orden creada",
+  pending_payment: "Pago pendiente",
+  paid: "Pago confirmado",
+  queued_render: "Homenaje en producción",
+  ready_to_print: "Listo para imprimir",
+  printed: "Placa impresa",
+  shipped: "Pedido despachado"
+};
+
+function formatDate(value: string) {
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? "Fecha no disponible"
+    : new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", timeStyle: "short" }).format(parsed);
+}
+
+export function OrderStatusItem({ initialOrder, planName, createdAt, initialStatusEvents, historyAvailable }: {
+  initialOrder: OrderPaymentSnapshot & { tracking_code: string | null };
   planName: string | null;
   createdAt: string;
+  initialStatusEvents: OrderStatusEvent[];
+  historyAvailable: boolean;
 }) {
   const router = useRouter();
-  const [order, setOrder] = useState<OrderPaymentSnapshot>(initialOrder);
+  const [order, setOrder] = useState<OrderView>({
+    ...initialOrder,
+    status_events: initialStatusEvents
+  });
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
+  const [hasHistory, setHasHistory] = useState(historyAvailable);
   const paid = isVerifiedPaidOrder(order);
 
   async function refreshStatus() {
-    if (checking || paid) return;
+    if (checking) return;
     setChecking(true);
     setError("");
     try {
@@ -48,16 +95,17 @@ export function OrderStatusItem({ initialOrder, planName, createdAt }: {
       }
       const payload = result as Record<string, unknown>;
       if (!isOrderSnapshot(payload.order, order.id)) {
-        throw new Error("El servidor no devolvió un estado válido para esta orden.");
+        throw new Error("El servidor no devolvió un seguimiento válido para esta orden.");
       }
       const confirmed = isVerifiedPaidOrder(payload.order);
       if (payload.order.verified_paid !== confirmed) {
         throw new Error("La confirmación del pago requiere una nueva consulta.");
       }
       setOrder(payload.order);
+      setHasHistory(true);
       if (!paid && confirmed) router.refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo actualizar el estado de la orden.");
+      setError(cause instanceof Error ? cause.message : "No se pudo actualizar el seguimiento de la orden.");
     } finally {
       setChecking(false);
     }
@@ -65,22 +113,61 @@ export function OrderStatusItem({ initialOrder, planName, createdAt }: {
 
   const amount = Number(order.amount_ars);
   return (
-    <li className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
-        <p className="font-semibold">{planName ?? "Orden InMemori"}</p>
-        <p className="mt-1 text-xs text-slate-500">Orden {order.id.slice(0, 8)} · {new Intl.DateTimeFormat("es-AR", { dateStyle: "medium" }).format(new Date(createdAt))} · {new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(Number.isFinite(amount) ? amount : 0)}</p>
-        <p role="status" aria-live="polite" className={`mt-1 text-xs font-semibold ${paid ? "text-emerald-700" : "text-amber-700"}`}>{orderPaymentStatusLabel(order)}</p>
-        {!paid && (
-          <div className="mt-2">
-            <button type="button" onClick={() => void refreshStatus()} disabled={checking}
-              className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60">
-              {checking ? "Consultando…" : "Actualizar estado"}
-            </button>
-            {error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
+    <li className="flex flex-col gap-4 py-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <p className="font-semibold">{planName ?? "Orden InMemori"}</p>
+          <p className="mt-1 text-xs text-slate-500">Orden {order.id.slice(0, 8)} · {new Intl.DateTimeFormat("es-AR", { dateStyle: "medium" }).format(new Date(createdAt))} · {new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(Number.isFinite(amount) ? amount : 0)}</p>
+          <p role="status" aria-live="polite" className={`mt-1 text-xs font-semibold ${paid ? "text-emerald-700" : "text-amber-700"}`}>{orderPaymentStatusLabel(order)}</p>
+        </div>
+        {paid
+          ? <Link href={`/dashboard/create/${order.id}`} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700">Crear / continuar homenaje</Link>
+          : <span className="text-xs text-slate-500">El asistente se habilitará al verificar el pago.</span>}
+      </div>
+
+      <section className="rounded-2xl border border-[#17232B]/10 bg-[#F7F3EB] p-4" aria-label="Seguimiento de tu pedido">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-[#17232B]">Seguimiento de tu pedido</h3>
+            <p className="mt-1 text-xs text-slate-600">Consultá los cambios registrados por InMemori.</p>
+          </div>
+          <button type="button" onClick={() => void refreshStatus()} disabled={checking}
+            className="inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60">
+            {checking ? "Actualizando…" : "Actualizar seguimiento"}
+          </button>
+        </div>
+
+        {order.tracking_code && (
+          <div className="mt-4 rounded-xl border border-[#17232B]/10 bg-white p-3">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Código de seguimiento</p>
+            <p className="mt-1 break-all font-mono text-sm font-semibold text-[#17232B]">{order.tracking_code}</p>
+            <p className="mt-1 text-xs text-slate-500">El código fue informado por InMemori. La consulta del transporte se realiza en el sitio del operador correspondiente.</p>
           </div>
         )}
-      </div>
-      {paid ? <Link href={`/dashboard/create/${order.id}`} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700">Crear / continuar homenaje</Link> : <span className="text-xs text-slate-500">El asistente se habilitará al verificar el pago.</span>}
+
+        {!hasHistory
+          ? <p className="mt-4 text-xs text-amber-800">El historial no está disponible en este momento. Podés volver a actualizarlo.</p>
+          : order.status_events.length
+            ? <ol className="mt-4 space-y-3" aria-label="Movimientos de la orden">
+                {order.status_events.map(event => (
+                  <li key={event.id} className="flex gap-3">
+                    <span aria-hidden="true" className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-[#A66B4B]" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[#17232B]">
+                        {event.event_type === "snapshot" ? "Estado registrado al habilitar el seguimiento" : statusLabels[event.status] ?? "Actualización de orden"}
+                      </p>
+                      {event.event_type === "status_changed" && event.previous_status && (
+                        <p className="text-xs text-slate-500">De {statusLabels[event.previous_status] ?? event.previous_status} a {statusLabels[event.status] ?? event.status}</p>
+                      )}
+                      {event.event_type === "snapshot" && <p className="text-xs text-slate-500">{statusLabels[event.status] ?? event.status}</p>}
+                      <time className="text-[11px] text-slate-500" dateTime={event.occurred_at}>{formatDate(event.occurred_at)}</time>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            : <p className="mt-4 text-xs text-slate-500">Todavía no hay movimientos registrados.</p>}
+        {error && <p role="alert" className="mt-3 text-xs text-red-700">{error}</p>}
+      </section>
     </li>
   );
 }

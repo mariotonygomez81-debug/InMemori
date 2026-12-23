@@ -373,6 +373,29 @@ jobs:
             end if;
           end $archivecheck$;
           SQL
+      - name: Apply Hito 154 customer order tracking migration and verify owner-only history
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/061_customer_order_tracking_timeline.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $ordertracking$
+          begin
+            if to_regclass('public.order_status_events') is null
+              or not exists (select 1 from pg_trigger where tgname='orders_record_status_event' and not tgisinternal)
+              or not exists (select 1 from pg_policies where schemaname='public' and tablename='order_status_events' and policyname='order_status_events_owner_read' and cmd='SELECT') then
+              raise exception 'ORDER_STATUS_TIMELINE_SCHEMA_MISSING';
+            end if;
+            if has_table_privilege('anon','public.order_status_events','SELECT')
+              or has_table_privilege('authenticated','public.order_status_events','INSERT')
+              or has_table_privilege('authenticated','public.order_status_events','UPDATE')
+              or has_table_privilege('authenticated','public.order_status_events','DELETE')
+              or not has_table_privilege('authenticated','public.order_status_events','SELECT') then
+              raise exception 'ORDER_STATUS_TIMELINE_GRANTS_MISMATCH';
+            end if;
+            if not exists (select 1 from pg_trigger where tgname='order_status_events_append_only' and not tgisinternal) then
+              raise exception 'ORDER_STATUS_TIMELINE_APPEND_ONLY_GUARD_MISSING';
+            end if;
+          end $ordertracking$;
+          SQL
       - name: Run isolated B2B commission and admin YouTube retry PostgreSQL tests
         run: |
           python -m pip install "psycopg2-binary==2.9.10"

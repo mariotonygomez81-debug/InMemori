@@ -31,10 +31,31 @@ export default async function DashboardPage() {
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
     supabase.from("orders")
-      .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,created_at,plans(name,slug)")
+      .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,created_at,plans(name,slug)")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
   ]);
+
+  const orderIds = (orders ?? []).map(order => order.id);
+  const { data: orderStatusEvents, error: orderStatusEventsError } = orderIds.length
+    ? await supabase.from("order_status_events")
+      .select("id,order_id,event_type,previous_status,status,occurred_at")
+      .in("order_id", orderIds)
+      .order("occurred_at", { ascending: true })
+      .order("id", { ascending: true })
+    : { data: [], error: null };
+  const orderEventsById = new Map<string, Array<{
+    id: string; event_type: "created" | "status_changed" | "snapshot";
+    previous_status: string | null; status: string; occurred_at: string;
+  }>>();
+  for (const event of orderStatusEvents ?? []) {
+    const current = orderEventsById.get(event.order_id) ?? [];
+    current.push({
+      id: event.id, event_type: event.event_type as "created" | "status_changed" | "snapshot",
+      previous_status: event.previous_status, status: event.status, occurred_at: event.occurred_at
+    });
+    orderEventsById.set(event.order_id, current);
+  }
 
   const { data: adminAccess } = await supabase.rpc("get_current_admin_access");
   const isVerifiedPaid = (order: NonNullable<typeof orders>[number]) =>
@@ -132,7 +153,7 @@ export default async function DashboardPage() {
               <ul className="mt-5 divide-y divide-slate-100">
                 {orders.map(order => {
                   const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
-                  return <OrderStatusItem key={order.id} initialOrder={order} planName={plan?.name ?? null} createdAt={order.created_at} />;
+                  return <OrderStatusItem key={order.id} initialOrder={{ ...order, tracking_code: order.tracking_code ?? null }} initialStatusEvents={orderEventsById.get(order.id) ?? []} historyAvailable={!orderStatusEventsError} planName={plan?.name ?? null} createdAt={order.created_at} />;
                 })}
               </ul>
             ) : <p className="mt-4 rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">Todavía no tenés órdenes. Podés empezar creando una historia en tu espacio personal.</p>}

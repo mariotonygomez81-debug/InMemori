@@ -36,7 +36,7 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 | /api/memorials/[id]/wizard | PATCH | Sesión Supabase | Titular; orden propia, pago y wizard verificados | M | JSON 16 KiB | no-store |
 | /api/memorials | POST | Sesión Supabase | Crea memorial para usuario autenticado; slug único y RLS | M | JSON 16 KiB | no-store |
 | /api/orders/[orderId]/memorial | POST | Sesión Supabase | Orden propia; pago, importe y plan reconciliados | M | JSON 16 KiB | no-store |
-| /api/orders/[orderId]/status | GET | Sesión Supabase | Solo titular de la orden; snapshot mínimo, sin modificar el pago ni consultar al proveedor | — | — | private, no-store; Vary: Cookie |
+| /api/orders/[orderId]/status | GET | Sesión Supabase | Solo titular de la orden; tracking_code y eventos consultados bajo RLS owner-only; no modifica pagos ni logística | — | — | private, no-store; Vary: Cookie |
 | /api/partner/claim-intake | POST | Sesión Supabase | Usuario autenticado; token hasheado, vencimiento, uso único, plan/importe verificados | M | JSON 16 KiB | no-store |
 | /api/partner/counter-orders/[id]/claim-link | POST | Sesión Supabase | Solo aliado; RPC comprueba propiedad del intake | M | — | no-store |
 | /api/partner/counter-orders | POST | Sesión Supabase | Perfil partner; comisión/catálogo e idempotencia por aliado | M | JSON 32 KiB | no-store |
