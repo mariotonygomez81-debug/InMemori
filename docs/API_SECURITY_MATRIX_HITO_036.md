@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-**Alcance:** inventario estático de 45 rutas src/app/api/**/route.ts de la rama de construcción (36 rutas base de main más nueve handlers añadidos). Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
+**Alcance:** inventario estático de 51 rutas src/app/api/**/route.ts de la rama de construcción (36 rutas base de main más 15 handlers añadidos). Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
 
 ## Controles transversales verificados
 
@@ -16,7 +16,7 @@
 |---|---|---|---|---|---|
 | /api/ai/restore-photo | POST | Sesión propietaria; consentimiento explícito versionado y persistido; RPC valida memorial/orden/foto; cuota durable 5 por usuario/hora; auditoría de estado/resultado | Same-origin | JSON 8 KiB | No-store global |
 | /api/admin/access | POST, DELETE | Sesión administrativa; exclusivamente superadmin; RPC valida actor, usuario objetivo y motivo, impide auto-modificación | Middleware same-origin; sesión cookie | JSON 8 KiB | No-store global |
-| /api/admin/audit | GET | Sesión superadmin global; consulta de auditoría limitada a 100 eventos | No aplica (GET) | Sin cuerpo | No-store global |
+| /api/admin/condolence-reports | GET, POST | Sesión autenticada con grant admin activo en alcance operations/global; RPC valida actor y alcance; decisiones versionadas y auditadas, sin modificar el mensaje | GET no aplica; POST same-origin | GET sin cuerpo; POST JSON 4 KiB | No-store global |\n| /api/admin/audit | GET | Sesión superadmin global; consulta de auditoría limitada a 100 eventos | No aplica (GET) | Sin cuerpo | No-store global |
 | /api/admin/memorials/[memorialId]/qr-plate | GET, POST | Contexto administrativo y autorización del memorial/orden | POST same-origin | Sin cuerpo | No-store global |
 | /api/admin/memorials | GET | Contexto administrativo; filas limitadas y alcance del contexto | No aplica | Sin cuerpo | No-store global |
 | /api/admin/orders/[id] | PATCH | Contexto admin; pedido validado por ID y transición permitida | Same-origin | JSON 8 KiB | No-store global |
@@ -49,7 +49,7 @@
 | /api/preview-drafts/[id] | GET | Token/cookie de propiedad del borrador; datos y fotos solo del borrador autorizado | No aplica | Sin cuerpo | No-store global |
 | /api/preview-drafts/cleanup | POST | Bearer secreto interno; limpieza de borradores vencidos | Bearer server-to-server admitido; secreto obligatorio | Sin cuerpo | No-store global |
 | /api/preview-drafts | POST | Público, rate limit por IP confiable; crea borrador temporal y cookie firmada | Same-origin en navegador | JSON 16 KiB | No-store global |
-| /api/public/memorials/[slug]/condolences | POST | Público, rate limit y moderación; slug publicado, contenido validado, no publica directamente | Same-origin en navegador | JSON 16 KiB | No-store global |
+| /api/public/memorials/[slug]/condolence-reports | POST | Público; slug publicado, consentimiento vigente y condolencia aprobada; motivos acotados, clave idempotente y límites por mensaje/memorial | Same-origin en navegador | JSON 4 KiB | No-store global |\n| /api/public/memorials/[slug]/condolences | POST | Público, rate limit y moderación; slug publicado, contenido validado, no publica directamente | Same-origin en navegador | JSON 16 KiB | No-store global |
 | /api/public/memorials/[slug]/status | GET | Público; consulta de estado publicado únicamente; GET sin efectos secundarios | No aplica | Sin cuerpo | No-store global |
 | /api/referrals/capture | POST | Público, rate limit; código/plan validados y cookie de atribución firmada | Same-origin en navegador | JSON 2 KiB | No-store global |
 | /api/webhooks/mercadopago | POST | Server-to-server; firma Mercado Pago y request ID verificados; estado/importe reconciliados con proveedor y orden | Exento solo por cabeceras de firma; endpoint valida firma criptográfica | JSON 64 KiB | No-store global |
