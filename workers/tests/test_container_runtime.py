@@ -735,6 +735,8 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
     def test_api_security_matrix_covers_all_route_handlers(self) -> None:
         matrix = (ROOT / "docs/API_SECURITY_MATRIX_HITO_036.md").read_text(encoding="utf-8")
         self.assertEqual(matrix.count("| /api/"), len(sorted((ROOT / "src/app/api").rglob("route.ts"))))
+        self.assertIn("/api/admin/condolence-reports", matrix)
+        self.assertIn("/api/public/memorials/[slug]/condolence-reports", matrix)
         self.assertIn("CSRF", matrix)
         self.assertIn("Content-Type / límite de cuerpo", matrix)
         self.assertIn("Cache-Control", matrix)
