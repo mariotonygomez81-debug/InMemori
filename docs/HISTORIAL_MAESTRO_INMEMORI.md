@@ -7935,3 +7935,10 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Workflow de aplicación: TypeScript estricto SUCCESS; **329/329 pruebas, 0 fallos**, con Hito 140 como subtest 113; ESLint SUCCESS con 4 warnings no bloqueantes (tres usos de `<img>` y una dependencia `useEffect` en otros componentes). El contrato Hito 140 verifica que la actualización global solo se solicita después de confirmar el pago mediante el snapshot validado del servidor.
 - También SUCCESS: audio privado, inventario de vídeo de solo lectura, contrato Docker sin ejecución de contenedores, cola/worker y PostgreSQL desechable, y cadena de migraciones/seguridad con PostgreSQL desechable. Sin escrituras en Supabase remoto. No se iniciaron workflows manuales.
 - Los commits documentales posteriores no tienen CI propia; los resultados se atribuyen solo al SHA funcional/contrato `c8a057ecea2d5843b8e221a311ab7efc522522ef`.
+
+
+## HITO 141 — Biblioteca personal: fechas e identificación cronológica — 23/12/2026
+- Se amplía la búsqueda de la biblioteca con fecha de nacimiento y fallecimiento, incluyendo valores ISO y presentación localizada `es-AR`. Las tarjetas muestran las fechas disponibles en una línea secundaria discreta, manteniendo el resto de metadatos y acciones según estado.
+- El formateo de fecha civil usa UTC para no desplazar el día por la zona horaria del navegador. La interfaz no inventa fechas ni transforma valores guardados.
+- El cambio consume exclusivamente campos ya seleccionados por el dashboard autenticado. No agrega consultas ni cambia filtros, estados, titularidad, publicación, permisos o almacenamiento.
+- Implementación: `e6cfe7abe7cb2e942696c9fe0f00c44853bd5af3`; corrección del parser: `e4e3a401132f55856f2e49955b81e940fc808fcc`; contrato final: `269c20d777a39da3ab69d818b3b9ebe75cf2cd85`. CI automática detectada para push y pull_request; pendiente de conclusión al cierre inicial. Sin workflows manuales ni pruebas locales.
