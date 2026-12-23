@@ -9,6 +9,7 @@ const orderStatusItem = readFileSync(join(process.cwd(), "src/components/dashboa
 const landing = readFileSync(join(process.cwd(), "src/components/marketing/LifeFirstLanding.tsx"), "utf8");
 const adminConsole = readFileSync(join(process.cwd(), "src/components/admin/AdminConsole.tsx"), "utf8");
 const publicStory = readFileSync(join(process.cwd(), "src/app/m/[slug]/page.tsx"), "utf8");
+const privatePreview = readFileSync(join(process.cwd(), "src/app/dashboard/memorials/[id]/preview/page.tsx"), "utf8");
 const publicGallery = readFileSync(join(process.cwd(), "src/components/memorials/PublicMemorialGallery.tsx"), "utf8");
 const storyEditor = readFileSync(join(process.cwd(), "src/components/memorials/CreateMemorialForm.tsx"), "utf8");
 
@@ -430,4 +431,14 @@ test("Hito 130 does not present failed order queries as empty or unpaid account 
   assert.match(orderStatusItem, /orderPaymentStatusLabel\(order\)/);
   assert.match(orderStatusItem, /Crear \/ continuar homenaje/);
   assert.match(orderStatusItem, /El asistente se habilitará al verificar el pago/);
+});
+
+
+test("Hito 132 keeps location privacy review pending until the owner resolves it", () => {
+  assert.match(privatePreview, /complete: !hasLocationDetails/);
+  assert.match(privatePreview, /Hay datos de ubicación pendientes de tu decisión antes de compartir/);
+  assert.match(privatePreview, /Revisar o quitar datos de ubicación/);
+  assert.match(privatePreview, /href=\{`\/dashboard\/memorials\/\$\{memorial\.id\}`\}/);
+  assert.match(privatePreview, /BORRADOR PRIVADO · NO PUBLICADO/);
+  assert.doesNotMatch(privatePreview, /Confirmar y publicar homenaje/);
 });
