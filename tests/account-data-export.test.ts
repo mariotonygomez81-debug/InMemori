@@ -23,6 +23,9 @@ test("account export contains the linked structured data and fails closed on inc
   const route = read("src/app/api/account/export/route.ts");
   for (const section of ["stories: memorials","orders,","orderStatusHistory","mediaMetadata","renderJobs","timeCapsules","familyRelationships","supportRequests","qrPlateArtifacts","publicationConsents","publicationHistory"]) assert.ok(route.includes(section), section);
   assert.match(route, /MAX_ROWS = 5000/);
+  assert.match(route, /PAGE_SIZE = 500/);
+  assert.match(route, /for \(let offset = 0; offset < MAX_ROWS; offset \+= PAGE_SIZE\)/);
+  assert.match(route, /EXPORT_LIMIT_REACHED/);
   assert.match(route, /EXPORT_READ_FAILED/);
   assert.match(route, /Tus datos no fueron modificados/);
   assert.match(route, /Content-Disposition/);
