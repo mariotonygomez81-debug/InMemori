@@ -793,6 +793,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
                 self.assertIn("requestBodyErrorResponse(error)", source)
 
     def test_api_security_matrix_covers_all_route_handlers(self) -> None:
+        # Hito 152 adds public reporting and its admin review endpoint to the inventory.
         matrix = (ROOT / "docs/API_SECURITY_MATRIX_HITO036.md").read_text(encoding="utf-8")
         api_root = ROOT / "src/app/api"
         route_files = sorted(api_root.rglob("route.ts"))
