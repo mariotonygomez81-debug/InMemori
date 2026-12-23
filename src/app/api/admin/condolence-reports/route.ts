@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     if (message.includes("ADMIN_ACCESS_REQUIRED")) return NextResponse.json({ error: "Tu acceso administrativo ya no está habilitado." }, { status: 403, headers: noStore });
     if (message.includes("NOT_FOUND")) return NextResponse.json({ error: "La denuncia ya no está disponible." }, { status: 404, headers: noStore });
     if (message.includes("INPUT_INVALID")) return NextResponse.json({ error: "La decisión o el motivo no son válidos." }, { status: 400, headers: noStore });
-    if (message.includes("STALE")) return NextResponse.json({ error: "La denuncia cambió o ya fue atendida. Actualizá la bandeja." }, { status: 409, headers: noStore });
+    if (message.includes("STALE") || message.includes("REQUEST_CONFLICT")) return NextResponse.json({ error: "La denuncia cambió o la solicitud de revisión no coincide. Actualizá la bandeja." }, { status: 409, headers: noStore });
     return NextResponse.json({ error: "No se pudo registrar la revisión." }, { status: 503, headers: noStore });
   }
   return NextResponse.json({ result: data }, { headers: noStore });
