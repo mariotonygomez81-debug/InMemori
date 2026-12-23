@@ -49,8 +49,16 @@ export function CreateMemorialForm() {
     legacy: "Legado"
   }[purpose];
 
+  const datesInvalid = Boolean(birthDate && deathDate && birthDate > deathDate);
+  const dateOrderError = "La fecha de fallecimiento no puede ser anterior al nacimiento.";
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (datesInvalid) {
+      setFieldErrors({ death_date: [dateOrderError] });
+      setError("Revisá las fechas antes de guardar la historia.");
+      return;
+    }
     setBusy(true);
     setError("");
     setSuccess("");
@@ -197,12 +205,12 @@ export function CreateMemorialForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
           {isPet ? "Fecha de llegada o nacimiento (opcional)" : "Fecha de nacimiento (opcional)"}
-          <input type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
+          <input type="date" max={deathDate || undefined} value={birthDate} onChange={(event) => { setBirthDate(event.target.value); setFieldErrors(current => ({ ...current, death_date: [] })); setError(""); }} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
         </label>
         <label className="block text-sm font-medium">
           Fecha de fallecimiento (opcional)
-          <input type="date" value={deathDate} onChange={(event) => setDeathDate(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
-          {fieldErrors.death_date?.[0] && <span className="mt-1 block text-xs text-red-700">{fieldErrors.death_date[0]}</span>}
+          <input type="date" min={birthDate || undefined} value={deathDate} aria-invalid={datesInvalid || Boolean(fieldErrors.death_date?.length)} onChange={(event) => { setDeathDate(event.target.value); setFieldErrors(current => ({ ...current, death_date: [] })); setError(""); }} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" />
+          {(datesInvalid || fieldErrors.death_date?.[0]) && <span role="alert" className="mt-1 block text-xs text-red-700">{dateOrderError}</span>}
         </label>
       </div>
 
@@ -234,7 +242,7 @@ export function CreateMemorialForm() {
       </section>
       {success && <div role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</div>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
-      <button type="submit" disabled={busy || !fullName.trim() || !slug.trim()} className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-[#17232B] px-6 py-4 font-bold text-[#FAF9F6] shadow-lg transition hover:-translate-y-0.5 hover:bg-[#263A43] disabled:cursor-not-allowed disabled:opacity-50">
+      <button type="submit" disabled={busy || datesInvalid || !fullName.trim() || !slug.trim()} className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-[#17232B] px-6 py-4 font-bold text-[#FAF9F6] shadow-lg transition hover:-translate-y-0.5 hover:bg-[#263A43] disabled:cursor-not-allowed disabled:opacity-50">
         {busy ? "Guardando homenaje..." : "Guardar mi historia"}
       </button>
       <p className="text-xs leading-5 text-slate/50">Se guarda como borrador privado. No se publica ni cambia su visibilidad; podés decidir más adelante si compartirla.</p>
