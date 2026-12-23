@@ -550,13 +550,13 @@ test("Hito 140 refreshes the owner workspace only after server-verified payment 
 
 test("Hito 141 makes story dates discoverable and visible without changing privacy or ownership", () => {
   assert.match(dashboard, /birth_date,death_date/);
-  assert.match(storyCollection, /birth_date: string \\| null/);
-  assert.match(storyCollection, /death_date: string \\| null/);
-  assert.match(storyCollection, /function formatStoryDate\\(value: string\\)/);
+  assert.match(storyCollection, /birth_date: string \| null/);
+  assert.match(storyCollection, /death_date: string \| null/);
+  assert.match(storyCollection, /function formatStoryDate\(value: string\)/);
   assert.match(storyCollection, /timeZone: "UTC"/);
-  assert.match(storyCollection, /story\\.birth_date \\? formatStoryDate\\(story\\.birth_date\\)/);
-  assert.match(storyCollection, /story\\.death_date \\? formatStoryDate\\(story\\.death_date\\)/);
+  assert.match(storyCollection, /story\.birth_date \\? formatStoryDate\(story\.birth_date\)/);
+  assert.match(storyCollection, /story\.death_date \\? formatStoryDate\(story\.death_date\)/);
   assert.match(storyCollection, /Fechas de la historia/);
-  assert.match(dashboard, /\\.eq\\("user_id", user\\.id\\)/);
-  assert.match(storyCollection, /story\\.is_public && !story\\.is_preview_draft/);
+  assert.match(dashboard, /\.eq\("user_id", user\.id\)/);
+  assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft/);
 });
