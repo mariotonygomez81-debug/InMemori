@@ -40,3 +40,11 @@ test("paid memorial form switches to published editing without altering the QR s
  assert.match(form, /Actualizar la biografía/);
  assert.match(form, /biography: biography\.trim\(\) \|\| null/);
 });
+
+
+test("existing story editor associates and announces the epitaph character counter", () => {
+  const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
+  assert.match(editor, /id="story-epitaph" aria-describedby="story-epitaph-count" maxLength=\{180\}/);
+  assert.match(editor, /id="story-epitaph-count" aria-live="polite"[\s\S]*\{epitaph\.length\}\/180 caracteres/);
+  assert.match(editor, /id="story-biography" aria-describedby="story-biography-help story-biography-count"/);
+});
