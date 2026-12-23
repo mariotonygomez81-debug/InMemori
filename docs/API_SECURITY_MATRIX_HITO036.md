@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de los handlers agregados en la rama de construcción; el inventario actual contiene 51 rutas API. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
+Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de los handlers agregados en la rama de construcción; el inventario actual contiene 56 rutas API. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
 
 ## Convenciones
 - CSRF M: middleware aplica a métodos mutadores. Rechaza Sec-Fetch-Site cross-site, Origin distinto y Referer distinto. Sin Origin/Referer exige Bearer o x-signature + x-request-id (firma verificada por el webhook). GET/HEAD/OPTIONS no requieren CSRF.
@@ -21,6 +21,10 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 | /api/admin/orders | GET | Sesión + contexto admin | Admin autorizado; listado y compradores acotados | — | — | no-store |
 | /api/admin/overview | GET | Sesión + contexto admin | Métricas agregadas según alcance administrativo | — | — | no-store |
 | /api/admin/users | GET | Sesión + contexto admin | Administrador global; directorio y grants | — | — | no-store |
+| /api/admin/support/tickets | GET | Sesión + contexto administrativo activo (operations/global); lista limitada a 100 tickets, titular y mensajes de cada conversación | No aplica | Sin cuerpo; filtro de estado acotado | private/no-store; Vary: Cookie |
+| /api/admin/support/tickets/[ticketId] | PATCH | Sesión + contexto administrativo; RPC vuelve a validar grant admin activo, registra respuesta append-only y estado permitido | Same-origin | JSON 8 KiB | private/no-store; Vary: Cookie |
+| /api/support/tickets | GET, POST | Sesión Supabase; GET filtra estrictamente por user_id de sesión; POST crea ticket y primer mensaje atómicamente mediante RPC | POST same-origin | POST JSON 8 KiB; GET sin cuerpo | private/no-store; Vary: Cookie |
+| /api/support/tickets/[ticketId]/messages | POST | Sesión Supabase; RPC verifica titularidad del ticket y que no esté resuelto/cerrado antes de añadir mensaje | Same-origin | JSON 8 KiB | private/no-store; Vary: Cookie |
 | /api/admin/render-upload-reviews | GET, POST | Sesión + contexto admin | Administrador global; RPC vuelve a validar grant vigente, exclusión de ruta referenciada, versión/lease y auditoría append-only | M en POST | GET sin cuerpo; POST JSON 4 KiB | no-store |
 | /api/checkout | POST | Sesión Supabase | Usuario autenticado; orden propia, catálogo e idempotencia | M | JSON 32 KiB | no-store |
 | /api/health | GET | Sin sesión | Estado técnico booleano, sin secretos | — | — | no-store |

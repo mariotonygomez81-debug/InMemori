@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-**Alcance:** inventario estático de 52 rutas src/app/api/**/route.ts de la rama de construcción (36 rutas base de main más 15 handlers añadidos). Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
+**Alcance:** inventario estático de 56 rutas src/app/api/**/route.ts de la rama de construcción (36 rutas base de main más 15 handlers añadidos). Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
 
 ## Controles transversales verificados
 
@@ -25,6 +25,10 @@
 | /api/admin/orders | GET | Contexto admin; listado limitado al alcance permitido | No aplica | Sin cuerpo | No-store global |
 | /api/admin/overview | GET | Contexto admin; métricas de alcance permitido | No aplica | Sin cuerpo | No-store global |
 | /api/admin/users | GET | Sesión de administrador con alcance global; directorio limitado a 200 perfiles y grants | No aplica | Sin cuerpo | No-store global |
+| /api/admin/support/tickets | GET | Sesión + contexto administrativo activo (operations/global); lista limitada a 100 tickets, titular y mensajes de cada conversación | No aplica | Sin cuerpo; filtro de estado acotado | private/no-store; Vary: Cookie |
+| /api/admin/support/tickets/[ticketId] | PATCH | Sesión + contexto administrativo; RPC vuelve a validar grant admin activo, registra respuesta append-only y estado permitido | Same-origin | JSON 8 KiB | private/no-store; Vary: Cookie |
+| /api/support/tickets | GET, POST | Sesión Supabase; GET filtra estrictamente por user_id de sesión; POST crea ticket y primer mensaje atómicamente mediante RPC | POST same-origin | POST JSON 8 KiB; GET sin cuerpo | private/no-store; Vary: Cookie |
+| /api/support/tickets/[ticketId]/messages | POST | Sesión Supabase; RPC verifica titularidad del ticket y que no esté resuelto/cerrado antes de añadir mensaje | Same-origin | JSON 8 KiB | private/no-store; Vary: Cookie |
 | /api/admin/render-upload-reviews | GET, POST | Sesión de administrador con alcance global; grant DB verificado por RPC en cada operación | Solo revisiones de renders completados; no expone rutas Storage ni tokens; resolución versionada y auditada append-only | GET no aplica; POST same-origin | GET sin cuerpo; POST JSON 4 KiB | No-store global |
 | /api/checkout | POST | Sesión requerida; orden creada/reutilizada con user_id de la sesión; idempotencia y plan/precio validados | Same-origin | JSON 32 KiB | No-store global |
 | /api/health | GET | Público; solo estado de salud no secreto | No aplica | Sin cuerpo | No-store global |
