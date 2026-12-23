@@ -8,6 +8,7 @@ import { LogoutButton } from "@/components/auth/LogoutButton";
 import { AccountProfileForm } from "@/components/auth/AccountProfileForm";
 import { CreateMemorialForm } from "@/components/memorials/CreateMemorialForm";
 import { StoryCollection } from "@/components/dashboard/StoryCollection";
+import { OrderStatusItem } from "@/components/dashboard/OrderStatusItem";
 import { createClient } from "@/lib/supabase/server";
 
 const navigation = [
@@ -130,16 +131,8 @@ export default async function DashboardPage() {
             {ordersError ? <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">No se pudieron cargar tus órdenes. Volvé a intentar más tarde.</p> : orders?.length ? (
               <ul className="mt-5 divide-y divide-slate-100">
                 {orders.map(order => {
-                  const paid = isVerifiedPaid(order);
                   const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
-                  return <li key={order.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="font-semibold">{plan?.name ?? "Orden InMemori"}</p>
-                      <p className="mt-1 text-xs text-slate-500">Orden {order.id.slice(0, 8)} · {new Intl.DateTimeFormat("es-AR", { dateStyle: "medium" }).format(new Date(order.created_at))} · {new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(Number(order.amount_ars))}</p>
-                      <p className={`mt-1 text-xs font-semibold ${paid ? "text-emerald-700" : "text-amber-700"}`}>{paid ? "Pago verificado" : "Pago pendiente de verificación"}</p>
-                    </div>
-                    {paid ? <Link href={`/dashboard/create/${order.id}`} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700">Crear / continuar homenaje</Link> : <span className="text-xs text-slate-500">El asistente se habilitará al verificar el pago.</span>}
-                  </li>;
+                  return <OrderStatusItem key={order.id} initialOrder={order} planName={plan?.name ?? null} createdAt={order.created_at} />;
                 })}
               </ul>
             ) : <p className="mt-4 rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">Todavía no tenés órdenes. Podés empezar creando una historia en tu espacio personal.</p>}
