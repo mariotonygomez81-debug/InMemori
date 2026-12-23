@@ -37,6 +37,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
       if (message.includes("MEMORIAL_NOT_PUBLIC") || message.includes("TARGET_NOT_PUBLIC")) return json({ error: "El mensaje ya no está disponible para denunciar." }, 404);
       if (message.includes("REPORTS_DISABLED")) return json({ error: "Las denuncias no están disponibles para este homenaje." }, 403);
       if (message.includes("RATE_LIMITED")) return json({ error: "Se alcanzó el límite temporal de denuncias. Intentá más tarde." }, 429);
+      if (message.includes("IDEMPOTENCY_CONFLICT")) return json({ error: "El contenido cambió durante el reintento. Volvé a enviar la denuncia para iniciar una nueva solicitud." }, 409);
       if (message.includes("INPUT_INVALID")) return json({ error: "Los datos de la denuncia no son válidos." }, 400);
       throw error;
     }
