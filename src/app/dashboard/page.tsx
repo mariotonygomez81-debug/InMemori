@@ -9,6 +9,7 @@ import { AccountProfileForm } from "@/components/auth/AccountProfileForm";
 import { CreateMemorialForm } from "@/components/memorials/CreateMemorialForm";
 import { StoryCollection } from "@/components/dashboard/StoryCollection";
 import { OrderStatusItem } from "@/components/dashboard/OrderStatusItem";
+import { SupportCenter } from "@/components/dashboard/SupportCenter";
 import { createClient } from "@/lib/supabase/server";
 
 const navigation = [
@@ -16,7 +17,8 @@ const navigation = [
   { href: "#ordenes", label: "Mis órdenes", icon: ShoppingBag },
   { href: "#crear", label: "Crear historia", icon: Heart },
   { href: "#historias", label: "Mis historias", icon: FileText },
-  { href: "#cuenta", label: "Mi cuenta", icon: UserRound }
+  { href: "#cuenta", label: "Mi cuenta", icon: UserRound },
+  { href: "#soporte", label: "Soporte", icon: UserRound }
 ];
 
 export default async function DashboardPage() {
@@ -173,6 +175,8 @@ export default async function DashboardPage() {
               <StoryCollection stories={memorials ?? []} verifiedPaidOrderIds={Array.from(verifiedPaidOrderIds)} capsuleEligibleOrderIds={Array.from(capsuleEligibleOrderIds)} />
             )}
           </section>
+
+          <section id="soporte" className="inmemori-workspace-panel mt-8 scroll-mt-36"><SupportCenter /></section>
 
           <section id="cuenta" className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
             <div className="mb-5"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Preferencias personales</p><h2 className="mt-1 font-display text-2xl font-semibold">Tu cuenta</h2><p className="mt-1 text-sm text-slate-500">Mantené actualizados tus datos de contacto.</p></div>

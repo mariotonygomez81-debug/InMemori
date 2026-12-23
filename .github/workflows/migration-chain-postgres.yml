@@ -1,4 +1,4 @@
-name: InMemori migrations 001-042 + 044 + 055 security and plan pricing validation (043 excluded)
+name: InMemori migrations 001-042 + 044 + 055-062 security validation (043 excluded)
 
 on:
   push:
@@ -6,6 +6,14 @@ on:
       - chore/reproducible-npm-lock
     paths:
       - "supabase/migrations/**"
+      - "src/app/api/support/**"
+      - "src/app/api/admin/support/**"
+      - "src/components/dashboard/SupportCenter.tsx"
+      - "src/components/admin/SupportInbox.tsx"
+      - "tests/support-center.test.ts"
+      - "src/app/dashboard/page.tsx"
+      - "src/components/admin/AdminConsole.tsx"
+      - "package.json"
       - "workers/tests/sql/postgres_queue_baseline.sql"
       - "workers/tests/sql/public_view_security_assertions.sql"
       - "workers/tests/test_partner_commission_settlements_postgres.py"
@@ -18,6 +26,14 @@ on:
       - main
     paths:
       - "supabase/migrations/**"
+      - "src/app/api/support/**"
+      - "src/app/api/admin/support/**"
+      - "src/components/dashboard/SupportCenter.tsx"
+      - "src/components/admin/SupportInbox.tsx"
+      - "tests/support-center.test.ts"
+      - "src/app/dashboard/page.tsx"
+      - "src/components/admin/AdminConsole.tsx"
+      - "package.json"
       - "workers/tests/sql/postgres_queue_baseline.sql"
       - "workers/tests/sql/public_view_security_assertions.sql"
       - "workers/tests/test_partner_commission_settlements_postgres.py"
@@ -395,6 +411,32 @@ jobs:
               raise exception 'ORDER_STATUS_TIMELINE_APPEND_ONLY_GUARD_MISSING';
             end if;
           end $ordertracking$;
+          SQL
+      - name: Apply Hito 155 private support center and verify server-only access
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/062_private_support_center.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $supportcheck$
+          begin
+            if to_regclass('public.support_tickets') is null or to_regclass('public.support_ticket_messages') is null
+              or not exists(select 1 from pg_trigger where tgname='support_ticket_message_activity' and not tgisinternal)
+              or not exists(select 1 from pg_trigger where tgname='support_ticket_messages_append_only' and not tgisinternal) then
+              raise exception 'SUPPORT_CENTER_SCHEMA_MISSING';
+            end if;
+            if has_table_privilege('anon','public.support_tickets','SELECT')
+              or has_table_privilege('authenticated','public.support_tickets','SELECT')
+              or has_table_privilege('authenticated','public.support_ticket_messages','INSERT')
+              or not has_table_privilege('service_role','public.support_tickets','SELECT') then
+              raise exception 'SUPPORT_CENTER_TABLE_GRANTS_MISMATCH';
+            end if;
+            if has_function_privilege('anon','public.create_support_ticket(uuid,text,text,text)','EXECUTE')
+              or has_function_privilege('authenticated','public.create_support_ticket(uuid,text,text,text)','EXECUTE')
+              or not has_function_privilege('service_role','public.create_support_ticket(uuid,text,text,text)','EXECUTE')
+              or has_function_privilege('authenticated','public.append_support_ticket_message(uuid,uuid,text,boolean,text)','EXECUTE')
+              or not has_function_privilege('service_role','public.append_support_ticket_message(uuid,uuid,text,boolean,text)','EXECUTE') then
+              raise exception 'SUPPORT_CENTER_RPC_GRANTS_MISMATCH';
+            end if;
+          end $supportcheck$;
           SQL
       - name: Run isolated B2B commission and admin YouTube retry PostgreSQL tests
         run: |

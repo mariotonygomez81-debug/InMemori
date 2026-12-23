@@ -8127,3 +8127,12 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - Los contratos heredados que impedían refrescar pedidos pagados se adaptaron para permitir refresco de logística sin conceder mutaciones al titular. La CI final del SHA funcional aprobó toda la suite.
 - PR #1 abierta Draft, mergeable, sin merge; HEAD `9555280f6d62f02b8f74a0107fe21eac40736b39`. `main` intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; compare 1.593 ahead / 2 behind, merge-base `87d1da1f2020076445e424382187ba60b87caac8`.
 - Restricciones respetadas: no workflows manuales, tests locales, Docker ejecutado, escrituras/migraciones remotas Supabase/Storage, operaciones/despliegues Render, nuevas dependencias, recursos ni costos. Migración 061 no aplicada en Supabase remoto y el módulo no está activo en producción. Prompt de mejoras futuras sin cambios.
+
+
+## HITO 155 — Centro privado de soporte — 23/12/2026
+- Se incorpora Centro de soporte al espacio del titular: alta de solicitudes por asunto/categoría, conversación privada, respuestas posteriores y estados de seguimiento. El titular solo consulta y responde solicitudes propias; las solicitudes resueltas/cerradas no aceptan nuevas respuestas.
+- Se incorpora Soporte al Centro de Administración para cuentas con acceso administrativo activo. La bandeja filtra por estado, muestra el titular y el hilo, y permite responder registrando el nuevo estado.
+- Migración `062_private_support_center.sql`: tablas `support_tickets` y `support_ticket_messages`, RLS habilitada, acceso directo exclusivamente service_role, RPCs server-only y mensajes append-only protegidos por trigger.
+- APIs: `/api/support/tickets`, `/api/support/tickets/[ticketId]/messages`, `/api/admin/support/tickets` y `/api/admin/support/tickets/[ticketId]`. Se validan sesión, titularidad/permiso, CSRF, límites de cuerpo y cache privado no-store.
+- UI: `SupportCenter.tsx` y `SupportInbox.tsx`; contrato `tests/support-center.test.ts` integrado en `test:preview` y workflow PostgreSQL.
+- Sin correo saliente, integraciones, SLA prometido, dependencias, buckets o recursos nuevos. Migración solo versionada, no aplicada en Supabase remoto. Sin Storage remoto, Render, despliegues ni workflows manuales. CI pendiente de verificación automática.

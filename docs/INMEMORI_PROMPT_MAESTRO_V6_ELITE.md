@@ -2578,3 +2578,11 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - En el primer ciclo CI fallaron dos contratos históricos que asumían que el titular no podía refrescar órdenes ya pagadas. Se actualizaron para el nuevo requisito de refresco logístico y la suite completa final aprobó en el SHA funcional indicado.
 - PR #1 permanece abierta Draft, mergeable y sin fusionar; HEAD funcional verificado `9555280f6d62f02b8f74a0107fe21eac40736b39`. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; comparación: 1.593 commits ahead / 2 behind, merge-base `87d1da1f2020076445e424382187ba60b87caac8`.
 - La migración y el código están versionados en la rama y **no están activos en producción**. Sin escrituras/migraciones remotas Supabase/Storage, operaciones/despliegues Render, workflows manuales, dependencias, recursos ni costos. El Prompt Maestro de Mejoras Futuras permanece intacto (SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
+
+
+## HITO 155 — Centro privado de soporte — 23/12/2026
+- Añadir canal autenticado de soporte al espacio del titular: solicitudes por categoría, historial de conversación, respuestas y estados abiertos, en revisión, esperando al titular, resueltos y cerrados.
+- Administración dispone de bandeja filtrable para leer conversaciones, responder y actualizar estado. El acceso se limita a titulares y administradores con autorización activa; no concede acceso a contenidos privados ajenos al ticket.
+- Persistencia en `support_tickets` y `support_ticket_messages`, RLS habilitada, sin permisos directos para anon/authenticated, RPC server-only y mensajes append-only.
+- Las APIs validan sesión, titularidad o autorización administrativa, CSRF en mutaciones, límites de cuerpo y respuestas seguras. No se incorpora correo saliente, proveedor externo ni promesa de SLA.
+- Migración 062 versionada y añadida a la cadena PostgreSQL desechable de CI; no aplicar en Supabase remoto.

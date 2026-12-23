@@ -528,3 +528,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - La acción «Actualizar seguimiento» permanece disponible para órdenes pagadas y despachadas; «Actualizar estado» se mantiene para órdenes cuyo pago aún se verifica. Estados de carga y error son visibles y anunciados.
 - Los eventos históricos de tipo snapshot se identifican como estado registrado al habilitar el seguimiento, sin atribuirles fechas de cambios que no se conservaron antes de la migración. El cliente no puede alterar el estado logístico.
 - Contratos UI/API/DB en `tests/order-tracking.test.ts`; SHA funcional validado `9555280f6d62f02b8f74a0107fe21eac40736b39`, 350/350 pruebas y TypeScript PASS, ESLint 0 errores. El módulo sigue sin desplegarse.
+
+
+## Aplicación UI — HITO 155 — Centro de soporte — 23/12/2026
+- El espacio del titular incorpora Soporte a la navegación persistente, con formulario de solicitud y panel de conversaciones en dos columnas en escritorio y apilado en móvil.
+- El hilo diferencia mensajes del titular y del equipo InMemori, muestra fechas localizadas, estados y respuestas accesibles. Las solicitudes cerradas indican cómo abrir una nueva.
+- Administración incorpora bandeja de soporte con filtros táctiles por estado, lista de solicitudes y conversación seleccionada; permite responder y registrar el nuevo estado.
+- Se mantienen superficies cálidas, contraste, foco visible, estados de carga/error/vacío y límites de texto. No se sugiere correo ni plazo de respuesta no implementado.
