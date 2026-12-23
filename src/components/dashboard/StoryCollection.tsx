@@ -82,9 +82,10 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
       const matchesQuery = !normalizedQuery || searchableValues
         .some(value => value.toLocaleLowerCase("es-AR").includes(normalizedQuery));
       const matchesFilter = filter === "all" ||
-        (filter === "draft" && story.is_preview_draft) ||
+        (filter === "draft" && story.is_preview_draft && !story.is_public) ||
         (filter === "published" && story.is_public && !story.is_preview_draft) ||
-        (filter === "private" && !story.is_public && !story.is_preview_draft);
+        (filter === "private" && !story.is_public && !story.is_preview_draft) ||
+        (filter === "review" && story.is_preview_draft && story.is_public);
       const matchesCategory = categoryFilter === "all" || story.category === categoryFilter;
       return matchesQuery && matchesFilter && matchesCategory;
     });
@@ -106,6 +107,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
             <option value="draft">Borradores</option>
             <option value="published">Publicadas</option>
             <option value="private">Privadas</option>
+            <option value="review">Requieren revisión</option>
           </select>
         </label>
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm">
