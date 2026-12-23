@@ -490,3 +490,9 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Workflow de aplicación: TypeScript estricto SUCCESS; **339/339 pruebas, 0 fallos**, incluida la prueba Hito 150; ESLint SUCCESS. Las verificaciones PostgreSQL utilizaron infraestructura desechable de CI, no Supabase remoto. No se ejecutaron pruebas locales ni Docker.
 - PR #1 continúa abierta, Draft y sin fusionar; HEAD `cf086d0529eb6ffc6f20da0f820617f2e4669293`, mergeable según la consulta final, sin realizar merge ni rebase. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; comparación: 1.503 commits ahead / 2 behind, merge-base `87d1da1f2020076445e424382187ba60b87caac8`.
 - Sin escrituras remotas en Supabase/Storage, migraciones remotas, operaciones ni despliegues Render, workflows manuales, dependencias, recursos ni costos. La estimación global se mantiene en 76%; esta mejora de accesibilidad no justifica por sí sola aumentar el porcentaje.
+
+## Aplicación UI — HITO 151 — Continuidad de universos de historia — 23/12/2026
+- Las páginas editoriales de Mascotas e Historias en vida transmiten el contexto seleccionado a registro/ingreso y confirmación de correo sin perder el destino de retorno.
+- El formulario de creación muestra la categoría y el propósito adecuados al entrar desde cada universo, además de un texto breve que explica la selección inicial. Todos los campos siguen siendo editables.
+- Se mantiene el sistema visual existente, la experiencia mobile-first y el principio de borrador privado; no se introduce una pantalla o acción que simule publicación ni se cambian permisos.
+- Implementación en `StoryUniversePage.tsx`, `CreateMemorialForm.tsx` y rutas de autenticación; contrato en `tests/dashboard-workspace.test.ts`. SHA de código/contratos: `9c339191d0f438a5f78a25ec3bdb293c13fef9df`. CI automática parcialmente completada al registrar; verificación final pendiente.
