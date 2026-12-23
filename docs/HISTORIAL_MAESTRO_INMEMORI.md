@@ -7990,3 +7990,17 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - Workflow de aplicación: TypeScript estricto SUCCESS; **333/333 pruebas, 0 fallos**; Hito 144 subtest 117; ESLint SUCCESS. Los demás cinco workflows pull_request finalizaron SUCCESS. Las pruebas de PostgreSQL usaron infraestructura desechable de CI, no Supabase remoto.
 - La primera ejecución del test detectó una expresión regular mal escapada en el contrato nuevo y detuvo TypeScript antes de ejecutar la suite. Se corrigió únicamente la expresión regular; el SHA final indicado pasó TypeScript, suite completa y ESLint. No se relajó lógica de producto ni controles de seguridad. No se iniciaron workflows manuales ni se ejecutaron pruebas locales.
 - Sin escrituras remotas en Supabase/Storage, migraciones remotas, cambios/despliegues Render, dependencias, recursos ni costos. PR #1 continúa abierta, Draft y sin fusionar; `main` permanece intacta. La rama conserva divergencia preexistente: 1.455 commits ahead / 2 behind frente a `main` (HEAD `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`, merge-base `87d1da1f2020076445e424382187ba60b87caac8`). No se realizó merge, rebase ni actualización de base.
+
+
+## HITO 145 — Recuentos contextuales en los filtros de la biblioteca personal — 23/12/2026
+### Objetivo y comportamiento
+- Facilitar que el titular comprenda la distribución de sus historias antes de elegir un filtro, mostrando recuentos en las opciones de estado y categoría.
+- Estados: total, borrador privado, publicado, privado y estado inconsistente que requiere revisión. Categorías: total, Persona, Mascota y Figura histórica.
+- Los contadores de estado reproducen exactamente las condiciones del filtrado; cada historia queda en una sola categoría de estado, incluida la combinación contradictoria `is_preview_draft=true` e `is_public=true`.
+
+### Implementación y límites
+- Implementación en `src/components/dashboard/StoryCollection.tsx`, commit `13a4cd5fcab0cf4adca23fd3f112a9ee3f7dd69a`. Los valores se derivan con `useMemo` del array `stories` que ya entrega el dashboard autenticado; no se solicita información adicional.
+- Contrato añadido en `tests/dashboard-workspace.test.ts`, commit `dca0e671e954dc474c115fba698251f8f048bff2`, para cubrir clasificación y presentación de recuentos.
+- No se modifican datos ni estados; los borradores permanecen privados, las historias públicas siguen requiriendo `is_public=true` y `is_preview_draft=false`, y los estados contradictorios no reciben acciones de publicación ni reparación automática.
+- Sin endpoints, consultas nuevas, mutaciones, persistencia, migraciones, esquema, RLS, permisos, dependencias, recursos ni costos. Sin escrituras remotas en Supabase/Storage ni operaciones Render.
+- CI automática del SHA contractual estaba en curso al registrar esta entrada; el resultado final se documentará por separado. No se ejecutaron pruebas locales, Docker ni workflows manuales.
