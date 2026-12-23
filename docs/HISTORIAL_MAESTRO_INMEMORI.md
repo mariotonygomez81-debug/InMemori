@@ -7840,3 +7840,26 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - SHA corregido de implementación/contratos: `fe719967f87e54c5891d04f32c244312df3e029e`. GitHub Actions finalizó **2/2 workflows `push` y 6/6 `pull_request` en `success`**. El workflow de aplicación confirmó TypeScript estricto, **325/325 pruebas** y ESLint. También finalizaron correctamente los contratos de audio privado, migraciones y seguridad PostgreSQL, cola/worker/PostgreSQL, inventario de vídeo y runtime Docker sin ejecución de contenedores.
 - La primera ejecución había fallado por dos expectativas estáticas obsoletas (Hito 134 y contrato de fallo de firma de foto); se corrigieron sin debilitar los controles de seguridad. El contrato específico Hito 136 pasó en la ejecución corregida.
 - El estado combinado de GitHub no expone checks configurados; se verificaron los resultados individuales de Actions. Las pruebas PostgreSQL usaron infraestructura desechable de CI, no Supabase remoto. No se iniciaron workflows manuales. Los commits documentales posteriores no tienen CI propio; los resultados corresponden al SHA de contrato anterior.
+
+
+## HITO 137 — Biblioteca personal: búsqueda contextual y claridad de privacidad — 23/12/2026
+
+### Documentos rectores leídos
+- docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md, docs/HISTORIAL_MAESTRO_INMEMORI.md y docs/PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md; además del prompt rector de diseño docs/PROMPT_MAESTRO_DISENO_UI_UX_INMEMORI_V3.md.
+- El backlog de mejoras futuras se consultó solo como límite de alcance: no se ejecutaron ni reclasificaron propuestas FUT. El cambio pertenece a la biblioteca de 1.0 y no introduce una propuesta futura.
+
+### Implementación
+- src/components/dashboard/StoryCollection.tsx: búsqueda por nombre, slug, epitafio/dedicatoria, propósito y categoría; filtros independientes de estado y tipo (Persona, Mascota, Figura histórica); etiqueta «Identificador privado» para borradores y registros privados; ruta pública visible solo para historias públicas no borrador.
+- tests/dashboard-workspace.test.ts: contrato Hito 137 y actualización de la expectativa de filtro de mascotas para usar el selector de categoría.
+- No se cambiaron páginas servidor, consulta Supabase, APIs, RLS, Storage, esquema, pagos ni publicación. Se preserva el filtro owner-scoped de la biblioteca y todos los gates previos.
+
+### Commits
+- UI: 8c82eafc7456538869f87d2cb0825b7b36f56500.
+- Separación de filtros: 4aa6228fd7073258126e73c4d947ee000aab295b.
+- Contratos: 26a6e37746e9faa9cae07dbfcc7091b6ba81f6cd.
+
+### CI y límites de verificación
+- SHA de implementación/contratos: 26a6e37746e9faa9cae07dbfcc7091b6ba81f6cd.
+- CI automático: 2/2 workflows push SUCCESS (npm/lockfile y generación reproducible de lockfile). En pull_request, inventario de vídeo y contrato Docker finalizaron SUCCESS; aplicación, audio privado, migraciones/PostgreSQL y cola/worker estaban en ejecución al primer corte. El estado combinado no expone checks configurados.
+- No se inició, reintentó ni canceló ningún workflow manual. No se ejecutaron pruebas locales. Las validaciones PostgreSQL/Storage del CI corren en infraestructura desechable o mocks según cada workflow, no en Supabase remoto.
+- No se realizaron escrituras remotas en Supabase/Storage, migraciones remotas, cambios ni despliegues Render; no se añadieron dependencias ni recursos. main permanece en 87d1da1f2020076445e424382187ba60b87caac8; PR #1 sigue abierta/Draft/sin merge.
