@@ -37,7 +37,7 @@ export function ReportPublicCondolence({ slug, condolenceId }: { slug: string; c
         body:JSON.stringify({condolenceId,reportKey:key,reason,details})
       });
       const data: {error?:string;received?:boolean}=await response.json();
-      if(!response.ok||!data.received)throw new Error(data.error||"No se pudo recibir la denuncia.");
+      if(!response.ok||!data.received){if(response.status===409){setReportKey(null);try{sessionStorage.removeItem(storageKey);}catch{/* ignore unavailable storage */}}throw new Error(data.error||"No se pudo recibir la denuncia.");}
       setNotice("Gracias. Recibimos la denuncia para revisión de la plataforma.");
       setOpen(false);setDetails("");setReportKey(null);
       try{sessionStorage.removeItem(storageKey);}catch{/* ignore unavailable storage */}
