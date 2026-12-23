@@ -181,8 +181,8 @@ test("pet and living-story universes have dedicated routes and account entry poi
   assert.match(pets, /StoryUniversePage universe="pets"/);
   assert.match(living, /StoryUniversePage universe="living"/);
   assert.match(universe, /Privado desde el inicio/);
-  assert.match(universe, /href="\/register"/);
-  assert.match(universe, /href="\/login"/);
+  assert.match(universe, /href=\{`\/register\?next=/);
+  assert.match(universe, /href=\{`\/login\?next=/);
   assert.match(universe, /Crear la historia de mi mascota/);
   assert.match(universe, /Tu historia no espera al mañana/);
   assert.match(adminConsole, /rounded-\[1.75rem\].*bg-\[#FAF9F6\]/);
@@ -661,7 +661,7 @@ test("life-first entry preserves pet or living-story intent through signup, logi
   const registerPage = readFileSync(join(process.cwd(), "src/app/register/page.tsx"), "utf8");
   const loginPage = readFileSync(join(process.cwd(), "src/app/login/page.tsx"), "utf8");
   const safeNext = readFileSync(join(process.cwd(), "src/lib/auth-safe-next-path.ts"), "utf8");
-  assert.match(universePage, /encodeURIComponent\("\/dashboard\?universe=\$\{universe\}"\)/);
+  assert.match(universePage, /encodeURIComponent\(`\/dashboard\?universe=\$\{universe\}`\)/);
   assert.match(registerPage, /dashboard\\\?universe=\(pets\|living\)/);
   assert.match(loginPage, /dashboard\\\?universe=\(pets\|living\)/);
   assert.match(safeNext, /dashboard\\\?universe=\(pets\|living\)/);
