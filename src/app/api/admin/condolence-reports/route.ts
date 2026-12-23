@@ -13,7 +13,7 @@ const resolveSchema = z.object({
   expectedVersion: z.number().int().min(0).max(2_147_483_646),
   requestId: z.string().uuid(),
   decision: z.enum(["resolved","dismissed"]),
-  reasonCode: z.enum(["action_taken","no_action","duplicate","insufficient_information"])
+  reasonCode: z.enum(["reviewed","no_action","duplicate","insufficient_information"])
 }).strict();
 
 export async function GET() {
