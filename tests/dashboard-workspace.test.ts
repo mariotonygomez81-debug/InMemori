@@ -164,7 +164,7 @@ test("creating a story opens its private preview without publishing it", () => {
   assert.match(form, /El servidor no confirmó el identificador del borrador/);
   assert.match(createRoute, /is_public: false/);
   assert.match(createRoute, /is_preview_draft: true/);
-  assert.match(createRoute, /if \(existing && isSameFreeMemorialDraft\(existing, input\)\)/);
+  assert.match(createRoute, /if \(existing && existing\.order_id === null && existing\.is_preview_draft === true && existing\.is_public === false && isSameFreeMemorialDraft\(existing, input\)\)/);
 });
 
 
@@ -276,7 +276,7 @@ test("Hito 115 improves story editing feedback and accessible paid gallery contr
 
   assert.match(editor, /aria-live="polite"/);
   assert.match(editor, /aria-describedby="story-biography-help story-biography-count"/);
-  assert.match(editor, /Cambios guardados correctamente/);
+  assert.match(editor, /Cambios guardados y confirmados por el servidor/);
   assert.match(editRoute, /\.eq\("user_id", user\.id\)/);
   assert.match(editRoute, /\.eq\("is_preview_draft", true\)/);
   assert.match(editRoute, /\.eq\("is_public", false\)/);
@@ -408,7 +408,7 @@ test("Hito 128 requires confirmed private draft snapshots and preserves ambiguou
   assert.match(createForm, /let result: \{ error\?/);
   assert.match(createForm, /result\.memorial\?\.is_preview_draft !== true/);
   assert.match(createForm, /result\.memorial\?\.is_public !== false/);
-  assert.match(createForm, /respuesta de forma incompleta/);
+  assert.match(createForm, /respondió de forma incompleta/);
 
   assert.match(editor, /La respuesta del servidor está incompleta/);
   assert.match(editor, /Tus cambios siguen pendientes/);
