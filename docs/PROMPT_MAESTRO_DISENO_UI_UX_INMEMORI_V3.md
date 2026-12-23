@@ -349,3 +349,11 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Cuando la biblioteca contiene estados contradictorios, mostrar un aviso breve con el total y una acción directa al filtro «Requieren revisión». Al activar el acceso, limpiar búsqueda y categoría para mostrar todos los registros pendientes.
 - Mantener el aviso accesible y responsive; explicar que el estado requiere revisión y que no se realizó ninguna modificación o publicación automática. No repetir el aviso cuando el filtro dedicado ya está activo.
 - El recuento usa exclusivamente el snapshot del titular ya consultado. No añadir consultas, persistencia, mutaciones ni acciones de publicación. Preservar los controles de privacidad y el control explícito del titular.
+
+
+### Hito 139 — verificación final de CI automática
+- SHA final de implementación/contrato: `4dac2dc5db69f88de98c491b0e95f8b176f294b1`. GitHub Actions: **2/2 workflows `push` y 6/6 workflows `pull_request` SUCCESS**. Runs `push`: `51355983415` y `51355983213`. Runs `pull_request`: `51355997860`, `51355997935`, `51355997913`, `51355998007`, `51355997811` y `51355997909`.
+- Workflow de aplicación: TypeScript estricto SUCCESS; **328/328 pruebas, 0 fallos**, con Hito 139 identificado como subtest 112; ESLint SUCCESS con 4 warnings no bloqueantes ya existentes (tres recomendaciones de `<img>` y una dependencia de `useEffect`).
+- También SUCCESS: validación de audio privado, inventario de vídeo en modo lectura, contrato Docker (sin construir ni ejecutar contenedores), cola/worker con PostgreSQL desechable y cadena de migraciones en PostgreSQL desechable. Ninguna prueba escribió en el proyecto Supabase remoto.
+- La primera ejecución detectó errores únicamente en el contrato nuevo: una expresión regular mal escapada (fallo TypeScript) y luego una expectativa que intentaba cruzar saltos de línea. Se corrigió el test para comprobar por separado los tres setters; la ejecución final completa pasó. No se relajaron controles de privacidad ni titularidad.
+- Los commits documentales posteriores no tienen CI propia; el resultado se atribuye exclusivamente al SHA funcional/contrato `4dac2dc5db69f88de98c491b0e95f8b176f294b1`. No se inició ni reintentó ningún workflow manual.
