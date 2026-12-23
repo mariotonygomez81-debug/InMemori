@@ -654,3 +654,19 @@ test("story creation provides live character counters for optional text fields",
   assert.match(storyEditor, /id="story-biography-counter"[\s\S]*\{biography\.length\.toLocaleString\("es-AR"\)\} \/ 10\.000 caracteres/);
   assert.match(storyEditor, /aria-live="polite"/);
 });
+
+
+test("life-first entry preserves pet or living-story intent through signup, login and email confirmation", () => {
+  const universePage = readFileSync(join(process.cwd(), "src/components/marketing/StoryUniversePage.tsx"), "utf8");
+  const registerPage = readFileSync(join(process.cwd(), "src/app/register/page.tsx"), "utf8");
+  const loginPage = readFileSync(join(process.cwd(), "src/app/login/page.tsx"), "utf8");
+  const safeNext = readFileSync(join(process.cwd(), "src/lib/auth-safe-next-path.ts"), "utf8");
+  assert.match(universePage, /encodeURIComponent\("\/dashboard\?universe=\$\{universe\}"\)/);
+  assert.match(registerPage, /dashboard\\\?universe=\(pets\|living\)/);
+  assert.match(loginPage, /dashboard\\\?universe=\(pets\|living\)/);
+  assert.match(safeNext, /dashboard\\\?universe=\(pets\|living\)/);
+  assert.match(storyEditor, /useSearchParams/);
+  assert.match(storyEditor, /startsWithPetStory \? "pet" : "person"/);
+  assert.match(storyEditor, /startsWithPetStory \? "pet_profile" : startsWithLivingStory \? "personal_story" : "memorial"/);
+  assert.match(storyEditor, /startsWithPetStory \|\| startsWithLivingStory \? "alive" : "not_specified"/);
+});
