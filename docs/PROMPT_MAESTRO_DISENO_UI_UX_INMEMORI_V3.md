@@ -336,3 +336,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Las historias privadas y borradores identifican su slug como dato interno privado; solo una historia marcada como pública y no borrador presenta la ruta pública. No sugerir que un borrador tiene enlace público.
 - Mantener controles responsive, etiquetas accesibles, feedback de cantidad de resultados y limpieza de filtros. El comportamiento se limita a datos que ya llegan desde la consulta autenticada; no ampliar permisos ni persistencia.
 - La prioridad continúa siendo privacidad, titularidad y publicación explícita por encima de la presentación visual.
+
+
+## Aplicación UI — HITO 138 — Filtro para estados que requieren revisión — 23/12/2026
+- Agregar a la biblioteca personal una opción independiente «Requieren revisión» para registros que combinan `is_preview_draft=true` e `is_public=true`.
+- No clasificar estos registros como borradores normales ni como publicaciones confirmadas. Mantener la etiqueta «Estado inconsistente», explicar que requiere revisión y no ofrecer acciones de publicación en la tarjeta.
+- No mutar ni reparar el estado automáticamente. La interfaz solo filtra el snapshot que ya fue obtenido con alcance del titular; cualquier corrección debe usar un flujo servidor autorizado y una decisión explícita del titular.
+- Conservar los filtros separados, accesibilidad del selector, diseño responsive y la regla de que solo `is_public=true` con `is_preview_draft=false` expone el enlace público.
