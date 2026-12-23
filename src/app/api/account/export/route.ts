@@ -48,8 +48,8 @@ export async function GET() {
       memorialIds.length ? readRows(admin.from("memorial_qr_plates").select("id,memorial_id,order_id,created_at,triangle_count,volume_mm3,qr_matrix_modules,geometry").in("memorial_id", memorialIds), "qr_plates") : []
     ]);
 
-    const uniqueById = (rows: any[]) => [...new Map(rows.map(row => [row.id, row])).values()];
-    const uniqueEvents = (rows: any[]) => [...new Map(rows.map(row => [row.id, row])).values()];
+    const uniqueById = (rows: any[]) => Array.from(new Map(rows.map(row => [row.id, row])).values());
+    const uniqueEvents = (rows: any[]) => Array.from(new Map(rows.map(row => [row.id, row])).values());
     const messagesByTicket = tickets.map((ticket: { id: string }) => ({
       ...ticket,
       messages: supportMessages.filter((message: { ticket_id: string }) => message.ticket_id === ticket.id)
