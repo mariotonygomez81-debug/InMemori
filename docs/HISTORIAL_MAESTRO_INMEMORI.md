@@ -7813,3 +7813,12 @@ Render confirmó el deploy `dep-dcl90ec0916s73d8r3h0` como `live` sobre `c934333
 - Implementación: `18fdd9038c3fa52bb3c17d44596442195f0ef633`; limpieza de variable no utilizada: `d46bdd5a8a26883d822f9314cc077aae220a40a6`; contrato: `5f0bea075f219709c5bfada7d409a803db3146fd`.
 - CI consultado para el SHA de contrato: todavía no aparecen ejecuciones `push` ni `pull_request`; el estado combinado tampoco expone checks. CI **sin confirmar**, no aprobado. No se inició ningún workflow manual ni se ejecutaron pruebas locales.
 - Sin escrituras remotas en Supabase/Storage, migraciones, cambios/despliegues Render, dependencias, recursos ni costos. `main` permanece intacta; PR #1 continúa abierta, Draft y sin fusionar.
+
+
+## HITO 136 — Resiliencia de la galería en la vista previa privada — 22/12/2026
+
+- En `/dashboard/memorials/[id]/preview`, la preparación de URLs firmadas para fotografías deja de ser una operación todo-o-nada. Un fallo individual se contabiliza y no impide mostrar las fotografías que sí pudieron prepararse ni el resto de la historia.
+- La vista de revisión informa cuántas fotografías no pudieron prepararse en esa consulta e indica volver al editor/actualizar la vista previa. No expone rutas, mensajes internos ni detalles de Storage.
+- Se conserva el acceso autenticado, el filtro por titular (`user_id`), el filtro de borrador privado (`is_preview_draft=true`, `is_public=false`), bucket privado `memorial-uploads` y URLs firmadas de 900 segundos. No se modifican API, esquema, datos, permisos ni publicación.
+- Contrato focalizado añadido en `tests/dashboard-workspace.test.ts`. Sin pruebas locales ni workflows manuales; sin escrituras remotas Supabase/Storage, migraciones, cambios/despliegues Render, dependencias, recursos ni costos. `main` no se modifica y PR #1 permanece abierta/Draft/sin fusionar.
+- CI al primer cierre: para el SHA de contrato `59c2e89e3e62346508fdf8a91c8c607a2f3f5318`, GitHub Actions no devolvió ejecuciones `push` ni `pull_request` y el estado combinado no expuso checks. CI queda **sin confirmar**, no aprobado. Se consultará nuevamente sin iniciar workflows manuales.
