@@ -415,3 +415,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Workflow de aplicación: TypeScript estricto SUCCESS; **333/333 pruebas, 0 fallos**; Hito 144 subtest 117; ESLint SUCCESS. Los demás cinco workflows pull_request finalizaron SUCCESS. Las pruebas de PostgreSQL usaron infraestructura desechable de CI, no Supabase remoto.
 - La primera ejecución del test detectó una expresión regular mal escapada en el contrato nuevo y detuvo TypeScript antes de ejecutar la suite. Se corrigió únicamente la expresión regular; el SHA final indicado pasó TypeScript, suite completa y ESLint. No se relajó lógica de producto ni controles de seguridad. No se iniciaron workflows manuales ni se ejecutaron pruebas locales.
 - Sin escrituras remotas en Supabase/Storage, migraciones remotas, cambios/despliegues Render, dependencias, recursos ni costos. PR #1 continúa abierta, Draft y sin fusionar; `main` permanece intacta. La rama conserva divergencia preexistente: 1.455 commits ahead / 2 behind frente a `main` (HEAD `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`, merge-base `87d1da1f2020076445e424382187ba60b87caac8`). No se realizó merge, rebase ni actualización de base.
+
+
+## Aplicación UI — HITO 145 — Recuentos contextuales en filtros de biblioteca — 23/12/2026
+- Los selectores de estado y tipo de historia muestran recuentos calculados sobre la biblioteca del titular: total, borradores privados, publicadas, privadas, historias que requieren revisión, personas, mascotas y figuras históricas.
+- Mantener los contadores sincronizados con el snapshot autenticado y las mismas reglas de clasificación que usa el filtro. No presentar un estado contradictorio como publicado ni ocultar su recuento de revisión.
+- Conservar selectores nativos accesibles, foco visible, controles táctiles y adaptación móvil. Los recuentos son informativos y no habilitan acciones ni modifican historias.
+- Sin consultas adicionales, persistencia, mutaciones, permisos, publicación automática o dependencias nuevas. Contrato en `tests/dashboard-workspace.test.ts`.
