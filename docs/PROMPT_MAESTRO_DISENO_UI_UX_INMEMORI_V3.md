@@ -444,3 +444,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Workflow de aplicación: **335/335 pruebas, 0 fallos**; el contrato Hito 146 se ejecutó como subtest 119. TypeScript estricto y ESLint finalizaron sin errores. ESLint reportó 4 warnings no bloqueantes ya existentes en otros componentes.
 - No hubo fallos de la prueba Hito 146. Las comprobaciones PostgreSQL utilizaron infraestructura desechable de CI, no Supabase remoto. No se iniciaron workflows manuales ni se ejecutaron pruebas locales o Docker.
 - Los resultados se atribuyen al SHA funcional/contractual `f46e0b6de655d658651e5ba7c4bbe7feb5a5b74c`; los commits documentales posteriores no tienen CI propia.
+
+
+## Aplicación UI — HITO 147 — Limpieza contextual de búsqueda en biblioteca — 23/12/2026
+- Dentro del campo de búsqueda, mostrar un botón compacto de limpieza solo cuando haya texto. Debe anunciarse como «Limpiar búsqueda de historias», incluir foco visible y conservar el tamaño táctil adecuado.
+- La acción borra exclusivamente el texto buscado; no debe restablecer filtros de estado, categoría ni orden. Los resultados y el contador se actualizan a partir del mismo snapshot autenticado.
+- Mantener accesibilidad por teclado/lector de pantalla, adaptación móvil, titularidad, privacidad y ausencia de publicación implícita. Sin nuevas consultas ni dependencias.
+- Contrato en `tests/dashboard-workspace.test.ts`.
