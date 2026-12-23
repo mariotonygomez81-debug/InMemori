@@ -51,7 +51,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   useEffect(() => {
-    if (!hasUnsavedChanges) return;
+    if (!hasUnsavedChanges && !file && !busy) return;
     const warnBeforeLeave = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
@@ -64,7 +64,12 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
       if (!(anchor instanceof HTMLAnchorElement) || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
       const destination = new URL(anchor.href, window.location.href);
       if (destination.origin !== window.location.origin || destination.href === window.location.href) return;
-      if (!window.confirm("Tenés cambios sin guardar. ¿Querés salir y descartarlos?")) event.preventDefault();
+      if (busy) {
+        event.preventDefault();
+        setError("Esperá a que termine la operación actual antes de salir del editor.");
+        return;
+      }
+      if ((hasUnsavedChanges || file) && !window.confirm("Tenés cambios sin guardar o una fotografía seleccionada. ¿Querés salir y descartarlos?")) event.preventDefault();
     };
     window.addEventListener("beforeunload", warnBeforeLeave);
     document.addEventListener("click", guardInternalNavigation, true);
@@ -72,7 +77,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
       window.removeEventListener("beforeunload", warnBeforeLeave);
       document.removeEventListener("click", guardInternalNavigation, true);
     };
-  }, [hasUnsavedChanges]);
+  }, [hasUnsavedChanges, file, busy]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
@@ -157,7 +162,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
               <p className="mt-1 text-xs leading-5 text-amber-900/80">Podés revisar los cambios antes de compartirlo. Nada se publica desde esta pantalla.</p>
               {hasUnsavedChanges && <p role="status" className="mt-2 text-xs font-semibold text-amber-950">Tenés cambios pendientes. Guardalos antes de abrir la vista previa.</p>}
             </div>
-            <Link href={`/dashboard/memorials/${memorial.id}/preview`} onClick={event => { if (hasUnsavedChanges) { event.preventDefault(); setError("Guardá los cambios pendientes antes de abrir la vista previa."); } }} className="inline-flex min-h-11 items-center rounded-full bg-[#0F172A] px-5 text-sm font-semibold text-white transition hover:bg-slate-700">Ver vista previa</Link>
+            <Link href={`/dashboard/memorials/${memorial.id}/preview`} onClick={event => { if (hasUnsavedChanges || file || busy) { event.preventDefault(); setError(busy ? "Esperá a que termine la operación actual antes de abrir la vista previa." : "Guardá los cambios pendientes o cargá la fotografía seleccionada antes de abrir la vista previa."); } }} className="inline-flex min-h-11 items-center rounded-full bg-[#0F172A] px-5 text-sm font-semibold text-white transition hover:bg-slate-700">Ver vista previa</Link>
           </div>
 
           <form onSubmit={save} onChange={() => setHasUnsavedChanges(true)} className="space-y-5">\n            <fieldset disabled={busy} className="contents">
@@ -261,7 +266,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
               {!biography && !epitaph && <p className="mt-5 text-sm text-slate-400">Tu historia aparecerá aquí.</p>}
             </div>
             <div className="border-t border-slate-100 px-4 py-3 text-center">
-              <Link href={`/dashboard/memorials/${memorial.id}/preview`} onClick={event => { if (hasUnsavedChanges) { event.preventDefault(); setError("Guardá los cambios pendientes antes de abrir la vista previa."); } }} className="text-sm font-semibold text-amber-800 hover:underline">Abrir vista previa completa →</Link>
+              <Link href={`/dashboard/memorials/${memorial.id}/preview`} onClick={event => { if (hasUnsavedChanges || file || busy) { event.preventDefault(); setError(busy ? "Esperá a que termine la operación actual antes de abrir la vista previa." : "Guardá los cambios pendientes o cargá la fotografía seleccionada antes de abrir la vista previa."); } }} className="text-sm font-semibold text-amber-800 hover:underline">Abrir vista previa completa →</Link>
             </div>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -286,7 +291,7 @@ export function EditMemorialForm({ memorial, initialPhotos, initialPendingPhotoC
         {photos.length + pendingPhotoCount < 3 && <form onSubmit={uploadPhoto} className="mt-5 space-y-3 rounded-xl border border-dashed border-slate-300 p-4">
           <label className="block text-sm font-semibold">Agregar fotografía
             <span className="mt-1 block text-xs font-normal text-slate-500">JPG, PNG o WebP · máximo 5 MB</span>
-            <input key={fileInputVersion} type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-upload-help" onChange={e => setFile(e.target.files?.[0] ?? null)} className="mt-3 block min-h-11 w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-semibold" />\n            <span id="photo-upload-help" className="block text-xs leading-5 text-slate-600">La imagen se guarda en el espacio privado de esta historia. No se publica al cargarla.</span>\n            {file && <p role="status" className="rounded-lg bg-[#F1E8DA] px-3 py-2 text-xs font-medium text-[#34483D]">Archivo seleccionado: {file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</p>}
+            <input key={fileInputVersion} type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-upload-help" onChange={e => setFile(e.target.files?.[0] ?? null)} className="mt-3 block min-h-11 w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-semibold" />\n            <span id="photo-upload-help" className="block text-xs leading-5 text-slate-600">La imagen se guarda en el espacio privado de esta historia. No se publica al cargarla.</span>\n            {file && <p role="status" className="rounded-lg bg-[#F1E8DA] px-3 py-2 text-xs font-medium text-[#34483D]">Archivo seleccionado: {file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB. Todavía no se cargó; si salís, se descarta.</p>}
           </label>
           <button disabled={busy || !file} className="min-h-11 rounded-full border border-slate-300 px-5 text-sm font-semibold disabled:opacity-50">{busy ? "Procesando..." : "Cargar fotografía"}</button>
         </form>}
