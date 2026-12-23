@@ -8107,3 +8107,11 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - La biblioteca permite filtrar archivadas y recuperar un borrador. El editor, la vista previa y la API de edición excluyen borradores archivados; no se ofrecen acciones para historias pagadas, publicadas o inconsistentes.
 - Se agrega contrato `tests/archived-drafts.test.ts` al conjunto `test:preview` y se amplía la matriz API a 52 rutas. La validación final queda atribuida exclusivamente al SHA que informe la CI automática.
 - Restricciones: sin tests locales, workflows manuales, Docker, escrituras/migraciones remotas Supabase/Storage, operaciones ni despliegues Render, dependencias o costos. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece intacto.
+
+
+### Cierre Hito 153 — 23/12/2026
+- SHA funcional verificado por CI: `b6c13f1cdb259dd42ae6eee20e26d8f73080cde9`. CI automática: 8/8 workflows SUCCESS; TypeScript PASS; 347/347 pruebas PASS; ESLint 0 errores / 4 warnings; npm audit 0 vulnerabilidades.
+- La cadena PostgreSQL desechable aplicó migration 060 y confirmó columna `archived_at`, RPC de archivo/recuperación y grants `service_role` exclusivos. Docker runtime contract fue estático; no se ejecutaron contenedores por cuenta propia.
+- Se corrigieron fallos intermedios encontrados por CI (conteo de rutas 51→52, delimitador PL/pgSQL y contratos estáticos históricos) antes de cerrar. Las pruebas finales del SHA funcional pasan.
+- PR #1 abierta Draft, mergeable, sin merge. HEAD funcional `b6c13f1cdb259dd42ae6eee20e26d8f73080cde9`; `main` no fue modificada (SHA observado `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`); compare 1.586 ahead / 2 behind.
+- El cambio está en la rama, no activo en producción. No hubo escrituras/migraciones remotas Supabase/Storage, despliegues ni operaciones Render, workflows manuales, tests locales, nuevos recursos o costos. Prompt de mejoras futuras sin cambios.
