@@ -52,3 +52,20 @@ test("checkout return polls verified server state, supports manual refresh and l
   assert.match(component, /\/dashboard\/create\/\$\{orderId\}/);
   assert.match(component, /No necesitás volver a pagar/);
 });
+
+test("dashboard order refresh uses the authenticated owner-scoped endpoint and confirms payment only from the server snapshot", () => {
+  const dashboard = readFileSync("src/app/dashboard/page.tsx", "utf8");
+  const item = readFileSync("src/components/dashboard/OrderStatusItem.tsx", "utf8");
+  const route = readFileSync("src/app/api/orders/[orderId]/status/route.ts", "utf8");
+  assert.match(dashboard, /OrderStatusItem/);
+  assert.match(item, /\/api\/orders\/\$\{order\.id\}\/status/);
+  assert.match(item, /cache: "no-store"/);
+  assert.match(item, /isOrderSnapshot\(payload\.order, order\.id\)/);
+  assert.match(item, /payload\.order\.verified_paid !== confirmed/);
+  assert.match(item, /setOrder\(payload\.order\)/);
+  assert.match(item, /Actualizar estado/);
+  assert.match(item, /disabled=\{checking\}/);
+  assert.match(route, /\.eq\("user_id", user\.id\)/);
+  assert.match(route, /isVerifiedPaidOrder\(order\)/);
+  assert.match(route, /private, no-store/);
+});
