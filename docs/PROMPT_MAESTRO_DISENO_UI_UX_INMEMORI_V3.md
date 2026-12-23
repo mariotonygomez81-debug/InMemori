@@ -303,3 +303,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Implementación: `18fdd9038c3fa52bb3c17d44596442195f0ef633`; limpieza de variable no utilizada: `d46bdd5a8a26883d822f9314cc077aae220a40a6`; contrato: `5f0bea075f219709c5bfada7d409a803db3146fd`.
 - CI consultado para el SHA de contrato: todavía no aparecen ejecuciones `push` ni `pull_request`; el estado combinado tampoco expone checks. CI **sin confirmar**, no aprobado. No se inició ningún workflow manual ni se ejecutaron pruebas locales.
 - Sin escrituras remotas en Supabase/Storage, migraciones, cambios/despliegues Render, dependencias, recursos ni costos. `main` permanece intacta; PR #1 continúa abierta, Draft y sin fusionar.
+
+
+## HITO 136 — Estados parciales y recuperación de galería en vista previa privada — 22/12/2026
+
+- La experiencia de revisión debe ser resiliente ante una incidencia aislada de acceso temporal a una fotografía: conservar el contenido disponible, no convertir un fallo individual en error de página completa y comunicar con lenguaje claro cuántas imágenes no se pudieron preparar.
+- Mantener el estado visual de borrador privado, no mostrar errores técnicos ni rutas de Storage y orientar a volver al editor para revisar la galería. No incluir acciones de publicación o compartir en esta pantalla.
+- Preservar composición editorial, responsive, foco y estados accesibles; no alterar permisos ni contratos del backend.
