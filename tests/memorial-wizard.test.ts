@@ -125,14 +125,16 @@ test("linked memorial editor round-trips the biography currently shown without s
 });
 
 
-test("private preview fails closed when gallery retrieval or any signed photo URL fails", () => {
+test("private preview fails closed on gallery retrieval errors and tolerates individual signed photo URL failures", () => {
   const preview = readFileSync("src/app/dashboard/memorials/[id]/preview/page.tsx", "utf8");
   const editor = readFileSync("src/app/dashboard/memorials/[id]/page.tsx", "utf8");
 
   assert.match(preview, /if \(mediaError \|\| !media\) throw new Error/);
   assert.match(preview, /Promise\.all\(readyMedia\.map\(async item =>/);
   assert.match(preview, /error: signedError/);
-  assert.match(preview, /if \(signedError \|\| !data\?\.signedUrl\) throw new Error/);
+  assert.match(preview, /if \(signedError \|\| !data\?\.signedUrl\) return null/);
+  assert.match(preview, /const failedPhotoCount = readyMedia\.length - photos\.length/);
+  assert.match(preview, /no pudieron prepararse para esta vista/);
   assert.match(preview, /url: data\.signedUrl/);
   assert.doesNotMatch(preview, /media \?\? \[\]/);
   assert.doesNotMatch(preview, /data\?\.signedUrl \?\? null/);
