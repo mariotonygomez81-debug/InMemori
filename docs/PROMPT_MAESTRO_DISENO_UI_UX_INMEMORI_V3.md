@@ -625,3 +625,13 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - La UI distingue expresamente «Aprobada para tratamiento» de «Tratamiento verificado». El estado final depende de ocho comprobaciones recientes emitidas por el procesador confiable; el panel informa que una aprobación no borra datos.
 - Límite: el procesador que realiza la eliminación/anonimización real de Auth, tablas y Storage queda pendiente; no se debe mostrar finalización hasta disponer de sus evidencias. El journal de transferencias y la auditoría se preservan.
 - SHA funcional verificado: 4fc1f3d5e58330c3ad78593a635011e959849f2b. CI: 9/9 workflows SUCCESS; 372/372 pruebas, TypeScript y ESLint SUCCESS. Migración 065 validada en PostgreSQL desechable.
+
+
+## Hito 163 — presentación de revisión manual y cierre verificable de privacidad
+
+- El inbox administrativo de eliminación muestra el motivo estructurado de revisión manual (`reason_code`) en la cronología, sin exponer rutas Storage, tokens, datos personales ni detalles internos del manifiesto.
+- Los estados de revisión manual, hold, procesamiento, verificación fallida y finalización deben ser distintos y comprensibles. La UI no debe ofrecer una acción que convierta una aprobación en «eliminada» ni permitir saltarse el hold o la revisión.
+- La finalización visual depende del resultado del procesador: manifiesto sin elementos pendientes, Storage confirmado ausente y ocho verificaciones PASS vigentes. Una ejecución bloqueada, un objeto tardío, una cola sin reconciliar o una comprobación fallida mantiene la solicitud abierta para reanudación/revisión.
+- Las razones de derivación incluyen grant administrativo, relación B2B activa/actor de liquidación, fulfillment QR, reserva de publicación y restauración IA en curso. El administrador debe resolver el motivo y aprobar nuevamente; no se infieren plazos legales ni se libera un hold automáticamente.
+- La compuerta productiva del procesador permanece cerrada por defecto. El diseño no debe sugerir que la eliminación real ya se ejecutó mientras no haya evidencia de tratamiento real.
+- SHA funcional validado: `59e8e9e701d45aa2e8a043cba6ca9ca5f4780d46`; CI pull_request 6/6 y push 4/4 SUCCESS; 373/373 pruebas y TypeScript PASS; ESLint 0 errores, 5 warnings no bloqueantes.
