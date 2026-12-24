@@ -168,7 +168,7 @@ class AccountDeletionProcessorTests(unittest.TestCase):
         self.assertIn("account_deletion_financial_snapshots", migration)
         self.assertIn("verify_account_deletion_financial_records", migration)
         self.assertIn("enqueue_memorial_audio_cleanup", migration)
-        self.assertIn("memorial_audio_storage_cleanup", migration)
+        self.assertIn("memorial_audio_storage_cleanup", worker)
         self.assertIn("biography_ai_requests", migration)
         self.assertIn("photo_restoration_requests", migration)
         self.assertIn("memorial_family_link_events", migration)
