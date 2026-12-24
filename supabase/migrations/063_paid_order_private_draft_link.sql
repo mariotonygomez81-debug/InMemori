@@ -80,7 +80,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path=public
-as $
+as $$
 declare
   v_memorial public.memorials%rowtype;
 begin
@@ -103,7 +103,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.guard_order_memorial_private_draft() from public,anon,authenticated;
 drop trigger if exists orders_guard_memorial_private_draft on public.orders;
@@ -118,7 +118,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path=public
-as $
+as $$
 declare
   m public.memorials;
 begin
@@ -153,7 +153,7 @@ begin
 
   return jsonb_build_object('archived',true,'alreadyArchived',false);
 end;
-$;
+$$;
 
 revoke all on function public.archive_free_memorial_draft(uuid,uuid) from public,anon,authenticated;
 grant execute on function public.archive_free_memorial_draft(uuid,uuid) to service_role;
