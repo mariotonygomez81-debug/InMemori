@@ -2617,3 +2617,12 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - Push SUCCESS: contrato npm/Dockerfile reproducible y preparación del lockfile. El contrato de autorización estático incluyó el nuevo endpoint y comprobó su autenticación, límites, alcance por propietario y ausencia de rutas/secretos.
 - No se ejecutaron pruebas locales ni workflows manuales. La validación PostgreSQL fue exclusivamente desechable de CI; no hubo escrituras/migraciones remotas Supabase/Storage, operaciones/despliegues Render, merge ni costos nuevos.
 - El primer ciclo detectó (a) compatibilidad del target TypeScript con iteradores Map y (b) un recuento histórico de 56 rutas en el contrato del Hito 155 tras añadir la exportación. Se corrigieron la deduplicación mediante `Array.from` y el inventario a 57; la CI final del SHA indicado aprobó completa.
+
+
+## HITO 157 — Instalación PWA adaptada a cada plataforma — 23/12/2026
+- La acción de instalación del homenaje público distingue iOS/iPadOS, Android y navegadores de escritorio. Cuando el navegador ofrece `beforeinstallprompt`, se invoca el prompt nativo y se diferencia su aceptación/rechazo; la instalación efectiva se confirma además mediante `appinstalled` o el modo standalone ya activo.
+- Cuando no existe prompt nativo, la interfaz ofrece instrucciones específicas: Safari → Compartir → Agregar a pantalla de inicio en iOS; menú de Chrome en Android; barra de direcciones/menú en escritorio. Se informa que instalar la app no guarda automáticamente homenajes ni fotografías.
+- El panel mantiene el flujo existente de copias públicas voluntarias, caducidad de siete días y revocación al reconectar. No se amplía el caché a rutas privadas ni a datos no consentidos.
+- Implementación: `src/components/memorials/PublicMemorialOffline.tsx`, commit `66f8345c1de0715ec4f87b5b8cb77fd1e425e441`. Contratos añadidos a `tests/pwa-offline.test.ts`, SHA funcional/contractual `b6ba81fbba91be9a03da3d6157d4e26ac0cabe93`.
+- CI automática consultada para `push` y `pull_request` sobre el SHA contractual: no se encontraron ejecuciones ni checks al momento del cierre. CI queda **sin confirmar**, no aprobada. No se ejecutaron pruebas locales ni workflows manuales.
+- Sin cambios en Supabase/Storage remoto, migraciones, Render, despliegues, dependencias, recursos ni costos. PR #1 continúa abierta Draft y sin fusionar; `main` permanece intacta.
