@@ -8235,3 +8235,15 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - Se actualizan los contratos de tests/checkout-return-status.test.ts y la matriz de seguridad de ambas variantes. El test de retorno ya estaba incluido en test:preview; no se agrega dependencia ni migración.
 - Restricciones: sin migraciones/escrituras remotas Supabase o Storage, sin operaciones ni despliegues Render, sin workflows manuales, sin Docker local, sin recursos ni costos. La función queda versionada en la rama Draft y no está activa en producción. CI automática del HEAD del hito pendiente de cierre; no declarar aprobada hasta consultar sus resultados.
 - Estimación global al iniciar el cierre: 77%; recalcular después de la CI final según el alcance funcional nuevo, no por volumen de commits.
+
+
+### Hito 160 — cierre de CI automática y estimación — 23/12/2026
+
+- SHA funcional/contractual final: b2dedb34075b2c883ed18f9faf6735c08f85e6ea.
+- GitHub Actions: **6/6 workflows pull_request SUCCESS y 2/2 workflows push SUCCESS (8/8)**.
+- app-checks: TypeScript estricto SUCCESS; **363/363 pruebas PASS, 0 fallos**; ESLint SUCCESS. El contrato de recuperación Hito 160, los estados del titular, los filtros administrativos y la matriz de rutas quedaron dentro de la suite.
+- PostgreSQL desechable y cadena de migraciones 001–042, 044 y 055–063 SUCCESS; no se añadió migración en este hito. Cola/worker/PostgreSQL SUCCESS, audio privado SUCCESS, inventario de vídeo read-only SUCCESS, Docker runtime contract estático SUCCESS (sin ejecutar contenedores), lockfile/npm reproducible SUCCESS.
+- La primera pasada de CI encontró aserciones contractuales que todavía esperaban el texto previo de retorno y una condición de pago expresada con la forma anterior; se alinearon las pruebas con el copy y guard reales. La CI final del SHA indicado quedó completamente verde.
+- Estimación global actualizada de **77% a 78%**: se cierra un recorrido comercial que antes no permitía recuperar una orden tras rechazo/cancelación, con API owner-scoped, preferencia idempotente, UI del titular y conciliación administrativa. El aumento es deliberadamente de un punto; no se cuenta como progreso la corrección de pruebas ni el volumen de commits.
+- PR #1 permanece abierta Draft, mergeable y sin fusionar. HEAD funcional/contractual verificado: b2dedb34075b2c883ed18f9faf6735c08f85e6ea. main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc.
+- Sin workflows manuales, pruebas locales, escrituras/migraciones remotas Supabase/Storage, cambios/operaciones Render, despliegues, merge, nuevas dependencias, recursos ni costos. El documento Prompt Maestro de Mejoras Futuras permanece intacto (SHA bde231dd62e0f01800505d6312268b2b30caa014).
