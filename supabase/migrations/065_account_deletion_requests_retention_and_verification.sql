@@ -202,6 +202,25 @@ begin
 end;
 $$;
 
+create or replace function public.start_account_deletion_processing(p_request_id uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $
+declare r public.account_deletion_requests;
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_requests where id=p_request_id for update;
+  if not found or r.status not in ('approved','verification_failed') then
+    raise exception 'ACCOUNT_DELETION_NOT_APPROVED';
+  end if;
+  if exists(select 1 from public.account_deletion_retention_holds where request_id=p_request_id and released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  update public.account_deletion_requests set status='processing',updated_at=clock_timestamp() where id=p_request_id;
+  insert into public.account_deletion_request_events(request_id,event_type)
+    values(p_request_id,'processing_started');
+  return true;
+end;
+$;
+
 create or replace function public.record_account_deletion_verification(
   p_request_id uuid,p_check_code text,p_result text,p_evidence_sha256 text
 ) returns uuid language plpgsql security definer set search_path=public,pg_temp as $$
@@ -271,6 +290,7 @@ revoke all on function public.create_account_deletion_request(uuid,text,text),
   public.withdraw_account_deletion_request(uuid,uuid),
   public.admin_review_account_deletion_request(uuid,uuid,text,text,text,text,timestamptz,timestamptz),
   public.release_account_deletion_retention_hold(uuid,uuid,text),
+  public.start_account_deletion_processing(uuid),
   public.record_account_deletion_verification(uuid,text,text,text),
   public.complete_account_deletion_request(uuid)
   from public,anon,authenticated;
