@@ -36,7 +36,9 @@ RETAINED_TABLES = {
     "profiles", "orders", "support_tickets", "support_ticket_messages",
     "order_status_events", "payment_webhook_events", "preview_claim_transfers",
     "preview_claim_transfer_items", "admin_audit_events", "account_deletion_request_events", "memorial_audio_tracks",
-    "memorial_audio_storage_cleanup",
+    "memorial_audio_storage_cleanup", "biography_ai_requests", "photo_restoration_requests",
+    "memorial_publication_events", "memorial_family_link_events", "time_capsule_events", "condolence_events",
+    "partner_accounts", "partner_counter_intakes", "partner_commission_settlements", "partner_commission_settlement_items",
 }
 TABLE_COLUMNS = {
     "profiles": ("id",),
@@ -65,6 +67,15 @@ TABLE_COLUMNS = {
     "paid_photo_storage_cleanup": ("id", "media_id", "owner_id", "storage_path"),
     "admin_audit_events": ("id", "actor_id"),
     "account_deletion_request_events": ("id", "request_id", "actor_id", "event_type", "details"),
+    "biography_ai_requests": ("id", "user_id", "memorial_id", "created_at"),
+    "photo_restoration_requests": ("id", "user_id", "memorial_id", "media_id", "status", "consent_version", "created_at"),
+    "memorial_publication_reservations": ("memorial_id", "owner_id", "attempt_id", "expires_at"),
+    "condolences": ("id", "memorial_id", "author_name", "moderation_status"),
+    "condolence_events": ("id", "condolence_id", "memorial_id", "actor_id", "event_type"),
+    "partner_accounts": ("user_id", "partner_code", "commission_rate", "active", "created_at"),
+    "partner_counter_intakes": ("id", "partner_id", "status", "converted_order_id", "created_at"),
+    "partner_commission_settlements": ("id", "partner_id", "created_by", "reference", "total_ars", "item_count", "created_at"),
+    "partner_commission_settlement_items": ("id", "settlement_id", "partner_id", "order_id", "commission_ars", "provider_payment_id", "paid_at"),
 }
 
 
@@ -157,6 +168,12 @@ def _read_owner_inventory(db: Any, user_id: str, request_id: str) -> dict[str, l
     data["payment_webhook_events"] = _read_rows(db, "payment_webhook_events", TABLE_COLUMNS["payment_webhook_events"], [("in", "order_id", order_ids)]) if order_ids else []
     data["memorial_publications"] = _read_rows(db, "memorial_publications", TABLE_COLUMNS["memorial_publications"], [("in", "memorial_id", memorial_ids)]) if memorial_ids else []
     data["memorial_publication_events"] = _read_rows(db, "memorial_publication_events", TABLE_COLUMNS["memorial_publication_events"], [("in", "memorial_id", memorial_ids)]) if memorial_ids else []
+    data["memorial_publication_reservations"] = _read_rows(db, "memorial_publication_reservations", TABLE_COLUMNS["memorial_publication_reservations"], [("in", "memorial_id", memorial_ids)]) if memorial_ids else []
+    data["biography_ai_requests"] = _read_rows(db, "biography_ai_requests", TABLE_COLUMNS["biography_ai_requests"], [("eq", "user_id", user_id)])
+    data["photo_restoration_requests"] = _read_rows(db, "photo_restoration_requests", TABLE_COLUMNS["photo_restoration_requests"], [("eq", "user_id", user_id)])
+    data["condolences"] = _read_rows(db, "condolences", TABLE_COLUMNS["condolences"], [("in", "memorial_id", memorial_ids)]) if memorial_ids else []
+    data["condolence_events"] = _read_rows(db, "condolence_events", TABLE_COLUMNS["condolence_events"], [("in", "memorial_id", memorial_ids)]) if memorial_ids else []
+
     if memorial_ids:
         outgoing = _read_rows(db, "memorial_family_links", TABLE_COLUMNS["memorial_family_links"], [("in", "requester_memorial_id", memorial_ids)])
         incoming = _read_rows(db, "memorial_family_links", TABLE_COLUMNS["memorial_family_links"], [("in", "target_memorial_id", memorial_ids)])
@@ -169,6 +186,18 @@ def _read_owner_inventory(db: Any, user_id: str, request_id: str) -> dict[str, l
     media_ids = sorted({_id(x) for x in data["media_items"]})
     data["paid_photo_storage_cleanup"] = _read_rows(db, "paid_photo_storage_cleanup", TABLE_COLUMNS["paid_photo_storage_cleanup"], [("in", "media_id", media_ids)]) if media_ids else []
     data["admin_audit_events"] = _read_rows(db, "admin_audit_events", TABLE_COLUMNS["admin_audit_events"], [("eq", "actor_id", user_id)])
+    data["partner_counter_intakes"] = _read_rows(db, "partner_counter_intakes", TABLE_COLUMNS["partner_counter_intakes"], [("eq", "partner_id", user_id)])
+    settlements = _read_rows(db, "partner_commission_settlements", TABLE_COLUMNS["partner_commission_settlements"], [("eq", "partner_id", user_id)])
+    settlements += _read_rows(db, "partner_commission_settlements", TABLE_COLUMNS["partner_commission_settlements"], [("eq", "created_by", user_id)])
+    data["partner_commission_settlements"] = list({row["id"]: row for row in settlements}.values())
+    data["partner_commission_settlement_items"] = _read_rows(db, "partner_commission_settlement_items", TABLE_COLUMNS["partner_commission_settlement_items"], [("eq", "partner_id", user_id)])
+    partner_accounts_available = _rpc(db, "account_deletion_partner_accounts_available", {})
+    if partner_accounts_available is True:
+        data["partner_accounts"] = _read_rows(db, "partner_accounts", TABLE_COLUMNS["partner_accounts"], [("eq", "user_id", user_id)])
+    elif partner_accounts_available is False:
+        data["partner_accounts"] = []
+    else:
+        raise AccountDeletionBlocked("ACCOUNT_DELETION_PARTNER_RELATIONSHIP_INVENTORY_UNAVAILABLE")
     data["account_deletion_request_events"] = _read_rows(db, "account_deletion_request_events", TABLE_COLUMNS["account_deletion_request_events"], [("eq", "request_id", request_id)])
     return data
 
