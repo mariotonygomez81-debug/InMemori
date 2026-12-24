@@ -14,7 +14,6 @@ declare
     'public.finalize_preview_claim_transfer(uuid,text,uuid,bigint)',
     'public.get_current_admin_access()',
     'public.is_admin()',
-    'public.is_superadmin()',
     'public.release_free_memorial_photo(uuid,uuid)',
     'public.reserve_free_memorial_photo(uuid,uuid,text,text,bigint)',
     'public.retry_youtube_upload(uuid)'
