@@ -108,7 +108,7 @@ def _read_rows(db: Any, table: str, columns: tuple[str, ...], filters: list[tupl
         query = query.order(columns[0])
         if len(columns) > 1:
             query = query.order(columns[1])
-        query = query.range(offset, offset + PAGE_SIZE - 1
+        query = query.range(offset, offset + PAGE_SIZE - 1)
         page = _execute(query, table)
         rows.extend(page)
         if len(rows) > MAX_ROWS:
