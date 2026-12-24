@@ -406,7 +406,7 @@ begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
   return to_regclass('public.partner_accounts') is not null;
 end;
-$;
+$$;
 
 create or replace function public.account_deletion_render_upload_intents_available()
 returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
