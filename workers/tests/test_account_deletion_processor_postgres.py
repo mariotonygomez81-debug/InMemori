@@ -122,17 +122,17 @@ class AccountDeletionProcessorPostgreSQLTests(unittest.TestCase):
                     cursor.execute(
                         """select public.register_account_deletion_manifest_item(
                            %s,%s,%s,'database',%s,%s,null,null,'owner_linked_database_row')""",
-                        (run_id, lease, item_key, table, record_id),
+                        (run_id, resume_lease, item_key, table, record_id),
                     )
                 cursor.execute(
                     "select public.seal_account_deletion_manifest(%s,%s,%s,%s)",
-                    (run_id, lease, "b" * 64, len(manifest)),
+                    (run_id, resume_lease, "b" * 64, len(manifest)),
                 )
                 self.assertTrue(cursor.fetchone()[0])
-                cursor.execute("select public.mark_account_deletion_storage_cleaned(%s,%s)", (run_id, lease))
+                cursor.execute("select public.mark_account_deletion_storage_cleaned(%s,%s)", (run_id, resume_lease))
                 self.assertTrue(cursor.fetchone()[0])
 
-                cursor.execute("select public.apply_account_deletion_data_treatment(%s,%s)", (run_id, lease))
+                cursor.execute("select public.apply_account_deletion_data_treatment(%s,%s)", (run_id, resume_lease))
                 result = cursor.fetchone()[0]
                 self.assertTrue(result["support_retained_redacted"])
                 self.assertTrue(result["orders_retained"])
@@ -142,7 +142,7 @@ class AccountDeletionProcessorPostgreSQLTests(unittest.TestCase):
 
                 # Auth is removed only after PII is scrubbed and the memorial has been removed.
                 cursor.execute("delete from auth.users where id=%s", (user_id,))
-                cursor.execute("select public.mark_account_deletion_auth_removed(%s,%s)", (run_id, lease))
+                cursor.execute("select public.mark_account_deletion_auth_removed(%s,%s)", (run_id, resume_lease))
                 self.assertTrue(cursor.fetchone()[0])
 
                 # Completion remains blocked until all eight checks have fresh receipts.
