@@ -23,7 +23,12 @@ export async function GET() {
       .select("id,status,consent_version,requested_at,updated_at,completed_at")
       .eq("user_id", user.id).order("requested_at", { ascending: false }).limit(1).maybeSingle();
     if (queryError) return NextResponse.json({ error: "No se pudo consultar el estado de privacidad." }, { status: 503, headers: noStore });
-    return NextResponse.json({ request: data ?? null }, { headers: noStore });
+    const { data: events, error: eventError } = data
+      ? await admin.from("account_deletion_request_events").select("event_type,details,created_at")
+        .eq("request_id", data.id).order("created_at", { ascending: true })
+      : { data: [], error: null };
+    if (eventError) return NextResponse.json({ error: "No se pudo consultar el historial de privacidad." }, { status: 503, headers: noStore });
+    return NextResponse.json({ request: data ?? null, events: events ?? [] }, { headers: noStore });
   } catch {
     return NextResponse.json({ error: "No se pudo consultar el estado de privacidad." }, { status: 503, headers: noStore });
   }
