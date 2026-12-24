@@ -513,6 +513,8 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
                                         [("in","id",paid_cleanup_ids)]) if paid_cleanup_ids else []
     render_job_ids = sorted({_id(row) for row in before["render_jobs"]})
     render_intents_available = _rpc(db, "account_deletion_render_upload_intents_available", {})
+    if not isinstance(render_intents_available, bool):
+        raise AccountDeletionBlocked("ACCOUNT_DELETION_RENDER_INTENT_INVENTORY_UNKNOWN")
     remaining_render_upload_intents = (
         _read_rows(db, "render_storage_upload_intents", ("job_id","storage_path","status"),
                    [("in","job_id",render_job_ids)])
