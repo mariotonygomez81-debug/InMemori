@@ -550,7 +550,8 @@ jobs:
           begin
             if to_regclass('public.account_deletion_processing_runs') is null
               or to_regclass('public.account_deletion_manifest_items') is null
-              or to_regclass('public.account_deletion_redactions') is null then
+              or to_regclass('public.account_deletion_redactions') is null
+              or to_regclass('public.account_deletion_financial_snapshots') is null then
               raise exception 'ACCOUNT_ERASURE_MANIFEST_SCHEMA_MISSING';
             end if;
             if exists(select 1 from pg_constraint where conrelid='public.profiles'::regclass
@@ -566,6 +567,7 @@ jobs:
             if has_table_privilege('service_role','public.account_deletion_processing_runs','UPDATE')
               or has_table_privilege('service_role','public.account_deletion_manifest_items','UPDATE')
               or has_table_privilege('service_role','public.account_deletion_redactions','UPDATE')
+              or has_table_privilege('service_role','public.account_deletion_financial_snapshots','UPDATE')
               or has_table_privilege('service_role','public.account_deletion_manifest_items','DELETE') then
               raise exception 'ACCOUNT_ERASURE_MANIFEST_DIRECT_MUTATION_ALLOWED';
             end if;
@@ -579,13 +581,15 @@ jobs:
               raise exception 'ACCOUNT_ERASURE_RPC_GRANTS_MISMATCH';
             end if;
             if not exists(select 1 from pg_trigger where tgname='account_deletion_manifest_identity_guard' and not tgisinternal)
-              or not exists(select 1 from pg_trigger where tgname='account_deletion_redactions_immutable' and not tgisinternal) then
+              or not exists(select 1 from pg_trigger where tgname='account_deletion_redactions_immutable' and not tgisinternal)
+              or not exists(select 1 from pg_trigger where tgname='account_deletion_financial_snapshots_immutable' and not tgisinternal) then
               raise exception 'ACCOUNT_ERASURE_MANIFEST_IMMUTABILITY_MISSING';
             end if;
             if position('ACCOUNT_DELETION_PROCESSOR_NOT_VERIFIED' in upper(pg_get_functiondef('public.complete_account_deletion_request(uuid)'::regprocedure)))=0
               or position('ACCOUNT_DELETION_MANIFEST_UNRESOLVED' in upper(pg_get_functiondef('public.verify_account_deletion_run(uuid,uuid)'::regprocedure)))=0
               or position('ACCOUNT_DELETION_RENDER_IN_FLIGHT' in upper(pg_get_functiondef('public.apply_account_deletion_data_treatment(uuid,uuid)'::regprocedure)))=0
-              or position('ACCOUNT_DELETION_UPLOAD_OR_DRAFT_LEASE_ACTIVE' in upper(pg_get_functiondef('public.apply_account_deletion_data_treatment(uuid,uuid)'::regprocedure)))=0 then
+              or position('ACCOUNT_DELETION_UPLOAD_OR_DRAFT_LEASE_ACTIVE' in upper(pg_get_functiondef('public.apply_account_deletion_data_treatment(uuid,uuid)'::regprocedure)))=0
+              or position('VERIFY_ACCOUNT_DELETION_FINANCIAL_RECORDS' in upper(pg_get_functiondef('public.complete_account_deletion_request(uuid)'::regprocedure)))=0 then
               raise exception 'ACCOUNT_ERASURE_COMPLETION_GATES_MISSING';
             end if;
             if not exists(select 1 from pg_trigger where tgname='support_ticket_messages_append_only' and not tgisinternal) then
@@ -595,6 +599,12 @@ jobs:
               or not exists(select 1 from pg_trigger where tgrelid='public.account_deletion_request_events'::regclass
                 and tgname='account_deletion_events_immutable' and not tgisinternal) then
               raise exception 'ACCOUNT_ERASURE_JOURNAL_PRESERVATION_MISSING';
+            end if;
+            if not has_function_privilege('service_role','public.verify_account_deletion_financial_records(uuid)','EXECUTE')
+              or has_function_privilege('anon','public.verify_account_deletion_financial_records(uuid)','EXECUTE')
+              or not has_function_privilege('service_role','public.account_deletion_order_financial_fingerprint(uuid)','EXECUTE')
+              or has_function_privilege('anon','public.account_deletion_order_financial_fingerprint(uuid)','EXECUTE') then
+              raise exception 'ACCOUNT_ERASURE_FINANCIAL_RPC_GRANTS_MISMATCH';
             end if;
             if not has_function_privilege('service_role','public.renew_account_deletion_run_lease(uuid,uuid,integer)','EXECUTE')
               or has_function_privilege('anon','public.renew_account_deletion_run_lease(uuid,uuid,integer)','EXECUTE') then
