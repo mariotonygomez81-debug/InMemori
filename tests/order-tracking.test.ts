@@ -41,5 +41,5 @@ test("dashboard and order card display current shipment code and chronological s
  assert.match(item,/Código de seguimiento/);
  assert.match(item,/status_events\.map/);
  assert.match(item,/Actualizar seguimiento/);
- assert.match(item,/event_type === "snapshot"/);
+ assert.match(item,/event_type === "snapshot"/);\n assert.match(item,/fetch\("\/api\/checkout\/retry"/);\n assert.match(item,/fetch\(`\/api\/orders\/\$\{order\.id\}\/status`, \{\s*cache:/);
 });
