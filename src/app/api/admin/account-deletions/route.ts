@@ -31,7 +31,14 @@ export async function GET() {
         .in("request_id", ids).order("created_at", { ascending: false })
       : { data: [], error: null };
     if (holdError) return NextResponse.json({ error: "No se pudieron consultar las retenciones." }, { status: 503, headers: noStore });
-    return NextResponse.json({ requests: requests ?? [], holds: holds ?? [] }, { headers: noStore });
+    const [{ data: events, error: eventError }, { data: verifications, error: verificationError }] = ids.length
+      ? await Promise.all([
+        context.admin.from("account_deletion_request_events").select("id,request_id,actor_id,event_type,details,created_at").in("request_id", ids).order("created_at", { ascending: true }),
+        context.admin.from("account_deletion_verifications").select("id,request_id,check_code,result,evidence_sha256,checked_at").in("request_id", ids).order("checked_at", { ascending: false })
+      ])
+      : [{ data: [], error: null }, { data: [], error: null }];
+    if (eventError || verificationError) return NextResponse.json({ error: "No se pudo consultar la trazabilidad de privacidad." }, { status: 503, headers: noStore });
+    return NextResponse.json({ requests: requests ?? [], holds: holds ?? [], events: events ?? [], verifications: verifications ?? [] }, { headers: noStore });
   } catch {
     return NextResponse.json({ error: "No se pudo consultar la bandeja de privacidad." }, { status: 503, headers: noStore });
   }
