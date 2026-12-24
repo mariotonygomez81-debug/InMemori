@@ -97,6 +97,57 @@ create trigger account_deletion_redactions_immutable
   for each row execute function public.prevent_account_deletion_manifest_mutation();
 
 -- Support conversation history remains auditable; only this exact privileged redaction is permitted.
+create or replace function public.guard_memorial_audio_track()
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $
+begin
+  if tg_op='DELETE' then raise exception 'MEMORIAL_AUDIO_TRACK_TOMBSTONE_REQUIRED'; end if;
+  if current_setting('inmemori.account_deletion_audio_tombstone',true)='on'
+    and old.status in ('ready','deleting') and new.status='deleting'
+    and new.id is not distinct from old.id
+    and new.attempt_id is not distinct from old.attempt_id
+    and new.owner_id is distinct from old.owner_id
+    and new.memorial_id is distinct from old.memorial_id
+    and new.storage_path is not distinct from old.storage_path
+    and new.mime_type is not distinct from old.mime_type
+    and new.byte_size is not distinct from old.byte_size
+    and new.content_sha256 is not distinct from old.content_sha256
+    and new.created_at is not distinct from old.created_at
+    and new.ready_at is not distinct from old.ready_at
+    and new.is_selected=false and new.deleting_at is not null then
+    new.updated_at:=clock_timestamp();
+    return new;
+  end if;
+  if new.id is distinct from old.id
+    or new.attempt_id is distinct from old.attempt_id
+    or new.owner_id is distinct from old.owner_id
+    or new.memorial_id is distinct from old.memorial_id
+    or new.storage_path is distinct from old.storage_path
+    or new.mime_type is distinct from old.mime_type
+    or new.byte_size is distinct from old.byte_size
+    or new.content_sha256 is distinct from old.content_sha256 then
+    raise exception 'MEMORIAL_AUDIO_TRACK_IDENTITY_IMMUTABLE';
+  end if;
+  if old.status='pending' then
+    if new.status not in ('ready','deleting') then raise exception 'MEMORIAL_AUDIO_TRACK_TRANSITION_INVALID'; end if;
+  elsif old.status='ready' then
+    if new.status not in ('ready','deleting') then raise exception 'MEMORIAL_AUDIO_TRACK_TRANSITION_INVALID'; end if;
+  else
+    if new.status<>'deleting' then raise exception 'MEMORIAL_AUDIO_TRACK_TOMBSTONE_IMMUTABLE'; end if;
+  end if;
+  if old.ready_at is not null and new.ready_at is distinct from old.ready_at then
+    raise exception 'MEMORIAL_AUDIO_TRACK_READY_TIME_IMMUTABLE';
+  end if;
+  if old.deleting_at is not null and new.deleting_at is distinct from old.deleting_at then
+    raise exception 'MEMORIAL_AUDIO_TRACK_DELETING_TIME_IMMUTABLE';
+  end if;
+  if new.status='ready' and new.ready_at is null then raise exception 'MEMORIAL_AUDIO_TRACK_READY_TIME_REQUIRED'; end if;
+  if new.status='deleting' and new.deleting_at is null then raise exception 'MEMORIAL_AUDIO_TRACK_DELETING_TIME_REQUIRED'; end if;
+  if new.status<>'ready' and new.is_selected then raise exception 'MEMORIAL_AUDIO_TRACK_SELECTION_INVALID'; end if;
+  new.updated_at:=clock_timestamp();
+  return new;
+end;
+$;
+
 create or replace function public.prevent_support_message_mutation()
 returns trigger language plpgsql set search_path=public,pg_temp as $$
 begin
@@ -397,9 +448,11 @@ begin
   -- Preserve audio tombstones and their cleanup journal; detach them from the memorial being removed.
   for v_audio in select id,owner_id from public.memorial_audio_tracks where owner_id=r.user_id for update loop
     if v_audio.id is not null then
-      update public.memorial_audio_tracks set is_selected=false,status='deleting',
-        deleting_at=coalesce(deleting_at,clock_timestamp())
-        where id=v_audio.id and status in ('pending','ready');
+      perform set_config('inmemori.account_deletion_audio_tombstone','on',true);
+      update public.memorial_audio_tracks set owner_id=gen_random_uuid(),memorial_id=gen_random_uuid(),
+        is_selected=false,status='deleting',deleting_at=coalesce(deleting_at,clock_timestamp())
+        where id=v_audio.id and status in ('ready','deleting');
+      perform set_config('inmemori.account_deletion_audio_tombstone','off',true);
       perform public.enqueue_memorial_audio_cleanup(v_audio.id);
     end if;
   end loop;
