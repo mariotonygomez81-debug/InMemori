@@ -126,7 +126,15 @@ def _read_owner_inventory(db: Any, user_id: str) -> dict[str, list[dict[str, Any
     data["media_items"] = _read_rows(db, "media_items", TABLE_COLUMNS["media_items"], [("in", "memorial_id", memorial_ids)]) if memorial_ids else []
     data["render_jobs"] = _read_rows(db, "render_jobs", TABLE_COLUMNS["render_jobs"], [("in", "memorial_id", memorial_ids)]) if memorial_ids else []
     job_ids = sorted({_id(x) for x in data["render_jobs"]})
-    data["render_storage_upload_intents"] = _read_rows(db, "render_storage_upload_intents", TABLE_COLUMNS["render_storage_upload_intents"], [("in", "job_id", job_ids)]) if job_ids else []
+    upload_intents_available = _rpc(db, "account_deletion_render_upload_intents_available", {})
+    if upload_intents_available is True and job_ids:
+        data["render_storage_upload_intents"] = _read_rows(
+            db, "render_storage_upload_intents", TABLE_COLUMNS["render_storage_upload_intents"], [("in", "job_id", job_ids)]
+        )
+    elif upload_intents_available is False:
+        data["render_storage_upload_intents"] = []
+    else:
+        raise AccountDeletionBlocked("ACCOUNT_DELETION_RENDER_INTENT_INVENTORY_UNAVAILABLE")
     data["time_capsules"] = _read_rows(db, "time_capsules", TABLE_COLUMNS["time_capsules"], [("in", "memorial_id", memorial_ids)]) if memorial_ids else []
     data["time_capsule_events"] = _read_rows(db, "time_capsule_events", TABLE_COLUMNS["time_capsule_events"], [("in", "memorial_id", memorial_ids)]) if memorial_ids else []
     data["memorial_audio_tracks"] = _read_rows(db, "memorial_audio_tracks", TABLE_COLUMNS["memorial_audio_tracks"], [("eq", "owner_id", user_id)])
