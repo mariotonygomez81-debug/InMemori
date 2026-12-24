@@ -105,6 +105,9 @@ class AccountDeletionProcessorPostgreSQLTests(unittest.TestCase):
                 result = cursor.fetchone()[0]
                 self.assertTrue(result["support_retained_redacted"])
                 self.assertTrue(result["orders_retained"])
+                cursor.execute("update public.orders set amount_ars=amount_ars+1 where id=%s", (order_id,))
+                cursor.execute("select public.verify_account_deletion_financial_records(%s)", (request_id,))
+                self.assertFalse(cursor.fetchone()[0])
 
                 # Auth is removed only after PII is scrubbed and the memorial has been removed.
                 cursor.execute("delete from auth.users where id=%s", (user_id,))
@@ -167,6 +170,10 @@ class AccountDeletionProcessorPostgreSQLTests(unittest.TestCase):
                                (run_id, lease, "d" * 64, len(manifest)))
                 cursor.execute("select public.mark_account_deletion_storage_cleaned(%s,%s)", (run_id, lease))
                 cursor.execute("select public.apply_account_deletion_data_treatment(%s,%s)", (run_id, lease))
+                cursor.execute("select public.verify_account_deletion_financial_records(%s)", (request_id,))
+                self.assertTrue(cursor.fetchone()[0])
+                cursor.execute("select count(*) from public.account_deletion_financial_snapshots where request_id=%s", (request_id,))
+                self.assertEqual(cursor.fetchone()[0], 1)
                 cursor.execute("delete from auth.users where id=%s", (user_id,))
                 cursor.execute("select public.mark_account_deletion_auth_removed(%s,%s)", (run_id, lease))
                 self.assertTrue(cursor.fetchone()[0])
