@@ -203,7 +203,7 @@ end;
 $$;
 
 create or replace function public.start_account_deletion_processing(p_request_id uuid)
-returns boolean language plpgsql security definer set search_path=public,pg_temp as $
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $start$
 declare r public.account_deletion_requests;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
@@ -219,7 +219,7 @@ begin
     values(p_request_id,'processing_started');
   return true;
 end;
-$;
+$start$;
 
 create or replace function public.record_account_deletion_verification(
   p_request_id uuid,p_check_code text,p_result text,p_evidence_sha256 text
@@ -296,6 +296,7 @@ revoke all on function public.create_account_deletion_request(uuid,text,text),
   from public,anon,authenticated;
 grant execute on function public.create_account_deletion_request(uuid,text,text),
   public.withdraw_account_deletion_request(uuid,uuid),
+  public.start_account_deletion_processing(uuid),
   public.record_account_deletion_verification(uuid,text,text,text),
   public.complete_account_deletion_request(uuid) to service_role;
 grant execute on function public.admin_review_account_deletion_request(uuid,uuid,text,text,text,text,timestamptz,timestamptz),
