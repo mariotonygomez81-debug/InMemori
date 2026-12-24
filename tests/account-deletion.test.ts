@@ -103,6 +103,12 @@ test("Hito 163 erasure processor inventories six buckets and cannot complete wit
   assert.match(migration, /memorial_audio_storage_cleanup/);
   assert.match(migration, /register_account_deletion_late_storage_item/);
   assert.match(migration, /account_deletion_render_upload_intents_available/);
+  assert.match(migration, /account_deletion_partner_accounts_available/);
+  assert.match(migration, /photo_restoration_requests/);
+  assert.match(migration, /memorial_publication_events/);
+  assert.match(migration, /time_capsule_events/);
+  assert.match(migration, /condolence_events/);
+  assert.match(migration, /partner_commission_settlements/);
   assert.match(worker, /late_objects = _storage_manifest/);
   assert.doesNotMatch(migration, /delete from public\.preview_claim_transfers/i);
   assert.doesNotMatch(migration, /delete from public\.preview_claim_transfer_items/i);
