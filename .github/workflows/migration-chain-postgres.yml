@@ -608,10 +608,10 @@ jobs:
             if position('ACCOUNT_DELETION_UPLOAD_OR_DRAFT_LEASE_ACTIVE' in upper(pg_get_functiondef('public.apply_account_deletion_data_treatment(uuid,uuid)'::regprocedure)))=0 then
               raise exception 'ACCOUNT_ERASURE_GATE_UPLOAD_LEASE_MISSING';
             end if;
-            if position('ACCOUNT_DELETION_ACTIVE_PARTNER_RELATIONSHIP_REQUIRES_MANUAL_REVIEW' in upper(pg_get_functiondef('public.begin_account_deletion_run(uuid,uuid)'::regprocedure)))=0 then
+            if position('ACTIVE_PARTNER_RELATIONSHIP_REQUIRES_MANUAL_REVIEW' in upper(pg_get_functiondef('public.begin_account_deletion_run(uuid,uuid)'::regprocedure)))=0 then
               raise exception 'ACCOUNT_ERASURE_GATE_ACTIVE_PARTNER_MISSING';
             end if;
-            if position('ACCOUNT_DELETION_PARTNER_SETTLEMENT_AUDIT_ACTOR_REQUIRES_MANUAL_REVIEW' in upper(pg_get_functiondef('public.begin_account_deletion_run(uuid,uuid)'::regprocedure)))=0 then
+            if position('PARTNER_SETTLEMENT_AUDIT_ACTOR_REQUIRES_MANUAL_REVIEW' in upper(pg_get_functiondef('public.begin_account_deletion_run(uuid,uuid)'::regprocedure)))=0 then
               raise exception 'ACCOUNT_ERASURE_GATE_SETTLEMENT_ACTOR_MISSING';
             end if;
             if position('VERIFY_ACCOUNT_DELETION_FINANCIAL_RECORDS' in upper(pg_get_functiondef('public.complete_account_deletion_request(uuid)'::regprocedure)))=0 then
