@@ -73,11 +73,17 @@ class AccountDeletionProcessorPostgreSQLTests(unittest.TestCase):
                 cursor.execute("insert into public.partner_accounts(user_id,partner_code,commission_rate,active) values(%s,'test_partner',0.2,true)", (user_id,))
                 cursor.execute("select public.account_deletion_partner_accounts_available()")
                 self.assertTrue(cursor.fetchone()[0])
-                cursor.execute("savepoint active_partner_guard")
-                with self.assertRaises(psycopg2.Error):
-                    cursor.execute("select * from public.begin_account_deletion_run(%s,%s)", (request_id, lease))
-                cursor.execute("rollback to savepoint active_partner_guard")
+                cursor.execute("select run_id,user_id,status from public.begin_account_deletion_run(%s,%s)", (request_id, lease))
+                manual_run_id, manual_user, manual_status = cursor.fetchone()
+                self.assertIsNone(manual_run_id)
+                self.assertEqual(str(manual_user), user_id)
+                self.assertEqual(manual_status, "manual_review_required")
+                cursor.execute("select status from public.account_deletion_requests where id=%s", (request_id,))
+                self.assertEqual(cursor.fetchone()[0], "reviewing")
+                cursor.execute("select details->>'reason_code' from public.account_deletion_request_events where request_id=%s and event_type='manual_review_required'", (request_id,))
+                self.assertEqual(cursor.fetchone()[0], "active_partner_relationship_requires_manual_review")
                 cursor.execute("delete from public.partner_accounts where user_id=%s", (user_id,))
+                cursor.execute("update public.account_deletion_requests set status='approved' where id=%s", (request_id,))
 
                 cursor.execute(
                     "select run_id,user_id,status from public.begin_account_deletion_run(%s,%s)",
