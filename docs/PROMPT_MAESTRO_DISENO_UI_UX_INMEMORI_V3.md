@@ -604,3 +604,13 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - La clave idempotente de reintento se deriva de la orden y la preferencia anterior y se transmite como digest SHA-256 de 64 caracteres; se preserva la convergencia de solicitudes concurrentes.
 - SHA funcional/contractual definitivo: 62dc524b4b75ce36896ddf83864b78595157f7ff. CI: 8/8 workflows SUCCESS; TypeScript PASS, 363/363 pruebas PASS y ESLint SUCCESS.
 - La recuperación sigue versionada en la rama Draft y no está desplegada.
+
+
+## Aplicación UI/UX — HITO 161 — Datos de transportista y consulta directa del envío — 24/12/2026
+
+- En la consola de administración, la acción de despacho deja de pedir solo un código mediante prompt. Se presenta un formulario accesible con transportista, código de seguimiento y URL HTTPS.
+- La acción de confirmar despacho se ofrece solo a una orden con pago verificado y estado «Impreso». La respuesta se persiste en una transición transaccional protegida; no se permite alterar el estado de pago.
+- En «Mis órdenes», el titular ve el nombre del transportista, el código y el enlace de seguimiento en un contexto nuevo y seguro (noopener noreferrer). Para órdenes antiguas que solo tengan código, se conserva el mensaje alternativo sin inventar transportista ni URL.
+- La URL se valida como HTTPS en servidor y base de datos. Los datos se devuelven únicamente desde la consulta autenticada owner-scoped; la consola administrativa los muestra como información operativa.
+- La exportación de datos personales incorpora transportista y URL del envío.
+- SHA funcional: 022d585796672d450b0105e46545d9a3254501db. CI: 8/8 workflows SUCCESS; 368/368 pruebas, TypeScript y ESLint SUCCESS (0 errores; 5 warnings no bloqueantes). Migración 064 validada en PostgreSQL desechable. La función permanece en la rama Draft y no está desplegada.
