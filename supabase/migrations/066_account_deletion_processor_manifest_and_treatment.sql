@@ -556,6 +556,7 @@ revoke all on function public.begin_account_deletion_run(uuid,uuid),
   from public,anon,authenticated;
 grant execute on function public.begin_account_deletion_run(uuid,uuid),
   public.renew_account_deletion_run_lease(uuid,uuid,integer),
+  public.account_deletion_render_upload_intents_available(),
   public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
   public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
   public.seal_account_deletion_manifest(uuid,uuid,text,integer),
