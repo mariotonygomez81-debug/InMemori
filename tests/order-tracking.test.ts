@@ -24,7 +24,7 @@ test("customer order status endpoint returns tracking and history only after ver
  const api=read("src/app/api/orders/[orderId]/status/route.ts");
  assert.match(api,/auth\.getUser\(\)/);
  assert.match(api,/\.eq\("id", orderId\)\.eq\("user_id", user\.id\)/);
- assert.match(api,/tracking_code/);
+ assert.match(api,/tracking_code,tracking_carrier,tracking_url/);
  assert.match(api,/from\("order_status_events"\)/);
  assert.match(api,/\.eq\("order_id", orderId\)/);
  assert.match(api,/status_events: statusEvents \?\? \[\]/);
@@ -38,7 +38,7 @@ test("dashboard and order card display current shipment code and chronological s
  assert.match(dashboard,/from\("order_status_events"\)/);
  assert.match(dashboard,/initialStatusEvents=\{orderEventsById\.get\(order\.id\)/);
  assert.match(item,/Seguimiento de tu pedido/);
- assert.match(item,/Código de seguimiento/);
+ assert.match(item,/Seguimiento del envío/);\n assert.match(item,/tracking_carrier/);\n assert.match(item,/tracking_url/);\n assert.match(item,/noopener noreferrer/);
  assert.match(item,/status_events\.map/);
  assert.match(item,/Actualizar seguimiento/);
  assert.match(item,/event_type === "snapshot"/);
