@@ -153,8 +153,8 @@ test("checkout retains the key after preference creation and clears it only for 
   const component = readFileSync("src/components/checkout/CheckoutStart.tsx", "utf8");
   assert.match(component, /getCheckoutIdempotencyKey\(plan, window\.sessionStorage/);
   assert.match(component, /response\.status === 409[\s\S]*ya fue pagada[\s\S]*clearCheckoutIdempotencyKey/);
-  assert.equal(component.match(/clearCheckoutIdempotencyKey\(plan, window\.sessionStorage\)/g)?.length, 1);
-  const paidOrderCleanup = component.indexOf("clearCheckoutIdempotencyKey(plan, window.sessionStorage)");
+  assert.equal(component.match(/clearCheckoutIdempotencyKey\(plan, window\.sessionStorage, memorialId\)/g)?.length, 1);
+  const paidOrderCleanup = component.indexOf("clearCheckoutIdempotencyKey(plan, window.sessionStorage, memorialId)");
   assert.ok(component.indexOf("response.status === 409") < paidOrderCleanup);
   assert.ok(paidOrderCleanup < component.indexOf("window.location.assign(result.checkout_url)"));
   assert.match(component, /window\.location\.assign\(result\.checkout_url\)/);
