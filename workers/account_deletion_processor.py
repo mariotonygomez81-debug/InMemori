@@ -35,7 +35,7 @@ UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{
 RETAINED_TABLES = {
     "profiles", "orders", "support_tickets", "support_ticket_messages",
     "order_status_events", "payment_webhook_events", "preview_claim_transfers",
-    "preview_claim_transfer_items", "admin_audit_events", "memorial_audio_tracks",
+    "preview_claim_transfer_items", "admin_audit_events", "account_deletion_request_events", "memorial_audio_tracks",
     "memorial_audio_storage_cleanup",
 }
 TABLE_COLUMNS = {
@@ -64,6 +64,7 @@ TABLE_COLUMNS = {
     "memorial_family_link_events": ("id", "requester_memorial_id", "target_memorial_id", "actor_id"),
     "paid_photo_storage_cleanup": ("id", "media_id", "owner_id", "storage_path"),
     "admin_audit_events": ("id", "actor_id"),
+    "account_deletion_request_events": ("id", "request_id", "actor_id", "event_type", "details"),
 }
 
 
@@ -113,7 +114,7 @@ def _id(row: dict[str, Any], *keys: str) -> str:
     raise RuntimeError("ACCOUNT_DELETION_ROW_ID_INVALID")
 
 
-def _read_owner_inventory(db: Any, user_id: str) -> dict[str, list[dict[str, Any]]]:
+def _read_owner_inventory(db: Any, user_id: str, request_id: str) -> dict[str, list[dict[str, Any]]]:
     data: dict[str, list[dict[str, Any]]] = {}
     data["profiles"] = _read_rows(db, "profiles", TABLE_COLUMNS["profiles"], [("eq", "id", user_id)])
     data["memorials"] = _read_rows(db, "memorials", TABLE_COLUMNS["memorials"], [("eq", "user_id", user_id)])
@@ -165,6 +166,7 @@ def _read_owner_inventory(db: Any, user_id: str) -> dict[str, list[dict[str, Any
     media_ids = sorted({_id(x) for x in data["media_items"]})
     data["paid_photo_storage_cleanup"] = _read_rows(db, "paid_photo_storage_cleanup", TABLE_COLUMNS["paid_photo_storage_cleanup"], [("in", "media_id", media_ids)]) if media_ids else []
     data["admin_audit_events"] = _read_rows(db, "admin_audit_events", TABLE_COLUMNS["admin_audit_events"], [("eq", "actor_id", user_id)])
+    data["account_deletion_request_events"] = _read_rows(db, "account_deletion_request_events", TABLE_COLUMNS["account_deletion_request_events"], [("eq", "request_id", request_id)])
     return data
 
 
@@ -455,6 +457,8 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
     after_transfer_items = _read_rows(db, "preview_claim_transfer_items", ("id", "transfer_id", "status"), [("in", "transfer_id", transfer_ids)]) if transfer_ids else []
     audit_ids = {_id(row) for row in before["admin_audit_events"]}
     after_audit = _read_rows(db, "admin_audit_events", ("id", "actor_id"), [("in", "id", sorted(audit_ids))]) if audit_ids else []
+    request_event_ids = {_id(row) for row in before["account_deletion_request_events"]}
+    after_request_events = _read_rows(db, "account_deletion_request_events", ("id", "request_id", "event_type"), [("in", "id", sorted(request_event_ids))]) if request_event_ids else []
     audio_tracks = _read_rows(db, "memorial_audio_tracks", ("id", "owner_id", "status", "is_selected"), [("eq", "owner_id", user_id)])
 
     storage_absent = True
@@ -494,8 +498,9 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
             {"transfers_preserved": len(after_transfers), "items_preserved": len(after_transfer_items)},
         ),
         "audit_trail_preserved": (
-            {_id(row) for row in after_audit} == audit_ids and all(row.get("actor_id") in (None, user_id) for row in after_audit),
-            {"audit_events_preserved": len(after_audit)},
+            {_id(row) for row in after_audit} == audit_ids and all(row.get("actor_id") in (None, user_id) for row in after_audit)
+            and {_id(row) for row in after_request_events} == request_event_ids,
+            {"admin_audit_events_preserved": len(after_audit), "request_events_preserved": len(after_request_events)},
         ),
     }
     for code, (passed, evidence) in checks.items():
@@ -535,7 +540,7 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
         .eq("run_id", run_id),
         "manifest_existing",
     )
-    inventory = _read_owner_inventory(db, user_id)
+    inventory = _read_owner_inventory(db, user_id, request_id)
     _assert_no_inflight(inventory)
 
     if status == "inventorying":
