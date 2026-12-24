@@ -575,3 +575,8 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - La protección transaccional del servidor es la autoridad definitiva: la consulta previa de la API solo mejora la respuesta visual; no reemplaza el bloqueo de fila ni la comprobación en PostgreSQL.
 - No se agregan botones de publicación ni se presenta un pago pendiente como pago aprobado. La revisión privada y el consentimiento explícito de publicación se mantienen separados del checkout.
 - Contratos de migración y permisos ampliados. CI automática del SHA a5cd63166dcf8a631d3cb942ca7473459a78d1ba pendiente al registrar; sin despliegue ni disponibilidad en producción.
+
+
+### Verificación Hito 159 — 23/12/2026
+- Los contratos UI/API/DB del recorrido revisión privada → checkout → pago verificado → continuación del asistente se validan en SHA `a5cd63166dcf8a631d3cb942ca7473459a78d1ba`: TypeScript PASS, 361/361 pruebas PASS, ESLint sin errores y cadena PostgreSQL 063 SUCCESS.
+- La interfaz sigue en la rama Draft, no desplegada. La corrección impide que el estado de archivo y la asociación de checkout diverjan ante solicitudes concurrentes; la publicación continúa bajo consentimiento separado.
