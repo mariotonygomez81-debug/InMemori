@@ -18,6 +18,12 @@ export function isVerifiedPaidOrder(order: OrderPaymentSnapshot): boolean {
     && order.mp_provider_status === "approved";
 }
 
+export function isPaymentRetryAvailable(order: OrderPaymentSnapshot): boolean {
+  return order.status === "pending_payment"
+    && (order.mp_provider_status === "rejected" || order.mp_provider_status === "cancelled")
+    && !order.mp_payment_id;
+}
+
 export function orderPaymentStatusLabel(order: OrderPaymentSnapshot): string {
   if (isVerifiedPaidOrder(order)) {
     const labels: Record<string, string> = {
@@ -28,6 +34,14 @@ export function orderPaymentStatusLabel(order: OrderPaymentSnapshot): string {
       shipped: "Pedido enviado"
     };
     return labels[order.status] ?? "Pago confirmado";
+  }
+  if (isPaymentRetryAvailable(order)) {
+    return order.mp_provider_status === "rejected"
+      ? "Pago rechazado · podés reintentar"
+      : "Pago cancelado · podés reintentar";
+  }
+  if (order.status === "pending_payment" && order.mp_provider_status === "in_mediation") {
+    return "Pago en revisión por Mercado Pago";
   }
   const labels: Record<string, string> = {
     draft: "Orden creada",
