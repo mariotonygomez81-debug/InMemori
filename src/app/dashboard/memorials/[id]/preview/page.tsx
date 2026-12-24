@@ -27,7 +27,7 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
   if (authError || !user) redirect("/login");
 
   const { data: memorial, error } = await supabase.from("memorials")
-    .select("id,slug,category,life_status,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes,is_public,is_preview_draft,created_at")
+    .select("id,order_id,slug,category,life_status,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes,is_public,is_preview_draft,created_at")
     .eq("id", id).eq("user_id", user.id)
     .eq("is_preview_draft", true).eq("is_public", false).is("archived_at", null)
     .maybeSingle();
@@ -174,6 +174,12 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
                 <li>• La publicación, si está habilitada para tu orden, requiere una acción separada y confirmación explícita.</li>
               </ul>
               <div className="mt-4 grid gap-2">
+                {memorial.order_id ? <Link href={`/dashboard/create/${memorial.order_id}`} className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#0F172A] px-4 text-center text-sm font-semibold text-white">Continuar con mi plan contratado</Link> : <>
+                  <p className="text-xs font-semibold text-[#263A34]">Elegí un plan para continuar con esta misma historia</p>
+                  <Link href={`/checkout/esencial?memorial=${memorial.id}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#0F172A] px-4 text-sm font-semibold text-white">Contratar Esencial · $35.000</Link>
+                  <Link href={`/checkout/homenaje?memorial=${memorial.id}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#B99A75] bg-white px-4 text-sm font-semibold text-[#263A34]">Contratar Homenaje · $50.000</Link>
+                  <Link href={`/checkout/legado?memorial=${memorial.id}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#B99A75] bg-white px-4 text-sm font-semibold text-[#263A34]">Contratar Legado · $70.000</Link>
+                </>}
                 <Link href={`/dashboard/memorials/${memorial.id}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#B99A75] bg-white px-4 text-sm font-semibold text-[#263A34] transition hover:bg-[#F0E6D7]">Volver a revisar y editar</Link>
                 <Link href="/dashboard#historias" className="inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-sm font-semibold text-[#52615B] transition hover:bg-white">Volver a mi biblioteca</Link>
               </div>
