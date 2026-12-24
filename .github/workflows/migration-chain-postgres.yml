@@ -11,6 +11,8 @@ on:
       - "src/components/dashboard/SupportCenter.tsx"
       - "src/components/admin/SupportInbox.tsx"
       - "tests/support-center.test.ts"
+      - "tests/order-shipment-tracking.test.ts"
+      - "src/components/admin/OrderShipmentForm.tsx"
       - "src/app/dashboard/page.tsx"
       - "src/components/admin/AdminConsole.tsx"
       - "package.json"
@@ -463,6 +465,30 @@ jobs:
               raise exception 'PAID_ORDER_DRAFT_LINK_RPC_GRANTS_MISMATCH';
             end if;
           end $paidmemorial$;
+          SQL
+      - name: Apply Hito 161 carrier tracking migration and verify server-only dispatch
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/064_order_carrier_tracking_details.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $shipmentcheck$
+          begin
+            if not exists(select 1 from information_schema.columns where table_schema='public' and table_name='orders' and column_name='tracking_carrier')
+              or not exists(select 1 from information_schema.columns where table_schema='public' and table_name='orders' and column_name='tracking_url')
+              or not exists(select 1 from pg_constraint where conrelid='public.orders'::regclass and conname='orders_tracking_url_https')
+              or to_regprocedure('public.admin_advance_order_fulfillment(uuid,uuid,text,text,text,text)') is null then
+              raise exception 'ORDER_SHIPMENT_TRACKING_SCHEMA_MISSING';
+            end if;
+            if has_function_privilege('anon','public.admin_advance_order_fulfillment(uuid,uuid,text,text,text,text)','EXECUTE')
+              or has_function_privilege('authenticated','public.admin_advance_order_fulfillment(uuid,uuid,text,text,text,text)','EXECUTE')
+              or not has_function_privilege('service_role','public.admin_advance_order_fulfillment(uuid,uuid,text,text,text,text)','EXECUTE') then
+              raise exception 'ORDER_SHIPMENT_TRACKING_RPC_GRANTS_MISMATCH';
+            end if;
+            if position('MP_PROVIDER_STATUS' in upper(pg_get_functiondef('public.admin_advance_order_fulfillment(uuid,uuid,text,text,text,text)'::regprocedure)))=0
+              or position('FOR UPDATE' in upper(pg_get_functiondef('public.admin_advance_order_fulfillment(uuid,uuid,text,text,text,text)'::regprocedure)))=0
+              or position('HTTPS://' in upper(pg_get_functiondef('public.admin_advance_order_fulfillment(uuid,uuid,text,text,text,text)'::regprocedure)))=0 then
+              raise exception 'ORDER_SHIPMENT_TRACKING_GUARD_MISSING';
+            end if;
+          end $shipmentcheck$;
           SQL
       - name: Run isolated B2B commission and admin YouTube retry PostgreSQL tests
         run: |
