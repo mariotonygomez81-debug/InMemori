@@ -33,6 +33,8 @@ on:
       - "src/components/dashboard/SupportCenter.tsx"
       - "src/components/admin/SupportInbox.tsx"
       - "tests/support-center.test.ts"
+      - "tests/order-shipment-tracking.test.ts"
+      - "src/components/admin/OrderShipmentForm.tsx"
       - "src/app/dashboard/page.tsx"
       - "src/components/admin/AdminConsole.tsx"
       - "package.json"
