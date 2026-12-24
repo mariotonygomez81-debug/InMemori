@@ -32,7 +32,7 @@ export async function GET() {
     const [profiles, memorials, orders, tickets] = await Promise.all([
       readRows(admin.from("profiles").select("id,full_name,email,phone,role,created_at").eq("id", user.id), "profile"),
       readRows(admin.from("memorials").select("id,order_id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,cover_photo_url,cemetery_name,grave_lat,grave_lng,grave_sector_notes,created_at,archived_at,is_preview_draft,is_public,published_at").eq("user_id", user.id).order("created_at", { ascending: true }), "memorials"),
-      readRows(admin.from("orders").select("id,plan_id,status,amount_ars,commission_ars,shipping_data,tracking_code,created_at,paid_at,mp_provider_status,mp_payment_id,mp_preference_id").eq("user_id", user.id).order("created_at", { ascending: true }), "orders"),
+      readRows(admin.from("orders").select("id,plan_id,status,amount_ars,commission_ars,shipping_data,tracking_code,tracking_carrier,tracking_url,created_at,paid_at,mp_provider_status,mp_payment_id,mp_preference_id").eq("user_id", user.id).order("created_at", { ascending: true }), "orders"),
       readRows(admin.from("support_tickets").select("id,subject,category,status,created_at,updated_at,last_activity_at").eq("user_id", user.id).order("created_at", { ascending: true }), "support_tickets")
     ]);
 
