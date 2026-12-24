@@ -278,7 +278,31 @@ begin
   if p_check_code not in ('auth_identity_absent','profile_pii_removed','memorial_content_removed_or_anonymized',
     'order_data_retained_or_redacted','support_data_retained_or_redacted','storage_objects_absent',
     'preview_claim_journal_preserved','audit_trail_preserved')
-    or p_result not in ('pass','fail') or p_evidence_sha256 !~ '^[0-9a-f]{64}p_run_id uuid,p_lease_token uuid)
+    or p_result not in ('pass','fail') or p_evidence_sha256 !~ '^[0-9a-f]{64}$' then
+    raise exception 'ACCOUNT_DELETION_VERIFICATION_INVALID';
+  end if;
+  if not exists(select 1 from public.account_deletion_requests
+    where id=p_request_id and status in ('approved','processing','verification_failed')) then
+    raise exception 'ACCOUNT_DELETION_NOT_APPROVED';
+  end if;
+  insert into public.account_deletion_verifications(request_id,check_code,result,evidence_sha256)
+    values(p_request_id,p_check_code,p_result,p_evidence_sha256) returning id into v_id;
+  if p_result='fail' then
+    update public.account_deletion_requests set status='verification_failed',updated_at=clock_timestamp()
+      where id=p_request_id;
+    update public.account_deletion_processing_runs
+      set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+      where request_id=p_request_id and status not in ('completed','verified');
+    insert into public.account_deletion_request_events(request_id,event_type,details)
+      values(p_request_id,'verification_failed',jsonb_build_object('check_code',p_check_code));
+  end if;
+  return v_id;
+end;
+$$;
+revoke all on function public.record_account_deletion_verification(uuid,text,text,text) from public,anon,authenticated;
+grant execute on function public.record_account_deletion_verification(uuid,text,text,text) to service_role;
+
+create or replace function public.lock_account_deletion_run_for_processing(p_run_id uuid,p_lease_token uuid)
 returns public.account_deletion_processing_runs
 language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_request_id uuid; r public.account_deletion_processing_runs;
@@ -303,7 +327,6 @@ end;
 $$;
 revoke all on function public.lock_account_deletion_run_for_processing(uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.lock_account_deletion_run_for_processing(uuid,uuid) to service_role;
-
 create or replace function public.begin_account_deletion_run(p_request_id uuid,p_lease_token uuid)
 returns table(run_id uuid,user_id uuid,status text,manifest_item_count integer)
 language plpgsql security definer set search_path=public,pg_temp as $$
