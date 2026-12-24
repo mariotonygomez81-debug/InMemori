@@ -291,7 +291,7 @@ begin
     if v_upload_inflight then raise exception 'ACCOUNT_DELETION_ACTIVE_PARTNER_RELATIONSHIP_REQUIRES_MANUAL_REVIEW'; end if;
   elsif exists(select 1 from information_schema.columns
     where table_schema='public' and table_name='profiles' and column_name='partner_code') then
-    execute 'select exists(select 1 from public.profiles where id=$1 and nullif(btrim(partner_code),'''') is not null)'
+    execute $sql$select exists(select 1 from public.profiles where id=$1 and nullif(btrim(partner_code),'') is not null)$sql$
       into v_upload_inflight using r.user_id;
     if v_upload_inflight then raise exception 'ACCOUNT_DELETION_LEGACY_PARTNER_RELATIONSHIP_REQUIRES_MANUAL_REVIEW'; end if;
   end if;
