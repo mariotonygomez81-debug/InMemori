@@ -360,6 +360,6 @@ test("admin order list provides human-readable operational states and an explici
   assert.match(ui,/orderStatusFilter/);
   assert.match(ui,/Todos los estados/);
   assert.match(ui,/Últimas 100 órdenes disponibles/);
-  assert.match(ui,/paymentVerified\?"Verificado":"No verificado"/);
+  assert.match(ui,/order\.paymentVerified\?"Verificado":order\.mp_provider_status==="rejected"\?"Rechazado"/);
   assert.match(api,/const allowedStatuses = \["draft","pending_payment","paid","queued_render","ready_to_print","printed","shipped"\]/);
 });
