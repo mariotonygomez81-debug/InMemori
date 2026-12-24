@@ -64,6 +64,9 @@ test("privacy UI clearly distinguishes request, approval and verified completion
   assert.match(admin, /Sin fecha de vencimiento automática/);
   assert.match(admin, /Trazabilidad/);
   assert.match(admin, /Verificaciones del procesador/);
+  assert.match(admin, /processing.*verification_failed/);
+  assert.match(admin, /reviewAt:""/);
+  assert.doesNotMatch(admin, /30.*86400000/);
   assert.match(account, /Historial de la solicitud/);
   assert.match(consoleFile, /AccountDeletionInbox/);
   assert.match(consoleFile, /accessScope==="global"/);
