@@ -163,7 +163,7 @@ test("checkout retains the key after preference creation and clears it only for 
 
 test("Mercado Pago webhook distinguishes a transient order lookup failure from a missing order", () => {
   const webhook = readFileSync("src/app/api/webhooks/mercadopago/route.ts", "utf8");
-  const lookup = webhook.indexOf('.select("id,amount_ars,status,mp_payment_id")');
+  const lookup = webhook.indexOf('.select("id,amount_ars,status,mp_payment_id,memorial_id")');
   const transientFailure = webhook.indexOf("if (orderError)", lookup);
   const missingOrder = webhook.indexOf("if (!order)", transientFailure);
   assert.ok(lookup >= 0);
