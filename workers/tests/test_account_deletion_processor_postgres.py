@@ -66,6 +66,19 @@ class AccountDeletionProcessorPostgreSQLTests(unittest.TestCase):
                        values (%s,%s,%s,'account-erasure-v1','approved')""",
                     (request_id, user_id, "a" * 64),
                 )
+                cursor.execute("""create table if not exists public.partner_accounts(
+                    user_id uuid primary key references public.profiles(id) on delete restrict,
+                    partner_code text unique, commission_rate numeric(5,4), active boolean not null default true,
+                    created_at timestamptz default now(), updated_at timestamptz default now())""")
+                cursor.execute("insert into public.partner_accounts(user_id,partner_code,commission_rate,active) values(%s,'test_partner',0.2,true)", (user_id,))
+                cursor.execute("select public.account_deletion_partner_accounts_available()")
+                self.assertTrue(cursor.fetchone()[0])
+                cursor.execute("savepoint active_partner_guard")
+                with self.assertRaises(psycopg2.Error):
+                    cursor.execute("select * from public.begin_account_deletion_run(%s,%s)", (request_id, lease))
+                cursor.execute("rollback to savepoint active_partner_guard")
+                cursor.execute("delete from public.partner_accounts where user_id=%s", (user_id,))
+
                 cursor.execute(
                     "select run_id,user_id,status from public.begin_account_deletion_run(%s,%s)",
                     (request_id, lease),
