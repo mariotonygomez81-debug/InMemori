@@ -271,8 +271,9 @@ grant execute on function public.admin_review_account_deletion_request(uuid,uuid
 
 create or replace function public.begin_account_deletion_run(p_request_id uuid,p_lease_token uuid)
 returns table(run_id uuid,user_id uuid,status text,manifest_item_count integer)
-language plpgsql security definer set search_path=public,pg_temp as $$
+language plpgsql security definer set search_path=public,pg_temp as $
 declare r public.account_deletion_requests; v_run public.account_deletion_processing_runs;
+  v_upload_inflight boolean:=false;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
   if p_request_id is null or p_lease_token is null then raise exception 'ACCOUNT_DELETION_RUN_INPUT_INVALID'; end if;
