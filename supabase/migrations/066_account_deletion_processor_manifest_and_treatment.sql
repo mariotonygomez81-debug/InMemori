@@ -2333,20 +2333,24 @@ end;
 $$;
 
 revoke all on function public.begin_account_deletion_run(uuid,uuid),
+  public.renew_account_deletion_run_lease(uuid,uuid,integer),
   public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
   public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
   public.seal_account_deletion_manifest(uuid,uuid,text,integer),
   public.mark_account_deletion_storage_cleaned(uuid,uuid),
   public.apply_account_deletion_data_treatment(uuid,uuid),
+  public.register_account_deletion_late_storage_item(uuid,uuid,text,text,text,text),
   public.mark_account_deletion_auth_removed(uuid,uuid),
   public.verify_account_deletion_run(uuid,uuid)
   from public,anon,authenticated;
 grant execute on function public.begin_account_deletion_run(uuid,uuid),
+  public.renew_account_deletion_run_lease(uuid,uuid,integer),
   public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
   public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
   public.seal_account_deletion_manifest(uuid,uuid,text,integer),
   public.mark_account_deletion_storage_cleaned(uuid,uuid),
   public.apply_account_deletion_data_treatment(uuid,uuid),
+  public.register_account_deletion_late_storage_item(uuid,uuid,text,text,text,text),
   public.mark_account_deletion_auth_removed(uuid,uuid),
   public.verify_account_deletion_run(uuid,uuid)
   to service_role;
