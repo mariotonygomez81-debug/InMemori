@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isVerifiedPaidOrder, orderPaymentStatusLabel, type OrderPaymentSnapshot } from "@/lib/payments/order-status";
+import { isPaymentRetryAvailable, isVerifiedPaidOrder, orderPaymentStatusLabel, type OrderPaymentSnapshot } from "@/lib/payments/order-status";
 
 type Snapshot = OrderPaymentSnapshot & { verified_paid: boolean };
 
@@ -15,6 +15,7 @@ export function CheckoutReturnStatus({ orderId, initialOrder }: {
     verified_paid: isVerifiedPaidOrder(initialOrder)
   }));
   const [checking, setChecking] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState("");
   const requestInFlight = useRef(false);
 
@@ -62,7 +63,30 @@ export function CheckoutReturnStatus({ orderId, initialOrder }: {
     };
   }, [order.verified_paid, refreshStatus]);
 
+  async function retryPayment() {
+    if (retrying || !isPaymentRetryAvailable(order)) return;
+    setRetrying(true);
+    setError("");
+    try {
+      const response = await fetch("/api/checkout/retry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ orderId })
+      });
+      const result = await response.json();
+      if (!response.ok || typeof result.checkout_url !== "string") {
+        throw new Error(result.error || "No se pudo recuperar el pago.");
+      }
+      window.location.assign(result.checkout_url);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo recuperar el pago.");
+    } finally {
+      setRetrying(false);
+    }
+  }
+
   const paid = order.verified_paid;
+  const retryAvailable = isPaymentRetryAvailable(order);
   const amount = Number(order.amount_ars);
   return (
     <main className="grid min-h-screen place-items-center px-5 py-12">
@@ -84,7 +108,11 @@ export function CheckoutReturnStatus({ orderId, initialOrder }: {
         </p>
         {Number.isFinite(amount) && <p className="mt-2 text-xs text-slate/50">Importe de la orden: {new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(amount)}</p>}
         {!paid && <>
-          <button type="button" onClick={() => void refreshStatus()} disabled={checking}
+          {retryAvailable && <button type="button" onClick={() => void retryPayment()} disabled={retrying || checking}
+            className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#D97706] px-6 py-3 font-semibold text-white disabled:cursor-wait disabled:opacity-60">
+            {retrying ? "Preparando nuevo intento…" : "Volver a intentar el pago"}
+          </button>}
+          <button type="button" onClick={() => void refreshStatus()} disabled={checking || retrying}
             className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-slate px-6 py-3 font-semibold text-white disabled:cursor-wait disabled:opacity-60">
             {checking ? "Consultando estado…" : "Actualizar estado del pago"}
           </button>
