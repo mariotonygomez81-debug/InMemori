@@ -280,20 +280,48 @@ begin
     raise exception 'ACCOUNT_DELETION_PROFILE_NOT_ELIGIBLE';
   end if;
   if exists(select 1 from public.admin_access_grants where user_id=r.user_id) then
-    raise exception 'ACCOUNT_DELETION_ADMIN_GRANT_REQUIRES_MANUAL_REVIEW';
+    update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
+    update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+      where request_id=p_request_id and status not in ('completed','verified');
+    insert into public.account_deletion_request_events(request_id,event_type,details)
+      values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','admin_grant_requires_manual_review'));
+    return query select null::uuid,r.user_id,'manual_review_required'::text,0;
+    return;
   end if;
   if exists(select 1 from public.partner_commission_settlements where created_by=r.user_id) then
-    raise exception 'ACCOUNT_DELETION_PARTNER_SETTLEMENT_AUDIT_ACTOR_REQUIRES_MANUAL_REVIEW';
+    update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
+    update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+      where request_id=p_request_id and status not in ('completed','verified');
+    insert into public.account_deletion_request_events(request_id,event_type,details)
+      values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','partner_settlement_audit_actor_requires_manual_review'));
+    return query select null::uuid,r.user_id,'manual_review_required'::text,0;
+    return;
   end if;
   if to_regclass('public.partner_accounts') is not null then
     execute 'select exists(select 1 from public.partner_accounts where user_id=$1 and active=true)'
       into v_upload_inflight using r.user_id;
-    if v_upload_inflight then raise exception 'ACCOUNT_DELETION_ACTIVE_PARTNER_RELATIONSHIP_REQUIRES_MANUAL_REVIEW'; end if;
+    if v_upload_inflight then
+      update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
+      update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+        where request_id=p_request_id and status not in ('completed','verified');
+      insert into public.account_deletion_request_events(request_id,event_type,details)
+        values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','active_partner_relationship_requires_manual_review'));
+      return query select null::uuid,r.user_id,'manual_review_required'::text,0;
+      return;
+    end if;
   elsif exists(select 1 from information_schema.columns
     where table_schema='public' and table_name='profiles' and column_name='partner_code') then
     execute $sql$select exists(select 1 from public.profiles where id=$1 and nullif(btrim(partner_code),'') is not null)$sql$
       into v_upload_inflight using r.user_id;
-    if v_upload_inflight then raise exception 'ACCOUNT_DELETION_LEGACY_PARTNER_RELATIONSHIP_REQUIRES_MANUAL_REVIEW'; end if;
+    if v_upload_inflight then
+      update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
+      update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+        where request_id=p_request_id and status not in ('completed','verified');
+      insert into public.account_deletion_request_events(request_id,event_type,details)
+        values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','legacy_partner_relationship_requires_manual_review'));
+      return query select null::uuid,r.user_id,'manual_review_required'::text,0;
+      return;
+    end if;
   end if;
   select * into v_run from public.account_deletion_processing_runs where request_id=p_request_id for update;
   if found then
