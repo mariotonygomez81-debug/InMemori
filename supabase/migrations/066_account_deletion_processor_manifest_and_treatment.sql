@@ -496,6 +496,19 @@ begin
     encode(digest(coalesce(o.shipping_data::text,''),'sha256'),'hex'),encode(digest('null','sha256'),'hex')
   from public.orders o where o.user_id=r.user_id and o.shipping_data is not null
   on conflict do nothing;
+  insert into public.account_deletion_redactions(request_id,resource_table,resource_id,column_name,previous_sha256,replacement_sha256)
+  select r.request_id,'orders',o.id::text,'tracking_code',
+    encode(digest(coalesce(o.tracking_code,''),'sha256'),'hex'),encode(digest('null','sha256'),'hex')
+  from public.orders o where o.user_id=r.user_id and o.tracking_code is not null
+  union all
+  select r.request_id,'orders',o.id::text,'tracking_carrier',
+    encode(digest(coalesce(o.tracking_carrier,''),'sha256'),'hex'),encode(digest('null','sha256'),'hex')
+  from public.orders o where o.user_id=r.user_id and o.tracking_carrier is not null
+  union all
+  select r.request_id,'orders',o.id::text,'tracking_url',
+    encode(digest(coalesce(o.tracking_url,''),'sha256'),'hex'),encode(digest('null','sha256'),'hex')
+  from public.orders o where o.user_id=r.user_id and o.tracking_url is not null
+  on conflict do nothing;
   update public.orders set shipping_data=null,tracking_code=null,tracking_carrier=null,tracking_url=null
     where user_id=r.user_id;
 
