@@ -144,10 +144,10 @@ def _read_owner_inventory(db: Any, user_id: str, request_id: str) -> dict[str, l
     data["render_jobs"] = _read_rows(db, "render_jobs", TABLE_COLUMNS["render_jobs"], [("in", "memorial_id", memorial_ids)]) if memorial_ids else []
     job_ids = sorted({_id(x) for x in data["render_jobs"]})
     upload_intents_available = _rpc(db, "account_deletion_render_upload_intents_available", {})
-    if upload_intents_available is True and job_ids:
+    if upload_intents_available is True:
         data["render_storage_upload_intents"] = _read_rows(
             db, "render_storage_upload_intents", TABLE_COLUMNS["render_storage_upload_intents"], [("in", "job_id", job_ids)]
-        )
+        ) if job_ids else []
     elif upload_intents_available is False:
         data["render_storage_upload_intents"] = []
     else:
