@@ -331,6 +331,30 @@ begin
       return;
     end if;
   end if;
+  if exists(select 1 from public.memorial_qr_plates q join public.memorials m on m.id=q.memorial_id
+    where m.user_id=r.user_id) then
+    update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
+    insert into public.account_deletion_request_events(request_id,event_type,details)
+      values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','qr_plate_fulfillment_requires_manual_review'));
+    return query select null::uuid,r.user_id,'manual_review_required'::text,0;
+    return;
+  end if;
+  if exists(select 1 from public.memorial_publication_reservations pr
+    join public.memorials m on m.id=pr.memorial_id
+    where m.user_id=r.user_id and pr.expires_at>clock_timestamp()) then
+    update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
+    insert into public.account_deletion_request_events(request_id,event_type,details)
+      values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','publication_reservation_active'));
+    return query select null::uuid,r.user_id,'manual_review_required'::text,0;
+    return;
+  end if;
+  if exists(select 1 from public.photo_restoration_requests where user_id=r.user_id and status='processing') then
+    update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
+    insert into public.account_deletion_request_events(request_id,event_type,details)
+      values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','photo_restoration_in_flight'));
+    return query select null::uuid,r.user_id,'manual_review_required'::text,0;
+    return;
+  end if;
   select * into v_run from public.account_deletion_processing_runs where request_id=p_request_id for update;
   if found then
     if v_run.status='completed' then
