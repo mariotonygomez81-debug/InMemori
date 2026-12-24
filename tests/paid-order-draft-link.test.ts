@@ -42,7 +42,7 @@ test("provider-approved webhook links the paid order to its private draft via re
  assert.match(webhook,/admin\.rpc\("link_paid_order_memorial"/);
  assert.match(webhook,/if \(memorialLinkError \|\| linked !== true\)/);
  assert.match(migration,/create unique index orders_memorial_id_unique/);
- assert.match(migration,/mp_provider_status <> 'approved'/);
+ assert.match(migration,/mp_provider_status is distinct from 'approved'/);
  assert.match(migration,/v_memorial\.user_id=v_order\.user_id/);
  assert.match(migration,/v_memorial\.is_preview_draft is distinct from true/);
  assert.match(migration,/grant execute on function public\.link_paid_order_memorial\(uuid\) to service_role/);
@@ -60,4 +60,11 @@ test("private preview carries the same draft into plan checkout and paid wizard 
  assert.match(start,/memorialId \? \{ memorialId \} : \{\}/);
  assert.ok(wizard.includes('.eq("order_id", order.id).eq("user_id", user.id)'));
  assert.ok(wizard.includes("isPaidOrder(order.status, order.paid_at, order.mp_payment_id, order.mp_provider_status)"));
+});
+
+test("a draft with an in-flight checkout cannot be archived before the payment webhook resolves",()=>{
+ const archive=read("src/app/api/memorials/[id]/archive/route.ts");
+ assert.ok(archive.includes('.eq("memorial_id", id).eq("user_id", user.id)'));
+ assert.ok(archive.includes("if (checkoutOrder)"));
+ assert.ok(archive.includes("No se puede archivar mientras se confirma el pago"));
 });
