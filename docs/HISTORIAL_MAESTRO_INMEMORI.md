@@ -8215,3 +8215,11 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 **Verificación:** CI automática del SHA final en curso al momento del registro. La ejecución anterior de Hito 158 falló en migración 063 por el delimitador incompleto; no se ocultó ni se consideró aprobada. Se actualizará este historial con el resultado final cuando termine la CI, sin iniciar ni reintentar workflows manuales.
 
 **Límites:** sin pruebas locales, sin escrituras/migraciones remotas Supabase/Storage, sin Render ni despliegues, sin merge y sin costos. PR #1 sigue abierta Draft; main permanece intacta.
+
+
+### Hito 159 — cierre de CI automática
+- SHA funcional/contractual: `a5cd63166dcf8a631d3cb942ca7473459a78d1ba`. GitHub Actions: **6/6 pull_request SUCCESS y 3/3 push SUCCESS (9/9)**.
+- `app-checks`: TypeScript estricto SUCCESS; **361/361 pruebas PASS, 0 fallos**; ESLint SUCCESS, 0 errores y 4 warnings no bloqueantes.
+- PostgreSQL desechable aplicó secuencialmente las migraciones hasta 063 y verificó la nueva función trigger, su bloqueo, `SECURITY DEFINER` y privilegios; SUCCESS. Cola/worker/PostgreSQL, inventario de vídeo de solo lectura, validación de audio privado, contrato Docker estático y contratos npm/lockfile también SUCCESS.
+- La primera CI de Hito 158 había fallado en 063 por delimitadores PL/pgSQL incompletos. Se corrigió, se reforzaron contratos y la CI del SHA funcional final quedó verde. No se ejecutaron pruebas locales ni workflows manuales.
+- La estimación global se mantiene en 77%: se cerró una regresión crítica de una funcionalidad ya contabilizada; no se atribuye progreso adicional por la reparación.
