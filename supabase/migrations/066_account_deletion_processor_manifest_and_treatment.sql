@@ -307,7 +307,7 @@ begin
     update public.account_deletion_processing_runs
       set lease_token=p_lease_token,lease_expires_at=clock_timestamp()+interval '30 minutes',
         updated_at=clock_timestamp(),
-        status=case when status in ('blocked','failed') then 'inventorying' else status end
+        status=case when status in ('blocked','failed') then case when exists(select 1 from auth.users where id=r.user_id) then 'inventorying' else 'auth_removed' end else status end
       where id=v_run.id returning * into v_run;
   else
     insert into public.account_deletion_processing_runs(request_id,user_id,lease_token,lease_expires_at)
