@@ -597,3 +597,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - TypeScript estricto PASS; 363/363 pruebas PASS; ESLint SUCCESS. Se verificaron el reintento únicamente tras rechazo/cancelación, la persistencia de titularidad y orden, la preferencia idempotente, los estados visibles y la conciliación administrativa.
 - La cadena PostgreSQL desechable hasta 063, la cola/worker, audio privado, inventario de vídeo y contrato Docker estático también aprobaron. No se ejecutaron contenedores ni pruebas locales.
 - La recuperación está versionada en la rama Draft y no está desplegada ni disponible en producción.
+
+
+### Hito 160 — endurecimiento final y verificación definitiva
+
+- La clave idempotente de reintento se deriva de la orden y la preferencia anterior y se transmite como digest SHA-256 de 64 caracteres; se preserva la convergencia de solicitudes concurrentes.
+- SHA funcional/contractual definitivo: 62dc524b4b75ce36896ddf83864b78595157f7ff. CI: 8/8 workflows SUCCESS; TypeScript PASS, 363/363 pruebas PASS y ESLint SUCCESS.
+- La recuperación sigue versionada en la rama Draft y no está desplegada.
