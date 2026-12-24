@@ -72,10 +72,10 @@ TABLE_COLUMNS = {
     "memorial_publication_reservations": ("memorial_id", "owner_id", "attempt_id", "expires_at"),
     "condolences": ("id", "memorial_id", "author_name", "moderation_status"),
     "condolence_events": ("id", "condolence_id", "memorial_id", "actor_id", "event_type"),
-    "partner_accounts": ("user_id", "partner_code", "commission_rate", "active", "created_at"),
-    "partner_counter_intakes": ("id", "partner_id", "status", "converted_order_id", "created_at"),
-    "partner_commission_settlements": ("id", "partner_id", "created_by", "reference", "total_ars", "item_count", "created_at"),
-    "partner_commission_settlement_items": ("id", "settlement_id", "partner_id", "order_id", "commission_ars", "provider_payment_id", "paid_at"),
+    "partner_accounts": ("user_id", "partner_code", "commission_rate", "active", "created_at", "updated_at"),
+    "partner_counter_intakes": ("id", "partner_id", "plan_id", "amount_ars", "customer_name", "customer_contact", "customer_note", "contact_consent", "status", "idempotency_key", "converted_order_id", "created_at"),
+    "partner_commission_settlements": ("id", "partner_id", "created_by", "reference", "notes", "total_ars", "item_count", "created_at"),
+    "partner_commission_settlement_items": ("id", "settlement_id", "partner_id", "order_id", "order_amount_ars", "commission_ars", "commission_rate_snapshot", "provider_payment_id", "paid_at", "created_at"),
 }
 
 
