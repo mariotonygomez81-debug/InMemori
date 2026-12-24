@@ -589,3 +589,11 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - La bandeja administrativa de órdenes permite filtrar pagos rechazados y cancelados por estado del proveedor, sin confundirlos con la etapa logística. Se puede buscar también por estado de conciliación del proveedor.
 - Se conservan los estados accesibles de espera, error y confirmación; no se simula aprobación ni se habilita el asistente hasta que el backend confirme el pago.
 - CI automática pendiente de cierre; sin despliegue ni disponibilidad en producción.
+
+
+### Verificación Hito 160 — 23/12/2026
+
+- SHA funcional/contractual: b2dedb34075b2c883ed18f9faf6735c08f85e6ea. CI automática: 6/6 pull_request y 2/2 push SUCCESS.
+- TypeScript estricto PASS; 363/363 pruebas PASS; ESLint SUCCESS. Se verificaron el reintento únicamente tras rechazo/cancelación, la persistencia de titularidad y orden, la preferencia idempotente, los estados visibles y la conciliación administrativa.
+- La cadena PostgreSQL desechable hasta 063, la cola/worker, audio privado, inventario de vídeo y contrato Docker estático también aprobaron. No se ejecutaron contenedores ni pruebas locales.
+- La recuperación está versionada en la rama Draft y no está desplegada ni disponible en producción.
