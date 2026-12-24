@@ -92,6 +92,9 @@ test("Hito 163 erasure processor inventories six buckets and cannot complete wit
   assert.match(runtime, /release latch is closed/);
   assert.match(migration, /account_deletion_manifest_items/);
   assert.match(migration, /account_deletion_redactions/);
+  assert.match(migration, /account_deletion_financial_snapshots/);
+  assert.match(migration, /verify_account_deletion_financial_records/);
+  assert.match(worker, /verify_account_deletion_financial_records/);
   assert.match(migration, /ACCOUNT_DELETION_STORAGE_NOT_CLEAN/);
   assert.match(migration, /ACCOUNT_DELETION_RENDER_UPLOAD_IN_FLIGHT/);
   assert.match(migration, /ACCOUNT_DELETION_PREVIEW_TRANSFER_AMBIGUOUS/);
