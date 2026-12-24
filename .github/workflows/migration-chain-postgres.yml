@@ -12,6 +12,11 @@ on:
       - "src/components/admin/SupportInbox.tsx"
       - "tests/support-center.test.ts"
       - "tests/order-shipment-tracking.test.ts"
+      - "tests/account-deletion.test.ts"
+      - "src/app/api/account/deletion/**"
+      - "src/app/api/admin/account-deletions/**"
+      - "src/components/auth/AccountDeletionRequest.tsx"
+      - "src/components/admin/AccountDeletionInbox.tsx"
       - "src/components/admin/OrderShipmentForm.tsx"
       - "src/app/dashboard/page.tsx"
       - "src/components/admin/AdminConsole.tsx"
@@ -34,6 +39,11 @@ on:
       - "src/components/admin/SupportInbox.tsx"
       - "tests/support-center.test.ts"
       - "tests/order-shipment-tracking.test.ts"
+      - "tests/account-deletion.test.ts"
+      - "src/app/api/account/deletion/**"
+      - "src/app/api/admin/account-deletions/**"
+      - "src/components/auth/AccountDeletionRequest.tsx"
+      - "src/components/admin/AccountDeletionInbox.tsx"
       - "src/components/admin/OrderShipmentForm.tsx"
       - "src/app/dashboard/page.tsx"
       - "src/components/admin/AdminConsole.tsx"
@@ -491,6 +501,35 @@ jobs:
               raise exception 'ORDER_SHIPMENT_TRACKING_GUARD_MISSING';
             end if;
           end $shipmentcheck$;
+          SQL
+      - name: Apply Hito 162 privacy request and retention migration with completion-gate assertions
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/065_account_deletion_requests_retention_and_verification.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $privacycheck$
+          begin
+            if to_regclass('public.account_deletion_requests') is null
+              or to_regclass('public.account_deletion_request_events') is null
+              or to_regclass('public.account_deletion_retention_holds') is null
+              or to_regclass('public.account_deletion_verifications') is null then
+              raise exception 'ACCOUNT_DELETION_SCHEMA_MISSING';
+            end if;
+            if has_table_privilege('anon','public.account_deletion_requests','SELECT')
+              or has_table_privilege('authenticated','public.account_deletion_requests','SELECT')
+              or has_function_privilege('anon','public.complete_account_deletion_request(uuid)','EXECUTE')
+              or has_function_privilege('authenticated','public.complete_account_deletion_request(uuid)','EXECUTE')
+              or not has_function_privilege('service_role','public.complete_account_deletion_request(uuid)','EXECUTE') then
+              raise exception 'ACCOUNT_DELETION_PRIVILEGES_MISMATCH';
+            end if;
+            if not exists(select 1 from pg_trigger where tgname='account_deletion_events_immutable' and not tgisinternal)
+              or not exists(select 1 from pg_trigger where tgname='account_deletion_verifications_immutable' and not tgisinternal) then
+              raise exception 'ACCOUNT_DELETION_EVIDENCE_NOT_IMMUTABLE';
+            end if;
+            if position('ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE' in upper(pg_get_functiondef('public.complete_account_deletion_request(uuid)'::regprocedure)))=0
+              or position('ACCOUNT_DELETION_VERIFICATION_INCOMPLETE' in upper(pg_get_functiondef('public.complete_account_deletion_request(uuid)'::regprocedure)))=0 then
+              raise exception 'ACCOUNT_DELETION_COMPLETION_GATE_MISSING';
+            end if;
+          end $privacycheck$;
           SQL
       - name: Run isolated B2B commission and admin YouTube retry PostgreSQL tests
         run: |
