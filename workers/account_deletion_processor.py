@@ -649,8 +649,10 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
     _assert_no_inflight(inventory)
 
     if status == "inventorying":
-        discovered_storage = _storage_manifest(db, inventory, user_id, renew=renew)
-        current_manifest, _ = _register_manifest(db, run_id, lease, inventory, discovered_storage, renew=renew)
+        # Register current DB rows first, then merge every previously sealed row.
+        # This matters when a hold interrupts a run after some Storage removals or
+        # after data treatment: the next lease must not forget an already inventoried path.
+        current_manifest, _ = _register_manifest(db, run_id, lease, inventory, [], renew=renew)
         manifest_by_key = {item["item_key"]: item for item in current_manifest}
         for row in existing_rows:
             if row["item_key"] in manifest_by_key:
@@ -665,6 +667,20 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
                     "kind": "storage", "bucket": row["bucket_id"], "path": row["object_path"],
                     "reason": row["reason_code"], "item_key": row["item_key"], "disposition": row["disposition"],
                 }
+        # Rehydrate owner identifiers from the durable manifest after partial treatment.
+        inventory["memorials"] = [{"id": item["record_id"]} for item in manifest_by_key.values()
+                                  if item["kind"] == "database" and item["table"] == "memorials"]
+        inventory["orders"] = [{"id": item["record_id"]} for item in manifest_by_key.values()
+                               if item["kind"] == "database" and item["table"] == "orders"]
+        inventory["preview_drafts"] = [{"id": item["record_id"]} for item in manifest_by_key.values()
+                                       if item["kind"] == "database" and item["table"] == "preview_drafts"]
+        known_paths = {bucket: {item["path"] for item in manifest_by_key.values()
+                                if item["kind"] == "storage" and item["bucket"] == bucket}
+                       for bucket in BUCKETS}
+        discovered_storage = _storage_manifest(db, inventory, user_id, renew=renew, known_paths=known_paths)
+        registered_manifest, _ = _register_manifest(db, run_id, lease, inventory, discovered_storage, renew=renew)
+        for item in registered_manifest:
+            manifest_by_key[item["item_key"]] = item
         manifest = sorted(manifest_by_key.values(), key=lambda x: x["item_key"])
         # Include any previously registered item in the sealed hash; retries after a lost
         # registration response must not silently forget an object from the first snapshot.
