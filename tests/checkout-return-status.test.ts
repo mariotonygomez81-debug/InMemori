@@ -40,7 +40,7 @@ test("all completed fulfillment states retain the verified payment requirement",
 
 test("status endpoint is authenticated, owner-scoped and does not cache order details", () => {
   const route = readFileSync("src/app/api/orders/[orderId]/status/route.ts", "utf8");
-  assert.match(route, /userClient\.auth\.getUser\(\)/);
+  assert.match(route, /supabase\.auth\.getUser\(\)/);
   assert.match(route, /\.eq\("user_id", user\.id\)/);
   assert.match(route, /isVerifiedPaidOrder\(order\)/);
   assert.match(route, /private, no-store/);
@@ -84,13 +84,13 @@ test("Hito 160 retries only owner-scoped terminal failures with a provider-idemp
   const route = readFileSync("src/app/api/checkout/retry/route.ts", "utf8");
   const returnComponent = readFileSync("src/components/checkout/CheckoutReturnStatus.tsx", "utf8");
   const dashboardItem = readFileSync("src/components/dashboard/OrderStatusItem.tsx", "utf8");
-  assert.match(route, /supabase\.auth\.getUser\(\)/);
+  assert.match(route, /userClient\.auth\.getUser\(\)/);
   assert.match(route, /\.eq\("id", parsed\.data\.orderId\)\.eq\("user_id", user\.id\)/);
   assert.match(route, /\["rejected", "cancelled"\]/);
   assert.match(route, /!order\.mp_payment_id/);
   assert.match(route, /inmemori-order-\$\{order\.id\}-retry-\$\{previousPreferenceId\}/);
   assert.match(route, /\.eq\("mp_preference_id", previousPreferenceId\)/);
-  assert.match(route, /mp_provider_status: null/);
+  assert.match(route, /mp_provider_status: null/);\n  assert.match(route, /if \(updateError \|\| !updated\)/);\n  assert.match(route, /current\?\.mp_preference_id !== preference\.id/);
   assert.match(route, /private, no-store/);
   assert.match(returnComponent, /\/api\/checkout\/retry/);
   assert.match(returnComponent, /Volver a intentar el pago/);
