@@ -8285,3 +8285,46 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - PR #1 continúa abierta Draft, sin merge; main permanece en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. Migración 065 solo versionada y aplicada en PostgreSQL desechable de CI; no aplicada a Supabase remoto ni desplegada.
 - Progreso global estimado: 79% → 80%. El punto reconoce el nuevo flujo de privacidad, retenciones auditables y cierre fail-closed; no contabiliza como terminado el procesador de borrado real.
 - Sin escrituras remotas Supabase/Storage, migraciones remotas, Render, despliegues, workflows manuales, pruebas locales, Docker local, nuevas dependencias, recursos ni costos. Prompt Maestro de Mejoras Futuras permanece intacto.
+
+
+## Hito 163 — procesador real de eliminación/anonimización, manifiesto y reconciliación
+
+**Punto de partida:** HEAD documental solicitado `a73ea96b059b9229ee749c96d38264db29d32c23`; se leyeron primero Prompt Maestro V6, Historial Maestro, Mejoras Futuras y Diseño UI/UX. Se consultó CI automática existente sin iniciar, reintentar ni cancelar workflows.
+
+### Inventario funcional y gap
+
+- El Hito 162 ya disponía de solicitud con consentimiento explícito, aprobación administrativa, holds con categoría/base/motivo/fecha de revisión, ocho códigos de verificación y barrera de finalización.
+- El gap de mayor impacto era la ausencia del trabajador que ejecutara de forma durable el tratamiento de Auth, filas, Storage y objetos tardíos, y que demostrara el resultado antes de completar la solicitud.
+
+### Implementación
+
+- Nueva migración `supabase/migrations/066_account_deletion_processor_manifest_and_treatment.sql`: tablas privadas de runs, manifiesto, redacciones y snapshots financieros; funciones server-only; grants restringidos a `service_role`; protección append-only de evidencias; conservación del perfil como clave opaca para pedidos y soporte retenidos.
+- Nuevo `workers/account_deletion_processor.py`: inventario owner-scoped paginado, manifiesto idempotente por registro/objeto, lease durable, doble descubrimiento Storage, eliminación con confirmación de ausencia, registro de objetos tardíos y reconciliación antes de verificar.
+- Buckets cubiertos: `memorial-uploads`, `memorial-public`, `memorial-preview-temp`, `memorial-videos`, `memorial-plates` y `memorial-audio`. Se verifica además que las colas de limpieza de fotos pagas y de intents de render queden vacías; los tracks de audio restantes deben tener tombstone de limpieza coherente.
+- Tratamiento de datos: perfil sin nombre/email/teléfono; pedidos conservados con shipping/tracking anonimizados y fingerprint financiero; tickets/mensajes preservados con asunto/cuerpo redactados; contenido propio y medios eliminados; consentimientos y eventos preservados con sus vínculos de identidad desacoplados.
+- Se preservan transferencias y snapshots 038–039, auditoría, eventos de pedido y pago, journals de consentimiento IA/restauración, publicación, vínculos familiares, cápsulas, condolencias y liquidaciones B2B. Las cuentas comerciales activas y actores de liquidación protegidos no se borran automáticamente.
+- Revisión manual fail-closed para grants administrativos, B2B activo/actor de liquidación, QR pendiente, reserva de publicación activa y restauración IA en curso. Los holds y las revisiones manuales bloquean el run y expiran el lease; un helper aplica siempre el orden de bloqueo solicitud→run para evitar que un worker continúe después de la revisión.
+- Una verificación fallida registra `verification_failed`, bloquea el run y vence el lease. La reanudación vuelve a inventariar, respeta el manifiesto previo y no pierde paths ya sellados. Las ocho comprobaciones se registran tras consultar el estado real; la función final exige todas PASS recientes, manifiesto resuelto, Auth ausente, perfil sin PII, memoriales propios ausentes y snapshots financieros íntegros.
+- El inbox administrativo `src/components/admin/AccountDeletionInbox.tsx` muestra el `reason_code` de revisión manual en la cronología. El worker scheduler existente reconoce el procesador bajo una compuerta independiente cerrada por defecto.
+
+### Archivos principales
+
+- `supabase/migrations/066_account_deletion_processor_manifest_and_treatment.sql`
+- `workers/account_deletion_processor.py`
+- `src/components/admin/AccountDeletionInbox.tsx`
+- `tests/account-deletion.test.ts`
+- `workers/tests/test_account_deletion_processor.py`
+- `workers/tests/test_account_deletion_processor_postgres.py`
+- `workers/tests/test_partner_commission_settlements_postgres.py` (fixture migrada al modelo `partner_accounts`)
+- `.github/workflows/migration-chain-postgres.yml`
+
+### Verificación y estado
+
+- SHA funcional: `59e8e9e701d45aa2e8a043cba6ca9ca5f4780d46`.
+- CI automática pull_request: 6/6 SUCCESS. CI automática push: 4/4 SUCCESS.
+- App checks: TypeScript PASS; 373/373 pruebas PASS; ESLint 0 errores y 5 warnings no bloqueantes.
+- PostgreSQL desechable: migraciones 001–042, 044–049 y 054–066 aplicadas conforme al workflow (043 y 050–053 siguen excluidas por el contrato existente); validaciones de Hito 162–163, pruebas del procesador, B2B y YouTube retry SUCCESS. Workers/Render queue, audio privado, inventario de vídeo read-only y Docker runtime contract SUCCESS.
+- La migración 066 no fue aplicada a Supabase remoto. No se ejecutó ninguna escritura remota de Storage/Auth, no hubo despliegue ni cambios en Render, no se iniciaron workflows manuales ni pruebas locales.
+- PR #1: abierta, Draft, sin merge. `main`: `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
+- `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no se modificó.
+- Progreso global estimado: 80% → **81%**. El procesador está implementado y validado en CI, pero la liberación productiva permanece cerrada y la plataforma 1.0 aún requiere trabajo restante.
