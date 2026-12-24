@@ -19,7 +19,7 @@ export function AccountDeletionInbox() {
   const [busy,setBusy]=useState("");
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
-  const [holdDraft,setHoldDraft]=useState<{requestId:string;category:string;basis:string;reason:string;reviewAt:string;holdUntil:string}>({requestId:"",category:"paid_orders",basis:"statutory",reason:"",reviewAt:new Date(Date.now()+30*86400000).toISOString().slice(0,10),holdUntil:""});
+  const [holdDraft,setHoldDraft]=useState<{requestId:string;category:string;basis:string;reason:string;reviewAt:string;holdUntil:string}>({requestId:"",category:"paid_orders",basis:"statutory",reason:"",reviewAt:"",holdUntil:""});
 
   const refresh=useCallback(async()=>{
     setLoading(true);setError("");
@@ -48,7 +48,7 @@ export function AccountDeletionInbox() {
         <div className="mt-3 flex flex-wrap gap-2">
           {item.status==="requested"&&<button type="button" disabled={!!busy} onClick={()=>void mutate(item.id,{action:"review",requestId:item.id})} className="min-h-10 rounded-lg bg-[#17232B] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy===item.id?"Guardando…":"Iniciar revisión"}</button>}
           {item.status==="reviewing"&&<button type="button" disabled={!!busy} onClick={()=>void mutate(item.id,{action:"approve",requestId:item.id})} className="min-h-10 rounded-lg bg-[#17232B] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Aprobar tratamiento (no borra)</button>}
-          {["requested","reviewing","approved"].includes(item.status)&&<button type="button" onClick={()=>setHoldDraft(current=>({...current,requestId:item.id}))} className="min-h-10 rounded-lg border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-900">Registrar retención</button>}
+          {["requested","reviewing","approved","processing","verification_failed"].includes(item.status)&&<button type="button" onClick={()=>setHoldDraft(current=>({...current,requestId:item.id}))} className="min-h-10 rounded-lg border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-900">Registrar retención</button>}
         </div>
         {holdDraft.requestId===item.id&&<div className="mt-4 grid gap-3 rounded-xl bg-[#F7F3EB] p-3 sm:grid-cols-2">
           <label className="text-xs font-semibold">Categoría<select value={holdDraft.category} onChange={e=>setHoldDraft(v=>({...v,category:e.target.value}))} className="mt-1 min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2">{Object.entries(categoryLabel).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
