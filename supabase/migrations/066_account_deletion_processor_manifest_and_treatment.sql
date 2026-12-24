@@ -143,13 +143,13 @@ begin
       raise exception 'ACCOUNT_DELETION_RUN_LEASE_HELD';
     end if;
     update public.account_deletion_processing_runs
-      set lease_token=p_lease_token,lease_expires_at=clock_timestamp()+interval '15 minutes',
+      set lease_token=p_lease_token,lease_expires_at=clock_timestamp()+interval '30 minutes',
         updated_at=clock_timestamp(),
         status=case when status in ('blocked','failed') then 'inventorying' else status end
       where id=v_run.id returning * into v_run;
   else
     insert into public.account_deletion_processing_runs(request_id,user_id,lease_token,lease_expires_at)
-      values(p_request_id,r.user_id,p_lease_token,clock_timestamp()+interval '15 minutes')
+      values(p_request_id,r.user_id,p_lease_token,clock_timestamp()+interval '30 minutes')
       returning * into v_run;
   end if;
   update public.account_deletion_requests set status='processing',updated_at=clock_timestamp() where id=p_request_id;
