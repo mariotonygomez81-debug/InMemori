@@ -595,6 +595,12 @@ jobs:
               or has_function_privilege('anon','public.renew_account_deletion_run_lease(uuid,uuid,integer)','EXECUTE') then
               raise exception 'ACCOUNT_ERASURE_LEASE_RPC_GRANTS_MISMATCH';
             end if;
+            if not has_function_privilege('service_role','public.register_account_deletion_late_storage_item(uuid,uuid,text,text,text,text)','EXECUTE')
+              or has_function_privilege('anon','public.register_account_deletion_late_storage_item(uuid,uuid,text,text,text,text)','EXECUTE')
+              or not has_function_privilege('service_role','public.account_deletion_render_upload_intents_available()','EXECUTE')
+              or has_function_privilege('anon','public.account_deletion_render_upload_intents_available()','EXECUTE') then
+              raise exception 'ACCOUNT_ERASURE_RECONCILIATION_RPC_GRANTS_MISMATCH';
+            end if;
           end $erasurecheck$;
           SQL
       - name: Run owner-scoped account erasure processor unit tests
