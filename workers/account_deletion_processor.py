@@ -462,7 +462,7 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
     after_audit = _read_rows(db, "admin_audit_events", ("id", "actor_id"), [("in", "id", sorted(audit_ids))]) if audit_ids else []
     request_event_ids = {_id(row) for row in before["account_deletion_request_events"]}
     after_request_events = _read_rows(db, "account_deletion_request_events", ("id", "request_id", "event_type"), [("in", "id", sorted(request_event_ids))]) if request_event_ids else []
-    audio_tracks = _read_rows(db, "memorial_audio_tracks", ("id", "owner_id", "status", "is_selected"), [("eq", "owner_id", user_id)])
+    financial_preserved = _rpc(db, "verify_account_deletion_financial_records", {"p_request_id": request_id}) is True
 
     storage_absent = True
     identifiers = _owner_identifiers(user_id, before)
@@ -483,9 +483,12 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
         "memorial_content_removed_or_anonymized": (not after_memorials, {"remaining_memorials": len(after_memorials)}),
         "order_data_retained_or_redacted": (
             {_id(row) for row in after_orders} == {_id(row) for row in before["orders"]}
+            and financial_preserved
             and all(row.get("shipping_data") is None and row.get("tracking_code") is None
                     and row.get("tracking_carrier") is None and row.get("tracking_url") is None for row in after_orders),
-            {"orders_preserved": len(after_orders), "pii_fields_cleared": all(row.get("shipping_data") is None and row.get("tracking_code") is None and row.get("tracking_carrier") is None and row.get("tracking_url") is None for row in after_orders)},
+            {"orders_preserved": len(after_orders), "financial_facts_unchanged": financial_preserved,
+             "pii_fields_cleared": all(row.get("shipping_data") is None and row.get("tracking_code") is None
+                    and row.get("tracking_carrier") is None and row.get("tracking_url") is None for row in after_orders)},
         ),
         "support_data_retained_or_redacted": (
             {_id(row) for row in after_tickets} == {_id(row) for row in before["support_tickets"]}
