@@ -508,6 +508,16 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
     draft_photo_ids_before = sorted({_id(row) for row in before["preview_draft_photos"]})
     remaining_preview_drafts = _read_rows(db, "preview_drafts", ("id",), [("in","id",draft_ids_before)]) if draft_ids_before else []
     remaining_preview_photos = _read_rows(db, "preview_draft_photos", ("id",), [("in","id",draft_photo_ids_before)]) if draft_photo_ids_before else []
+    paid_cleanup_ids = sorted({_id(row) for row in before["paid_photo_storage_cleanup"]})
+    remaining_paid_cleanup = _read_rows(db, "paid_photo_storage_cleanup", ("id","media_id","storage_path"),
+                                        [("in","id",paid_cleanup_ids)]) if paid_cleanup_ids else []
+    render_job_ids = sorted({_id(row) for row in before["render_jobs"]})
+    render_intents_available = _rpc(db, "account_deletion_render_upload_intents_available", {})
+    remaining_render_upload_intents = (
+        _read_rows(db, "render_storage_upload_intents", ("job_id","storage_path","status"),
+                   [("in","job_id",render_job_ids)])
+        if render_intents_available is True and render_job_ids else []
+    )
     remaining_content: dict[str,int] = {}
     if memorial_ids:
         for table, columns, memorial_column in child_tables:
@@ -569,9 +579,12 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
         ),
         "memorial_content_removed_or_anonymized": (
             not after_memorials and all(value == 0 for value in remaining_content.values())
-            and not remaining_preview_drafts and not remaining_preview_photos,
+            and not remaining_preview_drafts and not remaining_preview_photos
+            and not remaining_paid_cleanup and not remaining_render_upload_intents,
             {"remaining_memorials": len(after_memorials), "remaining_content_tables": remaining_content,
-             "remaining_preview_drafts": len(remaining_preview_drafts), "remaining_preview_photos": len(remaining_preview_photos)},
+             "remaining_preview_drafts": len(remaining_preview_drafts), "remaining_preview_photos": len(remaining_preview_photos),
+             "remaining_paid_photo_cleanup": len(remaining_paid_cleanup),
+             "remaining_render_upload_intents": len(remaining_render_upload_intents)},
         ),
         "order_data_retained_or_redacted": (
             {_id(row) for row in after_orders} == {_id(row) for row in before["orders"]}
