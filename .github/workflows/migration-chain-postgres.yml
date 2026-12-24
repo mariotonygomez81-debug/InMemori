@@ -588,6 +588,8 @@ jobs:
               raise exception 'ACCOUNT_ERASURE_MANIFEST_IMMUTABILITY_MISSING';
             end if;
             if position('ACCOUNT_DELETION_PROCESSOR_NOT_VERIFIED' in upper(pg_get_functiondef('public.complete_account_deletion_request(uuid)'::regprocedure)))=0
+              or position('ACCOUNT_DELETION_REQUEST_NOT_PROCESSING' in upper(pg_get_functiondef('public.lock_account_deletion_run_for_processing(uuid,uuid)'::regprocedure)))=0
+              or position('STATUS=''BLOCKED''' in upper(pg_get_functiondef('public.begin_account_deletion_run(uuid,uuid)'::regprocedure)))=0
               or position('ACCOUNT_DELETION_MANIFEST_UNRESOLVED' in upper(pg_get_functiondef('public.verify_account_deletion_run(uuid,uuid)'::regprocedure)))=0
               or position('ACCOUNT_DELETION_RENDER_IN_FLIGHT' in upper(pg_get_functiondef('public.apply_account_deletion_data_treatment(uuid,uuid)'::regprocedure)))=0
               or position('ACCOUNT_DELETION_UPLOAD_OR_DRAFT_LEASE_ACTIVE' in upper(pg_get_functiondef('public.apply_account_deletion_data_treatment(uuid,uuid)'::regprocedure)))=0
