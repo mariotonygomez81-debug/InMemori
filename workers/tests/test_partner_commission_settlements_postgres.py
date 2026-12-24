@@ -28,10 +28,12 @@ class PartnerCommissionSettlementPostgresTests(unittest.TestCase):
                 tuple(map(str, (cls.admin_id, cls.non_admin_id, cls.partner_id, cls.other_partner_id))),
             )
             cur.execute(
-                """UPDATE public.profiles
-                   SET role='partner',partner_code='SETTLE-'||substr(id::text,1,8),commission_rate=0.20
-                   WHERE id IN (%s,%s)""",
-                (str(cls.partner_id), str(cls.other_partner_id)),
+                """INSERT INTO public.partner_accounts(user_id,partner_code,commission_rate,active)
+                   VALUES (%s,%s,0.20,true),(%s,%s,0.20,true)""",
+                (
+                    str(cls.partner_id), "SETTLE-" + str(cls.partner_id)[:8],
+                    str(cls.other_partner_id), "SETTLE-" + str(cls.other_partner_id)[:8],
+                ),
             )
             cur.execute(
                 """INSERT INTO public.admin_access_grants(user_id,access_level,scope,reason_code)
