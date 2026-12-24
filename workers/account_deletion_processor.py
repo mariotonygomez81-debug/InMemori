@@ -395,7 +395,7 @@ def _storage_manifest(db: Any, inventory: dict[str, list[dict[str, Any]]], user_
             raise AccountDeletionBlocked(f"ACCOUNT_DELETION_STORAGE_SNAPSHOT_CHANGED:{bucket}")
         for obj in first:
             path = obj["path"]
-            if not _object_is_owned(bucket, path, identifiers):
+            if path not in references[bucket] and not _object_is_owned(bucket, path, identifiers):
                 continue
             reason = "owner_linked_object" if path in references[bucket] else "owner_scoped_orphan"
             if reason == "owner_scoped_orphan":
@@ -431,7 +431,7 @@ def _auth_user_absent(db: Any, user_id: str) -> bool:
 
 
 def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_id: str,
-                       before: dict[str, list[dict[str, Any]]]) -> None:
+                       before: dict[str, Any]) -> None:
     after_profile = _read_rows(db, "profiles", ("id", "full_name", "email", "phone"), [("eq", "id", user_id)])
     after_memorials = _read_rows(db, "memorials", ("id",), [("eq", "user_id", user_id)])
     after_orders = _read_rows(db, "orders", ("id", "user_id", "shipping_data", "tracking_code", "tracking_carrier", "tracking_url"), [("eq", "user_id", user_id)])
@@ -449,7 +449,7 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
     identifiers = _owner_identifiers(user_id, before)
     for bucket in BUCKETS:
         for obj in _list_bucket(db, bucket):
-            if _object_is_owned(bucket, obj["path"], identifiers):
+            if obj["path"] in before.get("__storage_paths__", {}).get(bucket, set()) or _object_is_owned(bucket, obj["path"], identifiers):
                 storage_absent = False
                 break
         if not storage_absent:
@@ -651,6 +651,10 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
         _rpc(db, "mark_account_deletion_auth_removed", {"p_run_id": run_id, "p_lease_token": lease})
 
     renew()
+    before["__storage_paths__"] = {
+        bucket: {item["path"] for item in manifest if item["kind"] == "storage" and item["bucket"] == bucket}
+        for bucket in BUCKETS
+    }
     _verify_and_record(db, request_id, run_id, lease, user_id, before)
     return {
         "request_id": request_id, "run_id": run_id, "status": "completed",
