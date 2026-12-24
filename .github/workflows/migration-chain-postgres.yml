@@ -1,4 +1,4 @@
-name: InMemori migrations 001-042 + 044 + 055-062 security validation (043 excluded)
+name: InMemori migrations 001-042 + 044 + 055-063 security validation (043 excluded)
 
 on:
   push:
@@ -437,6 +437,24 @@ jobs:
               raise exception 'SUPPORT_CENTER_RPC_GRANTS_MISMATCH';
             end if;
           end $supportcheck$;
+          SQL
+      - name: Apply Hito 158 verified private-draft to paid-order association
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/063_paid_order_private_draft_link.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $paidmemorial$
+          begin
+            if not exists(select 1 from information_schema.columns where table_schema='public' and table_name='orders' and column_name='memorial_id')
+              or to_regprocedure('public.link_paid_order_memorial(uuid)') is null
+              or not exists(select 1 from pg_indexes where schemaname='public' and indexname='orders_memorial_id_unique') then
+              raise exception 'PAID_ORDER_DRAFT_LINK_SCHEMA_MISSING';
+            end if;
+            if has_function_privilege('anon','public.link_paid_order_memorial(uuid)','EXECUTE')
+              or has_function_privilege('authenticated','public.link_paid_order_memorial(uuid)','EXECUTE')
+              or not has_function_privilege('service_role','public.link_paid_order_memorial(uuid)','EXECUTE') then
+              raise exception 'PAID_ORDER_DRAFT_LINK_RPC_GRANTS_MISMATCH';
+            end if;
+          end $paidmemorial$;
           SQL
       - name: Run isolated B2B commission and admin YouTube retry PostgreSQL tests
         run: |
