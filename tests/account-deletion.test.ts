@@ -23,6 +23,7 @@ test("admin deletion review is restricted to global scope and never exposes a di
   const ui = read("src/components/admin/AccountDeletionInbox.tsx");
   assert.match(route, /context\.access\.scope !== "global"/);
   assert.match(route, /admin_review_account_deletion_request/);
+  assert.match(route, /account_deletion_processing_runs/);
   assert.match(route, /release_account_deletion_retention_hold/);
   assert.match(ui, /Aprobar tratamiento \(no borra\)/);
   assert.match(ui, /ocho verificaciones recientes/);
@@ -64,6 +65,7 @@ test("privacy UI clearly distinguishes request, approval and verified completion
   assert.match(admin, /Sin fecha de vencimiento automática/);
   assert.match(admin, /Trazabilidad/);
   assert.match(admin, /Verificaciones del procesador/);
+  assert.match(admin, /Procesador:/);
   assert.match(admin, /processing.*verification_failed/);
   assert.match(admin, /reviewAt:""/);
   assert.doesNotMatch(admin, /30.*86400000/);
