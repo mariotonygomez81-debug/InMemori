@@ -34,7 +34,7 @@ export default async function DashboardPage() {
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
     supabase.from("orders")
-      .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,created_at,plans(name,slug)")
+      .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,tracking_carrier,tracking_url,created_at,plans(name,slug)")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
   ]);
@@ -156,7 +156,7 @@ export default async function DashboardPage() {
               <ul className="mt-5 divide-y divide-slate-100">
                 {orders.map(order => {
                   const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
-                  return <OrderStatusItem key={order.id} initialOrder={{ ...order, tracking_code: order.tracking_code ?? null }} initialStatusEvents={orderEventsById.get(order.id) ?? []} historyAvailable={!orderStatusEventsError} planName={plan?.name ?? null} createdAt={order.created_at} />;
+                  return <OrderStatusItem key={order.id} initialOrder={{ ...order, tracking_code: order.tracking_code ?? null, tracking_carrier: order.tracking_carrier ?? null, tracking_url: order.tracking_url ?? null }} initialStatusEvents={orderEventsById.get(order.id) ?? []} historyAvailable={!orderStatusEventsError} planName={plan?.name ?? null} createdAt={order.created_at} />;
                 })}
               </ul>
             ) : <p className="mt-4 rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">Todavía no tenés órdenes. Podés empezar creando una historia en tu espacio personal.</p>}
