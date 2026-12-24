@@ -580,3 +580,12 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 ### Verificación Hito 159 — 23/12/2026
 - Los contratos UI/API/DB del recorrido revisión privada → checkout → pago verificado → continuación del asistente se validan en SHA `a5cd63166dcf8a631d3cb942ca7473459a78d1ba`: TypeScript PASS, 361/361 pruebas PASS, ESLint sin errores y cadena PostgreSQL 063 SUCCESS.
 - La interfaz sigue en la rama Draft, no desplegada. La corrección impide que el estado de archivo y la asociación de checkout diverjan ante solicitudes concurrentes; la publicación continúa bajo consentimiento separado.
+
+
+## Aplicación UI/UX — HITO 160 — Recuperación y estado comercial de órdenes — 23/12/2026
+
+- En la pantalla de retorno y en «Mis órdenes», un pago rechazado o cancelado se distingue de uno pendiente de confirmación. El titular recibe un CTA «Volver a intentar el pago» / «Reintentar pago» solo cuando el estado verificado por el servidor permite otro intento.
+- La recuperación conserva la misma orden y el borrador privado; el mensaje aclara que el contenido sigue privado y que el pago no publica el homenaje. Durante pending, in_process, authorized o in_mediation se mantiene la consulta de estado y no se invita a pagar de nuevo.
+- La bandeja administrativa de órdenes permite filtrar pagos rechazados y cancelados por estado del proveedor, sin confundirlos con la etapa logística. Se puede buscar también por estado de conciliación del proveedor.
+- Se conservan los estados accesibles de espera, error y confirmación; no se simula aprobación ni se habilita el asistente hasta que el backend confirme el pago.
+- CI automática pendiente de cierre; sin despliegue ni disponibilidad en producción.
