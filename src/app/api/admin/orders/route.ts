@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   if (status && !allowedStatuses.includes(status)) return NextResponse.json({ error: "Estado de orden inválido." }, { status: 400 });
   try {
     let requestQuery = context.admin.from("orders")
-      .select("id,user_id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,created_at,plans(name,slug)")
+      .select("id,user_id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,tracking_carrier,tracking_url,created_at,plans(name,slug)")
       .order("created_at", { ascending: false }).limit(100);
     if (status) requestQuery = requestQuery.eq("status", status);
     const { data: orders, error } = await requestQuery;
