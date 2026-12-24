@@ -152,6 +152,7 @@ class AccountDeletionProcessorTests(unittest.TestCase):
 
     def test_sql_contract_preserves_journals_and_requires_verified_manifest(self):
         migration = (ROOT / "supabase/migrations/066_account_deletion_processor_manifest_and_treatment.sql").read_text()
+        worker = (ROOT / "workers/account_deletion_processor.py").read_text()
         self.assertIn("drop constraint if exists profiles_id_fkey", migration)
         self.assertIn("drop constraint if exists memorial_audio_tracks_memorial_id_fkey", migration)
         self.assertIn("on delete set null", migration)
