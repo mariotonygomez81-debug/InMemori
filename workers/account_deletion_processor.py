@@ -504,6 +504,10 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
         ("condolences", ("id","memorial_id"), "memorial_id"),
         ("memorial_qr_plates", ("id","memorial_id"), "memorial_id"),
     )
+    draft_ids_before = sorted({_id(row) for row in before["preview_drafts"]})
+    draft_photo_ids_before = sorted({_id(row) for row in before["preview_draft_photos"]})
+    remaining_preview_drafts = _read_rows(db, "preview_drafts", ("id",), [("in","id",draft_ids_before)]) if draft_ids_before else []
+    remaining_preview_photos = _read_rows(db, "preview_draft_photos", ("id",), [("in","id",draft_photo_ids_before)]) if draft_photo_ids_before else []
     remaining_content: dict[str,int] = {}
     if memorial_ids:
         for table, columns, memorial_column in child_tables:
@@ -551,8 +555,10 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
             {"profile_rows": len(after_profile), "pii_null": bool(after_profile) and all(after_profile[0].get(key) is None for key in ("full_name", "email", "phone"))},
         ),
         "memorial_content_removed_or_anonymized": (
-            not after_memorials and all(value == 0 for value in remaining_content.values()),
-            {"remaining_memorials": len(after_memorials), "remaining_content_tables": remaining_content},
+            not after_memorials and all(value == 0 for value in remaining_content.values())
+            and not remaining_preview_drafts and not remaining_preview_photos,
+            {"remaining_memorials": len(after_memorials), "remaining_content_tables": remaining_content,
+             "remaining_preview_drafts": len(remaining_preview_drafts), "remaining_preview_photos": len(remaining_preview_photos)},
         ),
         "order_data_retained_or_redacted": (
             {_id(row) for row in after_orders} == {_id(row) for row in before["orders"]}
