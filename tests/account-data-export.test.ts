@@ -10,7 +10,7 @@ test("account export requires a real authenticated session and scopes every data
   assert.match(route, /session\.auth\.getUser\(\)/);
   assert.match(route, /if \(authError \|\| !user\)/);
   assert.match(route, /\.eq\("id", user\.id\)/);
-  assert.match(route, /\.eq\("user_id", user\.id\)/);
+  assert.match(route, /\.eq\("user_id", user\.id\)/);\n  assert.match(route, /tracking_carrier,tracking_url/);
   assert.match(route, /\.eq\("owner_id", user\.id\)/);
   assert.match(route, /\.in\("memorial_id", memorialIds\)/);
   assert.match(route, /\.in\("order_id", orderIds\)/);
