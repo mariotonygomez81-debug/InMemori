@@ -7,6 +7,7 @@ import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { AccountProfileForm } from "@/components/auth/AccountProfileForm";
 import { AccountDataExport } from "@/components/auth/AccountDataExport";
+import { AccountDeletionRequest } from "@/components/auth/AccountDeletionRequest";
 import { CreateMemorialForm } from "@/components/memorials/CreateMemorialForm";
 import { StoryCollection } from "@/components/dashboard/StoryCollection";
 import { OrderStatusItem } from "@/components/dashboard/OrderStatusItem";
@@ -183,6 +184,7 @@ export default async function DashboardPage() {
             <div className="mb-5"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Preferencias personales</p><h2 className="mt-1 font-display text-2xl font-semibold">Tu cuenta</h2><p className="mt-1 text-sm text-slate-500">Mantené actualizados tus datos de contacto.</p></div>
             <div className="max-w-xl"><AccountProfileForm userId={user.id} initialFullName={profile?.full_name ?? ""} initialPhone={profile?.phone ?? ""} email={user.email ?? ""} role={profile?.role ?? "user"} /></div>
             <AccountDataExport />
+            <AccountDeletionRequest email={user.email ?? ""} />
           </section>
 
           <footer className="mt-8 flex flex-col gap-2 border-t border-slate-200 py-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>© InMemori · Sus historias viven para siempre.</span><Link href="/" className="font-semibold text-amber-800 hover:underline">Volver al sitio público</Link></footer>
