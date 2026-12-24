@@ -271,7 +271,7 @@ grant execute on function public.admin_review_account_deletion_request(uuid,uuid
 
 create or replace function public.record_account_deletion_verification(
   p_request_id uuid,p_check_code text,p_result text,p_evidence_sha256 text
-) returns uuid language plpgsql security definer set search_path=public,pg_temp as $
+) returns uuid language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_id uuid;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
@@ -913,7 +913,7 @@ comment on table public.account_deletion_financial_snapshots is
   end if;
   return v_id;
 end;
-$;
+$$;
 revoke all on function public.record_account_deletion_verification(uuid,text,text,text) from public,anon,authenticated;
 grant execute on function public.record_account_deletion_verification(uuid,text,text,text) to service_role;
 
