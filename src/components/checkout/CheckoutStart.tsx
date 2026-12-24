@@ -21,7 +21,7 @@ export function CheckoutStart({ plan, name, priceArs, memorialId }: {
       let stableKey = idempotencyKey;
       if (!stableKey) {
         try {
-          stableKey = getCheckoutIdempotencyKey(plan, window.sessionStorage, () => crypto.randomUUID());
+          stableKey = getCheckoutIdempotencyKey(plan, window.sessionStorage, () => crypto.randomUUID(), memorialId);
         } catch {
           stableKey = crypto.randomUUID();
         }
@@ -40,7 +40,7 @@ export function CheckoutStart({ plan, name, priceArs, memorialId }: {
       }
       if (!response.ok || typeof result.checkout_url !== "string") {
         if (response.status === 409 && String(result.error ?? "").includes("ya fue pagada")) {
-          try { clearCheckoutIdempotencyKey(plan, window.sessionStorage); } catch { /* storage may be unavailable */ }
+          try { clearCheckoutIdempotencyKey(plan, window.sessionStorage, memorialId); } catch { /* storage may be unavailable */ }
           setIdempotencyKey(null);
         }
         throw new Error(result.error || "No se pudo iniciar el checkout.");
