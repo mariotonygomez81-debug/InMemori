@@ -46,7 +46,7 @@ export function CheckoutReturnStatus({ orderId, initialOrder }: {
   }, [orderId, order.verified_paid]);
 
   useEffect(() => {
-    if (order.verified_paid) return;
+    if (order.verified_paid || isPaymentRetryAvailable(order)) return;
     let active = true;
     let attempts = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -61,7 +61,7 @@ export function CheckoutReturnStatus({ orderId, initialOrder }: {
       active = false;
       if (timer) clearTimeout(timer);
     };
-  }, [order.verified_paid, refreshStatus]);
+  }, [order.verified_paid, order.mp_provider_status, refreshStatus]);
 
   async function retryPayment() {
     if (retrying || !isPaymentRetryAvailable(order)) return;
@@ -101,7 +101,9 @@ export function CheckoutReturnStatus({ orderId, initialOrder }: {
         <p className="mt-4 text-sm leading-7 text-slate/65">
           {paid
             ? "Mercado Pago confirmó el pago y la orden ya quedó registrada. Ya podés continuar con la creación de tu homenaje."
-            : "La pantalla de regreso no confirma pagos. InMemori espera la notificación verificada de Mercado Pago. No necesitás volver a pagar mientras se procesa."}
+            : retryAvailable
+              ? "Mercado Pago informó que el intento anterior no se aprobó. Podés volver a intentar el pago desde esta misma orden; tu borrador sigue privado."
+              : "La pantalla de regreso no confirma pagos. InMemori espera la notificación verificada de Mercado Pago. No vuelvas a pagar mientras el proveedor todavía esté procesando el intento."}
         </p>
         <p role="status" aria-live="polite" className="mt-5 rounded-xl bg-alabaster p-3 text-sm font-semibold">
           {orderPaymentStatusLabel(order)}
