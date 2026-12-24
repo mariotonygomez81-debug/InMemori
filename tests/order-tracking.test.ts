@@ -38,7 +38,10 @@ test("dashboard and order card display current shipment code and chronological s
  assert.match(dashboard,/from\("order_status_events"\)/);
  assert.match(dashboard,/initialStatusEvents=\{orderEventsById\.get\(order\.id\)/);
  assert.match(item,/Seguimiento de tu pedido/);
- assert.match(item,/Seguimiento del envío/);\n assert.match(item,/tracking_carrier/);\n assert.match(item,/tracking_url/);\n assert.match(item,/noopener noreferrer/);
+ assert.match(item,/Seguimiento del envío/);
+ assert.match(item,/tracking_carrier/);
+ assert.match(item,/tracking_url/);
+ assert.match(item,/noopener noreferrer/);
  assert.match(item,/status_events\.map/);
  assert.match(item,/Actualizar seguimiento/);
  assert.match(item,/event_type === "snapshot"/);
