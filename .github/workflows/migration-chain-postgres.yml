@@ -601,7 +601,10 @@ jobs:
             end if;
             if position('ENQUEUE_MEMORIAL_AUDIO_CLEANUP' in upper(pg_get_functiondef('public.apply_account_deletion_data_treatment(uuid,uuid)'::regprocedure)))=0
               or not exists(select 1 from pg_trigger where tgrelid='public.account_deletion_request_events'::regclass
-                and tgname='account_deletion_events_immutable' and not tgisinternal) then
+                and tgname='account_deletion_events_immutable' and not tgisinternal)
+              or position('manual_review_required' in pg_get_constraintdef(
+                (select oid from pg_constraint where conrelid='public.account_deletion_request_events'::regclass
+                  and conname='account_deletion_request_events_event_type_check'))) = 0 then
               raise exception 'ACCOUNT_ERASURE_JOURNAL_PRESERVATION_MISSING';
             end if;
             if exists(select 1 from pg_constraint where conrelid='public.memorial_publication_events'::regclass
