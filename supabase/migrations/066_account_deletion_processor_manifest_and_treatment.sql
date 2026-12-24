@@ -346,19 +346,19 @@ begin
   if not exists(select 1 from public.profiles where id=r.user_id and role='user') then
     raise exception 'ACCOUNT_DELETION_PROFILE_NOT_ELIGIBLE';
   end if;
-  if exists(select 1 from public.admin_access_grants where user_id=r.user_id) then
-    update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
-    update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
-      where request_id=p_request_id and status not in ('completed','verified');
+  if exists(select 1 from public.admin_access_grants g where g.user_id=r.user_id) then
+    update public.account_deletion_requests req set status='reviewing',updated_at=clock_timestamp() where req.id=p_request_id;
+    update public.account_deletion_processing_runs run set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+      where run.request_id=p_request_id and run.status not in ('completed','verified');
     insert into public.account_deletion_request_events(request_id,event_type,details)
       values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','admin_grant_requires_manual_review'));
     return query select null::uuid,r.user_id,'manual_review_required'::text,0;
     return;
   end if;
-  if exists(select 1 from public.partner_commission_settlements where created_by=r.user_id) then
-    update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
-    update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
-      where request_id=p_request_id and status not in ('completed','verified');
+  if exists(select 1 from public.partner_commission_settlements s where s.created_by=r.user_id) then
+    update public.account_deletion_requests req set status='reviewing',updated_at=clock_timestamp() where req.id=p_request_id;
+    update public.account_deletion_processing_runs run set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+      where run.request_id=p_request_id and run.status not in ('completed','verified');
     insert into public.account_deletion_request_events(request_id,event_type,details)
       values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','partner_settlement_audit_actor_requires_manual_review'));
     return query select null::uuid,r.user_id,'manual_review_required'::text,0;
@@ -368,7 +368,7 @@ begin
     execute 'select exists(select 1 from public.partner_accounts where user_id=$1 and active=true)'
       into v_upload_inflight using r.user_id;
     if v_upload_inflight then
-      update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
+      update public.account_deletion_requests req set status='reviewing',updated_at=clock_timestamp() where req.id=p_request_id;
       update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
         where request_id=p_request_id and status not in ('completed','verified');
       insert into public.account_deletion_request_events(request_id,event_type,details)
@@ -381,7 +381,7 @@ begin
     execute $sql$select exists(select 1 from public.profiles where id=$1 and nullif(btrim(partner_code),'') is not null)$sql$
       into v_upload_inflight using r.user_id;
     if v_upload_inflight then
-      update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
+      update public.account_deletion_requests req set status='reviewing',updated_at=clock_timestamp() where req.id=p_request_id;
       update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
         where request_id=p_request_id and status not in ('completed','verified');
       insert into public.account_deletion_request_events(request_id,event_type,details)
@@ -392,9 +392,9 @@ begin
   end if;
   if exists(select 1 from public.memorial_qr_plates q join public.memorials m on m.id=q.memorial_id
     where m.user_id=r.user_id) then
-    update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
-    update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
-      where request_id=p_request_id and status not in ('completed','verified');
+    update public.account_deletion_requests req set status='reviewing',updated_at=clock_timestamp() where req.id=p_request_id;
+    update public.account_deletion_processing_runs run set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+      where run.request_id=p_request_id and run.status not in ('completed','verified');
     insert into public.account_deletion_request_events(request_id,event_type,details)
       values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','qr_plate_fulfillment_requires_manual_review'));
     return query select null::uuid,r.user_id,'manual_review_required'::text,0;
@@ -403,24 +403,24 @@ begin
   if exists(select 1 from public.memorial_publication_reservations pr
     join public.memorials m on m.id=pr.memorial_id
     where m.user_id=r.user_id and pr.expires_at>clock_timestamp()) then
-    update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
-    update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
-      where request_id=p_request_id and status not in ('completed','verified');
+    update public.account_deletion_requests req set status='reviewing',updated_at=clock_timestamp() where req.id=p_request_id;
+    update public.account_deletion_processing_runs run set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+      where run.request_id=p_request_id and run.status not in ('completed','verified');
     insert into public.account_deletion_request_events(request_id,event_type,details)
       values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','publication_reservation_active'));
     return query select null::uuid,r.user_id,'manual_review_required'::text,0;
     return;
   end if;
-  if exists(select 1 from public.photo_restoration_requests where user_id=r.user_id and status='processing') then
-    update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
-    update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
-      where request_id=p_request_id and status not in ('completed','verified');
+  if exists(select 1 from public.photo_restoration_requests pr where pr.user_id=r.user_id and pr.status='processing') then
+    update public.account_deletion_requests req set status='reviewing',updated_at=clock_timestamp() where req.id=p_request_id;
+    update public.account_deletion_processing_runs run set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+      where run.request_id=p_request_id and run.status not in ('completed','verified');
     insert into public.account_deletion_request_events(request_id,event_type,details)
       values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','photo_restoration_in_flight'));
     return query select null::uuid,r.user_id,'manual_review_required'::text,0;
     return;
   end if;
-  select * into v_run from public.account_deletion_processing_runs where request_id=p_request_id for update;
+  select * into v_run from public.account_deletion_processing_runs run where run.request_id=p_request_id for update;
   if found then
     if v_run.status='completed' then
       return query select v_run.id,v_run.user_id,v_run.status,v_run.manifest_item_count;
@@ -429,11 +429,11 @@ begin
     if v_run.lease_expires_at>clock_timestamp() and v_run.lease_token<>p_lease_token then
       raise exception 'ACCOUNT_DELETION_RUN_LEASE_HELD';
     end if;
-    update public.account_deletion_processing_runs
+    update public.account_deletion_processing_runs run
       set lease_token=p_lease_token,lease_expires_at=clock_timestamp()+interval '30 minutes',
         updated_at=clock_timestamp(),
-        status=case when status in ('blocked','failed') then case when exists(select 1 from auth.users where id=r.user_id) then 'inventorying' else 'auth_removed' end else status end
-      where id=v_run.id returning * into v_run;
+        status=case when run.status in ('blocked','failed') then case when exists(select 1 from auth.users u where u.id=r.user_id) then 'inventorying' else 'auth_removed' end else run.status end
+      where run.id=v_run.id returning run.* into v_run;
   else
     insert into public.account_deletion_processing_runs(request_id,user_id,lease_token,lease_expires_at)
       values(p_request_id,r.user_id,p_lease_token,clock_timestamp()+interval '30 minutes')
