@@ -219,6 +219,14 @@ begin
 end;
 $;
 
+create or replace function public.account_deletion_render_upload_intents_available()
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  return to_regclass('public.render_storage_upload_intents') is not null;
+end;
+$;
+
 create or replace function public.register_account_deletion_manifest_item(
   p_run_id uuid,p_lease_token uuid,p_item_key text,p_item_kind text,
   p_resource_table text default null,p_resource_id text default null,
@@ -299,7 +307,7 @@ $;
 create or replace function public.apply_account_deletion_data_treatment(p_run_id uuid,p_lease_token uuid)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare r public.account_deletion_processing_runs; v_ticket record; v_memorial_ids uuid[];
-  v_draft_ids uuid[]; v_audio record; v_user uuid; v_rows integer:=0;
+  v_draft_ids uuid[]; v_audio record; v_user uuid; v_rows integer:=0; v_upload_inflight boolean:=false;
   v_redaction_constant constant text:='[contenido anonimizado por solicitud de eliminación]';
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
@@ -323,9 +331,12 @@ begin
     where m.user_id=r.user_id and j.status in ('pending','processing')) then
     raise exception 'ACCOUNT_DELETION_RENDER_IN_FLIGHT';
   end if;
-  if exists(select 1 from public.render_storage_upload_intents i join public.render_jobs j on j.id=i.job_id
-    join public.memorials m on m.id=j.memorial_id where m.user_id=r.user_id and i.status in ('pending','verified')) then
-    raise exception 'ACCOUNT_DELETION_RENDER_UPLOAD_IN_FLIGHT';
+  if to_regclass('public.render_storage_upload_intents') is not null then
+    execute 'select exists(select 1 from public.render_storage_upload_intents i
+      join public.render_jobs j on j.id=i.job_id join public.memorials m on m.id=j.memorial_id
+      where m.user_id=$1 and i.status in (''pending'',''verified''))'
+      into v_upload_inflight using r.user_id;
+    if v_upload_inflight then raise exception 'ACCOUNT_DELETION_RENDER_UPLOAD_IN_FLIGHT'; end if;
   end if;
   if exists(select 1 from public.media_items mi join public.memorials m on m.id=mi.memorial_id
     where m.user_id=r.user_id and mi.upload_status='pending')
@@ -533,6 +544,7 @@ $$;
 
 revoke all on function public.begin_account_deletion_run(uuid,uuid),
   public.renew_account_deletion_run_lease(uuid,uuid,integer),
+  public.account_deletion_render_upload_intents_available(),
   public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
   public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
   public.seal_account_deletion_manifest(uuid,uuid,text,integer),
