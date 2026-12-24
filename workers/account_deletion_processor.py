@@ -104,6 +104,8 @@ def _read_rows(db: Any, table: str, columns: tuple[str, ...], filters: list[tupl
 
 
 def _id(row: dict[str, Any], *keys: str) -> str:
+    if "job_id" in row and "storage_path" in row and "id" not in row:
+        return str(row["job_id"]) + ":" + str(row["storage_path"])
     for key in keys:
         value = row.get(key)
         if isinstance(value, str) and value:
@@ -275,6 +277,7 @@ def _storage_references(inventory: dict[str, list[dict[str, Any]]]) -> dict[str,
 
 def _owner_identifiers(user_id: str, inventory: dict[str, list[dict[str, Any]]]) -> dict[str, set[str]]:
     memorials = {_id(row) for row in inventory["memorials"]}
+    memorials.update(str(row.get("memorial_id")) for row in inventory["preview_claim_transfers"] if row.get("memorial_id"))
     orders = {_id(row) for row in inventory["orders"]}
     drafts = {_id(row) for row in inventory["preview_drafts"]}
     drafts.update(_id(row, "draft_id") for row in inventory["preview_claim_transfers"] if row.get("draft_id"))
@@ -439,7 +442,7 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
             break
 
     checks: dict[str, tuple[bool, dict[str, Any]]] = {
-        "auth_identity_absent": (_auth_user_absent(db, user_id), {"identity_absent": True}),
+        "auth_identity_absent": (_auth_user_absent(db, user_id), {"identity_absent": _auth_user_absent(db, user_id)}),
         "profile_pii_removed": (
             len(after_profile) == 1 and all(after_profile[0].get(key) is None for key in ("full_name", "email", "phone")),
             {"profile_rows": len(after_profile), "pii_null": bool(after_profile) and all(after_profile[0].get(key) is None for key in ("full_name", "email", "phone"))},
