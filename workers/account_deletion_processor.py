@@ -871,6 +871,9 @@ def process_approved_account_deletion_requests(db: Any, limit: int = 1) -> dict[
             result = process_account_deletion_request(db, _id(row))
             if result.get("status") == "completed":
                 counts["completed"] += 1
+            elif result.get("status") == "manual_review_required":
+                counts["blocked"] += 1
+                LOG.warning("Account deletion request routed to explicit manual review")
         except AccountDeletionBlocked:
             counts["blocked"] += 1
             LOG.warning("Account deletion request blocked; operator review required")
