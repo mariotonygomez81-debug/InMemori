@@ -14,6 +14,8 @@ type OrderStatusEvent = {
 };
 type OrderView = OrderPaymentSnapshot & {
   tracking_code: string | null;
+  tracking_carrier: string | null;
+  tracking_url: string | null;
   status_events: OrderStatusEvent[];
 };
 type OrderSnapshot = OrderView & { verified_paid: boolean };
@@ -38,6 +40,8 @@ function isOrderSnapshot(value: unknown, expectedId: string): value is OrderSnap
     && (typeof candidate.mp_payment_id === "string" || candidate.mp_payment_id === null)
     && (typeof candidate.mp_provider_status === "string" || candidate.mp_provider_status === null)
     && (typeof candidate.tracking_code === "string" || candidate.tracking_code === null)
+    && (typeof candidate.tracking_carrier === "string" || candidate.tracking_carrier === null)
+    && (typeof candidate.tracking_url === "string" || candidate.tracking_url === null)
     && Array.isArray(candidate.status_events)
     && candidate.status_events.every(isOrderStatusEvent)
     && typeof candidate.verified_paid === "boolean";
@@ -165,9 +169,12 @@ export function OrderStatusItem({ initialOrder, planName, createdAt, initialStat
 
         {order.tracking_code && (
           <div className="mt-4 rounded-xl border border-[#17232B]/10 bg-white p-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Código de seguimiento</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Seguimiento del envío</p>
+            {order.tracking_carrier && <p className="mt-1 text-sm font-semibold text-[#17232B]">{order.tracking_carrier}</p>}
             <p className="mt-1 break-all font-mono text-sm font-semibold text-[#17232B]">{order.tracking_code}</p>
-            <p className="mt-1 text-xs text-slate-500">El código fue informado por InMemori. La consulta del transporte se realiza en el sitio del operador correspondiente.</p>
+            {order.tracking_url && /^https:\/\//i.test(order.tracking_url)
+              ? <a href={order.tracking_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 underline">Consultar envío en el transportista</a>
+              : <p className="mt-1 text-xs text-slate-500">El código fue informado por InMemori.</p>}
           </div>
         )}
 
