@@ -7,18 +7,19 @@ export interface CheckoutIdempotencyStorage {
   removeItem(key: string): void;
 }
 
-function storageKey(plan: string): string {
-  return CHECKOUT_KEY_PREFIX + plan;
+function storageKey(plan: string, scope?: string): string {
+  return CHECKOUT_KEY_PREFIX + plan + (scope ? ":" + scope : "");
 }
 
 export function getCheckoutIdempotencyKey(
   plan: string,
   storage: CheckoutIdempotencyStorage,
-  createKey: () => string
+  createKey: () => string,
+  scope?: string
 ): string {
   let created: string | null = null;
   try {
-    const existing = storage.getItem(storageKey(plan));
+    const existing = storage.getItem(storageKey(plan, scope));
     if (existing && UUID_PATTERN.test(existing)) return existing;
     created = createKey();
     storage.setItem(storageKey(plan), created);
@@ -30,7 +31,8 @@ export function getCheckoutIdempotencyKey(
 
 export function clearCheckoutIdempotencyKey(
   plan: string,
-  storage: CheckoutIdempotencyStorage
+  storage: CheckoutIdempotencyStorage,
+  scope?: string
 ): void {
   try { storage.removeItem(storageKey(plan)); } catch { /* session storage is optional */ }
 }
