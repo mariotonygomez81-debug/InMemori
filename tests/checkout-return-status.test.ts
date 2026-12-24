@@ -90,7 +90,9 @@ test("Hito 160 retries only owner-scoped terminal failures with a provider-idemp
   assert.match(route, /!order\.mp_payment_id/);
   assert.match(route, /inmemori-order-\$\{order\.id\}-retry-\$\{previousPreferenceId\}/);
   assert.match(route, /\.eq\("mp_preference_id", previousPreferenceId\)/);
-  assert.match(route, /mp_provider_status: null/);\n  assert.match(route, /if \(updateError \|\| !updated\)/);\n  assert.match(route, /current\?\.mp_preference_id !== preference\.id/);
+  assert.match(route, /mp_provider_status: null/);
+  assert.match(route, /if \(updateError \|\| !updated\)/);
+  assert.match(route, /current\?\.mp_preference_id !== preference\.id/);
   assert.match(route, /private, no-store/);
   assert.match(returnComponent, /\/api\/checkout\/retry/);
   assert.match(returnComponent, /Volver a intentar el pago/);
