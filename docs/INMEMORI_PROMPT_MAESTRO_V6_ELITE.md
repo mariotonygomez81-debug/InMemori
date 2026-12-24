@@ -2652,3 +2652,9 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - Se refuerzan los contratos de tests/paid-order-draft-link.test.ts para comprobar la sintaxis de las tres funciones de la migración, el trigger y la serialización. La cadena PostgreSQL desechable de CI verifica además SECURITY DEFINER, bloqueo de fila y ausencia de ejecución directa del trigger por anon/authenticated.
 - La corrección funcional está versionada en supabase/migrations/063_paid_order_private_draft_link.sql; contrato y workflow de migraciones también actualizados. CI automática del SHA a5cd63166dcf8a631d3cb942ca7473459a78d1ba en curso al registrar esta entrada; no declarar aprobada hasta consultar los resultados finales.
 - Sin pruebas locales ni workflows manuales. Sin escrituras/migraciones remotas Supabase/Storage, operaciones/despliegues Render, merge, nuevas dependencias, recursos ni costos.
+
+
+### Hito 159 — verificación final CI automática
+- SHA funcional/contractual verificado: `a5cd63166dcf8a631d3cb942ca7473459a78d1ba`. CI: **6/6 workflows pull_request SUCCESS y 3/3 workflows push SUCCESS (9/9)**. La cadena PostgreSQL desechable aplicó 063 y comprobó trigger, bloqueo, `SECURITY DEFINER` y grants; SUCCESS. `app-checks`: TypeScript estricto PASS, **361/361 pruebas PASS**, ESLint SUCCESS con 0 errores y 4 warnings no bloqueantes. Contrato Docker estático, inventario de vídeo, validación de audio, cola/worker/PostgreSQL y lockfile SUCCESS.
+- La primera ejecución del Hito 158 había fallado en la migración 063 por delimitadores `as $`; el SHA funcional corregido indicado arriba pasó toda la CI automática. No se ejecutaron pruebas locales ni workflows manuales.
+- El porcentaje global permanece en **77% estimado**: este hito convierte en verificable y seguro el flujo de contratación ya construido, pero no añade por sí solo un nuevo dominio funcional de producto; no se infla el avance por corregir una regresión bloqueante.
