@@ -614,3 +614,14 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - La URL se valida como HTTPS en servidor y base de datos. Los datos se devuelven únicamente desde la consulta autenticada owner-scoped; la consola administrativa los muestra como información operativa.
 - La exportación de datos personales incorpora transportista y URL del envío.
 - SHA funcional: 022d585796672d450b0105e46545d9a3254501db. CI: 8/8 workflows SUCCESS; 368/368 pruebas, TypeScript y ESLint SUCCESS (0 errores; 5 warnings no bloqueantes). Migración 064 validada en PostgreSQL desechable. La función permanece en la rama Draft y no está desplegada.
+
+
+## Aplicación UI/UX — HITO 162 — Solicitudes de eliminación y gobierno de retenciones — 24/12/2026
+
+- En «Tu cuenta», debajo de la exportación de datos, se incorpora «Solicitar eliminación de cuenta». La acción exige escribir el correo de la sesión y aceptar un consentimiento explícito que explica que la solicitud inicia una revisión y no un borrado inmediato.
+- El titular ve el estado de su solicitud y su historial; puede cancelarla solo mientras siga en recepción, revisión o retención y antes de la aprobación del tratamiento.
+- En la consola de administrador global aparece la sección «Privacidad». La bandeja muestra ID opaco del titular, estado, trazabilidad, retenciones y resultados de verificación; no expone el correo confirmado en claro.
+- El formulario de retención captura categoría, fundamento, motivo y fecha de revisión, con vencimiento opcional. La liberación requiere un motivo. No existe vencimiento automático ni acción visual para declarar una cuenta eliminada.
+- La UI distingue expresamente «Aprobada para tratamiento» de «Tratamiento verificado». El estado final depende de ocho comprobaciones recientes emitidas por el procesador confiable; el panel informa que una aprobación no borra datos.
+- Límite: el procesador que realiza la eliminación/anonimización real de Auth, tablas y Storage queda pendiente; no se debe mostrar finalización hasta disponer de sus evidencias. El journal de transferencias y la auditoría se preservan.
+- SHA funcional verificado: 4fc1f3d5e58330c3ad78593a635011e959849f2b. CI: 9/9 workflows SUCCESS; 372/372 pruebas, TypeScript y ESLint SUCCESS. Migración 065 validada en PostgreSQL desechable.
