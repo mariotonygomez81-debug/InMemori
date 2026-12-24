@@ -446,7 +446,11 @@ jobs:
           begin
             if not exists(select 1 from information_schema.columns where table_schema='public' and table_name='orders' and column_name='memorial_id')
               or to_regprocedure('public.link_paid_order_memorial(uuid)') is null
-              or not exists(select 1 from pg_indexes where schemaname='public' and indexname='orders_memorial_id_unique') then
+              or to_regprocedure('public.guard_order_memorial_private_draft()') is null
+              or not exists(select 1 from pg_indexes where schemaname='public' and indexname='orders_memorial_id_unique')
+              or not exists(select 1 from pg_trigger where tgname='orders_guard_memorial_private_draft' and not tgisinternal)
+              or position('FOR UPDATE' in upper(pg_get_functiondef('public.archive_free_memorial_draft(uuid,uuid)'::regprocedure)))=0
+              or position('PUBLIC.ORDERS' in upper(pg_get_functiondef('public.archive_free_memorial_draft(uuid,uuid)'::regprocedure)))=0 then
               raise exception 'PAID_ORDER_DRAFT_LINK_SCHEMA_MISSING';
             end if;
             if has_function_privilege('anon','public.link_paid_order_memorial(uuid)','EXECUTE')
