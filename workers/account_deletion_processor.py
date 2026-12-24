@@ -487,7 +487,7 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
 
 
 def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]:
-    """Execute one explicitly approved request. Repeated calls are safe and lease-fenced."""
+    """Execute one explicitly approved request. Retries reuse the immutable manifest."""
     if not isinstance(request_id, str) or not UUID_RE.fullmatch(request_id):
         raise ValueError("request_id must be a UUID")
     lease = str(uuid.uuid4())
@@ -501,75 +501,140 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
     if status == "completed":
         return {"request_id": request_id, "status": "completed", "already_completed": True}
 
+    existing_rows = _execute(
+        db.table("account_deletion_manifest_items")
+        .select("item_key,item_kind,resource_table,resource_id,bucket_id,object_path,disposition,reason_code")
+        .eq("run_id", run_id),
+        "manifest_existing",
+    )
     inventory = _read_owner_inventory(db, user_id)
     _assert_no_inflight(inventory)
-    storage_items = _storage_manifest(db, inventory, user_id)
-    manifest, manifest_hash = _register_manifest(db, run_id, lease, inventory, storage_items)
+
     if status == "inventorying":
+        discovered_storage = _storage_manifest(db, inventory, user_id)
+        current_manifest, _ = _register_manifest(db, run_id, lease, inventory, discovered_storage)
+        existing_keys = {row["item_key"] for row in existing_rows}
+        manifest_by_key = {item["item_key"]: item for item in current_manifest}
+        for row in existing_rows:
+            if row["item_key"] in manifest_by_key:
+                continue
+            if row["item_kind"] == "database":
+                manifest_by_key[row["item_key"]] = {
+                    "kind": "database", "table": row["resource_table"], "record_id": row["resource_id"],
+                    "item_key": row["item_key"], "disposition": row["disposition"],
+                }
+            else:
+                manifest_by_key[row["item_key"]] = {
+                    "kind": "storage", "bucket": row["bucket_id"], "path": row["object_path"],
+                    "reason": row["reason_code"], "item_key": row["item_key"], "disposition": row["disposition"],
+                }
+        manifest = sorted(manifest_by_key.values(), key=lambda x: x["item_key"])
+        # Include any previously registered item in the sealed hash; retries after a lost
+        # registration response must not silently forget an object from the first snapshot.
+        manifest_hash = _sha([{k: v for k, v in item.items() if k != "disposition"} for item in manifest])
         _rpc(db, "seal_account_deletion_manifest", {
             "p_run_id": run_id, "p_lease_token": lease,
             "p_manifest_sha256": manifest_hash, "p_item_count": len(manifest),
         })
-    else:
-        # A retry reuses the sealed manifest; the recomputed inventory must match it.
-        manifest_rows = _execute(
-            db.table("account_deletion_manifest_items").select("item_key,disposition")
+        existing_rows = _execute(
+            db.table("account_deletion_manifest_items")
+            .select("item_key,item_kind,resource_table,resource_id,bucket_id,object_path,disposition,reason_code")
             .eq("run_id", run_id),
-            "manifest_retry",
+            "manifest_sealed",
         )
-        expected = {row["item_key"]: row["disposition"] for row in manifest_rows}
-        if set(expected) != {item["item_key"] for item in manifest}:
-            raise AccountDeletionBlocked("ACCOUNT_DELETION_MANIFEST_CHANGED")
+    else:
+        manifest = []
+        for row in existing_rows:
+            if row["item_kind"] == "database":
+                manifest.append({
+                    "kind": "database", "table": row["resource_table"], "record_id": row["resource_id"],
+                    "item_key": row["item_key"], "disposition": row["disposition"],
+                })
+            else:
+                manifest.append({
+                    "kind": "storage", "bucket": row["bucket_id"], "path": row["object_path"],
+                    "reason": row["reason_code"], "item_key": row["item_key"], "disposition": row["disposition"],
+                })
+        manifest.sort(key=lambda x: x["item_key"])
+
+    # Reconstruct the pre-erasure record identity set from the sealed manifest.
+    before: dict[str, list[dict[str, Any]]] = {table: [] for table in TABLE_COLUMNS}
+    for item in manifest:
+        if item["kind"] == "database":
+            before.setdefault(item["table"], []).append({"id": item["record_id"]})
+    # These immutable journals retain useful relationship fields and are re-read from DB.
+    for table in ("preview_claim_transfers", "preview_claim_transfer_items"):
+        before[table] = inventory[table]
+    # Current retained business rows are still present; their manifest identities are authoritative.
+    for table in ("orders", "support_tickets", "support_ticket_messages"):
+        before[table] = [{"id": item["record_id"]} for item in manifest
+                         if item["kind"] == "database" and item["table"] == table]
+    before["admin_audit_events"] = [{"id": item["record_id"]} for item in manifest
+                                    if item["kind"] == "database" and item["table"] == "admin_audit_events"]
+    before["memorials"] = [{"id": item["record_id"]} for item in manifest
+                           if item["kind"] == "database" and item["table"] == "memorials"]
+    before["orders"] = [{"id": item["record_id"]} for item in manifest
+                        if item["kind"] == "database" and item["table"] == "orders"]
+    before["support_tickets"] = [{"id": item["record_id"]} for item in manifest
+                                 if item["kind"] == "database" and item["table"] == "support_tickets"]
+    before["support_ticket_messages"] = [{"id": item["record_id"]} for item in manifest
+                                         if item["kind"] == "database" and item["table"] == "support_ticket_messages"]
 
     for item in manifest:
         if item["kind"] != "storage":
             continue
-        key = item["item_key"]
         current = _execute(
             db.table("account_deletion_manifest_items").select("disposition")
-            .eq("run_id", run_id).eq("item_key", key),
+            .eq("run_id", run_id).eq("item_key", item["item_key"]),
             "manifest_item_state",
         )
-        if current and current[0].get("disposition") == "removed":
-            _remove_and_confirm(db.storage.from_(item["bucket"]), item["path"])
-            continue
+        # Repeating DELETE after an uncertain response is safe; exact absence is required.
         _remove_and_confirm(db.storage.from_(item["bucket"]), item["path"])
-        evidence = _sha({"bucket": item["bucket"], "path": item["path"], "absence_confirmed": True})
-        _rpc(db, "set_account_deletion_manifest_item", {
-            "p_run_id": run_id, "p_lease_token": lease, "p_item_key": key,
-            "p_disposition": "removed", "p_evidence_sha256": evidence, "p_reason_code": item["reason"],
-        })
+        if not current or current[0].get("disposition") != "removed":
+            evidence = _sha({"bucket": item["bucket"], "path": item["path"], "absence_confirmed": True})
+            _rpc(db, "set_account_deletion_manifest_item", {
+                "p_run_id": run_id, "p_lease_token": lease, "p_item_key": item["item_key"],
+                "p_disposition": "removed", "p_evidence_sha256": evidence, "p_reason_code": item["reason"],
+            })
 
-    _rpc(db, "mark_account_deletion_storage_cleaned", {"p_run_id": run_id, "p_lease_token": lease})
+    if status == "manifest_ready":
+        _rpc(db, "mark_account_deletion_storage_cleaned", {"p_run_id": run_id, "p_lease_token": lease})
+        status = "storage_cleaned"
     _assert_manifest_complete(db, run_id)
-    _rpc(db, "apply_account_deletion_data_treatment", {"p_run_id": run_id, "p_lease_token": lease})
 
-    # Retained business/audit journals are deliberately not erased.
-    for item in manifest:
-        if item["kind"] != "database" or item["table"] not in RETAINED_TABLES:
-            continue
-        _rpc(db, "set_account_deletion_manifest_item", {
-            "p_run_id": run_id, "p_lease_token": lease, "p_item_key": item["item_key"],
-            "p_disposition": "retained", "p_evidence_sha256": _sha({"table": item["table"], "record_id": item["record_id"], "retained": True}),
-            "p_reason_code": "retained_business_or_immutable_journal",
-        })
+    if status in {"inventorying", "manifest_ready", "storage_cleaned"}:
+        _rpc(db, "apply_account_deletion_data_treatment", {"p_run_id": run_id, "p_lease_token": lease})
+        status = "data_treated"
+        # Retained financial, support, audio and immutable journal rows remain by design.
+        for item in manifest:
+            if item["kind"] != "database" or item["table"] not in RETAINED_TABLES:
+                continue
+            _rpc(db, "set_account_deletion_manifest_item", {
+                "p_run_id": run_id, "p_lease_token": lease, "p_item_key": item["item_key"],
+                "p_disposition": "retained",
+                "p_evidence_sha256": _sha({"table": item["table"], "record_id": item["record_id"], "retained": True}),
+                "p_reason_code": "retained_business_or_immutable_journal",
+            })
 
-    # Profile row remains as an opaque FK target for orders/support. Auth identity is removed last.
-    if not _auth_user_absent(db, user_id):
-        try:
-            result = db.auth.admin.delete_user(user_id)
-            if getattr(result, "error", None):
-                raise RuntimeError("ACCOUNT_DELETION_AUTH_DELETE_FAILED")
-        except Exception as error:
-            if not _auth_user_absent(db, user_id):
-                raise RuntimeError("ACCOUNT_DELETION_AUTH_DELETE_FAILED") from None
-    if not _auth_user_absent(db, user_id):
-        raise AccountDeletionBlocked("ACCOUNT_DELETION_AUTH_IDENTITY_REMAINS")
-    _rpc(db, "mark_account_deletion_auth_removed", {"p_run_id": run_id, "p_lease_token": lease})
-    _verify_and_record(db, request_id, run_id, lease, user_id, inventory)
+    if status in {"data_treated", "auth_removed"}:
+        # The profile remains as an opaque FK target for orders/support. Auth identity is removed last.
+        if not _auth_user_absent(db, user_id):
+            try:
+                result = db.auth.admin.delete_user(user_id)
+                if getattr(result, "error", None):
+                    raise RuntimeError("ACCOUNT_DELETION_AUTH_DELETE_FAILED")
+            except Exception:
+                if not _auth_user_absent(db, user_id):
+                    raise RuntimeError("ACCOUNT_DELETION_AUTH_DELETE_FAILED") from None
+        if not _auth_user_absent(db, user_id):
+            raise AccountDeletionBlocked("ACCOUNT_DELETION_AUTH_IDENTITY_REMAINS")
+        _rpc(db, "mark_account_deletion_auth_removed", {"p_run_id": run_id, "p_lease_token": lease})
+
+    _verify_and_record(db, request_id, run_id, lease, user_id, before)
     return {
         "request_id": request_id, "run_id": run_id, "status": "completed",
-        "manifest_items": len(manifest), "storage_objects_removed": len(storage_items),
+        "manifest_items": len(manifest),
+        "storage_objects_removed": sum(1 for item in manifest if item["kind"] == "storage"),
         "retained_database_rows": sum(1 for item in manifest if item["kind"] == "database" and item["table"] in RETAINED_TABLES),
     }
 
