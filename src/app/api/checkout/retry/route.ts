@@ -1,4 +1,5 @@
 import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/request-body-limit";
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
       userEmail: user.email,
       appUrl,
       accessToken,
-      idempotencyKey: `inmemori-order-${order.id}-retry-${previousPreferenceId}`
+      idempotencyKey: createHash("sha256").update(`inmemori-order-${order.id}-retry-${previousPreferenceId}`).digest("hex")
     });
 
     const { data: updated, error: updateError } = await admin.from("orders")
