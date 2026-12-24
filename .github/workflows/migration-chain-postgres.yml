@@ -518,7 +518,10 @@ jobs:
               or has_table_privilege('authenticated','public.account_deletion_requests','SELECT')
               or has_function_privilege('anon','public.complete_account_deletion_request(uuid)','EXECUTE')
               or has_function_privilege('authenticated','public.complete_account_deletion_request(uuid)','EXECUTE')
-              or not has_function_privilege('service_role','public.complete_account_deletion_request(uuid)','EXECUTE') then
+              or not has_function_privilege('service_role','public.complete_account_deletion_request(uuid)','EXECUTE')
+              or not has_function_privilege('service_role','public.start_account_deletion_processing(uuid)','EXECUTE')
+              or has_table_privilege('service_role','public.account_deletion_requests','UPDATE')
+              or has_table_privilege('service_role','public.account_deletion_retention_holds','UPDATE') then
               raise exception 'ACCOUNT_DELETION_PRIVILEGES_MISMATCH';
             end if;
             if not exists(select 1 from pg_trigger where tgname='account_deletion_events_immutable' and not tgisinternal)
