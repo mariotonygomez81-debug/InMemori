@@ -22,6 +22,12 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (!parsed.success) return NextResponse.json({ error: "Elegí una acción válida para el borrador." }, { status: 400 });
 
     const admin = createAdminClient();
+    if (parsed.data.action === "archive") {
+      const { data: checkoutOrder, error: checkoutError } = await admin.from("orders")
+        .select("id").eq("memorial_id", id).eq("user_id", user.id).maybeSingle();
+      if (checkoutError) return NextResponse.json({ error: "No se pudo verificar si hay una contratación en curso." }, { status: 503 });
+      if (checkoutOrder) return NextResponse.json({ error: "Este borrador está asociado a una contratación. No se puede archivar mientras se confirma el pago." }, { status: 409 });
+    }
     const rpc = parsed.data.action === "archive" ? "archive_free_memorial_draft" : "restore_free_memorial_draft";
     const { data, error } = await admin.rpc(rpc, { p_memorial_id: id, p_owner_id: user.id });
     if (error) {
