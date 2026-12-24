@@ -8201,3 +8201,17 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 **Commits de código/contrato/CI:** `466f3c92f71c95d76df2abb4ffd6cdca4f9445b8`, `2cbbffd1813a17563a2126c0c7dc720f099d597b`, `190668b758f2d3d9b65ab80c015f19cf8fc4dd73`. CI automática del nuevo HEAD pendiente de consulta final; no se realizaron pruebas locales ni workflows manuales.
 
 **Límites:** migración 063 versionada y no aplicada en Supabase remoto. Sin escrituras remotas, Storage, operaciones/despliegues Render, merge, dependencias, recursos ni costos. PR #1 permanece abierta Draft y `main` intacta.
+
+### Hito 159 — cierre de integridad transaccional de contratación — 23/12/2026
+**Inventario funcional breve:** el flujo de borrador privado, checkout contextual, creación idempotente de orden, verificación del pago por consulta directa a Mercado Pago, webhook y asociación posterior del borrador estaban implementados. El punto bloqueante real era la migración 063: la CI PostgreSQL del Hito 158 detectó delimitadores PL/pgSQL incompletos en las dos funciones de concurrencia.
+
+**Trabajo realizado:**
+- Reparados los delimitadores $$ de guard_order_memorial_private_draft y archive_free_memorial_draft.
+- Se mantiene la serialización mediante bloqueo de la misma fila de memorials tanto al asociar orders.memorial_id como al archivar el borrador. Se rechazan estados no elegibles y se conserva el acceso RPC exclusivo server-side.
+- Reforzado tests/paid-order-draft-link.test.ts con contratos de sintaxis, trigger, bloqueo y rechazo del archivo durante checkout.
+- Reforzado .github/workflows/migration-chain-postgres.yml para comprobar la función trigger, SECURITY DEFINER, bloqueo y privilegios anon/authenticated.
+- Commits de corrección/contrato/CI: 7e2b8464dd404056504ce7fcf57e2c30aecbd48c, aa5d5fff78d218369fc72a2e6ddf2aa7ed3b5836, a5cd63166dcf8a631d3cb942ca7473459a78d1ba.
+
+**Verificación:** CI automática del SHA final en curso al momento del registro. La ejecución anterior de Hito 158 falló en migración 063 por el delimitador incompleto; no se ocultó ni se consideró aprobada. Se actualizará este historial con el resultado final cuando termine la CI, sin iniciar ni reintentar workflows manuales.
+
+**Límites:** sin pruebas locales, sin escrituras/migraciones remotas Supabase/Storage, sin Render ni despliegues, sin merge y sin costos. PR #1 sigue abierta Draft; main permanece intacta.
