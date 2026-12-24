@@ -40,7 +40,7 @@ test("all completed fulfillment states retain the verified payment requirement",
 
 test("status endpoint is authenticated, owner-scoped and does not cache order details", () => {
   const route = readFileSync("src/app/api/orders/[orderId]/status/route.ts", "utf8");
-  assert.match(route, /supabase\.auth\.getUser\(\)/);
+  assert.match(route, /userClient\\.auth\\.getUser\\(\\)/);
   assert.match(route, /\.eq\("user_id", user\.id\)/);
   assert.match(route, /isVerifiedPaidOrder\(order\)/);
   assert.match(route, /private, no-store/);
