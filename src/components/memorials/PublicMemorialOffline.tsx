@@ -5,6 +5,16 @@ import { useCallback, useEffect, useState } from "react";
 
 type SavedProfile = { slug: string; savedAt: number; expiresAt: number; photos: number };
 type WorkerMessage = { type: string; slug?: string; progress?: number; message?: string; photos?: number; expiresAt?: number; profiles?: SavedProfile[] };
+type InstallPromptEvent = Event & {
+  prompt?: () => Promise<void>;
+  userChoice?: Promise<{ outcome: "accepted" | "dismissed"; platform?: string }>;
+};
+
+function installationGuidance(platform: string) {
+  if (platform === "ios") return "En Safari, tocá Compartir y elegí «Agregar a pantalla de inicio». Después confirmá «Agregar».";
+  if (platform === "android") return "En Chrome, abrí el menú ⋮ y elegí «Instalar aplicación» o «Agregar a pantalla principal».";
+  return "En Chrome, Edge u otro navegador compatible, buscá «Instalar InMemori» en la barra de direcciones o en el menú del navegador.";
+}
 
 export default function PublicMemorialOffline({ slug }: { slug: string }) {
   const [supported, setSupported] = useState(false);
@@ -12,7 +22,10 @@ export default function PublicMemorialOffline({ slug }: { slug: string }) {
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState<SavedProfile[]>([]);
-  const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
+  const [installPlatform, setInstallPlatform] = useState("other");
+  const [installHelpOpen, setInstallHelpOpen] = useState(false);
+  const [installed, setInstalled] = useState(false);
   const [storageInfo, setStorageInfo] = useState("");
 
   const refresh = useCallback(async () => {
@@ -26,10 +39,25 @@ export default function PublicMemorialOffline({ slug }: { slug: string }) {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     setSupported(true);
-    let deferred: Event | null = null;
-    const onInstall = (event: Event) => { event.preventDefault(); deferred = event; setInstallPrompt(event); };
+    const ua = navigator.userAgent;
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    setInstallPlatform(isIOS ? "ios" : /Android/i.test(ua) ? "android" : "other");
+    const isStandalone = window.matchMedia?.("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    setInstalled(Boolean(isStandalone));
+    const onInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setInstalled(true);
+      setInstallPrompt(null);
+      setInstallHelpOpen(false);
+      setMessage("InMemori quedó instalada en este dispositivo.");
+    };
     const onOnline = () => { void navigator.serviceWorker.ready.then(registration => registration.active?.postMessage({ type: "CLEANUP" })).catch(() => setMessage("No se pudo verificar la vigencia de las copias locales.")); };
     window.addEventListener("beforeinstallprompt", onInstall);
+    window.addEventListener("appinstalled", onInstalled);
     window.addEventListener("online", onOnline);
     const onMessage = (event: MessageEvent<WorkerMessage>) => {
       const data = event.data;
@@ -42,7 +70,12 @@ export default function PublicMemorialOffline({ slug }: { slug: string }) {
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
     navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(() => refresh()).catch(() => setMessage("No se pudo activar el modo sin conexión."));
-    return () => { window.removeEventListener("beforeinstallprompt", onInstall); window.removeEventListener("online", onOnline); navigator.serviceWorker.removeEventListener("message", onMessage); void deferred; };
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onInstall);
+      window.removeEventListener("appinstalled", onInstalled);
+      window.removeEventListener("online", onOnline);
+      navigator.serviceWorker.removeEventListener("message", onMessage);
+    };
   }, [refresh]);
 
   const save = async () => {
@@ -67,9 +100,26 @@ export default function PublicMemorialOffline({ slug }: { slug: string }) {
     }
   };
   const install = async () => {
-    const prompt = installPrompt as (Event & { prompt?: () => Promise<void> }) | null;
-    if (prompt?.prompt) { await prompt.prompt(); setInstallPrompt(null); }
-    else setMessage("En el menú del navegador elegí «Instalar aplicación» o «Agregar a pantalla de inicio».");
+    if (installed) return;
+    if (!installPrompt?.prompt) {
+      setInstallHelpOpen(true);
+      setMessage("Seguí las instrucciones para agregar InMemori a tu pantalla de inicio.");
+      return;
+    }
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      setInstallPrompt(null);
+      if (choice?.outcome === "accepted") {
+        setMessage("Aceptaste la instalación. El navegador confirmará cuando esté lista.");
+      } else {
+        setMessage("La instalación no se completó. Podés volver a intentarlo desde el menú del navegador.");
+      }
+    } catch {
+      setInstallPrompt(null);
+      setInstallHelpOpen(true);
+      setMessage("No se pudo abrir el instalador del navegador. Usá las instrucciones manuales.");
+    }
   };
 
   if (!supported) return null;
@@ -78,9 +128,15 @@ export default function PublicMemorialOffline({ slug }: { slug: string }) {
     <p className="mt-2 text-sm leading-6 text-slate-600">Guardá voluntariamente este homenaje y sus fotografías autorizadas para consultarlos cuando no tengas señal.</p>
     <div className="mt-4 flex flex-wrap gap-2">
       <button type="button" onClick={save} disabled={busy} className="rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Guardando…" : "Guardar para ver sin señal"}</button>
-      <button type="button" onClick={install} className="rounded-full border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-800">Instalar InMemori</button>
+      <button type="button" onClick={() => void install()} disabled={installed} aria-expanded={installHelpOpen} aria-controls="inmemori-install-help" className="rounded-full border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-800 disabled:cursor-default disabled:opacity-60">{installed ? "InMemori instalada" : installPrompt ? "Instalar InMemori" : "Cómo instalar InMemori"}</button>
       <Link href="/offline" className="inline-flex items-center rounded-full border border-amber-300 px-5 py-3 text-sm font-semibold text-amber-900">Ver biblioteca sin conexión</Link>
     </div>
+    {installHelpOpen && !installed && <div id="inmemori-install-help" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4" aria-live="polite">
+      <h3 className="text-sm font-semibold text-amber-950">Agregar InMemori a este dispositivo</h3>
+      <p className="mt-2 text-sm leading-6 text-amber-950">{installationGuidance(installPlatform)}</p>
+      <p className="mt-2 text-xs leading-5 text-amber-900">La disponibilidad de instalación depende del navegador. Instalar la aplicación no guarda automáticamente homenajes ni fotografías.</p>
+      <button type="button" onClick={() => setInstallHelpOpen(false)} className="mt-3 min-h-10 rounded-full border border-amber-300 px-4 py-2 text-xs font-semibold text-amber-950">Cerrar instrucciones</button>
+    </div>}
     {busy && <div className="mt-4" aria-live="polite"><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-amber-600 transition-all" style={{ width: progress + "%" }} /></div><p className="mt-2 text-xs text-slate-600">{progress}% · {message}</p></div>}
     {message && <p className="mt-3 text-sm text-slate-700" role="status">{message}</p>}
     {storageInfo && <p className="mt-2 text-xs text-slate-500">{storageInfo}</p>}
