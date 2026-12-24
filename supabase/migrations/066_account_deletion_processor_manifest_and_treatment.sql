@@ -369,8 +369,8 @@ begin
       into v_upload_inflight using r.user_id;
     if v_upload_inflight then
       update public.account_deletion_requests req set status='reviewing',updated_at=clock_timestamp() where req.id=p_request_id;
-      update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
-        where request_id=p_request_id and status not in ('completed','verified');
+      update public.account_deletion_processing_runs run set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+        where run.request_id=p_request_id and run.status not in ('completed','verified');
       insert into public.account_deletion_request_events(request_id,event_type,details)
         values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','active_partner_relationship_requires_manual_review'));
       return query select null::uuid,r.user_id,'manual_review_required'::text,0;
@@ -382,8 +382,8 @@ begin
       into v_upload_inflight using r.user_id;
     if v_upload_inflight then
       update public.account_deletion_requests req set status='reviewing',updated_at=clock_timestamp() where req.id=p_request_id;
-      update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
-        where request_id=p_request_id and status not in ('completed','verified');
+      update public.account_deletion_processing_runs run set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+        where run.request_id=p_request_id and run.status not in ('completed','verified');
       insert into public.account_deletion_request_events(request_id,event_type,details)
         values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','legacy_partner_relationship_requires_manual_review'));
       return query select null::uuid,r.user_id,'manual_review_required'::text,0;
