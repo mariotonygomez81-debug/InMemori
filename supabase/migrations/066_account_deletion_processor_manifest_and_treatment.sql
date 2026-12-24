@@ -7,6 +7,47 @@ comment on column public.profiles.id is
   'Opaque subject key retained after PII erasure so legally/operationally retained orders and support records remain referentially valid.';
 
 -- Audio cleanup tombstones must survive memorial deletion and continue reconciling late Storage writes.
+alter table public.biography_ai_requests drop constraint if exists biography_ai_requests_user_id_fkey;
+alter table public.biography_ai_requests drop constraint if exists biography_ai_requests_memorial_id_fkey;
+alter table public.biography_ai_requests alter column user_id drop not null, alter column memorial_id drop not null;
+alter table public.biography_ai_requests add constraint biography_ai_requests_user_id_fkey
+  foreign key(user_id) references auth.users(id) on delete set null;
+alter table public.biography_ai_requests add constraint biography_ai_requests_memorial_id_fkey
+  foreign key(memorial_id) references public.memorials(id) on delete set null;
+
+alter table public.photo_restoration_requests drop constraint if exists photo_restoration_requests_user_id_fkey;
+alter table public.photo_restoration_requests drop constraint if exists photo_restoration_requests_memorial_id_fkey;
+alter table public.photo_restoration_requests drop constraint if exists photo_restoration_requests_media_id_fkey;
+alter table public.photo_restoration_requests alter column user_id drop not null,
+  alter column memorial_id drop not null, alter column media_id drop not null;
+alter table public.photo_restoration_requests add constraint photo_restoration_requests_user_id_fkey
+  foreign key(user_id) references auth.users(id) on delete set null;
+alter table public.photo_restoration_requests add constraint photo_restoration_requests_memorial_id_fkey
+  foreign key(memorial_id) references public.memorials(id) on delete set null;
+alter table public.photo_restoration_requests add constraint photo_restoration_requests_media_id_fkey
+  foreign key(media_id) references public.media_items(id) on delete set null;
+
+alter table public.memorial_publication_events drop constraint if exists memorial_publication_events_memorial_id_fkey;
+alter table public.memorial_publication_events drop constraint if exists memorial_publication_events_owner_id_fkey;
+alter table public.memorial_publication_events alter column owner_id drop not null;
+alter table public.memorial_publication_events add constraint memorial_publication_events_owner_id_fkey
+  foreign key(owner_id) references auth.users(id) on delete set null;
+
+alter table public.memorial_family_link_events drop constraint if exists memorial_family_link_events_requester_memorial_id_fkey;
+alter table public.memorial_family_link_events drop constraint if exists memorial_family_link_events_target_memorial_id_fkey;
+alter table public.memorial_family_link_events drop constraint if exists memorial_family_link_events_actor_id_fkey;
+alter table public.memorial_family_link_events alter column actor_id drop not null;
+alter table public.memorial_family_link_events add constraint memorial_family_link_events_actor_id_fkey
+  foreign key(actor_id) references auth.users(id) on delete set null;
+
+alter table public.time_capsule_events drop constraint if exists time_capsule_events_memorial_id_fkey;
+alter table public.time_capsule_events drop constraint if exists time_capsule_events_owner_id_fkey;
+alter table public.time_capsule_events alter column owner_id drop not null;
+alter table public.time_capsule_events add constraint time_capsule_events_owner_id_fkey
+  foreign key(owner_id) references auth.users(id) on delete set null;
+
+alter table public.condolence_events drop constraint if exists condolence_events_memorial_id_fkey;
+
 alter table public.memorial_audio_tracks drop constraint if exists memorial_audio_tracks_memorial_id_fkey;
 comment on column public.memorial_audio_tracks.memorial_id is
   'Historical opaque memorial UUID retained by the private audio cleanup tombstone; deliberately not an FK.';
@@ -241,6 +282,14 @@ begin
   if exists(select 1 from public.admin_access_grants where user_id=r.user_id) then
     raise exception 'ACCOUNT_DELETION_ADMIN_GRANT_REQUIRES_MANUAL_REVIEW';
   end if;
+  if exists(select 1 from public.partner_commission_settlements where created_by=r.user_id) then
+    raise exception 'ACCOUNT_DELETION_PARTNER_SETTLEMENT_AUDIT_ACTOR_REQUIRES_MANUAL_REVIEW';
+  end if;
+  if to_regclass('public.partner_accounts') is not null then
+    execute 'select exists(select 1 from public.partner_accounts where user_id=$1 and active=true)'
+      into v_upload_inflight using r.user_id;
+    if v_upload_inflight then raise exception 'ACCOUNT_DELETION_ACTIVE_PARTNER_RELATIONSHIP_REQUIRES_MANUAL_REVIEW'; end if;
+  end if;
   select * into v_run from public.account_deletion_processing_runs where request_id=p_request_id for update;
   if found then
     if v_run.status='completed' then
@@ -284,6 +333,14 @@ begin
   return found;
 end;
 $$;
+
+create or replace function public.account_deletion_partner_accounts_available()
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  return to_regclass('public.partner_accounts') is not null;
+end;
+$;
 
 create or replace function public.account_deletion_render_upload_intents_available()
 returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
@@ -521,6 +578,14 @@ begin
   on conflict do nothing;
   update public.profiles set full_name=null,email=null,phone=null where id=r.user_id;
 
+  -- Preserve consent/moderation journals while severing identity links.
+  update public.biography_ai_requests set user_id=null,memorial_id=null where user_id=r.user_id;
+  update public.photo_restoration_requests set user_id=null,memorial_id=null,media_id=null where user_id=r.user_id;
+  update public.memorial_publication_events set owner_id=null where owner_id=r.user_id;
+  update public.memorial_family_link_events set actor_id=null where actor_id=r.user_id;
+  update public.time_capsule_events set owner_id=null where owner_id=r.user_id;
+  update public.condolence_events set actor_id=null where actor_id=r.user_id;
+
   -- Keep the original audio path in its immutable cleanup queue for late-write reconciliation.
   for v_audio in select id from public.memorial_audio_tracks where owner_id=r.user_id for update loop
     update public.memorial_audio_tracks set is_selected=false,status='deleting',
@@ -712,6 +777,7 @@ grant execute on function public.account_deletion_order_financial_fingerprint(uu
 revoke all on function public.begin_account_deletion_run(uuid,uuid),
   public.renew_account_deletion_run_lease(uuid,uuid,integer),
   public.account_deletion_render_upload_intents_available(),
+  public.account_deletion_partner_accounts_available(),
   public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
   public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
   public.seal_account_deletion_manifest(uuid,uuid,text,integer),
