@@ -547,3 +547,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - La explicación visible enumera los dominios estructurados incluidos y aclara que los archivos originales de fotos, audio y video no forman parte del JSON. El archivo no incluye rutas internas, PIN, secretos ni datos de otras cuentas.
 - La descarga usa GET autenticado, `cache: no-store`, descarga de adjunto y revocación de URL temporal del navegador. No se almacenan copias en localStorage ni se añade una biblioteca de terceros.
 - La interfaz y su API quedaron validadas en CI: TypeScript PASS, 359/359 pruebas PASS y ESLint SUCCESS, SHA `4c0605a77e6b4564accc89afb8789f337112a142`. La UI permanece en la rama Draft, no desplegada.
+
+
+## Aplicación UI — HITO 157 — Instalación PWA contextual — 23/12/2026
+- La acción «Instalar InMemori» presenta el prompt nativo cuando el navegador lo expone; diferencia aceptación y rechazo y confirma la instalación real con `appinstalled` o modo standalone.
+- En navegadores sin prompt, despliega instrucciones específicas por plataforma: Safari en iOS/iPadOS, menú de Chrome en Android y barra de direcciones/menú en escritorio. El panel puede abrirse/cerrarse con control accesible y anuncia el estado.
+- Se explica que instalar la aplicación no guarda automáticamente homenajes ni fotografías. El flujo de copias offline continúa siendo voluntario y limitado a contenido público autorizado.
+- Implementación: `PublicMemorialOffline.tsx`; contratos en `tests/pwa-offline.test.ts`. CI sin confirmación en el cierre; no se declara aprobado.
