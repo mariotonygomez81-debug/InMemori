@@ -2682,3 +2682,11 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - Estimación global actualizada de **77% a 78%**: se cierra un recorrido comercial que antes no permitía recuperar una orden tras rechazo/cancelación, con API owner-scoped, preferencia idempotente, UI del titular y conciliación administrativa. El aumento es deliberadamente de un punto; no se cuenta como progreso la corrección de pruebas ni el volumen de commits.
 - PR #1 permanece abierta Draft, mergeable y sin fusionar. HEAD funcional/contractual verificado: b2dedb34075b2c883ed18f9faf6735c08f85e6ea. main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc.
 - Sin workflows manuales, pruebas locales, escrituras/migraciones remotas Supabase/Storage, cambios/operaciones Render, despliegues, merge, nuevas dependencias, recursos ni costos. El documento Prompt Maestro de Mejoras Futuras permanece intacto (SHA bde231dd62e0f01800505d6312268b2b30caa014).
+
+
+### Hito 160 — endurecimiento final de idempotencia y SHA definitivo
+
+- Se endureció la clave del proveedor para recuperación: el identificador estable derivado de orden + preferencia anterior se transforma mediante SHA-256 en una clave hexadecimal de 64 caracteres, manteniendo idempotencia concurrente y evitando exceder límites del encabezado del proveedor.
+- SHA funcional/contractual definitivo: 62dc524b4b75ce36896ddf83864b78595157f7ff (sustituye como referencia final al SHA intermedio b2dedb34075b2c883ed18f9faf6735c08f85e6ea).
+- CI automática sobre el SHA definitivo: **6/6 pull_request SUCCESS + 2/2 push SUCCESS (8/8)**. app-checks: TypeScript estricto PASS, **363/363 pruebas PASS**, ESLint SUCCESS. PostgreSQL desechable, cola/worker, audio privado, vídeo read-only, contrato Docker estático y npm/lockfile reproducible: SUCCESS.
+- La estimación global permanece en **78%**. Esta corrección endurece una capacidad ya incorporada y no añade otro punto de progreso.
