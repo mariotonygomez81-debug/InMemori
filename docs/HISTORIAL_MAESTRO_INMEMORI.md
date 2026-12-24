@@ -8171,3 +8171,10 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - El primer ciclo detectó (a) compatibilidad del target TypeScript con iteradores Map y (b) un recuento histórico de 56 rutas en el contrato del Hito 155 tras añadir la exportación. Se corrigieron la deduplicación mediante `Array.from` y el inventario a 57; la CI final del SHA indicado aprobó completa.
 
 - PR #1 permanece abierta Draft, sin fusionar; HEAD de código/documentación al cierre de Hito 156: `4c0605a77e6b4564accc89afb8789f337112a142`. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; rama 1.610 commits ahead / 2 behind, merge-base `87d1da1f2020076445e424382187ba60b87caac8`. La exportación queda en la rama y no se considera activa en producción.
+
+## HITO 157 — Instalación PWA adaptada a cada plataforma — 23/12/2026
+- Se completa el recorrido de instalación PWA desde el homenaje público: detección de iOS/iPadOS, Android y escritorio; prompt nativo cuando está disponible; instrucciones manuales concretas como fallback; confirmación de instalación mediante `appinstalled` y modo standalone.
+- La interfaz no confunde instalación con guardado offline: explica que la instalación no copia automáticamente homenajes ni fotografías. Se conservan el guardado voluntario, las copias exclusivamente públicas, el vencimiento y la reconciliación de revocaciones.
+- Código: `src/components/memorials/PublicMemorialOffline.tsx`, commit `66f8345c1de0715ec4f87b5b8cb77fd1e425e441`. Contrato: `tests/pwa-offline.test.ts`, SHA funcional/contractual `b6ba81fbba91be9a03da3d6157d4e26ac0cabe93`.
+- Verificación: consulta de Actions para push y pull_request no devolvió ejecuciones ni checks. CI **sin confirmar**; no se afirma que los tests pasaron. No se ejecutaron pruebas locales ni workflows manuales.
+- No hubo escrituras remotas en Supabase/Storage, migraciones, cambios o despliegues Render, dependencias, recursos ni costos. PR #1 sigue abierta Draft, no fusionada; `main` intacta.
