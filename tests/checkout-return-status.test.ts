@@ -59,7 +59,7 @@ test("checkout return polls verified server state, supports manual refresh and l
   assert.match(component, /Actualizar estado del pago/);
   assert.match(component, /Continuar con mi homenaje/);
   assert.match(component, /\/dashboard\/create\/\$\{orderId\}/);
-  assert.match(component, /No necesitás volver a pagar/);
+  assert.match(component, /No vuelvas a pagar mientras el proveedor todavía esté procesando el intento/);
 });
 
 test("dashboard order refresh uses the authenticated owner-scoped endpoint and confirms payment only from the server snapshot", () => {
@@ -87,7 +87,7 @@ test("Hito 160 retries only owner-scoped terminal failures with a provider-idemp
   assert.match(route, /userClient\.auth\.getUser\(\)/);
   assert.match(route, /\.eq\("id", parsed\.data\.orderId\)\.eq\("user_id", user\.id\)/);
   assert.match(route, /\["rejected", "cancelled"\]/);
-  assert.match(route, /!order\.mp_payment_id/);
+  assert.match(route, /order\.mp_payment_id \|\| !order\.mp_preference_id/);
   assert.match(route, /inmemori-order-\$\{order\.id\}-retry-\$\{previousPreferenceId\}/);
   assert.match(route, /\.eq\("mp_preference_id", previousPreferenceId\)/);
   assert.match(route, /mp_provider_status: null/);
