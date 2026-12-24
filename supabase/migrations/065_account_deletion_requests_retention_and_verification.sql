@@ -77,7 +77,7 @@ alter table public.account_deletion_retention_holds enable row level security;
 alter table public.account_deletion_verifications enable row level security;
 revoke all on public.account_deletion_requests,public.account_deletion_request_events,
   public.account_deletion_retention_holds,public.account_deletion_verifications
-  from public,anon,authenticated;
+  from public,anon,authenticated,service_role;
 grant select,insert on public.account_deletion_requests to service_role;
 grant select,insert on public.account_deletion_request_events to service_role;
 grant select,insert on public.account_deletion_retention_holds to service_role;
