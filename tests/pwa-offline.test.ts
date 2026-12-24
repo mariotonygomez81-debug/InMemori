@@ -331,3 +331,27 @@ test("el retiro de una copia local exige confirmación y no altera el homenaje r
   assert.ok(worker.includes("await removeProfile(confirmDelete)"));
   assert.ok(worker.includes("El homenaje original no se modificó"));
 });
+
+
+test("la instalación PWA ofrece instrucciones específicas para iOS, Android y escritorio", () => {
+  const component = readProjectFile("src/components/memorials/PublicMemorialOffline.tsx");
+  assert.ok(component.includes('function installationGuidance(platform: string)'));
+  assert.ok(component.includes('platform === "ios"'));
+  assert.ok(component.includes('platform === "android"'));
+  assert.ok(component.includes('En Safari, tocá Compartir'));
+  assert.ok(component.includes('En Chrome, abrí el menú'));
+  assert.ok(component.includes('Buscá «Instalar InMemori»'));
+  assert.ok(component.includes('aria-controls="inmemori-install-help"'));
+});
+
+test("la instalación PWA distingue la aceptación del prompt y la confirmación appinstalled", () => {
+  const component = readProjectFile("src/components/memorials/PublicMemorialOffline.tsx");
+  assert.ok(component.includes('window.addEventListener("beforeinstallprompt", onInstall)'));
+  assert.ok(component.includes('window.addEventListener("appinstalled", onInstalled)'));
+  assert.ok(component.includes('await installPrompt.prompt()'));
+  assert.ok(component.includes('const choice = await installPrompt.userChoice'));
+  assert.ok(component.includes('choice?.outcome === "accepted"'));
+  assert.ok(component.includes('setInstalled(true)'));
+  assert.ok(component.includes('InMemori quedó instalada en este dispositivo.'));
+  assert.ok(component.includes('Instalar InMemori" : "Cómo instalar InMemori"'));
+});
