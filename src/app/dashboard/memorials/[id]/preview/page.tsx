@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { commercialPlans } from "@/lib/commercial";
 
 const categoryLabels: Record<string, string> = {
   person: "En memoria de",
@@ -176,9 +177,7 @@ export default async function PrivateMemorialPreview({ params }: { params: Promi
               <div className="mt-4 grid gap-2">
                 {memorial.order_id ? <Link href={`/dashboard/create/${memorial.order_id}`} className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#0F172A] px-4 text-center text-sm font-semibold text-white">Continuar con mi plan contratado</Link> : <>
                   <p className="text-xs font-semibold text-[#263A34]">Elegí un plan para continuar con esta misma historia</p>
-                  <Link href={`/checkout/esencial?memorial=${memorial.id}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#0F172A] px-4 text-sm font-semibold text-white">Contratar Esencial · $35.000</Link>
-                  <Link href={`/checkout/homenaje?memorial=${memorial.id}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#B99A75] bg-white px-4 text-sm font-semibold text-[#263A34]">Contratar Homenaje · $50.000</Link>
-                  <Link href={`/checkout/legado?memorial=${memorial.id}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#B99A75] bg-white px-4 text-sm font-semibold text-[#263A34]">Contratar Legado · $70.000</Link>
+                  {commercialPlans.map((plan, index) => <Link key={plan.slug} href={`/checkout/${plan.slug}?memorial=${memorial.id}`} className={index === 0 ? "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#0F172A] px-4 text-sm font-semibold text-white" : "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#B99A75] bg-white px-4 text-sm font-semibold text-[#263A34]"}>Contratar {plan.name} · {new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(plan.priceArs)}</Link>)}
                 </>}
                 <Link href={`/dashboard/memorials/${memorial.id}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#B99A75] bg-white px-4 text-sm font-semibold text-[#263A34] transition hover:bg-[#F0E6D7]">Volver a revisar y editar</Link>
                 <Link href="/dashboard#historias" className="inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-sm font-semibold text-[#52615B] transition hover:bg-white">Volver a mi biblioteca</Link>
