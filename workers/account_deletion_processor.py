@@ -94,7 +94,10 @@ def _read_rows(db: Any, table: str, columns: tuple[str, ...], filters: list[tupl
         query = db.table(table).select(",".join(columns))
         for operator, column, value in filters:
             query = query.eq(column, value) if operator == "eq" else query.in_(column, value)
-        query = query.order(columns[0]).range(offset, offset + PAGE_SIZE - 1)
+        query = query.order(columns[0])
+        if len(columns) > 1:
+            query = query.order(columns[1])
+        query = query.range(offset, offset + PAGE_SIZE - 1
         page = _execute(query, table)
         rows.extend(page)
         if len(rows) > MAX_ROWS:
@@ -546,7 +549,6 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
     if status == "inventorying":
         discovered_storage = _storage_manifest(db, inventory, user_id, renew=renew)
         current_manifest, _ = _register_manifest(db, run_id, lease, inventory, discovered_storage, renew=renew)
-        existing_keys = {row["item_key"] for row in existing_rows}
         manifest_by_key = {item["item_key"]: item for item in current_manifest}
         for row in existing_rows:
             if row["item_key"] in manifest_by_key:
