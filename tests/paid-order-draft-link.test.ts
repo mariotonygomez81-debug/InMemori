@@ -43,7 +43,7 @@ test("provider-approved webhook links the paid order to its private draft via re
  assert.match(webhook,/if \(memorialLinkError \|\| linked !== true\)/);
  assert.match(migration,/create unique index orders_memorial_id_unique/);
  assert.match(migration,/mp_provider_status is distinct from 'approved'/);
- assert.match(migration,/v_memorial\.user_id=v_order\.user_id/);
+ assert.match(migration,/and user_id=v_order\.user_id/);
  assert.match(migration,/v_memorial\.is_preview_draft is distinct from true/);
  assert.match(migration,/grant execute on function public\.link_paid_order_memorial\(uuid\) to service_role/);
  assert.match(migration,/revoke all on function public\.link_paid_order_memorial\(uuid\) from public,anon,authenticated/);
