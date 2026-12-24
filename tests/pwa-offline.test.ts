@@ -340,7 +340,7 @@ test("la instalación PWA ofrece instrucciones específicas para iOS, Android y 
   assert.ok(component.includes('platform === "android"'));
   assert.ok(component.includes('En Safari, tocá Compartir'));
   assert.ok(component.includes('En Chrome, abrí el menú'));
-  assert.ok(component.includes('Buscá «Instalar InMemori»'));
+  assert.ok(component.includes('buscá «Instalar InMemori»'));
   assert.ok(component.includes('aria-controls="inmemori-install-help"'));
 });
 
