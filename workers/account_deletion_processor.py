@@ -121,6 +121,8 @@ def _read_rows(db: Any, table: str, columns: tuple[str, ...], filters: list[tupl
 def _id(row: dict[str, Any], *keys: str) -> str:
     if "job_id" in row and "storage_path" in row and "id" not in row:
         return str(row["job_id"]) + ":" + str(row["storage_path"])
+    if not keys:
+        keys = ("id", "memorial_id", "job_id", "user_id", "track_id", "media_id", "draft_id")
     for key in keys:
         value = row.get(key)
         if isinstance(value, str) and value:
