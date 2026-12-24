@@ -68,3 +68,9 @@ test("a draft with an in-flight checkout cannot be archived before the payment w
  assert.ok(archive.includes("if (checkoutOrder)"));
  assert.ok(archive.includes("No se puede archivar mientras se confirma el pago"));
 });
+
+test("migration CI applies and asserts Hito 158 on disposable PostgreSQL",()=>{
+ const workflow=read(".github/workflows/migration-chain-postgres.yml");
+ assert.ok(workflow.includes("063_paid_order_private_draft_link.sql"));
+ assert.ok(workflow.includes("PAID_ORDER_DRAFT_LINK_RPC_GRANTS_MISMATCH"));
+});
