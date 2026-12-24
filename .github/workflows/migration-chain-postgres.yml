@@ -60,6 +60,7 @@ on:
       - "workers/account_deletion_processor.py"
       - "workers/queue_worker.py"
       - "workers/tests/test_account_deletion_processor.py"
+      - "workers/tests/test_account_deletion_processor_postgres.py"
       - ".github/workflows/migration-chain-postgres.yml"
   workflow_dispatch:
 
@@ -583,7 +584,8 @@ jobs:
             end if;
             if position('ACCOUNT_DELETION_PROCESSOR_NOT_VERIFIED' in upper(pg_get_functiondef('public.complete_account_deletion_request(uuid)'::regprocedure)))=0
               or position('ACCOUNT_DELETION_MANIFEST_UNRESOLVED' in upper(pg_get_functiondef('public.verify_account_deletion_run(uuid,uuid)'::regprocedure)))=0
-              or position('ACCOUNT_DELETION_RENDER_IN_FLIGHT' in upper(pg_get_functiondef('public.apply_account_deletion_data_treatment(uuid,uuid)'::regprocedure)))=0 then
+              or position('ACCOUNT_DELETION_RENDER_IN_FLIGHT' in upper(pg_get_functiondef('public.apply_account_deletion_data_treatment(uuid,uuid)'::regprocedure)))=0
+              or position('ACCOUNT_DELETION_UPLOAD_OR_DRAFT_LEASE_ACTIVE' in upper(pg_get_functiondef('public.apply_account_deletion_data_treatment(uuid,uuid)'::regprocedure)))=0 then
               raise exception 'ACCOUNT_ERASURE_COMPLETION_GATES_MISSING';
             end if;
             if not exists(select 1 from pg_trigger where tgname='support_ticket_messages_append_only' and not tgisinternal) then
