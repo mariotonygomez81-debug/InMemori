@@ -8188,3 +8188,16 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - Migración `063_paid_order_private_draft_link.sql`; workflow de CI PostgreSQL desechable ampliado para aplicarla y comprobar columna, índice y privilegios. Tests añadidos en `tests/paid-order-draft-link.test.ts`; contrato de checkout actualizado.
 - CI automática del SHA funcional en ejecución al momento del registro; pendiente de cierre. No se ejecutaron pruebas locales, Docker ni workflows manuales. No se aplicó migración ni se realizaron escrituras remotas Supabase/Storage.
 - Sin cambios/despliegues Render, recursos, dependencias ni costos. PR #1 sigue abierta Draft, no fusionada; `main` intacta.
+
+### Hito 158 — endurecimiento de concurrencia checkout/archivo — 23/12/2026
+**Problema corregido:** la comprobación previa de la API para impedir archivar un borrador con checkout asociado no era suficiente ante dos solicitudes concurrentes. Se añadió protección transaccional en PostgreSQL.
+
+**Implementación:**
+- Trigger `orders_guard_memorial_private_draft` en `orders`, ejecutado antes de insertar o modificar `memorial_id`/`user_id`, bloquea la fila de `memorials` con `FOR UPDATE` y valida titularidad, privacidad, condición de borrador activo y ausencia de vínculo conflictivo.
+- La RPC `archive_free_memorial_draft` ahora toma el mismo bloqueo y comprueba `orders.memorial_id` antes de archivar. El orden de los bloqueos evita que un checkout confirmado como asociado quede archivado por una solicitud concurrente.
+- El enlace definitivo a `memorials.order_id` permanece reservado a `link_paid_order_memorial`, RPC `service_role` que exige el pago aprobado verificado por Mercado Pago.
+- Contrato `tests/paid-order-draft-link.test.ts` ampliado y workflow `.github/workflows/migration-chain-postgres.yml` verifica la presencia del trigger y la serialización mediante la definición de la RPC.
+
+**Commits de código/contrato/CI:** `466f3c92f71c95d76df2abb4ffd6cdca4f9445b8`, `2cbbffd1813a17563a2126c0c7dc720f099d597b`, `190668b758f2d3d9b65ab80c015f19cf8fc4dd73`. CI automática del nuevo HEAD pendiente de consulta final; no se realizaron pruebas locales ni workflows manuales.
+
+**Límites:** migración 063 versionada y no aplicada en Supabase remoto. Sin escrituras remotas, Storage, operaciones/despliegues Render, merge, dependencias, recursos ni costos. PR #1 permanece abierta Draft y `main` intacta.
