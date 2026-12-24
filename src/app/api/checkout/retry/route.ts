@@ -68,14 +68,20 @@ export async function POST(request: Request) {
       .select("id")
       .maybeSingle();
 
-    if (updateError) return NextResponse.json({ error: "No se pudo guardar el nuevo intento. Podés reintentar sin duplicar el cobro." }, { status: 503 });
-    if (!updated) {
+    if (updateError || !updated) {
       const { data: current, error: currentError } = await admin.from("orders")
         .select("mp_preference_id,mp_init_point,mp_provider_status,mp_payment_id")
         .eq("id", order.id).eq("user_id", user.id).maybeSingle();
-      if (currentError || current?.mp_preference_id !== preference.id ||
+      if (currentError) {
+        return NextResponse.json({ error: "No se pudo confirmar el nuevo intento. Podés reintentar sin duplicar el cobro." }, { status: 503 });
+      }
+      if (current?.mp_preference_id !== preference.id ||
           current?.mp_init_point !== preference.initPoint || current?.mp_payment_id) {
-        return NextResponse.json({ error: "La orden cambió durante la recuperación. Actualizá el estado antes de volver a intentar." }, { status: 409 });
+        return NextResponse.json({
+          error: updateError
+            ? "No se pudo guardar el nuevo intento. Podés volver a intentarlo."
+            : "La orden cambió durante la recuperación. Actualizá el estado antes de volver a intentar."
+        }, { status: updateError ? 503 : 409 });
       }
     }
 
