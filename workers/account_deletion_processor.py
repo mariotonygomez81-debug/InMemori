@@ -494,6 +494,45 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
     request_event_ids = {_id(row) for row in before["account_deletion_request_events"]}
     after_request_events = _read_rows(db, "account_deletion_request_events", ("id", "request_id", "event_type"), [("in", "id", sorted(request_event_ids))]) if request_event_ids else []
     financial_preserved = _rpc(db, "verify_account_deletion_financial_records", {"p_request_id": request_id}) is True
+    memorial_ids = sorted({_id(row) for row in before["memorials"]})
+    child_tables = (
+        ("media_items", ("id","memorial_id"), "memorial_id"),
+        ("render_jobs", ("id","memorial_id"), "memorial_id"),
+        ("memorial_publications", ("memorial_id","owner_id"), "memorial_id"),
+        ("memorial_publication_reservations", ("memorial_id","owner_id"), "memorial_id"),
+        ("time_capsules", ("id","memorial_id"), "memorial_id"),
+        ("condolences", ("id","memorial_id"), "memorial_id"),
+        ("memorial_qr_plates", ("id","memorial_id"), "memorial_id"),
+    )
+    remaining_content: dict[str,int] = {}
+    if memorial_ids:
+        for table, columns, memorial_column in child_tables:
+            remaining_content[table] = len(_read_rows(db, table, columns, [("in", memorial_column, memorial_ids)]))
+        family_links = _read_rows(db, "memorial_family_links", ("id","requester_memorial_id","target_memorial_id"),
+                                  [("in","requester_memorial_id",memorial_ids)])
+        family_links += _read_rows(db, "memorial_family_links", ("id","requester_memorial_id","target_memorial_id"),
+                                   [("in","target_memorial_id",memorial_ids)])
+        remaining_content["memorial_family_links"] = len({row["id"] for row in family_links})
+    else:
+        remaining_content = {table: 0 for table, _, _ in child_tables}
+        remaining_content["memorial_family_links"] = 0
+
+    def retained_rows(table: str, columns: tuple[str, ...]) -> list[dict[str, Any]]:
+        ids = sorted({_id(row) for row in before[table]})
+        return _read_rows(db, table, columns, [("in", "id", ids)]) if ids else []
+
+    after_bio = retained_rows("biography_ai_requests", ("id","user_id","memorial_id"))
+    after_restoration = retained_rows("photo_restoration_requests", ("id","user_id","memorial_id","media_id"))
+    after_publication_events = retained_rows("memorial_publication_events", ("id","memorial_id","owner_id"))
+    after_family_events = retained_rows("memorial_family_link_events", ("id","requester_memorial_id","target_memorial_id","actor_id"))
+    after_time_events = retained_rows("time_capsule_events", ("id","memorial_id","owner_id"))
+    after_condolence_events = retained_rows("condolence_events", ("id","memorial_id","actor_id"))
+    after_partner_intakes = retained_rows("partner_counter_intakes", ("id","partner_id"))
+    after_partner_settlements = retained_rows("partner_commission_settlements", ("id","partner_id","created_by"))
+    after_partner_items = retained_rows("partner_commission_settlement_items", ("id","partner_id"))
+    partner_account_ids = sorted({_id(row) for row in before["partner_accounts"]})
+    after_partner_accounts = _read_rows(db, "partner_accounts", ("user_id","active"), [("in","user_id",partner_account_ids)]) if partner_account_ids else []
+
 
     storage_absent = True
     identifiers = _owner_identifiers(user_id, before)
@@ -511,7 +550,10 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
             len(after_profile) == 1 and all(after_profile[0].get(key) is None for key in ("full_name", "email", "phone")),
             {"profile_rows": len(after_profile), "pii_null": bool(after_profile) and all(after_profile[0].get(key) is None for key in ("full_name", "email", "phone"))},
         ),
-        "memorial_content_removed_or_anonymized": (not after_memorials, {"remaining_memorials": len(after_memorials)}),
+        "memorial_content_removed_or_anonymized": (
+            not after_memorials and all(value == 0 for value in remaining_content.values()),
+            {"remaining_memorials": len(after_memorials), "remaining_content_tables": remaining_content},
+        ),
         "order_data_retained_or_redacted": (
             {_id(row) for row in after_orders} == {_id(row) for row in before["orders"]}
             and financial_preserved
@@ -536,8 +578,28 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
         ),
         "audit_trail_preserved": (
             {_id(row) for row in after_audit} == audit_ids and all(row.get("actor_id") in (None, user_id) for row in after_audit)
-            and {_id(row) for row in after_request_events} == request_event_ids,
-            {"admin_audit_events_preserved": len(after_audit), "request_events_preserved": len(after_request_events)},
+            and {_id(row) for row in after_request_events} == request_event_ids
+            and {_id(row) for row in after_bio} == {_id(row) for row in before["biography_ai_requests"]}
+            and all(row.get("user_id") is None and row.get("memorial_id") is None for row in after_bio)
+            and {_id(row) for row in after_restoration} == {_id(row) for row in before["photo_restoration_requests"]}
+            and all(row.get("user_id") is None and row.get("memorial_id") is None and row.get("media_id") is None for row in after_restoration)
+            and {_id(row) for row in after_publication_events} == {_id(row) for row in before["memorial_publication_events"]}
+            and all(row.get("owner_id") is None for row in after_publication_events)
+            and {_id(row) for row in after_family_events} == {_id(row) for row in before["memorial_family_link_events"]}
+            and all(row.get("actor_id") is None for row in after_family_events)
+            and {_id(row) for row in after_time_events} == {_id(row) for row in before["time_capsule_events"]}
+            and all(row.get("owner_id") is None for row in after_time_events)
+            and {_id(row) for row in after_condolence_events} == {_id(row) for row in before["condolence_events"]}
+            and all(row.get("actor_id") is None for row in after_condolence_events)
+            and {_id(row) for row in after_partner_intakes} == {_id(row) for row in before["partner_counter_intakes"]}
+            and {_id(row) for row in after_partner_settlements} == {_id(row) for row in before["partner_commission_settlements"]}
+            and {_id(row) for row in after_partner_items} == {_id(row) for row in before["partner_commission_settlement_items"]}
+            and {_id(row) for row in after_partner_accounts} == {_id(row) for row in before["partner_accounts"]}
+            and all(row.get("active") is False for row in after_partner_accounts),
+            {"admin_audit_events_preserved": len(after_audit), "request_events_preserved": len(after_request_events),
+             "consent_and_memorial_events_preserved": len(after_publication_events)+len(after_family_events)+len(after_time_events)+len(after_condolence_events),
+             "commercial_records_preserved": len(after_partner_intakes)+len(after_partner_settlements)+len(after_partner_items)},
+
         ),
     }
     for code, (passed, evidence) in checks.items():
