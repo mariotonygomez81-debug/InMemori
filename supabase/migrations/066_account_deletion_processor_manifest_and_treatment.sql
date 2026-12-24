@@ -376,6 +376,12 @@ create or replace function public.mark_account_deletion_auth_removed(p_run_id uu
 returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  if exists(select 1 from public.account_deletion_processing_runs r
+    join public.account_deletion_requests q on q.id=r.request_id
+    join auth.users u on u.id=q.user_id
+    where r.id=p_run_id and r.lease_token=p_lease_token) then
+    raise exception 'ACCOUNT_DELETION_AUTH_IDENTITY_REMAINS';
+  end if;
   update public.account_deletion_processing_runs set status='auth_removed',updated_at=clock_timestamp()
     where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp()
       and status in ('data_treated','auth_removed');
