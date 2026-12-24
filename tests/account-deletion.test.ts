@@ -46,6 +46,8 @@ test("database completion is server-only, append-only and blocked by holds or mi
   }
   assert.match(migration, /checked_at>clock_timestamp\(\)-interval '24 hours'/);
   assert.match(migration, /grant execute on function public\.complete_account_deletion_request\(uuid\) to service_role/);
+  assert.match(migration, /start_account_deletion_processing/);
+  assert.match(migration, /grant select,insert on public/);
   assert.doesNotMatch(migration, /grant[^;]*complete_account_deletion_request[^;]*authenticated/i);
 });
 
