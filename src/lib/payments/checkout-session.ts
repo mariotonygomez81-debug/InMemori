@@ -22,7 +22,7 @@ export function getCheckoutIdempotencyKey(
     const existing = storage.getItem(storageKey(plan, scope));
     if (existing && UUID_PATTERN.test(existing)) return existing;
     created = createKey();
-    storage.setItem(storageKey(plan), created);
+    storage.setItem(storageKey(plan, scope), created);
     return created;
   } catch {
     return created ?? createKey();
@@ -34,5 +34,5 @@ export function clearCheckoutIdempotencyKey(
   storage: CheckoutIdempotencyStorage,
   scope?: string
 ): void {
-  try { storage.removeItem(storageKey(plan)); } catch { /* session storage is optional */ }
+  try { storage.removeItem(storageKey(plan, scope)); } catch { /* session storage is optional */ }
 }
