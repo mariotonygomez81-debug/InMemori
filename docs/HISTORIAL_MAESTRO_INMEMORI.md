@@ -8178,3 +8178,13 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - Código: `src/components/memorials/PublicMemorialOffline.tsx`, commit `66f8345c1de0715ec4f87b5b8cb77fd1e425e441`. Contrato: `tests/pwa-offline.test.ts`, SHA funcional/contractual `b6ba81fbba91be9a03da3d6157d4e26ac0cabe93`.
 - Verificación: consulta de Actions para push y pull_request no devolvió ejecuciones ni checks. CI **sin confirmar**; no se afirma que los tests pasaron. No se ejecutaron pruebas locales ni workflows manuales.
 - No hubo escrituras remotas en Supabase/Storage, migraciones, cambios o despliegues Render, dependencias, recursos ni costos. PR #1 sigue abierta Draft, no fusionada; `main` intacta.
+
+
+## HITO 158 — Continuidad de borrador privado a contratación y publicación consentida — 23/12/2026
+- Inventario breve confirmó que la vista previa y borrador privado funcionaban, checkout y webhook validaban pagos, y la publicación exigía consentimiento; faltaba transportar la identidad del borrador a través de checkout y vincularla al asistente posterior al pago.
+- Se incorporó elección de plan desde la vista previa, transmisión de `memorialId`, idempotencia por borrador, validación server-side owner-scoped y asociación temporal en `orders.memorial_id`.
+- El borrador conserva `is_preview_draft=true` y `is_public=false` mientras el pago está pendiente. El archivo queda bloqueado durante una contratación asociada para evitar que un pago aprobado intente enlazar una historia archivada.
+- El webhook no confía en el cuerpo de la notificación: mantiene la consulta directa al proveedor y solo después de pago `approved` llama al RPC `link_paid_order_memorial`. La función server-only verifica estado, pago, titular y borrador antes de asignar `memorials.order_id`. La vista previa dirige al asistente pago ya existente; la publicación requiere su propio consentimiento y nunca ocurre automáticamente.
+- Migración `063_paid_order_private_draft_link.sql`; workflow de CI PostgreSQL desechable ampliado para aplicarla y comprobar columna, índice y privilegios. Tests añadidos en `tests/paid-order-draft-link.test.ts`; contrato de checkout actualizado.
+- CI automática del SHA funcional en ejecución al momento del registro; pendiente de cierre. No se ejecutaron pruebas locales, Docker ni workflows manuales. No se aplicó migración ni se realizaron escrituras remotas Supabase/Storage.
+- Sin cambios/despliegues Render, recursos, dependencias ni costos. PR #1 sigue abierta Draft, no fusionada; `main` intacta.
