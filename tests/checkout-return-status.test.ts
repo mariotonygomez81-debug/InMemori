@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { isVerifiedPaidOrder, orderPaymentStatusLabel, type OrderPaymentSnapshot } from "../src/lib/payments/order-status";
+import { isPaymentRetryAvailable, isVerifiedPaidOrder, orderPaymentStatusLabel, type OrderPaymentSnapshot } from "../src/lib/payments/order-status";
 
 const paid: OrderPaymentSnapshot = {
   id: "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88",
@@ -27,6 +27,15 @@ test("all completed fulfillment states retain the verified payment requirement",
   assert.equal(orderPaymentStatusLabel({ ...paid, status: "pending_payment" }), "Pago en verificación");
   assert.equal(orderPaymentStatusLabel({ ...paid, status: "paid", mp_provider_status: "pending" }), "Estado en revisión");
   assert.equal(orderPaymentStatusLabel({ ...paid, status: "shipped" }), "Pedido enviado");
+  const rejected = { ...paid, status: "pending_payment", paid_at: null, mp_payment_id: null, mp_provider_status: "rejected" };
+  const cancelled = { ...rejected, mp_provider_status: "cancelled" };
+  assert.equal(isPaymentRetryAvailable(rejected), true);
+  assert.equal(isPaymentRetryAvailable(cancelled), true);
+  assert.equal(orderPaymentStatusLabel(rejected), "Pago rechazado · podés reintentar");
+  assert.equal(orderPaymentStatusLabel(cancelled), "Pago cancelado · podés reintentar");
+  assert.equal(isPaymentRetryAvailable({ ...rejected, mp_payment_id: "123" }), false);
+  assert.equal(isPaymentRetryAvailable({ ...rejected, mp_provider_status: "in_process" }), false);
+  assert.equal(orderPaymentStatusLabel({ ...rejected, mp_provider_status: "in_mediation" }), "Pago en revisión por Mercado Pago");
 });
 
 test("status endpoint is authenticated, owner-scoped and does not cache order details", () => {
@@ -68,4 +77,33 @@ test("dashboard order refresh uses the authenticated owner-scoped endpoint and c
   assert.match(route, /\.eq\("user_id", user\.id\)/);
   assert.match(route, /isVerifiedPaidOrder\(order\)/);
   assert.match(route, /private, no-store/);
+});
+
+
+test("Hito 160 retries only owner-scoped terminal failures with a provider-idempotent preference", () => {
+  const route = readFileSync("src/app/api/checkout/retry/route.ts", "utf8");
+  const returnComponent = readFileSync("src/components/checkout/CheckoutReturnStatus.tsx", "utf8");
+  const dashboardItem = readFileSync("src/components/dashboard/OrderStatusItem.tsx", "utf8");
+  assert.match(route, /supabase\.auth\.getUser\(\)/);
+  assert.match(route, /\.eq\("id", parsed\.data\.orderId\)\.eq\("user_id", user\.id\)/);
+  assert.match(route, /\["rejected", "cancelled"\]/);
+  assert.match(route, /!order\.mp_payment_id/);
+  assert.match(route, /inmemori-order-\$\{order\.id\}-retry-\$\{previousPreferenceId\}/);
+  assert.match(route, /\.eq\("mp_preference_id", previousPreferenceId\)/);
+  assert.match(route, /mp_provider_status: null/);
+  assert.match(route, /private, no-store/);
+  assert.match(returnComponent, /\/api\/checkout\/retry/);
+  assert.match(returnComponent, /Volver a intentar el pago/);
+  assert.match(dashboardItem, /\/api\/checkout\/retry/);
+  assert.match(dashboardItem, /Reintentar pago/);
+});
+
+test("Hito 160 exposes provider rejection and cancellation to the owner and admin reconciliation filters", () => {
+  const admin = readFileSync("src/components/admin/AdminConsole.tsx", "utf8");
+  const status = readFileSync("src/lib/payments/order-status.ts", "utf8");
+  assert.match(status, /Pago rechazado · podés reintentar/);
+  assert.match(status, /Pago cancelado · podés reintentar/);
+  assert.match(admin, /payment_rejected/);
+  assert.match(admin, /payment_cancelled/);
+  assert.match(admin, /order\.mp_provider_status==="rejected"\?"Rechazado"/);
 });
