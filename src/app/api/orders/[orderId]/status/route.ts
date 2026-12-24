@@ -22,7 +22,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     }
 
     const { data: order, error } = await supabase.from("orders")
-      .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code")
+      .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,tracking_carrier,tracking_url")
       .eq("id", orderId).eq("user_id", user.id).maybeSingle();
     if (error) {
       return NextResponse.json({ error: "No se pudo actualizar el estado de la orden." }, {
@@ -54,7 +54,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
         paid_at: order.paid_at,
         mp_payment_id: order.mp_payment_id,
         mp_provider_status: order.mp_provider_status,
-        tracking_code: order.tracking_code,
+        tracking_code: order.tracking_code,\n        tracking_carrier: order.tracking_carrier,\n        tracking_url: order.tracking_url,
         status_events: statusEvents ?? [],
         verified_paid: isVerifiedPaidOrder(order)
       }
