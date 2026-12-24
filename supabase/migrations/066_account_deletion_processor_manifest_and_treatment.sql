@@ -271,7 +271,7 @@ grant execute on function public.admin_review_account_deletion_request(uuid,uuid
 
 create or replace function public.lock_account_deletion_run_for_processing(p_run_id uuid,p_lease_token uuid)
 returns public.account_deletion_processing_runs
-language plpgsql security definer set search_path=public,pg_temp as $
+language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_request_id uuid; r public.account_deletion_processing_runs;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
@@ -291,7 +291,7 @@ begin
   end if;
   return r;
 end;
-$;
+$$;
 revoke all on function public.lock_account_deletion_run_for_processing(uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.lock_account_deletion_run_for_processing(uuid,uuid) to service_role;
 
@@ -416,7 +416,7 @@ $$;
 
 create or replace function public.renew_account_deletion_run_lease(
   p_run_id uuid,p_lease_token uuid,p_lease_seconds integer default 900
-) returns boolean language plpgsql security definer set search_path=public,pg_temp as $
+) returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
 declare r public.account_deletion_processing_runs;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
@@ -429,7 +429,7 @@ begin
     where id=r.id and lease_token=p_lease_token;
   return found;
 end;
-$;
+$$;
 
 create or replace function public.account_deletion_partner_accounts_available()
 returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
@@ -478,7 +478,7 @@ $$;
 create or replace function public.set_account_deletion_manifest_item(
   p_run_id uuid,p_lease_token uuid,p_item_key text,p_disposition text,
   p_evidence_sha256 text,p_reason_code text
-) returns boolean language plpgsql security definer set search_path=public,pg_temp as $
+) returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
 declare r public.account_deletion_processing_runs;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
