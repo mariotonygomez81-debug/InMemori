@@ -68,3 +68,31 @@ test("privacy UI clearly distinguishes request, approval and verified completion
   assert.match(consoleFile, /AccountDeletionInbox/);
   assert.match(consoleFile, /accessScope==="global"/);
 });
+
+
+test("Hito 163 erasure processor inventories six buckets and cannot complete without real treatment", () => {
+  const migration = read("supabase/migrations/066_account_deletion_processor_manifest_and_treatment.sql");
+  const worker = read("workers/account_deletion_processor.py");
+  const runtime = read("workers/queue_worker.py");
+  for (const bucket of ["memorial-uploads","memorial-public","memorial-preview-temp","memorial-videos","memorial-plates","memorial-audio"]) {
+    assert.ok(worker.includes(bucket), bucket);
+  }
+  assert.match(worker, /owner_scoped_orphan/);
+  assert.match(worker, /MIN_ORPHAN_AGE/);
+  assert.match(worker, /_remove_and_confirm/);
+  assert.match(worker, /record_account_deletion_verification/);
+  assert.match(worker, /verify_account_deletion_run/);
+  assert.match(worker, /complete_account_deletion_request/);
+  assert.match(worker, /ACCOUNT_DELETION_PROCESSOR_RELEASED/);
+  assert.match(runtime, /release latch is closed/);
+  assert.match(migration, /account_deletion_manifest_items/);
+  assert.match(migration, /account_deletion_redactions/);
+  assert.match(migration, /ACCOUNT_DELETION_STORAGE_NOT_CLEAN/);
+  assert.match(migration, /ACCOUNT_DELETION_RENDER_UPLOAD_IN_FLIGHT/);
+  assert.match(migration, /ACCOUNT_DELETION_PREVIEW_TRANSFER_AMBIGUOUS/);
+  assert.match(migration, /ACCOUNT_DELETION_PROCESSOR_NOT_VERIFIED/);
+  assert.match(migration, /preview_claim_transfers/);
+  assert.match(migration, /memorial_audio_storage_cleanup/);
+  assert.doesNotMatch(migration, /delete from public\.preview_claim_transfers/i);
+  assert.doesNotMatch(migration, /delete from public\.preview_claim_transfer_items/i);
+});
