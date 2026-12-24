@@ -66,6 +66,10 @@ class AccountDeletionProcessorPostgreSQLTests(unittest.TestCase):
                        values (%s,%s,%s,'account-erasure-v1','approved')""",
                     (request_id, user_id, "a" * 64),
                 )
+                cursor.execute("select run_id,user_id,status from public.begin_account_deletion_run(%s,%s)", (request_id, lease))
+                run_id, returned_user, initial_status = cursor.fetchone()
+                self.assertEqual(str(returned_user), user_id)
+                self.assertEqual(initial_status, "inventorying")
                 cursor.execute("""create table if not exists public.partner_accounts(
                     user_id uuid primary key references public.profiles(id) on delete restrict,
                     partner_code text unique, commission_rate numeric(5,4), active boolean not null default true,
@@ -80,14 +84,22 @@ class AccountDeletionProcessorPostgreSQLTests(unittest.TestCase):
                 self.assertEqual(manual_status, "manual_review_required")
                 cursor.execute("select status from public.account_deletion_requests where id=%s", (request_id,))
                 self.assertEqual(cursor.fetchone()[0], "reviewing")
+                cursor.execute("select status,lease_expires_at<=clock_timestamp() from public.account_deletion_processing_runs where request_id=%s", (request_id,))
+                self.assertEqual(cursor.fetchone(), ("blocked", True))
                 cursor.execute("select details->>'reason_code' from public.account_deletion_request_events where request_id=%s and event_type='manual_review_required'", (request_id,))
                 self.assertEqual(cursor.fetchone()[0], "active_partner_relationship_requires_manual_review")
+                cursor.execute("savepoint manual_review_fence")
+                with self.assertRaises(psycopg2.Error):
+                    cursor.execute("select public.lock_account_deletion_run_for_processing(%s,%s)", (run_id, lease))
+                cursor.execute("rollback to savepoint manual_review_fence")
+                cursor.execute("release savepoint manual_review_fence")
                 cursor.execute("delete from public.partner_accounts where user_id=%s", (user_id,))
                 cursor.execute("update public.account_deletion_requests set status='approved' where id=%s", (request_id,))
+                resume_lease = str(uuid.uuid4())
 
                 cursor.execute(
                     "select run_id,user_id,status from public.begin_account_deletion_run(%s,%s)",
-                    (request_id, lease),
+                    (request_id, resume_lease),
                 )
                 run_id, returned_user, status = cursor.fetchone()
                 self.assertEqual(str(returned_user), user_id)
