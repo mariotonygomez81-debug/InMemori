@@ -305,6 +305,14 @@ def _manifest_key(kind: str, table: str | None = None, record_id: str | None = N
     return _sha([kind, table, record_id, bucket, path])
 
 
+def _renew_lease(db: Any, run_id: str, lease: str) -> None:
+    renewed = _rpc(db, "renew_account_deletion_run_lease", {
+        "p_run_id": run_id, "p_lease_token": lease, "p_lease_seconds": 1800,
+    })
+    if renewed is not True:
+        raise AccountDeletionBlocked("ACCOUNT_DELETION_RUN_LEASE_LOST")
+
+
 def _rpc(db: Any, name: str, args: dict[str, Any]) -> Any:
     response = db.rpc(name, args).execute()
     if getattr(response, "error", None):
@@ -313,7 +321,7 @@ def _rpc(db: Any, name: str, args: dict[str, Any]) -> Any:
 
 
 def _register_manifest(db: Any, run_id: str, lease: str, inventory: dict[str, list[dict[str, Any]]],
-                       storage_items: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str]:
+                       storage_items: list[dict[str, Any]], renew: Any | None = None) -> tuple[list[dict[str, Any]], str]:
     manifest: list[dict[str, Any]] = []
     for table, rows in inventory.items():
         for row in rows:
@@ -322,7 +330,9 @@ def _register_manifest(db: Any, run_id: str, lease: str, inventory: dict[str, li
     for item in storage_items:
         manifest.append({"kind": "storage", "bucket": item["bucket"], "path": item["path"], "reason": item["reason"]})
     manifest.sort(key=lambda x: json.dumps(x, sort_keys=True))
-    for item in manifest:
+    for index, item in enumerate(manifest):
+        if renew is not None and index % 100 == 0:
+            renew()
         key = _manifest_key(item["kind"], item.get("table"), item.get("record_id"), item.get("bucket"), item.get("path"))
         if item["kind"] == "database":
             _rpc(db, "register_account_deletion_manifest_item", {
@@ -369,13 +379,17 @@ def _remove_and_confirm(bucket: Any, path: str) -> None:
             raise AccountDeletionBlocked("ACCOUNT_DELETION_STORAGE_REMOVE_PARTIAL")
 
 
-def _storage_manifest(db: Any, inventory: dict[str, list[dict[str, Any]]], user_id: str) -> list[dict[str, Any]]:
+def _storage_manifest(db: Any, inventory: dict[str, list[dict[str, Any]]], user_id: str, renew: Any | None = None) -> list[dict[str, Any]]:
     references = _storage_references(inventory)
     identifiers = _owner_identifiers(user_id, inventory)
     now = datetime.now(timezone.utc)
     output: list[dict[str, Any]] = []
     for bucket in BUCKETS:
+        if renew is not None:
+            renew()
         first = _list_bucket(db, bucket)
+        if renew is not None:
+            renew()
         second = _list_bucket(db, bucket)
         if _sha(first) != _sha(second):
             raise AccountDeletionBlocked(f"ACCOUNT_DELETION_STORAGE_SNAPSHOT_CHANGED:{bucket}")
@@ -501,6 +515,8 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
     if status == "completed":
         return {"request_id": request_id, "status": "completed", "already_completed": True}
 
+    renew = lambda: _renew_lease(db, run_id, lease)
+    renew()
     existing_rows = _execute(
         db.table("account_deletion_manifest_items")
         .select("item_key,item_kind,resource_table,resource_id,bucket_id,object_path,disposition,reason_code")
@@ -511,8 +527,8 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
     _assert_no_inflight(inventory)
 
     if status == "inventorying":
-        discovered_storage = _storage_manifest(db, inventory, user_id)
-        current_manifest, _ = _register_manifest(db, run_id, lease, inventory, discovered_storage)
+        discovered_storage = _storage_manifest(db, inventory, user_id, renew=renew)
+        current_manifest, _ = _register_manifest(db, run_id, lease, inventory, discovered_storage, renew=renew)
         existing_keys = {row["item_key"] for row in existing_rows}
         manifest_by_key = {item["item_key"]: item for item in current_manifest}
         for row in existing_rows:
@@ -584,6 +600,7 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
     for item in manifest:
         if item["kind"] != "storage":
             continue
+        renew()
         current = _execute(
             db.table("account_deletion_manifest_items").select("disposition")
             .eq("run_id", run_id).eq("item_key", item["item_key"]),
@@ -604,6 +621,7 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
     _assert_manifest_complete(db, run_id)
 
     if status in {"inventorying", "manifest_ready", "storage_cleaned"}:
+        renew()
         _rpc(db, "apply_account_deletion_data_treatment", {"p_run_id": run_id, "p_lease_token": lease})
         status = "data_treated"
         # Retained financial, support, audio and immutable journal rows remain by design.
@@ -618,6 +636,7 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
             })
 
     if status in {"data_treated", "auth_removed"}:
+        renew()
         # The profile remains as an opaque FK target for orders/support. Auth identity is removed last.
         if not _auth_user_absent(db, user_id):
             try:
@@ -631,6 +650,7 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
             raise AccountDeletionBlocked("ACCOUNT_DELETION_AUTH_IDENTITY_REMAINS")
         _rpc(db, "mark_account_deletion_auth_removed", {"p_run_id": run_id, "p_lease_token": lease})
 
+    renew()
     _verify_and_record(db, request_id, run_id, lease, user_id, before)
     return {
         "request_id": request_id, "run_id": run_id, "status": "completed",
