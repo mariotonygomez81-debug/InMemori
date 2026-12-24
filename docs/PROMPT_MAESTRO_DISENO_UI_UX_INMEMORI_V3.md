@@ -554,3 +554,11 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - En navegadores sin prompt, despliega instrucciones específicas por plataforma: Safari en iOS/iPadOS, menú de Chrome en Android y barra de direcciones/menú en escritorio. El panel puede abrirse/cerrarse con control accesible y anuncia el estado.
 - Se explica que instalar la aplicación no guarda automáticamente homenajes ni fotografías. El flujo de copias offline continúa siendo voluntario y limitado a contenido público autorizado.
 - Implementación: `PublicMemorialOffline.tsx`; contratos en `tests/pwa-offline.test.ts`. CI sin confirmación en el cierre; no se declara aprobado.
+
+
+## Aplicación UI — HITO 158 — Contratación contextual desde revisión privada — 23/12/2026
+- La vista previa privada incorpora selección de plan usando el catálogo comercial vigente, con importes localizados y enlaces que transportan el identificador de la historia revisada.
+- La pantalla de checkout confirma que el plan se asocia a ese borrador y que el contenido permanece privado hasta que el pago sea verificado, se complete el asistente y el titular confirme la publicación.
+- Cuando el webhook confirma el pago y la asociación, la vista previa ofrece «Continuar con mi plan contratado» hacia el asistente de esa orden. No se muestra esa acción antes de que el vínculo exista.
+- La elección de plan se presenta como parte del flujo de revisión, sin alterar el diseño general mobile-first ni introducir publicación automática.
+- CI automática pendiente de cierre; no se afirma que el cambio esté desplegado o disponible en producción.
