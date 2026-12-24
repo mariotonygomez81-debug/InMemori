@@ -632,6 +632,8 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
         raise RuntimeError("ACCOUNT_DELETION_RUN_RESPONSE_INVALID")
     run = begin[0]
     run_id, user_id, status = run.get("run_id"), run.get("user_id"), run.get("status")
+    if status == "manual_review_required" and isinstance(user_id, str) and user_id:
+        return {"request_id": request_id, "status": "manual_review_required", "run_id": None}
     if not all(isinstance(value, str) and value for value in (run_id, user_id, status)):
         raise RuntimeError("ACCOUNT_DELETION_RUN_RESPONSE_INVALID")
     if status == "completed":
