@@ -30,7 +30,7 @@ begin
   if v_order.status not in ('paid','queued_render','ready_to_print','printed','shipped')
      or v_order.paid_at is null
      or v_order.mp_payment_id is null
-     or v_order.mp_provider_status <> 'approved' then
+     or v_order.mp_provider_status is distinct from 'approved' then
     raise exception 'ORDER_PAYMENT_NOT_VERIFIED';
   end if;
 
