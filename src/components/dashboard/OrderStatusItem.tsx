@@ -65,7 +65,7 @@ function formatDate(value: string) {
 }
 
 export function OrderStatusItem({ initialOrder, planName, createdAt, initialStatusEvents, historyAvailable }: {
-  initialOrder: OrderPaymentSnapshot & { tracking_code: string | null };
+  initialOrder: OrderPaymentSnapshot & { tracking_code: string | null; tracking_carrier: string | null; tracking_url: string | null };
   planName: string | null;
   createdAt: string;
   initialStatusEvents: OrderStatusEvent[];
