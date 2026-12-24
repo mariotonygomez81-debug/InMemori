@@ -269,6 +269,32 @@ revoke all on function public.admin_review_account_deletion_request(uuid,uuid,te
 grant execute on function public.admin_review_account_deletion_request(uuid,uuid,text,text,text,text,timestamptz,timestamptz)
   to service_role;
 
+create or replace function public.lock_account_deletion_run_for_processing(p_run_id uuid,p_lease_token uuid)
+returns public.account_deletion_processing_runs
+language plpgsql security definer set search_path=public,pg_temp as $
+declare v_request_id uuid; r public.account_deletion_processing_runs;
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select request_id into v_request_id from public.account_deletion_processing_runs where id=p_run_id;
+  if not found then raise exception 'ACCOUNT_DELETION_RUN_NOT_FOUND'; end if;
+  -- Lock order is always request first, then run, so manual review can fence a live lease.
+  perform 1 from public.account_deletion_requests where id=v_request_id and status='processing' for update;
+  if not found then raise exception 'ACCOUNT_DELETION_REQUEST_NOT_PROCESSING'; end if;
+  select * into r from public.account_deletion_processing_runs
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
+  if not found or r.status in ('completed','blocked','failed') then
+    raise exception 'ACCOUNT_DELETION_RUN_LEASE_INVALID';
+  end if;
+  if exists(select 1 from public.account_deletion_retention_holds
+    where request_id=v_request_id and released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  return r;
+end;
+$;
+revoke all on function public.lock_account_deletion_run_for_processing(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.lock_account_deletion_run_for_processing(uuid,uuid) to service_role;
+
 create or replace function public.begin_account_deletion_run(p_request_id uuid,p_lease_token uuid)
 returns table(run_id uuid,user_id uuid,status text,manifest_item_count integer)
 language plpgsql security definer set search_path=public,pg_temp as $$
@@ -335,6 +361,8 @@ begin
   if exists(select 1 from public.memorial_qr_plates q join public.memorials m on m.id=q.memorial_id
     where m.user_id=r.user_id) then
     update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
+    update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+      where request_id=p_request_id and status not in ('completed','verified');
     insert into public.account_deletion_request_events(request_id,event_type,details)
       values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','qr_plate_fulfillment_requires_manual_review'));
     return query select null::uuid,r.user_id,'manual_review_required'::text,0;
@@ -344,6 +372,8 @@ begin
     join public.memorials m on m.id=pr.memorial_id
     where m.user_id=r.user_id and pr.expires_at>clock_timestamp()) then
     update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
+    update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+      where request_id=p_request_id and status not in ('completed','verified');
     insert into public.account_deletion_request_events(request_id,event_type,details)
       values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','publication_reservation_active'));
     return query select null::uuid,r.user_id,'manual_review_required'::text,0;
@@ -351,6 +381,8 @@ begin
   end if;
   if exists(select 1 from public.photo_restoration_requests where user_id=r.user_id and status='processing') then
     update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
+    update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+      where request_id=p_request_id and status not in ('completed','verified');
     insert into public.account_deletion_request_events(request_id,event_type,details)
       values(p_request_id,'manual_review_required',jsonb_build_object('reason_code','photo_restoration_in_flight'));
     return query select null::uuid,r.user_id,'manual_review_required'::text,0;
@@ -384,21 +416,20 @@ $$;
 
 create or replace function public.renew_account_deletion_run_lease(
   p_run_id uuid,p_lease_token uuid,p_lease_seconds integer default 900
-) returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+) returns boolean language plpgsql security definer set search_path=public,pg_temp as $
+declare r public.account_deletion_processing_runs;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
   if p_lease_seconds is null or p_lease_seconds not between 60 and 1800 then
     raise exception 'ACCOUNT_DELETION_LEASE_DURATION_INVALID';
   end if;
-  update public.account_deletion_processing_runs r
+  r := public.lock_account_deletion_run_for_processing(p_run_id,p_lease_token);
+  update public.account_deletion_processing_runs
     set lease_expires_at=clock_timestamp()+make_interval(secs=>p_lease_seconds),updated_at=clock_timestamp()
-    where r.id=p_run_id and r.lease_token=p_lease_token and r.lease_expires_at>clock_timestamp()
-      and r.status not in ('completed','blocked','failed')
-      and not exists(select 1 from public.account_deletion_retention_holds h
-        where h.request_id=r.request_id and h.released_at is null);
+    where id=r.id and lease_token=p_lease_token;
   return found;
 end;
-$$;
+$;
 
 create or replace function public.account_deletion_partner_accounts_available()
 returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
@@ -424,11 +455,8 @@ create or replace function public.register_account_deletion_manifest_item(
 declare r public.account_deletion_processing_runs; v_id uuid;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
-  select * into r from public.account_deletion_processing_runs
-    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
-  if not found or r.status not in ('inventorying','manifest_ready')
-    or exists(select 1 from public.account_deletion_retention_holds h
-      where h.request_id=r.request_id and h.released_at is null) then
+  r := public.lock_account_deletion_run_for_processing(p_run_id,p_lease_token);
+  if r.status not in ('inventorying','manifest_ready') then
     raise exception 'ACCOUNT_DELETION_RUN_LEASE_INVALID';
   end if;
   if p_item_key is null or p_item_key !~ '^[0-9a-f]{64}$'
@@ -450,18 +478,15 @@ $$;
 create or replace function public.set_account_deletion_manifest_item(
   p_run_id uuid,p_lease_token uuid,p_item_key text,p_disposition text,
   p_evidence_sha256 text,p_reason_code text
-) returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+) returns boolean language plpgsql security definer set search_path=public,pg_temp as $
+declare r public.account_deletion_processing_runs;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  r := public.lock_account_deletion_run_for_processing(p_run_id,p_lease_token);
   if p_disposition not in ('removed','treated','retained','failed','manual_review')
     or p_evidence_sha256 is null or p_evidence_sha256 !~ '^[0-9a-f]{64}$'
     or p_reason_code is null or char_length(p_reason_code) not between 1 and 80 then
     raise exception 'ACCOUNT_DELETION_MANIFEST_RESULT_INVALID';
-  end if;
-  if exists(select 1 from public.account_deletion_processing_runs r
-    join public.account_deletion_retention_holds h on h.request_id=r.request_id and h.released_at is null
-    where r.id=p_run_id and r.lease_token=p_lease_token) then
-    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
   end if;
   update public.account_deletion_manifest_items i
     set disposition=p_disposition,evidence_sha256=p_evidence_sha256,
@@ -480,9 +505,8 @@ create or replace function public.seal_account_deletion_manifest(
 declare r public.account_deletion_processing_runs; v_count integer;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
-  select * into r from public.account_deletion_processing_runs
-    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
-  if not found or r.status<>'inventorying' or p_manifest_sha256 is null
+  r := public.lock_account_deletion_run_for_processing(p_run_id,p_lease_token);
+  if r.status<>'inventorying' or p_manifest_sha256 is null
     or p_manifest_sha256 !~ '^[0-9a-f]{64}$' or p_item_count<0 then
     raise exception 'ACCOUNT_DELETION_MANIFEST_SEAL_INVALID';
   end if;
@@ -505,9 +529,8 @@ returns boolean language plpgsql security definer set search_path=public,pg_temp
 declare r public.account_deletion_processing_runs;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
-  select * into r from public.account_deletion_processing_runs
-    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
-  if not found or r.status<>'manifest_ready' then return false; end if;
+  r := public.lock_account_deletion_run_for_processing(p_run_id,p_lease_token);
+  if r.status<>'manifest_ready' then return false; end if;
   perform 1 from public.account_deletion_requests where id=r.request_id for update;
   if exists(select 1 from public.account_deletion_retention_holds h
     where h.request_id=r.request_id and h.released_at is null) then
@@ -534,15 +557,9 @@ declare
   v_redaction_constant constant text:='[contenido anonimizado por solicitud de eliminación]';
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
-  select * into r from public.account_deletion_processing_runs
-    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
-  if not found or r.status not in ('manifest_ready','storage_cleaned','data_treated') then
+  r := public.lock_account_deletion_run_for_processing(p_run_id,p_lease_token);
+  if r.status not in ('manifest_ready','storage_cleaned','data_treated') then
     raise exception 'ACCOUNT_DELETION_RUN_NOT_READY';
-  end if;
-  perform 1 from public.account_deletion_requests where id=r.request_id for update;
-  if exists(select 1 from public.account_deletion_retention_holds h
-    where h.request_id=r.request_id and h.released_at is null) then
-    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
   end if;
   if not exists(select 1 from auth.users where id=r.user_id)
     or not exists(select 1 from public.account_deletion_manifest_items
@@ -690,11 +707,8 @@ create or replace function public.register_account_deletion_late_storage_item(
 declare r public.account_deletion_processing_runs; v_id uuid;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
-  select * into r from public.account_deletion_processing_runs
-    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
-  if not found or r.status not in ('data_treated','auth_removed','verified')
-    or exists(select 1 from public.account_deletion_retention_holds h
-      where h.request_id=r.request_id and h.released_at is null) then
+  r := public.lock_account_deletion_run_for_processing(p_run_id,p_lease_token);
+  if r.status not in ('data_treated','auth_removed','verified') then
     raise exception 'ACCOUNT_DELETION_LATE_STORAGE_STAGE_INVALID';
   end if;
   if p_item_key is null or p_item_key !~ '^[0-9a-f]{64}$'
@@ -727,9 +741,8 @@ returns boolean language plpgsql security definer set search_path=public,pg_temp
 declare r public.account_deletion_processing_runs;
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
-  select * into r from public.account_deletion_processing_runs
-    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
-  if not found or r.status not in ('data_treated','auth_removed') then return false; end if;
+  r := public.lock_account_deletion_run_for_processing(p_run_id,p_lease_token);
+  if r.status not in ('data_treated','auth_removed') then return false; end if;
   if exists(select 1 from auth.users where id=r.user_id) then
     raise exception 'ACCOUNT_DELETION_AUTH_IDENTITY_REMAINS';
   end if;
@@ -749,15 +762,9 @@ declare r public.account_deletion_processing_runs; v_code text;
   ];
 begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
-  select * into r from public.account_deletion_processing_runs
-    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
-  if not found or r.status not in ('auth_removed','verified') then
+  r := public.lock_account_deletion_run_for_processing(p_run_id,p_lease_token);
+  if r.status not in ('auth_removed','verified') then
     raise exception 'ACCOUNT_DELETION_AUTH_NOT_REMOVED';
-  end if;
-  perform 1 from public.account_deletion_requests where id=r.request_id for update;
-  if exists(select 1 from public.account_deletion_retention_holds h
-    where h.request_id=r.request_id and h.released_at is null) then
-    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
   end if;
   if exists(select 1 from public.account_deletion_manifest_items
     where run_id=p_run_id and disposition not in ('removed','treated','retained')) then
