@@ -88,7 +88,7 @@ test("Hito 160 retries only owner-scoped terminal failures with a provider-idemp
   assert.match(route, /\.eq\("id", parsed\.data\.orderId\)\.eq\("user_id", user\.id\)/);
   assert.match(route, /\["rejected", "cancelled"\]/);
   assert.match(route, /order\.mp_payment_id \|\| !order\.mp_preference_id/);
-  assert.match(route, /inmemori-order-\$\{order\.id\}-retry-\$\{previousPreferenceId\}/);
+  assert.match(route, /createHash\("sha256"\)\.update\(`inmemori-order-\$\{order\.id\}-retry-\$\{previousPreferenceId\}`\)\.digest\("hex"\)/);
   assert.match(route, /\.eq\("mp_preference_id", previousPreferenceId\)/);
   assert.match(route, /mp_provider_status: null/);
   assert.match(route, /if \(updateError \|\| !updated\)/);
