@@ -61,7 +61,7 @@ export function AccountDeletionRequest({ email }: { email: string }) {
       <p className="mt-2 text-sm leading-6 text-slate-700">La solicitud inicia una revisión, no un borrado inmediato. Antes de tratar los datos se revisan pedidos, obligaciones legales u operativas, archivos y evidencias que deban conservarse. No se fija un plazo legal automático.</p>
       <p className="mt-2 text-xs leading-5 text-slate-600">Podés descargar primero tu copia de datos. Los journals de transferencias y las evidencias de auditoría se preservan sin mantener datos personales innecesarios. La cuenta solo se considera eliminada después de tratar y verificar las categorías aplicables.</p>
     </div>
-    {!loaded ? <p className="mt-4 text-sm text-slate-500">Consultando el estado…</p> : request ? <div className="mt-4 rounded-xl border border-[#17232B]/10 bg-white p-4">
+    {!loaded ? <p className="mt-4 text-sm text-slate-500">Consultando el estado…</p> : request && !["withdrawn","completed"].includes(request.status) ? <div className="mt-4 rounded-xl border border-[#17232B]/10 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold text-[#17232B]">{labels[request.status] ?? "Estado en revisión"}</p><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{request.status}</span></div>
       <p className="mt-2 text-xs text-slate-500">Solicitud registrada: {new Date(request.requested_at).toLocaleString("es-AR")}</p>
       {request.status === "approved" && <p className="mt-3 text-sm text-amber-900">La solicitud fue aprobada para su tratamiento. Todavía no confirma que los datos hayan sido eliminados.</p>}
