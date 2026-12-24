@@ -159,6 +159,22 @@ begin
 end;
 $$;
 
+create or replace function public.renew_account_deletion_run_lease(
+  p_run_id uuid,p_lease_token uuid,p_lease_seconds integer default 900
+) returns boolean language plpgsql security definer set search_path=public,pg_temp as $
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  if p_lease_seconds is null or p_lease_seconds not between 60 and 1800 then
+    raise exception 'ACCOUNT_DELETION_LEASE_DURATION_INVALID';
+  end if;
+  update public.account_deletion_processing_runs
+    set lease_expires_at=clock_timestamp()+make_interval(secs=>p_lease_seconds),updated_at=clock_timestamp()
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp()
+      and status not in ('completed','blocked','failed');
+  return found;
+end;
+$;
+
 create or replace function public.register_account_deletion_manifest_item(
   p_run_id uuid,p_lease_token uuid,p_item_key text,p_item_kind text,
   p_resource_table text default null,p_resource_id text default null,
@@ -267,7 +283,11 @@ begin
     ))) then raise exception 'ACCOUNT_DELETION_PREVIEW_TRANSFER_AMBIGUOUS'; end if;
 
   select coalesce(array_agg(id),'{}'::uuid[]) into v_memorial_ids from public.memorials where user_id=r.user_id;
-  select coalesce(array_agg(id),'{}'::uuid[]) into v_draft_ids from public.preview_drafts where claimed_user_id=r.user_id;
+  select coalesce(array_agg(distinct draft_id),'{}'::uuid[]) into v_draft_ids from (
+    select id as draft_id from public.preview_drafts where claimed_user_id=r.user_id
+    union
+    select draft_id from public.preview_claim_transfers where user_id=r.user_id
+  ) owned_drafts;
 
   -- Record hashes only; never copy prior message/order/profile values into the redaction ledger.
   insert into public.account_deletion_redactions(request_id,resource_table,resource_id,column_name,previous_sha256,replacement_sha256)
