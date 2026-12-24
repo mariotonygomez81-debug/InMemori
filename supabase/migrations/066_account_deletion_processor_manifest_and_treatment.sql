@@ -114,6 +114,50 @@ begin
 end;
 $$;
 
+create or replace function public.admin_review_account_deletion_request(
+  p_actor_id uuid,p_request_id uuid,p_action text,p_reason text default null,
+  p_category text default null,p_basis text default null,p_review_at timestamptz default null,p_hold_until timestamptz default null
+) returns jsonb language plpgsql security definer set search_path=public,pg_temp as $
+declare r public.account_deletion_requests; v_hold uuid;
+begin
+  if not exists(select 1 from public.admin_access_grants
+    where user_id=p_actor_id and revoked_at is null and access_level='admin' and scope='global') then
+    raise exception 'GLOBAL_ADMIN_REQUIRED';
+  end if;
+  select * into r from public.account_deletion_requests where id=p_request_id for update;
+  if not found then raise exception 'ACCOUNT_DELETION_REQUEST_NOT_FOUND'; end if;
+  if p_action='review' and r.status='requested' then
+    update public.account_deletion_requests set status='reviewing',updated_at=clock_timestamp() where id=p_request_id;
+    insert into public.account_deletion_request_events(request_id,actor_id,event_type)
+      values(p_request_id,p_actor_id,'review_started');
+  elsif p_action='approve' and r.status='reviewing'
+    and not exists(select 1 from public.account_deletion_retention_holds where request_id=p_request_id and released_at is null) then
+    update public.account_deletion_requests set status='approved',updated_at=clock_timestamp() where id=p_request_id;
+    insert into public.account_deletion_request_events(request_id,actor_id,event_type)
+      values(p_request_id,p_actor_id,'approved');
+  elsif p_action='hold' and r.status in ('requested','reviewing','approved','processing','verification_failed') then
+    if p_category not in ('financial_records','paid_orders','support_records','public_content','storage_reconciliation','transfer_journal','legal_dispute','security_audit','other')
+      or p_basis not in ('statutory','contractual','operational','dispute','security','other')
+      or p_reason is null or char_length(btrim(p_reason)) not between 8 and 500 or p_review_at is null then
+      raise exception 'ACCOUNT_DELETION_HOLD_INVALID';
+    end if;
+    insert into public.account_deletion_retention_holds(request_id,category,basis,reason,review_at,hold_until,created_by)
+      values(p_request_id,p_category,p_basis,btrim(p_reason),p_review_at,p_hold_until,p_actor_id) returning id into v_hold;
+    update public.account_deletion_requests set status='on_hold',updated_at=clock_timestamp() where id=p_request_id;
+    update public.account_deletion_processing_runs set status='blocked',lease_expires_at=clock_timestamp(),updated_at=clock_timestamp()
+      where request_id=p_request_id and status not in ('completed','verified');
+    insert into public.account_deletion_request_events(request_id,actor_id,event_type,details)
+      values(p_request_id,p_actor_id,'hold_added',jsonb_build_object('hold_id',v_hold,'category',p_category,'basis',p_basis));
+  else
+    raise exception 'ACCOUNT_DELETION_TRANSITION_INVALID';
+  end if;
+  return jsonb_build_object('request_id',p_request_id,'status',
+    (select status from public.account_deletion_requests where id=p_request_id),'hold_id',v_hold);
+end;
+$;
+revoke all on function public.admin_review_account_deletion_request(uuid,uuid,text,text,text,text,timestamptz,timestamptz) from public,anon,authenticated;
+grant execute on function public.admin_review_account_deletion_request(uuid,uuid,text,text,text,text,timestamptz,timestamptz) to service_role;
+
 create or replace function public.begin_account_deletion_run(p_request_id uuid,p_lease_token uuid)
 returns table(run_id uuid,user_id uuid,status text,manifest_item_count integer)
 language plpgsql security definer set search_path=public,pg_temp as $$
@@ -185,7 +229,8 @@ begin
   if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
   select * into r from public.account_deletion_processing_runs
     where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
-  if not found or r.status not in ('inventorying','manifest_ready') then raise exception 'ACCOUNT_DELETION_RUN_LEASE_INVALID'; end if;
+  if not found or r.status not in ('inventorying','manifest_ready')
+    or exists(select 1 from public.account_deletion_retention_holds h where h.request_id=r.request_id and h.released_at is null) then raise exception 'ACCOUNT_DELETION_RUN_LEASE_INVALID'; end if;
   if p_item_key !~ '^[0-9a-f]{64}$' or p_item_kind not in ('database','storage')
     or p_reason_code is null or char_length(p_reason_code) not between 1 and 80 then
     raise exception 'ACCOUNT_DELETION_MANIFEST_ITEM_INVALID';
@@ -246,6 +291,7 @@ begin
   update public.account_deletion_processing_runs r set status='storage_cleaned',updated_at=clock_timestamp()
   where r.id=p_run_id and r.lease_token=p_lease_token and r.lease_expires_at>clock_timestamp()
     and r.status='manifest_ready'
+    and not exists(select 1 from public.account_deletion_retention_holds h where h.request_id=r.request_id and h.released_at is null)
     and not exists(select 1 from public.account_deletion_manifest_items i
       where i.run_id=r.id and i.item_kind='storage' and i.disposition<>'removed');
   return found;
