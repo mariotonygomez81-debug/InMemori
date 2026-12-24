@@ -417,6 +417,998 @@ begin
 end;
 $$;
 
+create or replace function public.register_account_deletion_late_storage_item(
+  p_run_id uuid,p_lease_token uuid,p_item_key text,p_bucket_id text,p_object_path text,p_reason_code text default 'late_owner_scoped_object'
+) returns uuid language plpgsql security definer set search_path=public,pg_temp as $
+declare r public.account_deletion_processing_runs; v_id uuid; v_inserted boolean:=false;
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_processing_runs
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
+  if not found or r.status not in ('data_treated','auth_removed','verified') then
+    raise exception 'ACCOUNT_DELETION_LATE_STORAGE_STAGE_INVALID';
+  end if;
+  if exists(select 1 from public.account_deletion_retention_holds h where h.request_id=r.request_id and h.released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  if p_item_key is null or p_item_key !~ '^[0-9a-f]{64}(p_run_id uuid,p_lease_token uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  if exists(select 1 from public.account_deletion_processing_runs r
+    join public.account_deletion_requests q on q.id=r.request_id
+    join auth.users u on u.id=q.user_id
+    where r.id=p_run_id and r.lease_token=p_lease_token) then
+    raise exception 'ACCOUNT_DELETION_AUTH_IDENTITY_REMAINS';
+  end if;
+  update public.account_deletion_processing_runs set status='auth_removed',updated_at=clock_timestamp()
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp()
+      and status in ('data_treated','auth_removed');
+  return found;
+end;
+$$;
+
+create or replace function public.verify_account_deletion_run(p_run_id uuid,p_lease_token uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+declare r public.account_deletion_processing_runs; v_code text; v_required text[]:=array[
+  'auth_identity_absent','profile_pii_removed','memorial_content_removed_or_anonymized',
+  'order_data_retained_or_redacted','support_data_retained_or_redacted','storage_objects_absent',
+  'preview_claim_journal_preserved','audit_trail_preserved'
+];
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_processing_runs
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
+  if not found or r.status not in ('auth_removed','verified') then raise exception 'ACCOUNT_DELETION_AUTH_NOT_REMOVED'; end if;
+  perform 1 from public.account_deletion_requests where id=r.request_id for update;
+  if exists(select 1 from public.account_deletion_retention_holds where request_id=r.request_id and released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  if exists(select 1 from public.account_deletion_manifest_items where run_id=p_run_id
+    and disposition not in ('removed','treated','retained')) then raise exception 'ACCOUNT_DELETION_MANIFEST_UNRESOLVED'; end if;
+  foreach v_code in array v_required loop
+    if not exists(select 1 from public.account_deletion_verifications v
+      where v.request_id=r.request_id and v.check_code=v_code and v.result='pass'
+        and v.checked_at>clock_timestamp()-interval '24 hours'
+        and not exists(select 1 from public.account_deletion_verifications newer
+          where newer.request_id=v.request_id and newer.check_code=v.check_code and newer.checked_at>v.checked_at)) then
+      raise exception 'ACCOUNT_DELETION_VERIFICATION_INCOMPLETE';
+    end if;
+  end loop;
+  if exists(select 1 from auth.users where id=r.user_id)
+    or exists(select 1 from public.memorials where user_id=r.user_id)
+    or exists(select 1 from public.profiles where id=r.user_id and
+      (full_name is not null or email is not null or phone is not null)) then
+    raise exception 'ACCOUNT_DELETION_DATA_REMAINS';
+  end if;
+  update public.account_deletion_processing_runs set status='verified',updated_at=clock_timestamp()
+    where id=p_run_id;
+  return true;
+end;
+$$;
+
+-- Completion is impossible without a verified durable manifest and all eight latest checks.
+create or replace function public.complete_account_deletion_request(p_request_id uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+declare r public.account_deletion_requests; v_run public.account_deletion_processing_runs; v_code text;
+  v_required text[]:=array['auth_identity_absent','profile_pii_removed','memorial_content_removed_or_anonymized',
+    'order_data_retained_or_redacted','support_data_retained_or_redacted','storage_objects_absent',
+    'preview_claim_journal_preserved','audit_trail_preserved'];
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_requests where id=p_request_id for update;
+  if not found or r.status not in ('processing','verification_failed') then raise exception 'ACCOUNT_DELETION_NOT_READY'; end if;
+  if exists(select 1 from public.account_deletion_retention_holds where request_id=p_request_id and released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  select * into v_run from public.account_deletion_processing_runs where request_id=p_request_id for update;
+  if not found or v_run.status<>'verified' or exists(select 1 from public.account_deletion_manifest_items
+    where run_id=v_run.id and disposition not in ('removed','treated','retained')) then
+    raise exception 'ACCOUNT_DELETION_PROCESSOR_NOT_VERIFIED';
+  end if;
+  if exists(select 1 from auth.users where id=r.user_id)
+    or exists(select 1 from public.profiles where id=r.user_id and
+      (full_name is not null or email is not null or phone is not null))
+    or exists(select 1 from public.memorials where user_id=r.user_id) then
+    raise exception 'ACCOUNT_DELETION_DATA_REMAINS';
+  end if;
+  foreach v_code in array v_required loop
+    if not exists(select 1 from public.account_deletion_verifications v
+      where v.request_id=p_request_id and v.check_code=v_code and v.result='pass'
+        and v.checked_at>clock_timestamp()-interval '24 hours'
+        and not exists(select 1 from public.account_deletion_verifications newer
+          where newer.request_id=v.request_id and newer.check_code=v.check_code and newer.checked_at>v.checked_at)) then
+      raise exception 'ACCOUNT_DELETION_VERIFICATION_INCOMPLETE';
+    end if;
+  end loop;
+  update public.account_deletion_requests set status='completed',completed_at=clock_timestamp(),updated_at=clock_timestamp()
+    where id=p_request_id;
+  update public.account_deletion_processing_runs set status='completed',completed_at=clock_timestamp(),updated_at=clock_timestamp()
+    where id=v_run.id;
+  insert into public.account_deletion_request_events(request_id,event_type,details)
+    values(p_request_id,'completed',jsonb_build_object('run_id',v_run.id,'manifest_sha256',v_run.manifest_sha256));
+  return true;
+end;
+$$;
+
+revoke all on function public.begin_account_deletion_run(uuid,uuid),
+  public.renew_account_deletion_run_lease(uuid,uuid,integer),
+  public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
+  public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
+  public.seal_account_deletion_manifest(uuid,uuid,text,integer),
+  public.mark_account_deletion_storage_cleaned(uuid,uuid),
+  public.apply_account_deletion_data_treatment(uuid,uuid),
+  public.register_account_deletion_late_storage_item(uuid,uuid,text,text,text,text),
+  public.mark_account_deletion_auth_removed(uuid,uuid),
+  public.verify_account_deletion_run(uuid,uuid)
+  from public,anon,authenticated;
+grant execute on function public.begin_account_deletion_run(uuid,uuid),
+  public.renew_account_deletion_run_lease(uuid,uuid,integer),
+  public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
+  public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
+  public.seal_account_deletion_manifest(uuid,uuid,text,integer),
+  public.mark_account_deletion_storage_cleaned(uuid,uuid),
+  public.apply_account_deletion_data_treatment(uuid,uuid),
+  public.mark_account_deletion_auth_removed(uuid,uuid),
+  public.verify_account_deletion_run(uuid,uuid)
+  to service_role;
+revoke all on function public.complete_account_deletion_request(uuid) from public,anon,authenticated;
+grant execute on function public.complete_account_deletion_request(uuid) to service_role;
+
+comment on table public.account_deletion_processing_runs is
+  'Durable idempotent owner-scoped erasure execution state. A run cannot complete without its sealed manifest and eight current verification receipts.';
+comment on table public.account_deletion_manifest_items is
+  'Restricted per-record and per-object manifest. Paths/IDs are sensitive and never returned to the browser.';
+comment on table public.account_deletion_redactions is
+  'Append-only hashes proving support/order/profile PII redaction without retaining pre-redaction values.';
+ then raise exception 'ACCOUNT_DELETION_MANIFEST_RESULT_INVALID'; end if;
+  update public.account_deletion_manifest_items i
+    set disposition=p_disposition,evidence_sha256=p_evidence_sha256,reason_code=p_reason_code,updated_at=clock_timestamp()
+  from public.account_deletion_processing_runs r
+  where i.run_id=p_run_id and i.item_key=p_item_key and r.id=i.run_id
+    and r.lease_token=p_lease_token and r.lease_expires_at>clock_timestamp()
+    and r.status not in ('completed','verified');
+  return found;
+end;
+$$;
+
+create or replace function public.seal_account_deletion_manifest(
+  p_run_id uuid,p_lease_token uuid,p_manifest_sha256 text,p_item_count integer
+) returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+declare r public.account_deletion_processing_runs; v_count integer;
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_processing_runs
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
+  if not found or r.status<>'inventorying' or p_manifest_sha256 !~ '^[0-9a-f]{64}$' or p_item_count<0 then
+    raise exception 'ACCOUNT_DELETION_MANIFEST_SEAL_INVALID';
+  end if;
+  select count(*) into v_count from public.account_deletion_manifest_items where run_id=p_run_id;
+  if v_count<>p_item_count then raise exception 'ACCOUNT_DELETION_MANIFEST_COUNT_MISMATCH'; end if;
+  update public.account_deletion_processing_runs set status='manifest_ready',
+    manifest_sha256=p_manifest_sha256,manifest_item_count=v_count,updated_at=clock_timestamp()
+    where id=p_run_id;
+  return true;
+end;
+$$;
+
+create or replace function public.mark_account_deletion_storage_cleaned(p_run_id uuid,p_lease_token uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  update public.account_deletion_processing_runs r set status='storage_cleaned',updated_at=clock_timestamp()
+  where r.id=p_run_id and r.lease_token=p_lease_token and r.lease_expires_at>clock_timestamp()
+    and r.status='manifest_ready'
+    and not exists(select 1 from public.account_deletion_manifest_items i
+      where i.run_id=r.id and i.item_kind='storage' and i.disposition<>'removed');
+  return found;
+end;
+$;
+
+create or replace function public.apply_account_deletion_data_treatment(p_run_id uuid,p_lease_token uuid)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare r public.account_deletion_processing_runs; v_ticket record; v_memorial_ids uuid[];
+  v_draft_ids uuid[]; v_audio record; v_user uuid; v_rows integer:=0;
+  v_redaction_constant constant text:='[contenido anonimizado por solicitud de eliminación]';
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_processing_runs
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
+  if not found or r.status not in ('manifest_ready','storage_cleaned','data_treated') then
+    raise exception 'ACCOUNT_DELETION_RUN_NOT_READY';
+  end if;
+  if exists(select 1 from public.account_deletion_retention_holds where request_id=r.request_id and released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  if exists(select 1 from public.account_deletion_manifest_items where run_id=p_run_id and item_kind='storage'
+    and disposition<>'removed') then raise exception 'ACCOUNT_DELETION_STORAGE_NOT_CLEAN'; end if;
+  if exists(select 1 from public.render_jobs j join public.memorials m on m.id=j.memorial_id
+    where m.user_id=r.user_id and j.status in ('pending','processing')) then
+    raise exception 'ACCOUNT_DELETION_RENDER_IN_FLIGHT';
+  end if;
+  if exists(select 1 from public.render_storage_upload_intents i join public.render_jobs j on j.id=i.job_id
+    join public.memorials m on m.id=j.memorial_id where m.user_id=r.user_id and i.status in ('pending','verified')) then
+    raise exception 'ACCOUNT_DELETION_RENDER_UPLOAD_IN_FLIGHT';
+  end if;
+  if exists(select 1 from public.preview_claim_transfers t
+    where t.user_id=r.user_id and (t.status in ('preparing','quarantined') or exists(
+      select 1 from public.preview_claim_transfer_items i where i.transfer_id=t.id and i.status in ('uploading','ambiguous')
+    ))) then raise exception 'ACCOUNT_DELETION_PREVIEW_TRANSFER_AMBIGUOUS'; end if;
+
+  select coalesce(array_agg(id),'{}'::uuid[]) into v_memorial_ids from public.memorials where user_id=r.user_id;
+  select coalesce(array_agg(distinct draft_id),'{}'::uuid[]) into v_draft_ids from (
+    select id as draft_id from public.preview_drafts where claimed_user_id=r.user_id
+    union
+    select draft_id from public.preview_claim_transfers where user_id=r.user_id
+  ) owned_drafts;
+
+  -- Record hashes only; never copy prior message/order/profile values into the redaction ledger.
+  insert into public.account_deletion_redactions(request_id,resource_table,resource_id,column_name,previous_sha256,replacement_sha256)
+  select r.request_id,'support_tickets',t.id::text,'subject',
+    encode(digest(t.subject,'sha256'),'hex'),encode(digest('[solicitud anonimizada]','sha256'),'hex')
+  from public.support_tickets t where t.user_id=r.user_id and t.subject<>'[solicitud anonimizada]'
+  on conflict do nothing;
+  update public.support_tickets set subject='[solicitud anonimizada]' where user_id=r.user_id;
+
+  insert into public.account_deletion_redactions(request_id,resource_table,resource_id,column_name,previous_sha256,replacement_sha256)
+  select r.request_id,'support_ticket_messages',msg.id::text,'body',
+    encode(digest(msg.body,'sha256'),'hex'),encode(digest(v_redaction_constant,'sha256'),'hex')
+  from public.support_ticket_messages msg join public.support_tickets t on t.id=msg.ticket_id
+  where t.user_id=r.user_id and msg.body<>v_redaction_constant
+  on conflict do nothing;
+  perform set_config('inmemori.account_deletion_redaction','on',true);
+  update public.support_ticket_messages msg set body=v_redaction_constant
+    from public.support_tickets t where t.id=msg.ticket_id and t.user_id=r.user_id
+      and msg.body<>v_redaction_constant;
+  perform set_config('inmemori.account_deletion_redaction','off',true);
+
+  insert into public.account_deletion_redactions(request_id,resource_table,resource_id,column_name,previous_sha256,replacement_sha256)
+  select r.request_id,'orders',o.id::text,'shipping_data',
+    encode(digest(coalesce(o.shipping_data::text,''),'sha256'),'hex'),encode(digest('null','sha256'),'hex')
+  from public.orders o where o.user_id=r.user_id and o.shipping_data is not null
+  on conflict do nothing;
+  update public.orders set shipping_data=null,tracking_code=null,tracking_carrier=null,tracking_url=null
+    where user_id=r.user_id;
+
+  insert into public.account_deletion_redactions(request_id,resource_table,resource_id,column_name,previous_sha256,replacement_sha256)
+  select r.request_id,'profiles',p.id::text,'pii',
+    encode(digest(concat_ws('|',coalesce(p.full_name,''),coalesce(p.email,''),coalesce(p.phone,'')),'sha256'),'hex'),
+    encode(digest('||||','sha256'),'hex')
+  from public.profiles p where p.id=r.user_id
+    and (p.full_name is not null or p.email is not null or p.phone is not null)
+  on conflict do nothing;
+  update public.profiles set full_name=null,email=null,phone=null where id=r.user_id;
+
+  -- Preserve audio tombstones and their cleanup journal; detach them from the memorial being removed.
+  for v_audio in select id,owner_id from public.memorial_audio_tracks where owner_id=r.user_id for update loop
+    if v_audio.id is not null then
+      update public.memorial_audio_tracks set is_selected=false,status='deleting',
+        deleting_at=coalesce(deleting_at,clock_timestamp())
+        where id=v_audio.id and status in ('pending','ready');
+      perform public.enqueue_memorial_audio_cleanup(v_audio.id);
+    end if;
+  end loop;
+
+  -- Paid-photo queue rows are operational, not immutable journals; remove them only after their Storage paths were confirmed absent.
+  delete from public.paid_photo_storage_cleanup q using public.media_items mi
+    where q.media_id=mi.id and mi.owner_id=r.user_id;
+
+  -- Preview source rows and memorial content are removed only after all linked Storage objects were confirmed absent.
+  if cardinality(v_draft_ids)>0 then
+    delete from public.preview_draft_photos where draft_id=any(v_draft_ids);
+    delete from public.preview_drafts where id=any(v_draft_ids);
+  end if;
+  if cardinality(v_memorial_ids)>0 then
+    delete from public.memorial_qr_plates where memorial_id=any(v_memorial_ids);
+    delete from public.memorials where id=any(v_memorial_ids) and user_id=r.user_id;
+  end if;
+
+  update public.account_deletion_manifest_items set disposition='treated',updated_at=clock_timestamp()
+    where run_id=p_run_id and item_kind='database' and disposition='pending';
+  update public.account_deletion_processing_runs set status='data_treated',updated_at=clock_timestamp()
+    where id=p_run_id;
+  return jsonb_build_object('user_id',r.user_id,'memorials_removed',cardinality(v_memorial_ids),
+    'preview_drafts_removed',cardinality(v_draft_ids),'orders_retained',true,'support_retained_redacted',true,
+    'audio_tombstones_preserved',true);
+end;
+$$;
+
+create or replace function public.mark_account_deletion_auth_removed(p_run_id uuid,p_lease_token uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  update public.account_deletion_processing_runs set status='auth_removed',updated_at=clock_timestamp()
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp()
+      and status in ('data_treated','auth_removed');
+  return found;
+end;
+$$;
+
+create or replace function public.verify_account_deletion_run(p_run_id uuid,p_lease_token uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+declare r public.account_deletion_processing_runs; v_code text; v_required text[]:=array[
+  'auth_identity_absent','profile_pii_removed','memorial_content_removed_or_anonymized',
+  'order_data_retained_or_redacted','support_data_retained_or_redacted','storage_objects_absent',
+  'preview_claim_journal_preserved','audit_trail_preserved'
+];
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_processing_runs
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
+  if not found or r.status not in ('auth_removed','verified') then raise exception 'ACCOUNT_DELETION_AUTH_NOT_REMOVED'; end if;
+  if exists(select 1 from public.account_deletion_retention_holds where request_id=r.request_id and released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  if exists(select 1 from public.account_deletion_manifest_items where run_id=p_run_id
+    and disposition not in ('removed','treated','retained')) then raise exception 'ACCOUNT_DELETION_MANIFEST_UNRESOLVED'; end if;
+  foreach v_code in array v_required loop
+    if not exists(select 1 from public.account_deletion_verifications v
+      where v.request_id=r.request_id and v.check_code=v_code and v.result='pass'
+        and v.checked_at>clock_timestamp()-interval '24 hours'
+        and not exists(select 1 from public.account_deletion_verifications newer
+          where newer.request_id=v.request_id and newer.check_code=v.check_code and newer.checked_at>v.checked_at)) then
+      raise exception 'ACCOUNT_DELETION_VERIFICATION_INCOMPLETE';
+    end if;
+  end loop;
+  if exists(select 1 from auth.users where id=r.user_id)
+    or exists(select 1 from public.memorials where user_id=r.user_id)
+    or exists(select 1 from public.profiles where id=r.user_id and
+      (full_name is not null or email is not null or phone is not null)) then
+    raise exception 'ACCOUNT_DELETION_DATA_REMAINS';
+  end if;
+  update public.account_deletion_processing_runs set status='verified',updated_at=clock_timestamp()
+    where id=p_run_id;
+  return true;
+end;
+$$;
+
+-- Completion is impossible without a verified durable manifest and all eight latest checks.
+create or replace function public.complete_account_deletion_request(p_request_id uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+declare r public.account_deletion_requests; v_run public.account_deletion_processing_runs; v_code text;
+  v_required text[]:=array['auth_identity_absent','profile_pii_removed','memorial_content_removed_or_anonymized',
+    'order_data_retained_or_redacted','support_data_retained_or_redacted','storage_objects_absent',
+    'preview_claim_journal_preserved','audit_trail_preserved'];
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_requests where id=p_request_id for update;
+  if not found or r.status not in ('processing','verification_failed') then raise exception 'ACCOUNT_DELETION_NOT_READY'; end if;
+  if exists(select 1 from public.account_deletion_retention_holds where request_id=p_request_id and released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  select * into v_run from public.account_deletion_processing_runs where request_id=p_request_id for update;
+  if not found or v_run.status<>'verified' or exists(select 1 from public.account_deletion_manifest_items
+    where run_id=v_run.id and disposition not in ('removed','treated','retained')) then
+    raise exception 'ACCOUNT_DELETION_PROCESSOR_NOT_VERIFIED';
+  end if;
+  if exists(select 1 from auth.users where id=r.user_id)
+    or exists(select 1 from public.profiles where id=r.user_id and
+      (full_name is not null or email is not null or phone is not null))
+    or exists(select 1 from public.memorials where user_id=r.user_id) then
+    raise exception 'ACCOUNT_DELETION_DATA_REMAINS';
+  end if;
+  foreach v_code in array v_required loop
+    if not exists(select 1 from public.account_deletion_verifications v
+      where v.request_id=p_request_id and v.check_code=v_code and v.result='pass'
+        and v.checked_at>clock_timestamp()-interval '24 hours'
+        and not exists(select 1 from public.account_deletion_verifications newer
+          where newer.request_id=v.request_id and newer.check_code=v.check_code and newer.checked_at>v.checked_at)) then
+      raise exception 'ACCOUNT_DELETION_VERIFICATION_INCOMPLETE';
+    end if;
+  end loop;
+  update public.account_deletion_requests set status='completed',completed_at=clock_timestamp(),updated_at=clock_timestamp()
+    where id=p_request_id;
+  update public.account_deletion_processing_runs set status='completed',completed_at=clock_timestamp(),updated_at=clock_timestamp()
+    where id=v_run.id;
+  insert into public.account_deletion_request_events(request_id,event_type,details)
+    values(p_request_id,'completed',jsonb_build_object('run_id',v_run.id,'manifest_sha256',v_run.manifest_sha256));
+  return true;
+end;
+$$;
+
+revoke all on function public.begin_account_deletion_run(uuid,uuid),
+  public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
+  public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
+  public.seal_account_deletion_manifest(uuid,uuid,text,integer),
+  public.mark_account_deletion_storage_cleaned(uuid,uuid),
+  public.apply_account_deletion_data_treatment(uuid,uuid),
+  public.mark_account_deletion_auth_removed(uuid,uuid),
+  public.verify_account_deletion_run(uuid,uuid)
+  from public,anon,authenticated;
+grant execute on function public.begin_account_deletion_run(uuid,uuid),
+  public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
+  public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
+  public.seal_account_deletion_manifest(uuid,uuid,text,integer),
+  public.mark_account_deletion_storage_cleaned(uuid,uuid),
+  public.apply_account_deletion_data_treatment(uuid,uuid),
+  public.mark_account_deletion_auth_removed(uuid,uuid),
+  public.verify_account_deletion_run(uuid,uuid)
+  to service_role;
+revoke all on function public.complete_account_deletion_request(uuid) from public,anon,authenticated;
+grant execute on function public.complete_account_deletion_request(uuid) to service_role;
+
+comment on table public.account_deletion_processing_runs is
+  'Durable idempotent owner-scoped erasure execution state. A run cannot complete without its sealed manifest and eight current verification receipts.';
+comment on table public.account_deletion_manifest_items is
+  'Restricted per-record and per-object manifest. Paths/IDs are sensitive and never returned to the browser.';
+comment on table public.account_deletion_redactions is
+  'Append-only hashes proving support/order/profile PII redaction without retaining pre-redaction values.';
+ or p_item_count<0 then
+    raise exception 'ACCOUNT_DELETION_MANIFEST_SEAL_INVALID';
+  end if;
+  if exists(select 1 from public.account_deletion_retention_holds h where h.request_id=r.request_id and h.released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  select count(*) into v_count from public.account_deletion_manifest_items where run_id=p_run_id;
+  if v_count<>p_item_count then raise exception 'ACCOUNT_DELETION_MANIFEST_COUNT_MISMATCH'; end if;
+  update public.account_deletion_processing_runs set status='manifest_ready',
+    manifest_sha256=p_manifest_sha256,manifest_item_count=v_count,updated_at=clock_timestamp()
+    where id=p_run_id;
+  return true;
+end;
+$$;
+
+create or replace function public.mark_account_deletion_storage_cleaned(p_run_id uuid,p_lease_token uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  update public.account_deletion_processing_runs r set status='storage_cleaned',updated_at=clock_timestamp()
+  where r.id=p_run_id and r.lease_token=p_lease_token and r.lease_expires_at>clock_timestamp()
+    and r.status='manifest_ready'
+    and not exists(select 1 from public.account_deletion_retention_holds h where h.request_id=r.request_id and h.released_at is null)
+    and not exists(select 1 from public.account_deletion_manifest_items i
+      where i.run_id=r.id and i.item_kind='storage' and i.disposition<>'removed');
+  return found;
+end;
+$;
+
+create or replace function public.apply_account_deletion_data_treatment(p_run_id uuid,p_lease_token uuid)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare r public.account_deletion_processing_runs; v_ticket record; v_memorial_ids uuid[];
+  v_draft_ids uuid[]; v_audio record; v_user uuid; v_rows integer:=0;
+  v_redaction_constant constant text:='[contenido anonimizado por solicitud de eliminación]';
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_processing_runs
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
+  if not found or r.status not in ('manifest_ready','storage_cleaned','data_treated') then
+    raise exception 'ACCOUNT_DELETION_RUN_NOT_READY';
+  end if;
+  if not exists(select 1 from auth.users where id=r.user_id)
+    or not exists(select 1 from public.account_deletion_manifest_items
+      where run_id=p_run_id and item_kind='database' and resource_table='profiles' and resource_id=r.user_id::text) then
+    raise exception 'ACCOUNT_DELETION_IDENTITY_OR_PROFILE_MANIFEST_MISSING';
+  end if;
+  if exists(select 1 from public.account_deletion_retention_holds where request_id=r.request_id and released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  if exists(select 1 from public.account_deletion_manifest_items where run_id=p_run_id and item_kind='storage'
+    and disposition<>'removed') then raise exception 'ACCOUNT_DELETION_STORAGE_NOT_CLEAN'; end if;
+  if exists(select 1 from public.render_jobs j join public.memorials m on m.id=j.memorial_id
+    where m.user_id=r.user_id and j.status in ('pending','processing')) then
+    raise exception 'ACCOUNT_DELETION_RENDER_IN_FLIGHT';
+  end if;
+  if exists(select 1 from public.render_storage_upload_intents i join public.render_jobs j on j.id=i.job_id
+    join public.memorials m on m.id=j.memorial_id where m.user_id=r.user_id and i.status in ('pending','verified')) then
+    raise exception 'ACCOUNT_DELETION_RENDER_UPLOAD_IN_FLIGHT';
+  end if;
+  if exists(select 1 from public.media_items mi join public.memorials m on m.id=mi.memorial_id
+    where m.user_id=r.user_id and mi.upload_status='pending')
+    or exists(select 1 from public.memorial_audio_tracks where owner_id=r.user_id and status='pending')
+    or exists(select 1 from public.preview_drafts where claimed_user_id=r.user_id and (
+      (claim_lease_token is not null and claim_lease_expires_at>clock_timestamp())
+      or (cleanup_lease_token is not null and cleanup_lease_expires_at>clock_timestamp())
+    )) then raise exception 'ACCOUNT_DELETION_UPLOAD_OR_DRAFT_LEASE_ACTIVE'; end if;
+  if exists(select 1 from public.preview_claim_transfers t
+    where t.user_id=r.user_id and (t.status in ('preparing','quarantined') or exists(
+      select 1 from public.preview_claim_transfer_items i where i.transfer_id=t.id and i.status in ('uploading','ambiguous')
+    ))) then raise exception 'ACCOUNT_DELETION_PREVIEW_TRANSFER_AMBIGUOUS'; end if;
+
+  select coalesce(array_agg(id),'{}'::uuid[]) into v_memorial_ids from public.memorials where user_id=r.user_id;
+  select coalesce(array_agg(distinct draft_id),'{}'::uuid[]) into v_draft_ids from (
+    select id as draft_id from public.preview_drafts where claimed_user_id=r.user_id
+    union
+    select draft_id from public.preview_claim_transfers where user_id=r.user_id
+  ) owned_drafts;
+
+  -- Record hashes only; never copy prior message/order/profile values into the redaction ledger.
+  insert into public.account_deletion_redactions(request_id,resource_table,resource_id,column_name,previous_sha256,replacement_sha256)
+  select r.request_id,'support_tickets',t.id::text,'subject',
+    encode(digest(t.subject,'sha256'),'hex'),encode(digest('[solicitud anonimizada]','sha256'),'hex')
+  from public.support_tickets t where t.user_id=r.user_id and t.subject<>'[solicitud anonimizada]'
+  on conflict do nothing;
+  update public.support_tickets set subject='[solicitud anonimizada]' where user_id=r.user_id;
+
+  insert into public.account_deletion_redactions(request_id,resource_table,resource_id,column_name,previous_sha256,replacement_sha256)
+  select r.request_id,'support_ticket_messages',msg.id::text,'body',
+    encode(digest(msg.body,'sha256'),'hex'),encode(digest(v_redaction_constant,'sha256'),'hex')
+  from public.support_ticket_messages msg join public.support_tickets t on t.id=msg.ticket_id
+  where t.user_id=r.user_id and msg.body<>v_redaction_constant
+  on conflict do nothing;
+  perform set_config('inmemori.account_deletion_redaction','on',true);
+  update public.support_ticket_messages msg set body=v_redaction_constant
+    from public.support_tickets t where t.id=msg.ticket_id and t.user_id=r.user_id
+      and msg.body<>v_redaction_constant;
+  perform set_config('inmemori.account_deletion_redaction','off',true);
+
+  insert into public.account_deletion_redactions(request_id,resource_table,resource_id,column_name,previous_sha256,replacement_sha256)
+  select r.request_id,'orders',o.id::text,'shipping_data',
+    encode(digest(coalesce(o.shipping_data::text,''),'sha256'),'hex'),encode(digest('null','sha256'),'hex')
+  from public.orders o where o.user_id=r.user_id and o.shipping_data is not null
+  on conflict do nothing;
+  update public.orders set shipping_data=null,tracking_code=null,tracking_carrier=null,tracking_url=null
+    where user_id=r.user_id;
+
+  insert into public.account_deletion_redactions(request_id,resource_table,resource_id,column_name,previous_sha256,replacement_sha256)
+  select r.request_id,'profiles',p.id::text,'pii',
+    encode(digest(concat_ws('|',coalesce(p.full_name,''),coalesce(p.email,''),coalesce(p.phone,'')),'sha256'),'hex'),
+    encode(digest('||||','sha256'),'hex')
+  from public.profiles p where p.id=r.user_id
+    and (p.full_name is not null or p.email is not null or p.phone is not null)
+  on conflict do nothing;
+  update public.profiles set full_name=null,email=null,phone=null where id=r.user_id;
+
+  -- Preserve audio tombstones and their cleanup journal; detach them from the memorial being removed.
+  for v_audio in select id,owner_id from public.memorial_audio_tracks where owner_id=r.user_id for update loop
+    if v_audio.id is not null then
+      update public.memorial_audio_tracks set is_selected=false,status='deleting',
+        deleting_at=coalesce(deleting_at,clock_timestamp())
+        where id=v_audio.id and status in ('pending','ready');
+      perform public.enqueue_memorial_audio_cleanup(v_audio.id);
+    end if;
+  end loop;
+
+  -- Paid-photo queue rows are operational, not immutable journals; remove them only after their Storage paths were confirmed absent.
+  delete from public.paid_photo_storage_cleanup q using public.media_items mi
+    where q.media_id=mi.id and mi.owner_id=r.user_id;
+
+  -- Preview source rows and memorial content are removed only after all linked Storage objects were confirmed absent.
+  if cardinality(v_draft_ids)>0 then
+    delete from public.preview_draft_photos where draft_id=any(v_draft_ids);
+    delete from public.preview_drafts where id=any(v_draft_ids);
+  end if;
+  if cardinality(v_memorial_ids)>0 then
+    delete from public.memorial_qr_plates where memorial_id=any(v_memorial_ids);
+    delete from public.memorials where id=any(v_memorial_ids) and user_id=r.user_id;
+  end if;
+
+  update public.account_deletion_manifest_items set disposition='treated',updated_at=clock_timestamp()
+    where run_id=p_run_id and item_kind='database' and disposition='pending';
+  update public.account_deletion_processing_runs set status='data_treated',updated_at=clock_timestamp()
+    where id=p_run_id;
+  return jsonb_build_object('user_id',r.user_id,'memorials_removed',cardinality(v_memorial_ids),
+    'preview_drafts_removed',cardinality(v_draft_ids),'orders_retained',true,'support_retained_redacted',true,
+    'audio_tombstones_preserved',true);
+end;
+$$;
+
+create or replace function public.mark_account_deletion_auth_removed(p_run_id uuid,p_lease_token uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  if exists(select 1 from public.account_deletion_processing_runs r
+    join public.account_deletion_requests q on q.id=r.request_id
+    join auth.users u on u.id=q.user_id
+    where r.id=p_run_id and r.lease_token=p_lease_token) then
+    raise exception 'ACCOUNT_DELETION_AUTH_IDENTITY_REMAINS';
+  end if;
+  update public.account_deletion_processing_runs set status='auth_removed',updated_at=clock_timestamp()
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp()
+      and status in ('data_treated','auth_removed');
+  return found;
+end;
+$$;
+
+create or replace function public.verify_account_deletion_run(p_run_id uuid,p_lease_token uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+declare r public.account_deletion_processing_runs; v_code text; v_required text[]:=array[
+  'auth_identity_absent','profile_pii_removed','memorial_content_removed_or_anonymized',
+  'order_data_retained_or_redacted','support_data_retained_or_redacted','storage_objects_absent',
+  'preview_claim_journal_preserved','audit_trail_preserved'
+];
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_processing_runs
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
+  if not found or r.status not in ('auth_removed','verified') then raise exception 'ACCOUNT_DELETION_AUTH_NOT_REMOVED'; end if;
+  if exists(select 1 from public.account_deletion_retention_holds where request_id=r.request_id and released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  if exists(select 1 from public.account_deletion_manifest_items where run_id=p_run_id
+    and disposition not in ('removed','treated','retained')) then raise exception 'ACCOUNT_DELETION_MANIFEST_UNRESOLVED'; end if;
+  foreach v_code in array v_required loop
+    if not exists(select 1 from public.account_deletion_verifications v
+      where v.request_id=r.request_id and v.check_code=v_code and v.result='pass'
+        and v.checked_at>clock_timestamp()-interval '24 hours'
+        and not exists(select 1 from public.account_deletion_verifications newer
+          where newer.request_id=v.request_id and newer.check_code=v.check_code and newer.checked_at>v.checked_at)) then
+      raise exception 'ACCOUNT_DELETION_VERIFICATION_INCOMPLETE';
+    end if;
+  end loop;
+  if exists(select 1 from auth.users where id=r.user_id)
+    or exists(select 1 from public.memorials where user_id=r.user_id)
+    or exists(select 1 from public.profiles where id=r.user_id and
+      (full_name is not null or email is not null or phone is not null)) then
+    raise exception 'ACCOUNT_DELETION_DATA_REMAINS';
+  end if;
+  update public.account_deletion_processing_runs set status='verified',updated_at=clock_timestamp()
+    where id=p_run_id;
+  return true;
+end;
+$$;
+
+-- Completion is impossible without a verified durable manifest and all eight latest checks.
+create or replace function public.complete_account_deletion_request(p_request_id uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+declare r public.account_deletion_requests; v_run public.account_deletion_processing_runs; v_code text;
+  v_required text[]:=array['auth_identity_absent','profile_pii_removed','memorial_content_removed_or_anonymized',
+    'order_data_retained_or_redacted','support_data_retained_or_redacted','storage_objects_absent',
+    'preview_claim_journal_preserved','audit_trail_preserved'];
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_requests where id=p_request_id for update;
+  if not found or r.status not in ('processing','verification_failed') then raise exception 'ACCOUNT_DELETION_NOT_READY'; end if;
+  if exists(select 1 from public.account_deletion_retention_holds where request_id=p_request_id and released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  select * into v_run from public.account_deletion_processing_runs where request_id=p_request_id for update;
+  if not found or v_run.status<>'verified' or exists(select 1 from public.account_deletion_manifest_items
+    where run_id=v_run.id and disposition not in ('removed','treated','retained')) then
+    raise exception 'ACCOUNT_DELETION_PROCESSOR_NOT_VERIFIED';
+  end if;
+  if exists(select 1 from auth.users where id=r.user_id)
+    or exists(select 1 from public.profiles where id=r.user_id and
+      (full_name is not null or email is not null or phone is not null))
+    or exists(select 1 from public.memorials where user_id=r.user_id) then
+    raise exception 'ACCOUNT_DELETION_DATA_REMAINS';
+  end if;
+  foreach v_code in array v_required loop
+    if not exists(select 1 from public.account_deletion_verifications v
+      where v.request_id=p_request_id and v.check_code=v_code and v.result='pass'
+        and v.checked_at>clock_timestamp()-interval '24 hours'
+        and not exists(select 1 from public.account_deletion_verifications newer
+          where newer.request_id=v.request_id and newer.check_code=v.check_code and newer.checked_at>v.checked_at)) then
+      raise exception 'ACCOUNT_DELETION_VERIFICATION_INCOMPLETE';
+    end if;
+  end loop;
+  update public.account_deletion_requests set status='completed',completed_at=clock_timestamp(),updated_at=clock_timestamp()
+    where id=p_request_id;
+  update public.account_deletion_processing_runs set status='completed',completed_at=clock_timestamp(),updated_at=clock_timestamp()
+    where id=v_run.id;
+  insert into public.account_deletion_request_events(request_id,event_type,details)
+    values(p_request_id,'completed',jsonb_build_object('run_id',v_run.id,'manifest_sha256',v_run.manifest_sha256));
+  return true;
+end;
+$$;
+
+revoke all on function public.begin_account_deletion_run(uuid,uuid),
+  public.renew_account_deletion_run_lease(uuid,uuid,integer),
+  public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
+  public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
+  public.seal_account_deletion_manifest(uuid,uuid,text,integer),
+  public.mark_account_deletion_storage_cleaned(uuid,uuid),
+  public.apply_account_deletion_data_treatment(uuid,uuid),
+  public.mark_account_deletion_auth_removed(uuid,uuid),
+  public.verify_account_deletion_run(uuid,uuid)
+  from public,anon,authenticated;
+grant execute on function public.begin_account_deletion_run(uuid,uuid),
+  public.renew_account_deletion_run_lease(uuid,uuid,integer),
+  public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
+  public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
+  public.seal_account_deletion_manifest(uuid,uuid,text,integer),
+  public.mark_account_deletion_storage_cleaned(uuid,uuid),
+  public.apply_account_deletion_data_treatment(uuid,uuid),
+  public.mark_account_deletion_auth_removed(uuid,uuid),
+  public.verify_account_deletion_run(uuid,uuid)
+  to service_role;
+revoke all on function public.complete_account_deletion_request(uuid) from public,anon,authenticated;
+grant execute on function public.complete_account_deletion_request(uuid) to service_role;
+
+comment on table public.account_deletion_processing_runs is
+  'Durable idempotent owner-scoped erasure execution state. A run cannot complete without its sealed manifest and eight current verification receipts.';
+comment on table public.account_deletion_manifest_items is
+  'Restricted per-record and per-object manifest. Paths/IDs are sensitive and never returned to the browser.';
+comment on table public.account_deletion_redactions is
+  'Append-only hashes proving support/order/profile PII redaction without retaining pre-redaction values.';
+ then raise exception 'ACCOUNT_DELETION_MANIFEST_RESULT_INVALID'; end if;
+  update public.account_deletion_manifest_items i
+    set disposition=p_disposition,evidence_sha256=p_evidence_sha256,reason_code=p_reason_code,updated_at=clock_timestamp()
+  from public.account_deletion_processing_runs r
+  where i.run_id=p_run_id and i.item_key=p_item_key and r.id=i.run_id
+    and r.lease_token=p_lease_token and r.lease_expires_at>clock_timestamp()
+    and r.status not in ('completed','verified');
+  return found;
+end;
+$$;
+
+create or replace function public.seal_account_deletion_manifest(
+  p_run_id uuid,p_lease_token uuid,p_manifest_sha256 text,p_item_count integer
+) returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+declare r public.account_deletion_processing_runs; v_count integer;
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_processing_runs
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
+  if not found or r.status<>'inventorying' or p_manifest_sha256 !~ '^[0-9a-f]{64}$' or p_item_count<0 then
+    raise exception 'ACCOUNT_DELETION_MANIFEST_SEAL_INVALID';
+  end if;
+  select count(*) into v_count from public.account_deletion_manifest_items where run_id=p_run_id;
+  if v_count<>p_item_count then raise exception 'ACCOUNT_DELETION_MANIFEST_COUNT_MISMATCH'; end if;
+  update public.account_deletion_processing_runs set status='manifest_ready',
+    manifest_sha256=p_manifest_sha256,manifest_item_count=v_count,updated_at=clock_timestamp()
+    where id=p_run_id;
+  return true;
+end;
+$$;
+
+create or replace function public.mark_account_deletion_storage_cleaned(p_run_id uuid,p_lease_token uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  update public.account_deletion_processing_runs r set status='storage_cleaned',updated_at=clock_timestamp()
+  where r.id=p_run_id and r.lease_token=p_lease_token and r.lease_expires_at>clock_timestamp()
+    and r.status='manifest_ready'
+    and not exists(select 1 from public.account_deletion_manifest_items i
+      where i.run_id=r.id and i.item_kind='storage' and i.disposition<>'removed');
+  return found;
+end;
+$;
+
+create or replace function public.apply_account_deletion_data_treatment(p_run_id uuid,p_lease_token uuid)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare r public.account_deletion_processing_runs; v_ticket record; v_memorial_ids uuid[];
+  v_draft_ids uuid[]; v_audio record; v_user uuid; v_rows integer:=0;
+  v_redaction_constant constant text:='[contenido anonimizado por solicitud de eliminación]';
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_processing_runs
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
+  if not found or r.status not in ('manifest_ready','storage_cleaned','data_treated') then
+    raise exception 'ACCOUNT_DELETION_RUN_NOT_READY';
+  end if;
+  if exists(select 1 from public.account_deletion_retention_holds where request_id=r.request_id and released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  if exists(select 1 from public.account_deletion_manifest_items where run_id=p_run_id and item_kind='storage'
+    and disposition<>'removed') then raise exception 'ACCOUNT_DELETION_STORAGE_NOT_CLEAN'; end if;
+  if exists(select 1 from public.render_jobs j join public.memorials m on m.id=j.memorial_id
+    where m.user_id=r.user_id and j.status in ('pending','processing')) then
+    raise exception 'ACCOUNT_DELETION_RENDER_IN_FLIGHT';
+  end if;
+  if exists(select 1 from public.render_storage_upload_intents i join public.render_jobs j on j.id=i.job_id
+    join public.memorials m on m.id=j.memorial_id where m.user_id=r.user_id and i.status in ('pending','verified')) then
+    raise exception 'ACCOUNT_DELETION_RENDER_UPLOAD_IN_FLIGHT';
+  end if;
+  if exists(select 1 from public.preview_claim_transfers t
+    where t.user_id=r.user_id and (t.status in ('preparing','quarantined') or exists(
+      select 1 from public.preview_claim_transfer_items i where i.transfer_id=t.id and i.status in ('uploading','ambiguous')
+    ))) then raise exception 'ACCOUNT_DELETION_PREVIEW_TRANSFER_AMBIGUOUS'; end if;
+
+  select coalesce(array_agg(id),'{}'::uuid[]) into v_memorial_ids from public.memorials where user_id=r.user_id;
+  select coalesce(array_agg(distinct draft_id),'{}'::uuid[]) into v_draft_ids from (
+    select id as draft_id from public.preview_drafts where claimed_user_id=r.user_id
+    union
+    select draft_id from public.preview_claim_transfers where user_id=r.user_id
+  ) owned_drafts;
+
+  -- Record hashes only; never copy prior message/order/profile values into the redaction ledger.
+  insert into public.account_deletion_redactions(request_id,resource_table,resource_id,column_name,previous_sha256,replacement_sha256)
+  select r.request_id,'support_tickets',t.id::text,'subject',
+    encode(digest(t.subject,'sha256'),'hex'),encode(digest('[solicitud anonimizada]','sha256'),'hex')
+  from public.support_tickets t where t.user_id=r.user_id and t.subject<>'[solicitud anonimizada]'
+  on conflict do nothing;
+  update public.support_tickets set subject='[solicitud anonimizada]' where user_id=r.user_id;
+
+  insert into public.account_deletion_redactions(request_id,resource_table,resource_id,column_name,previous_sha256,replacement_sha256)
+  select r.request_id,'support_ticket_messages',msg.id::text,'body',
+    encode(digest(msg.body,'sha256'),'hex'),encode(digest(v_redaction_constant,'sha256'),'hex')
+  from public.support_ticket_messages msg join public.support_tickets t on t.id=msg.ticket_id
+  where t.user_id=r.user_id and msg.body<>v_redaction_constant
+  on conflict do nothing;
+  perform set_config('inmemori.account_deletion_redaction','on',true);
+  update public.support_ticket_messages msg set body=v_redaction_constant
+    from public.support_tickets t where t.id=msg.ticket_id and t.user_id=r.user_id
+      and msg.body<>v_redaction_constant;
+  perform set_config('inmemori.account_deletion_redaction','off',true);
+
+  insert into public.account_deletion_redactions(request_id,resource_table,resource_id,column_name,previous_sha256,replacement_sha256)
+  select r.request_id,'orders',o.id::text,'shipping_data',
+    encode(digest(coalesce(o.shipping_data::text,''),'sha256'),'hex'),encode(digest('null','sha256'),'hex')
+  from public.orders o where o.user_id=r.user_id and o.shipping_data is not null
+  on conflict do nothing;
+  update public.orders set shipping_data=null,tracking_code=null,tracking_carrier=null,tracking_url=null
+    where user_id=r.user_id;
+
+  insert into public.account_deletion_redactions(request_id,resource_table,resource_id,column_name,previous_sha256,replacement_sha256)
+  select r.request_id,'profiles',p.id::text,'pii',
+    encode(digest(concat_ws('|',coalesce(p.full_name,''),coalesce(p.email,''),coalesce(p.phone,'')),'sha256'),'hex'),
+    encode(digest('||||','sha256'),'hex')
+  from public.profiles p where p.id=r.user_id
+    and (p.full_name is not null or p.email is not null or p.phone is not null)
+  on conflict do nothing;
+  update public.profiles set full_name=null,email=null,phone=null where id=r.user_id;
+
+  -- Preserve audio tombstones and their cleanup journal; detach them from the memorial being removed.
+  for v_audio in select id,owner_id from public.memorial_audio_tracks where owner_id=r.user_id for update loop
+    if v_audio.id is not null then
+      update public.memorial_audio_tracks set is_selected=false,status='deleting',
+        deleting_at=coalesce(deleting_at,clock_timestamp())
+        where id=v_audio.id and status in ('pending','ready');
+      perform public.enqueue_memorial_audio_cleanup(v_audio.id);
+    end if;
+  end loop;
+
+  -- Paid-photo queue rows are operational, not immutable journals; remove them only after their Storage paths were confirmed absent.
+  delete from public.paid_photo_storage_cleanup q using public.media_items mi
+    where q.media_id=mi.id and mi.owner_id=r.user_id;
+
+  -- Preview source rows and memorial content are removed only after all linked Storage objects were confirmed absent.
+  if cardinality(v_draft_ids)>0 then
+    delete from public.preview_draft_photos where draft_id=any(v_draft_ids);
+    delete from public.preview_drafts where id=any(v_draft_ids);
+  end if;
+  if cardinality(v_memorial_ids)>0 then
+    delete from public.memorial_qr_plates where memorial_id=any(v_memorial_ids);
+    delete from public.memorials where id=any(v_memorial_ids) and user_id=r.user_id;
+  end if;
+
+  update public.account_deletion_manifest_items set disposition='treated',updated_at=clock_timestamp()
+    where run_id=p_run_id and item_kind='database' and disposition='pending';
+  update public.account_deletion_processing_runs set status='data_treated',updated_at=clock_timestamp()
+    where id=p_run_id;
+  return jsonb_build_object('user_id',r.user_id,'memorials_removed',cardinality(v_memorial_ids),
+    'preview_drafts_removed',cardinality(v_draft_ids),'orders_retained',true,'support_retained_redacted',true,
+    'audio_tombstones_preserved',true);
+end;
+$$;
+
+create or replace function public.mark_account_deletion_auth_removed(p_run_id uuid,p_lease_token uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  update public.account_deletion_processing_runs set status='auth_removed',updated_at=clock_timestamp()
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp()
+      and status in ('data_treated','auth_removed');
+  return found;
+end;
+$$;
+
+create or replace function public.verify_account_deletion_run(p_run_id uuid,p_lease_token uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+declare r public.account_deletion_processing_runs; v_code text; v_required text[]:=array[
+  'auth_identity_absent','profile_pii_removed','memorial_content_removed_or_anonymized',
+  'order_data_retained_or_redacted','support_data_retained_or_redacted','storage_objects_absent',
+  'preview_claim_journal_preserved','audit_trail_preserved'
+];
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_processing_runs
+    where id=p_run_id and lease_token=p_lease_token and lease_expires_at>clock_timestamp() for update;
+  if not found or r.status not in ('auth_removed','verified') then raise exception 'ACCOUNT_DELETION_AUTH_NOT_REMOVED'; end if;
+  if exists(select 1 from public.account_deletion_retention_holds where request_id=r.request_id and released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  if exists(select 1 from public.account_deletion_manifest_items where run_id=p_run_id
+    and disposition not in ('removed','treated','retained')) then raise exception 'ACCOUNT_DELETION_MANIFEST_UNRESOLVED'; end if;
+  foreach v_code in array v_required loop
+    if not exists(select 1 from public.account_deletion_verifications v
+      where v.request_id=r.request_id and v.check_code=v_code and v.result='pass'
+        and v.checked_at>clock_timestamp()-interval '24 hours'
+        and not exists(select 1 from public.account_deletion_verifications newer
+          where newer.request_id=v.request_id and newer.check_code=v.check_code and newer.checked_at>v.checked_at)) then
+      raise exception 'ACCOUNT_DELETION_VERIFICATION_INCOMPLETE';
+    end if;
+  end loop;
+  if exists(select 1 from auth.users where id=r.user_id)
+    or exists(select 1 from public.memorials where user_id=r.user_id)
+    or exists(select 1 from public.profiles where id=r.user_id and
+      (full_name is not null or email is not null or phone is not null)) then
+    raise exception 'ACCOUNT_DELETION_DATA_REMAINS';
+  end if;
+  update public.account_deletion_processing_runs set status='verified',updated_at=clock_timestamp()
+    where id=p_run_id;
+  return true;
+end;
+$$;
+
+-- Completion is impossible without a verified durable manifest and all eight latest checks.
+create or replace function public.complete_account_deletion_request(p_request_id uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
+declare r public.account_deletion_requests; v_run public.account_deletion_processing_runs; v_code text;
+  v_required text[]:=array['auth_identity_absent','profile_pii_removed','memorial_content_removed_or_anonymized',
+    'order_data_retained_or_redacted','support_data_retained_or_redacted','storage_objects_absent',
+    'preview_claim_journal_preserved','audit_trail_preserved'];
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  select * into r from public.account_deletion_requests where id=p_request_id for update;
+  if not found or r.status not in ('processing','verification_failed') then raise exception 'ACCOUNT_DELETION_NOT_READY'; end if;
+  if exists(select 1 from public.account_deletion_retention_holds where request_id=p_request_id and released_at is null) then
+    raise exception 'ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE';
+  end if;
+  select * into v_run from public.account_deletion_processing_runs where request_id=p_request_id for update;
+  if not found or v_run.status<>'verified' or exists(select 1 from public.account_deletion_manifest_items
+    where run_id=v_run.id and disposition not in ('removed','treated','retained')) then
+    raise exception 'ACCOUNT_DELETION_PROCESSOR_NOT_VERIFIED';
+  end if;
+  if exists(select 1 from auth.users where id=r.user_id)
+    or exists(select 1 from public.profiles where id=r.user_id and
+      (full_name is not null or email is not null or phone is not null))
+    or exists(select 1 from public.memorials where user_id=r.user_id) then
+    raise exception 'ACCOUNT_DELETION_DATA_REMAINS';
+  end if;
+  foreach v_code in array v_required loop
+    if not exists(select 1 from public.account_deletion_verifications v
+      where v.request_id=p_request_id and v.check_code=v_code and v.result='pass'
+        and v.checked_at>clock_timestamp()-interval '24 hours'
+        and not exists(select 1 from public.account_deletion_verifications newer
+          where newer.request_id=v.request_id and newer.check_code=v.check_code and newer.checked_at>v.checked_at)) then
+      raise exception 'ACCOUNT_DELETION_VERIFICATION_INCOMPLETE';
+    end if;
+  end loop;
+  update public.account_deletion_requests set status='completed',completed_at=clock_timestamp(),updated_at=clock_timestamp()
+    where id=p_request_id;
+  update public.account_deletion_processing_runs set status='completed',completed_at=clock_timestamp(),updated_at=clock_timestamp()
+    where id=v_run.id;
+  insert into public.account_deletion_request_events(request_id,event_type,details)
+    values(p_request_id,'completed',jsonb_build_object('run_id',v_run.id,'manifest_sha256',v_run.manifest_sha256));
+  return true;
+end;
+$$;
+
+revoke all on function public.begin_account_deletion_run(uuid,uuid),
+  public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
+  public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
+  public.seal_account_deletion_manifest(uuid,uuid,text,integer),
+  public.mark_account_deletion_storage_cleaned(uuid,uuid),
+  public.apply_account_deletion_data_treatment(uuid,uuid),
+  public.mark_account_deletion_auth_removed(uuid,uuid),
+  public.verify_account_deletion_run(uuid,uuid)
+  from public,anon,authenticated;
+grant execute on function public.begin_account_deletion_run(uuid,uuid),
+  public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
+  public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
+  public.seal_account_deletion_manifest(uuid,uuid,text,integer),
+  public.mark_account_deletion_storage_cleaned(uuid,uuid),
+  public.apply_account_deletion_data_treatment(uuid,uuid),
+  public.mark_account_deletion_auth_removed(uuid,uuid),
+  public.verify_account_deletion_run(uuid,uuid)
+  to service_role;
+revoke all on function public.complete_account_deletion_request(uuid) from public,anon,authenticated;
+grant execute on function public.complete_account_deletion_request(uuid) to service_role;
+
+comment on table public.account_deletion_processing_runs is
+  'Durable idempotent owner-scoped erasure execution state. A run cannot complete without its sealed manifest and eight current verification receipts.';
+comment on table public.account_deletion_manifest_items is
+  'Restricted per-record and per-object manifest. Paths/IDs are sensitive and never returned to the browser.';
+comment on table public.account_deletion_redactions is
+  'Append-only hashes proving support/order/profile PII redaction without retaining pre-redaction values.';
+
+    or p_bucket_id not in ('memorial-uploads','memorial-public','memorial-preview-temp','memorial-videos','memorial-plates','memorial-audio')
+    or p_object_path is null or char_length(p_object_path) not between 1 and 1024
+    or p_reason_code is null or char_length(p_reason_code) not between 1 and 80 then
+    raise exception 'ACCOUNT_DELETION_LATE_STORAGE_ITEM_INVALID';
+  end if;
+  insert into public.account_deletion_manifest_items(
+    run_id,item_key,item_kind,bucket_id,object_path,reason_code
+  ) values(p_run_id,p_item_key,'storage',p_bucket_id,p_object_path,p_reason_code)
+  on conflict(run_id,item_key) do nothing returning id into v_id;
+  if v_id is null then
+    select id into v_id from public.account_deletion_manifest_items where run_id=p_run_id and item_key=p_item_key;
+  else
+    v_inserted:=true;
+  end if;
+  if v_inserted then
+    update public.account_deletion_processing_runs
+      set manifest_item_count=(select count(*) from public.account_deletion_manifest_items where run_id=p_run_id),
+        manifest_sha256=encode(digest(coalesce(manifest_sha256,'' ) || p_item_key,'sha256'),'hex'),
+        status=case when status='verified' then 'auth_removed' else status end,
+        updated_at=clock_timestamp()
+      where id=p_run_id;
+  end if;
+  return v_id;
+end;
+$;
+
 create or replace function public.mark_account_deletion_auth_removed(p_run_id uuid,p_lease_token uuid)
 returns boolean language plpgsql security definer set search_path=public,pg_temp as $$
 begin
