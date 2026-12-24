@@ -164,5 +164,7 @@ class AccountDeletionProcessorTests(unittest.TestCase):
         self.assertIn("register_account_deletion_late_storage_item", migration)
         self.assertIn("account_deletion_render_upload_intents_available", migration)
         self.assertIn("ACCOUNT_DELETION_RETENTION_HOLD_ACTIVE", migration)
+        self.assertIn("account_deletion_request_events", migration)
+        self.assertIn("inmemori.account_deletion_audio_tombstone", migration)
         self.assertNotIn("delete from public.preview_claim_transfers", migration)
         self.assertNotIn("delete from public.preview_claim_transfer_items", migration)
