@@ -379,8 +379,12 @@ def _remove_and_confirm(bucket: Any, path: str) -> None:
             raise AccountDeletionBlocked("ACCOUNT_DELETION_STORAGE_REMOVE_PARTIAL")
 
 
-def _storage_manifest(db: Any, inventory: dict[str, list[dict[str, Any]]], user_id: str, renew: Any | None = None) -> list[dict[str, Any]]:
+def _storage_manifest(db: Any, inventory: dict[str, list[dict[str, Any]]], user_id: str,
+                      renew: Any | None = None, known_paths: dict[str, set[str]] | None = None) -> list[dict[str, Any]]:
     references = _storage_references(inventory)
+    for bucket, paths in (known_paths or {}).items():
+        if bucket in references:
+            references[bucket].update(paths)
     identifiers = _owner_identifiers(user_id, inventory)
     now = datetime.now(timezone.utc)
     output: list[dict[str, Any]] = []
@@ -596,6 +600,38 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
                                  if item["kind"] == "database" and item["table"] == "support_tickets"]
     before["support_ticket_messages"] = [{"id": item["record_id"]} for item in manifest
                                          if item["kind"] == "database" and item["table"] == "support_ticket_messages"]
+
+    if status in {"data_treated", "auth_removed", "verified"}:
+        # Re-scan after treatment to catch late/stray objects that materialized after
+        # the first snapshot. Previously linked paths remain trusted references;
+        # newly discovered owner-prefixed orphans still need the established grace.
+        inventory["memorials"] = [{"id": item["record_id"]} for item in manifest
+                                  if item["kind"] == "database" and item["table"] == "memorials"]
+        inventory["orders"] = [{"id": item["record_id"]} for item in manifest
+                               if item["kind"] == "database" and item["table"] == "orders"]
+        inventory["preview_drafts"] = [{"id": item["record_id"]} for item in manifest
+                                       if item["kind"] == "database" and item["table"] == "preview_drafts"]
+        known_paths = {bucket: {item["path"] for item in manifest
+                                if item["kind"] == "storage" and item["bucket"] == bucket}
+                       for bucket in BUCKETS}
+        late_objects = _storage_manifest(db, inventory, user_id, renew=renew, known_paths=known_paths)
+        known_keys = {item["item_key"] for item in manifest}
+        for late in late_objects:
+            key = _manifest_key("storage", bucket=late["bucket"], path=late["path"])
+            if key in known_keys:
+                continue
+            _renew_lease(db, run_id, lease)
+            _rpc(db, "register_account_deletion_late_storage_item", {
+                "p_run_id": run_id, "p_lease_token": lease, "p_item_key": key,
+                "p_bucket_id": late["bucket"], "p_object_path": late["path"],
+                "p_reason_code": late["reason"],
+            })
+            manifest.append({"kind": "storage", "bucket": late["bucket"], "path": late["path"],
+                             "reason": late["reason"], "item_key": key})
+            known_keys.add(key)
+            if status == "verified":
+                status = "auth_removed"
+        manifest.sort(key=lambda x: x["item_key"])
 
     for item in manifest:
         if item["kind"] != "storage":
