@@ -593,6 +593,9 @@ jobs:
             if position('ACCOUNT_DELETION_REQUEST_NOT_PROCESSING' in upper(pg_get_functiondef('public.lock_account_deletion_run_for_processing(uuid,uuid)'::regprocedure)))=0 then
               raise exception 'ACCOUNT_ERASURE_GATE_REQUEST_FENCE_MISSING';
             end if;
+            if position('BLOCKED' in upper(pg_get_functiondef('public.record_account_deletion_verification(uuid,text,text,text)'::regprocedure)))=0 then
+              raise exception 'ACCOUNT_ERASURE_GATE_VERIFICATION_RETRY_MISSING';
+            end if;
             if position('BLOCKED' in upper(pg_get_functiondef('public.begin_account_deletion_run(uuid,uuid)'::regprocedure)))=0 then
               raise exception 'ACCOUNT_ERASURE_GATE_MANUAL_REVIEW_LEASE_EXPIRY_MISSING';
             end if;
