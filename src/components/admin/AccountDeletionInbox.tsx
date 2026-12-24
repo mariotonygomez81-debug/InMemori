@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 
 type RequestItem = { id:string; user_id:string; status:string; consent_version:string; requested_at:string; updated_at:string; completed_at:string|null };
 type Hold = { id:string; request_id:string; category:string; basis:string; reason:string; review_at:string; hold_until:string|null; created_at:string; released_at:string|null; release_reason:string|null };
+type EventItem = { id:string; request_id:string; actor_id:string|null; event_type:string; details:Record<string,unknown>; created_at:string };
+type Verification = { id:string; request_id:string; check_code:string; result:string; evidence_sha256:string; checked_at:string };
 const statusLabel:Record<string,string>={requested:"Recibida",reviewing:"En revisión",on_hold:"En retención",approved:"Aprobada (no eliminada)",processing:"En tratamiento",verification_failed:"Verificación fallida",completed:"Verificada",withdrawn:"Cancelada"};
 const categoryLabel:Record<string,string>={financial_records:"Registros financieros",paid_orders:"Pedidos pagados",support_records:"Soporte",public_content:"Contenido público",storage_reconciliation:"Archivos Storage",transfer_journal:"Journal de transferencias",legal_dispute:"Disputa legal",security_audit:"Auditoría de seguridad",other:"Otro"};
 const basisLabel:Record<string,string>={statutory:"Legal",contractual:"Contractual",operational:"Operativa",dispute:"Disputa",security:"Seguridad",other:"Otra"};
@@ -11,6 +13,8 @@ const basisLabel:Record<string,string>={statutory:"Legal",contractual:"Contractu
 export function AccountDeletionInbox() {
   const [requests,setRequests]=useState<RequestItem[]>([]);
   const [holds,setHolds]=useState<Hold[]>([]);
+  const [events,setEvents]=useState<EventItem[]>([]);
+  const [verifications,setVerifications]=useState<Verification[]>([]);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState("");
   const [error,setError]=useState("");
@@ -19,8 +23,8 @@ export function AccountDeletionInbox() {
 
   const refresh=useCallback(async()=>{
     setLoading(true);setError("");
-    try{const response=await fetch("/api/admin/account-deletions",{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"No se pudo cargar la bandeja.");setRequests(data.requests??[]);setHolds(data.holds??[]);}
-    catch(cause){setRequests([]);setHolds([]);setError(cause instanceof Error?cause.message:"No se pudo cargar la bandeja.");}
+    try{const response=await fetch("/api/admin/account-deletions",{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"No se pudo cargar la bandeja.");setRequests(data.requests??[]);setHolds(data.holds??[]);setEvents(data.events??[]);setVerifications(data.verifications??[]);}
+    catch(cause){setRequests([]);setHolds([]);setEvents([]);setVerifications([]);setError(cause instanceof Error?cause.message:"No se pudo cargar la bandeja.");}
     finally{setLoading(false);}
   },[]);
   useEffect(()=>{void refresh();},[refresh]);
@@ -39,6 +43,8 @@ export function AccountDeletionInbox() {
     <div className="mt-5 space-y-4">
       {requests.map(item=><article key={item.id} className="rounded-xl border border-[#17232B]/10 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-semibold text-[#17232B]">Solicitud {item.id.slice(0,8)}</p><p className="mt-1 text-xs text-slate-500">Titular ID: {item.user_id} · {new Date(item.requested_at).toLocaleString("es-AR")}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{statusLabel[item.status]??item.status}</span></div>
+        {events.filter(e=>e.request_id===item.id).length>0&&<div className="mt-3 border-t border-slate-100 pt-3"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Trazabilidad</p><ol className="mt-2 space-y-1">{events.filter(e=>e.request_id===item.id).map(e=><li key={e.id} className="flex flex-wrap justify-between gap-2 text-xs text-slate-600"><span>{e.event_type.replaceAll("_"," ")}</span><time>{new Date(e.created_at).toLocaleString("es-AR")}</time></li>)}</ol></div>}
+        {verifications.filter(v=>v.request_id===item.id).length>0&&<div className="mt-3 rounded-lg bg-slate-50 p-3"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Verificaciones del procesador</p><ul className="mt-2 grid gap-1 sm:grid-cols-2">{verifications.filter(v=>v.request_id===item.id).map(v=><li key={v.id} className="flex justify-between gap-2 text-xs"><span>{v.check_code.replaceAll("_"," ")}</span><span className={v.result==="pass"?"font-semibold text-emerald-700":"font-semibold text-red-700"}>{v.result} · {new Date(v.checked_at).toLocaleDateString("es-AR")}</span></li>)}</ul></div>}
         <div className="mt-3 flex flex-wrap gap-2">
           {item.status==="requested"&&<button type="button" disabled={!!busy} onClick={()=>void mutate(item.id,{action:"review",requestId:item.id})} className="min-h-10 rounded-lg bg-[#17232B] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy===item.id?"Guardando…":"Iniciar revisión"}</button>}
           {item.status==="reviewing"&&<button type="button" disabled={!!busy} onClick={()=>void mutate(item.id,{action:"approve",requestId:item.id})} className="min-h-10 rounded-lg bg-[#17232B] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Aprobar tratamiento (no borra)</button>}
