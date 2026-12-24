@@ -34,6 +34,8 @@ PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS = positive_int("PUBLIC_STORAGE_CLEANUP_I
 PAID_PHOTO_CLEANUP_INTERVAL_SECONDS = positive_int("PAID_PHOTO_CLEANUP_INTERVAL_SECONDS", 900)
 PRIVATE_AUDIO_CLEANUP_INTERVAL_SECONDS = positive_int("PRIVATE_AUDIO_CLEANUP_INTERVAL_SECONDS", 900)
 COMPLETED_RENDER_UPLOAD_RECONCILIATION_INTERVAL_SECONDS = positive_int("COMPLETED_RENDER_UPLOAD_RECONCILIATION_INTERVAL_SECONDS", 900)
+ACCOUNT_DELETION_PROCESSOR_RELEASED = os.getenv("ACCOUNT_DELETION_PROCESSOR_RELEASED", "").strip().lower() == "true"
+ACCOUNT_DELETION_POLL_SECONDS = positive_int("ACCOUNT_DELETION_POLL_SECONDS", 300)
 CAPSULE_RELEASE_INTERVAL_SECONDS = positive_int("CAPSULE_RELEASE_INTERVAL_SECONDS", 60)
 MAX_ATTEMPTS = positive_int("RENDER_MAX_ATTEMPTS", 5)
 CONCURRENCY = positive_int("RENDER_CONCURRENCY", 1)
@@ -565,6 +567,31 @@ def completed_render_upload_reconciliation_scheduler() -> None:
         STOP_REQUESTED.wait(interval)
 
 
+def account_deletion_processor_scheduler() -> None:
+    """Execute approved account erasures only after the independent release latch opens."""
+    if not ACCOUNT_DELETION_PROCESSOR_RELEASED:
+        write_heartbeat("account-deletion", state="disabled", reason="release_latch_closed")
+        return
+    try:
+        from workers.account_deletion_processor import process_approved_account_deletion_requests
+        deletion_db = db_client()
+    except Exception as error:
+        LOG.error("Account deletion processor unavailable error_type=%s", type(error).__name__)
+        write_heartbeat("account-deletion", state="unavailable")
+        return
+    while not STOP_REQUESTED.is_set():
+        try:
+            metrics = process_approved_account_deletion_requests(deletion_db, limit=1)
+            if metrics["checked"]:
+                LOG.info("Account deletion processor checked=%s completed=%s blocked=%s",
+                         metrics["checked"], metrics["completed"], metrics["blocked"])
+            write_heartbeat("account-deletion", state="idle", **metrics)
+        except Exception as error:
+            LOG.error("Account deletion processor cycle failed error_type=%s", type(error).__name__)
+            write_heartbeat("account-deletion", state="error")
+        STOP_REQUESTED.wait(ACCOUNT_DELETION_POLL_SECONDS)
+
+
 def main() -> None:
     logging.basicConfig(
         level=os.getenv("LOG_LEVEL", "INFO"),
@@ -597,6 +624,17 @@ def main() -> None:
         name="completed-render-upload-reconciliation", daemon=True,
     )
     upload_reconciliation_scheduler.start()
+    account_deletion_thread = None
+    if ACCOUNT_DELETION_PROCESSOR_RELEASED:
+        account_deletion_thread = threading.Thread(
+            target=account_deletion_processor_scheduler,
+            name="account-deletion-processor",
+            daemon=True,
+        )
+        account_deletion_thread.start()
+    else:
+        write_heartbeat("account-deletion", state="disabled", reason="release_latch_closed")
+        LOG.info("Account deletion processor release latch is closed; no account data will be changed")
     while not STOP_REQUESTED.is_set():
         try:
             if time.monotonic() >= next_preview_cleanup:
@@ -633,6 +671,8 @@ def main() -> None:
     paid_photo_scheduler.join(timeout=5)
     private_audio_scheduler.join(timeout=5)
     upload_reconciliation_scheduler.join(timeout=5)
+    if account_deletion_thread is not None:
+        account_deletion_thread.join(timeout=5)
     write_heartbeat("render", state="stopped")
     LOG.info("Render worker stopped after current job")
 
