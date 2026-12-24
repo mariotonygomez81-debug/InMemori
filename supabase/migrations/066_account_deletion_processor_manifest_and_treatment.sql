@@ -58,6 +58,14 @@ alter table public.admin_audit_events drop constraint if exists admin_audit_even
 alter table public.admin_audit_events add constraint admin_audit_events_actor_id_fkey
   foreign key (actor_id) references auth.users(id) on delete set null;
 
+alter table public.account_deletion_request_events
+  drop constraint if exists account_deletion_request_events_event_type_check;
+alter table public.account_deletion_request_events
+  add constraint account_deletion_request_events_event_type_check check (event_type in (
+    'requested','review_started','hold_added','hold_released','approved',
+    'processing_started','verification_failed','completed','withdrawn','manual_review_required'
+  ));
+
 create table public.account_deletion_processing_runs (
   id uuid primary key default gen_random_uuid(),
   request_id uuid not null unique references public.account_deletion_requests(id) on delete restrict,
