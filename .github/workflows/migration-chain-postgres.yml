@@ -600,6 +600,22 @@ jobs:
                 and tgname='account_deletion_events_immutable' and not tgisinternal) then
               raise exception 'ACCOUNT_ERASURE_JOURNAL_PRESERVATION_MISSING';
             end if;
+            if exists(select 1 from pg_constraint where conrelid='public.memorial_publication_events'::regclass
+                and conname='memorial_publication_events_memorial_id_fkey')
+              or exists(select 1 from pg_constraint where conrelid='public.memorial_family_link_events'::regclass
+                and conname in ('memorial_family_link_events_requester_memorial_id_fkey','memorial_family_link_events_target_memorial_id_fkey'))
+              or exists(select 1 from pg_constraint where conrelid='public.time_capsule_events'::regclass
+                and conname='time_capsule_events_memorial_id_fkey')
+              or exists(select 1 from pg_constraint where conrelid='public.condolence_events'::regclass
+                and conname='condolence_events_memorial_id_fkey') then
+              raise exception 'ACCOUNT_ERASURE_MEMORIAL_AUDIT_JOURNALS_NOT_DETACHED';
+            end if;
+            if exists(select 1 from pg_attribute where attrelid='public.photo_restoration_requests'::regclass
+                and attname in ('user_id','memorial_id','media_id') and attnotnull)
+              or exists(select 1 from pg_attribute where attrelid='public.biography_ai_requests'::regclass
+                and attname in ('user_id','memorial_id') and attnotnull) then
+              raise exception 'ACCOUNT_ERASURE_CONSENT_JOURNALS_NOT_PSEUDONYMIZED';
+            end if;
             if not has_function_privilege('service_role','public.verify_account_deletion_financial_records(uuid)','EXECUTE')
               or has_function_privilege('anon','public.verify_account_deletion_financial_records(uuid)','EXECUTE')
               or not has_function_privilege('service_role','public.account_deletion_order_financial_fingerprint(uuid)','EXECUTE')
