@@ -48,7 +48,7 @@ test("admin order APIs expose provider-verified status and only allow fulfillmen
   assert.match(list,/Boolean\(order\.paid_at && mp_payment_id && order\.mp_provider_status === "approved"\)/);
   assert.match(update,/admin_advance_order_fulfillment/);
   assert.match(update,/mark_printed/);
-  assert.match(update,/trackingCode/);
+  assert.match(update,/trackingCode/);\n  assert.match(update,/trackingCarrier/);\n  assert.match(update,/trackingUrl/);\n  assert.match(update,/protocol === "https:"/);
   assert.doesNotMatch(update,/apply_verified_mercadopago_payment|status:\s*z\.enum/);
 });
 
@@ -68,7 +68,7 @@ test("admin console keeps personal moderation and consent outside administrative
   const ui=read("src/components/admin/AdminConsole.tsx");
   assert.match(ui,/Centro de Administración/);
   assert.match(ui,/Pagos verificados/);
-  assert.match(ui,/Órdenes y logística/);
+  assert.match(ui,/Órdenes y logística/);\n  assert.match(ui,/OrderShipmentForm/);
   assert.match(ui,/Directorio de homenajes/);
   assert.match(ui,/Conceder acceso/);
   assert.match(ui,/Auditoría administrativa/);
