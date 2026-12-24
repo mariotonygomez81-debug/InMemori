@@ -105,3 +105,17 @@ No ejecutado: pgbench, migración 023, migraciones remotas, Docker build, conten
 - La clave de idempotencia de Mercado Pago deriva del ID de orden y de la preferencia terminal anterior. Solicitudes concurrentes convergen en la misma preferencia; la actualización compara la preferencia anterior y vuelve a leer la orden ante conflictos.
 - Solo se habilita el reintento después de estado terminal rejected/cancelled consultado y aplicado por webhook verificado. pending/in_process/authorized/in_mediation no permiten crear otro intento. Un pago aprobado mantiene la protección de pago único.
 - El endpoint no cambia titular, importe, plan, memorial asociado, pago aprobado ni consentimiento de publicación. El nuevo intento no marca la orden como pagada; el webhook sigue siendo la única autoridad de confirmación.
+
+
+## Hito 162 — solicitudes de eliminación de cuenta y retenciones
+
+| Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
+|---|---|---|---|---|---|
+| /api/account/deletion | GET, POST | Sesión Supabase; GET consulta solo la solicitud cuyo user_id coincide con Auth; POST exige consentimiento literal y confirmación del correo de la sesión; cancelación filtra por user_id + request_id; las cuentas admin quedan fuera del autoservicio | Middleware same-origin para mutaciones cookie-authenticated | JSON 8 KiB | private, no-store; Vary: Cookie |
+| /api/admin/account-deletions | GET, PATCH | Exclusivo alcance global; lectura de solicitudes, retenciones, eventos y evidencias; RPC comprueba nuevamente actor y scope; aprobación solo prepara el tratamiento; no existe acción HTTP para marcar completada | Middleware same-origin para PATCH cookie-authenticated | JSON 8 KiB | private, no-store; Vary: Cookie |
+
+- La solicitud guarda el ID opaco del titular, hash SHA-256 del correo confirmado y versión de consentimiento; no conserva el correo en claro. El ledger de solicitud y los eventos no dependen de una FK a auth.users.
+- Las retenciones registran categoría, fundamento, motivo, fecha de revisión y vencimiento opcional. No se inventan plazos legales ni se liberan automáticamente; toda liberación exige motivo y evento append-only.
+- La finalización solo puede ejecutarse mediante RPC service_role. Requiere que Auth ya no contenga la identidad, que el perfil no conserve PII, que no queden historias del titular, que no existan retenciones activas y que ocho verificaciones recientes estén aprobadas: identidad, perfil, historias, pedidos, soporte, Storage, journal de transferencias y auditoría.
+- Las tablas no son accesibles por roles browser. El rol service_role no tiene UPDATE directo sobre solicitudes ni retenciones; las transiciones se realizan por RPC. Eventos y verificaciones son inmutables.
+- No se elimina ni modifica el journal protegido por las migraciones 038–039. El módulo de solicitud/revisión no ejecuta por sí mismo borrados en Auth, Storage o contenido; la solicitud no se presenta como completada hasta que el procesador confiable haya realizado el tratamiento y emitido evidencias verificables.
