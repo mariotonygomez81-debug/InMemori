@@ -82,10 +82,10 @@ export async function POST(request: Request) {
         commission_rate_snapshot: commissionRate,
         checkout_idempotency_key: parsed.data.idempotencyKey,
         status: "draft", amount_ars: amountArs, commission_ars: 0, memorial_id: selectedMemorial?.id ?? null
-      }).select("id,plan_id,status,mp_preference_id,mp_init_point,amount_ars").single();
+      }).select("id,plan_id,status,mp_preference_id,mp_init_point,amount_ars,memorial_id").single();
       if (insertError || !inserted) {
         const { data: raced } = await admin.from("orders")
-          .select("id,plan_id,status,mp_preference_id,mp_init_point,amount_ars")
+          .select("id,plan_id,status,mp_preference_id,mp_init_point,amount_ars,memorial_id")
           .eq("user_id", user.id).eq("checkout_idempotency_key", parsed.data.idempotencyKey).maybeSingle();
         if (!raced) return NextResponse.json({ error: "No se pudo reservar la orden." }, { status: 503 });
         if (raced.plan_id !== dbPlan.id || Number(raced.amount_ars) !== plan.priceArs) {
