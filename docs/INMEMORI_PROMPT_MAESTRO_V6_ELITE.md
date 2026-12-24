@@ -2626,3 +2626,14 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - Implementación: `src/components/memorials/PublicMemorialOffline.tsx`, commit `66f8345c1de0715ec4f87b5b8cb77fd1e425e441`. Contratos añadidos a `tests/pwa-offline.test.ts`, SHA funcional/contractual `b6ba81fbba91be9a03da3d6157d4e26ac0cabe93`.
 - CI automática consultada para `push` y `pull_request` sobre el SHA contractual: no se encontraron ejecuciones ni checks al momento del cierre. CI queda **sin confirmar**, no aprobada. No se ejecutaron pruebas locales ni workflows manuales.
 - Sin cambios en Supabase/Storage remoto, migraciones, Render, despliegues, dependencias, recursos ni costos. PR #1 continúa abierta Draft y sin fusionar; `main` permanece intacta.
+
+
+## HITO 158 — Continuidad de borrador privado a contratación y publicación consentida — 23/12/2026
+- Se resolvió una discontinuidad funcional: el borrador privado creado antes de contratar no quedaba enlazado al checkout, mientras que el asistente pago y la publicación recuperan la historia por `order_id`.
+- La vista previa privada ofrece los planes del catálogo comercial vigente y transmite el ID del borrador al checkout. La clave de idempotencia se delimita por plan e historia para evitar colisiones entre borradores del mismo titular.
+- Checkout valida en servidor titularidad, borrador activo, privado y no archivado; registra la referencia en `orders.memorial_id` sin publicar ni convertir el borrador en una historia contratada antes del pago. Mientras exista checkout asociado, el borrador no puede archivarse.
+- El webhook continúa consultando el pago directamente a Mercado Pago, valida importe/moneda/referencia y aplica el evento verificado. Solo tras estado `approved` ejecuta el RPC server-only `link_paid_order_memorial`, que comprueba pago aprobado, titular coincidente, borrador privado y ausencia de asociación conflictiva antes de fijar `memorials.order_id`.
+- Con `order_id` confirmado, la vista previa dirige al asistente contratado existente. La publicación continúa separada y exige revisión, selección de campos/fotos y consentimiento explícito. No se publica automáticamente al pagar.
+- Migración nueva `063_paid_order_private_draft_link.sql`; el workflow de PostgreSQL desechable se amplió para aplicar y verificar la migración. Contratos en `tests/paid-order-draft-link.test.ts` y actualización de `tests/payment-checkout.test.ts`.
+- Implementación funcional en la rama `chore/reproducible-npm-lock`; CI automática detectada en ejecución al registrar esta entrada. No se declara aprobada hasta consultar el resultado final. No se ejecutaron pruebas locales ni workflows manuales.
+- No se aplicó la migración en Supabase remoto. Sin escrituras remotas, Storage, Render, despliegues, dependencias, recursos ni costos. PR #1 sigue Draft y sin fusionar; `main` permanece intacta.
