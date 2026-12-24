@@ -78,8 +78,10 @@ test("migration CI applies and asserts Hito 158 on disposable PostgreSQL",()=>{
 
 test("checkout association and draft archiving serialize on the same memorial row",()=>{
  const migration=read("supabase/migrations/063_paid_order_private_draft_link.sql");
- assert.match(migration,/create trigger orders_guard_memorial_private_draft[\\s\\S]*?before insert or update of memorial_id, user_id on public\\.orders/i);
- assert.match(migration,/from public\\.memorials[\\s\\S]*?for update/i);
- assert.match(migration,/create or replace function public\\.archive_free_memorial_draft[\\s\\S]*?for update[\\s\\S]*?from public\\.orders[\\s\\S]*?memorial_id=p_memorial_id and user_id=p_owner_id/i);
+ assert.match(migration,/create trigger orders_guard_memorial_private_draft[\s\S]*?before insert or update of memorial_id, user_id on public\.orders/i);
+ assert.match(migration,/from public\.memorials[\s\S]*?for update/i);
+ assert.match(migration,/create or replace function public\.archive_free_memorial_draft[\s\S]*?for update[\s\S]*?from public\.orders[\s\S]*?memorial_id=p_memorial_id and user_id=p_owner_id/i);
  assert.match(migration,/DRAFT_CHECKOUT_IN_PROGRESS/);
+ assert.equal((migration.match(/as \$\$/g)||[]).length,3);
+ assert.equal((migration.match(/^\$\$;$/gm)||[]).length,3);
 });
