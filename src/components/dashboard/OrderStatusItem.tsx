@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { isVerifiedPaidOrder, orderPaymentStatusLabel, type OrderPaymentSnapshot } from "@/lib/payments/order-status";
+import { isPaymentRetryAvailable, isVerifiedPaidOrder, orderPaymentStatusLabel, type OrderPaymentSnapshot } from "@/lib/payments/order-status";
 
 type OrderStatusEvent = {
   id: string;
@@ -77,6 +77,30 @@ export function OrderStatusItem({ initialOrder, planName, createdAt, initialStat
   const [hasHistory, setHasHistory] = useState(historyAvailable);
   const paid = isVerifiedPaidOrder(order);
 
+  async function retryPayment() {
+    if (checking || !isPaymentRetryAvailable(order)) return;
+    setChecking(true);
+    setError("");
+    try {
+      const response = await fetch("/api/checkout/retry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ orderId: order.id })
+      });
+      const result: unknown = await response.json();
+      if (!response.ok || !result || typeof result !== "object" || !("checkout_url" in result) || typeof result.checkout_url !== "string") {
+        const message = result && typeof result === "object" && "error" in result && typeof result.error === "string"
+          ? result.error : "No se pudo recuperar el pago.";
+        throw new Error(message);
+      }
+      window.location.assign(result.checkout_url);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo recuperar el pago.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
   async function refreshStatus() {
     if (checking) return;
     setChecking(true);
@@ -122,7 +146,9 @@ export function OrderStatusItem({ initialOrder, planName, createdAt, initialStat
         </div>
         {paid
           ? <Link href={`/dashboard/create/${order.id}`} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700">Crear / continuar homenaje</Link>
-          : <span className="text-xs text-slate-500">El asistente se habilitará al verificar el pago.</span>}
+          : isPaymentRetryAvailable(order)
+            ? <button type="button" onClick={() => void retryPayment()} disabled={checking} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#D97706] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{checking ? "Preparando…" : "Reintentar pago"}</button>
+            : <span className="text-xs text-slate-500">El asistente se habilitará al verificar el pago.</span>}
       </div>
 
       <section className="rounded-2xl border border-[#17232B]/10 bg-[#F7F3EB] p-4" aria-label="Seguimiento de tu pedido">
