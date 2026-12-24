@@ -562,3 +562,10 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Cuando el webhook confirma el pago y la asociación, la vista previa ofrece «Continuar con mi plan contratado» hacia el asistente de esa orden. No se muestra esa acción antes de que el vínculo exista.
 - La elección de plan se presenta como parte del flujo de revisión, sin alterar el diseño general mobile-first ni introducir publicación automática.
 - CI automática pendiente de cierre; no se afirma que el cambio esté desplegado o disponible en producción.
+
+## Aplicación UI — HITO 158 — Continuidad visual entre revisión privada, contratación y publicación consentida — 23/12/2026
+- La vista previa identifica el contenido como borrador privado/no publicado y presenta los planes vigentes para continuar a checkout conservando el ID del borrador.
+- Checkout explica que la orden pendiente no publica el homenaje y que el titular deberá completar la edición y confirmar por separado su publicación. Si el usuario no inició sesión, el retorno conserva el plan y el borrador.
+- Tras pago verificado, la vista previa permite continuar al asistente asociado a la orden. La publicación mantiene su revisión de contenido y consentimiento explícito; no se agrega publicación automática ni una acción visual sin respaldo del servidor.
+- Los mensajes de conflicto de contratación/archivo deben explicar el estado sin revelar datos de otras cuentas. La experiencia sigue mobile-first y conserva navegación de retorno.
+- La UI y el flujo de backend están en la rama Draft; no están desplegados ni activos en producción. La migración 063 no se ha aplicado remotamente.
