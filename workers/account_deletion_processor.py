@@ -536,6 +536,7 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
             "p_run_id": run_id, "p_lease_token": lease,
             "p_manifest_sha256": manifest_hash, "p_item_count": len(manifest),
         })
+        status = "manifest_ready"
         existing_rows = _execute(
             db.table("account_deletion_manifest_items")
             .select("item_key,item_kind,resource_table,resource_id,bucket_id,object_path,disposition,reason_code")
