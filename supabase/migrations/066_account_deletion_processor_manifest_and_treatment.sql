@@ -223,6 +223,19 @@ begin
 end;
 $$;
 
+create or replace function public.mark_account_deletion_storage_cleaned(p_run_id uuid,p_lease_token uuid)
+returns boolean language plpgsql security definer set search_path=public,pg_temp as $
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  update public.account_deletion_processing_runs r set status='storage_cleaned',updated_at=clock_timestamp()
+  where r.id=p_run_id and r.lease_token=p_lease_token and r.lease_expires_at>clock_timestamp()
+    and r.status='manifest_ready'
+    and not exists(select 1 from public.account_deletion_manifest_items i
+      where i.run_id=r.id and i.item_kind='storage' and i.disposition<>'removed');
+  return found;
+end;
+$;
+
 create or replace function public.apply_account_deletion_data_treatment(p_run_id uuid,p_lease_token uuid)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare r public.account_deletion_processing_runs; v_ticket record; v_memorial_ids uuid[];
@@ -302,6 +315,10 @@ begin
       perform public.enqueue_memorial_audio_cleanup(v_audio.id);
     end if;
   end loop;
+
+  -- Paid-photo queue rows are operational, not immutable journals; remove them only after their Storage paths were confirmed absent.
+  delete from public.paid_photo_storage_cleanup q using public.media_items mi
+    where q.media_id=mi.id and mi.owner_id=r.user_id;
 
   -- Preview source rows and memorial content are removed only after all linked Storage objects were confirmed absent.
   if cardinality(v_draft_ids)>0 then
@@ -420,6 +437,7 @@ revoke all on function public.begin_account_deletion_run(uuid,uuid),
   public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
   public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
   public.seal_account_deletion_manifest(uuid,uuid,text,integer),
+  public.mark_account_deletion_storage_cleaned(uuid,uuid),
   public.apply_account_deletion_data_treatment(uuid,uuid),
   public.mark_account_deletion_auth_removed(uuid,uuid),
   public.verify_account_deletion_run(uuid,uuid)
@@ -428,6 +446,7 @@ grant execute on function public.begin_account_deletion_run(uuid,uuid),
   public.register_account_deletion_manifest_item(uuid,uuid,text,text,text,text,text,text,text),
   public.set_account_deletion_manifest_item(uuid,uuid,text,text,text,text),
   public.seal_account_deletion_manifest(uuid,uuid,text,integer),
+  public.mark_account_deletion_storage_cleaned(uuid,uuid),
   public.apply_account_deletion_data_treatment(uuid,uuid),
   public.mark_account_deletion_auth_removed(uuid,uuid),
   public.verify_account_deletion_run(uuid,uuid)
