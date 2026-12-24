@@ -1,4 +1,4 @@
-name: InMemori migrations 001-042 + 044 + 055-066 security validation (043 excluded)
+name: InMemori migrations 001-042 + 044-049 + 054-066 security validation (043, 050-053 excluded)
 
 on:
   push:
@@ -321,6 +321,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/048_atomic_time_capsule_mutations.sql
       - name: Apply recoverable preview claim transfer 049 (043 remains excluded)
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/049_resume_quarantined_preview_claim_transfers.sql
+      - name: Apply Hito 079 unified account types and B2B commercial relationships 054
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/054_unified_account_types_and_partner_relationships.sql
       - name: Assert public invoker views, consent whitelist and SECURITY DEFINER grants
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f workers/tests/sql/public_view_security_assertions.sql
       - name: Apply Hito 095 public story purpose projection 057
