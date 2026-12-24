@@ -93,3 +93,15 @@ No ejecutado: pgbench, migración 023, migraciones remotas, Docker build, conten
 | Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
 |---|---|---|---|---|---|
 | /api/memorials/[id]/archive | POST | Sesión propietaria; RPC service_role limita a borrador privado gratuito sin order_id; bloqueo transaccional por fila; no elimina contenido ni Storage | Middleware same-origin | JSON 2 KiB | No-store global |
+
+
+## Hito 160 — recuperación owner-scoped de pagos terminales
+
+| Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
+|---|---|---|---|---|---|
+| /api/checkout/retry | POST | Sesión Supabase; orden filtrada por ID y user_id autenticado; solo pending_payment con provider status rejected/cancelled, sin mp_payment_id y con preferencia previa; plan/importe leídos de DB | Middleware same-origin para mutaciones cookie-authenticated | JSON 4 KiB; solo orderId UUID | private, no-store; Vary: Cookie |
+
+- El cliente no envía plan, precio, preferencia previa ni identidad de titular. El servidor resuelve todo desde la orden propia y el catálogo persistido.
+- La clave de idempotencia de Mercado Pago deriva del ID de orden y de la preferencia terminal anterior. Solicitudes concurrentes convergen en la misma preferencia; la actualización compara la preferencia anterior y vuelve a leer la orden ante conflictos.
+- Solo se habilita el reintento después de estado terminal rejected/cancelled consultado y aplicado por webhook verificado. pending/in_process/authorized/in_mediation no permiten crear otro intento. Un pago aprobado mantiene la protección de pago único.
+- El endpoint no cambia titular, importe, plan, memorial asociado, pago aprobado ni consentimiento de publicación. El nuevo intento no marca la orden como pagada; el webhook sigue siendo la única autoridad de confirmación.
