@@ -369,7 +369,7 @@ def _register_manifest(db: Any, run_id: str, lease: str, inventory: dict[str, li
     manifest: list[dict[str, Any]] = []
     for table, rows in inventory.items():
         for row in rows:
-            record_id = _id(row, "id", "memorial_id", "job_id")
+            record_id = _id(row, "id", "memorial_id", "job_id", "user_id")
             manifest.append({"kind": "database", "table": table, "record_id": record_id})
     for item in storage_items:
         manifest.append({"kind": "storage", "bucket": item["bucket"], "path": item["path"], "reason": item["reason"]})
@@ -525,6 +525,19 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
         ids = sorted({_id(row) for row in before[table]})
         return _read_rows(db, table, columns, [("in", "id", ids)]) if ids else []
 
+    after_order_events = retained_rows("order_status_events", ("id","order_id","user_id"))
+    after_payment_events = retained_rows("payment_webhook_events", ("id","order_id"))
+    audio_track_ids = sorted({_id(row) for row in before["memorial_audio_tracks"]})
+    after_audio_tracks = _read_rows(db, "memorial_audio_tracks", ("id","owner_id","memorial_id","storage_path","status"),
+                                    [("in","id",audio_track_ids)]) if audio_track_ids else []
+    after_audio_cleanup = _read_rows(db, "memorial_audio_storage_cleanup", ("id","track_id","storage_path"),
+                                     [("in","track_id",audio_track_ids)]) if audio_track_ids else []
+    cleanup_by_track = {row["track_id"]: row for row in after_audio_cleanup}
+    audio_cleanup_consistent = all(
+        row.get("status") == "deleting" and row.get("id") in cleanup_by_track
+        and cleanup_by_track[row["id"]].get("storage_path") == row.get("storage_path")
+        for row in after_audio_tracks
+    )
     after_bio = retained_rows("biography_ai_requests", ("id","user_id","memorial_id"))
     after_restoration = retained_rows("photo_restoration_requests", ("id","user_id","memorial_id","media_id"))
     after_publication_events = retained_rows("memorial_publication_events", ("id","memorial_id","owner_id"))
@@ -585,6 +598,10 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
         "audit_trail_preserved": (
             {_id(row) for row in after_audit} == audit_ids and all(row.get("actor_id") in (None, user_id) for row in after_audit)
             and {_id(row) for row in after_request_events} == request_event_ids
+            and {_id(row) for row in after_order_events} == {_id(row) for row in before["order_status_events"]}
+            and {_id(row) for row in after_payment_events} == {_id(row) for row in before["payment_webhook_events"]}
+            and {_id(row) for row in after_audio_tracks} <= set(audio_track_ids)
+            and audio_cleanup_consistent
             and {_id(row) for row in after_bio} == {_id(row) for row in before["biography_ai_requests"]}
             and all(row.get("user_id") is None and row.get("memorial_id") is None for row in after_bio)
             and {_id(row) for row in after_restoration} == {_id(row) for row in before["photo_restoration_requests"]}
@@ -603,6 +620,8 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
             and {_id(row) for row in after_partner_accounts} == {_id(row) for row in before["partner_accounts"]}
             and all(row.get("active") is False for row in after_partner_accounts),
             {"admin_audit_events_preserved": len(after_audit), "request_events_preserved": len(after_request_events),
+              "order_events_preserved": len(after_order_events), "payment_events_preserved": len(after_payment_events),
+              "audio_cleanup_consistent": audio_cleanup_consistent,
              "consent_and_memorial_events_preserved": len(after_publication_events)+len(after_family_events)+len(after_time_events)+len(after_condolence_events),
              "commercial_records_preserved": len(after_partner_intakes)+len(after_partner_settlements)+len(after_partner_items)},
 
