@@ -78,9 +78,9 @@ alter table public.account_deletion_verifications enable row level security;
 revoke all on public.account_deletion_requests,public.account_deletion_request_events,
   public.account_deletion_retention_holds,public.account_deletion_verifications
   from public,anon,authenticated;
-grant select,insert,update on public.account_deletion_requests to service_role;
+grant select,insert on public.account_deletion_requests to service_role;
 grant select,insert on public.account_deletion_request_events to service_role;
-grant select,insert,update on public.account_deletion_retention_holds to service_role;
+grant select,insert on public.account_deletion_retention_holds to service_role;
 grant select,insert on public.account_deletion_verifications to service_role;
 
 create or replace function public.prevent_account_deletion_evidence_mutation()
