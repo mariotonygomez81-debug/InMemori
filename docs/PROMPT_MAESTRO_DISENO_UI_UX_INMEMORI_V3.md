@@ -569,3 +569,9 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Tras pago verificado, la vista previa permite continuar al asistente asociado a la orden. La publicación mantiene su revisión de contenido y consentimiento explícito; no se agrega publicación automática ni una acción visual sin respaldo del servidor.
 - Los mensajes de conflicto de contratación/archivo deben explicar el estado sin revelar datos de otras cuentas. La experiencia sigue mobile-first y conserva navegación de retorno.
 - La UI y el flujo de backend están en la rama Draft; no están desplegados ni activos en producción. La migración 063 no se ha aplicado remotamente.
+
+## Aplicación UI/UX — HITO 159 — Protección coherente del checkout y archivo — 23/12/2026
+- Los conflictos entre una contratación en curso y el archivo del borrador deben conservar mensajes de estado claros y no revelar información de otras cuentas.
+- La protección transaccional del servidor es la autoridad definitiva: la consulta previa de la API solo mejora la respuesta visual; no reemplaza el bloqueo de fila ni la comprobación en PostgreSQL.
+- No se agregan botones de publicación ni se presenta un pago pendiente como pago aprobado. La revisión privada y el consentimiento explícito de publicación se mantienen separados del checkout.
+- Contratos de migración y permisos ampliados. CI automática del SHA a5cd63166dcf8a631d3cb942ca7473459a78d1ba pendiente al registrar; sin despliegue ni disponibilidad en producción.
