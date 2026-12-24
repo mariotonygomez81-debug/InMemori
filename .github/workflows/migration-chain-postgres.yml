@@ -1,4 +1,4 @@
-name: InMemori migrations 001-042 + 044 + 055-063 security validation (043 excluded)
+name: InMemori migrations 001-042 + 044 + 055-066 security validation (043 excluded)
 
 on:
   push:
@@ -27,6 +27,9 @@ on:
       - "workers/tests/test_admin_youtube_retry_postgres.py"
       - "workers/tests/test_time_capsule_atomic_mutations_postgres.py"
       - "workers/tests/test_preview_claim_lease_generation_contract.py"
+      - "workers/account_deletion_processor.py"
+      - "workers/queue_worker.py"
+      - "workers/tests/test_account_deletion_processor.py"
       - ".github/workflows/migration-chain-postgres.yml"
   pull_request:
     branches:
@@ -534,7 +537,63 @@ jobs:
             end if;
           end $privacycheck$;
           SQL
+      - name: Apply Hito 163 owner-scoped account erasure processor and assert fail-closed contracts
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/066_account_deletion_processor_manifest_and_treatment.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $erasurecheck$
+          begin
+            if to_regclass('public.account_deletion_processing_runs') is null
+              or to_regclass('public.account_deletion_manifest_items') is null
+              or to_regclass('public.account_deletion_redactions') is null then
+              raise exception 'ACCOUNT_ERASURE_MANIFEST_SCHEMA_MISSING';
+            end if;
+            if exists(select 1 from pg_constraint where conrelid='public.profiles'::regclass
+              and conname='profiles_id_fkey')
+              or exists(select 1 from pg_constraint where conrelid='public.memorial_audio_tracks'::regclass
+              and conname='memorial_audio_tracks_memorial_id_fkey') then
+              raise exception 'ACCOUNT_ERASURE_PSEUDONYMIZED_FK_STILL_PRESENT';
+            end if;
+            if not exists(select 1 from pg_constraint where conrelid='public.admin_audit_events'::regclass
+              and conname='admin_audit_events_actor_id_fkey' and confdeltype='n') then
+              raise exception 'ACCOUNT_ERASURE_AUDIT_ACTOR_NOT_NULLIFIED';
+            end if;
+            if has_table_privilege('service_role','public.account_deletion_processing_runs','UPDATE')
+              or has_table_privilege('service_role','public.account_deletion_manifest_items','UPDATE')
+              or has_table_privilege('service_role','public.account_deletion_redactions','UPDATE')
+              or has_table_privilege('service_role','public.account_deletion_manifest_items','DELETE') then
+              raise exception 'ACCOUNT_ERASURE_MANIFEST_DIRECT_MUTATION_ALLOWED';
+            end if;
+            if has_function_privilege('anon','public.begin_account_deletion_run(uuid,uuid)','EXECUTE')
+              or has_function_privilege('authenticated','public.begin_account_deletion_run(uuid,uuid)','EXECUTE')
+              or not has_function_privilege('service_role','public.begin_account_deletion_run(uuid,uuid)','EXECUTE')
+              or has_function_privilege('authenticated','public.apply_account_deletion_data_treatment(uuid,uuid)','EXECUTE')
+              or not has_function_privilege('service_role','public.apply_account_deletion_data_treatment(uuid,uuid)','EXECUTE')
+              or has_function_privilege('authenticated','public.verify_account_deletion_run(uuid,uuid)','EXECUTE')
+              or not has_function_privilege('service_role','public.verify_account_deletion_run(uuid,uuid)','EXECUTE') then
+              raise exception 'ACCOUNT_ERASURE_RPC_GRANTS_MISMATCH';
+            end if;
+            if not exists(select 1 from pg_trigger where tgname='account_deletion_manifest_identity_guard' and not tgisinternal)
+              or not exists(select 1 from pg_trigger where tgname='account_deletion_redactions_immutable' and not tgisinternal) then
+              raise exception 'ACCOUNT_ERASURE_MANIFEST_IMMUTABILITY_MISSING';
+            end if;
+            if position('ACCOUNT_DELETION_PROCESSOR_NOT_VERIFIED' in upper(pg_get_functiondef('public.complete_account_deletion_request(uuid)'::regprocedure)))=0
+              or position('ACCOUNT_DELETION_MANIFEST_UNRESOLVED' in upper(pg_get_functiondef('public.verify_account_deletion_run(uuid,uuid)'::regprocedure)))=0
+              or position('ACCOUNT_DELETION_RENDER_IN_FLIGHT' in upper(pg_get_functiondef('public.apply_account_deletion_data_treatment(uuid,uuid)'::regprocedure)))=0 then
+              raise exception 'ACCOUNT_ERASURE_COMPLETION_GATES_MISSING';
+            end if;
+            if not exists(select 1 from pg_trigger where tgname='support_ticket_messages_append_only' and not tgisinternal) then
+              raise exception 'SUPPORT_APPEND_ONLY_TRIGGER_MISSING';
+            end if;
+            if not has_function_privilege('service_role','public.renew_account_deletion_run_lease(uuid,uuid,integer)','EXECUTE')
+              or has_function_privilege('anon','public.renew_account_deletion_run_lease(uuid,uuid,integer)','EXECUTE') then
+              raise exception 'ACCOUNT_ERASURE_LEASE_RPC_GRANTS_MISMATCH';
+            end if;
+          end $erasurecheck$;
+          SQL
+      - name: Run owner-scoped account erasure processor unit tests
+        run: python -m unittest -v workers.tests.test_account_deletion_processor
       - name: Run isolated B2B commission and admin YouTube retry PostgreSQL tests
         run: |
           python -m pip install "psycopg2-binary==2.9.10"
-          INMEMORI_PG_MIGRATIONS_APPLIED=1 python -m unittest -v workers.tests.test_partner_commission_settlements_postgres workers.tests.test_admin_youtube_retry_postgres workers.tests.test_public_condolence_idempotency_postgres workers.tests.test_time_capsule_atomic_mutations_postgres workers.tests.test_preview_claim_lease_generation_contract
+          INMEMORI_PG_MIGRATIONS_APPLIED=1 python -m unittest -v workers.tests.test_partner_commission_settlements_postgres workers.tests.test_admin_youtube_retry_postgres workers.tests.test_public_condolence_idempotency_postgres workers.tests.test_time_capsule_atomic_mutations_postgres workers.tests.test_preview_claim_lease_generation_contract workers.tests.test_account_deletion_processor
