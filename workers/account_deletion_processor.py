@@ -832,6 +832,7 @@ def process_account_deletion_request(db: Any, request_id: str) -> dict[str, Any]
 
     if status in {"inventorying", "manifest_ready", "storage_cleaned"}:
         renew()
+        _rpc(db, "remove_account_deletion_notifications", {"p_run_id": run_id, "p_lease_token": lease})
         _rpc(db, "apply_account_deletion_data_treatment", {"p_run_id": run_id, "p_lease_token": lease})
         status = "data_treated"
         # Retained financial, support, audio and immutable journal rows remain by design.
