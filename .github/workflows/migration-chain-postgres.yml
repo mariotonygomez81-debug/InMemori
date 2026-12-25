@@ -694,6 +694,11 @@ jobs:
               or has_function_privilege('authenticated','public.enqueue_support_reply_notification()','EXECUTE') then
               raise exception 'USER_NOTIFICATIONS_TRIGGER_FUNCTION_EXPOSED';
             end if;
+            if has_function_privilege('anon','public.remove_account_deletion_notifications(uuid,uuid)','EXECUTE')
+              or has_function_privilege('authenticated','public.remove_account_deletion_notifications(uuid,uuid)','EXECUTE')
+              or not has_function_privilege('service_role','public.remove_account_deletion_notifications(uuid,uuid)','EXECUTE') then
+              raise exception 'USER_NOTIFICATIONS_ERASURE_RPC_GRANTS_MISMATCH';
+            end if;
             if not exists(select 1 from pg_indexes where schemaname='public' and indexname='user_notifications_owner_unread_idx') then
               raise exception 'USER_NOTIFICATIONS_UNREAD_INDEX_MISSING';
             end if;
