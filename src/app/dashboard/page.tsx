@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, FileText, Heart, LayoutDashboard, ShoppingBag, UserRound } from "lucide-react";
+import { ArrowUpRight, Bell, FileText, Heart, LayoutDashboard, ShoppingBag, UserRound } from "lucide-react";
 import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { AccountProfileForm } from "@/components/auth/AccountProfileForm";
@@ -12,10 +12,12 @@ import { CreateMemorialForm } from "@/components/memorials/CreateMemorialForm";
 import { StoryCollection } from "@/components/dashboard/StoryCollection";
 import { OrderStatusItem } from "@/components/dashboard/OrderStatusItem";
 import { SupportCenter } from "@/components/dashboard/SupportCenter";
+import { NotificationCenter } from "@/components/dashboard/NotificationCenter";
 import { createClient } from "@/lib/supabase/server";
 
 const navigation = [
   { href: "#resumen", label: "Resumen", icon: LayoutDashboard },
+  { href: "#avisos", label: "Avisos", icon: Bell },
   { href: "#ordenes", label: "Mis órdenes", icon: ShoppingBag },
   { href: "#crear", label: "Crear historia", icon: Heart },
   { href: "#historias", label: "Mis historias", icon: FileText },
@@ -147,6 +149,8 @@ export default async function DashboardPage() {
               </article>
             </div>
           </section>
+
+          <NotificationCenter />
 
           <section id="ordenes" className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
