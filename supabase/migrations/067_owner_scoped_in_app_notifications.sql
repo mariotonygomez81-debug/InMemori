@@ -55,6 +55,10 @@ returns trigger language plpgsql security definer set search_path=public,pg_temp
 declare v_title text; v_body text;
 begin
   if new.event_type<>'status_changed' then return new; end if;
+  if exists(select 1 from public.account_deletion_requests r
+    where r.user_id=new.user_id and r.status in ('processing','verification_failed','completed')) then
+    return new;
+  end if;
   v_title := 'Tu pedido tiene una novedad';
   v_body := 'El estado de tu pedido cambió a: ' || case new.status
     when 'pending_payment' then 'pendiente de pago'
@@ -87,6 +91,10 @@ begin
   select t.user_id,t.subject into v_user_id,v_subject
   from public.support_tickets t where t.id=new.ticket_id;
   if v_user_id is null then return new; end if;
+  if exists(select 1 from public.account_deletion_requests r
+    where r.user_id=v_user_id and r.status in ('processing','verification_failed','completed')) then
+    return new;
+  end if;
   insert into public.user_notifications(user_id,notification_type,title,body,href,source_key,created_at)
   values(v_user_id,'support_reply','Nueva respuesta de soporte',
     'Respondimos tu solicitud: '||left(v_subject,190),
