@@ -53,7 +53,17 @@ declare v_title text; v_body text;
 begin
   if new.event_type<>'status_changed' then return new; end if;
   v_title := 'Tu pedido tiene una novedad';
-  v_body := 'El estado de tu pedido cambió a: ' || left(new.status,80) || '.';
+  v_body := 'El estado de tu pedido cambió a: ' || case new.status
+    when 'pending_payment' then 'pendiente de pago'
+    when 'paid' then 'pago confirmado'
+    when 'queued_render' then 'en preparación'
+    when 'ready_to_print' then 'listo para imprimir'
+    when 'printed' then 'impreso'
+    when 'shipped' then 'despachado'
+    when 'cancelled' then 'cancelado'
+    when 'refunded' then 'reembolsado'
+    else left(new.status,80)
+  end || '.';
   insert into public.user_notifications(user_id,notification_type,title,body,href,source_key,created_at)
   values(new.user_id,'order_status',v_title,v_body,'/dashboard#ordenes',
     'order_status_event:'||new.id::text,new.occurred_at)
