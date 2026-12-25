@@ -119,3 +119,14 @@ No ejecutado: pgbench, migración 023, migraciones remotas, Docker build, conten
 - La finalización solo puede ejecutarse mediante RPC service_role. Requiere que Auth ya no contenga la identidad, que el perfil no conserve PII, que no queden historias del titular, que no existan retenciones activas y que ocho verificaciones recientes estén aprobadas: identidad, perfil, historias, pedidos, soporte, Storage, journal de transferencias y auditoría.
 - Las tablas no son accesibles por roles browser. El rol service_role no tiene UPDATE directo sobre solicitudes ni retenciones; las transiciones se realizan por RPC. Eventos y verificaciones son inmutables.
 - No se elimina ni modifica el journal protegido por las migraciones 038–039. El módulo de solicitud/revisión no ejecuta por sí mismo borrados en Auth, Storage o contenido; la solicitud no se presenta como completada hasta que el procesador confiable haya realizado el tratamiento y emitido evidencias verificables.
+
+
+## Hito 164 — bandeja privada de notificaciones internas
+
+| Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
+|---|---|---|---|---|---|
+| /api/notifications | GET, PATCH | Sesión Supabase obligatoria; GET limita feed y conteo unread al user_id autenticado; PATCH solo actualiza read_at con user_id + id propio o todos los avisos propios; no acepta identidad del titular en el body | Middleware same-origin para PATCH cookie-authenticated | JSON 2 KiB; UUID de aviso o markAll boolean | private, no-store; Vary: Cookie |
+
+- Las notificaciones se generan exclusivamente desde eventos persistidos: cambios de estado de pedidos y respuestas de administradores en conversaciones de soporte. El contenido de mensajes de soporte no se copia al aviso.
+- source_key único hace idempotente la generación. La tabla no es accesible a roles browser; las funciones trigger no son invocables desde API. El titular solo puede leer y marcar como leído desde el endpoint autenticado.
+- Los campos de contenido, destino, titular y fecha son inmutables; el estado de lectura solo puede pasar de no leído a leído. No hay notificaciones para terceros ni canales externos.
