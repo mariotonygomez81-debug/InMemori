@@ -20,12 +20,15 @@ create index user_notifications_owner_unread_idx
 
 alter table public.user_notifications enable row level security;
 revoke all on public.user_notifications from public,anon,authenticated;
-grant select,insert,update on public.user_notifications to service_role;
+grant select,insert,update,delete on public.user_notifications to service_role;
 
 create or replace function public.protect_user_notification_content()
 returns trigger language plpgsql set search_path=public,pg_temp as $$
 begin
-  if TG_OP='DELETE' then raise exception 'USER_NOTIFICATION_IMMUTABLE'; end if;
+  if TG_OP='DELETE' then
+    if coalesce(auth.role(),'')='service_role' then return old; end if;
+    raise exception 'USER_NOTIFICATION_IMMUTABLE';
+  end if;
   if new.id is distinct from old.id
     or new.user_id is distinct from old.user_id
     or new.notification_type is distinct from old.notification_type
