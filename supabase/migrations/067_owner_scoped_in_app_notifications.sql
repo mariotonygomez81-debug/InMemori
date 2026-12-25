@@ -108,6 +108,32 @@ create trigger support_admin_reply_notify_owner
 after insert on public.support_ticket_messages
 for each row execute function public.enqueue_support_reply_notification();
 
+create or replace function public.remove_account_deletion_notifications(
+  p_run_id uuid,p_lease_token uuid
+) returns integer language plpgsql security definer set search_path=public,pg_temp as $
+declare
+  r public.account_deletion_processing_runs;
+  v_removed integer:=0;
+begin
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  r := public.lock_account_deletion_run_for_processing(p_run_id,p_lease_token);
+  if r.status<>'storage_cleaned' then raise exception 'ACCOUNT_DELETION_NOTIFICATION_STAGE_INVALID'; end if;
+  if exists(
+    select 1 from public.user_notifications n
+    where n.user_id=r.user_id and not exists(
+      select 1 from public.account_deletion_manifest_items i
+      where i.run_id=p_run_id and i.item_kind='database'
+        and i.resource_table='user_notifications' and i.resource_id=n.id::text
+    )
+  ) then raise exception 'ACCOUNT_DELETION_NOTIFICATION_MANIFEST_INCOMPLETE'; end if;
+  delete from public.user_notifications where user_id=r.user_id;
+  get diagnostics v_removed = row_count;
+  return v_removed;
+end;
+$;
+revoke all on function public.remove_account_deletion_notifications(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.remove_account_deletion_notifications(uuid,uuid) to service_role;
+
 comment on table public.user_notifications is
   'Bandeja privada de avisos internos; solo eventos persistidos generan avisos y el titular solo puede marcar lectura mediante API autenticada.';
 commit;
