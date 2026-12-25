@@ -21,6 +21,11 @@ test("notifications are created only from persisted order transitions and admin 
   assert.match(sql, /USER_NOTIFICATION_READ_STATE_MONOTONIC/);
   assert.match(sql, /USER_NOTIFICATION_IMMUTABLE/);
   assert.doesNotMatch(sql, /grant[^;]*user_notifications[^;]*authenticated/i);
+  assert.match(sql, /grant select,insert,update,delete on public\\.user_notifications to service_role/);
+  assert.match(sql, /auth\\.role\\(\\),''\\)='service_role'/);
+  const erasureWorker = read("workers/account_deletion_processor.py");
+  assert.match(erasureWorker, /data\\["user_notifications"\\]/);
+  assert.match(erasureWorker, /notifications_removed/);
 });
 
 test("notification API authenticates owners, never trusts a supplied owner id, and uses no-store", () => {
