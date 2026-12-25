@@ -1,4 +1,4 @@
-name: InMemori migrations 001-042 + 044-049 + 054-066 security validation (043, 050-053 excluded)
+name: InMemori migrations 001-042 + 044-049 + 054-067 security validation (043, 050-053 excluded)
 
 on:
   push:
@@ -9,6 +9,9 @@ on:
       - "src/app/api/support/**"
       - "src/app/api/admin/support/**"
       - "src/components/dashboard/SupportCenter.tsx"
+      - "src/app/api/notifications/**"
+      - "src/components/dashboard/NotificationCenter.tsx"
+      - "tests/notifications.test.ts"
       - "src/components/admin/SupportInbox.tsx"
       - "tests/support-center.test.ts"
       - "tests/order-shipment-tracking.test.ts"
