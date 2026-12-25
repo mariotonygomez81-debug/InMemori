@@ -666,6 +666,35 @@ jobs:
             end if;
           end $erasurecheck$;
           SQL
+      - name: Apply Hito 164 private notification inbox and assert event-driven ownership
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/067_owner_scoped_in_app_notifications.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $notificationcheck$
+          begin
+            if to_regclass('public.user_notifications') is null then
+              raise exception 'USER_NOTIFICATIONS_SCHEMA_MISSING';
+            end if;
+            if has_table_privilege('anon','public.user_notifications','SELECT')
+              or has_table_privilege('authenticated','public.user_notifications','SELECT')
+              or has_table_privilege('authenticated','public.user_notifications','UPDATE')
+              or not has_table_privilege('service_role','public.user_notifications','UPDATE') then
+              raise exception 'USER_NOTIFICATIONS_PRIVILEGES_MISMATCH';
+            end if;
+            if not exists(select 1 from pg_trigger where tgname='order_status_event_notify_owner' and not tgisinternal)
+              or not exists(select 1 from pg_trigger where tgname='support_admin_reply_notify_owner' and not tgisinternal)
+              or not exists(select 1 from pg_trigger where tgname='user_notifications_content_immutable' and not tgisinternal) then
+              raise exception 'USER_NOTIFICATIONS_TRIGGERS_MISSING';
+            end if;
+            if has_function_privilege('anon','public.enqueue_order_status_notification()','EXECUTE')
+              or has_function_privilege('authenticated','public.enqueue_support_reply_notification()','EXECUTE') then
+              raise exception 'USER_NOTIFICATIONS_TRIGGER_FUNCTION_EXPOSED';
+            end if;
+            if not exists(select 1 from pg_indexes where schemaname='public' and indexname='user_notifications_owner_unread_idx') then
+              raise exception 'USER_NOTIFICATIONS_UNREAD_INDEX_MISSING';
+            end if;
+          end $notificationcheck$;
+          SQL
       - name: Run owner-scoped account erasure processor unit tests
         run: python -m unittest -v workers.tests.test_account_deletion_processor
       - name: Run isolated B2B commission and admin YouTube retry PostgreSQL tests
