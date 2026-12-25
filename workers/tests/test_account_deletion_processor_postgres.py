@@ -60,14 +60,15 @@ class AccountDeletionProcessorPostgreSQLTests(unittest.TestCase):
                        values (%s,%s,'user','My private phone number is 555-1234')""",
                     (ticket_id, user_id),
                 )
-                notification_id = str(uuid.uuid4())
                 cursor.execute(
-                    """insert into public.user_notifications
-                       (id,user_id,notification_type,title,body,href,source_key)
-                       values (%s,%s,'support_reply','Nueva respuesta','Respondimos tu solicitud',
-                         '/dashboard#soporte',%s)""",
-                    (notification_id, user_id, "support_message:" + notification_id),
+                    """insert into public.support_ticket_messages(ticket_id,sender_id,sender_role,body)
+                       values (%s,%s,'admin','Ya respondimos tu solicitud')""",
+                    (ticket_id, user_id),
                 )
+                cursor.execute("update public.orders set status='pending_payment' where id=%s", (order_id,))
+                cursor.execute("select id from public.user_notifications where user_id=%s order by id", (user_id,))
+                notification_ids = [str(row[0]) for row in cursor.fetchall()]
+                self.assertEqual(len(notification_ids), 2)
                 cursor.execute(
                     """insert into public.account_deletion_requests
                        (id,user_id,requester_email_sha256,consent_version,status)
@@ -118,14 +119,14 @@ class AccountDeletionProcessorPostgreSQLTests(unittest.TestCase):
                     ("orders", order_id),
                     ("memorials", memorial_id),
                     ("support_tickets", ticket_id),
-                    ("user_notifications", notification_id),
                 ]
+                manifest.extend(("user_notifications", notification_id) for notification_id in notification_ids)
                 cursor.execute(
-                    "select id from public.support_ticket_messages where ticket_id=%s",
+                    "select id from public.support_ticket_messages where ticket_id=%s order by created_at,id",
                     (ticket_id,),
                 )
-                message_id = str(cursor.fetchone()[0])
-                manifest.append(("support_ticket_messages", message_id))
+                message_ids = [str(row[0]) for row in cursor.fetchall()]
+                manifest.extend(("support_ticket_messages", message_id) for message_id in message_ids)
                 for table, record_id in manifest:
                     item_key = hashlib.sha256(f"database|{table}|{record_id}".encode()).hexdigest()
                     cursor.execute(
@@ -141,13 +142,13 @@ class AccountDeletionProcessorPostgreSQLTests(unittest.TestCase):
                 cursor.execute("select public.mark_account_deletion_storage_cleaned(%s,%s)", (run_id, resume_lease))
                 self.assertTrue(cursor.fetchone()[0])
                 cursor.execute("select public.remove_account_deletion_notifications(%s,%s)", (run_id, resume_lease))
-                self.assertEqual(cursor.fetchone()[0], 1)
+                self.assertEqual(cursor.fetchone()[0], 2)
 
                 cursor.execute("select public.apply_account_deletion_data_treatment(%s,%s)", (run_id, resume_lease))
                 result = cursor.fetchone()[0]
                 self.assertTrue(result["support_retained_redacted"])
                 self.assertTrue(result["orders_retained"])
-                cursor.execute("select count(*) from public.user_notifications where id=%s", (notification_id,))
+                cursor.execute("select count(*) from public.user_notifications where user_id=%s", (user_id,))
                 self.assertEqual(cursor.fetchone()[0], 0)
                 cursor.execute("update public.orders set amount_ars=amount_ars+1 where id=%s", (order_id,))
                 cursor.execute("select public.verify_account_deletion_financial_records(%s)", (request_id,))
