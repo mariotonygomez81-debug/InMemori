@@ -45,6 +45,7 @@ TABLE_COLUMNS = {
     "memorials": ("id", "user_id", "order_id"),
     "orders": ("id", "user_id"),
     "support_tickets": ("id", "user_id"),
+    "user_notifications": ("id", "user_id"),
     "support_ticket_messages": ("id", "ticket_id", "sender_id"),
     "media_items": ("id", "memorial_id", "owner_id", "storage_path", "public_storage_path", "upload_status"),
     "render_jobs": ("id", "memorial_id", "status", "generated_video_storage_path"),
@@ -136,6 +137,7 @@ def _read_owner_inventory(db: Any, user_id: str, request_id: str) -> dict[str, l
     data["memorials"] = _read_rows(db, "memorials", TABLE_COLUMNS["memorials"], [("eq", "user_id", user_id)])
     data["orders"] = _read_rows(db, "orders", TABLE_COLUMNS["orders"], [("eq", "user_id", user_id)])
     data["support_tickets"] = _read_rows(db, "support_tickets", TABLE_COLUMNS["support_tickets"], [("eq", "user_id", user_id)])
+    data["user_notifications"] = _read_rows(db, "user_notifications", TABLE_COLUMNS["user_notifications"], [("eq", "user_id", user_id)])
     memorial_ids = sorted({_id(x) for x in data["memorials"]})
     order_ids = sorted({_id(x) for x in data["orders"]})
     ticket_ids = sorted({_id(x) for x in data["support_tickets"]})
@@ -484,6 +486,7 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
     after_memorials = _read_rows(db, "memorials", ("id",), [("eq", "user_id", user_id)])
     after_orders = _read_rows(db, "orders", ("id", "user_id", "shipping_data", "tracking_code", "tracking_carrier", "tracking_url"), [("eq", "user_id", user_id)])
     after_tickets = _read_rows(db, "support_tickets", ("id", "subject", "user_id"), [("eq", "user_id", user_id)])
+    after_notifications = _read_rows(db, "user_notifications", ("id", "user_id"), [("eq", "user_id", user_id)])
     ticket_ids = sorted({_id(row) for row in after_tickets})
     after_messages = _read_rows(db, "support_ticket_messages", ("id", "ticket_id", "body"), [("in", "ticket_id", ticket_ids)]) if ticket_ids else []
     transfer_ids = sorted({_id(row) for row in before["preview_claim_transfers"]})
@@ -601,8 +604,10 @@ def _verify_and_record(db: Any, request_id: str, run_id: str, lease: str, user_i
             {_id(row) for row in after_tickets} == {_id(row) for row in before["support_tickets"]}
             and {_id(row) for row in after_messages} == {_id(row) for row in before["support_ticket_messages"]}
             and all(row.get("subject") == "[solicitud anonimizada]" for row in after_tickets)
-            and all(row.get("body") == "[contenido anonimizado por solicitud de eliminación]" for row in after_messages),
-            {"tickets_preserved": len(after_tickets), "messages_preserved": len(after_messages)},
+            and all(row.get("body") == "[contenido anonimizado por solicitud de eliminación]" for row in after_messages)
+            and not after_notifications,
+            {"tickets_preserved": len(after_tickets), "messages_preserved": len(after_messages),
+             "notifications_removed": not after_notifications},
         ),
         "storage_objects_absent": (storage_absent, {"buckets_checked": list(BUCKETS), "owned_objects_absent": storage_absent}),
         "preview_claim_journal_preserved": (
