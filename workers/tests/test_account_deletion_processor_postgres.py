@@ -140,6 +140,8 @@ class AccountDeletionProcessorPostgreSQLTests(unittest.TestCase):
                 self.assertTrue(cursor.fetchone()[0])
                 cursor.execute("select public.mark_account_deletion_storage_cleaned(%s,%s)", (run_id, resume_lease))
                 self.assertTrue(cursor.fetchone()[0])
+                cursor.execute("select public.remove_account_deletion_notifications(%s,%s)", (run_id, resume_lease))
+                self.assertEqual(cursor.fetchone()[0], 1)
 
                 cursor.execute("select public.apply_account_deletion_data_treatment(%s,%s)", (run_id, resume_lease))
                 result = cursor.fetchone()[0]
