@@ -31,7 +31,7 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 | /api/health | GET | Sin sesión | Estado técnico booleano, sin secretos | — | — | no-store |
 | /api/internal/time-capsules/release | POST | Bearer secreto | Tarea interna; secreto comparado en tiempo constante | M; excepción Bearer | — | no-store |
 | /api/memorials/[id]/biography-ai | POST, PATCH | Sesión Supabase | Titular; consentimiento y cuota IA | M | JSON 32 KiB | no-store |
-| /api/memorials/[id]/condolences | GET, PATCH, DELETE | Sesión Supabase | Titular/moderador; filas limitadas al memorial | M en mutaciones | JSON 16 KiB en PATCH/DELETE | no-store |
+| /api/memorials/[id]/condolences | GET, PATCH, DELETE | Sesión Supabase Auth; GET offset entero no negativo acotado a 100.000, páginas de 50 con orden estable created_at/id; titular/moderador y filas limitadas al memorial propio | M en mutaciones | JSON 16 KiB en PATCH/DELETE; offset acotado | private/no-store; Vary: Cookie |
 | /api/memorials/[id]/family | GET, POST, PATCH, DELETE | Sesión Supabase | Titular; solicitudes y vínculos bilaterales por consentimiento | M en mutaciones | JSON 16 KiB en POST/PATCH/DELETE | no-store |
 | /api/memorials/[id]/photos | GET, POST, PATCH, DELETE | Sesión Supabase | Titular; preview propio o memorial pago con orden/plan verificados | M en mutaciones | POST multipart 6 MiB total/5 MiB archivo; PATCH/DELETE JSON 8 KiB | no-store |
 | /api/memorials/[id]/publication | GET, POST, DELETE | Sesión Supabase | Titular; publicación requiere pago verificado, consentimiento y fotos propias; DELETE revoca | M en POST/DELETE | POST JSON 32 KiB; resto — | no-store |
