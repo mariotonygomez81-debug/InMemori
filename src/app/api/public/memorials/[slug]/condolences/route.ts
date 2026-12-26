@@ -1,6 +1,7 @@
 import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createPublicClient } from "@/lib/supabase/public";
 import { publicCondolenceSchema } from "@/lib/condolences";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +10,43 @@ export const revalidate = 0;
 const json = (body: unknown, status = 200) => NextResponse.json(body, {
   status, headers: { "Cache-Control": "no-store, max-age=0", "Pragma": "no-cache" }
 });
+
+
+const PAGE_SIZE = 50;
+const MAX_OFFSET = 100_000;
+
+export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) {
+    return json({ error: "Homenaje no disponible." }, 404);
+  }
+  const rawOffset = new URL(request.url).searchParams.get("offset") ?? "0";
+  if (!/^\\d+$/.test(rawOffset) || !Number.isSafeInteger(Number(rawOffset)) || Number(rawOffset) > MAX_OFFSET) {
+    return json({ error: "Paginación inválida." }, 400);
+  }
+  const offset = Number(rawOffset);
+  try {
+    // This public projection contains only approved messages and independently
+    // enforces publication plus the owner's active condolence consent.
+    const supabase = createPublicClient();
+    const { data, error } = await supabase.from("public_memorial_condolences")
+      .select("id,author_name,message,created_at,candle_lit")
+      .eq("slug", slug)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + PAGE_SIZE);
+    if (error || !Array.isArray(data)) return json({ error: "No se pudieron cargar más mensajes." }, 503);
+    const messages = data.slice(0, PAGE_SIZE);
+    return json({
+      messages,
+      hasMore: data.length > PAGE_SIZE,
+      nextOffset: offset + messages.length,
+      pageSize: PAGE_SIZE
+    });
+  } catch {
+    return json({ error: "No se pudieron cargar más mensajes." }, 503);
+  }
+}
 
 export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) { const { slug } = await params;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) return json({ error: "Homenaje no disponible." }, 404);
