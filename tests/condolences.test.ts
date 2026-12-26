@@ -68,14 +68,14 @@ test("virtual candle is submitted as persisted consented state and rendered only
 
 test("owner condolence manager fails closed when the moderation read fails",()=>{
   const ownerUi=read("src/components/memorials/MemorialCondolencesManager.tsx");
-  assert.match(ownerUi,/useState<Payload \\| null>\\(null\\)/);
+  assert.ok(ownerUi.includes("useState<Payload | null>(null)"));
   const refreshStart=ownerUi.indexOf("const refresh = useCallback");
   const refreshEnd=ownerUi.indexOf("useEffect(() =>",refreshStart);
   assert.ok(refreshStart>=0 && refreshEnd>refreshStart);
-  assert.doesNotMatch(ownerUi.slice(refreshStart,refreshEnd),/setData\\(null\\)/);
-  assert.match(ownerUi,/if \\(!visibleData\\) return <section/);
+  assert.doesNotMatch(ownerUi.slice(refreshStart,refreshEnd),/setData\(null\)/);
+  assert.ok(ownerUi.includes("if (!visibleData) return <section"));
   assert.match(ownerUi,/Reintentar lectura/);
-  assert.match(ownerUi,/disabled=\\{!visibleData\\.published \\|\\| !published \\|\\| busy==="consent"\\}/);
+  assert.ok(ownerUi.includes('disabled={!visibleData.published || !published || busy==="consent"}'));
   assert.match(ownerUi,/Todavía no hay mensajes/);
   assert.ok(ownerUi.indexOf("if (!visibleData) return <section") < ownerUi.indexOf("Todavía no hay mensajes"));
 });
@@ -91,7 +91,7 @@ test("la moderación conserva los mensajes cargados si falla el refresco posteri
   assert.ok(refresh.includes("setError(e instanceof Error ? e.message"));
   assert.ok(ownerUi.includes('setNotice("Cambios guardados.");'));
   assert.ok(ownerUi.includes("await refresh();"));
-  assert.ok(ownerUi.includes("if (!data) return <section"));
+  assert.ok(ownerUi.includes("if (!visibleData) return <section"));
 });
 
 
