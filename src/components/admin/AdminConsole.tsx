@@ -73,6 +73,15 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
   const [usersNextOffset,setUsersNextOffset]=useState(0);
   const [usersLoadingMore,setUsersLoadingMore]=useState(false);
   const [audit,setAudit]=useState<AuditEvent[]>([]);
+  const [auditHasMore,setAuditHasMore]=useState(false);
+  const [auditNextOffset,setAuditNextOffset]=useState(0);
+  const [auditLoadingMore,setAuditLoadingMore]=useState(false);
+  const [auditSearching,setAuditSearching]=useState(false);
+  const [auditActionFilter,setAuditActionFilter]=useState("");
+  const [auditTargetTypeFilter,setAuditTargetTypeFilter]=useState("all");
+  const [auditTargetIdFilter,setAuditTargetIdFilter]=useState("");
+  const [auditAppliedFilters,setAuditAppliedFilters]=useState({action:"",targetType:"all",targetId:""});
+  const auditRequestId=useRef(0);
   const [query,setQuery]=useState("");
   const [tab,setTab]=useState<"overview"|"orders"|"memorials"|"commissions"|"videos"|"users"|"access"|"audit"|"render-review"|"plans"|"moderation"|"support"|"privacy"|"tools">("overview");
   const [selectedUser,setSelectedUser]=useState("");
@@ -88,6 +97,7 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
 
   const load=useCallback(async()=>{
     const requestId=++loadRequestId.current;
+    const currentAuditRequest=++auditRequestId.current;
     setLoading(true);
     setError("");
     try{
@@ -103,14 +113,18 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
       let nextUsersHasMore=false;
       let nextUsersOffset=0;
       let nextAudit:AuditEvent[]=[];
+      let nextAuditHasMore=false;
+      let nextAuditOffset=0;
       if(accessScope==="global"){
-        const [usersRes,auditRes]=await Promise.all([fetch("/api/admin/users?offset=0",{cache:"no-store"}),fetch("/api/admin/audit",{cache:"no-store"})]);
+        const [usersRes,auditRes]=await Promise.all([fetch("/api/admin/users?offset=0",{cache:"no-store"}),fetch("/api/admin/audit?offset=0",{cache:"no-store"})]);
         const [userData,auditData]=await Promise.all([usersRes.json(),auditRes.json()]);
         if(!usersRes.ok||!auditRes.ok)throw new Error(userData.error||auditData.error||"No se pudo cargar la administración global.");
         nextUsers=userData.users??[];
         nextUsersHasMore=Boolean(userData.hasMore);
         nextUsersOffset=Number(userData.nextOffset??nextUsers.length);
         nextAudit=auditData.events??[];
+        nextAuditHasMore=Boolean(auditData.hasMore);
+        nextAuditOffset=Number(auditData.nextOffset??nextAudit.length);
       }
 
       // Ignore responses from older refreshes before any response-derived state is changed.
@@ -136,7 +150,12 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
       setUsers(nextUsers);
       setUsersHasMore(nextUsersHasMore);
       setUsersNextOffset(nextUsersOffset);
-      setAudit(nextAudit);
+      if(currentAuditRequest===auditRequestId.current){
+        setAudit(nextAudit);
+        setAuditHasMore(nextAuditHasMore);
+        setAuditNextOffset(nextAuditOffset);
+        setAuditAppliedFilters({action:"",targetType:"all",targetId:""});
+      }
       setLoading(false);
     }catch(e){
       if(requestId!==loadRequestId.current)return;
@@ -151,13 +170,71 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
       setUsers([]);
       setUsersHasMore(false);
       setUsersNextOffset(0);
-      setAudit([]);
+      if(currentAuditRequest===auditRequestId.current){
+        setAudit([]);
+        setAuditHasMore(false);
+        setAuditNextOffset(0);
+      }
       setError(e instanceof Error?e.message:"Error al cargar el panel.");
       setLoading(false);
     }
   },[accessScope,currentUserId]);
 
   useEffect(()=>{void load();},[load]);
+
+  async function searchAudit(action=auditActionFilter,targetType=auditTargetTypeFilter,targetId=auditTargetIdFilter) {
+    const requestId=++auditRequestId.current;
+    setAuditSearching(true);
+    setError("");
+    const filters={action:action.trim(),targetType,targetId:targetId.trim()};
+    try {
+      const params=new URLSearchParams({offset:"0"});
+      if(filters.action)params.set("action",filters.action);
+      if(filters.targetType!=="all")params.set("targetType",filters.targetType);
+      if(filters.targetId)params.set("targetId",filters.targetId);
+      const response=await fetch(`/api/admin/audit?${params.toString()}`,{cache:"no-store"});
+      const data=await response.json();
+      if(requestId!==auditRequestId.current)return;
+      if(!response.ok)throw new Error(data.error||"No se pudo consultar la auditoría.");
+      setAudit(data.events??[]);
+      setAuditHasMore(Boolean(data.hasMore));
+      setAuditNextOffset(Number(data.nextOffset??0));
+      setAuditAppliedFilters(filters);
+    } catch(cause) {
+      if(requestId!==auditRequestId.current)return;
+      setError(cause instanceof Error?cause.message:"No se pudo consultar la auditoría.");
+    } finally {
+      if(requestId===auditRequestId.current)setAuditSearching(false);
+    }
+  }
+
+  async function loadMoreAudit() {
+    if(auditLoadingMore||!auditHasMore)return;
+    const requestId=auditRequestId.current;
+    setAuditLoadingMore(true);
+    setError("");
+    try {
+      const params=new URLSearchParams({offset:String(auditNextOffset)});
+      if(auditAppliedFilters.action)params.set("action",auditAppliedFilters.action);
+      if(auditAppliedFilters.targetType!=="all")params.set("targetType",auditAppliedFilters.targetType);
+      if(auditAppliedFilters.targetId)params.set("targetId",auditAppliedFilters.targetId);
+      const response=await fetch(`/api/admin/audit?${params.toString()}`,{cache:"no-store"});
+      const data=await response.json();
+      if(requestId!==auditRequestId.current)return;
+      if(!response.ok)throw new Error(data.error||"No se pudo cargar la siguiente página de auditoría.");
+      setAudit(current=>{
+        const known=new Set(current.map(event=>event.id));
+        return [...current,...(data.events??[]).filter((event:AuditEvent)=>!known.has(event.id))];
+      });
+      setAuditHasMore(Boolean(data.hasMore));
+      setAuditNextOffset(Number(data.nextOffset??auditNextOffset));
+    } catch(cause) {
+      if(requestId!==auditRequestId.current)return;
+      setError(cause instanceof Error?cause.message:"No se pudo cargar la siguiente página de auditoría.");
+    } finally {
+      if(requestId===auditRequestId.current)setAuditLoadingMore(false);
+    }
+  }
 
   async function loadMoreUsers() {
     if(usersLoadingMore||!usersHasMore)return;
@@ -326,7 +403,19 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
     {tab==="access"&&accessScope==="global"&&<section className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"><article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><h2 className="font-display text-2xl font-semibold">Conceder acceso</h2><p className="mt-2 text-sm text-slate/60">Solo usuarios existentes. El acceso operativo no incluye facultades sobre consentimientos ni pagos.</p><label className="mt-5 block text-sm font-medium">Usuario</label><select value={selectedUser} onChange={e=>setSelectedUser(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 p-3 text-sm">{users.filter(u=>u.id!==currentUserId).map(u=><option key={u.id} value={u.id}>{u.full_name||u.email||u.id} · {u.email||u.id}</option>)}</select><label className="mt-4 block text-sm font-medium">Alcance</label><select value={grantScope} onChange={e=>setGrantScope(e.target.value as "operations"|"global")} className="mt-2 w-full rounded-xl border border-slate/15 p-3 text-sm"><option value="operations">Operaciones de plataforma</option><option value="global">Alcance global · Todas las herramientas</option></select><button disabled={busy||!selectedUser} onClick={()=>{const reasonCode=requestAccessReason("grant");if(reasonCode)void runAction("/api/admin/access","POST",{userId:selectedUser,scope:grantScope,reasonCode});}} className="mt-5 rounded-full bg-[#17232B] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">Conceder acceso</button></article><article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><h2 className="font-display text-2xl font-semibold">Usuarios y permisos activos</h2><div className="mt-4 space-y-3">{users.filter(u=>u.adminAccess&&!u.adminAccess.revoked_at).map(u=><div key={u.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#17232B]/10 pb-3"><div><p className="font-semibold">{u.full_name||"Usuario"}</p><p className="text-xs text-slate/55">{u.email} · {u.adminAccess?.scope==="global"?"Global":"Operaciones"}</p><p className="font-mono text-[10px] text-slate/45">{u.id}</p></div><button disabled={busy||u.id===currentUserId} onClick={()=>{const reasonCode=requestAccessReason("revoke");if(reasonCode)void runAction("/api/admin/access","DELETE",{userId:u.id,reasonCode});}} className="rounded-full border border-red-200 px-3 py-2 text-xs font-semibold text-red-800 disabled:opacity-40">{u.id===currentUserId?"Tu acceso": "Revocar"}</button></div>)}{!users.some(u=>u.adminAccess&&!u.adminAccess.revoked_at)&&<p className="text-sm text-slate/55">No hay accesos administrativos activos en los usuarios cargados.</p>}</div></article></section>}
     {tab==="render-review"&&accessScope==="global"&&<RenderUploadReviewPanel />}
     {tab==="plans"&&accessScope==="global"&&<PlanPricingPanel />}
-    {tab==="audit"&&accessScope==="global"&&<section className="mt-6 rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><h2 className="font-display text-2xl font-semibold">Auditoría administrativa</h2><p className="mt-2 text-sm text-slate/60">Registro append-only de cambios de acceso y transiciones logísticas. No contiene mensajes ni contenido privado.</p><div className="mt-4 divide-y divide-slate/10">{audit.map(event=><div key={event.id} className="py-3"><p className="font-semibold">{event.action}</p><p className="text-xs text-slate/55">{event.target_type} · {event.target_id??"—"} · {date(event.created_at)}</p><p className="mt-1 text-xs text-slate/65">{JSON.stringify(event.details)}</p></div>)}</div>{!audit.length&&<p className="py-5 text-sm text-slate/55">Todavía no hay eventos administrativos.</p>}</section>}
+    {tab==="audit"&&accessScope==="global"&&<section className="mt-6 rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display text-2xl font-semibold">Auditoría administrativa</h2><p className="mt-2 text-sm text-slate/60">Registro append-only de cambios de acceso y transiciones logísticas. Consulta histórica paginada; no contiene mensajes ni contenido privado.</p></div><span className="rounded-full bg-slate/5 px-3 py-1 text-xs text-slate/60">{audit.length} eventos cargados{auditHasMore?" · hay más":""}</span></div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <label className="text-xs font-medium text-slate/65">Acción exacta<input value={auditActionFilter} onChange={e=>setAuditActionFilter(e.target.value)} maxLength={80} placeholder="admin_access.granted" className="mt-1 w-full rounded-lg border border-slate/15 bg-white px-3 py-2 text-sm"/></label>
+        <label className="text-xs font-medium text-slate/65">Tipo de destino<select value={auditTargetTypeFilter} onChange={e=>setAuditTargetTypeFilter(e.target.value)} className="mt-1 w-full rounded-lg border border-slate/15 bg-white px-3 py-2 text-sm"><option value="all">Todos</option><option value="order">Orden</option><option value="user_access">Acceso de usuario</option><option value="platform">Plataforma</option></select></label>
+        <label className="text-xs font-medium text-slate/65">ID de destino<input value={auditTargetIdFilter} onChange={e=>setAuditTargetIdFilter(e.target.value)} maxLength={36} placeholder="UUID del evento" className="mt-1 w-full rounded-lg border border-slate/15 bg-white px-3 py-2 text-sm"/></label>
+        <div className="flex items-end"><button type="button" disabled={auditSearching} onClick={()=>void searchAudit()} className="w-full rounded-full bg-[#17232B] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{auditSearching?"Buscando…":"Aplicar filtros"}</button></div>
+      </div>
+      <p className="mt-2 text-xs text-slate/50">Los filtros se aplican en el servidor. El ID de destino debe ser un UUID válido.</p>
+      <div className="mt-4 divide-y divide-slate/10">{audit.map(event=><div key={event.id} className="py-3"><p className="font-semibold">{event.action}</p><p className="text-xs text-slate/55">{event.target_type} · {event.target_id??"—"} · {date(event.created_at)}</p><p className="mt-1 text-xs text-slate/65">{JSON.stringify(event.details)}</p></div>)}</div>
+      {!audit.length&&!auditSearching&&<p className="py-5 text-sm text-slate/55">No hay eventos para los filtros aplicados.</p>}
+      {auditHasMore&&<div className="mt-4 flex justify-center"><button type="button" disabled={auditLoadingMore} onClick={()=>void loadMoreAudit()} className="rounded-full border border-slate/20 px-5 py-2.5 text-sm font-semibold disabled:opacity-50">{auditLoadingMore?"Cargando…":"Cargar más eventos"}</button></div>}
+    </section>}
       </div>
     </div>
   </div>;
