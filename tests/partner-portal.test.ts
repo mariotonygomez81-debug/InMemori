@@ -4,11 +4,12 @@ import { clearPartnerCounterOrderIdempotencyKey, getPartnerCounterOrderIdempoten
 import { readFileSync } from "node:fs";
 
 test("counter intake requires a customer reference and explicit consent for contact data", () => {
-  const base = { plan: "homenaje", idempotencyKey: "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88" };
+  const base = { plan: "homenaje", idempotencyKey: "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88", expectedPriceArs: 62000 };
   assert.equal(partnerCounterIntakeSchema.safeParse({ ...base, customerName: "Ana" }).success, true);
   assert.equal(partnerCounterIntakeSchema.safeParse({ ...base, customerContact: "ana@example.test" }).success, false);
   assert.equal(partnerCounterIntakeSchema.safeParse({ ...base, customerContact: "ana@example.test", contactConsent: true }).success, true);
   assert.equal(partnerCounterIntakeSchema.safeParse({ ...base, amountArs: 1, customerName: "Ana" }).success, false);
+  assert.equal(partnerCounterIntakeSchema.safeParse(({ plan: base.plan, idempotencyKey: base.idempotencyKey, customerName: "Ana" }) as unknown).success, false);
   assert.equal(partnerCounterIntakeSchema.safeParse({ ...base, commissionRate: 0.9, customerName: "Ana" }).success, false);
   assert.equal(partnerCounterIntakeSchema.safeParse({ ...base, customerName: "Ana", customerNote: "x".repeat(501) }).success, false);
 });
@@ -73,6 +74,9 @@ test("partner counter orders use current database prices and display the same ca
   const form = readFileSync("src/components/partners/CounterOrderForm.tsx", "utf8");
   assert.match(route, /const catalogPrice = Number\(dbPlan\.price_ars\)/);
   assert.match(route, /amount_ars: catalogPrice/);
+  assert.match(route, /catalogPrice !== parsed\.data\.expectedPriceArs/);
+  assert.match(form, /expectedPriceArs: plans\.find/);
+  assert.match(form, /router\.refresh\(\)/);
   assert.match(page, /mergeCommercialCatalogPrices\(catalogRows/);
   assert.match(page, /CounterOrderForm plans=\{catalogPlans\}/);
   assert.match(form, /money\(item\.priceArs\)/);
