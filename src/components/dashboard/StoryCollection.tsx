@@ -225,6 +225,7 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
   }
   const visibleStories = loadedStories;
   const hasActiveCriteria = Boolean(query.trim()) || filter !== "all" || categoryFilter !== "all" || sortOrder !== "newest";
+  const hasUnappliedChanges = query.trim() !== appliedFilters.query || filter !== appliedFilters.status || categoryFilter !== appliedFilters.category || sortOrder !== appliedFilters.sort;
   const resetLibraryView = () => {
     setQuery("");
     setFilter("all");
@@ -241,10 +242,10 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
           <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2">
             <Search size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
             <span className="sr-only">Buscar historias</span>
-            <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar personas, mascotas, historias o enlaces" className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-slate-400" />
+            <input value={query} onChange={event => setQuery(event.target.value)} disabled={isSearching || isLoadingMore} placeholder="Buscar personas, mascotas, historias o enlaces" className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-slate-400" />
           </label>
           {query.length > 0 && (
-            <button type="button" onClick={() => { setQuery(""); void searchStories("", filter, categoryFilter, sortOrder); }} aria-label="Limpiar búsqueda de historias"
+            <button type="button" onClick={() => { setQuery(""); void searchStories("", filter, categoryFilter, sortOrder); }} disabled={isSearching || isLoadingMore} aria-label="Limpiar búsqueda de historias"
               className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">
               <X size={15} aria-hidden="true" />
             </button>
@@ -253,7 +254,7 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm">
           <SlidersHorizontal size={16} className="text-slate-400" aria-hidden="true" />
           <span className="sr-only">Filtrar historias</span>
-          <select value={filter} onChange={event => setFilter(event.target.value)} className="min-w-32 bg-transparent py-2 font-semibold text-slate-700 outline-none">
+          <select value={filter} onChange={event => setFilter(event.target.value)} disabled={isSearching || isLoadingMore} className="min-w-32 bg-transparent py-2 font-semibold text-slate-700 outline-none">
             <option value="all">Activas</option>
             <option value="archived">Archivadas</option>
             <option value="draft">Borradores</option>
@@ -264,7 +265,7 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
         </label>
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm">
           <span className="sr-only">Filtrar por tipo de historia</span>
-          <select value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)} className="min-w-32 bg-transparent py-2 font-semibold text-slate-700 outline-none">
+          <select value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)} disabled={isSearching || isLoadingMore} className="min-w-32 bg-transparent py-2 font-semibold text-slate-700 outline-none">
             <option value="all">Todos los tipos</option>
             <option value="person">Personas</option>
             <option value="pet">Mascotas</option>
@@ -273,7 +274,7 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
         </label>
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm">
           <span className="sr-only">Ordenar historias</span>
-          <select value={sortOrder} onChange={event => setSortOrder(event.target.value)} className="min-w-32 bg-transparent py-2 font-semibold text-slate-700 outline-none">
+          <select value={sortOrder} onChange={event => setSortOrder(event.target.value)} disabled={isSearching || isLoadingMore} className="min-w-32 bg-transparent py-2 font-semibold text-slate-700 outline-none">
             <option value="newest">Más recientes</option>
             <option value="oldest">Más antiguas</option>
             <option value="name">Nombre A–Z</option>
@@ -378,7 +379,7 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
       )}
       {hasMore && <div className="mt-6 flex flex-col items-center gap-2">
         <p className="text-xs text-slate-500" aria-live="polite">{totalCount !== null ? "Mostrando " + loadedStories.length + " de " + totalCount + " historias coincidentes." : "Mostrando " + loadedStories.length + " historias cargadas."}</p>
-        <button type="button" onClick={loadMoreStories} disabled={isLoadingMore || isSearching} aria-busy={isLoadingMore} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#17232B]/20 bg-white px-5 py-3 text-sm font-semibold text-[#17232B] transition hover:bg-[#F7F3EB] disabled:cursor-wait disabled:opacity-60">{isLoadingMore ? "Cargando historias…" : "Cargar más historias"}</button>
+        <button type="button" onClick={loadMoreStories} disabled={isLoadingMore || isSearching || hasUnappliedChanges} aria-busy={isLoadingMore} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#17232B]/20 bg-white px-5 py-3 text-sm font-semibold text-[#17232B] transition hover:bg-[#F7F3EB] disabled:cursor-wait disabled:opacity-60">{isLoadingMore ? "Cargando historias…" : "Cargar más historias"}</button>
         {loadMoreError && <p role="alert" className="text-sm text-red-700">{loadMoreError}</p>}
       </div>}
       {!hasMore && loadedStories.length > 0 && <p className="mt-5 text-center text-xs text-slate-500" aria-live="polite">Se cargaron todas las historias que coinciden con los criterios.</p>}
