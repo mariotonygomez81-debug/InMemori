@@ -835,9 +835,4 @@ El release latch de código MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED permanece en 
  
 ## Hito 183 — revisión del contrato GET de biblioteca personal
 
-La entrada histórica de `/api/dashboard/stories` anterior a Hito 183 queda preservada. Esta ampliación documenta el contrato vigente:
-
-| Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
-|---|---|---|---|---|---|
-| /api/dashboard/stories | GET | Sesión Supabase Auth; titular derivado exclusivamente de la sesión y filtrado obligatorio por `user_id = user.id`; q de hasta 120 caracteres validado; status, category y sort con enums allowlisted; conteo exacto owner-scoped; páginas de 50 con orden estable y elegibilidad de órdenes restringida a IDs de la página | Sin mutación; lectura de sesión | Query offset, q, status, category, sort; no acepta identidad del titular | private, no-store; Vary: Cookie |
-
+La entrada histórica de `/api/dashboard/stories` queda preservada. La implementación vigente amplía el contrato sin cambiar la identidad del titular: `GET` admite `q` de hasta 120 caracteres validados, filtros allowlisted `status`, `category` y `sort`, conteo exacto owner-scoped y paginación de 50. La sesión Supabase Auth determina siempre el titular y la consulta mantiene `user_id = user.id`; la elegibilidad de órdenes se limita a los IDs de la página. Se conservan `private, no-store` y `Vary: Cookie`. No acepta identidad del titular desde el cliente.
