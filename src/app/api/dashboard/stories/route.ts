@@ -62,10 +62,20 @@ export async function GET(request: Request) {
         "celebración": "celebration",
         legado: "legacy"
       };
-      const dateMatch = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(q);
-      const exactDate = dateMatch ? new Date(q + "T00:00:00.000Z") : null;
-      const validExactDate = exactDate && !Number.isNaN(exactDate.getTime()) && exactDate.toISOString().slice(0, 10) === q;
-      const nextDate = validExactDate ? new Date(exactDate.getTime() + 86400000) : null;
+      const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(q);
+      const dateFilters: string[] = [];
+      if (dateMatch) {
+        const exactDate = new Date(q + "T00:00:00.000Z");
+        if (!Number.isNaN(exactDate.getTime()) && exactDate.toISOString().slice(0, 10) === q) {
+          const nextDate = new Date(exactDate.getTime() + 86400000);
+          dateFilters.push(
+            \`birth_date.eq.\${q}\`,
+            \`death_date.eq.\${q}\`,
+            \`created_at.gte.\${exactDate.toISOString()}\`,
+            \`created_at.lt.\${nextDate.toISOString()}\`
+          );
+        }
+      }
       const filters = [
         `full_name.ilike.%${q}%`,
         `slug.ilike.%${q}%`,
@@ -75,12 +85,7 @@ export async function GET(request: Request) {
         ...(categoryAliases[normalized] ? [`category.eq.${categoryAliases[normalized]}`] : []),
         ...(purposeAliases[normalized] ? [`story_purpose.eq.${purposeAliases[normalized]}`] : []),
         ...(UUID_PATTERN.test(q) ? [`id.eq.${q}`] : []),
-        ...(validExactDate && nextDate ? [
-          `birth_date.eq.${q}`,
-          `death_date.eq.${q}`,
-          `created_at.gte.${exactDate.toISOString()}`,
-          `created_at.lt.${nextDate.toISOString()}`
-        ] : [])
+        ...dateFilters
       ];
       storiesQuery = storiesQuery.or(filters.join(","));
     }
