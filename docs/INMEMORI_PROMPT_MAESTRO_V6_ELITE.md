@@ -2868,3 +2868,14 @@ La API del titular y la API administrativa incorporan paginación server-side de
 Los paneles de titular y administración incorporan «Cargar más», contador de conversaciones cargadas, anexado sin duplicados y protección frente a respuestas obsoletas. Un fallo incremental conserva los elementos ya visibles y permite reintentar; el estado vacío no sustituye un error inicial. Se mantienen los mensajes privados y las mutaciones existentes. La consulta del titular sigue derivando user_id exclusivamente de auth.getUser(); la bandeja administrativa exige getAdminContext(). No se modifican el esquema, las RPC, RLS, los roles, los permisos ni la política append-only de mensajes.
 
 No se agregaron migraciones, escrituras remotas Supabase/Storage, recursos, dependencias ni costos. No hubo cambios Render, despliegues, pruebas locales ni workflows manuales.
+
+
+## HITO 173 — historial completo de solicitudes de privacidad en la consola global
+
+La bandeja administrativa de solicitudes de eliminación de cuentas no debe quedar limitada a las 100 solicitudes más recientes. GET /api/admin/account-deletions admite offset decimal entero validado entre 0 y 100.000, entrega páginas de 50 solicitudes y consulta una fila adicional para determinar hasMore; responde nextOffset y mantiene orden estable por requested_at DESC, id DESC.
+
+La consulta de solicitudes, retenciones, eventos, verificaciones y ejecuciones del procesador queda acotada al conjunto de IDs de la página actual. La autorización continúa exigiendo alcance administrativo global; se mantienen private/no-store, campos operativos ya previstos y el estado normalizado del worker. El panel permite «Cargar más solicitudes», muestra el número cargado, deduplica por ID, descarta respuestas obsoletas y conserva los registros visibles ante errores incrementales.
+
+Se corrige además la validación decimal del puerto de salud local del worker para que acepte exclusivamente dígitos, sin alterar su consulta local de solo lectura.
+
+No se habilita ACCOUNT_DELETION_PROCESSOR_RELEASED, no se ejecuta tratamiento ni eliminación de cuentas y no se alteran retenciones, verificaciones, manifiestos, RPC, esquema, RLS o permisos. Sin migraciones, escrituras remotas Supabase/Storage, cambios Render, despliegues, dependencias ni recursos nuevos.

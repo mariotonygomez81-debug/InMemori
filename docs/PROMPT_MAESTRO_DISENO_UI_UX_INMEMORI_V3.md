@@ -763,3 +763,14 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Mantener los mensajes privados, la identidad del remitente y la posibilidad de responder conforme al estado actual del ticket. No incorporar búsqueda pública, exportación, edición ni borrado de mensajes.
 - El backend mantiene autenticación del titular, aislamiento por user_id, autorización administrativa vigente y respuestas private/no-store. No agregar permisos, datos personales adicionales ni cambios de esquema.
 - Conservar diseño Editorial Craft + Modern Spatial Web, responsive, móvil primero, superficies cálidas, contraste AA y controles táctiles.
+
+
+## Aplicación UI/UX — HITO 173 — historial completo de solicitudes de privacidad
+
+- La bandeja administrativa global de privacidad presenta solicitudes en páginas incrementales de 50 registros; no limita el acceso a las primeras 100.
+- Mostrar «Cargar más solicitudes» solo cuando el servidor confirme hasMore, junto con el contador de solicitudes cargadas.
+- Mantener el orden de solicitud descendente con desempate estable por ID. La trazabilidad, retenciones, verificaciones y ejecuciones del procesador deben seguir asociadas únicamente a las solicitudes de la página consultada.
+- Anexar sin duplicados, descartar respuestas obsoletas y conservar tarjetas existentes ante fallos incrementales. Diferenciar carga inicial, carga incremental, error y estado vacío.
+- Mantener la vista solo para alcance administrativo global, private/no-store y los datos operativos mínimos existentes. No exponer campos nuevos del titular ni del worker.
+- No introducir acciones de eliminación manual, finalización, liberación automática de retenciones ni controles para abrir la compuerta del procesador. La aprobación continúa sin equivaler a eliminación.
+- Mantener la supervisión del worker y el mensaje explícito cuando el tratamiento está deshabilitado. Diseño responsive, mobile-first, accesible y consistente con la consola actual.

@@ -8607,3 +8607,29 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - PR #1 permanece abierta Draft y sin merge; main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. El HEAD documental posterior será un commit exclusivamente documental; la CI se atribuye al SHA funcional final.
 - Prompt Maestro de Mejoras Futuras no se modificó.
 - Progreso global estimado: 89% → **90%**. Es una estimación de cobertura funcional, no una métrica automática.
+
+
+## HITO 173 — bandeja global de privacidad paginada — 25/12/2026
+
+### Punto de partida e inventario
+- HEAD documental inicial: ff9918bbcd586258e2e4e3507b4661a950de5b8d. CI automática consultada primero: 7/7 workflows pull_request + 2/2 push, todos SUCCESS.
+- Leídos los cuatro documentos rectores: Prompt Maestro V6, Historial Maestro, Prompt Maestro de Mejoras Futuras y Diseño UI/UX.
+- La solicitud autenticada del titular, consentimiento explícito, confirmación de correo, cancelación, revisión administrativa global, retenciones, verificaciones y procesador independiente ya existían. No se repitieron ni se activó el procesador.
+- Gap: GET /api/admin/account-deletions limitaba la bandeja a 100 solicitudes; las solicitudes anteriores y su trazabilidad no eran consultables desde la consola.
+
+### Implementación funcional
+- La API incorpora páginas de 50 solicitudes, offset decimal entero validado (0–100.000), lectura de una fila adicional para hasMore, nextOffset y orden estable requested_at DESC, id DESC.
+- Retenciones, eventos, verificaciones y ejecuciones del worker se consultan solo para los IDs de las solicitudes de la página devuelta; no se amplía el alcance de datos.
+- La bandeja global incorpora «Cargar más solicitudes», contador de registros cargados, deduplicación por ID, protección frente a respuestas obsoletas y conservación de los registros visibles ante fallos incrementales.
+- Los errores iniciales no se muestran como una bandeja vacía. Se conserva el indicador de estado del worker y se corrige la validación decimal del puerto local de salud.
+- Se mantiene autorización global, cabeceras private/no-store, campos existentes, retenciones y trazabilidad append-only. Sin cambios en esquema, RPC, RLS, roles o permisos.
+
+### Verificación
+- SHA funcional final: 399c380f260989bcaf9ee0594b321e1add2fdc47.
+- CI automática exacta en ese SHA: 10/10 SUCCESS (7 workflows pull_request + 3 workflows push). No se iniciaron ni reintentaron workflows manualmente.
+- TypeScript estricto SUCCESS; test:preview 387/387 PASS, 0 fallos; ESLint SUCCESS con 0 errores y 5 warnings no bloqueantes preexistentes.
+- Validaciones de worker supervisor, Docker runtime contract sin ejecución de contenedores, migraciones/seguridad en PostgreSQL desechable, audio privado, vídeo read-only, landing/preview/B2B y cola/PostgreSQL: SUCCESS.
+- No se ejecutaron pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues. Sin dependencias, recursos o costos nuevos. La compuerta del procesador de privacidad continúa cerrada.
+- PR #1 permanece abierta Draft y sin merge; main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. El HEAD documental posterior será un commit exclusivamente documental; la CI se atribuye al SHA funcional indicado arriba.
+- Prompt Maestro de Mejoras Futuras permanece sin modificaciones.
+- Progreso global estimado: 90% → 91%. Es una estimación de cobertura funcional, no una métrica automática.
