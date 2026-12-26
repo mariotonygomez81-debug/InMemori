@@ -117,17 +117,18 @@ export function OrderStatusItem({ initialOrder, planName, createdAt }: {
         throw new Error(message);
       }
       const payload = result as Record<string, unknown>;
+      const snapshot = payload.order;
       const page = payload.page as { offset?: unknown; limit?: unknown; hasMore?: unknown; nextOffset?: unknown } | undefined;
-      if (!isOrderSnapshot(payload.order, order.id) || !page || page.offset !== offset || page.limit !== 50 || typeof page.hasMore !== "boolean"
+      if (!isOrderSnapshot(snapshot, order.id) || !page || page.offset !== offset || page.limit !== 50 || typeof page.hasMore !== "boolean"
         || (page.hasMore && (!Number.isSafeInteger(page.nextOffset) || Number(page.nextOffset) <= offset))
         || (!page.hasMore && page.nextOffset !== null)) throw new Error("El servidor no devolvió una página válida del historial.");
-      const confirmed = isVerifiedPaidOrder(payload.order);
-      if (payload.order.verified_paid !== confirmed) throw new Error("La confirmación del pago requiere una nueva consulta.");
-      setOrder(current => ({ ...payload.order as OrderSnapshot, status_events: append
-        ? [...current.status_events, ...payload.order.status_events.filter(event => !current.status_events.some(existing => existing.id === event.id))]
-        : payload.order.status_events }));
+      const confirmed = isVerifiedPaidOrder(snapshot);
+      if (snapshot.verified_paid !== confirmed) throw new Error("La confirmación del pago requiere una nueva consulta.");
+      setOrder(current => ({ ...snapshot, status_events: append
+        ? [...current.status_events, ...snapshot.status_events.filter(event => !current.status_events.some(existing => existing.id === event.id))]
+        : snapshot.status_events }));
       setHasHistory(true); setHistoryHasMore(page.hasMore);
-      setHistoryNextOffset(typeof page.nextOffset === "number" ? page.nextOffset : offset + payload.order.status_events.length);
+      setHistoryNextOffset(typeof page.nextOffset === "number" ? page.nextOffset : offset + snapshot.status_events.length);
       if (!paid && confirmed) router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo cargar el historial de la orden.");
@@ -151,16 +152,17 @@ export function OrderStatusItem({ initialOrder, planName, createdAt }: {
         throw new Error(message);
       }
       const payload = result as Record<string, unknown>;
+      const snapshot = payload.order;
       const page = payload.page as { offset?: unknown; limit?: unknown; hasMore?: unknown; nextOffset?: unknown } | undefined;
-      if (!isOrderSnapshot(payload.order, order.id) || !page || page.offset !== 0 || page.limit !== 50 || typeof page.hasMore !== "boolean"
+      if (!isOrderSnapshot(snapshot, order.id) || !page || page.offset !== 0 || page.limit !== 50 || typeof page.hasMore !== "boolean"
         || (page.hasMore && (!Number.isSafeInteger(page.nextOffset) || Number(page.nextOffset) <= 0))
         || (!page.hasMore && page.nextOffset !== null)) throw new Error("El servidor no devolvió un seguimiento válido para esta orden.");
-      const confirmed = isVerifiedPaidOrder(payload.order);
-      if (payload.order.verified_paid !== confirmed) {
+      const confirmed = isVerifiedPaidOrder(snapshot);
+      if (snapshot.verified_paid !== confirmed) {
         throw new Error("La confirmación del pago requiere una nueva consulta.");
       }
-      setHasHistory(true); setOrder(payload.order);
-      setHistoryHasMore(page.hasMore); setHistoryNextOffset(typeof page.nextOffset === "number" ? page.nextOffset : payload.order.status_events.length);
+      setHasHistory(true); setOrder(snapshot);
+      setHistoryHasMore(page.hasMore); setHistoryNextOffset(typeof page.nextOffset === "number" ? page.nextOffset : snapshot.status_events.length);
       if (!paid && confirmed) router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo actualizar el seguimiento de la orden.");
