@@ -3083,3 +3083,16 @@ Se corrigió el parseo del offset en GET /api/support/tickets y GET /api/admin/s
 - Prompt Maestro de Mejoras Futuras intacto (blob SHA bde231dd62e0f01800505d6312268b2b30caa014).
 - Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues.
 - Progreso global estimado: **98% → 98%** (estimación manual, no métrica automática).
+
+
+## HITO 186 — exportación recuperable de archivos originales del titular (2026-12-26)
+
+- Se identificó una limitación funcional en la exportación de cuenta: el JSON incluía datos estructurados y metadatos, pero no ofrecía una vía para recuperar los archivos originales de los homenajes.
+- La ruta autenticada GET /api/account/export prepara enlaces firmados de descarga con vigencia de 10 minutos para fotografías listas en memorial-uploads, pistas de audio listas en memorial-audio, videos MP4 completados en memorial-videos y artefactos QR STL/SVG disponibles en el bucket privado indicado por cada placa.
+- El alcance se deriva de supabase.auth.getUser() y de los homenajes cuyo user_id corresponde al titular. Las fotos y pistas de audio también exigen owner_id del titular; los videos y placas se limitan a los IDs de esos homenajes.
+- El JSON incluye mediaDownloads y el plazo de expiración. La interfaz ofrece cada descarga con nombre descriptivo después de preparar la copia estructurada. Si un enlace vence, el titular puede generar una nueva exportación.
+- Los enlaces se crean exclusivamente mediante createSignedUrl; no se cambia la visibilidad de los buckets ni se copian objetos. Cualquier fallo al firmar un archivo hace fallar la exportación completa para no presentar una copia parcial como completa.
+- Las rutas internas se usan solo en el servidor y se eliminan de mediaMetadata, renderJobs y qrPlateArtifacts antes de serializar el JSON. No se incluyen secretos, tokens, PIN ni datos de otras cuentas.
+- Se añadieron contratos estáticos para comprobar el alcance por titular, la expiración, los buckets, la disponibilidad de archivos y la sanitización de paths.
+- No se agregaron migraciones, tablas, dependencias, proveedores ni servicios. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, pruebas locales ni workflows manuales.
+- Progreso global estimado: **98% → 98%** (estimación manual; mejora la portabilidad de datos, pero no sustituye la validación E2E productiva ni la activación operativa autorizada).
