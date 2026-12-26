@@ -46,7 +46,7 @@ export default function OfflineLibrary() {
   }, [requestProfiles]);
 
   const remove = async (slug: string) => {
-    if (!window.confirm("¿Eliminar la copia de este dispositivo? El homenaje original no se modifica.")) return;
+    if (!window.confirm("¿Eliminar la copia de este dispositivo? La historia original no se modifica.")) return;
     try {
       const registration = await navigator.serviceWorker.ready;
       if (!registration.active) throw new Error("Servicio sin conexión inactivo.");

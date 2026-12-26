@@ -296,7 +296,7 @@ class ApiAuthorizationContractTests(unittest.TestCase):
     def test_public_endpoints_return_minimal_public_data_and_use_secure_condolence_rpc(self):
         status = source("src/app/api/public/memorials/[slug]/status/route.ts")
         condolences = source("src/app/api/public/memorials/[slug]/condolences/route.ts")
-        self.assertIn('.select("slug,published_at,category,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links")', status)
+        self.assertIn('.select("slug,published_at,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links")', status)
         self.assertIn('.select("title,message,unlock_date,released_at")', status)
         self.assertIn('.select("revision")', status)
         self.assertNotIn('select("*")', status)
