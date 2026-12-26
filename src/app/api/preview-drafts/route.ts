@@ -29,6 +29,8 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     const { data, error } = await admin.from("preview_drafts").insert({
       ...parsed.data,
+      story_purpose: parsed.data.story_purpose,
+      life_status: parsed.data.life_status,
       birth_date: parsed.data.birth_date || null,
       death_date: parsed.data.death_date || null,
       epitaph: parsed.data.epitaph || null,

@@ -5,10 +5,14 @@ import { useRouter } from "next/navigation";
 import { countUploadedPreviewPhotos, pendingPreviewPhotos } from "@/lib/preview-upload-progress";
 
 const DRAFT_STORAGE_KEY = "inmemori:pending-preview-draft";
+type StoryPurpose = "memorial" | "personal_story" | "pet_profile" | "family_album" | "celebration" | "legacy";
+type LifeStatus = "alive" | "deceased" | "not_specified";
 
 type PreviewDraftResponse = {
   draft: {
     category: "person" | "pet";
+    story_purpose: StoryPurpose;
+    life_status: LifeStatus;
     full_name: string;
     birth_date: string | null;
     death_date: string | null;
@@ -22,6 +26,8 @@ type PreviewDraftResponse = {
 export function FreePreviewForm() {
   const router = useRouter();
   const [category, setCategory] = useState<"person" | "pet">("person");
+  const [storyPurpose, setStoryPurpose] = useState<StoryPurpose>("memorial");
+  const [lifeStatus, setLifeStatus] = useState<LifeStatus>("not_specified");
   const [name, setName] = useState("");
   const [birth, setBirth] = useState("");
   const [death, setDeath] = useState("");
@@ -73,6 +79,8 @@ export function FreePreviewForm() {
         setDraftId(savedId);
         setRecoveryFailed(false);
         setCategory(result.draft.category);
+        setStoryPurpose(result.draft.story_purpose ?? "memorial");
+        setLifeStatus(result.draft.life_status ?? "not_specified");
         setName(result.draft.full_name);
         setBirth(result.draft.birth_date ?? "");
         setDeath(result.draft.death_date ?? "");
@@ -115,6 +123,7 @@ export function FreePreviewForm() {
     setError("");
     if (photos && photos.length > 3) { setError("Podés cargar hasta 3 fotografías."); return; }
     if (!draftId && birth && death && birth > death) { setError("La fecha de fallecimiento no puede ser anterior al nacimiento."); return; }
+    if (!draftId && lifeStatus === "alive" && death) { setError("Una historia marcada como viva no puede incluir fecha de fallecimiento."); return; }
     if (draftId && uploadedPhotoCount > (photos?.length ?? 0)) {
       setError("Volvé a seleccionar las mismas fotografías, en el mismo orden, para continuar la carga.");
       return;
@@ -133,7 +142,7 @@ export function FreePreviewForm() {
       if (!activeDraftId) {
         const response = await fetch("/api/preview-drafts", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ category, full_name: name, birth_date: birth || null, death_date: death || null, epitaph: epitaph || null, biography_raw: story || null })
+          body: JSON.stringify({ category, story_purpose: storyPurpose, life_status: lifeStatus, full_name: name, birth_date: birth || null, death_date: death || null, epitaph: epitaph || null, biography_raw: story || null })
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "No se pudo crear el borrador.");
@@ -176,20 +185,31 @@ export function FreePreviewForm() {
 
   const draftStarted = Boolean(draftId);
   return <form onSubmit={submit} className="space-y-4 rounded-3xl border border-slate/10 bg-white p-6 shadow-sm sm:p-8">
-    <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Sin registro ni tarjeta</p><h2 className="mt-2 font-display text-2xl font-semibold">Crear vista previa gratis</h2><p className="mt-2 text-sm text-slate/60">Prepará un homenaje privado y mirá cómo quedaría antes de decidir.</p></div>
+    <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Sin registro ni tarjeta</p><h2 className="mt-2 font-display text-2xl font-semibold">Crear vista previa gratis</h2><p className="mt-2 text-sm text-slate/60">Creá una historia privada para una persona o mascota, esté viva o sea un recuerdo, y mirá cómo quedaría antes de decidir.</p></div>
     {draftStarted && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Tu borrador está guardado. Podés continuar sin crear otro; los datos originales quedan protegidos mientras terminás de cargar las fotografías.</p>}
-    <label className="block text-sm font-medium">¿A quién recordamos?
-      <select disabled={draftStarted || recovering || recoveryFailed} value={category} onChange={e => setCategory(e.target.value as "person" | "pet")} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"><option value="person">Persona</option><option value="pet">Mascota</option></select>
+    <label className="block text-sm font-medium">¿Para quién es esta historia?
+      <select disabled={draftStarted || recovering || recoveryFailed} value={category} onChange={e => { const next = e.target.value as "person" | "pet"; setCategory(next); setStoryPurpose(next === "pet" ? "pet_profile" : "memorial"); }} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"><option value="person">Persona</option><option value="pet">Mascota</option></select>
+    </label>
+    <label className="block text-sm font-medium">¿Qué tipo de historia querés crear?
+      <select disabled={draftStarted || recovering || recoveryFailed} value={storyPurpose} onChange={e => setStoryPurpose(e.target.value as StoryPurpose)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60">
+        <option value="memorial">Homenaje</option>{category === "person" ? <option value="personal_story">Historia personal</option> : <option value="pet_profile">Perfil de mascota</option>}
+        <option value="family_album">Álbum familiar</option><option value="celebration">Celebración</option><option value="legacy">Legado</option>
+      </select>
+    </label>
+    <label className="block text-sm font-medium">Estado vital (opcional)
+      <select disabled={draftStarted || recovering || recoveryFailed} value={lifeStatus} onChange={e => { const next = e.target.value as LifeStatus; setLifeStatus(next); if (next === "alive") setDeath(""); }} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60">
+        <option value="not_specified">Prefiero no indicarlo</option><option value="alive">Está viva/o</option><option value="deceased">Falleció</option>
+      </select>
     </label>
     <label className="block text-sm font-medium">Nombre
       <input disabled={draftStarted || recovering || recoveryFailed} required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Nombre de la persona o mascota"/>
     </label>
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="block text-sm font-medium">Nacimiento (opcional)<input disabled={draftStarted || recovering || recoveryFailed} type="date" value={birth} onChange={e => setBirth(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"/></label>
-      <label className="block text-sm font-medium">Fallecimiento (opcional)<input disabled={draftStarted || recovering || recoveryFailed} type="date" value={death} onChange={e => setDeath(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"/></label>
+      <label className="block text-sm font-medium">{category === "pet" ? "Nacimiento o llegada (opcional)" : "Nacimiento (opcional)"}<input disabled={draftStarted || recovering || recoveryFailed} type="date" value={birth} onChange={e => setBirth(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"/></label>
+      <label className="block text-sm font-medium">Fallecimiento (opcional)<input disabled={draftStarted || recovering || recoveryFailed || lifeStatus === "alive"} type="date" value={death} onChange={e => setDeath(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"/></label>
     </div>
-    <label className="block text-sm font-medium">Epitafio (opcional)<input disabled={draftStarted || recovering || recoveryFailed} maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Una frase que lo/la represente"/></label>
-    <label className="block text-sm font-medium">Su historia (opcional)<textarea disabled={draftStarted || recovering || recoveryFailed} rows={4} maxLength={10000} value={story} onChange={e => setStory(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Compartí recuerdos y momentos importantes..."/></label>
+    <label className="block text-sm font-medium">{lifeStatus === "deceased" ? "Frase o dedicatoria (opcional)" : "Frase que la representa (opcional)"}<input disabled={draftStarted || recovering || recoveryFailed} maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Una frase significativa"/></label>
+    <label className="block text-sm font-medium">{category === "pet" ? "Su personalidad y aventuras (opcional)" : lifeStatus === "alive" ? "Su historia en vida (opcional)" : "Su historia (opcional)"}<textarea disabled={draftStarted || recovering || recoveryFailed} rows={4} maxLength={10000} value={story} onChange={e => setStory(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder={category === "pet" ? "Compartí su personalidad, costumbres y aventuras..." : lifeStatus === "alive" ? "Compartí momentos, aprendizajes y aquello que querés dejar registrado..." : "Compartí recuerdos y momentos importantes..."}/></label>
     <label className="block text-sm font-medium">Fotografías (hasta 3, JPG/PNG/WebP, 5 MB cada una)
       <input type="file" disabled={recovering || recoveryFailed} accept="image/jpeg,image/png,image/webp" multiple onChange={e => setPhotos(e.target.files)} className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-amber-50 file:px-4 file:py-2 file:font-semibold file:text-amber-900"/>
     </label>

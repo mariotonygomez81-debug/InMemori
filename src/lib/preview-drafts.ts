@@ -19,7 +19,7 @@ export async function getOwnedPreviewDraft(id: string, options: { allowClaimLeas
   if (!token) return null;
   const admin = createAdminClient();
   const { data, error } = await admin.from("preview_drafts")
-    .select("id,token_hash,category,full_name,birth_date,death_date,epitaph,biography_raw,created_at,expires_at,claimed_user_id,claimed_memorial_id,claimed_at,cleanup_lease_token,claim_lease_token,claim_lease_expires_at")
+    .select("id,token_hash,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography_raw,created_at,expires_at,claimed_user_id,claimed_memorial_id,claimed_at,cleanup_lease_token,claim_lease_token,claim_lease_expires_at")
     .eq("id", id).eq("token_hash", hashPreviewToken(token))
     .gt("expires_at", new Date().toISOString()).maybeSingle();
   const activeClaimLease = isPreviewClaimLeaseActive(data?.claim_lease_token ?? null, data?.claim_lease_expires_at ?? null);

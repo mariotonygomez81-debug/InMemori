@@ -22,6 +22,42 @@ test("enforces epitaph and biography bounds and rejects unknown fields", () => {
   assert.equal(anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana", user_id: "forged" }).success, false);
 });
 
+test("accepts explicit purpose and vital status for life-first anonymous previews", () => {
+  const living = anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana", story_purpose: "personal_story", life_status: "alive" });
+  assert.equal(living.success, true);
+  const pet = anonymousPreviewSchema.safeParse({ category: "pet", full_name: "Luna", story_purpose: "pet_profile", life_status: "alive" });
+  assert.equal(pet.success, true);
+  const legacyDefaults = anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana" });
+  assert.equal(legacyDefaults.success, true);
+  if (legacyDefaults.success) {
+    assert.equal(legacyDefaults.data.story_purpose, "memorial");
+    assert.equal(legacyDefaults.data.life_status, "not_specified");
+  }
+  assert.equal(anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana", story_purpose: "unknown" }).success, false);
+  assert.equal(anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana", life_status: "unknown" }).success, false);
+  assert.equal(anonymousPreviewSchema.safeParse({ category: "person", full_name: "Ana", life_status: "alive", death_date: "2020-01-01" }).success, false);
+});
+
+test("carries story purpose and vital status through anonymous preview creation, recovery and claim", () => {
+  const form = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
+  const preview = readFileSync("src/components/memorials/AnonymousPreview.tsx", "utf8");
+  const createRoute = readFileSync("src/app/api/preview-drafts/route.ts", "utf8");
+  const readRoute = readFileSync("src/app/api/preview-drafts/[id]/route.ts", "utf8");
+  const draftHelper = readFileSync("src/lib/preview-drafts.ts", "utf8");
+  const migration = readFileSync("supabase/migrations/072_anonymous_preview_story_lifecycle.sql", "utf8");
+  assert.ok(form.includes("story_purpose: storyPurpose, life_status: lifeStatus"));
+  assert.ok(form.includes("setStoryPurpose(result.draft.story_purpose"));
+  assert.ok(form.includes("setLifeStatus(result.draft.life_status"));
+  assert.ok(createRoute.includes("story_purpose: parsed.data.story_purpose"));
+  assert.ok(createRoute.includes("life_status: parsed.data.life_status"));
+  assert.ok(readRoute.includes("story_purpose: draft.story_purpose, life_status: draft.life_status"));
+  assert.ok(draftHelper.includes("category,story_purpose,life_status,full_name"));
+  assert.ok(preview.includes("purposeLabels[draft.story_purpose]"));
+  assert.ok(preview.includes('draft.life_status === "deceased"'));
+  assert.ok(migration.includes("d.story_purpose,d.life_status"));
+  assert.ok(migration.includes("story_purpose,life_status"));
+});
+
 test("checks real JPEG, PNG and WebP signatures, not only MIME labels", () => {
   assert.equal(validImageHeader("image/jpeg", new Uint8Array([0xff, 0xd8, 0xff, 0x00])), true);
   assert.equal(validImageHeader("image/png", new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), true);

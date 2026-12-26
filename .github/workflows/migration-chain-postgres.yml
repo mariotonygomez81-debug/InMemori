@@ -1,4 +1,4 @@
-name: InMemori migrations 001-042 + 044-049 + 054-071 security validation (043, 050-053 excluded)
+name: InMemori migrations 001-042 + 044-049 + 054-072 security validation (043, 050-053 excluded)
 
 on:
   push:
@@ -770,6 +770,45 @@ jobs:
 
       - name: Apply Hito 193 audited partner account lifecycle migration
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/071_admin_partner_account_management.sql
+
+      - name: Apply Hito 194 life-first anonymous preview schema and claim continuity
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/072_anonymous_preview_story_lifecycle.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $previewlifecheck$
+          declare definition text;
+          begin
+            if not exists(select 1 from information_schema.columns where table_schema='public' and table_name='preview_drafts' and column_name='story_purpose')
+              or not exists(select 1 from information_schema.columns where table_schema='public' and table_name='preview_drafts' and column_name='life_status') then
+              raise exception 'ANONYMOUS_PREVIEW_LIFECYCLE_COLUMNS_MISSING';
+            end if;
+            if not exists(select 1 from pg_constraint where conrelid='public.preview_drafts'::regclass and conname='preview_drafts_story_purpose_check')
+              or not exists(select 1 from pg_constraint where conrelid='public.preview_drafts'::regclass and conname='preview_drafts_life_status_check') then
+              raise exception 'ANONYMOUS_PREVIEW_LIFECYCLE_CHECKS_MISSING';
+            end if;
+            if has_table_privilege('anon','public.preview_drafts','SELECT')
+              or has_table_privilege('authenticated','public.preview_drafts','SELECT')
+              or not has_table_privilege('service_role','public.preview_drafts','SELECT') then
+              raise exception 'ANONYMOUS_PREVIEW_DRAFT_PRIVACY_MISMATCH';
+            end if;
+            if has_function_privilege('anon','public.finalize_preview_claim_transfer(uuid,text,uuid,bigint)','EXECUTE')
+              or not has_function_privilege('authenticated','public.finalize_preview_claim_transfer(uuid,text,uuid,bigint)','EXECUTE') then
+              raise exception 'ANONYMOUS_PREVIEW_CLAIM_GRANTS_MISMATCH';
+            end if;
+            select pg_get_functiondef('public.finalize_preview_claim_transfer(uuid,text,uuid,bigint)'::regprocedure) into definition;
+            if position('STORY_PURPOSE' in upper(definition))=0 or position('LIFE_STATUS' in upper(definition))=0 then
+              raise exception 'ANONYMOUS_PREVIEW_CLAIM_LIFECYCLE_NOT_PERSISTED';
+            end if;
+            if not exists(select 1 from information_schema.columns where table_schema='public' and table_name='public_memorial_profiles' and column_name='life_status') then
+              raise exception 'CONSENTED_LIFE_STATUS_PROJECTION_MISSING';
+            end if;
+            select pg_get_viewdef('inmemori_private.public_memorial_profiles'::regclass) into definition;
+            if position('SHOW_LIFE_STATUS' in upper(definition))=0
+              or position('INMEMORI-LIFE-STATUS-V1' in upper(definition))=0 then
+              raise exception 'PUBLIC_LIFE_STATUS_CONSENT_GATE_MISSING';
+            end if;
+          end $previewlifecheck$;
+          SQL
 
       - name: Run owner-scoped account erasure processor unit tests
         run: python -m unittest -v workers.tests.test_account_deletion_processor

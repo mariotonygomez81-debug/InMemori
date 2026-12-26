@@ -25,7 +25,7 @@ export async function GET(_request: Request, { params }: Context) { const { id }
       return { id: photo.id, url: data.signedUrl, sort_order: photo.sort_order };
     }));
     return NextResponse.json({ draft: {
-      id: draft.id, category: draft.category, full_name: draft.full_name,
+      id: draft.id, category: draft.category, story_purpose: draft.story_purpose, life_status: draft.life_status, full_name: draft.full_name,
       birth_date: draft.birth_date, death_date: draft.death_date, epitaph: draft.epitaph,
       biography_raw: draft.biography_raw, expires_at: draft.expires_at,
       photos: signedPhotos, pending_photo_count: pendingPhotoCount
