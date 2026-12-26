@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { summarizeCommissionSelection } from "@/lib/partner-commissions";
 
 type Partner = { id: string; full_name: string | null; email: string | null; partner_code: string };
@@ -43,6 +43,7 @@ export function PartnerCommissionSettlementPanel() {
   const [loadingSection, setLoadingSection] = useState<Section | "">("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const partnerRequestVersion = useRef(0);
 
   const request = useCallback(async (params: URLSearchParams) => {
     const suffix = params.size ? `?${params.toString()}` : "";
@@ -53,19 +54,23 @@ export function PartnerCommissionSettlementPanel() {
   }, []);
 
   const load = useCallback(async () => {
+    const version = ++partnerRequestVersion.current;
     setLoading(true);
     setError("");
     try {
       const params = new URLSearchParams();
       if (partnerId) params.set("partnerId", partnerId);
       const data = await request(params);
+      if (version !== partnerRequestVersion.current) return;
       setPayload(data);
       setPartnerId(current => current || data.selectedPartnerId || data.partners?.items?.[0]?.id || "");
       setSelectedIds([]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo cargar el estado de comisiones.");
+      if (version === partnerRequestVersion.current) {
+        setError(cause instanceof Error ? cause.message : "No se pudo cargar el estado de comisiones.");
+      }
     } finally {
-      setLoading(false);
+      if (version === partnerRequestVersion.current) setLoading(false);
     }
   }, [partnerId, request]);
 
@@ -81,6 +86,7 @@ export function PartnerCommissionSettlementPanel() {
 
   async function loadMore(section: Section) {
     if (loadingSection || !payload[section === "partners" ? "partners" : section === "orders" ? "eligibleOrders" : "settlements"].hasMore) return;
+    const partnerVersion = partnerRequestVersion.current;
     setLoadingSection(section);
     setError("");
     try {
@@ -92,6 +98,7 @@ export function PartnerCommissionSettlementPanel() {
       }
       if (section === "settlements") params.set("settlementOffset", String(payload.settlements.nextOffset));
       const data = await request(params);
+      if (section === "orders" && partnerVersion !== partnerRequestVersion.current) return;
       if (section === "partners") setPayload(current => ({
         ...current, partners: {
           ...data.partners,
@@ -118,15 +125,21 @@ export function PartnerCommissionSettlementPanel() {
   }
 
   async function selectPartner(nextPartnerId: string) {
+    const version = ++partnerRequestVersion.current;
     setPartnerId(nextPartnerId);
     setSelectedIds([]);
     setError("");
+    setPayload(current => ({ ...current, eligibleOrders: emptyPage<EligibleOrder>() }));
     try {
       const params = new URLSearchParams({ section: "orders", partnerId: nextPartnerId });
       const data = await request(params);
-      setPayload(current => ({ ...current, eligibleOrders: data.eligibleOrders }));
+      if (version === partnerRequestVersion.current) {
+        setPayload(current => ({ ...current, eligibleOrders: data.eligibleOrders }));
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron consultar las comisiones del aliado.");
+      if (version === partnerRequestVersion.current) {
+        setError(cause instanceof Error ? cause.message : "No se pudieron consultar las comisiones del aliado.");
+      }
     }
   }
 
@@ -171,7 +184,7 @@ export function PartnerCommissionSettlementPanel() {
       {notice && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       <div className="mt-5 grid gap-4 md:grid-cols-2">
         <label className="block text-sm font-medium">Aliado
-          <select value={partnerId} onChange={event => void selectPartner(event.target.value)} disabled={loading || busy || !payload.partners.items.length} className="mt-2 w-full rounded-xl border border-slate/15 bg-white p-3">
+          <select value={partnerId} onChange={event => void selectPartner(event.target.value)} disabled={loading || busy || Boolean(loadingSection) || !payload.partners.items.length} className="mt-2 w-full rounded-xl border border-slate/15 bg-white p-3">
             {payload.partners.items.map(item => <option key={item.id} value={item.id}>{item.full_name || item.email || item.partner_code} · {item.partner_code}</option>)}
           </select>
         </label>

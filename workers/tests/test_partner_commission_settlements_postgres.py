@@ -233,18 +233,21 @@ class PartnerCommissionSettlementPostgresTests(unittest.TestCase):
         self.assertNotIn(str(settled_order), all_ids)
 
     def test_dashboard_rpc_paginates_settlement_history_and_partner_directory(self):
+        with self.db.cursor() as cur:
+            cur.execute("SELECT count(*) FROM public.partner_commission_settlements")
+            settlement_offset = cur.fetchone()[0]
         for index in range(52):
             order_id = self.create_order(commission=2000 + index)
             self.record(self.partner_id, [order_id], reference=f"DASHBOARD-HISTORY-{uuid.uuid4().hex[:16]}")
         with self.db.cursor() as cur:
             cur.execute(
-                "SELECT public.admin_list_partner_commission_dashboard(%s,0,0,0,%s)",
-                (str(self.admin_id), str(self.partner_id)),
+                "SELECT public.admin_list_partner_commission_dashboard(%s,0,0,%s,%s)",
+                (str(self.admin_id), settlement_offset, str(self.partner_id)),
             )
             first = cur.fetchone()[0]
             cur.execute(
-                "SELECT public.admin_list_partner_commission_dashboard(%s,0,0,50,%s)",
-                (str(self.admin_id), str(self.partner_id)),
+                "SELECT public.admin_list_partner_commission_dashboard(%s,0,0,%s,%s)",
+                (str(self.admin_id), settlement_offset + 50, str(self.partner_id)),
             )
             second = cur.fetchone()[0]
             cur.execute(
