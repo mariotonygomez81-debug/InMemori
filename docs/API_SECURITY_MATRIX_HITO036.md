@@ -52,7 +52,7 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 | /api/preview-drafts/cleanup | POST | Bearer secreto | Tarea interna; solo drafts vencidos/no reclamados y objetos temporales | M; excepción Bearer | — | no-store |
 | /api/preview-drafts | POST | Anónimo + rate limit | Preview con token aleatorio; cookie HttpOnly/SameSite y hash DB | M | JSON 16 KiB | no-store |
 | /api/public/memorials/[slug]/condolence-reports | POST | Anónimo; memorial publicado, consentimiento de condolencias vigente y mensaje aprobado; clave idempotente y rate limit por mensaje/memorial | M | JSON 4 KiB | no-store |
-| /api/public/memorials/[slug]/condolences | POST | Anónimo + rate limit | Memorial publicado; mensaje validado y moderación pendiente | M | JSON 16 KiB | no-store |
+| /api/public/memorials/[slug]/condolences | GET/POST | GET anónimo read-only sobre vista pública aprobada y paginada; POST anónimo + rate limit | GET offset acotado; POST mensaje validado y moderación pendiente | GET sin cuerpo; POST JSON 16 KiB | no-store |
 | /api/public/memorials/[slug]/status | GET | Anónimo | Solo perfil público publicado; GET read-only, sin liberar cápsulas | — | — | no-store |
 | /api/referrals/capture | POST | Anónimo + rate limit | Código aliado activo consultado en DB; cookie firmada | M | JSON 2 KiB | no-store |
 | /api/webhooks/mercadopago | POST | Firma HMAC + consulta API proveedor | Pago, referencia, importe, moneda y estado reconciliados; no confía en body para aprobar | M; excepción headers firma/ID, firma obligatoria | JSON 64 KiB | no-store |
