@@ -25,9 +25,7 @@ begin
   -- Render completion is the only path that creates the initial pending YouTube upload.
   if current_setting('inmemori.render_claim_operation',true)='write'
      and old.status='processing' and new.status='completed'
-     and old.render_claim_token is not null
-     and nullif(current_setting('inmemori.render_claim_token',true),'')::uuid=old.render_claim_token
-     and new.render_claim_token is not distinct from old.render_claim_token
+     and nullif(current_setting('inmemori.render_claim_token',true),'') is not null
      and new.youtube_upload_status='pending'
      and new.youtube_upload_attempts=old.youtube_upload_attempts
      and new.youtube_upload_claim_token is not distinct from old.youtube_upload_claim_token
