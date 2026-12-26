@@ -3319,3 +3319,18 @@ Los paths de Storage no se incluyen como campos de los metadatos exportados. Los
 - No pruebas locales ni pruebas con usuarios. No escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, workflows manuales, recursos nuevos ni costos. No se contactó YouTube real ni se activó el worker.
 - PR #1 permanece abierta en Draft, sin merge; `main` permanece intacta. Prompt Maestro de Mejoras Futuras sin cambios.
 - **Hito 200 cerrado documentalmente. Progreso global estimado: 95%**, manual y provisional. La brecha de concurrencia queda corregida y validada por CI, pero el uploader actualizado y la plataforma todavía no están desplegados/validados en producción.
+
+
+## Hito 201 — Reconciliación de excepciones de pago posteriores a la aprobación (26-12-2026)
+
+- Se cerró una brecha P0 del ciclo de pagos: el webhook consultaba el estado actual de Mercado Pago, pero la RPC devolvía duplicado al recibir un estado posterior del mismo pago ya aprobado. Además, la validación HTTP no admitía estados logísticos posteriores a `paid`.
+- La migración versionada `075_reconcile_post_payment_exceptions.sql` amplía el journal privado de eventos con resultados `refunded`, `partially_refunded` y `charged_back`; la RPC acepta el mismo pago en los estados `paid`, `queued_render`, `ready_to_print`, `printed` y `shipped`, y registra excepciones de manera idempotente.
+- La precedencia de excepción es monotónica: una notificación antigua `approved` no puede limpiar un reembolso/contracargo posterior, y un estado de menor severidad no puede reemplazar uno de mayor severidad.
+- La orden conserva su estado logístico, ID de pago, fecha de pago y snapshot histórico de comisión. Las excepciones dejan de ser consideradas pagos verificados por las funciones de producto existentes y no son elegibles para nuevas liquidaciones que exigen `mp_provider_status='approved'`.
+- Se incorporó en administración el filtro de excepciones y el indicador agregado, y en el estado visible al titular etiquetas explícitas de reembolso, reembolso parcial y contracargo.
+- No se implementaron reembolsos automáticos, reversos contables, reversión de liquidaciones ya registradas ni despublicación/cancelación automática de productos ya entregados. Esas políticas requieren definición y revisión manual.
+- La identidad del evento interno incorpora el digest del payload, de modo que cambios del mismo estado del proveedor no quedan colapsados por la clave de estado sola.
+- Migración 075 agregada a las cadenas PostgreSQL desechables de CI. No se aplicó a Supabase remoto.
+- Commit funcional: `61b687d047242ad9010b2de97e441699f6454083`; ajuste de pruebas: `c5c9b1390e392b3e2e1de8ee3f037f4dfbdda0ab`.
+- CI final del HEAD funcional: 9/9 checks SUCCESS; TypeScript y ESLint SUCCESS; pruebas de aplicación 416/416; PostgreSQL full-schema 66 tests OK (4 skips); queue/concurrency 34 tests; worker lifecycle 117 tests; migration-chain SUCCESS.
+- Sin pruebas locales ni pruebas con usuarios; sin llamadas reales a Mercado Pago; sin escrituras/migraciones remotas Supabase/Storage; sin despliegues ni cambios Render; sin workflows manuales. PR #1 sigue abierta en Draft y `main` permanece intacta.

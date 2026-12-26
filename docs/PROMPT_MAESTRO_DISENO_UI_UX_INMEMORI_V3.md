@@ -1125,3 +1125,12 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - La operación interna de subida ahora usa token de claim por intento y lease renovable de 15 minutos. Los trabajos recuperados reciben un token nuevo; el intento anterior no puede cambiar el estado ni cerrar el trabajo.
 - El worker renueva el lease durante la carga reanudable. El panel de administración conserva el reintento auditado; el MP4 y el ID de YouTube existentes se preservan. No se expone el token ni el lease a la UI.
 - La privacidad `private` sigue siendo obligatoria. No se habilita video público/no listado ni se cambia la experiencia del visitante. CI validó el flujo en PostgreSQL desechable y con mocks; sin despliegue ni pruebas con usuarios.
+
+
+## Hito 201 — Estados de pago excepcionales en paneles (26-12-2026)
+
+- El panel de administración añade el filtro servidor `Reembolsos y contracargos · revisión`, un indicador agregado `Pagos con excepción` y etiquetas diferenciadas para reembolso, reembolso parcial y contracargo.
+- La columna logística conserva el estado físico real de la orden. La columna de pago muestra por separado el estado vigente informado por Mercado Pago; órdenes con excepción no habilitan acciones logísticas que requieren pago verificado.
+- El titular ve una etiqueta explícita de excepción y revisión manual, en lugar de un falso mensaje de pago confirmado.
+- El panel no ofrece botones de reembolso, reverso, cancelación de entrega o modificación manual de pago. Las decisiones y políticas financieras quedan fuera de este hito.
+- El resumen y los listados usan consultas acotadas y no exponen el identificador privado de pago.

@@ -170,3 +170,13 @@ Las rutas GET de la bandeja del titular y de la bandeja administrativa aceptan o
 - El worker ya no escribe columnas YouTube directamente: renueva antes de descargar, tras cada chunk y antes de completar; los errores de intento obsoleto no modifican el trabajo. La privacidad `private` y la reconciliación por marcador único se mantienen.
 - La migración 074 se valida solo en PostgreSQL desechable. No aplicar remotamente ni iniciar el worker hasta drenar la versión anterior y coordinar migración 074 + versión nueva.
 - CI final: 3/3 push y 7/7 pull_request SUCCESS; PostgreSQL full-schema 64 OK (4 skips), queue PostgreSQL 34 OK, worker lifecycle/supervisor 117 OK, migration-chain 34 OK, account deletion unit 10 OK. Sin pruebas locales, usuarios, YouTube real, Supabase remoto ni despliegues.
+
+
+## Hito 201 — Reconciliación de estados posteriores del proveedor (26-12-2026)
+
+- `POST /api/webhooks/mercadopago`: conserva la verificación de firma, request ID, lookup directo del pago, referencia externa, importe y moneda; la clave de evento interno incorpora el digest del payload para no colapsar cambios de estado del mismo pago.
+- RPC `apply_verified_mercadopago_payment`: sigue siendo `SECURITY DEFINER`, con ejecución exclusiva de `service_role`. Permite reconciliar el mismo ID de pago en órdenes pagadas o con estados logísticos posteriores. Los estados `refunded`, `partially_refunded` y `charged_back` quedan registrados en el journal privado y actualizan el estado del proveedor con precedencia monotónica.
+- Las excepciones conservan estado logístico, fecha e ID de pago y snapshot de comisión; no producen reversos ni liquidaciones automáticas. Las operaciones que exigen proveedor `approved` dejan de considerar verificada la orden.
+- `GET /api/admin/orders?status=payment_exception`: requiere contexto administrativo activo; devuelve órdenes filtradas por estados excepcionales, sin incluir `mp_payment_id`. La UI ofrece revisión de solo lectura.
+- `GET /api/admin/overview`: agrega un contador de órdenes con excepción, bajo el mismo contexto administrativo.
+- La migración 075 se valida en PostgreSQL desechable de CI; no se aplica a Supabase remoto en esta etapa.

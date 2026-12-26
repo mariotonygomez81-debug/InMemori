@@ -9300,3 +9300,23 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - No pruebas locales ni pruebas con usuarios. No escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, workflows manuales, recursos nuevos ni costos. No se contactó YouTube real ni se activó el worker.
 - PR #1 permanece abierta en Draft, sin merge; `main` permanece intacta. Prompt Maestro de Mejoras Futuras sin cambios.
 - **Hito 200 cerrado documentalmente. Progreso global estimado: 95%**, manual y provisional. La brecha de concurrencia queda corregida y validada por CI, pero el uploader actualizado y la plataforma todavía no están desplegados/validados en producción.
+
+
+## Hito 201 — Excepciones de pago posteriores a la aprobación (26-12-2026)
+
+**Prioridad P0:** se detectó que la RPC `apply_verified_mercadopago_payment` devolvía `duplicate` para cualquier notificación posterior al pago aprobado con el mismo ID. La validación del webhook también solo trataba `paid` como estado pagado, aunque la orden pudiera estar en producción, lista para imprimir, impresa o despachada. Eso impedía reconciliar reembolsos, reembolsos parciales y contracargos posteriores.
+
+**Implementación:**
+- Nueva migración `075_reconcile_post_payment_exceptions.sql`: amplía los resultados del journal privado, reescribe la RPC server-only y acepta estados logísticos posteriores al pago para el mismo ID de proveedor.
+- Registra estados de excepción con clave idempotente basada en pago + estado + digest del payload. La precedencia de excepción evita que un evento aprobado antiguo o una excepción de menor precedencia borren una excepción ya observada.
+- Conserva el estado logístico, `mp_payment_id`, `paid_at` y `commission_ars`; no realiza reversos automáticos ni altera el ledger append-only de liquidaciones.
+- Actualiza validación HTTP de pagos, etiquetas para titulares, filtros administrativos y métrica agregada de órdenes con excepción.
+- Las excepciones ya no se consideran pago verificado y el filtro administrativo es de lectura/revisión manual. No se exponen IDs de pago en la respuesta administrativa.
+- Actualiza pruebas unitarias y PostgreSQL: refund después de pago, chargeback después de despacho, idempotencia, preservación de logística/comisión y protección frente a una aprobación antigua.
+- Añade migración 075 a workflows automáticos de PostgreSQL desechable.
+
+**CI final del commit funcional `c5c9b1390e392b3e2e1de8ee3f037f4dfbdda0ab`:** 9/9 checks SUCCESS. App checks: TypeScript SUCCESS, 416/416 tests, ESLint SUCCESS. PostgreSQL full-schema: 66 tests OK (4 skips); queue/concurrency: 34 tests; worker lifecycle: 117 tests. Migration-chain SUCCESS. Los fallos del primer ciclo (dos expectativas antiguas de UI y dos accesos de tupla en pruebas nuevas) se corrigieron y el segundo ciclo quedó verde; no se deshabilitaron suites ni se relajaron controles.
+
+**Límites:** migración solo versionada y validada en CI; no aplicada remotamente. No se llamó a Mercado Pago real ni se realizaron reembolsos/contracargos reales. Sin pruebas locales, pruebas con usuarios, despliegues, cambios Render, escrituras remotas ni workflows manuales. PR #1 continúa abierta en Draft; `main` intacta.
+
+**Commits:** funcional `61b687d047242ad9010b2de97e441699f6454083`; correcciones de pruebas `c5c9b1390e392b3e2e1de8ee3f037f4dfbdda0ab`.
