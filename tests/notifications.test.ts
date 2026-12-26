@@ -65,6 +65,7 @@ test("customer dashboard exposes persistent order and support notifications", ()
   assert.match(ui, /Cargar más avisos/);
   assert.match(ui, /requestSequence/);
   assert.match(ui, /current\.map\(item => item\.id\)/);
+  assert.match(ui, /items\.length === 0 && !error/);
 });
 
 test("both API security matrices include the owner-scoped notification route", () => {
