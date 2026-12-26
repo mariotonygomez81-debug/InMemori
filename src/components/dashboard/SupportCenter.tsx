@@ -49,6 +49,21 @@ export function SupportCenter(){
       setError(cause instanceof Error?cause.message:"No se pudo cargar soporte.");
     }finally{if(id===requestId.current)setLoading(false);}
   },[]);
+  async function loadMore(){
+    if(loadingMore||!hasMore)return;
+    const id=requestId.current,offset=nextOffset;
+    setLoadingMore(true);setError("");
+    try{
+      const response=await fetch(`/api/support/tickets?offset=${offset}`,{cache:"no-store"});
+      const data=await response.json();
+      if(id!==requestId.current)return;
+      if(!response.ok)throw new Error(data.error||"No se pudieron cargar más solicitudes.");
+      setTickets(current=>{const known=new Set(current.map(ticket=>ticket.id));return [...current,...(data.tickets??[]).filter((ticket:Ticket)=>!known.has(ticket.id))];});
+      setHasMore(Boolean(data.hasMore));setNextOffset(Number(data.nextOffset??offset));
+    }catch(cause){if(id===requestId.current)setError(cause instanceof Error?cause.message:"No se pudieron cargar más solicitudes.");}
+    finally{if(id===requestId.current)setLoadingMore(false);}
+  }
+
   useEffect(()=>{void load();return()=>{requestId.current+=1;};},[load]);
 
   useEffect(()=>{
