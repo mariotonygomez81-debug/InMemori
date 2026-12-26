@@ -2,7 +2,7 @@ import os
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from workers.account_deletion_processor import (
     BUCKETS,
@@ -11,6 +11,7 @@ from workers.account_deletion_processor import (
     _object_is_owned,
     _remove_and_confirm,
     _storage_manifest,
+    process_account_deletion_request,
     process_approved_account_deletion_requests,
 )
 
@@ -149,6 +150,60 @@ class AccountDeletionProcessorTests(unittest.TestCase):
                 process_approved_account_deletion_requests(NoAccess()),
                 {"checked": 0, "completed": 0, "blocked": 0, "disabled": 1},
             )
+
+
+    def test_processor_orchestrates_storage_treatment_auth_removal_and_verification_in_order(self):
+        from workers.account_deletion_processor import TABLE_COLUMNS
+
+        inventory = {table: [] for table in TABLE_COLUMNS}
+        events = []
+        db = Database()
+        db.auth = type("Auth", (), {})()
+        db.auth.admin = type("Admin", (), {})()
+        db.auth.admin.delete_user = Mock(side_effect=lambda user_id: events.append("auth.delete_user") or Response())
+        run_id = "66666666-6666-4666-8666-666666666666"
+
+        def rpc(name, _args):
+            events.append(name)
+            if name == "begin_account_deletion_run":
+                return [{"run_id": run_id, "user_id": USER, "status": "inventorying"}]
+            return True
+
+        def verify(*_args):
+            events.append("verification_receipts")
+
+        with (
+            patch("workers.account_deletion_processor._rpc", side_effect=rpc),
+            patch("workers.account_deletion_processor._execute", return_value=[]),
+            patch("workers.account_deletion_processor._read_owner_inventory", return_value=inventory),
+            patch("workers.account_deletion_processor._storage_manifest", return_value=[]),
+            patch("workers.account_deletion_processor._register_manifest", return_value=([], "a" * 64)),
+            patch("workers.account_deletion_processor._auth_user_absent", side_effect=[False, True]),
+            patch("workers.account_deletion_processor._verify_and_record", side_effect=verify),
+        ):
+            result = process_account_deletion_request(db, "77777777-7777-4777-8777-777777777777")
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["manifest_items"], 0)
+        self.assertLess(events.index("mark_account_deletion_storage_cleaned"), events.index("apply_account_deletion_data_treatment"))
+        self.assertLess(events.index("apply_account_deletion_data_treatment"), events.index("auth.delete_user"))
+        self.assertLess(events.index("auth.delete_user"), events.index("mark_account_deletion_auth_removed"))
+        self.assertLess(events.index("mark_account_deletion_auth_removed"), events.index("verification_receipts"))
+        db.auth.admin.delete_user.assert_called_once_with(USER)
+
+    def test_manual_review_result_never_enters_destructive_processing(self):
+        db = Database()
+        calls = []
+
+        def rpc(name, _args):
+            calls.append(name)
+            return [{"run_id": None, "user_id": USER, "status": "manual_review_required"}]
+
+        with patch("workers.account_deletion_processor._rpc", side_effect=rpc):
+            result = process_account_deletion_request(db, "88888888-8888-4888-8888-888888888888")
+
+        self.assertEqual(result["status"], "manual_review_required")
+        self.assertEqual(calls, ["begin_account_deletion_run"])
 
     def test_sql_contract_preserves_journals_and_requires_verified_manifest(self):
         migration = (ROOT / "supabase/migrations/066_account_deletion_processor_manifest_and_treatment.sql").read_text()
