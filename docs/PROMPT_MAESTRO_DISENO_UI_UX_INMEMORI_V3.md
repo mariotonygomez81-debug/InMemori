@@ -833,3 +833,13 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - La confirmación final depende de la RPC transaccional que bloquea la misma fila que el worker. Ante una carrera, mostrar el error del servidor y refrescar el estado; nunca anunciar éxito antes de la respuesta confirmada.
 - Mantener el historial de solicitud visible y el registro append-only de retiro. No mostrar identificadores internos, tokens, paths ni detalles del worker.
 - No agregar un control para ejecutar, liberar o reintentar el worker. La compuerta permanece cerrada hasta autorización operativa separada.
+
+
+## HITO 179 — libro público de condolencias: historial paginado
+
+- La página pública presenta los 50 mensajes aprobados más recientes y, cuando hay más, un control «Cargar más mensajes» para recorrer el historial.
+- La lista conserva orden cronológico inverso estable (`created_at DESC, id DESC`) y concatena páginas sin duplicar identificadores.
+- La consulta incremental usa la ruta pública existente en modo GET, `cache: no-store`, offset validado y bloques de 50. No se expone contenido pendiente ni información de moderación.
+- El origen de datos es la vista pública `public_memorial_condolences`; la publicación y el consentimiento familiar continúan siendo condiciones obligatorias de la proyección. Si la lectura incremental falla, el contenido ya cargado permanece visible y se ofrece el error para reintentar.
+- La acción de envío, el consentimiento de publicación, la revisión familiar, la denuncia y la vela virtual no cambian. No se incorpora scroll infinito ni carga automática: el visitante solicita explícitamente cada página.
+- No se requieren migraciones, nuevas vistas, permisos, tablas ni dependencias.
