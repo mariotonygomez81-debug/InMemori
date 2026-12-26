@@ -964,3 +964,7 @@ Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funci
 - Cada enlace se crea en servidor para recursos del titular y vence a los 10 minutos. La interfaz informa el vencimiento y permite preparar una exportación nueva si el enlace ya caducó.
 - Se mantienen estados de preparación, éxito y error accesibles; no se anuncia que un archivo esté disponible si la exportación o la firma de los enlaces falla.
 - La lista es responsive y permite descargar cada archivo por separado; no se simula un ZIP ni se afirma que los binarios estén incrustados en el JSON.
+
+
+### Aclaración visual de seguridad — Hito 186
+La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 minutos. La interfaz debe identificarlos como temporales y privados, advertir que no se compartan y permitir regenerarlos desde «Descargar mis datos». La URL es una credencial bearer temporal; no se debe copiar a analítica, logs ni contenido público.
