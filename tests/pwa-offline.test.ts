@@ -179,7 +179,7 @@ test("offline copies are invalidated when the publicly consented family tree cha
   const publicPage = readProjectFile("src/app/m/[slug]/page.tsx");
   const worker = readProjectFile("public/sw.js");
 
-  assert.ok(statusRoute.includes('select("slug,published_at,category,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links")'));
+  assert.ok(statusRoute.includes('select("slug,published_at,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links")'));
   assert.ok(statusRoute.includes("if (!Array.isArray(data.family_links))"));
   assert.ok(statusRoute.includes("const familyManifest = familyLinks"));
   assert.ok(statusRoute.includes("link.slug"));
