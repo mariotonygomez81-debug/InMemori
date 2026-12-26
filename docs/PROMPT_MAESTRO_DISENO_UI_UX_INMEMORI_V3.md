@@ -676,3 +676,11 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no se modificó y conserva SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
 - No pruebas locales ni workflows manuales; no escrituras remotas Supabase/Storage, migraciones remotas, Render ni despliegues. Sin costos ni recursos nuevos.
 - Progreso global estimado: **83%**.
+
+## Aplicación UI/UX — HITO 166 — estados operativos de eliminación de cuenta — 25/12/2026
+
+- La bandeja de Privacidad debe distinguir el estado del proceso de tratamiento de la disponibilidad del worker: compuerta cerrada/deshabilitado, procesamiento, revisión manual o retención, verificación fallida y tratamiento verificado.
+- La existencia de un proceso supervisado o un heartbeat saludable no equivale a que el tratamiento esté habilitado ni a que una solicitud se haya completado.
+- El titular y el administrador no deben ver una promesa de borrado al aprobar una solicitud. El estado final continúa condicionado al manifiesto sin pendientes, confirmación de ausencia de objetos Storage y las ocho verificaciones recientes PASS.
+- Los errores se presentan con mensajes seguros y recuperables; no exponer paths, identificadores internos de objetos, tokens, payloads ni trazas. Las solicitudes bloqueadas permanecen visibles para revisión humana.
+- Se mantiene el diseño Editorial Craft + Modern Spatial Web, panel app-like, responsive y accesible. Este registro define el contrato visual y no agrega botones, permisos ni cambios de UI sin respaldo del servidor.
