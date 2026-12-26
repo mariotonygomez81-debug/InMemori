@@ -704,6 +704,26 @@ jobs:
             end if;
           end $notificationcheck$;
           SQL
+      - name: Apply Hito 170 paginated condolence report queue and verify server-only RPC
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/068_paginate_public_condolence_reports.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $reportpagecheck$
+          begin
+            if to_regprocedure('public.list_public_condolence_reports(uuid,integer,integer)') is null then
+              raise exception 'CONDOLENCE_REPORT_PAGE_RPC_MISSING';
+            end if;
+            if has_function_privilege('anon','public.list_public_condolence_reports(uuid,integer,integer)','EXECUTE')
+              or has_function_privilege('authenticated','public.list_public_condolence_reports(uuid,integer,integer)','EXECUTE')
+              or not has_function_privilege('service_role','public.list_public_condolence_reports(uuid,integer,integer)','EXECUTE') then
+              raise exception 'CONDOLENCE_REPORT_PAGE_RPC_GRANTS_MISMATCH';
+            end if;
+            if position('ORDER BY R.CREATED_AT ASC,R.ID ASC' in upper(pg_get_functiondef('public.list_public_condolence_reports(uuid,integer,integer)'::regprocedure)))=0
+              or position('OFFSET P_OFFSET' in upper(pg_get_functiondef('public.list_public_condolence_reports(uuid,integer,integer)'::regprocedure)))=0 then
+              raise exception 'CONDOLENCE_REPORT_PAGE_ORDER_OR_OFFSET_MISSING';
+            end if;
+          end $reportpagecheck$;
+          SQL
       - name: Run owner-scoped account erasure processor unit tests
         run: python -m unittest -v workers.tests.test_account_deletion_processor
       - name: Run isolated B2B commission and admin YouTube retry PostgreSQL tests
