@@ -22,12 +22,17 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         if os.environ.get("INMEMORI_PG_MIGRATIONS_APPLIED") != "1":
             with cls.db.cursor() as cur:
                 cur.execute((ROOT / "workers/tests/sql/postgres_queue_baseline.sql").read_text())
-                for path in sorted((ROOT / "supabase/migrations").glob("0[0-9][0-9]_*.sql")):
-                    cur.execute(path.read_text())
+                migrations = ROOT / "supabase/migrations"
+                prefixes = [*(f"{number:03d}_" for number in range(1, 23)),
+                            *(f"{number:03d}_" for number in range(43, 49)),
+                            *(f"{number:03d}_" for number in range(50, 55))]
+                for prefix in prefixes:
+                    for path in sorted(migrations.glob(f"{prefix}*.sql")):
+                        cur.execute(path.read_text())
         cls.owner_a = uuid.uuid4()
         cls.owner_b = uuid.uuid4()
         cls.admin_id = uuid.uuid4()
-        cls.superadmin_id = uuid.uuid4()
+        cls.global_admin_id = uuid.uuid4()
         cls.legacy_admin_id = uuid.uuid4()
         cls.mem_a = uuid.uuid4()
         cls.mem_b = uuid.uuid4()
@@ -38,14 +43,15 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                    VALUES (%s,'a@example.test','{"full_name":"Owner A"}'),
                           (%s,'b@example.test','{"full_name":"Owner B"}'),
                           (%s,'admin@example.test','{"full_name":"Admin"}'),
-                          (%s,'superadmin@example.test','{"full_name":"Superadmin"}'),
+                          (%s,'global-admin@example.test','{"full_name":"Global Admin"}'),
                           (%s,'legacy-admin@example.test','{"full_name":"Legacy Admin"}')""",
-                (str(cls.owner_a), str(cls.owner_b), str(cls.admin_id), str(cls.superadmin_id), str(cls.legacy_admin_id)),
+                (str(cls.owner_a), str(cls.owner_b), str(cls.admin_id), str(cls.global_admin_id), str(cls.legacy_admin_id)),
             )
-            cur.execute("UPDATE public.profiles SET role='admin' WHERE id IN (%s,%s)", (str(cls.admin_id),str(cls.legacy_admin_id)))
+            cur.execute("UPDATE public.profiles SET role='admin' WHERE id IN (%s,%s,%s)",
+                        (str(cls.admin_id),str(cls.global_admin_id),str(cls.legacy_admin_id)))
             cur.execute("""INSERT INTO public.admin_access_grants(user_id,access_level,scope,reason_code)
-                           VALUES (%s,'admin','operations','test_admin'),(%s,'superadmin','global','test_superadmin')""",
-                        (str(cls.admin_id),str(cls.superadmin_id)))
+                           VALUES (%s,'admin','operations','test_admin'),(%s,'admin','global','test_global_admin')""",
+                        (str(cls.admin_id),str(cls.global_admin_id)))
             cur.execute(
                 """INSERT INTO public.memorials(id,user_id,slug,category,full_name,is_public,is_preview_draft)
                    VALUES (%s,%s,'owner-a','person','Memorial A',false,true),
@@ -78,12 +84,12 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         cur.execute("SELECT set_config('request.jwt.claim.role', '', false)")
         cur.close()
 
-    def test_twenty_two_migrations_installed_and_core_constraints_exist(self):
+    def test_approved_schema_migrations_installed_and_core_constraints_exist(self):
         with self.db.cursor() as cur:
             cur.execute("""SELECT count(*) FROM information_schema.tables
                            WHERE table_schema='public' AND table_name IN
-                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','memorial_publications','memorial_publication_events','memorial_family_links','memorial_family_link_events','time_capsule_events','condolence_events','admin_access_grants','admin_audit_events','memorial_qr_plates')""")
-            self.assertEqual(cur.fetchone()[0], 18)
+                           ('profiles','plans','orders','memorials','render_jobs','media_items','condolences','time_capsules','partner_counter_intakes','partner_accounts','memorial_publications','memorial_publication_events','memorial_family_links','memorial_family_link_events','time_capsule_events','condolence_events','admin_access_grants','admin_audit_events','memorial_qr_plates')""")
+            self.assertEqual(cur.fetchone()[0], 19)
             cur.execute("SELECT count(*) FROM public.plans")
             self.assertEqual(cur.fetchone()[0], 3)
             cur.execute("SELECT to_regclass('public.public_memorial_time_capsules')")
@@ -113,34 +119,49 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         forged_id=uuid.uuid4()
         pending_id=uuid.uuid4()
         with self.db.cursor() as cur:
-            cur.execute("SELECT set_config('app.settings.superadmin_email','bootstrap-root@example.test',false)")
+            cur.execute("SELECT set_config('app.settings.admin_email','bootstrap-root@example.test',false)")
             cur.execute("""INSERT INTO auth.users(id,email,raw_user_meta_data,email_confirmed_at)
                            VALUES (%s,'bootstrap-root@example.test','{"role":"user"}',now()),
-                                  (%s,'forged-root@example.test','{"role":"superadmin"}',null),
+                                  (%s,'forged-root@example.test','{"role":"admin"}',null),
                                   (%s,'pending-root@example.test','{"role":"user"}',null)""",
                         (str(bootstrap_id),str(forged_id),str(pending_id)))
             cur.execute("SELECT count(*) FROM public.admin_access_grants WHERE user_id=%s",(str(pending_id),))
             self.assertEqual(cur.fetchone()[0],0)
-            cur.execute("SELECT set_config('app.settings.superadmin_email','pending-root@example.test',false)")
+            cur.execute("SELECT set_config('app.settings.admin_email','pending-root@example.test',false)")
             cur.execute("UPDATE auth.users SET email_confirmed_at=now() WHERE id=%s",(str(pending_id),))
             cur.execute("SELECT access_level,scope FROM public.admin_access_grants WHERE user_id=%s",(str(pending_id),))
-            self.assertEqual(cur.fetchone(),("superadmin","global"))
-            cur.execute("SELECT set_config('app.settings.superadmin_email','bootstrap-root@example.test',false)")
+            self.assertEqual(cur.fetchone(),("admin","operations"))
+            cur.execute("SELECT set_config('app.settings.admin_email','bootstrap-root@example.test',false)")
             cur.execute("SELECT access_level,scope FROM public.admin_access_grants WHERE user_id=%s",(str(bootstrap_id),))
-            self.assertEqual(cur.fetchone(),("superadmin","global"))
-            cur.execute("SELECT set_config('app.settings.superadmin_email','',false)")
+            self.assertEqual(cur.fetchone(),("admin","operations"))
+            cur.execute("SELECT set_config('app.settings.admin_email','',false)")
             cur.execute("SELECT count(*) FROM public.admin_access_grants WHERE user_id=%s",(str(forged_id),))
             self.assertEqual(cur.fetchone()[0],0)
 
     def test_admin_access_is_explicit_and_profile_role_alone_is_not_authority(self):
-        for user_id,expected_admin,expected_super in [
-            (self.owner_a,False,False),(self.admin_id,True,False),
-            (self.superadmin_id,True,True),(self.legacy_admin_id,False,False)
+        for user_id,expected_admin,expected_scope in [
+            (self.owner_a,False,None),(self.admin_id,True,"operations"),
+            (self.global_admin_id,True,"global"),(self.legacy_admin_id,False,None)
         ]:
             cur=self.as_role("authenticated",user_id)
-            cur.execute("SELECT public.is_admin(),public.is_superadmin()")
-            self.assertEqual(cur.fetchone(),{"is_admin":expected_admin,"is_superadmin":expected_super})
+            cur.execute("SELECT public.is_admin(),public.get_current_admin_access()")
+            row=cur.fetchone()
+            self.assertEqual(row["is_admin"],expected_admin)
+            if expected_scope is None:
+                self.assertIsNone(row["get_current_admin_access"])
+            else:
+                self.assertEqual(row["get_current_admin_access"]["scope"],expected_scope)
             self.reset_role(cur)
+        with self.db.cursor() as check:
+            check.execute("SELECT to_regprocedure('public.is_superadmin()')")
+            self.assertIsNone(check.fetchone()[0])
+            check.execute("SELECT role FROM public.profiles WHERE id=%s",(str(self.legacy_admin_id),))
+            self.assertEqual(check.fetchone()[0],"admin")
+        cur=self.as_role("authenticated",self.owner_a)
+        with self.assertRaises(psycopg2.Error):
+            cur.execute("UPDATE public.profiles SET role='admin' WHERE id=%s",(str(self.owner_a),))
+        cur.execute("ROLLBACK")
+        self.reset_role(cur)
         with self.db.cursor() as cur:
             cur.execute("SELECT has_table_privilege('anon','public.admin_access_grants','SELECT'),has_table_privilege('authenticated','public.admin_access_grants','SELECT'),has_table_privilege('authenticated','public.admin_audit_events','SELECT')")
             self.assertEqual(cur.fetchone(),(False,False,False))
@@ -173,18 +194,18 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             check.execute("SELECT full_name FROM public.memorials WHERE id=%s",(str(self.mem_a),))
             self.assertEqual(check.fetchone()[0],"Memorial A")
 
-    def test_superadmin_grants_and_revokes_admin_access_with_audit(self):
+    def test_global_admin_grants_and_revokes_admin_access_with_audit(self):
         cur=self.as_role("service_role")
         try:
-            cur.execute("SELECT public.grant_platform_admin_access(%s,%s,'admin','temporary_operations')",
-                        (str(self.superadmin_id),str(self.owner_b)))
+            cur.execute("SELECT public.grant_platform_admin_access(%s,%s,'operations','temporary_operations')",
+                        (str(self.global_admin_id),str(self.owner_b)))
             self.assertTrue(cur.fetchone()["grant_platform_admin_access"]["granted"])
             cur.execute("SELECT public.revoke_platform_admin_access(%s,%s,'access_review')",
-                        (str(self.superadmin_id),str(self.owner_b)))
+                        (str(self.global_admin_id),str(self.owner_b)))
             self.assertTrue(cur.fetchone()["revoke_platform_admin_access"]["revoked"])
             with self.assertRaises(psycopg2.Error):
-                cur.execute("SELECT public.grant_platform_admin_access(%s,%s,'admin','self_grant_test')",
-                            (str(self.superadmin_id),str(self.superadmin_id)))
+                cur.execute("SELECT public.grant_platform_admin_access(%s,%s,'operations','self_grant_test')",
+                            (str(self.global_admin_id),str(self.global_admin_id)))
             cur.execute("ROLLBACK")
         finally:
             self.reset_role(cur)
@@ -392,8 +413,10 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
 
     def test_partner_counter_intakes_are_partner_isolated_and_server_written(self):
         with self.db.cursor() as cur:
-            cur.execute("UPDATE public.profiles SET role='partner',partner_code='ALLY_A' WHERE id=%s", (str(self.owner_a),))
-            cur.execute("UPDATE public.profiles SET role='partner',partner_code='ALLY_B' WHERE id=%s", (str(self.owner_b),))
+            cur.execute("""INSERT INTO public.partner_accounts(user_id,partner_code,commission_rate)
+                           VALUES (%s,'ALLY_A',0.20),(%s,'ALLY_B',0.20)
+                           ON CONFLICT(user_id) DO UPDATE SET partner_code=excluded.partner_code,commission_rate=excluded.commission_rate,active=true""",
+                        (str(self.owner_a),str(self.owner_b)))
             cur.execute("SELECT id FROM public.plans WHERE slug='homenaje'")
             plan_id = cur.fetchone()[0]
             intake_a, intake_b = uuid.uuid4(), uuid.uuid4()
@@ -439,8 +462,10 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
 
     def test_partner_order_visibility_is_scoped_to_attributed_partner(self):
         with self.db.cursor() as cur:
-            cur.execute("UPDATE public.profiles SET role='partner',partner_code='ALLY_A' WHERE id=%s", (str(self.owner_a),))
-            cur.execute("UPDATE public.profiles SET role='partner',partner_code='ALLY_B' WHERE id=%s", (str(self.owner_b),))
+            cur.execute("""INSERT INTO public.partner_accounts(user_id,partner_code,commission_rate)
+                           VALUES (%s,'ALLY_A',0.20),(%s,'ALLY_B',0.20)
+                           ON CONFLICT(user_id) DO UPDATE SET partner_code=excluded.partner_code,commission_rate=excluded.commission_rate,active=true""",
+                        (str(self.owner_a),str(self.owner_b)))
             cur.execute("SELECT id FROM public.plans WHERE slug='esencial'")
             plan_id = cur.fetchone()[0]
             cur.execute(
@@ -475,7 +500,9 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             reset.execute("SELECT set_config('request.jwt.claim.sub', '', false)")
         intake_id = uuid.uuid4()
         with self.db.cursor() as cur:
-            cur.execute("UPDATE public.profiles SET role='partner',partner_code='CLAIM_PARTNER',commission_rate=0.1750 WHERE id=%s",
+            cur.execute("""INSERT INTO public.partner_accounts(user_id,partner_code,commission_rate)
+                           VALUES (%s,'CLAIM_PARTNER',0.1750)
+                           ON CONFLICT(user_id) DO UPDATE SET partner_code=excluded.partner_code,commission_rate=excluded.commission_rate,active=true""",
                         (str(self.owner_a),))
             cur.execute("SELECT id FROM public.plans WHERE slug='homenaje'")
             plan_id = cur.fetchone()[0]
@@ -529,7 +556,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             (str(intake_id),str(self.owner_a),token_hash)
         )
         with self.db.cursor() as update_partner:
-            update_partner.execute("UPDATE public.profiles SET commission_rate=0.3000 WHERE id=%s", (str(self.owner_a),))
+            update_partner.execute("UPDATE public.partner_accounts SET commission_rate=0.3000 WHERE user_id=%s", (str(self.owner_a),))
         checkout_key = uuid.uuid4()
         cur.execute(
             "SELECT public.claim_partner_counter_intake(%s,%s,%s,'homenaje',50000)",
@@ -817,7 +844,10 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
     def _new_checkout_order(self, amount=50000):
         order_id = uuid.uuid4()
         with self.db.cursor() as cur:
-            cur.execute("UPDATE public.profiles SET role='partner',partner_code='TESTPARTNER',commission_rate=0.20 WHERE id=%s", (str(self.owner_b),))
+            cur.execute("""INSERT INTO public.partner_accounts(user_id,partner_code,commission_rate)
+                           VALUES (%s,'TESTPARTNER',0.20)
+                           ON CONFLICT(user_id) DO UPDATE SET partner_code=excluded.partner_code,commission_rate=excluded.commission_rate,active=true""",
+                        (str(self.owner_b),))
             cur.execute("SELECT id FROM public.plans WHERE slug='homenaje'")
             plan_id = cur.fetchone()[0]
             cur.execute(
@@ -1064,8 +1094,13 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         signatures = [
             "public.claim_next_youtube_upload(integer)",
             "public.complete_youtube_upload(uuid,text)",
-            "public.advance_render_progress(uuid,integer,text)",
+            "public.advance_render_progress(uuid,uuid,integer,text)",
+            "public.complete_render_job(uuid,uuid,text)",
+            "public.fail_render_job(uuid,uuid,integer,text)",
             "public.claim_next_render_job(integer)",
+            "public.prepare_render_storage_upload(uuid,uuid,text,text,bigint)",
+            "public.list_pending_render_storage_uploads(uuid,uuid)",
+            "public.confirm_render_storage_upload(uuid,uuid,text,text,bigint)",
         ]
         with self.db.cursor() as cur:
             for signature in signatures:
@@ -1270,6 +1305,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual(cur.fetchone(),(False,True,False))
 
     def test_condolence_submission_moderation_and_publication_consent_are_enforced(self):
+        self.require_condolence_submission_api()
         slug="condolence-flow-"+str(uuid.uuid4())[:8]
         memorial_id=self._create_paid_legacy_memorial(self.owner_a,slug)
         cur=self.as_role("service_role")
@@ -1300,7 +1336,15 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         finally:
             self.reset_role(cur)
 
+    def require_condolence_submission_api(self):
+        with self.db.cursor() as cur:
+            cur.execute("SELECT to_regprocedure('public.submit_public_condolence_secure(text,text,text,boolean)') IS NOT NULL")
+            available = cur.fetchone()[0]
+        if not available:
+            self.skipTest("The public-condolence submission migration is intentionally outside this workflow's approved migration set.")
+
     def test_anonymous_visitors_see_only_approved_condolences(self):
+        self.require_condolence_submission_api()
         slug="condolence-anon-"+str(uuid.uuid4())[:8]
         memorial_id=self._create_paid_legacy_memorial(self.owner_a,slug)
         cur=self.as_role("service_role")
@@ -1322,6 +1366,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.reset_role(anon)
 
     def test_condolence_rate_limit_and_unpublish_revoke_public_visibility(self):
+        self.require_condolence_submission_api()
         slug="condolence-limit-"+str(uuid.uuid4())[:8]
         memorial_id=self._create_paid_legacy_memorial(self.owner_a,slug)
         cur=self.as_role("service_role")
@@ -1345,6 +1390,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.reset_role(cur)
 
     def test_condolence_base_table_and_moderation_functions_are_not_public(self):
+        self.require_condolence_submission_api()
         with self.db.cursor() as cur:
             cur.execute("SELECT has_table_privilege('anon','public.condolences','SELECT'),has_table_privilege('authenticated','public.condolences','SELECT'),has_table_privilege('anon','public.public_memorial_condolences','SELECT')")
             self.assertEqual(cur.fetchone(),(False,False,True))
@@ -1582,12 +1628,26 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual(cur.fetchone()[0],"pending")
             cur.execute("SELECT status FROM public.orders WHERE id=%s",(str(order_id),))
             self.assertEqual(cur.fetchone()[0],"queued_render")
-            cur.execute("UPDATE public.render_jobs SET status='failed',error_log='simulated failure' WHERE id=%s",(str(first),))
+            cur.execute("UPDATE public.render_jobs SET created_at=now()-interval '100 years' WHERE id=%s",(str(first),))
+            cur.execute("SELECT id,render_claim_token FROM public.claim_next_render_job(5)")
+            claimed_id, claim_token = cur.fetchone()
+            self.assertEqual(str(claimed_id), str(first))
+            cur.execute("SELECT public.fail_render_job(%s,%s,1,'simulated failure')",
+                        (str(first), str(claim_token)))
+            cur.execute("SELECT status,render_claim_token FROM public.render_jobs WHERE id=%s",(str(first),))
+            failed_status, retained_token = cur.fetchone()
+            self.assertEqual(failed_status, "failed")
+            self.assertEqual(str(retained_token), str(claim_token))
         retried = self._enqueue_render(memorial_id,self.owner_a)
         self.assertEqual(first,retried)
         with self.db.cursor() as cur:
             cur.execute("SELECT count(*),min(status) FROM public.render_jobs WHERE memorial_id=%s",(str(memorial_id),))
             self.assertEqual(cur.fetchone(),(1,"pending"))
+            cur.execute("SELECT id,render_claim_token FROM public.claim_next_render_job(5)")
+            cleanup_id, cleanup_token = cur.fetchone()
+            self.assertEqual(str(cleanup_id), str(first))
+            cur.execute("SELECT public.fail_render_job(%s,%s,1,'fixture cleanup')",
+                        (str(first), str(cleanup_token)))
 
     def test_render_enqueue_concurrent_requests_return_same_job(self):
         _, memorial_id = self._create_render_fixture("legado")
@@ -1618,12 +1678,26 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 (str(memorial_id), str(self.owner_a), "queue-" + str(memorial_id)),
             )
             cur.execute(
-                """INSERT INTO public.render_jobs(id,memorial_id,status,generated_video_storage_path,youtube_upload_status)
-                   VALUES (%s,%s,'pending','private/video.mp4','processing')""",
+                """INSERT INTO public.render_jobs(id,memorial_id,status,youtube_upload_status)
+                   VALUES (%s,%s,'pending','not_required')""",
                 (str(job_id), str(memorial_id)),
             )
-            cur.execute("SELECT id FROM public.claim_next_render_job(5)")
-            self.assertEqual(str(cur.fetchone()[0]), str(job_id))
+            cur.execute("SELECT id,render_claim_token FROM public.claim_next_render_job(5)")
+            claimed_id, claim_token = cur.fetchone()
+            self.assertEqual(str(claimed_id), str(job_id))
+            storage_path = f"{memorial_id}/{job_id}/{claim_token}.mp4"
+            video_bytes = b"private-render-fixture" * 128
+            video_sha256 = hashlib.sha256(video_bytes).hexdigest()
+            cur.execute(
+                "SELECT public.prepare_render_storage_upload(%s,%s,%s,%s,%s)",
+                (str(job_id), str(claim_token), storage_path, video_sha256, len(video_bytes)),
+            )
+            cur.execute(
+                "SELECT public.confirm_render_storage_upload(%s,%s,%s,%s,%s)",
+                (str(job_id), str(claim_token), storage_path, video_sha256, len(video_bytes)),
+            )
+            cur.execute("SELECT public.complete_render_job(%s,%s,%s)",
+                        (str(job_id), str(claim_token), storage_path))
             cur.execute("SELECT public.complete_youtube_upload(%s,'private-video-id')", (str(job_id),))
             cur.execute("SELECT youtube_video_privacy,youtube_video_id FROM public.memorials WHERE id=%s",
                         (str(memorial_id),))

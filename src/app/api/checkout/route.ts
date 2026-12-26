@@ -23,37 +23,59 @@ export async function POST(request: Request) {
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para continuar con el pago." }, { status: 401 });
 
-    const pricing = getCheckoutPricing(parsed.data.plan);
-    if (!pricing) return NextResponse.json({ error: "El plan seleccionado no existe." }, { status: 400 });
-    const { plan, amountArs } = pricing;
     const admin = createAdminClient();
     const { data: dbPlan, error: planError } = await admin.from("plans")
-      .select("id,slug,price_ars").eq("slug", plan.slug).maybeSingle();
-    if (planError || !dbPlan) return NextResponse.json({ error: "El plan no está disponible para contratar." }, { status: 503 });
-    if (Number(dbPlan.price_ars) !== amountArs) {
-      return NextResponse.json({ error: "El precio del catálogo y la base de datos no coinciden. El checkout quedó bloqueado por seguridad." }, { status: 409 });
+      .select("id,slug,price_ars").eq("slug", parsed.data.plan).maybeSingle();
+    if (planError) return NextResponse.json({ error: "No se pudo consultar el catálogo de planes." }, { status: 503 });
+    if (!dbPlan) return NextResponse.json({ error: "El plan seleccionado no existe." }, { status: 400 });
+    const catalogPrice = Number(dbPlan.price_ars);
+    if (catalogPrice !== parsed.data.expectedPriceArs) {
+      return NextResponse.json({ error: "El precio cambió desde que abriste esta página. Actualizamos el catálogo; revisá el nuevo importe antes de continuar." }, { status: 409 });
     }
-
-    const { data: existing } = await admin.from("orders")
-      .select("id,plan_id,status,mp_preference_id,mp_init_point,amount_ars")
+    const pricing = getCheckoutPricing(parsed.data.plan, catalogPrice);
+    if (!pricing) return NextResponse.json({ error: "El precio del plan no está disponible para contratar." }, { status: 503 });
+    const { plan } = pricing;
+    let amountArs = pricing.amountArs;
+    let selectedMemorial: { id: string; order_id: string | null } | null = null;
+    if (parsed.data.memorialId) {
+      const { data: draft, error: draftError } = await admin.from("memorials")
+        .select("id,order_id,is_preview_draft,is_public,archived_at")
+        .eq("id", parsed.data.memorialId).eq("user_id", user.id).maybeSingle();
+      if (draftError) return NextResponse.json({ error: "No se pudo verificar el borrador que querés contratar." }, { status: 503 });
+      if (!draft || !draft.is_preview_draft || draft.is_public || draft.archived_at) {
+        return NextResponse.json({ error: "Solo podés contratar un borrador privado, activo y de tu titularidad." }, { status: 409 });
+      }
+      selectedMemorial = { id: draft.id, order_id: draft.order_id };
+    }
+    const { data: existing, error: existingError } = await admin.from("orders")
+      .select("id,plan_id,status,mp_preference_id,mp_init_point,amount_ars,memorial_id")
       .eq("user_id", user.id).eq("checkout_idempotency_key", parsed.data.idempotencyKey).maybeSingle();
+    if (existingError) {
+      return NextResponse.json({ error: "No se pudo recuperar la orden existente. Reintentá con la misma clave de checkout." }, { status: 503 });
+    }
     let order = existing;
-    if (order && (order.plan_id !== dbPlan.id || Number(order.amount_ars) !== amountArs)) {
+    if (order && order.plan_id !== dbPlan.id) {
       return NextResponse.json({ error: "La clave de idempotencia ya fue utilizada para otro plan." }, { status: 409 });
+    }
+    if (order && Number(order.amount_ars) !== amountArs) {
+      return NextResponse.json({ error: "El precio cambió desde que se creó esta orden. Iniciá nuevamente el checkout para confirmar el precio vigente." }, { status: 409 });
     }
 
     if (!order) {
       const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-      const referralCookie = cookies().get(REFERRAL_COOKIE_NAME)?.value;
+      const referralCookie = (await cookies()).get(REFERRAL_COOKIE_NAME)?.value;
       const referral = secret && referralCookie ? readReferralCookieValue(referralCookie, secret) : null;
       let partnerId: string | null = null;
       let commissionRate: number | null = null;
       if (referral) {
-        const { data: partner } = await admin.from("profiles")
-          .select("id,partner_code,commission_rate")
-          .eq("id", referral.partnerId).eq("role", "partner").maybeSingle();
+        const { data: partner, error: partnerError } = await admin.from("partner_accounts")
+          .select("user_id,partner_code,commission_rate")
+          .eq("user_id", referral.partnerId).eq("active", true).maybeSingle();
+        if (partnerError) {
+          return NextResponse.json({ error: "No se pudo verificar la atribución del referido. Reintentá el checkout para conservarla." }, { status: 503 });
+        }
         if (partner && String(partner.partner_code).toUpperCase() === referral.code) {
-          partnerId = partner.id;
+          partnerId = partner.user_id;
           commissionRate = Number(partner.commission_rate);
           if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 1) {
             partnerId = null; commissionRate = null;
@@ -64,14 +86,14 @@ export async function POST(request: Request) {
         user_id: user.id, plan_id: dbPlan.id, partner_id: partnerId,
         commission_rate_snapshot: commissionRate,
         checkout_idempotency_key: parsed.data.idempotencyKey,
-        status: "draft", amount_ars: amountArs, commission_ars: 0
-      }).select("id,plan_id,status,mp_preference_id,mp_init_point,amount_ars").single();
+        status: "draft", amount_ars: amountArs, commission_ars: 0, memorial_id: selectedMemorial?.id ?? null
+      }).select("id,plan_id,status,mp_preference_id,mp_init_point,amount_ars,memorial_id").single();
       if (insertError || !inserted) {
         const { data: raced } = await admin.from("orders")
-          .select("id,plan_id,status,mp_preference_id,mp_init_point,amount_ars")
+          .select("id,plan_id,status,mp_preference_id,mp_init_point,amount_ars,memorial_id")
           .eq("user_id", user.id).eq("checkout_idempotency_key", parsed.data.idempotencyKey).maybeSingle();
         if (!raced) return NextResponse.json({ error: "No se pudo reservar la orden." }, { status: 503 });
-        if (raced.plan_id !== dbPlan.id || Number(raced.amount_ars) !== plan.priceArs) {
+        if (raced.plan_id !== dbPlan.id || Number(raced.amount_ars) !== amountArs) {
           return NextResponse.json({ error: "La clave de idempotencia ya fue utilizada para otro plan." }, { status: 409 });
         }
         order = raced;
@@ -80,6 +102,24 @@ export async function POST(request: Request) {
       }
     }
 
+    if (selectedMemorial) {
+      if (selectedMemorial.order_id && selectedMemorial.order_id !== order.id) {
+        return NextResponse.json({ error: "Este borrador ya está asociado a otra orden." }, { status: 409 });
+      }
+      if (order.memorial_id && order.memorial_id !== selectedMemorial.id) {
+        return NextResponse.json({ error: "Esta clave de checkout ya está asociada a otra historia." }, { status: 409 });
+      }
+      if (!order.memorial_id) {
+        const { data: linked, error: linkError } = await admin.from("orders").update({ memorial_id: selectedMemorial.id })
+          .eq("id", order.id).eq("user_id", user.id).is("memorial_id", null)
+          .select("id").maybeSingle();
+        if (linkError) return NextResponse.json({ error: "No se pudo asociar el borrador a la orden. Reintentá con la misma clave." }, { status: 503 });
+        if (!linked) {
+          const { data: refreshedOrder, error: refreshError } = await admin.from("orders").select("memorial_id").eq("id", order.id).eq("user_id", user.id).maybeSingle();
+          if (refreshError || refreshedOrder?.memorial_id !== selectedMemorial.id) return NextResponse.json({ error: "La orden cambió mientras asociábamos el borrador. Reintentá." }, { status: 409 });
+        }
+      }
+    }
     if (order.status === "paid" || order.status === "queued_render" || order.status === "ready_to_print" || order.status === "printed" || order.status === "shipped") {
       return NextResponse.json({ error: "Esta orden ya fue pagada y no admite otro checkout." }, { status: 409 });
     }

@@ -1,15 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PartnerCommissionSettlementPanel } from "@/components/admin/PartnerCommissionSettlementPanel";
+import { YoutubeVideoManagementPanel } from "@/components/admin/YoutubeVideoManagementPanel";
+import { RenderUploadReviewPanel } from "@/components/admin/RenderUploadReviewPanel";
+import { PlanPricingPanel } from "@/components/admin/PlanPricingPanel";
+import { CondolenceReportPanel } from "@/components/admin/CondolenceReportPanel";
+import { SupportInbox } from "@/components/admin/SupportInbox";
+import { OrderShipmentForm } from "@/components/admin/OrderShipmentForm";
+import { AccountDeletionInbox } from "@/components/admin/AccountDeletionInbox";
 
 type Metrics = {
   totalOrders:number; verifiedPaidOrders:number; pendingPaymentOrders:number;
-  totalMemorials:number; publishedMemorials:number; previewDrafts:number;
+  totalMemorials:number; publishedMemorials:number; previewDrafts:number; inconsistentMemorialStates:number;
   failedRenders:number; registeredUsers:number;
 };
 type Order = {
   id:string; user_id:string; status:string; amount_ars:number; paid_at:string|null;
-  mp_provider_status:string|null; tracking_code:string|null; created_at:string;
+  mp_provider_status:string|null; tracking_code:string|null; tracking_carrier:string|null; tracking_url:string|null; created_at:string;
   plans:{name?:string;slug?:string}|null; customer:{full_name:string|null;email:string|null}|null;
   paymentVerified:boolean;
 };
@@ -26,24 +34,73 @@ type AuditEvent = {id:string;actor_id:string;action:string;target_type:string;ta
 
 const money=(value:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(value);
 const date=(value:string)=>new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
+const orderStatusLabel=(status:string)=>({
+  draft:"Borrador de orden",pending_payment:"Pago pendiente",paid:"Pago verificado",
+  queued_render:"En cola de producción",ready_to_print:"Lista para imprimir",
+  printed:"Impreso",shipped:"Despachado"
+} as Record<string,string>)[status]??"Estado no reconocido";
+const memorialCategoryLabel=(category:string)=>({person:"Persona",pet:"Mascota",historical:"Histórico"} as Record<string,string>)[category]??"Categoría no reconocida";
 
-export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"superadmin";currentUserId:string}) {
+function requestAccessReason(action:"grant"|"revoke") {
+  const raw=window.prompt(action==="grant"
+    ?"Motivo para conceder el acceso (3 a 40 caracteres: minúsculas, números y guion bajo)."
+    :"Motivo para revocar el acceso (3 a 40 caracteres: minúsculas, números y guion bajo).");
+  if(raw===null)return null;
+  const reason=raw.trim();
+  if(!/^[a-z][a-z0-9_]{2,39}$/.test(reason)){
+    window.alert("El motivo debe tener entre 3 y 40 caracteres: empezar con minúscula y contener solo minúsculas, números o guion bajo.");
+    return null;
+  }
+  return reason;
+}
+
+export function AdminConsole({accessScope,currentUserId}:{accessScope:"operations"|"global";currentUserId:string}) {
   const [metrics,setMetrics]=useState<Metrics|null>(null);
+  const [loading,setLoading]=useState(true);
   const [orders,setOrders]=useState<Order[]>([]);
+  const [ordersHasMore,setOrdersHasMore]=useState(false);
+  const [ordersNextOffset,setOrdersNextOffset]=useState(0);
+  const [ordersLoadingMore,setOrdersLoadingMore]=useState(false);
+  const [ordersAppliedQuery,setOrdersAppliedQuery]=useState("");
+  const [memorialsHasMore,setMemorialsHasMore]=useState(false);
+  const [memorialsNextOffset,setMemorialsNextOffset]=useState(0);
+  const [memorialsLoadingMore,setMemorialsLoadingMore]=useState(false);
+  const [memorialsAppliedQuery,setMemorialsAppliedQuery]=useState("");
+  const [orderStatusFilter,setOrderStatusFilter]=useState("all");
   const [memorials,setMemorials]=useState<Memorial[]>([]);
   const [users,setUsers]=useState<User[]>([]);
+  const [usersHasMore,setUsersHasMore]=useState(false);
+  const [usersNextOffset,setUsersNextOffset]=useState(0);
+  const [usersLoadingMore,setUsersLoadingMore]=useState(false);
   const [audit,setAudit]=useState<AuditEvent[]>([]);
+  const [auditHasMore,setAuditHasMore]=useState(false);
+  const [auditNextOffset,setAuditNextOffset]=useState(0);
+  const [auditLoadingMore,setAuditLoadingMore]=useState(false);
+  const [auditSearching,setAuditSearching]=useState(false);
+  const [auditActionFilter,setAuditActionFilter]=useState("");
+  const [auditTargetTypeFilter,setAuditTargetTypeFilter]=useState("all");
+  const [auditTargetIdFilter,setAuditTargetIdFilter]=useState("");
+  const [auditAppliedFilters,setAuditAppliedFilters]=useState({action:"",targetType:"all",targetId:""});
+  const auditRequestId=useRef(0);
   const [query,setQuery]=useState("");
-  const [tab,setTab]=useState<"overview"|"orders"|"memorials"|"access"|"audit">("overview");
+  const [tab,setTab]=useState<"overview"|"orders"|"memorials"|"commissions"|"videos"|"users"|"access"|"audit"|"render-review"|"plans"|"moderation"|"support"|"privacy"|"tools">("overview");
   const [selectedUser,setSelectedUser]=useState("");
-  const [grantLevel,setGrantLevel]=useState<"admin"|"superadmin">("admin");
+  const [grantScope,setGrantScope]=useState<"operations"|"global">("operations");
   const [busy,setBusy]=useState(false);
-  const [plateBusyId,setPlateBusyId]=useState("");
-  const [plateDownloads,setPlateDownloads]=useState<Record<string,{stl:string;svg:string}>>({});
+  const [plateBusyIds,setPlateBusyIds]=useState<Record<string,boolean>>({});
+  const plateInFlightIds=useRef(new Set<string>());
+  const [plateFeedback,setPlateFeedback]=useState<Record<string,{kind:"success"|"error";message:string}>>({});
+  const [plateDownloads,setPlateDownloads]=useState<Record<string,{stl:string;svg:string;expiresAt:number}>>({});
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  const loadRequestId=useRef(0);
 
   const load=useCallback(async()=>{
+    const requestId=++loadRequestId.current;
+    const currentAuditRequest=++auditRequestId.current;
+    setAuditLoadingMore(false);
+    setAuditSearching(false);
+    setLoading(true);
     setError("");
     try{
       const [overviewRes,ordersRes,memorialsRes]=await Promise.all([
@@ -53,18 +110,207 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
       ]);
       const [overview,orderData,memorialData]=await Promise.all([overviewRes.json(),ordersRes.json(),memorialsRes.json()]);
       if(!overviewRes.ok||!ordersRes.ok||!memorialsRes.ok)throw new Error(overview.error||orderData.error||memorialData.error||"No se pudieron cargar los datos.");
-      setMetrics(overview.metrics);setOrders(orderData.orders??[]);setMemorials(memorialData.memorials??[]);
-      if(accessLevel==="superadmin"){
-        const [usersRes,auditRes]=await Promise.all([fetch("/api/admin/users",{cache:"no-store"}),fetch("/api/admin/audit",{cache:"no-store"})]);
+
+      let nextUsers:User[]=[];
+      let nextUsersHasMore=false;
+      let nextUsersOffset=0;
+      let nextAudit:AuditEvent[]=[];
+      let nextAuditHasMore=false;
+      let nextAuditOffset=0;
+      if(accessScope==="global"){
+        const [usersRes,auditRes]=await Promise.all([fetch("/api/admin/users?offset=0",{cache:"no-store"}),fetch("/api/admin/audit?offset=0",{cache:"no-store"})]);
         const [userData,auditData]=await Promise.all([usersRes.json(),auditRes.json()]);
         if(!usersRes.ok||!auditRes.ok)throw new Error(userData.error||auditData.error||"No se pudo cargar la administración global.");
-        setUsers(userData.users??[]);setAudit(auditData.events??[]);
-        if(!selectedUser){const eligible=userData.users.find((item:User)=>item.id!==currentUserId);if(eligible)setSelectedUser(eligible.id);}
+        nextUsers=userData.users??[];
+        nextUsersHasMore=Boolean(userData.hasMore);
+        nextUsersOffset=Number(userData.nextOffset??nextUsers.length);
+        nextAudit=auditData.events??[];
+        nextAuditHasMore=Boolean(auditData.hasMore);
+        nextAuditOffset=Number(auditData.nextOffset??nextAudit.length);
       }
-    }catch(e){setError(e instanceof Error?e.message:"Error al cargar el panel.");}
-  },[accessLevel,selectedUser]);
+
+      // Ignore responses from older refreshes before any response-derived state is changed.
+      if(requestId!==loadRequestId.current)return;
+
+      if(accessScope==="global"){
+        const eligible=nextUsers.find(item=>item.id!==currentUserId);
+        setSelectedUser(currentSelected=>!currentSelected||currentSelected===currentUserId||!nextUsers.some(item=>item.id===currentSelected)
+          ?eligible?.id??""
+          :currentSelected);
+      }
+
+      // Commit one coherent snapshot only after every required endpoint succeeds.
+      setMetrics(overview.metrics);
+      setOrders(orderData.orders??[]);
+      setOrdersHasMore(Boolean(orderData.hasMore));
+      setOrdersNextOffset(Number(orderData.nextOffset??(orderData.orders??[]).length));
+      setOrdersAppliedQuery("");
+      setMemorials(memorialData.memorials??[]);
+      setMemorialsHasMore(Boolean(memorialData.hasMore));
+      setMemorialsNextOffset(Number(memorialData.nextOffset??(memorialData.memorials??[]).length));
+      setMemorialsAppliedQuery("");
+      setUsers(nextUsers);
+      setUsersHasMore(nextUsersHasMore);
+      setUsersNextOffset(nextUsersOffset);
+      if(currentAuditRequest===auditRequestId.current){
+        setAudit(nextAudit);
+        setAuditHasMore(nextAuditHasMore);
+        setAuditNextOffset(nextAuditOffset);
+        setAuditAppliedFilters({action:"",targetType:"all",targetId:""});
+      }
+      setLoading(false);
+    }catch(e){
+      if(requestId!==loadRequestId.current)return;
+      // Never leave old operational numbers visible as if they were freshly loaded.
+      setMetrics(null);
+      setOrders([]);
+      setOrdersHasMore(false);
+      setOrdersNextOffset(0);
+      setMemorials([]);
+      setMemorialsHasMore(false);
+      setMemorialsNextOffset(0);
+      setUsers([]);
+      setUsersHasMore(false);
+      setUsersNextOffset(0);
+      if(currentAuditRequest===auditRequestId.current){
+        setAudit([]);
+        setAuditHasMore(false);
+        setAuditNextOffset(0);
+      }
+      setError(e instanceof Error?e.message:"Error al cargar el panel.");
+      setLoading(false);
+    }
+  },[accessScope,currentUserId]);
 
   useEffect(()=>{void load();},[load]);
+
+  async function searchAudit(action=auditActionFilter,targetType=auditTargetTypeFilter,targetId=auditTargetIdFilter) {
+    const requestId=++auditRequestId.current;
+    setAuditLoadingMore(false);
+    setAuditSearching(true);
+    setError("");
+    const filters={action:action.trim(),targetType,targetId:targetId.trim()};
+    try {
+      const params=new URLSearchParams({offset:"0"});
+      if(filters.action)params.set("action",filters.action);
+      if(filters.targetType!=="all")params.set("targetType",filters.targetType);
+      if(filters.targetId)params.set("targetId",filters.targetId);
+      const response=await fetch(`/api/admin/audit?${params.toString()}`,{cache:"no-store"});
+      const data=await response.json();
+      if(requestId!==auditRequestId.current)return;
+      if(!response.ok)throw new Error(data.error||"No se pudo consultar la auditoría.");
+      setAudit(data.events??[]);
+      setAuditHasMore(Boolean(data.hasMore));
+      setAuditNextOffset(Number(data.nextOffset??0));
+      setAuditAppliedFilters(filters);
+    } catch(cause) {
+      if(requestId!==auditRequestId.current)return;
+      setError(cause instanceof Error?cause.message:"No se pudo consultar la auditoría.");
+    } finally {
+      if(requestId===auditRequestId.current)setAuditSearching(false);
+    }
+  }
+
+  async function loadMoreAudit() {
+    if(auditLoadingMore||!auditHasMore)return;
+    const requestId=auditRequestId.current;
+    setAuditLoadingMore(true);
+    setError("");
+    try {
+      const params=new URLSearchParams({offset:String(auditNextOffset)});
+      if(auditAppliedFilters.action)params.set("action",auditAppliedFilters.action);
+      if(auditAppliedFilters.targetType!=="all")params.set("targetType",auditAppliedFilters.targetType);
+      if(auditAppliedFilters.targetId)params.set("targetId",auditAppliedFilters.targetId);
+      const response=await fetch(`/api/admin/audit?${params.toString()}`,{cache:"no-store"});
+      const data=await response.json();
+      if(requestId!==auditRequestId.current)return;
+      if(!response.ok)throw new Error(data.error||"No se pudo cargar la siguiente página de auditoría.");
+      setAudit(current=>{
+        const known=new Set(current.map(event=>event.id));
+        return [...current,...(data.events??[]).filter((event:AuditEvent)=>!known.has(event.id))];
+      });
+      setAuditHasMore(Boolean(data.hasMore));
+      setAuditNextOffset(Number(data.nextOffset??auditNextOffset));
+    } catch(cause) {
+      if(requestId!==auditRequestId.current)return;
+      setError(cause instanceof Error?cause.message:"No se pudo cargar la siguiente página de auditoría.");
+    } finally {
+      if(requestId===auditRequestId.current)setAuditLoadingMore(false);
+    }
+  }
+
+  async function loadMoreUsers() {
+    if(usersLoadingMore||!usersHasMore)return;
+    const requestId=loadRequestId.current;
+    setUsersLoadingMore(true);
+    setError("");
+    try {
+      const response=await fetch(`/api/admin/users?offset=${usersNextOffset}`,{cache:"no-store"});
+      const data=await response.json();
+      if(requestId!==loadRequestId.current)return;
+      if(!response.ok)throw new Error(data.error||"No se pudo cargar la siguiente página de usuarios.");
+      setUsers(current=>{
+        const known=new Set(current.map(user=>user.id));
+        return [...current,...(data.users??[]).filter((user:User)=>!known.has(user.id))];
+      });
+      setUsersHasMore(Boolean(data.hasMore));
+      setUsersNextOffset(Number(data.nextOffset??usersNextOffset));
+    } catch(cause) {
+      if(requestId!==loadRequestId.current)return;
+      setError(cause instanceof Error?cause.message:"No se pudo cargar la siguiente página de usuarios.");
+    } finally {
+      setUsersLoadingMore(false);
+    }
+  }
+
+  async function searchDirectory(search=query,status=orderStatusFilter,target: "orders"|"memorials"=tab==="memorials"?"memorials":"orders") {
+    setLoading(true);setError("");
+    try {
+      const params=new URLSearchParams({offset:"0"});
+      if(search.trim())params.set("q",search.trim());
+      if(target==="orders"&&status!=="all")params.set("status",status);
+      const response=await fetch(`/api/admin/${target}?${params.toString()}`,{cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"No se pudo buscar en el directorio.");
+      if(target==="orders"){
+        setOrders(data.orders??[]);setOrdersHasMore(Boolean(data.hasMore));setOrdersNextOffset(Number(data.nextOffset??0));setOrdersAppliedQuery(search.trim());
+      }else{
+        setMemorials(data.memorials??[]);setMemorialsHasMore(Boolean(data.hasMore));setMemorialsNextOffset(Number(data.nextOffset??0));setMemorialsAppliedQuery(search.trim());
+      }
+    }catch(cause){setError(cause instanceof Error?cause.message:"No se pudo buscar en el directorio.");}
+    finally{setLoading(false);}
+  }
+
+  async function loadMoreOrders() {
+    if(ordersLoadingMore||!ordersHasMore)return;
+    setOrdersLoadingMore(true);setError("");
+    try{
+      const params=new URLSearchParams({offset:String(ordersNextOffset)});
+      if(ordersAppliedQuery)params.set("q",ordersAppliedQuery);
+      if(orderStatusFilter!=="all")params.set("status",orderStatusFilter);
+      const response=await fetch(`/api/admin/orders?${params.toString()}`,{cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"No se pudieron cargar más órdenes.");
+      setOrders(current=>{const known=new Set(current.map(item=>item.id));return [...current,...(data.orders??[]).filter((item:Order)=>!known.has(item.id))];});
+      setOrdersHasMore(Boolean(data.hasMore));setOrdersNextOffset(Number(data.nextOffset??ordersNextOffset));
+    }catch(cause){setError(cause instanceof Error?cause.message:"No se pudieron cargar más órdenes.");}
+    finally{setOrdersLoadingMore(false);}
+  }
+
+  async function loadMoreMemorials() {
+    if(memorialsLoadingMore||!memorialsHasMore)return;
+    setMemorialsLoadingMore(true);setError("");
+    try{
+      const params=new URLSearchParams({offset:String(memorialsNextOffset)});
+      if(memorialsAppliedQuery)params.set("q",memorialsAppliedQuery);
+      const response=await fetch(`/api/admin/memorials?${params.toString()}`,{cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"No se pudieron cargar más homenajes.");
+      setMemorials(current=>{const known=new Set(current.map(item=>item.id));return [...current,...(data.memorials??[]).filter((item:Memorial)=>!known.has(item.id))];});
+      setMemorialsHasMore(Boolean(data.hasMore));setMemorialsNextOffset(Number(data.nextOffset??memorialsNextOffset));
+    }catch(cause){setError(cause instanceof Error?cause.message:"No se pudieron cargar más homenajes.");}
+    finally{setMemorialsLoadingMore(false);}
+  }
 
   async function runAction(url:string,method:string,body:unknown){
     setBusy(true);setError("");setNotice("");
@@ -78,46 +324,102 @@ export function AdminConsole({accessLevel,currentUserId}:{accessLevel:"admin"|"s
   }
 
   async function generateQrPlate(memorialId:string) {
-    setPlateBusyId(memorialId);setError("");setNotice("");
+    if(plateInFlightIds.current.has(memorialId))return;
+    plateInFlightIds.current.add(memorialId);
+    setPlateBusyIds(current=>({...current,[memorialId]:true}));
+    setPlateFeedback(current=>{const next={...current};delete next[memorialId];return next;});
     try {
       const response=await fetch(`/api/admin/memorials/${memorialId}/qr-plate`,{method:"POST",cache:"no-store"});
       const data=await response.json();
       if(!response.ok||!data.downloads?.stl||!data.downloads?.svg)throw new Error(data.error||"No se pudo generar la placa QR.");
-      setPlateDownloads(current=>({...current,[memorialId]:{stl:data.downloads.stl,svg:data.downloads.svg}}));
-      setNotice("Placa verificada. Los enlaces privados de descarga vencen en 60 segundos.");
+      const expiresAt=Date.now()+60_000;
+      setPlateDownloads(current=>({...current,[memorialId]:{stl:data.downloads.stl,svg:data.downloads.svg,expiresAt}}));
+      window.setTimeout(()=>{
+        setPlateDownloads(current=>{
+          if(current[memorialId]?.expiresAt!==expiresAt)return current;
+          const nextDownloads={...current};
+          delete nextDownloads[memorialId];
+          return nextDownloads;
+        });
+      },60_000);
+      setPlateFeedback(current=>({...current,[memorialId]:{kind:"success",message:"Placa verificada. Los enlaces privados vencen en 60 segundos."}}));
     } catch(e) {
-      setError(e instanceof Error?e.message:"No se pudo generar la placa QR.");
+      setPlateFeedback(current=>({...current,[memorialId]:{kind:"error",message:e instanceof Error?e.message:"No se pudo generar la placa QR."}}));
     } finally {
-      setPlateBusyId("");
+      plateInFlightIds.current.delete(memorialId);
+      setPlateBusyIds(current=>{const next={...current};delete next[memorialId];return next;});
     }
   }
 
-  const filteredOrders=orders.filter(o=>!query||[o.id,o.status,o.customer?.full_name,o.customer?.email,o.tracking_code].some(v=>String(v??"").toLowerCase().includes(query.toLowerCase())));
-  const filteredMemorials=memorials.filter(m=>!query||[m.slug,m.full_name,m.ownerName,m.category].some(v=>String(v??"").toLowerCase().includes(query.toLowerCase())));
-  const tabs=[["overview","Resumen"],["orders","Órdenes"],["memorials","Homenajes"],...(accessLevel==="superadmin"?[["access","Accesos"],["audit","Auditoría"]]:[])] as Array<[typeof tab,string]>;
+  const filteredOrders=orders.filter(o=>orderStatusFilter==="all"||(orderStatusFilter==="payment_rejected"&&o.mp_provider_status==="rejected")||(orderStatusFilter==="payment_cancelled"&&o.mp_provider_status==="cancelled")||o.status===orderStatusFilter);
+  const filteredMemorials=memorials;
+  const tabs=[["overview","Resumen"],["orders","Órdenes"],["memorials","Homenajes"],["moderation","Denuncias"],["support","Soporte"],...(accessScope==="global"?[["privacy","Privacidad"] as [typeof tab,string]]:[]),["commissions","Comisiones B2B"],["videos","Videos YouTube"],...(accessScope==="global"?[["users","Usuarios"],["access","Permisos"],["audit","Auditoría"],["render-review","Revisión MP4"],["plans","Planes y precios"]]:[]),["tools","Herramientas"]] as Array<[typeof tab,string]>;
 
-  return <div className="mt-8">
+  return <div className="inmemori-admin-console mt-8 text-[#17232B]" aria-busy={loading}>
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">{accessLevel==="superadmin"?"Superadministrador · Alcance global":"Administrador · Operaciones de plataforma"}</p><h1 className="mt-2 font-display text-4xl font-semibold">Centro de Administración</h1><p className="mt-2 max-w-3xl text-sm text-slate/65">Información operativa verificada. Las decisiones personales y los consentimientos de cada homenaje permanecen bajo control de sus titulares.</p></div>
-      <button onClick={()=>void load()} className="rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold hover:bg-slate/5" disabled={busy}>Actualizar datos</button>
+      <div><p className="text-[10px] font-extrabold uppercase tracking-[.24em] text-[#A66B4B]">{accessScope==="global"?"Administrador · Alcance global":"Administrador · Operaciones de plataforma"}</p><h1 className="mt-3 font-display text-4xl font-medium tracking-[-.04em] text-[#17232B] sm:text-5xl">Centro de Administración</h1><p className="mt-2 max-w-3xl text-sm text-slate/65">Información operativa verificada. Las decisiones personales y los consentimientos de cada homenaje permanecen bajo control de sus titulares.</p></div>
+      <button onClick={()=>void load()} className="rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold hover:bg-slate/5 disabled:opacity-50" disabled={busy||loading} aria-busy={loading}>{loading?"Actualizando…":"Actualizar datos"}</button>
     </div>
-    <nav className="mt-7 flex flex-wrap gap-2" aria-label="Secciones administrativas">{tabs.map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={tab===id?"rounded-full bg-slate px-4 py-2 text-sm font-semibold text-white":"rounded-full border border-slate/15 px-4 py-2 text-sm font-semibold"}>{label}</button>)}</nav>
+    <div className="mt-8 grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start">
+      <aside className="inmemori-admin-nav rounded-[1.75rem] border border-[#17232B]/10 bg-[#FAF9F6] p-3 shadow-[0_20px_60px_-44px_rgba(23,35,43,.5)] lg:sticky lg:top-5" aria-label="Navegación administrativa">
+        <p className="px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-slate/45">Administración</p>
+        <nav className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible" aria-label="Secciones administrativas">
+          {tabs.map(([id,label])=><button key={id} type="button" onClick={()=>setTab(id)} aria-current={tab===id?"page":undefined} className={tab===id?"min-h-11 shrink-0 rounded-xl bg-[#17232B] px-4 py-3 text-left text-sm font-semibold text-white shadow-sm lg:w-full":"min-h-11 shrink-0 rounded-xl px-4 py-3 text-left text-sm font-medium text-slate/70 transition hover:bg-slate/5 hover:text-slate lg:w-full"}>{label}</button>)}
+        </nav>
+        <p className="mt-3 hidden border-t border-[#17232B]/10 px-3 pt-3 text-xs leading-5 text-slate/45 lg:block">Acceso según permisos vigentes de la plataforma.</p>
+      </aside>
+      <div className="min-w-0">
     {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice&&<p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+    {tab==="tools"&&<section className="mt-6"><div className="mb-4"><h2 className="font-display text-2xl font-semibold">Centro de herramientas</h2><p className="mt-1 text-sm text-slate/60">Accesos operativos disponibles según tu nivel de autorización.</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Operación</p><h2 className="mt-2 font-display text-xl font-semibold">Pedidos y producción</h2><p className="mt-2 text-sm text-slate/60">Seguimiento de pedidos, validación de pago, despacho, placas QR y estado de renderizado.</p><button onClick={()=>setTab("orders")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir órdenes →</button></article>
+      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Comunidad</p><h2 className="mt-2 font-display text-xl font-semibold">Homenajes y perfiles</h2><p className="mt-2 text-sm text-slate/60">Consultar el directorio y el estado de publicación sin acceder al contenido privado ni alterar consentimientos.</p><button onClick={()=>setTab("memorials")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir directorio →</button></article>
+      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Atención</p><h2 className="mt-2 font-display text-xl font-semibold">Centro de soporte</h2><p className="mt-2 text-sm text-slate/60">Responder consultas privadas y actualizar su seguimiento.</p><button onClick={()=>setTab("support")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir soporte →</button></article>
+      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Multimedia</p><h2 className="mt-2 font-display text-xl font-semibold">Videos y procesamiento</h2><p className="mt-2 text-sm text-slate/60">Consultar sincronización de videos autorizados y operaciones de renderizado.</p><button onClick={()=>setTab("videos")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir videos →</button></article>
+      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Red comercial</p><h2 className="mt-2 font-display text-xl font-semibold">Aliados y comisiones</h2><p className="mt-2 text-sm text-slate/60">Consultar liquidaciones B2B registradas y sus respaldos de auditoría.</p><button onClick={()=>setTab("commissions")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir comisiones →</button></article>
+      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Gobierno</p><h2 className="mt-2 font-display text-xl font-semibold">Usuarios y permisos</h2><p className="mt-2 text-sm text-slate/60">Administrar concesiones y revocaciones de acceso con alcance y trazabilidad.</p><button onClick={()=>setTab("users")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir usuarios →</button></article>}
+      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Control</p><h2 className="mt-2 font-display text-xl font-semibold">Auditoría global</h2><p className="mt-2 text-sm text-slate/60">Revisar eventos administrativos y cambios de permisos.</p><button onClick={()=>setTab("audit")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir auditoría →</button></article>}
+      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Catálogo</p><h2 className="mt-2 font-display text-xl font-semibold">Planes y precios</h2><p className="mt-2 text-sm text-slate/60">Consultar y actualizar precios para nuevas órdenes, con autorización global y auditoría.</p><button onClick={()=>setTab("plans")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Administrar planes →</button></article>}
+      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Estado</p><h2 className="mt-2 font-display text-xl font-semibold">Resumen de plataforma</h2><p className="mt-2 text-sm text-slate/60">Indicadores de actividad, órdenes, usuarios, homenajes y trabajos con errores.</p><button onClick={()=>setTab("overview")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Ver indicadores →</button></article>
+      <p className="sm:col-span-2 xl:col-span-3 rounded-xl bg-slate/5 p-4 text-xs leading-5 text-slate/60">Las integraciones, credenciales, despliegues, cambios de base de datos y políticas de privacidad no se modifican desde accesos de lectura. Se habilitarán únicamente con herramientas seguras, permisos específicos y auditoría; no se exponen controles simulados.</p>
+    </div></section>}
+    {tab==="users"&&accessScope==="global"&&<section className="mt-6 rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-2xl font-semibold">Directorio de usuarios</h2><p className="mt-1 text-xs text-slate/50">{users.length} usuarios cargados{usersHasMore?" · hay más resultados": " · listado completo"}</p></div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar entre usuarios cargados" className="w-full rounded-xl border border-slate/15 px-3 py-2 text-sm sm:max-w-md"/></div><div className="mt-4 overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead><tr className="border-b text-xs text-slate/55"><th className="p-3">Usuario</th><th className="p-3">Perfil</th><th className="p-3">Acceso administrativo</th><th className="p-3">Alta</th></tr></thead><tbody>{users.filter(u=>!query||[u.full_name,u.email,u.id,u.role,u.adminAccess?.access_level].some(v=>String(v??"").toLowerCase().includes(query.toLowerCase()))).map(u=><tr key={u.id} className="border-b border-slate/5"><td className="p-3"><p className="font-semibold">{u.full_name||"Usuario"}</p><p className="text-xs text-slate/55">{u.email||u.id}</p></td><td className="p-3">{u.role==="admin"?"Administrador":"Usuario"}</td><td className="p-3">{u.adminAccess&&!u.adminAccess.revoked_at?(u.adminAccess.scope==="global"?"Administrador · Global":"Administrador · Operaciones"):"Usuario estándar"}</td><td className="p-3">{date(u.created_at)}</td></tr>)}</tbody></table>{!users.length&&<p className="p-5 text-sm text-slate/55">{loading?"Cargando usuarios…":"No hay usuarios disponibles en esta página."}</p>}</div>{usersHasMore&&<button type="button" onClick={()=>void loadMoreUsers()} disabled={usersLoadingMore} className="mt-4 rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">{usersLoadingMore?"Cargando usuarios…":"Cargar más usuarios"}</button>}<p className="mt-3 text-xs text-slate/50">No permite suplantar cuentas ni cambiar contraseñas de terceros. Los permisos se gestionan en la sección Permisos y quedan auditados.</p></section>}
     {tab==="overview"&&<section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {[
         ["Órdenes registradas",metrics?.totalOrders],["Pagos verificados",metrics?.verifiedPaidOrders],
         ["Pagos pendientes",metrics?.pendingPaymentOrders],["Homenajes",metrics?.totalMemorials],
-        ["Perfiles publicados",metrics?.publishedMemorials],["Borradores de vista previa",metrics?.previewDrafts],
+        ["Perfiles publicados",metrics?.publishedMemorials],["Borradores privados",metrics?.previewDrafts],
+        ["Estados públicos inconsistentes",metrics?.inconsistentMemorialStates],
         ["Renders con error",metrics?.failedRenders],["Usuarios registrados",metrics?.registeredUsers]
-      ].map(([label,value])=><article key={String(label)} className="rounded-2xl border border-slate/10 bg-white p-5"><p className="text-sm text-slate/60">{label}</p><p className="mt-2 text-3xl font-semibold tabular-nums">{value??"—"}</p></article>)}
-      <article className="rounded-2xl border border-slate/10 bg-white p-5 sm:col-span-2 xl:col-span-4"><h2 className="font-display text-xl font-semibold">Reglas de operación</h2><ul className="mt-3 grid gap-2 text-sm text-slate/70 md:grid-cols-2"><li>• El pago solo se considera confirmado por la verificación de Mercado Pago.</li><li>• El panel solo actualiza etapas logísticas permitidas; nunca marca pagos.</li><li>• No permite editar contenido privado ni retirar consentimientos personales.</li><li>• La concesión de roles administrativos está reservada al superadministrador.</li></ul></article>
+      ].map(([label,value])=><article key={String(label)} className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-sm text-slate/60">{label}</p><p className="mt-2 text-3xl font-semibold tabular-nums">{value??(loading?"Cargando…":"No disponible")}</p></article>)}
+      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5 sm:col-span-2 xl:col-span-4"><h2 className="font-display text-xl font-semibold">Reglas de operación</h2><ul className="mt-3 grid gap-2 text-sm text-slate/70 md:grid-cols-2"><li>• El pago solo se considera confirmado por la verificación de Mercado Pago.</li><li>• El panel solo actualiza etapas logísticas permitidas; nunca marca pagos.</li><li>• No permite editar contenido privado ni retirar consentimientos personales.</li><li>• La concesión de acceso global está reservada a administradores con alcance global.</li></ul></article>
     </section>}
-    {tab==="orders"&&<section className="mt-6 rounded-2xl border border-slate/10 bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl font-semibold">Órdenes y logística</h2><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar comprador, correo, orden o seguimiento" className="w-full rounded-xl border border-slate/15 px-3 py-2 text-sm sm:max-w-md"/></div>
-      <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead><tr className="border-b text-xs text-slate/55"><th className="p-3">Orden / comprador</th><th className="p-3">Plan</th><th className="p-3">Importe</th><th className="p-3">Pago</th><th className="p-3">Estado logístico</th><th className="p-3">Acción</th></tr></thead><tbody>{filteredOrders.map(order=><tr key={order.id} className="border-b border-slate/5"><td className="p-3"><p className="font-semibold">{order.customer?.full_name||"Cliente"}</p><p className="text-xs text-slate/55">{order.customer?.email||order.id.slice(0,8)}</p></td><td className="p-3">{order.plans?.name??"—"}</td><td className="p-3">{money(Number(order.amount_ars))}</td><td className="p-3"><span className={order.paymentVerified?"text-emerald-700":"text-amber-700"}>{order.paymentVerified?"Verificado":"No verificado"}</span></td><td className="p-3">{order.status}{order.tracking_code&&<p className="text-xs text-slate/55">{order.tracking_code}</p>}</td><td className="p-3">{order.paymentVerified&&order.status==="ready_to_print"?<button disabled={busy} onClick={()=>void runAction(`/api/admin/orders/${order.id}`,"PATCH",{action:"mark_printed"})} className="rounded-full bg-slate px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Marcar impreso</button>:order.paymentVerified&&order.status==="printed"?<button disabled={busy} onClick={()=>{const trackingCode=window.prompt("Código de seguimiento del envío");if(trackingCode)void runAction(`/api/admin/orders/${order.id}`,"PATCH",{action:"ship",trackingCode});}} className="rounded-full bg-slate px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Despachar</button>:<span className="text-xs text-slate/45">Sin acción disponible</span>}</td></tr>)}</tbody></table>{!filteredOrders.length&&<p className="p-6 text-sm text-slate/55">No hay órdenes que coincidan.</p>}</div><p className="mt-3 text-xs text-slate/50">Se muestran hasta 100 órdenes recientes. El pago no puede modificarse desde este panel.</p>
+    {tab==="orders"&&<section className="mt-6 rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-2xl font-semibold">Órdenes y logística</h2><p className="mt-1 text-xs text-slate/50">{filteredOrders.length} órdenes cargadas · resultados paginados</p></div><div className="flex w-full flex-col gap-2 sm:max-w-md"><div className="flex gap-2"><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void searchDirectory(query,orderStatusFilter,"orders");}} placeholder="Buscar comprador, correo, orden o seguimiento" className="min-w-0 flex-1 rounded-xl border border-slate/15 px-3 py-2 text-sm"/><button type="button" onClick={()=>void searchDirectory(query,orderStatusFilter,"orders")} disabled={loading} className="rounded-xl bg-[#17232B] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Buscar</button></div><label className="flex items-center gap-2 text-xs font-semibold text-slate/60">Estado de orden<select value={orderStatusFilter} onChange={e=>{setOrderStatusFilter(e.target.value);void searchDirectory(query,e.target.value,"orders");}} className="min-h-10 flex-1 rounded-xl border border-slate/15 bg-white px-3 text-sm text-[#17232B]"><option value="all">Todos los estados</option><option value="draft">Borrador</option><option value="pending_payment">Pago pendiente / en proceso</option><option value="payment_rejected">Pago rechazado</option><option value="payment_cancelled">Pago cancelado</option><option value="paid">Pago verificado</option><option value="queued_render">En producción</option><option value="ready_to_print">Lista para imprimir</option><option value="printed">Impreso</option><option value="shipped">Despachado</option></select></label></div></div>
+      <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead><tr className="border-b text-xs text-slate/55"><th className="p-3">Orden / comprador</th><th className="p-3">Plan</th><th className="p-3">Importe</th><th className="p-3">Pago</th><th className="p-3">Estado logístico</th><th className="p-3">Acción</th></tr></thead><tbody>{filteredOrders.map(order=><tr key={order.id} className="border-b border-slate/5"><td className="p-3"><p className="font-semibold">{order.customer?.full_name||"Cliente"}</p><p className="text-xs text-slate/55">{order.customer?.email||order.id.slice(0,8)}</p></td><td className="p-3">{order.plans?.name??"—"}</td><td className="p-3">{money(Number(order.amount_ars))}</td><td className="p-3"><span className={order.paymentVerified?"text-emerald-700":"text-amber-700"}>{order.paymentVerified?"Verificado":order.mp_provider_status==="rejected"?"Rechazado":order.mp_provider_status==="cancelled"?"Cancelado":order.mp_provider_status==="in_mediation"?"En mediación":order.mp_provider_status==="pending"||order.mp_provider_status==="in_process"||order.mp_provider_status==="authorized"?"En proceso":"Sin confirmar"}</span></td><td className="p-3"><span>{orderStatusLabel(order.status)}</span>{order.tracking_code&&<div className="mt-1 text-xs text-slate/55">{order.tracking_carrier&&<p>{order.tracking_carrier}</p>}<p>Seguimiento: {order.tracking_code}</p>{order.tracking_url&&/^https:\/\//i.test(order.tracking_url)&&<a href={order.tracking_url} target="_blank" rel="noopener noreferrer" className="underline">Abrir rastreo</a>}</div>}</td><td className="p-3">{order.paymentVerified&&order.status==="ready_to_print"?<button disabled={busy} onClick={()=>void runAction(`/api/admin/orders/${order.id}`,"PATCH",{action:"mark_printed"})} className="rounded-full bg-[#17232B] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Marcar impreso</button>:order.paymentVerified&&order.status==="printed"?<OrderShipmentForm orderId={order.id} onSaved={load}/>:<span className="text-xs text-slate/45">Sin acción disponible</span>}</td></tr>)}</tbody></table>{!filteredOrders.length&&<p className="p-6 text-sm text-slate/55">{loading?"Cargando órdenes…":"No hay órdenes que coincidan."}</p>}</div><div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate/50">Búsqueda y filtros aplicados en servidor. El pago no puede modificarse desde este panel.</p>{ordersHasMore&&<button type="button" onClick={()=>void loadMoreOrders()} disabled={ordersLoadingMore} className="min-h-10 rounded-xl border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">{ordersLoadingMore?"Cargando…":"Cargar más órdenes"}</button>}</div>
     </section>}
-    {tab==="memorials"&&<section className="mt-6 rounded-2xl border border-slate/10 bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl font-semibold">Directorio de homenajes</h2><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar por homenaje, slug o titular" className="w-full rounded-xl border border-slate/15 px-3 py-2 text-sm sm:max-w-md"/></div><div className="mt-4 overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm"><thead><tr className="border-b text-xs text-slate/55"><th className="p-3">Homenaje</th><th className="p-3">Titular</th><th className="p-3">Categoría</th><th className="p-3">Visibilidad</th><th className="p-3">Placa QR</th><th className="p-3">Creación</th></tr></thead><tbody>{filteredMemorials.map(m=><tr key={m.id} className="border-b border-slate/5"><td className="p-3"><p className="font-semibold">{m.full_name}</p><p className="text-xs text-slate/55">/{m.slug}</p></td><td className="p-3">{m.ownerName}</td><td className="p-3">{m.category}</td><td className="p-3">{m.published_at&&m.is_public&&!m.is_preview_draft?"Publicado":m.is_preview_draft?"Borrador":"Privado"}</td><td className="p-3">{m.plateEligible?<div className="flex flex-col gap-2"><button disabled={plateBusyId===m.id} onClick={()=>void generateQrPlate(m.id)} className="rounded-full border border-slate/20 px-3 py-2 text-xs font-semibold disabled:opacity-50">{plateBusyId===m.id?"Generando…":m.plateReady?"Preparar descargas":"Generar placa QR"}</button>{plateDownloads[m.id]&&<div className="flex gap-3 text-xs font-semibold"><a className="underline" href={plateDownloads[m.id].stl} target="_blank" rel="noreferrer">STL</a><a className="underline" href={plateDownloads[m.id].svg} target="_blank" rel="noreferrer">SVG</a></div>}</div>:<span className="text-xs text-slate/45">Requiere pago aprobado</span>}</td><td className="p-3">{date(m.created_at)}</td></tr>)}</tbody></table>{!filteredMemorials.length&&<p className="p-6 text-sm text-slate/55">No hay homenajes que coincidan.</p>}</div><p className="mt-3 text-xs text-slate/50">Directorio de solo lectura. La placa QR solo se genera para órdenes pagadas verificadas; no expone biografías, ubicación, galerías ni controles de consentimiento.</p></section>}
-    {tab==="access"&&accessLevel==="superadmin"&&<section className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"><article className="rounded-2xl border border-slate/10 bg-white p-5"><h2 className="font-display text-2xl font-semibold">Conceder acceso</h2><p className="mt-2 text-sm text-slate/60">Solo usuarios existentes. El acceso operativo no incluye facultades sobre consentimientos ni pagos.</p><label className="mt-5 block text-sm font-medium">Usuario</label><select value={selectedUser} onChange={e=>setSelectedUser(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 p-3 text-sm">{users.map(u=><option key={u.id} value={u.id}>{u.full_name||u.email||u.id} · {u.email||u.id}</option>)}</select><label className="mt-4 block text-sm font-medium">Nivel</label><select value={grantLevel} onChange={e=>setGrantLevel(e.target.value as "admin"|"superadmin")} className="mt-2 w-full rounded-xl border border-slate/15 p-3 text-sm"><option value="admin">Administrador · Operaciones</option><option value="superadmin">Superadministrador · Global</option></select><button disabled={busy||!selectedUser} onClick={()=>void runAction("/api/admin/access","POST",{userId:selectedUser,accessLevel:grantLevel,reasonCode:"admin_console_grant"})} className="mt-5 rounded-full bg-slate px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">Conceder acceso</button></article><article className="rounded-2xl border border-slate/10 bg-white p-5"><h2 className="font-display text-2xl font-semibold">Usuarios y permisos activos</h2><div className="mt-4 space-y-3">{users.filter(u=>u.adminAccess&&!u.adminAccess.revoked_at).map(u=><div key={u.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate/10 pb-3"><div><p className="font-semibold">{u.full_name||"Usuario"}</p><p className="text-xs text-slate/55">{u.email} · {u.adminAccess?.access_level==="superadmin"?"Global":"Operaciones"}</p><p className="font-mono text-[10px] text-slate/45">{u.id}</p></div><button disabled={busy||u.id===currentUserId} onClick={()=>void runAction("/api/admin/access","DELETE",{userId:u.id,reasonCode:"admin_console_revocation"})} className="rounded-full border border-red-200 px-3 py-2 text-xs font-semibold text-red-800 disabled:opacity-40">{u.id===currentUserId?"Tu acceso": "Revocar"}</button></div>)}</div></article></section>}
-    {tab==="audit"&&accessLevel==="superadmin"&&<section className="mt-6 rounded-2xl border border-slate/10 bg-white p-5"><h2 className="font-display text-2xl font-semibold">Auditoría administrativa</h2><p className="mt-2 text-sm text-slate/60">Registro append-only de cambios de acceso y transiciones logísticas. No contiene mensajes ni contenido privado.</p><div className="mt-4 divide-y divide-slate/10">{audit.map(event=><div key={event.id} className="py-3"><p className="font-semibold">{event.action}</p><p className="text-xs text-slate/55">{event.target_type} · {event.target_id??"—"} · {date(event.created_at)}</p><p className="mt-1 text-xs text-slate/65">{JSON.stringify(event.details)}</p></div>)}</div>{!audit.length&&<p className="py-5 text-sm text-slate/55">Todavía no hay eventos administrativos.</p>}</section>}
+    {tab==="memorials"&&<section className="mt-6 rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl font-semibold">Directorio de homenajes</h2><div className="flex w-full gap-2 sm:max-w-md"><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void searchDirectory(query,"all","memorials");}} placeholder="Buscar por homenaje, slug o titular" className="min-w-0 flex-1 rounded-xl border border-slate/15 px-3 py-2 text-sm"/><button type="button" onClick={()=>void searchDirectory(query,"all","memorials")} disabled={loading} className="rounded-xl bg-[#17232B] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Buscar</button></div></div><div className="mt-4 overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm"><thead><tr className="border-b text-xs text-slate/55"><th className="p-3">Homenaje</th><th className="p-3">Titular</th><th className="p-3">Categoría</th><th className="p-3">Visibilidad</th><th className="p-3">Placa QR</th><th className="p-3">Creación</th></tr></thead><tbody>{filteredMemorials.map(m=><tr key={m.id} className="border-b border-slate/5"><td className="p-3"><p className="font-semibold">{m.full_name}</p><p className="text-xs text-slate/55">/{m.slug}</p></td><td className="p-3">{m.ownerName}</td><td className="p-3">{memorialCategoryLabel(m.category)}</td><td className="p-3">{m.is_public&&m.is_preview_draft?"Estado inconsistente":m.is_public&&m.published_at?"Publicado":m.is_preview_draft?"Borrador privado":"Privado"}</td><td className="p-3">{m.plateEligible?<div className="flex flex-col gap-2"><button disabled={Boolean(plateBusyIds[m.id])} onClick={()=>void generateQrPlate(m.id)} className="rounded-full border border-slate/20 px-3 py-2 text-xs font-semibold disabled:opacity-50">{Boolean(plateBusyIds[m.id])?"Generando…":m.plateReady?"Preparar descargas":"Generar placa QR"}</button>{plateDownloads[m.id]&&plateDownloads[m.id].expiresAt>Date.now()&&<div className="flex gap-3 text-xs font-semibold"><a className="underline" href={plateDownloads[m.id].stl} target="_blank" rel="noreferrer">STL</a><a className="underline" href={plateDownloads[m.id].svg} target="_blank" rel="noreferrer">SVG</a></div>}{plateFeedback[m.id]&&<p role="status" className={`text-xs ${plateFeedback[m.id].kind==="error"?"text-red-700":"text-emerald-700"}`}>{plateFeedback[m.id].message}</p>}</div>:<span className="text-xs text-slate/45">Requiere pago aprobado</span>}</td><td className="p-3">{date(m.created_at)}</td></tr>)}</tbody></table>{!filteredMemorials.length&&<p className="p-6 text-sm text-slate/55">{loading?"Cargando homenajes…":"No hay homenajes que coincidan."}</p>}</div><div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate/50">Directorio de solo lectura. La placa QR solo se genera para órdenes pagadas verificadas; no expone biografías, ubicación, galerías ni controles de consentimiento.</p>{memorialsHasMore&&<button type="button" onClick={()=>void loadMoreMemorials()} disabled={memorialsLoadingMore} className="min-h-10 rounded-xl border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">{memorialsLoadingMore?"Cargando…":"Cargar más homenajes"}</button>}</div></section>}
+    {tab==="moderation"&&<CondolenceReportPanel />}
+    {tab==="support"&&<SupportInbox />}
+    {tab==="privacy"&&accessScope==="global"&&<AccountDeletionInbox />}
+    {tab==="commissions"&&<PartnerCommissionSettlementPanel />}
+    {tab==="videos"&&<YoutubeVideoManagementPanel />}
+    {tab==="access"&&accessScope==="global"&&<section className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"><article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><h2 className="font-display text-2xl font-semibold">Conceder acceso</h2><p className="mt-2 text-sm text-slate/60">Solo usuarios existentes. El acceso operativo no incluye facultades sobre consentimientos ni pagos.</p><label className="mt-5 block text-sm font-medium">Usuario</label><select value={selectedUser} onChange={e=>setSelectedUser(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 p-3 text-sm">{users.filter(u=>u.id!==currentUserId).map(u=><option key={u.id} value={u.id}>{u.full_name||u.email||u.id} · {u.email||u.id}</option>)}</select><p className="mt-2 text-xs text-slate/50">{users.length} usuarios cargados{usersHasMore?" · hay más usuarios por consultar":" · directorio completo"}. El selector incluye las páginas cargadas.</p><label className="mt-4 block text-sm font-medium">Alcance</label><select value={grantScope} onChange={e=>setGrantScope(e.target.value as "operations"|"global")} className="mt-2 w-full rounded-xl border border-slate/15 p-3 text-sm"><option value="operations">Operaciones de plataforma</option><option value="global">Alcance global · Todas las herramientas</option></select><button disabled={busy||!selectedUser} onClick={()=>{const reasonCode=requestAccessReason("grant");if(reasonCode)void runAction("/api/admin/access","POST",{userId:selectedUser,scope:grantScope,reasonCode});}} className="mt-5 rounded-full bg-[#17232B] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">Conceder acceso</button></article><article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><h2 className="font-display text-2xl font-semibold">Usuarios y permisos activos</h2><p className="mt-1 text-xs text-slate/50">Se muestran los permisos de los usuarios cargados; podés ampliar el directorio para consultar el resto.</p><div className="mt-4 space-y-3">{users.filter(u=>u.adminAccess&&!u.adminAccess.revoked_at).map(u=><div key={u.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#17232B]/10 pb-3"><div><p className="font-semibold">{u.full_name||"Usuario"}</p><p className="text-xs text-slate/55">{u.email} · {u.adminAccess?.scope==="global"?"Global":"Operaciones"}</p><p className="font-mono text-[10px] text-slate/45">{u.id}</p></div><button disabled={busy||u.id===currentUserId} onClick={()=>{const reasonCode=requestAccessReason("revoke");if(reasonCode)void runAction("/api/admin/access","DELETE",{userId:u.id,reasonCode});}} className="rounded-full border border-red-200 px-3 py-2 text-xs font-semibold text-red-800 disabled:opacity-40">{u.id===currentUserId?"Tu acceso": "Revocar"}</button></div>)}{!users.some(u=>u.adminAccess&&!u.adminAccess.revoked_at)&&<p className="text-sm text-slate/55">No hay accesos administrativos activos en los usuarios cargados.</p>}</div></article><div className="lg:col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate/10 bg-white/70 p-3"><p className="text-xs text-slate/55">{users.length} usuarios consultados en esta sesión de administración.</p>{usersHasMore&&<button type="button" onClick={()=>void loadMoreUsers()} disabled={usersLoadingMore||loading} className="min-h-10 rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">{usersLoadingMore?"Cargando usuarios…":"Cargar más usuarios para gestionar permisos"}</button>}</div></section>}
+    {tab==="render-review"&&accessScope==="global"&&<RenderUploadReviewPanel />}
+    {tab==="plans"&&accessScope==="global"&&<PlanPricingPanel />}
+    {tab==="audit"&&accessScope==="global"&&<section className="mt-6 rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display text-2xl font-semibold">Auditoría administrativa</h2><p className="mt-2 text-sm text-slate/60">Registro append-only de cambios de acceso y transiciones logísticas. Consulta histórica paginada; no contiene mensajes ni contenido privado.</p></div><span className="rounded-full bg-slate/5 px-3 py-1 text-xs text-slate/60">{audit.length} eventos cargados{auditHasMore?" · hay más":""}</span></div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <label className="text-xs font-medium text-slate/65">Acción exacta<input value={auditActionFilter} onChange={e=>setAuditActionFilter(e.target.value)} maxLength={80} placeholder="admin_access.granted" className="mt-1 w-full rounded-lg border border-slate/15 bg-white px-3 py-2 text-sm"/></label>
+        <label className="text-xs font-medium text-slate/65">Tipo de destino<select value={auditTargetTypeFilter} onChange={e=>setAuditTargetTypeFilter(e.target.value)} className="mt-1 w-full rounded-lg border border-slate/15 bg-white px-3 py-2 text-sm"><option value="all">Todos</option><option value="order">Orden</option><option value="user_access">Acceso de usuario</option><option value="platform">Plataforma</option></select></label>
+        <label className="text-xs font-medium text-slate/65">ID de destino<input value={auditTargetIdFilter} onChange={e=>setAuditTargetIdFilter(e.target.value)} maxLength={36} placeholder="UUID del evento" className="mt-1 w-full rounded-lg border border-slate/15 bg-white px-3 py-2 text-sm"/></label>
+        <div className="flex items-end"><button type="button" disabled={auditSearching} onClick={()=>void searchAudit()} className="w-full rounded-full bg-[#17232B] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{auditSearching?"Buscando…":"Aplicar filtros"}</button></div>
+      </div>
+      <p className="mt-2 text-xs text-slate/50">Los filtros se aplican en el servidor. El ID de destino debe ser un UUID válido.</p>
+      <div className="mt-4 divide-y divide-slate/10">{audit.map(event=><div key={event.id} className="py-3"><p className="font-semibold">{event.action}</p><p className="text-xs text-slate/55">{event.target_type} · {event.target_id??"—"} · {date(event.created_at)}</p><p className="mt-1 text-xs text-slate/65">{JSON.stringify(event.details)}</p></div>)}</div>
+      {!audit.length&&!auditSearching&&<p className="py-5 text-sm text-slate/55">No hay eventos para los filtros aplicados.</p>}
+      {auditHasMore&&<div className="mt-4 flex justify-center"><button type="button" disabled={auditLoadingMore} onClick={()=>void loadMoreAudit()} className="rounded-full border border-slate/20 px-5 py-2.5 text-sm font-semibold disabled:opacity-50">{auditLoadingMore?"Cargando…":"Cargar más eventos"}</button></div>}
+    </section>}
+      </div>
+    </div>
   </div>;
 }

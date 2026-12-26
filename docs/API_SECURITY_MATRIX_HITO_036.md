@@ -1,12 +1,12 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-**Alcance:** inventario estático de las 36 rutas src/app/api/**/route.ts existentes en main. Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
+**Alcance:** inventario estático de 57 rutas src/app/api/**/route.ts de la rama de construcción (36 rutas base de main más 21 handlers añadidos). Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
 
 ## Controles transversales verificados
 
 - **CSRF:** middleware.ts aplica isCrossSiteMutation a todos los métodos mutadores bajo /api/**. Rechaza Sec-Fetch-Site: cross-site, Origin/Referer de otro origen y mutaciones de navegador sin metadatos same-origin. Solo permite ausencia de Origin/Referer a solicitudes server-to-server que presenten bearer o metadatos de webhook firmado; cada endpoint valida además su secreto/firma.
 - **Caché:** el middleware establece para todas las respuestas API Cache-Control: private, no-store, max-age=0, must-revalidate, CDN-Cache-Control: no-store y Vercel-CDN-Cache-Control: no-store. Las respuestas tempranas de límite global y CSRF también incluyen no-store.
-- **Límite global:** Content-Length declarado inválido se rechaza 400 y >10 MiB 413. Cada endpoint que consume cuerpo tiene además límite streaming propio, por lo que el límite se aplica también a solicitudes chunked sin Content-Length.
+- **Límite global (main):** Content-Length declarado inválido se rechaza 400 y >10 MiB 413. En la rama aislada se agrega una excepción exclusiva para POST /api/memorials/:id/audio de hasta 50 MiB + 256 KiB; el handler aplica el mismo límite streaming a solicitudes chunked. El resto de APIs conserva 10 MiB.
 - **Errores de cuerpo JSON:** requestBodyErrorResponse centraliza 413 (exceso de bytes) y 400 (Content-Type/JSON/UTF-8 inválido), sin exponer excepción interna.
 - **Sin JSON ilimitado:** las rutas no deben invocar request.json() ni request.formData() directamente; JSON usa readJsonBodyLimited y multipart usa lector de bytes acotado antes de formData().
 
@@ -15,14 +15,22 @@
 | Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
 |---|---|---|---|---|---|
 | /api/ai/restore-photo | POST | Sesión propietaria; consentimiento explícito versionado y persistido; RPC valida memorial/orden/foto; cuota durable 5 por usuario/hora; auditoría de estado/resultado | Same-origin | JSON 8 KiB | No-store global |
-| /api/admin/access | POST, DELETE | Sesión administrativa; exclusivamente superadmin; RPC valida actor, usuario objetivo y motivo, impide auto-modificación | Middleware same-origin; sesión cookie | JSON 8 KiB | No-store global |
-| /api/admin/audit | GET | Sesión superadmin global; consulta de auditoría limitada a 100 eventos | No aplica (GET) | Sin cuerpo | No-store global |
+| /api/account/export | GET | Sesión Supabase obligatoria; identidad derivada de auth.getUser(); cada colección se limita al user_id/owner_id de sesión o a IDs de historias/órdenes/tickets propios; límite de 4.999 filas por colección y fallo cerrado ante truncamiento/consulta fallida | No aplica (GET) | Sin cuerpo | private/no-store; Vary: Cookie |
+| /api/admin/access | POST, DELETE | Sesión de administrador con alcance global; RPC valida actor, usuario objetivo y motivo, impide auto-modificación | Middleware same-origin; sesión cookie | JSON 8 KiB | No-store global |
+| /api/admin/condolence-reports | GET, POST | Sesión autenticada con grant admin activo en alcance operations/global; RPC valida actor y alcance; decisiones versionadas y auditadas, sin modificar el mensaje | GET no aplica; POST same-origin | GET sin cuerpo; POST JSON 4 KiB | No-store global |
+| /api/admin/audit | GET | Sesión de administrador con alcance global; consulta de auditoría limitada a 100 eventos | No aplica (GET) | Sin cuerpo | No-store global |
 | /api/admin/memorials/[memorialId]/qr-plate | GET, POST | Contexto administrativo y autorización del memorial/orden | POST same-origin | Sin cuerpo | No-store global |
 | /api/admin/memorials | GET | Contexto administrativo; filas limitadas y alcance del contexto | No aplica | Sin cuerpo | No-store global |
 | /api/admin/orders/[id] | PATCH | Contexto admin; pedido validado por ID y transición permitida | Same-origin | JSON 8 KiB | No-store global |
+| /api/admin/plans | GET, PATCH | Sesión + contexto admin global; PATCH valida precio y ejecuta RPC transaccional que vuelve a validar grant activo y registra auditoría | M en PATCH | PATCH JSON 8 KiB; GET sin cuerpo | no-store |
 | /api/admin/orders | GET | Contexto admin; listado limitado al alcance permitido | No aplica | Sin cuerpo | No-store global |
 | /api/admin/overview | GET | Contexto admin; métricas de alcance permitido | No aplica | Sin cuerpo | No-store global |
-| /api/admin/users | GET | Sesión superadmin global; directorio limitado a 200 perfiles y grants | No aplica | Sin cuerpo | No-store global |
+| /api/admin/users | GET | Sesión de administrador con alcance global; directorio limitado a 200 perfiles y grants | No aplica | Sin cuerpo | No-store global |
+| /api/admin/support/tickets | GET | Sesión + contexto administrativo activo (operations/global); lista limitada a 100 tickets, titular y mensajes de cada conversación | No aplica | Sin cuerpo; filtro de estado acotado | private/no-store; Vary: Cookie |
+| /api/admin/support/tickets/[ticketId] | PATCH | Sesión + contexto administrativo; RPC vuelve a validar grant admin activo, registra respuesta append-only y estado permitido | Same-origin | JSON 8 KiB | private/no-store; Vary: Cookie |
+| /api/support/tickets | GET, POST | Sesión Supabase; GET filtra estrictamente por user_id de sesión; POST crea ticket y primer mensaje atómicamente mediante RPC | POST same-origin | POST JSON 8 KiB; GET sin cuerpo | private/no-store; Vary: Cookie |
+| /api/support/tickets/[ticketId]/messages | POST | Sesión Supabase; RPC verifica titularidad del ticket y que no esté resuelto/cerrado antes de añadir mensaje | Same-origin | JSON 8 KiB | private/no-store; Vary: Cookie |
+| /api/admin/render-upload-reviews | GET, POST | Sesión de administrador con alcance global; grant DB verificado por RPC en cada operación | Solo revisiones de renders completados; no expone rutas Storage ni tokens; resolución versionada y auditada append-only | GET no aplica; POST same-origin | GET sin cuerpo; POST JSON 4 KiB | No-store global |
 | /api/checkout | POST | Sesión requerida; orden creada/reutilizada con user_id de la sesión; idempotencia y plan/precio validados | Same-origin | JSON 32 KiB | No-store global |
 | /api/health | GET | Público; solo estado de salud no secreto | No aplica | Sin cuerpo | No-store global |
 | /api/internal/time-capsules/release | POST | Bearer secreto interno; RPC libera solo cápsulas vencidas; secreto comparado en tiempo constante | Bearer server-to-server admitido; secreto obligatorio en ruta | Sin cuerpo | No-store global |
@@ -37,6 +45,7 @@
 | /api/memorials/[id]/wizard | PATCH | Sesión propietaria; memorial ligado a orden paga y plan/importe verificados | Same-origin | JSON 16 KiB | No-store global |
 | /api/memorials | POST | Sesión requerida; owner_id deriva del usuario autenticado; esquema y restricciones de borrador validados | Same-origin | JSON 16 KiB | No-store global |
 | /api/orders/[orderId]/memorial | POST | Sesión requerida; orden propia y elegible; memorial creado bajo propietario de sesión | Same-origin | JSON 16 KiB | No-store global |
+| /api/orders/[orderId]/status | GET | Sesión requerida; consulta la orden propia por user_id y eventos bajo RLS owner-only; expone solo el código de seguimiento de esa orden; no muta pago ni logística | No aplica | Sin cuerpo | Private, no-store; Vary: Cookie |
 | /api/partner/claim-intake | POST | Sesión requerida; claim asociado al usuario autenticado y token/intake válido | Same-origin | JSON 16 KiB | No-store global |
 | /api/partner/counter-orders/[id]/claim-link | POST | Sesión de aliado; intake del aliado autenticado y estado reclamable | Same-origin | Sin cuerpo | No-store global |
 | /api/partner/counter-orders | POST | Sesión; perfil debe ser partner activo; comisión, plan y clave idempotente validados | Same-origin | JSON 32 KiB | No-store global |
@@ -46,7 +55,8 @@
 | /api/preview-drafts/[id] | GET | Token/cookie de propiedad del borrador; datos y fotos solo del borrador autorizado | No aplica | Sin cuerpo | No-store global |
 | /api/preview-drafts/cleanup | POST | Bearer secreto interno; limpieza de borradores vencidos | Bearer server-to-server admitido; secreto obligatorio | Sin cuerpo | No-store global |
 | /api/preview-drafts | POST | Público, rate limit por IP confiable; crea borrador temporal y cookie firmada | Same-origin en navegador | JSON 16 KiB | No-store global |
-| /api/public/memorials/[slug]/condolences | POST | Público, rate limit y moderación; slug publicado, contenido validado, no publica directamente | Same-origin en navegador | JSON 16 KiB | No-store global |
+| /api/public/memorials/[slug]/condolence-reports | POST | Público; slug publicado, consentimiento vigente y condolencia aprobada; motivos acotados, clave idempotente y límites por mensaje/memorial | Same-origin en navegador | JSON 4 KiB | No-store global |
+| /api/public/memorials/[slug]/condolences | GET/POST | GET: solo proyección pública de mensajes aprobados, paginación estable acotada; POST: público, rate limit y moderación, no publica directamente | GET read-only; POST same-origin en navegador | GET offset acotado; POST JSON 16 KiB | No-store global |
 | /api/public/memorials/[slug]/status | GET | Público; consulta de estado publicado únicamente; GET sin efectos secundarios | No aplica | Sin cuerpo | No-store global |
 | /api/referrals/capture | POST | Público, rate limit; código/plan validados y cookie de atribución firmada | Same-origin en navegador | JSON 2 KiB | No-store global |
 | /api/webhooks/mercadopago | POST | Server-to-server; firma Mercado Pago y request ID verificados; estado/importe reconciliados con proveedor y orden | Exento solo por cabeceras de firma; endpoint valida firma criptográfica | JSON 64 KiB | No-store global |
@@ -724,3 +734,100 @@ El inventario inventory_stale_preparing_preview_claim_transfers ahora incluye it
 - Items: transfer_id, photo_id, source/destination paths, MIME, byte_size, sort_order, id y created_at son inmutables.
 - Transiciones de items: reserved→uploading; uploading→uploaded/ambiguous. uploaded/ambiguous son terminales.
 - Migración 040 versionada y no aplicada. Pruebas estáticas solamente; la validación real de triggers requiere staging autorizado.
+
+## Addendum — Etapa 3 Paso C: ruta privada de audio (rama chore/reproducible-npm-lock, 2026-12-18)
+
+Este addendum documenta la nueva ruta que existe únicamente en la rama aislada/PR #1; no altera la fotografía histórica de 36 rutas que contiene main; la rama ya tiene 42 handlers (36 originales + 6 rutas nuevas) y la tabla extendida los documenta. No está desplegada ni habilitada operativamente porque la migración 042 y el bucket siguen sin aplicar/crear.
+
+| Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
+|---|---|---|---|---|---|
+| /api/memorials/[id]/life-status-publication | GET, POST, DELETE | Sesión Supabase; solo titular; exige publicación activa; RPC service_role valida fila, estado vital y versión de consentimiento | POST/DELETE same-origin mediante middleware; POST exige consentimiento true y versión inmemori-life-status-v1 | JSON POST 2 KiB; GET/DELETE sin cuerpo | private/no-store; revocación inmediata |
+| /api/memorials/[id]/audio | GET, POST, DELETE | Sesión SSR obligatoria; owner_id derivado de auth.getUser; memorial propio privado y editable; orden propia con pago aprobado; importe, catálogo de plan, max_photos y elegibilidad de video cotejados; RPC service_role-only vuelve a validar owner/pago/plan/estado | GET no aplica; POST/DELETE same-origin en middleware y defensa en handler | GET sin cuerpo; POST multipart/form-data, exactamente un archivo, 50 MiB + 256 KiB overhead (bytes streaming); DELETE sin cuerpo y trackId UUID único en query | private/no-store |
+| /api/admin/commissions | GET, POST | Sesión + contexto admin | Lectura de comisiones acotada; liquidación vía RPC con actor autenticado, aliado/órdenes/pago validados | M en POST | POST JSON 16 KiB | no-store |
+| /api/admin/render-upload-review-history | GET | Sesión + contexto superadmin global; RPC vuelve a validar actor no revocado | No aplica | Query UUID reviewId, límite 1–25 y cursor keyset timestamp/event UUID | no-store |
+| /api/admin/videos | GET, POST | Sesión + contexto admin | Inventario limitado de subidas privadas; reintento YouTube por RPC con actor superadmin/admin autorizado y job validado | M en POST | POST JSON 4 KiB | no-store |
+| /api/memorials/by-slug/[slug]/private-video | GET | Sesión Supabase | Solo titular; memorial publicado propio, pago y plan de video cotejados; job completado y ruta validada; URL firmada temporal del bucket privado | — | — | private/no-store |
+| /api/preview-drafts/[id]/recover | POST | Token bearer de recuperación | Rate limit por IP, hash comparado en tiempo constante; rechaza vencidos, reclamados y leases activos; emite cookie HttpOnly | M | JSON 2 KiB | no-store |
+| /api/preview-drafts/[id]/recovery-link | POST | Cookie HttpOnly del borrador | Solo titular de cookie; rota token mediante compare-and-swap y fences de claim/cleanup/vencimiento | M | Sin cuerpo | no-store |
+
+### Contratos específicos de audio
+
+- GET selecciona solo id, MIME, tamaño, selección y timestamps de filas ready del mismo owner/memorial; no consulta ni devuelve storage_path o content_sha256.
+- POST ejecuta validación MIME/extensión/firma/tamaño/SHA-256 sobre bytes reales; reserva por reserve_memorial_audio_track antes de Storage; sube a bucket privado con upsert:false; finaliza por finalize_memorial_audio_track y confirma leyendo el estado DB.
+- Upload/finalización ambiguos no producen DELETE inline ni liberación de reserva; la fila pending queda para el sweeper SQL que la convierte a tombstone tras 15 minutos. No se exponen path, hash, URL, token ni queue ID.
+- DELETE llama request_delete_memorial_audio_track; no borra Storage. SQL rechaza el retiro cuando existe render job pending/processing; limpieza/reconciliación pertenece al worker separado aún no implementado.
+- Las respuestas usan no-store y errores genéricos. El middleware solo amplía el límite de Content-Length para el POST de la ruta exacta; las demás APIs mantienen el límite global anterior.
+- Tests contractuales estáticos: 8/8; TypeScript estricto PASS; helpers de audio 6/6 en CI #50346593848. No sustituye validación PostgreSQL/Storage real.
+- PR #1 en borrador, sin merge; migración 042 no aplicada y bucket remoto no creado. No hay deploy ni cargas reales.
+
+## Addendum — evolución de UI y contrato de render por pista privada (rama aislada, 2026-12-18)
+
+No se agregan rutas API. El inventario de rutas de main se conserva como fotografía histórica. En la rama chore/reproducible-npm-lock, la ruta existente /api/memorials/[id]/render recibe ahora JSON limitado a 4 KiB con voice_id e include_narration y uno de estos modos:
+- music_track=none;
+- music_track=default_instrumental;
+- music_track=memorial_track + music_track_id UUID.
+
+Para memorial_track, el endpoint exige las dos banderas INMEMORI_MEMORIAL_AUDIO_ENABLED e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY. La RPC de migración 042 valida owner, memorial, pista ready/selected y vínculo de trabajo; persiste music_track_id en render_jobs. No se aceptan rutas ni URLs del cliente. La funcionalidad se mantiene deshabilitada por un release latch de código MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED=false y dos banderas runtime adicionales; las variables por sí solas no pueden activarla.
+
+La ruta /api/memorials/[id]/audio mantiene GET/POST/DELETE y su contrato anterior; los tres métodos ahora fallan cerrados con 503 si no están activas ambas banderas. No se añadió ruta ni se cambió la política de autenticación/CSRF.
+
+La UI de wizard lista/carga/retira pistas únicamente con el gate activo; sin gate no consulta el catálogo ni emite requests. Las mutaciones se deshabilitan durante render activo. CI #50348050497 verificó TypeScript, helpers 6/6, API 9/9 y UI/opciones 4/4. No hay validación runtime PostgreSQL/Storage. Migración 042 y bucket siguen sin aplicar/crear; no hay cargas reales ni deploy.
+
+El release latch de código MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED permanece en false; por ello, incluso si ambas variables runtime estuvieran presentes, la UI/API no realizan operaciones. No se configuraron variables ni se verificó infraestructura remota.
+
+| /api/memorials/[id]/qr-plate | GET, POST | Sesión SSR obligatoria; memorial y orden filtrados por el usuario autenticado; pago aprobado con fecha/ID/provider status y plan con placa cotejados; paths de Storage comparados con identidad order/memorial antes de firmar | POST same-origin mediante middleware | Sin cuerpo; slug del memorial obtenido de DB; artefactos generados en directorio temporal acotado | private/no-store; signed URLs privadas de 60 segundos |
+
+
+### Hito 088 — edición segura de datos básicos del homenaje publicado
+
+| /api/memorials/[id]/details | PATCH | Sesión Supabase | Solo titular del homenaje publicado; orden propia con pago aprobado y plan/importe cotejados; campos básicos acotados; slug QR y categoría inmutables | M | JSON 16 KiB | private/no-store |
+
+- El endpoint no acepta slug, categoría, user_id, order_id, estado de publicación ni flags de consentimiento desde el cliente. El titular se deriva de Auth y el servidor vuelve a verificar orden propia, pago aprobado, catálogo y estado publicado antes de actualizar campos permitidos.
+- La edición no cambia el enlace QR ni las selecciones de visibilidad/consentimiento. La vista pública y el endpoint de revisión offline derivan sus datos del registro actualizado; el fingerprint de contenido provoca que las copias offline se reconcilien cuando vuelvan a conectarse.
+- La ruta no aplica migraciones ni realiza escrituras remotas durante la construcción; la escritura ocurre únicamente cuando el titular autenticado usa el formulario en producción.
+
+
+## Hito 153 — archivo reversible de borradores
+
+| Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
+|---|---|---|---|---|---|
+| /api/memorials/[id]/archive | POST | Sesión propietaria; RPC service_role limita a borrador privado gratuito sin order_id; bloqueo transaccional por fila; no elimina contenido ni Storage | Middleware same-origin | JSON 2 KiB | No-store global |
+
+
+## Hito 160 — recuperación owner-scoped de pagos terminales
+
+| Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
+|---|---|---|---|---|---|
+| /api/checkout/retry | POST | Sesión Supabase; orden filtrada por ID y user_id autenticado; solo pending_payment con provider status rejected/cancelled, sin mp_payment_id y con preferencia previa; plan/importe leídos de DB | Middleware same-origin para mutaciones cookie-authenticated | JSON 4 KiB; solo orderId UUID | private, no-store; Vary: Cookie |
+
+- El cliente no envía plan, precio, preferencia previa ni identidad de titular. El servidor resuelve todo desde la orden propia y el catálogo persistido.
+- La clave de idempotencia de Mercado Pago deriva del ID de orden y de la preferencia terminal anterior. Solicitudes concurrentes convergen en la misma preferencia; la actualización compara la preferencia anterior y vuelve a leer la orden ante conflictos.
+- Solo se habilita el reintento después de estado terminal rejected/cancelled consultado y aplicado por webhook verificado. pending/in_process/authorized/in_mediation no permiten crear otro intento. Un pago aprobado mantiene la protección de pago único.
+- El endpoint no cambia titular, importe, plan, memorial asociado, pago aprobado ni consentimiento de publicación. El nuevo intento no marca la orden como pagada; el webhook sigue siendo la única autoridad de confirmación.
+
+
+## Hito 162 — solicitudes de eliminación de cuenta y retenciones
+
+| Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
+|---|---|---|---|---|---|
+| /api/account/deletion | GET, POST | Sesión Supabase; GET consulta solo la solicitud cuyo user_id coincide con Auth; POST exige consentimiento literal y confirmación del correo de la sesión; cancelación filtra por user_id + request_id; las cuentas admin quedan fuera del autoservicio | Middleware same-origin para mutaciones cookie-authenticated | JSON 8 KiB | private, no-store; Vary: Cookie |
+| /api/admin/account-deletions | GET, PATCH | Exclusivo alcance global; lectura de solicitudes, retenciones, eventos y evidencias; RPC comprueba nuevamente actor y scope; aprobación solo prepara el tratamiento; no existe acción HTTP para marcar completada | Middleware same-origin para PATCH cookie-authenticated | JSON 8 KiB | private, no-store; Vary: Cookie |
+
+- La solicitud guarda el ID opaco del titular, hash SHA-256 del correo confirmado y versión de consentimiento; no conserva el correo en claro. El ledger de solicitud y los eventos no dependen de una FK a auth.users.
+- Las retenciones registran categoría, fundamento, motivo, fecha de revisión y vencimiento opcional. No se inventan plazos legales ni se liberan automáticamente; toda liberación exige motivo y evento append-only.
+- La finalización solo puede ejecutarse mediante RPC service_role. Requiere que Auth ya no contenga la identidad, que el perfil no conserve PII, que no queden historias del titular, que no existan retenciones activas y que ocho verificaciones recientes estén aprobadas: identidad, perfil, historias, pedidos, soporte, Storage, journal de transferencias y auditoría.
+- Las tablas no son accesibles por roles browser. El rol service_role no tiene UPDATE directo sobre solicitudes ni retenciones; las transiciones se realizan por RPC. Eventos y verificaciones son inmutables.
+- No se elimina ni modifica el journal protegido por las migraciones 038–039. El módulo de solicitud/revisión no ejecuta por sí mismo borrados en Auth, Storage o contenido; la solicitud no se presenta como completada hasta que el procesador confiable haya realizado el tratamiento y emitido evidencias verificables.
+
+
+## Hito 164 — bandeja privada de notificaciones internas
+
+| Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
+|---|---|---|---|---|---|
+| /api/notifications | GET, PATCH | Sesión Supabase obligatoria; GET limita feed y conteo unread al user_id autenticado; PATCH solo actualiza read_at con user_id + id propio o todos los avisos propios; no acepta identidad del titular en el body | Middleware same-origin para PATCH cookie-authenticated | JSON 2 KiB; UUID de aviso o markAll boolean | private, no-store; Vary: Cookie |
+
+- Las notificaciones se generan exclusivamente desde eventos persistidos: cambios de estado de pedidos y respuestas de administradores en conversaciones de soporte. El contenido de mensajes de soporte no se copia al aviso.
+- source_key único hace idempotente la generación. La tabla no es accesible a roles browser; las funciones trigger no son invocables desde API. El titular solo puede leer y marcar como leído desde el endpoint autenticado.
+- Los campos de contenido, destino, titular y fecha son inmutables; el estado de lectura solo puede pasar de no leído a leído. No hay notificaciones para terceros ni canales externos.
+| /api/dashboard/stories | GET | Sesión Supabase Auth; el titular se deriva exclusivamente de la sesión y la consulta filtra por `user_id` autenticado; offset entero no negativo y acotado; páginas de 50 con orden estable por `created_at, id` | Sin mutación; lectura de sesión | Query offset; sin identidad aportada por cliente | private/no-store; Vary: Cookie |
+| /api/dashboard/orders | GET | Sesión Supabase Auth; titular derivado exclusivamente de la sesión; consulta de órdenes filtrada por `user_id` autenticado; offset entero no negativo y acotado; páginas de 50 con orden estable por `created_at, id`; eventos limitados a los IDs de órdenes de la página | Sin mutación; lectura de sesión | Query offset; sin identidad aportada por cliente | private/no-store; Vary: Cookie |

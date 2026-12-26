@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from pathlib import PurePosixPath
 from typing import Any
 
 BUCKET = "memorial-uploads"
@@ -9,6 +10,32 @@ BUCKET = "memorial-uploads"
 
 class StorageRemovalFailure(RuntimeError):
     pass
+
+
+def _remove_and_confirm_absent(bucket: Any, path: str) -> None:
+    """Delete one private object and confirm exact-name absence before DB completion."""
+    parsed = PurePosixPath(path)
+    if not path or parsed.is_absolute() or ".." in parsed.parts or len(parsed.parts) < 2:
+        raise StorageRemovalFailure("STORAGE_PATH_INVALID")
+    folder, filename = str(parsed.parent), parsed.name
+    try:
+        bucket.remove([path])
+    except Exception:
+        # A lost response can follow a successful delete; reconcile by exact listing.
+        pass
+    try:
+        listed = bucket.list(folder, {"limit": 1000, "search": filename})
+    except Exception as exc:
+        raise StorageRemovalFailure("STORAGE_ABSENCE_UNCONFIRMED") from exc
+    if getattr(listed, "error", None) or not isinstance(getattr(listed, "data", None), list):
+        raise StorageRemovalFailure("STORAGE_ABSENCE_UNCONFIRMED")
+    if len(listed.data) >= 1000:
+        raise StorageRemovalFailure("STORAGE_LIST_TRUNCATED")
+    for item in listed.data:
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+            raise StorageRemovalFailure("STORAGE_LIST_INVALID")
+        if item["name"] == filename:
+            raise StorageRemovalFailure("STORAGE_REMOVE_PARTIAL")
 
 
 def cleanup_paid_photo_storage(db: Any, limit: int = 100) -> dict[str, int | float | None]:
@@ -49,9 +76,7 @@ def cleanup_paid_photo_storage(db: Any, limit: int = 100) -> dict[str, int | flo
                 pass
 
         try:
-            removal = db.storage.from_(BUCKET).remove([path])
-            if getattr(removal, "error", None) or not isinstance(getattr(removal, "data", None), list):
-                raise StorageRemovalFailure("STORAGE_REMOVE_UNCONFIRMED")
+            _remove_and_confirm_absent(db.storage.from_(BUCKET), path)
         except Exception as storage_error:
             try:
                 db.rpc("release_paid_photo_storage_cleanup", {

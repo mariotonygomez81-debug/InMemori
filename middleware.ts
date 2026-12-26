@@ -30,7 +30,9 @@ export async function middleware(request: NextRequest) {
     if (declaredLength && (!/^\d+$/.test(declaredLength) || !Number.isSafeInteger(Number(declaredLength)))) {
       return NextResponse.json({ error: "Longitud de solicitud inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } });
     }
-    if (declaredLength && Number(declaredLength) > 10 * 1024 * 1024) {
+    const isMemorialAudioUpload = /^\/api\/memorials\/[^/]+\/audio$/.test(pathname) && request.method === "POST";
+    const maxDeclaredBytes = isMemorialAudioUpload ? 50 * 1024 * 1024 + 256 * 1024 : 10 * 1024 * 1024;
+    if (declaredLength && Number(declaredLength) > maxDeclaredBytes) {
       return NextResponse.json({ error: "La solicitud supera el tamaño máximo permitido." }, { status: 413, headers: { "Cache-Control": "no-store" } });
     }
   }
@@ -75,11 +77,11 @@ export async function middleware(request: NextRequest) {
   }
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     const { data: adminAccess, error: adminAccessError } = await supabase.rpc("get_current_admin_access");
-    if (adminAccessError || !adminAccess || !["admin", "superadmin"].includes(String(adminAccess.access_level)) || (adminAccess.access_level === "admin" && adminAccess.scope !== "operations") || (adminAccess.access_level === "superadmin" && adminAccess.scope !== "global")) return NextResponse.redirect(new URL("/dashboard", request.url));
+    if (adminAccessError || !adminAccess || adminAccess.access_level !== "admin" || !["operations", "global"].includes(String(adminAccess.scope))) return NextResponse.redirect(new URL("/dashboard", request.url));
   }
   if ((pathname === "/partner" || pathname.startsWith("/partner/")) && pathname !== "/partner/claim") {
-    const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-    if (profileError || profile?.role !== "partner") return NextResponse.redirect(new URL("/dashboard", request.url));
+    const { data: partnerAccount, error: partnerError } = await supabase.from("partner_accounts").select("user_id").eq("user_id", user.id).eq("active", true).maybeSingle();
+    if (partnerError || !partnerAccount) return NextResponse.redirect(new URL("/dashboard", request.url));
   }
   return response;
 }

@@ -36,7 +36,23 @@ class Bucket:
         self.db.removed.extend(paths)
         if self.db.storage_exception:
             raise RuntimeError("Storage unavailable")
-        return Result(None if self.db.storage_none else paths, RuntimeError("Storage rejected") if self.db.storage_error else None)
+        if self.db.storage_error or self.db.storage_none or self.db.storage_partial:
+            return Result(None if self.db.storage_none else paths, RuntimeError("Storage rejected") if self.db.storage_error else None)
+        for path in paths:
+            self.db.storage_objects.discard(path)
+        if self.db.storage_lost_response:
+            raise RuntimeError("response lost after delete")
+        return Result(paths)
+    def list(self, folder, options):
+        if self.db.storage_list_error:
+            return Result(error=RuntimeError("list unavailable"))
+        filename = options["search"]
+        matches = [
+            {"name": path.rsplit("/", 1)[-1]}
+            for path in sorted(self.db.storage_objects)
+            if path.rsplit("/", 1)[0] == folder and filename in path.rsplit("/", 1)[-1]
+        ]
+        return Result(matches)
 
 
 class Storage:
@@ -47,7 +63,7 @@ class Storage:
 
 
 class Database:
-    def __init__(self, storage_error=False, storage_exception=False, complete_error=False, complete_result=True, claim_error=None, complete_response_error=False, claim_data="default", storage_none=False):
+    def __init__(self, storage_error=False, storage_exception=False, complete_error=False, complete_result=True, claim_error=None, complete_response_error=False, claim_data="default", storage_none=False, storage_partial=False, storage_lost_response=False, storage_list_error=False):
         self.storage_error = storage_error
         self.storage_exception = storage_exception
         self.complete_error = complete_error
@@ -56,6 +72,10 @@ class Database:
         self.complete_response_error = complete_response_error
         self.claim_data = claim_data
         self.storage_none = storage_none
+        self.storage_partial = storage_partial
+        self.storage_lost_response = storage_lost_response
+        self.storage_list_error = storage_list_error
+        self.storage_objects = {"owner-1/memorial-1/photo.jpg"}
         self.rows = [{
             "media_id": "media-1", "owner_id": "owner-1", "memorial_id": "memorial-1",
             "storage_path": "owner-1/memorial-1/photo.jpg", "lease_token": "lease-1",
@@ -91,6 +111,36 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         self.assertEqual(db.calls[-1][0], "release_paid_photo_storage_cleanup")
         self.assertEqual(db.calls[-1][1]["p_lease_token"], "lease-1")
         self.assertEqual(db.calls[-1][1]["p_error_code"], "STORAGE_REMOVE_FAILED")
+        self.assertIn("owner-1/memorial-1/photo.jpg", db.storage_objects)
+
+    def test_partial_storage_removal_keeps_queue_and_reference(self):
+        db = Database(storage_partial=True)
+        metrics = cleanup_paid_photo_storage(db)
+        self.assertEqual(metrics["removed"], 0)
+        self.assertEqual(metrics["failed"], 1)
+        self.assertEqual(db.calls[-1][0], "release_paid_photo_storage_cleanup")
+        self.assertEqual(db.storage_objects, {"owner-1/memorial-1/photo.jpg"})
+
+    def test_partial_removal_can_be_retried_idempotently(self):
+        db = Database(storage_partial=True)
+        self.assertEqual(cleanup_paid_photo_storage(db)["removed"], 0)
+        db.storage_partial = False
+        metrics = cleanup_paid_photo_storage(db)
+        self.assertEqual(metrics["removed"], 1)
+        self.assertEqual(db.storage_objects, set())
+
+    def test_lost_storage_response_is_reconciled_by_exact_listing(self):
+        db = Database(storage_lost_response=True)
+        metrics = cleanup_paid_photo_storage(db)
+        self.assertEqual(metrics["removed"], 1)
+        self.assertEqual(db.storage_objects, set())
+
+    def test_storage_listing_failure_keeps_queue_and_reference(self):
+        db = Database(storage_list_error=True)
+        metrics = cleanup_paid_photo_storage(db)
+        self.assertEqual(metrics["removed"], 0)
+        self.assertEqual(metrics["failed"], 1)
+        self.assertEqual(db.calls[-1][0], "release_paid_photo_storage_cleanup")
 
     def test_storage_exception_releases_lease(self):
         db = Database(storage_exception=True)

@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export type AdminAccessLevel = "admin" | "superadmin";
+export type AdminAccessLevel = "admin";
 export type AdminScope = "operations" | "global";
 export type AdminContext = {
   user: { id: string; email?: string };
@@ -24,10 +24,7 @@ export async function getAdminContext(): Promise<AdminContext | null> {
     if (error || !data || typeof data !== "object") return null;
 
     const access = data as Record<string, unknown>;
-    if (!["admin", "superadmin"].includes(String(access.access_level)) ||
-        !["operations", "global"].includes(String(access.scope))) return null;
-    if ((access.access_level === "admin" && access.scope !== "operations") ||
-        (access.access_level === "superadmin" && access.scope !== "global")) return null;
+    if (access.access_level !== "admin" || !["operations", "global"].includes(String(access.scope))) return null;
 
     const admin = createAdminClient();
     return {

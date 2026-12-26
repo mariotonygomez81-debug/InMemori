@@ -5,24 +5,19 @@ import assert from "node:assert/strict";
 
 const read=(path:string)=>readFileSync(join(process.cwd(),path),"utf8");
 
-test("migration 021 replaces legacy role checks with explicit grants and server-only audit",()=>{
-  const sql=read("supabase/migrations/021_secure_admin_console.sql");
-  assert.match(sql,/create table public\.admin_access_grants/);
-  assert.match(sql,/access_level text not null check \(access_level in \('admin','superadmin'\)\)/);
-  assert.match(sql,/scope text not null check \(scope in \('operations','global'\)\)/);
-  assert.match(sql,/current_setting\('app\.settings\.superadmin_email'/);
-  assert.match(sql,/create or replace function public\.get_current_admin_access/);
-  assert.match(sql,/create or replace function public\.grant_platform_admin_access/);
-  assert.match(sql,/create or replace function public\.revoke_platform_admin_access/);
-  assert.match(sql,/create or replace function public\.admin_advance_order_fulfillment/);
-  assert.match(sql,/revoke all on public\.admin_audit_events from public,anon,authenticated/i);
-  assert.match(sql,/drop policy if exists orders_admin_all/);
-  assert.match(sql,/drop policy if exists memorials_read_owner_only/);
-  assert.match(sql,/drop policy if exists media_read_owner_only/);
-  assert.match(sql,/drop policy if exists memorials_update_owner_admin/);
-  assert.match(sql,/create policy memorials_update_owner_only/);
-  assert.match(sql,/drop policy if exists media_delete_owner/);
+test("migration 054 unifies account types and preserves B2B partner relationships",()=>{
+  const sql=read("supabase/migrations/054_unified_account_types_and_partner_relationships.sql");
+  assert.match(sql,/create table public\.partner_accounts/);
+  assert.match(sql,/insert into public\.partner_accounts/);
+  assert.match(sql,/update public\.profiles set role='user' where role='partner'/);
+  assert.match(sql,/check \(role in \('user','admin'\)\)/);
+  assert.match(sql,/access_level='admin'/);
+  assert.match(sql,/scope in \('operations','global'\)/);
+  assert.match(sql,/drop function if exists public\.is_superadmin/);
+  assert.match(sql,/grant_platform_admin_access/);
+  assert.match(sql,/is_active_partner/);
 });
+
 
 test("server admin context authenticates user and reads effective database grant",()=>{
   const helper=read("src/lib/admin/server.ts");
@@ -54,19 +49,22 @@ test("admin order APIs expose provider-verified status and only allow fulfillmen
   assert.match(update,/admin_advance_order_fulfillment/);
   assert.match(update,/mark_printed/);
   assert.match(update,/trackingCode/);
+  assert.match(update,/trackingCarrier/);
+  assert.match(update,/trackingUrl/);
+  assert.match(update,/protocol === "https:"/);
   assert.doesNotMatch(update,/apply_verified_mercadopago_payment|status:\s*z\.enum/);
 });
 
-test("admin directory is read-only for memorial personal data; role grants are superadmin-only",()=>{
+test("admin directory is read-only for memorial personal data; role grants are global-scope",()=>{
   const memorials=read("src/app/api/admin/memorials/route.ts");
   const access=read("src/app/api/admin/access/route.ts");
   const users=read("src/app/api/admin/users/route.ts");
   assert.match(memorials,/getAdminContext\(\)/);
   assert.doesNotMatch(memorials,/biography|grave_lat|grave_lng|access_pin|condolences|time_capsules/);
-  assert.match(access,/access_level !== "superadmin"/);
+  assert.match(access,/scope !== "global"/);
   assert.match(access,/grant_platform_admin_access/);
   assert.match(access,/revoke_platform_admin_access/);
-  assert.match(users,/access_level !== "superadmin"/);
+  assert.match(users,/scope !== "global"/);
 });
 
 test("admin console keeps personal moderation and consent outside administrative capabilities",()=>{
@@ -74,9 +72,365 @@ test("admin console keeps personal moderation and consent outside administrative
   assert.match(ui,/Centro de Administración/);
   assert.match(ui,/Pagos verificados/);
   assert.match(ui,/Órdenes y logística/);
+  assert.match(ui,/OrderShipmentForm/);
   assert.match(ui,/Directorio de homenajes/);
   assert.match(ui,/Conceder acceso/);
   assert.match(ui,/Auditoría administrativa/);
   assert.match(ui,/consentimientos de cada homenaje permanecen bajo control de sus titulares/);
   assert.doesNotMatch(ui,/Aprobar condolencia|Retirar consentimiento|Editar biografía/);
+});
+
+
+test("B2B commission settlement is durable, append-only, verified and audited",()=>{
+  const sql=read("supabase/migrations/045_partner_commission_settlements.sql");
+  const api=read("src/app/api/admin/commissions/route.ts");
+  const ui=read("src/components/admin/PartnerCommissionSettlementPanel.tsx");
+  const consoleUi=read("src/components/admin/AdminConsole.tsx");
+  assert.match(sql,/create table public\.partner_commission_settlements/);
+  assert.match(sql,/create table public\.partner_commission_settlement_items/);
+  assert.match(sql,/unique\(order_id\)/);
+  assert.match(sql,/mp_provider_status is distinct from 'approved'/);
+  assert.match(sql,/order_row\.paid_at is null/);
+  assert.match(sql,/partner\.commission\.settlement_recorded/);
+  assert.match(sql,/reject_partner_commission_settlement_mutation/);
+  assert.match(sql,/grant execute on function public\.admin_record_partner_commission_settlement/);
+  assert.match(api,/getAdminContext\(\)/);
+  assert.match(api,/admin_record_partner_commission_settlement/);
+  assert.match(api,/readJsonBodyLimited/);
+  assert.match(ui,/Registrar liquidación realizada/);
+  assert.match(ui,/no transfiere dinero/);
+  assert.match(consoleUi,/Comisiones B2B/);
+});
+
+test("platform admin console exposes real tools and a global-scope user directory",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/Centro de herramientas/);
+  assert.match(ui,/Directorio de usuarios/);
+  assert.match(ui,/accessScope==="global"/);
+  assert.match(ui,/No permite suplantar cuentas ni cambiar contraseñas/);
+  assert.match(ui,/Los permisos se gestionan en la sección Permisos/);
+  assert.match(ui,/no se exponen controles simulados/);
+});
+
+
+
+
+test("admin stale refreshes cannot change the default selected user",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const loadStart=ui.indexOf("const load=useCallback(async()=>{");
+  const loadEnd=ui.indexOf("},[accessScope,currentUserId]);",loadStart);
+  assert.ok(loadStart>=0&&loadEnd>loadStart);
+  const load=ui.slice(loadStart,loadEnd);
+  const responseGuard=load.indexOf("if(requestId!==loadRequestId.current)return;");
+  const selectedUserUpdate=load.indexOf("setSelectedUser(currentSelected=>");
+  assert.ok(responseGuard>=0&&selectedUserUpdate>responseGuard,"only the latest refresh may initialize or preserve the selected user");
+  assert.match(load,/currentSelected===currentUserId/);
+  assert.match(load,/!nextUsers\.some\(item=>item\.id===currentSelected\)/);
+  assert.match(load,/const eligible=nextUsers\.find\(item=>item\.id!==currentUserId\)/);
+});
+
+test("admin QR plate links are hidden and cleared when their signed URL expires",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/expiresAt:number/);
+  assert.match(ui,/const expiresAt=Date\.now\(\)\+60_000/);
+  assert.match(ui,/expiresAt>Date\.now\(\)/);
+  assert.match(ui,/},60_000\)/);
+  assert.match(ui,/current\[memorialId\]\?\.expiresAt!==expiresAt/);
+  assert.match(ui,/delete nextDownloads\[memorialId\]/);
+});
+
+test("admin refresh ignores stale concurrent responses and stale failures",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/const loadRequestId=useRef\(0\)/);
+  assert.match(ui,/\},\[accessScope,currentUserId\]\);/,"refresh identity is scoped to the current administrator and access scope");
+  assert.match(ui,/const requestId=\+\+loadRequestId\.current/);
+  const loadStart=ui.indexOf("const load=useCallback(async()=>{");
+  const loadEnd=ui.indexOf("},[accessScope,currentUserId]);",loadStart);
+  assert.ok(loadStart>=0&&loadEnd>loadStart);
+  const load=ui.slice(loadStart,loadEnd);
+  const successGuard=load.indexOf("if(requestId!==loadRequestId.current)return;");
+  const commit=load.indexOf("setMetrics(overview.metrics)");
+  const catchStart=load.indexOf("}catch(e){");
+  const failureGuard=load.indexOf("if(requestId!==loadRequestId.current)return;",catchStart);
+  assert.ok(successGuard>=0&&successGuard<commit,"only the newest refresh may publish a successful snapshot");
+  assert.ok(failureGuard>catchStart,"an older failed refresh must not clear a newer successful snapshot");
+});
+
+test("admin refresh publishes one coherent snapshot and clears stale data on any endpoint failure",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const loadStart=ui.indexOf("const load=useCallback(async()=>{");
+  const loadEnd=ui.indexOf("},[accessScope,currentUserId]);",loadStart);
+  assert.ok(loadStart>=0&&loadEnd>loadStart);
+  const load=ui.slice(loadStart,loadEnd);
+  const commit=load.indexOf("setMetrics(overview.metrics)");
+  const globalCheck=load.indexOf("if(!usersRes.ok||!auditRes.ok)");
+  assert.ok(commit>globalCheck,"metrics must not commit before the global-scope endpoints succeed");
+  assert.match(load,/setOrders\(orderData\.orders\?\?\[\]\)/);
+  assert.match(load,/setUsers\(nextUsers\)/);
+  assert.match(load,/setAudit\(nextAudit\)/);
+  const catchBlock=load.slice(load.indexOf("}catch(e){"));
+  assert.match(catchBlock,/setMetrics\(null\)/);
+  assert.match(catchBlock,/setOrders\(\[\]\)/);
+  assert.match(catchBlock,/setMemorials\(\[\]\)/);
+  assert.match(catchBlock,/setUsers\(\[\]\)/);
+  assert.match(catchBlock,/setAudit\(\[\]\)/);
+});
+
+test("admin QR plate generation tracks concurrent memorial requests independently",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/const \[plateBusyIds,setPlateBusyIds\]=useState<Record<string,boolean>>\(\{\}\)/);
+  assert.match(ui,/setPlateBusyIds\(current=>\(\{\.\.\.current,\[memorialId\]:true\}\)\)/);
+  assert.match(ui,/delete next\[memorialId\]/);
+  assert.match(ui,/Boolean\(plateBusyIds\[m\.id\]\)/);
+  assert.doesNotMatch(ui,/plateBusyId===m\.id/);
+});
+
+test("admin QR plate feedback is isolated per memorial during concurrent generation",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/const \[plateFeedback,setPlateFeedback\]=useState<Record<string,\{kind:"success"\|"error";message:string\}\>>\(\{\}\)/);
+  const start=ui.indexOf("async function generateQrPlate(memorialId:string)");
+  const end=ui.indexOf("\n  const filteredOrders=",start);
+  assert.ok(start>=0&&end>start);
+  const generate=ui.slice(start,end);
+  assert.match(generate,/setPlateFeedback\(current=>\(\{\.\.\.current,\[memorialId\]:\{kind:"success"/);
+  assert.match(generate,/setPlateFeedback\(current=>\(\{\.\.\.current,\[memorialId\]:\{kind:"error"/);
+  assert.doesNotMatch(generate,/setError\(|setNotice\(/);
+  assert.match(ui,/plateFeedback\[m\.id\]&&<p role="status"/);
+});
+
+
+test("admin QR plate generation rejects duplicate in-flight requests for the same memorial",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/const plateInFlightIds=useRef\(new Set<string>\(\)\)/);
+  const start=ui.indexOf("async function generateQrPlate(memorialId:string)");
+  const end=ui.indexOf("\n  const filteredOrders=",start);
+  assert.ok(start>=0&&end>start);
+  const generate=ui.slice(start,end);
+  assert.ok(generate.indexOf("if(plateInFlightIds.current.has(memorialId))return;")<generate.indexOf("plateInFlightIds.current.add(memorialId);"));
+  assert.match(generate,/finally\s*\{\s*plateInFlightIds\.current\.delete\(memorialId\)/);
+});
+
+
+test("admin refresh never leaves the current administrator selected as the grant target",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const loadStart=ui.indexOf("const load=useCallback(async()=>{");
+  const loadEnd=ui.indexOf("},[accessScope,currentUserId]);",loadStart);
+  assert.ok(loadStart>=0&&loadEnd>loadStart);
+  const load=ui.slice(loadStart,loadEnd);
+  assert.match(load,/currentSelected===currentUserId/);
+  assert.match(load,/!nextUsers\.some\(item=>item\.id===currentSelected\)/);
+  assert.match(load,/const eligible=nextUsers\.find\(item=>item\.id!==currentUserId\)/);
+  assert.match(load,/setSelectedUser\(currentSelected=>/);
+  assert.ok(load.includes(String.raw`?eligible?.id??""`) && load.includes(":currentSelected"),"preserve a still-valid non-actor selection and fall back to an eligible user");
+});
+
+
+test("global-scope user directory paginates beyond the first 200 users with stable ordering",()=>{
+  const api=read("src/app/api/admin/users/route.ts");
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(api,/const PAGE_SIZE = 200/);
+  assert.match(api,/searchParams\.get\("offset"\)/);
+  assert.match(api,/Number\.isSafeInteger\(offset\)/);
+  assert.match(api,/\.order\("created_at", \{ ascending: false \}\)/);
+  assert.match(api,/\.order\("id", \{ ascending: false \}\)/);
+  assert.match(api,/\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(api,/hasMore: rows\.length > PAGE_SIZE/);
+  assert.match(api,/nextOffset: offset \+ page\.length/);
+  assert.match(api,/\.in\("user_id", userIds\)/);
+  assert.match(ui,/usersHasMore/);
+  assert.match(ui,/loadMoreUsers/);
+  assert.match(ui,/\/api\/admin\/users\?offset=/);
+  assert.match(ui,/Cargar más usuarios/);
+  assert.match(ui,/usersLoadingMore/);
+});
+
+
+test("admin user pagination discards responses from an older directory refresh",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const start=ui.indexOf("async function loadMoreUsers()");
+  const end=ui.indexOf("\n  async function runAction",start);
+  assert.ok(start>=0&&end>start);
+  const loadMore=ui.slice(start,end);
+  assert.match(loadMore,/const requestId=loadRequestId\.current/);
+  assert.match(loadMore,/if\(requestId!==loadRequestId\.current\)return/);
+  assert.ok(loadMore.indexOf("if(requestId!==loadRequestId.current)return;")<loadMore.indexOf("setUsers(current=>"));
+});
+
+
+test("global-scope grant and revoke require an explicit validated reason and audit that exact reason",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const api=read("src/app/api/admin/access/route.ts");
+  assert.match(ui,/function requestAccessReason\(action:"grant"\|"revoke"\)/);
+  assert.match(ui,/window\.prompt\(action==="grant"/);
+  assert.match(ui,/if\(raw===null\)return null/);
+  assert.ok(ui.includes("^[a-z][a-z0-9_]{2,39}$"),"the UI validates the same bounded reason format as the server");
+  assert.match(ui,/reasonCode=requestAccessReason\("grant"\)/);
+  assert.match(ui,/reasonCode=requestAccessReason\("revoke"\)/);
+  assert.match(ui,/if\(reasonCode\)void runAction/);
+  assert.doesNotMatch(ui,/admin_console_grant|admin_console_revocation/);
+  assert.match(api,/reasonCode: z\.string\(\)\.trim\(\)\.regex/);
+  assert.match(api,/p_reason_code: parsed\.data\.reasonCode/);
+});
+
+
+test("global plan pricing is authorized, transactional and audited without changing existing orders",()=>{
+  const sql=read("supabase/migrations/055_admin_plan_price_management.sql");
+  const api=read("src/app/api/admin/plans/route.ts");
+  const panel=read("src/components/admin/PlanPricingPanel.tsx");
+  const consoleUi=read("src/components/admin/AdminConsole.tsx");
+  assert.match(sql,/admin_update_plan_price/);
+  assert.match(sql,/scope = 'global'/);
+  assert.match(sql,/for update/);
+  assert.match(sql,/platform\.plan_price\.updated/);
+  assert.match(sql,/previous_price_ars/);
+  assert.match(sql,/new_price_ars/);
+  assert.match(sql,/future_orders_only/);
+  assert.match(sql,/grant execute on function public\.admin_update_plan_price/);
+  assert.match(api,/context\.access\.scope !== "global"/);
+  assert.match(api,/admin_update_plan_price/);
+  assert.match(api,/readJsonBodyLimited/);
+  assert.match(api,/priceSchema/);
+  assert.match(panel,/El cambio solo afectará nuevas órdenes/);
+  assert.match(panel,/Actualizar precio/);
+  assert.match(consoleUi,/PlanPricingPanel/);
+  assert.match(consoleUi,/accessScope==="global"/);
+});
+
+
+test("admin console uses responsive workspace navigation with a desktop sidebar and touch-scroll mobile navigation",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/lg:grid-cols-\[250px_minmax\(0,1fr\)\]/);
+  assert.match(ui,/aria-label="Navegación administrativa"/);
+  assert.match(ui,/aria-label="Secciones administrativas"/);
+  assert.match(ui,/flex gap-2 overflow-x-auto pb-1 lg:flex-col/);
+  assert.match(ui,/lg:sticky lg:top-5/);
+  assert.match(ui,/aria-current=\{tab===id\?"page":undefined\}/);
+  assert.match(ui,/min-w-0/);
+  assert.match(ui,/Acceso según permisos vigentes de la plataforma/);
+});
+
+
+test("admin console distinguishes loading from empty or unavailable data and exposes refresh state",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/const \[loading,setLoading\]=useState\(true\)/);
+  assert.match(ui,/aria-busy=\{loading\}/);
+  assert.match(ui,/loading\?"Actualizando…":"Actualizar datos"/);
+  assert.match(ui,/loading\?"Cargando…":"No disponible"/);
+  assert.match(ui,/loading\?"Cargando órdenes…":"No hay órdenes que coincidan\."/);
+  assert.match(ui,/loading\?"Cargando homenajes…":"No hay homenajes que coincidan\."/);
+});
+
+test("admin refresh does not refetch the entire console when the access target changes",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/setSelectedUser\(currentSelected=>/);
+  assert.match(ui,/\},\[accessScope,currentUserId\]\);/);
+  assert.doesNotMatch(ui,/\},\[accessScope,currentUserId,selectedUser\]\);/);
+});
+
+test("admin memorial directory explicitly flags contradictory public-draft state",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/m\.is_public&&m\.is_preview_draft\?"Estado inconsistente"/);
+  assert.match(ui,/m\.is_public&&m\.published_at\?"Publicado":m\.is_preview_draft\?"Borrador privado":"Privado"/);
+});
+
+
+test("admin grant selector excludes the acting administrator and labels only the two account types",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/users\.filter\(u=>u\.id!==currentUserId\)\.map/);
+  assert.match(ui,/u\.role==="admin"\?"Administrador":"Usuario"/);
+  assert.match(ui,/No hay accesos administrativos activos en los usuarios cargados/);
+});
+
+
+test("admin overview counts private drafts separately from public-draft anomalies",()=>{
+  const api=read("src/app/api/admin/overview/route.ts");
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(api,/\.eq\("is_preview_draft", true\)\.eq\("is_public", false\)/);
+  assert.match(api,/inconsistentMemorials/);
+  assert.match(api,/\.eq\("is_preview_draft", true\)\.eq\("is_public", true\)/);
+  assert.match(api,/inconsistentMemorialStates: inconsistentMemorials\.count \?\? 0/);
+  assert.match(ui,/inconsistentMemorialStates:number/);
+  assert.match(ui,/\["Borradores privados",metrics\?\.previewDrafts\]/);
+  assert.match(ui,/\["Estados públicos inconsistentes",metrics\?\.inconsistentMemorialStates\]/);
+});
+
+test("admin order list provides human-readable states and server-side status filters",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const api=read("src/app/api/admin/orders/route.ts");
+  assert.match(ui,/const orderStatusLabel=/);
+  assert.match(ui,/pending_payment:"Pago pendiente"/);
+  assert.match(ui,/queued_render:"En cola de producción"/);
+  assert.match(ui,/ready_to_print:"Lista para imprimir"/);
+  assert.match(ui,/orderStatusFilter/);
+  assert.match(ui,/Todos los estados/);
+  assert.match(ui,/order\.paymentVerified\?"Verificado":order\.mp_provider_status==="rejected"\?"Rechazado"/);
+  assert.match(api,/const allowedStatuses = \["all","draft","pending_payment","paid","queued_render","ready_to_print","printed","shipped","payment_rejected","payment_cancelled"\]/);
+  assert.match(api,/\.eq\("mp_provider_status", "rejected"\)/);
+});
+
+test("admin orders and memorials directories search and paginate on the server without fixed recent-record caps",()=>{
+  const orders=read("src/app/api/admin/orders/route.ts");
+  const memorials=read("src/app/api/admin/memorials/route.ts");
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  for(const api of [orders,memorials]){
+    assert.match(api,/const PAGE_SIZE = 50/);
+    assert.match(api,/params\.get\("offset"\)/);
+    assert.match(api,/Number\.isSafeInteger\(Number\(rawOffset\)\)/);
+    assert.match(api,/\.range\(offset, offset \+ PAGE_SIZE\)/);
+    assert.match(api,/hasMore:/);
+    assert.match(api,/nextOffset:/);
+    assert.match(api,/Cache-Control.*no-store/);
+  }
+  assert.match(orders,/profiles[\s\S]*?select\("id"\)/);
+  assert.match(orders,/tracking_code\.ilike/);
+  assert.match(memorials,/slug\.ilike/);
+  assert.match(memorials,/full_name\.ilike/);
+  assert.match(ui,/searchDirectory/);
+  assert.match(ui,/loadMoreOrders/);
+  assert.match(ui,/loadMoreMemorials/);
+  assert.match(ui,/Cargar más órdenes/);
+  assert.match(ui,/Cargar más homenajes/);
+  assert.match(ui,/Búsqueda y filtros aplicados en servidor/);
+});
+
+test("global audit history is paginated and filtered on the server with stable ordering",()=>{
+  const api=read("src/app/api/admin/audit/route.ts");
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(api,/context\.access\.scope !== "global"/);
+  assert.match(api,/const PAGE_SIZE = 50/);
+  assert.match(api,/params\.get\("offset"\)/);
+  assert.match(api,/params\.get\("action"\)/);
+  assert.match(api,/params\.get\("targetType"\)/);
+  assert.match(api,/params\.get\("targetId"\)/);
+  assert.match(api,/const TARGET_TYPES = new Set/);
+  for(const type of ["all","order","user_access","platform"])assert.match(api,new RegExp(`"${type}"`));
+  assert.match(api,/\.order\("created_at", \{ ascending: false \}\)/);
+  assert.match(api,/\.order\("id", \{ ascending: false \}\)/);
+  assert.match(api,/\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(api,/hasMore:/);
+  assert.match(api,/nextOffset:/);
+  assert.match(api,/Cache-Control.*no-store/);
+  assert.doesNotMatch(api,/\.limit\(100\)/);
+  assert.match(ui,/searchAudit/);
+  assert.match(ui,/loadMoreAudit/);
+  assert.match(ui,/Aplicar filtros/);
+  assert.match(ui,/Cargar más eventos/);
+  assert.match(ui,/auditAppliedFilters/);
+  assert.match(ui,/Los filtros se aplican en el servidor/);
+});
+
+
+test("global access management can page through all users before granting or revoking access",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const start=ui.indexOf('{tab==="access"&&accessScope==="global"');
+  const end=ui.indexOf('{tab==="render-review"',start);
+  assert.ok(start>=0&&end>start);
+  const accessPanel=ui.slice(start,end);
+  assert.match(accessPanel,/\{users\.length\} usuarios cargados/);
+  assert.match(accessPanel,/usersHasMore\?/);
+  assert.match(accessPanel,/loadMoreUsers\(\)/);
+  assert.match(accessPanel,/Cargar más usuarios para gestionar permisos/);
+  assert.match(accessPanel,/usersLoadingMore\|\|loading/);
+  assert.match(accessPanel,/usuarios cargados/);
+  assert.match(accessPanel,/users\.filter\(u=>u\.adminAccess/);
 });

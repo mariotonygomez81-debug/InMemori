@@ -13,6 +13,7 @@ ROUTE = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
 MIGRATION_038 = (ROOT / "supabase/migrations/038_preserve_preview_claim_journal_after_user_deletion.sql").read_text().lower()
 MIGRATION_039 = (ROOT / "supabase/migrations/039_preserve_preview_claim_journal_items.sql").read_text().lower()
 MIGRATION_040 = (ROOT / "supabase/migrations/040_enforce_preview_claim_snapshot_immutability.sql").read_text().lower()
+MIGRATION_049 = (ROOT / "supabase/migrations/049_resume_quarantined_preview_claim_transfers.sql").read_text().lower()
 
 
 def function_body(name: str) -> str:
@@ -79,7 +80,9 @@ class PreviewClaimLeaseGenerationContractTests(unittest.TestCase):
         self.assertNotIn('rpc("claim_preview_draft"', ROUTE)
         self.assertLess(ROUTE.index('rpc("begin_preview_claim_transfer"'), ROUTE.index('.storage.from("memorial-uploads").upload(destination, blob'))
         self.assertGreaterEqual(ROUTE.count("p_generation: transferGeneration"), 4)
-        self.assertIn("Number.isSafeInteger(Number(transfer.generation))", ROUTE)
+        self.assertIn("Number.isSafeInteger(leaseGeneration)", ROUTE)
+        self.assertIn("Number(transfer.generation) !== transferGeneration", ROUTE)
+        self.assertIn("resume_preview_claim_transfer", ROUTE)
 
 
     def test_transfer_journal_survives_auth_user_deletion(self):
@@ -132,6 +135,20 @@ class PreviewClaimLeaseGenerationContractTests(unittest.TestCase):
         normalized = " ".join(MIGRATION_040.split())
         for field in ("transfer_id", "photo_id", "source_storage_path", "destination_storage_path", "mime_type", "byte_size", "sort_order", "created_at"):
             self.assertIn(f"new.{field} is distinct from old.{field}", normalized)
+
+    def test_quarantined_transfer_resume_preserves_identity_and_requires_exact_photo_snapshot(self):
+        self.assertIn("old.status='quarantined'", MIGRATION_049)
+        self.assertIn("new.status<>'preparing'", MIGRATION_049)
+        self.assertIn("new.generation<=old.generation", MIGRATION_049)
+        self.assertIn("p.storage_path<>i.source_storage_path", MIGRATION_049)
+        self.assertIn("p.mime_type<>i.mime_type", MIGRATION_049)
+        self.assertIn("p.byte_size<>i.byte_size", MIGRATION_049)
+        self.assertIn("p.sort_order<>i.sort_order", MIGRATION_049)
+        self.assertIn("status in ('reserved','ambiguous')", MIGRATION_049)
+        self.assertIn("resume_preview_claim_transfer", ROUTE)
+        self.assertIn("samePhotoBytes(storedBytes, submittedBytes)", ROUTE)
+        self.assertIn('if (item.status === "uploaded") continue', ROUTE)
+        self.assertIn("upsert: false", ROUTE)
 
     def test_journal_state_machine_is_limited_to_preparing_committed_quarantined(self):
         self.assertRegex(MIGRATION, r"status text not null check\(status in \('preparing','committed','quarantined'\)\)")

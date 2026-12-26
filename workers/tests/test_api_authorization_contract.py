@@ -10,15 +10,36 @@ def source(path: str) -> str:
 
 
 class ApiAuthorizationContractTests(unittest.TestCase):
-    def test_inventory_and_matrix_cover_exactly_36_api_routes(self):
+    def test_inventory_and_matrix_cover_every_api_route_handler(self):
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
-        self.assertEqual(len(routes), 36)
         matrix = source("docs/API_SECURITY_MATRIX_HITO_036.md")
+        self.assertEqual(matrix.count("| /api/"), len(routes))
         for route in routes:
             relative = "/api/" + str(route.relative_to(ROOT / "src/app/api")).replace("/route.ts", "").replace("route.ts", "")
             with self.subTest(route=relative):
                 self.assertIn("| " + relative + " |", matrix)
 
+
+    def test_dashboard_story_library_is_authenticated_owner_scoped_and_private(self):
+        route = source("src/app/api/dashboard/stories/route.ts")
+        self.assertIn("auth.getUser()", route)
+        self.assertIn('.eq("user_id", user.id)', route)
+        self.assertIn(".range(offset, offset + PAGE_SIZE)", route)
+        self.assertIn('"Cache-Control": "private, no-store', route)
+        self.assertIn('"Vary": "Cookie"', route)
+
+    def test_life_status_publication_consent_is_owner_scoped_and_versioned(self):
+        route = source("src/app/api/memorials/[id]/life-status-publication/route.ts")
+        migration = source("supabase/migrations/058_explicit_life_status_publication_consent.sql")
+        self.assertIn('session.auth.getUser()', route)
+        self.assertIn('.eq("user_id",user.id)', route)
+        self.assertIn("readJsonBodyLimited", route)
+        self.assertIn("inmemori-life-status-v1", route)
+        self.assertIn("set_memorial_life_status_publication_consent", route)
+        self.assertIn("revoke_memorial_life_status_publication_consent", route)
+        self.assertIn("life_status_consent_revoked", migration)
+        self.assertIn("show_life_status", migration)
+        self.assertIn("service_role", migration)
 
     def test_photo_restoration_requires_owner_paid_order_and_explicit_consent(self):
         route = source("src/app/api/ai/restore-photo/route.ts")
@@ -60,41 +81,51 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         admin = source("src/lib/admin/server.ts")
         self.assertIn('session.auth.getUser()', admin)
         self.assertIn('session.rpc("get_current_admin_access")', admin)
-        self.assertIn('access.access_level === "admin" && access.scope !== "operations"', admin)
-        self.assertIn('access.access_level === "superadmin" && access.scope !== "global"', admin)
+        self.assertIn('access.access_level !== "admin" || !["operations", "global"].includes(String(access.scope))', admin)
         for path in ("src/app/api/admin/access/route.ts", "src/app/api/admin/audit/route.ts", "src/app/api/admin/users/route.ts"):
-            self.assertIn('access.access_level !== "superadmin"', source(path))
+            self.assertIn('context.access.scope !== "global"', source(path))
         for path in ("src/app/api/admin/orders/route.ts", "src/app/api/admin/orders/[id]/route.ts",
                      "src/app/api/admin/memorials/route.ts", "src/app/api/admin/overview/route.ts",
-                     "src/app/api/admin/memorials/[memorialId]/qr-plate/route.ts"):
+                     "src/app/api/admin/memorials/[memorialId]/qr-plate/route.ts",
+                     "src/app/api/admin/plans/route.ts"):
             self.assertIn("getAdminContext()", source(path))
 
     def test_admin_sql_rpc_checks_actor_and_audits_sensitive_changes(self):
-        sql = source("supabase/migrations/021_secure_admin_console.sql")
+        legacy = source("supabase/migrations/021_secure_admin_console.sql")
+        unified = source("supabase/migrations/054_unified_account_types_and_partner_relationships.sql")
         for marker in ("public.get_current_admin_access()", "public.grant_platform_admin_access(",
                        "public.revoke_platform_admin_access(", "public.admin_advance_order_fulfillment(",
-                       "ADMIN_SUPERADMIN_REQUIRED", "admin_audit_events"):
-            self.assertIn(marker, sql)
-        self.assertIn("revoke all on public.admin_audit_events from public,anon,authenticated", sql)
-        self.assertIn("grant select,insert on public.admin_audit_events to service_role", sql)
+                       "admin_audit_events"):
+            self.assertIn(marker, legacy)
+        self.assertIn("ADMIN_GLOBAL_SCOPE_REQUIRED", unified)
+        plan_price = source("supabase/migrations/055_admin_plan_price_management.sql")
+        for marker in ("admin_update_plan_price", "scope = 'global'", "for update",
+                       "platform.plan_price.updated", "previous_price_ars", "new_price_ars",
+                       "future_orders_only", "grant execute on function public.admin_update_plan_price"):
+            self.assertIn(marker, plan_price)
+        self.assertIn("pg_get_functiondef", unified)
+        self.assertIn("revoke all on public.admin_audit_events from public,anon,authenticated", legacy)
+        self.assertIn("grant select,insert on public.admin_audit_events to service_role", legacy)
 
     def test_partner_queries_are_scoped_to_authenticated_partner_and_claim_token(self):
         overview = source("src/app/api/partner/overview/route.ts")
         counter = source("src/app/api/partner/counter-orders/route.ts")
         claim = source("src/app/api/partner/claim-intake/route.ts")
         link = source("src/app/api/partner/counter-orders/[id]/claim-link/route.ts")
-        self.assertIn('profile.role !== "partner"', overview)
-        self.assertIn('.eq("partner_id", user.id)', overview)
-        self.assertIn('profile.role !== "partner"', counter)
+        self.assertIn('from("partner_accounts")', overview)
+        self.assertIn('.eq("user_id", user.id)', overview)
+        self.assertIn('from("partner_accounts")', counter)
         self.assertIn("partner_id: user.id", counter)
         self.assertIn("hashPartnerClaimToken(token)", claim)
         self.assertIn('userClient.auth.getUser()', claim)
         self.assertIn('"claim_partner_counter_intake"', claim)
         self.assertIn('"issue_partner_counter_intake_claim"', link)
         sql = source("supabase/migrations/012_partner_counter_intake_claim.sql")
+        unified = source("supabase/migrations/054_unified_account_types_and_partner_relationships.sql")
         for marker in ("for update", "claim_token_expires_at <= now()", "claimed_by is distinct from p_user_id",
                        "grant execute on function public.claim_partner_counter_intake"):
             self.assertIn(marker, sql)
+        self.assertIn("public.is_active_partner", unified)
 
     def test_preview_claim_tokens_and_storage_paths_are_private_and_owner_bound(self):
         helper = source("src/lib/preview-drafts.ts")
@@ -115,9 +146,11 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         route_expectations = {
             "src/app/api/memorials/route.ts": "user_id: user.id",
             "src/app/api/memorials/[id]/route.ts": '.eq("user_id", user.id)',
-            "src/app/api/memorials/[id]/wizard/route.ts": '.eq("id", params.id).eq("user_id", user.id)',
-            "src/app/api/orders/[orderId]/memorial/route.ts": '.eq("id", params.orderId).eq("user_id", user.id)',
-            "src/app/api/memorials/[id]/render/route.ts": '.eq("id", params.id).eq("user_id", user.id)',
+            "src/app/api/memorials/[id]/wizard/route.ts": '.eq("id", id).eq("user_id", user.id)',
+            "src/app/api/memorials/[id]/qr-plate/route.ts": '.eq("id", id).eq("user_id", user.id)',
+            "src/app/api/orders/[orderId]/memorial/route.ts": '.eq("id", orderId).eq("user_id", user.id)',
+            "src/app/api/orders/[orderId]/status/route.ts": '.eq("id", orderId).eq("user_id", user.id)',
+            "src/app/api/memorials/[id]/render/route.ts": '.eq("id", id).eq("user_id", user.id)',
             "src/app/api/memorials/[id]/publication/route.ts": '.eq("id", memorialId).eq("user_id", user.id)',
         }
         for path, marker in route_expectations.items():
@@ -183,7 +216,6 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn('new TextDecoder("utf-8", { fatal: true })', body)
         self.assertIn("RequestBodyTooLargeError", body)
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
-        self.assertEqual(len(routes), 36)
         for route in routes:
             route_text = route.read_text(encoding="utf-8")
             with self.subTest(route=str(route.relative_to(ROOT))):
@@ -192,7 +224,6 @@ class ApiAuthorizationContractTests(unittest.TestCase):
 
     def test_api_error_payloads_do_not_echo_internal_exceptions_or_stacks(self):
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
-        self.assertEqual(len(routes), 36)
         unsafe_markers = (
             "error: error.message,", "error: error.message}", "error: error.stack", "stack: error.stack",
             "JSON.stringify(error)", "details: error",
@@ -230,16 +261,16 @@ class ApiAuthorizationContractTests(unittest.TestCase):
             "src/app/api/memorials/[id]/time-capsules/route.ts": '.eq("id",memorialId).eq("user_id",user.id)',
             "src/app/api/memorials/[id]/photos/route.ts": '.eq("id", memorialId).eq("user_id", user.id)',
             "src/app/api/memorials/[id]/publication/route.ts": '.eq("id", memorialId).eq("user_id", user.id)',
-            "src/app/api/memorials/[id]/render/route.ts": '.eq("id", params.id).eq("user_id", user.id)',
-            "src/app/api/memorials/[id]/wizard/route.ts": '.eq("id", params.id).eq("user_id", user.id)',
-            "src/app/api/orders/[orderId]/memorial/route.ts": '.eq("id", params.orderId).eq("user_id", user.id)',
+            "src/app/api/memorials/[id]/render/route.ts": '.eq("id", id).eq("user_id", user.id)',
+            "src/app/api/memorials/[id]/wizard/route.ts": '.eq("id", id).eq("user_id", user.id)',
+            "src/app/api/orders/[orderId]/memorial/route.ts": '.eq("id", orderId).eq("user_id", user.id)',
         }
         for path, marker in expectations.items():
             with self.subTest(path=path):
                 self.assertIn(marker, source(path))
 
         photos = source("src/app/api/memorials/[id]/photos/route.ts")
-        self.assertIn('.eq("memorial_id", params.id).eq("owner_id", ctx.user.id)', photos)
+        self.assertIn('.eq("memorial_id", id).eq("owner_id", ctx.user.id)', photos)
         self.assertIn('p_owner_id: ctx.user.id', photos)
         capsules = source("src/app/api/memorials/[id]/time-capsules/route.ts")
         self.assertIn('.eq("memorial_id",ctx.memorial.id).eq("owner_id",ctx.user.id)', capsules)
@@ -257,15 +288,16 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn("token_hash: hashPreviewToken(token)", route)
         self.assertIn('.eq("token_hash", hashPreviewToken(token))', helper)
         self.assertIn('.gt("expires_at", new Date().toISOString())', helper)
-        self.assertIn("if (error || !data || data.claimed_at || data.cleanup_lease_token || (data.claim_lease_token && !options.allowClaimLease)) return null", helper)
+        self.assertIn("const activeClaimLease = isPreviewClaimLeaseActive(data?.claim_lease_token ?? null, data?.claim_lease_expires_at ?? null)", helper)
+        self.assertIn("(activeClaimLease && !options.allowClaimLease)", helper)
         self.assertIn('maxAge: 0', claim)
-        self.assertIn("path: `/api/preview-drafts/${params.id}`", claim)
+        self.assertIn("path: `/api/preview-drafts/${id}`", claim)
 
     def test_public_endpoints_return_minimal_public_data_and_use_secure_condolence_rpc(self):
         status = source("src/app/api/public/memorials/[slug]/status/route.ts")
         condolences = source("src/app/api/public/memorials/[slug]/condolences/route.ts")
-        self.assertIn('.select("slug,published_at")', status)
-        self.assertIn('.select("released_at")', status)
+        self.assertIn('.select("slug,published_at,category,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links")', status)
+        self.assertIn('.select("title,message,unlock_date,released_at")', status)
         self.assertIn('.select("revision")', status)
         self.assertNotIn('select("*")', status)
         self.assertIn('"submit_public_condolence_secure"', condolences)
@@ -276,8 +308,9 @@ class ApiAuthorizationContractTests(unittest.TestCase):
     def test_partner_claim_link_is_bound_to_authenticated_partner_in_server_rpc(self):
         route = source("src/app/api/partner/counter-orders/[id]/claim-link/route.ts")
         migration = source("supabase/migrations/012_partner_counter_intake_claim.sql")
-        self.assertIn('profile.role !== "partner"', route)
+        self.assertIn('from("partner_accounts")', route)
         self.assertIn("p_partner_id: user.id", route)
+        self.assertIn("public.is_active_partner", source("supabase/migrations/054_unified_account_types_and_partner_relationships.sql"))
         self.assertIn("issue_partner_counter_intake_claim", migration)
         self.assertIn("p_partner_id", migration)
         self.assertIn("intake_row.partner_id <> p_partner_id", migration)
@@ -339,6 +372,22 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn("next_attempt_at", migration)
         self.assertIn("lease_token=p_lease_token", migration)
 
+
+    def test_account_export_is_owner_scoped_bounded_and_does_not_expose_storage_paths(self):
+        route = source("src/app/api/account/export/route.ts")
+        self.assertIn("session.auth.getUser()", route)
+        self.assertIn('.eq("id", user.id)', route)
+        self.assertIn('.eq("user_id", user.id)', route)
+        self.assertIn('.eq("owner_id", user.id)', route)
+        self.assertIn('.in("memorial_id", memorialIds)', route)
+        self.assertIn('.in("order_id", orderIds)', route)
+        self.assertIn('.in("ticket_id", ticketIds)', route)
+        self.assertIn("MAX_ROWS = 5000", route)
+        self.assertIn("Content-Disposition", route)
+        self.assertIn("private, no-store", route)
+        self.assertNotIn("storage_path", route)
+        self.assertNotIn("access_pin", route)
+        self.assertNotIn("SUPABASE_SERVICE_ROLE_KEY", route)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

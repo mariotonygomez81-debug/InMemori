@@ -1,0 +1,722 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
+const storyCollection = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");
+const orderStatusItem = readFileSync(join(process.cwd(), "src/components/dashboard/OrderStatusItem.tsx"), "utf8");
+const landing = readFileSync(join(process.cwd(), "src/components/marketing/LifeFirstLanding.tsx"), "utf8");
+const adminConsole = readFileSync(join(process.cwd(), "src/components/admin/AdminConsole.tsx"), "utf8");
+const publicStory = readFileSync(join(process.cwd(), "src/app/m/[slug]/page.tsx"), "utf8");
+const privatePreview = readFileSync(join(process.cwd(), "src/app/dashboard/memorials/[id]/preview/page.tsx"), "utf8");
+const publicGallery = readFileSync(join(process.cwd(), "src/components/memorials/PublicMemorialGallery.tsx"), "utf8");
+const storyEditor = readFileSync(join(process.cwd(), "src/components/memorials/CreateMemorialForm.tsx"), "utf8");
+const createMemorialRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/route.ts"), "utf8");
+const editMemorialEditor = readFileSync(join(process.cwd(), "src/components/memorials/EditMemorialForm.tsx"), "utf8");
+
+test("member workspace exposes responsive navigation to every existing dashboard flow", () => {
+  for (const section of ["resumen", "ordenes", "crear", "historias", "cuenta"]) {
+    assert.ok(dashboard.includes(`id="${section}"`));
+    assert.ok(dashboard.includes(`href: "#${section}"`));
+  }
+  assert.match(dashboard, /aria-label="Navegación de Mi espacio"/);
+  assert.match(dashboard, /aria-label="Accesos rápidos"/);
+  assert.match(dashboard, /safe-area-inset-bottom/);
+  assert.match(dashboard, /overflow-x-auto/);
+  assert.match(dashboard, /lg:grid-cols-\[248px_minmax\(0,1fr\)\]/);
+});
+
+test("dashboard keeps existing authenticated and payment-gated actions", () => {
+  assert.match(dashboard, /if \(authError \|\| !user\) redirect\("\/login"\)/);
+  assert.match(dashboard, /get_current_admin_access/);
+  assert.match(dashboard, /mp_provider_status === "approved"/);
+  assert.match(dashboard, /CreateMemorialForm/);
+  assert.match(dashboard, /AccountProfileForm/);
+  assert.match(dashboard, /StoryCollection/);
+  assert.match(storyCollection, /MemorialFamilyManager/);
+  assert.match(storyCollection, /MemorialTimeCapsulesManager/);
+  assert.match(storyCollection, /MemorialCondolencesManager/);
+});
+
+
+test("personal story library supports search, status filters and purpose labels", () => {
+  assert.match(dashboard, /Tu biblioteca personal/);
+  assert.match(dashboard, /<StoryCollection/);
+  assert.match(dashboard, /Array\.from\(verifiedPaidOrderIds\)/);
+  assert.match(dashboard, /Array\.from\(capsuleEligibleOrderIds\)/);
+  assert.match(storyCollection, /Buscar historias/);
+  assert.match(storyCollection, /setFilter/);
+  assert.match(storyCollection, /personal_story/);
+  assert.match(storyCollection, /pet_profile/);
+  assert.match(storyCollection, /Álbum familiar/);
+  assert.match(storyCollection, /Borradores/);
+  assert.match(storyCollection, /Publicadas/);
+  assert.match(storyCollection, /Privadas/);
+  assert.match(storyCollection, /Vista previa privada/);
+  assert.match(storyCollection, /Abrir historia pública/);
+});
+
+test("story library keeps private previews and paid-owner capabilities gated", () => {
+  assert.match(storyCollection, /story\.is_preview_draft/);
+  assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft/);
+  assert.match(storyCollection, /verifiedPaidOrderIds\.includes\(story\.order_id\)/);
+  assert.match(storyCollection, /capsuleEligibleOrderIds\.includes\(story\.order_id\)/);
+  assert.match(storyCollection, /MemorialCondolencesManager/);
+});
+
+test("Next.js 15 pages await search parameters", () => {
+  const pages = [
+    "src/app/checkout/return/page.tsx",
+    "src/app/login/page.tsx",
+    "src/app/partner/claim/page.tsx",
+    "src/app/preview-claim/page.tsx",
+    "src/app/register/page.tsx"
+  ];
+  for (const path of pages) {
+    const source = readFileSync(join(process.cwd(), path), "utf8");
+    assert.match(source, /searchParams\s*:\s*Promise</, path);
+    assert.match(source, /await searchParams/, path);
+    assert.doesNotMatch(source, /searchParams\.(?:order|result|preview|next|token|id)/, path);
+  }
+});
+
+test("Next.js 15 dynamic pages await route params", () => {
+  const pages = [
+    "src/app/checkout/[plan]/page.tsx",
+    "src/app/dashboard/create/[orderId]/page.tsx",
+    "src/app/dashboard/memorials/[id]/page.tsx",
+    "src/app/dashboard/memorials/[id]/preview/page.tsx",
+    "src/app/m/[slug]/page.tsx",
+    "src/app/preview/[id]/page.tsx"
+  ];
+  for (const path of pages) {
+    const source = readFileSync(join(process.cwd(), path), "utf8");
+    assert.match(source, /params\s*:\s*Promise</, path);
+    assert.match(source, /await params/, path);
+    assert.doesNotMatch(source, /params\.(?:id|slug|orderId|plan)/, path);
+  }
+});
+
+test("Next.js 15 dynamic API routes await every route parameter", () => {
+  const routes = [
+    "src/app/api/admin/memorials/[memorialId]/qr-plate/route.ts",
+    "src/app/api/admin/orders/[id]/route.ts",
+    "src/app/api/memorials/[id]/audio/route.ts",
+    "src/app/api/memorials/[id]/biography-ai/route.ts",
+    "src/app/api/memorials/[id]/condolences/route.ts",
+    "src/app/api/memorials/[id]/details/route.ts",
+    "src/app/api/memorials/[id]/family/route.ts",
+    "src/app/api/memorials/[id]/life-status-publication/route.ts",
+    "src/app/api/memorials/[id]/photos/route.ts",
+    "src/app/api/memorials/[id]/publication/route.ts",
+    "src/app/api/memorials/[id]/qr-plate/route.ts",
+    "src/app/api/memorials/[id]/render/route.ts",
+    "src/app/api/memorials/[id]/route.ts",
+    "src/app/api/memorials/[id]/time-capsules/route.ts",
+    "src/app/api/memorials/[id]/wizard/route.ts",
+    "src/app/api/memorials/by-slug/[slug]/private-video/route.ts",
+    "src/app/api/orders/[orderId]/memorial/route.ts",
+    "src/app/api/orders/[orderId]/status/route.ts",
+    "src/app/api/partner/counter-orders/[id]/claim-link/route.ts",
+    "src/app/api/preview-drafts/[id]/claim/route.ts",
+    "src/app/api/preview-drafts/[id]/photos/route.ts",
+    "src/app/api/preview-drafts/[id]/recover/route.ts",
+    "src/app/api/preview-drafts/[id]/recovery-link/route.ts",
+    "src/app/api/preview-drafts/[id]/route.ts",
+    "src/app/api/public/memorials/[slug]/condolences/route.ts",
+    "src/app/api/public/memorials/[slug]/status/route.ts"
+  ];
+  for (const path of routes) {
+    const source = readFileSync(join(process.cwd(), path), "utf8");
+    assert.match(source, /params\s*:\s*Promise</, path);
+    assert.doesNotMatch(source, /(?:context\.)?params\.(?:id|slug|orderId|memorialId)/, path);
+  }
+});
+
+test("Next.js 15 QR plate route awaits dynamic route params", () => {
+  const route = readFileSync(join(process.cwd(), "src/app/api/admin/memorials/[memorialId]/qr-plate/route.ts"), "utf8");
+  assert.match(route, /type RouteParams = \{ params: Promise<\{ memorialId: string \}> \}/);
+  assert.match(route, /const \{ memorialId \} = await params/);
+  assert.doesNotMatch(route, /params\.memorialId/);
+});
+
+test("Next.js 15 request cookies are awaited in server-side session and preview helpers", () => {
+  const checkout = readFileSync(join(process.cwd(), "src/app/api/checkout/route.ts"), "utf8");
+  const previewDrafts = readFileSync(join(process.cwd(), "src/lib/preview-drafts.ts"), "utf8");
+  const supabaseServer = readFileSync(join(process.cwd(), "src/lib/supabase/server.ts"), "utf8");
+  assert.match(checkout, /\(await cookies\(\)\)\.get\(REFERRAL_COOKIE_NAME\)/);
+  assert.match(previewDrafts, /\(await cookies\(\)\)\.get\(previewCookieName\(id\)\)/);
+  assert.match(supabaseServer, /const cookieStore = await cookies\(\)/);
+});
+
+test("story creation provides a private progress indicator and live preview", () => {
+  const form = readFileSync(join(process.cwd(), "src/components/memorials/CreateMemorialForm.tsx"), "utf8");
+  assert.match(form, /Progreso de tu historia/);
+  assert.match(form, /completedBasics/);
+  assert.match(form, /Borrador privado/);
+  assert.match(form, /Vista previa de la historia/);
+  assert.match(form, /categoryLabel/);
+  assert.match(form, /Borrador privado · Solo vos podés verlo/);
+});
+
+test("creating a story opens its private preview without publishing it", () => {
+  const form = readFileSync(join(process.cwd(), "src/components/memorials/CreateMemorialForm.tsx"), "utf8");
+  const createRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/route.ts"), "utf8");
+  assert.match(form, /const memorialId = result\.memorial\?\.id/);
+  assert.match(form, /router\.push\(\`\/dashboard\/memorials\/\$\{memorialId\}\/preview\`\)/);
+  assert.match(form, /El servidor no confirmó el identificador del borrador/);
+  assert.match(createRoute, /is_public: false/);
+  assert.match(createRoute, /is_preview_draft: true/);
+  assert.match(createRoute, /if \(existing && existing\.order_id === null && existing\.is_preview_draft === true && existing\.is_public === false && isSameFreeMemorialDraft\(existing, input\)\)/);
+});
+
+
+test("pet and living-story universes have dedicated routes and account entry points", () => {
+  const pets = readFileSync(join(process.cwd(), "src/app/mascotas/page.tsx"), "utf8");
+  const living = readFileSync(join(process.cwd(), "src/app/historias-en-vida/page.tsx"), "utf8");
+  const universe = readFileSync(join(process.cwd(), "src/components/marketing/StoryUniversePage.tsx"), "utf8");
+  assert.match(landing, /href: "\/mascotas"/);
+  assert.match(landing, /href: "\/historias-en-vida"/);
+  assert.match(pets, /StoryUniversePage universe="pets"/);
+  assert.match(living, /StoryUniversePage universe="living"/);
+  assert.match(universe, /Privado desde el inicio/);
+  assert.match(universe, /href=\{`\/register\?next=/);
+  assert.match(universe, /href=\{`\/login\?next=/);
+  assert.match(universe, /Crear la historia de mi mascota/);
+  assert.match(universe, /Tu historia no espera al mañana/);
+  assert.match(adminConsole, /rounded-\[1.75rem\].*bg-\[#FAF9F6\]/);
+  assert.match(adminConsole, /bg-\[#17232B\]/);
+});
+
+
+test("public pet profiles use an animal-specific editorial story and photo album", () => {
+  assert.match(publicStory, /Una historia de compañía y cariño/);
+  assert.match(publicStory, /Acompañando esta historia/);
+  assert.match(publicStory, /Siempre en nuestros recuerdos/);
+  assert.match(publicStory, /isPet=\{memorial.category === "pet"\}/);
+  assert.match(publicGallery, /Su álbum de aventuras/);
+  assert.match(publicGallery, /Momentos de su mundo/);
+  assert.match(publicGallery, /isPet \? "Álbum de" : "Galería de"/);
+  assert.match(storyCollection, /Su mundo, sus aventuras y los momentos que compartieron/);
+  assert.match(storyCollection, /Buscar personas, mascotas, historias o enlaces/);
+  assert.match(storyCollection, /categoryFilter === "all" \|\| story.category === categoryFilter/);
+  assert.match(storyCollection, /option value="pet">Mascotas/);
+});
+
+
+test("story editor adapts fields and language to pet and life-first stories", () => {
+  assert.match(storyEditor, /const isPet = category === "pet"/);
+  assert.match(storyEditor, /setPurpose\("pet_profile"\)/);
+  assert.match(storyEditor, /disabled=\{category !== "pet"\}/);
+  assert.match(storyEditor, /Está viviendo su historia/);
+  assert.match(storyEditor, /Fecha de llegada o nacimiento/);
+  assert.match(storyEditor, /Su personalidad y aventuras/);
+  assert.match(storyEditor, /lifeStatus === "alive"/);
+  assert.match(storyEditor, /Borrador privado · Solo vos podés verlo/);
+});
+
+
+test("internal workspaces use the Editorial Craft visual system without changing real flows", () => {
+  assert.match(dashboard, /inmemori-workspace/);
+  assert.match(dashboard, /inmemori-workspace-hero/);
+  assert.match(dashboard, /inmemori-workspace-panel/);
+  assert.match(storyEditor, /inmemori-create-form/);
+  assert.match(adminConsole, /inmemori-admin-console/);
+  assert.match(adminConsole, /inmemori-admin-nav/);
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  for (const token of ["inmemori-workspace-hero", "inmemori-create-card", "inmemori-admin-nav", "prefers-reduced-motion", "focus-visible"]) {
+    assert.ok(styles.includes(token), `missing internal workspace style: ${token}`);
+  }
+  assert.match(dashboard, /if \(authError \|\| !user\) redirect\("\/login"\)/);
+  assert.match(storyEditor, /fetch\("\/api\/memorials"/);
+  assert.match(adminConsole, /fetch\("\/api\/admin\/overview"/);
+});
+
+
+test("Hito 113 gives the personal library, editor and private preview a coherent accessible visual system", () => {
+  assert.match(storyCollection, /inmemori-story-library/);
+  assert.match(storyCollection, /inmemori-story-controls/);
+  assert.match(storyCollection, /inmemori-story-card/);
+  const editorPage = readFileSync(join(process.cwd(), "src/app/dashboard/memorials/[id]/page.tsx"), "utf8");
+  const previewPage = readFileSync(join(process.cwd(), "src/app/dashboard/memorials/[id]/preview/page.tsx"), "utf8");
+  assert.match(editorPage, /inmemori-story-editor/);
+  assert.match(previewPage, /inmemori-story-preview/);
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  for (const token of ["inmemori-story-card", "inmemori-story-controls", "focus-visible", "prefers-reduced-motion"]) {
+    assert.ok(styles.includes(token), "missing Hito 113 style: " + token);
+  }
+  assert.match(previewPage, /is_preview_draft", true/);
+  assert.match(previewPage, /is_public", false/);
+  assert.match(previewPage, /createSignedUrl/);
+  assert.match(editorPage, /eq\("user_id", user\.id\)/);
+});
+
+
+test("Hito 114 improves private photo management without widening upload permissions", () => {
+  const editor = readFileSync(join(process.cwd(), "src/components/memorials/EditMemorialForm.tsx"), "utf8");
+  const photoRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/[id]/photos/route.ts"), "utf8");
+  assert.match(editor, /inmemori-photo-manager/);
+  assert.match(editor, /aria-labelledby="photo-gallery-title"/);
+  assert.match(editor, /aria-describedby="photo-upload-help"/);
+  assert.match(editor, /Archivo seleccionado:/);
+  assert.match(editor, /No se publica al cargarla/);
+  assert.doesNotMatch(editor, /window\.location\.reload\(\)/);
+  assert.match(photoRoute, /is_preview_draft/);
+  assert.match(photoRoute, /ownedMemorial\.is_public/);
+  assert.match(photoRoute, /postFreePreviewPhoto/);
+  assert.match(photoRoute, /MAX.*PHOTO.*BYTES|PAID_PHOTO_MAX_BYTES/);
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(styles, /inmemori-photo-manager/);
+  assert.match(styles, /focus-visible/);
+});
+
+
+test("Hito 115 improves story editing feedback and accessible paid gallery controls", () => {
+  const editor = readFileSync(join(process.cwd(), "src/components/memorials/EditMemorialForm.tsx"), "utf8");
+  const paidGallery = readFileSync(join(process.cwd(), "src/components/memorials/PaidMemorialPhotoGallery.tsx"), "utf8");
+  const editRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/[id]/route.ts"), "utf8");
+  const photoRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/[id]/photos/route.ts"), "utf8");
+
+  assert.match(editor, /aria-live="polite"/);
+  assert.match(editor, /aria-describedby="story-biography-help story-biography-count"/);
+  assert.match(editor, /Cambios guardados y confirmados por el servidor/);
+  assert.match(editRoute, /\.eq\("user_id", user\.id\)/);
+  assert.match(editRoute, /\.eq\("is_preview_draft", true\)/);
+  assert.match(editRoute, /\.eq\("is_public", false\)/);
+
+  assert.match(paidGallery, /inmemori-paid-photo-gallery/);
+  assert.match(paidGallery, /aria-busy=\{busy \|\| restoringPhotoId !== null\}/);
+  assert.match(paidGallery, /Mover fotografía \$\{index \+ 1\} antes/);
+  assert.match(paidGallery, /Eliminar fotografía \$\{index \+ 1\}/);
+  assert.match(paidGallery, /Eliminación de fotografía programada/);
+  assert.match(photoRoute, /reorder_paid_memorial_photos/);
+  assert.match(photoRoute, /request_delete_paid_memorial_photo/);
+  assert.match(photoRoute, /getOwnerContext\(id\)/);
+
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(styles, /inmemori-paid-photo-gallery/);
+});
+
+
+test("Hito 116 adds private review and explicit share-readiness guidance without publishing", () => {
+  const preview = readFileSync(join(process.cwd(), "src/app/dashboard/memorials/[id]/preview/page.tsx"), "utf8");
+  assert.match(preview, /\.eq\("user_id", user\.id\)/);
+  assert.match(preview, /\.eq\("is_preview_draft", true\)/);
+  assert.match(preview, /\.eq\("is_public", false\)/);
+  assert.match(preview, /createSignedUrl\(item\.storage_path, 900\)/);
+  assert.match(preview, /Preparación para compartir/);
+  assert.match(preview, /Tu historia todavía no tiene un enlace público/);
+  assert.match(preview, /La publicación, si está habilitada para tu orden, requiere una acción separada y confirmación explícita/);
+  assert.match(preview, /Privacidad y datos sensibles/);
+  assert.match(preview, /no se compartió ningún enlace/);
+  assert.doesNotMatch(preview, /navigator\.share|navigator\.clipboard|fetch\(["'].*publish/);
+});
+
+
+test("Hito 118 refreshes the story library from server state and explains privacy without inventing edit permissions", () => {
+  const library = readFileSync("src/components/dashboard/StoryCollection.tsx", "utf8");
+  assert.match(library, /useRouter/);
+  assert.match(library, /router\.refresh\(\)/);
+  assert.match(library, /Actualizar estados/);
+  assert.match(library, /aria-busy=\{isRefreshing\}/);
+  assert.match(library, /Solo vos podés revisar este borrador/);
+  assert.match(library, /Esta historia no está disponible públicamente/);
+  assert.match(library, /La página está disponible públicamente/);
+  assert.match(library, /story\.is_preview_draft && story\.is_public/);
+  assert.match(library, /story\.is_preview_draft && !story\.is_public/);
+});
+
+
+test("Hito 124 keeps private preview language accurate for living stories and returns to the library", () => {
+  const preview = readFileSync(join(process.cwd(), "src/app/dashboard/memorials/[id]/preview/page.tsx"), "utf8");
+  assert.match(preview, /life_status,full_name/);
+  assert.match(preview, /function storyIntroduction\(category: string, lifeStatus: string \| null\)/);
+  assert.match(preview, /Celebrando la historia de/);
+  assert.match(preview, /La historia de/);
+  assert.match(preview, /lifeStatus !== "deceased"/);
+  assert.match(preview, /Ubicación y referencias/);
+  assert.match(preview, /Abrir indicaciones/);
+  assert.match(preview, /href="\/dashboard#historias"/);
+  assert.match(preview, /\.eq\("user_id", user\.id\)/);
+  assert.match(preview, /\.eq\("is_preview_draft", true\)/);
+  assert.match(preview, /\.eq\("is_public", false\)/);
+  assert.match(preview, /createSignedUrl\(item\.storage_path, 900\)/);
+  assert.doesNotMatch(preview, /navigator\.share|navigator\.clipboard|fetch\(["'].*publish/);
+});
+
+
+test("Hito 125 recovers only an identical private free draft after an ambiguous create response", () => {
+  const createRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/route.ts"), "utf8");
+  const createForm = readFileSync(join(process.cwd(), "src/components/memorials/CreateMemorialForm.tsx"), "utf8");
+  assert.match(createRoute, /order_id,is_preview_draft,is_public,created_at/);
+  assert.match(createRoute, /existing\.order_id === null && existing\.is_preview_draft === true && existing\.is_public === false && isSameFreeMemorialDraft\(existing, input\)/);
+  assert.match(createRoute, /alreadyCreated: true/);
+  assert.match(createRoute, /Ese enlace ya está en uso\. Elegí otro\./);
+  assert.match(createRoute, /Cache-Control": "no-store"/);
+  assert.match(createForm, /result\.alreadyCreated/);
+  assert.match(createForm, /No se creó una copia/);
+  assert.match(createForm, /Tu borrador podría haberse guardado/);
+  assert.match(createForm, /con los mismos datos y enlace/);
+});
+
+
+test("Hito 125 refreshes uploaded photos without reloading and losing unsaved story edits", () => {
+  const editor = readFileSync(join(process.cwd(), "src/components/memorials/EditMemorialForm.tsx"), "utf8");
+  assert.match(editor, /useEffect\(\(\) => \{\s*setPhotos\(initialPhotos\);\s*setPendingPhotoCount\(initialPendingPhotoCount\);/);
+  assert.match(editor, /\}, \[initialPhotos, initialPendingPhotoCount\]\)/);
+  assert.match(editor, /router\.refresh\(\)/);
+  assert.doesNotMatch(editor, /window\.location\.reload\(\)/);
+  assert.match(editor, /const \[fullName, setFullName\] = useState\(memorial\.full_name\)/);
+  assert.match(editor, /const \[biography, setBiography\] = useState/);
+});
+test("Hito 126 reconciles editor state from the canonical server snapshot and fails closed on non-private records", () => {
+  const editRoute = readFileSync("src/app/api/memorials/[id]/route.ts", "utf8");
+  const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
+  assert.match(editRoute, /select\("order_id,biography_ai_enhanced,is_preview_draft,is_public,archived_at"\)/);
+  assert.match(editRoute, /existing\.is_preview_draft !== true \|\| existing\.is_public !== false/);
+  assert.match(editRoute, /\.eq\("user_id", user\.id\)/);
+  assert.match(editRoute, /\.eq\("is_preview_draft", true\)/);
+  assert.match(editRoute, /\.eq\("is_public", false\)/);
+  assert.match(editRoute, /biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes,is_preview_draft,is_public/);
+  assert.match(editRoute, /Cache-Control": "no-store"/);
+  assert.match(editor, /const saved = result\.memorial/);
+  assert.match(editor, /saved\.id !== memorial\.id \|\| saved\.is_preview_draft !== true \|\| saved\.is_public !== false/);
+  assert.match(editor, /setBiography\(saved\.biography_ai_enhanced \?\? saved\.biography_raw \?\? ""\)/);
+  assert.match(editor, /Cambios guardados y confirmados por el servidor/);
+});
+test("Hito 127 protects unsaved editor work and refreshes private library and preview from the server", () => {
+  const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
+  const preview = readFileSync("src/app/dashboard/memorials/[id]/preview/page.tsx", "utf8");
+  const library = readFileSync("src/app/dashboard/page.tsx", "utf8");
+  assert.match(editor, /onChange=\{\(\) => setHasUnsavedChanges\(true\)\}/);
+  assert.match(editor, /beforeunload/);
+  assert.match(editor, /guardInternalNavigation/);
+  assert.match(editor, /Tenés cambios sin guardar/);
+  assert.match(editor, /Guardá los cambios pendientes o cargá la fotografía seleccionada antes de abrir la vista previa/);
+  assert.match(editor, /setHasUnsavedChanges\(false\)/);
+  assert.match(preview, /export const dynamic = "force-dynamic"/);
+  assert.match(library, /export const dynamic = "force-dynamic"/);
+});
+
+
+test("Hito 128 requires confirmed private draft snapshots and preserves ambiguous editor work", () => {
+  const createRoute = readFileSync("src/app/api/memorials/route.ts", "utf8");
+  const createForm = readFileSync("src/components/memorials/CreateMemorialForm.tsx", "utf8");
+  const editor = readFileSync("src/components/memorials/EditMemorialForm.tsx", "utf8");
+  const editorPage = readFileSync("src/app/dashboard/memorials/[id]/page.tsx", "utf8");
+  const library = readFileSync("src/app/dashboard/page.tsx", "utf8");
+
+  assert.match(createRoute, /is_preview_draft,is_public,created_at/);
+  assert.match(createRoute, /is_preview_draft: existing\.is_preview_draft, is_public: existing\.is_public/);
+  assert.match(createForm, /let result: \{ error\?/);
+  assert.match(createForm, /result\.memorial\?\.is_preview_draft !== true/);
+  assert.match(createForm, /result\.memorial\?\.is_public !== false/);
+  assert.match(createForm, /respondió de forma incompleta/);
+
+  assert.match(editor, /La respuesta del servidor está incompleta/);
+  assert.match(editor, /Tus cambios siguen pendientes/);
+  assert.match(editor, /typeof saved\.full_name !== "string"/);
+  assert.match(editor, /result\.media\.id/);
+  assert.match(editorPage, /export const dynamic = "force-dynamic"/);
+
+  assert.match(library, /Estado no disponible; actualizá para volver a consultar/);
+  assert.match(library, /export const dynamic = "force-dynamic"/);
+});
+
+
+test("Hito 130 does not present failed order queries as empty or unpaid account data", () => {
+  assert.match(dashboard, /ordersError \? "—" : initialOrders.length/);
+  assert.match(dashboard, /ordersError \? "Estado no disponible; actualizá para volver a consultar" :/);
+  assert.match(dashboard, /Órdenes no disponibles/);
+  assert.match(dashboard, /No se pudieron cargar tus órdenes/);
+  assert.match(orderStatusItem, /orderPaymentStatusLabel\(order\)/);
+  assert.match(orderStatusItem, /Crear \/ continuar homenaje/);
+  assert.match(orderStatusItem, /El asistente se habilitará al verificar el pago/);
+});
+
+
+test("Hito 132 keeps location privacy review pending until the owner resolves it", () => {
+  assert.match(privatePreview, /complete: !hasLocationDetails/);
+  assert.match(privatePreview, /Hay datos de ubicación pendientes de tu decisión antes de compartir/);
+  assert.match(privatePreview, /Revisar o quitar datos de ubicación/);
+  assert.match(privatePreview, /href=\{`\/dashboard\/memorials\/\$\{memorial\.id\}`\}/);
+  assert.match(privatePreview, /BORRADOR PRIVADO · NO PUBLICADO/);
+  assert.doesNotMatch(privatePreview, /Confirmar y publicar homenaje/);
+});
+
+
+test("Hito 133 protects a selected private photo and in-flight editor work from navigation loss", () => {
+  assert.match(editMemorialEditor, /if \(!hasUnsavedChanges && !file && !busy\) return/);
+  assert.match(editMemorialEditor, /hasUnsavedChanges \|\| file/);
+  assert.match(editMemorialEditor, /una fotografía seleccionada/);
+  assert.match(editMemorialEditor, /Esperá a que termine la operación actual antes de salir del editor/);
+  assert.match(editMemorialEditor, /hasUnsavedChanges \|\| file \|\| busy/);
+  assert.match(editMemorialEditor, /Todavía no se cargó; si salís, se descarta/);
+  assert.match(editMemorialEditor, /setFile\(null\)/);
+});
+
+test("Hito 134 adapts location language to the story purpose and vital status", () => {
+  const editorPage = readFileSync("src/app/dashboard/memorials/[id]/page.tsx", "utf8");
+  assert.match(editMemorialEditor, /const isRestingPlaceContext = lifeStatus === "deceased" && purpose === "memorial"/);
+  assert.match(editMemorialEditor, /const locationSectionTitle = isRestingPlaceContext \? "Lugar de descanso" : "Ubicación y referencias"/);
+  assert.match(editMemorialEditor, /const locationFieldLabel = isRestingPlaceContext \? "Cementerio" : "Lugar o espacio"/);
+  assert.match(editMemorialEditor, /const locationNotesLabel = isRestingPlaceContext \? "Sector, manzana y parcela" : "Zona, sector o indicaciones"/);
+  assert.match(editMemorialEditor, /La ubicación es opcional y permanece en el borrador privado/);
+  assert.match(editMemorialEditor, /placeholder=\{locationFieldPlaceholder\}/);
+  assert.match(editMemorialEditor, /placeholder=\{locationNotesPlaceholder\}/);
+  assert.match(editorPage, /\.eq\("user_id", user\.id\)/);
+});
+
+test("Hito 135 keeps editor language consistent with pets and living stories", () => {
+  assert.match(editMemorialEditor, /const isPet = category === "pet"/);
+  assert.match(editMemorialEditor, /const isLivingStory = lifeStatus === "alive"/);
+  assert.match(editMemorialEditor, /const birthDateLabel = isPet \? "Fecha de llegada o nacimiento" : "Fecha de nacimiento"/);
+  assert.match(editMemorialEditor, /const epitaphLabel = isLivingStory \? "Frase que lo\/la representa" : isPet \? "Una frase sobre su huella" : "Frase o dedicatoria"/);
+  assert.match(editMemorialEditor, /const biographyLabel = isPet \? "Su personalidad y aventuras" : isLivingStory \? "Su historia en vida" : "Historia para compartir"/);
+  assert.match(editMemorialEditor, /const storySectionTitle = isPet \? "Su mundo y sus aventuras" : isLivingStory \? "Una vida en palabras" : "Palabras que permanecen"/);
+  assert.match(editMemorialEditor, /Compartí sus costumbres, juegos, personalidad y aventuras/);
+  assert.match(editMemorialEditor, /Compartí momentos, aprendizajes y aquello que querés dejar registrado/);
+  assert.match(editMemorialEditor, /setCategory\(saved\.category\)/);
+  assert.match(editMemorialEditor, /setLifeStatus\(saved\.life_status\)/);
+});
+
+
+test("Hito 136 keeps the private preview available when an individual photo URL cannot be signed", () => {
+  assert.match(privatePreview, /const photoResults = await Promise\.all\(readyMedia\.map/);
+  assert.match(privatePreview, /if \(signedError \|\| !data\?\.signedUrl\) return null/);
+  assert.match(privatePreview, /const failedPhotoCount = readyMedia\.length - photos\.length/);
+  assert.match(privatePreview, /sin acceso temporal/);
+  assert.match(privatePreview, /no pudieron prepararse para esta vista/);
+  assert.match(privatePreview, /El resto de tu historia sigue disponible/);
+  assert.match(privatePreview, /createSignedUrl\(item\.storage_path, 900\)/);
+  assert.match(privatePreview, /\.eq\("user_id", user\.id\)/);
+  assert.match(privatePreview, /\.eq\("is_preview_draft", true\)/);
+  assert.match(privatePreview, /\.eq\("is_public", false\)/);
+});
+
+
+test("Hito 137 expands personal library discovery without exposing private drafts as public links", () => {
+  assert.match(storyCollection, /story\.epitaph \?\? ""/);
+  assert.match(storyCollection, /categoryLabels\[story\.category\]/);
+  assert.match(storyCollection, /const \[categoryFilter, setCategoryFilter\] = useState\("all"\)/);
+  assert.match(storyCollection, /categoryFilter === "all" \|\| story\.category === categoryFilter/);
+  assert.match(storyCollection, /option value="person">Personas/);
+  assert.match(storyCollection, /option value="pet">Mascotas/);
+  assert.match(storyCollection, /option value="historical">Figuras históricas/);
+  assert.match(storyCollection, /Identificador privado/);
+  assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft \? `inmemori\.ar\/m\//);
+  assert.match(storyCollection, /setCategoryFilter\("all"\)/);
+});
+
+
+test("Hito 138 isolates inconsistent draft/public states for private owner review", () => {
+  assert.match(storyCollection, /filter === "draft" && story\.is_preview_draft && !story\.is_public/);
+  assert.match(storyCollection, /filter === "published" && story\.is_public && !story\.is_preview_draft/);
+  assert.match(storyCollection, /filter === "private" && !story\.is_public && !story\.is_preview_draft/);
+  assert.match(storyCollection, /filter === "review" && story\.is_preview_draft && story\.is_public/);
+  assert.match(storyCollection, /option value="review">Requieren revisión/);
+  assert.match(storyCollection, /if \(story\.is_preview_draft && story\.is_public\) return "Estado inconsistente"/);
+  assert.match(storyCollection, /No se muestran acciones de publicación desde esta tarjeta/);
+  assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft/);
+});
+
+
+test("Hito 139 surfaces inconsistent story states and opens an unfiltered owner review view", () => {
+  assert.match(storyCollection, /const reviewCount = loadedStories\.filter\(story => !story\.archived_at && story\.is_preview_draft && story\.is_public\)\.length/);
+  assert.match(storyCollection, /reviewCount > 0 && filter !== "review"/);
+  assert.match(storyCollection, /role="status"/);
+  assert.match(storyCollection, /\{reviewCount\} \{reviewCount === 1 \? "historia requiere" : "historias requieren"\} revisión/);
+  assert.match(storyCollection, /El estado recibido es contradictorio/);
+  assert.match(storyCollection, /no se modificaron ni publicaron automáticamente/);
+  assert.match(storyCollection, /setQuery\(""\)/);
+  assert.match(storyCollection, /setCategoryFilter\("all"\)/);
+  assert.match(storyCollection, /setFilter\("review"\)/);
+  assert.match(storyCollection, /Ver historias para revisar/);
+});
+
+
+test("Hito 140 refreshes the owner workspace after payment confirmation and keeps paid order tracking refreshable", () => {
+  assert.match(orderStatusItem, /import \{ useRouter \} from "next\/navigation"/);
+  assert.match(orderStatusItem, /const router = useRouter\(\)/);
+  assert.match(orderStatusItem, /const confirmed = isVerifiedPaidOrder\(payload\.order\)/);
+  assert.match(orderStatusItem, /payload\.order\.verified_paid !== confirmed/);
+  assert.match(orderStatusItem, /setOrder\(payload\.order\);\s*if \(!paid && confirmed\) router\.refresh\(\)/);
+  assert.match(orderStatusItem, /cache: "no-store"/);
+  assert.match(orderStatusItem, /if \(checking\) return/);
+  assert.match(orderStatusItem, /paid \? "Actualizar seguimiento" : "Actualizar estado"/);
+  assert.match(dashboard, /const verifiedPaidOrderIds = new Set/);
+  assert.match(storyCollection, /verifiedPaidOrderIds\.includes\(story\.order_id\)/);
+});
+
+
+test("Hito 141 makes story dates discoverable and visible without changing privacy or ownership", () => {
+  assert.match(dashboard, /birth_date,death_date/);
+  assert.match(storyCollection, /birth_date: string \| null/);
+  assert.match(storyCollection, /death_date: string \| null/);
+  assert.match(storyCollection, /function formatStoryDate\(value: string\)/);
+  assert.match(storyCollection, /timeZone: "UTC"/);
+  assert.match(storyCollection, /story\.birth_date \? formatStoryDate\(story\.birth_date\)/);
+  assert.match(storyCollection, /story\.death_date \? formatStoryDate\(story\.death_date\)/);
+  assert.match(storyCollection, /Fechas de la historia/);
+  assert.match(dashboard, /\.eq\("user_id", user\.id\)/);
+  assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft/);
+});
+
+
+test("Hito 142 validates story date order before submission and keeps server validation authoritative", () => {
+  assert.match(storyEditor, /const datesInvalid = Boolean\(birthDate && deathDate && birthDate > deathDate\)/);
+  assert.match(storyEditor, /if \(datesInvalid\) \{/);
+  assert.match(storyEditor, /setFieldErrors\(\{ death_date: \[dateOrderError\] \}\)/);
+  assert.match(storyEditor, /max=\{deathDate \|\| undefined\}/);
+  assert.match(storyEditor, /min=\{birthDate \|\| undefined\}/);
+  assert.match(storyEditor, /aria-invalid=\{datesInvalid \|\| Boolean\(fieldErrors\.death_date\?\.length\)\}/);
+  assert.match(storyEditor, /disabled=\{busy \|\| datesInvalid \|\| !fullName\.trim\(\) \|\| !slug\.trim\(\)\}/);
+  assert.match(storyEditor, /setFieldErrors\(current => \(\{ \.\.\.current, death_date: \[\] \}\)\)/);
+  assert.match(createMemorialRoute, /\.superRefine\(\(value, context\) => \{/);
+  assert.match(createMemorialRoute, /value\.birth_date && value\.death_date && value\.birth_date > value\.death_date/);
+  assert.match(createMemorialRoute, /path: \["death_date"\]/);
+});
+
+
+test("Hito 143 sorts the owner's personal story library using existing creation timestamps", () => {
+  assert.match(dashboard, /created_at,archived_at,is_preview_draft/);
+  assert.match(storyCollection, /created_at: string/);
+  assert.match(storyCollection, /const \[sortOrder, setSortOrder\] = useState\("newest"\)/);
+  assert.match(storyCollection, /\.sort\(\(a, b\) =>/);
+  assert.match(storyCollection, /Date\.parse\(a\.created_at\)/);
+  assert.match(storyCollection, /Date\.parse\(b\.created_at\)/);
+  assert.match(storyCollection, /sortOrder === "oldest" \? difference : -difference/);
+  assert.match(storyCollection, /localeCompare\(b\.full_name, "es-AR", \{ sensitivity: "base" \}\)/);
+  assert.match(storyCollection, /sr-only">Ordenar historias/);
+  assert.match(storyCollection, /option value="newest">Más recientes/);
+  assert.match(storyCollection, /option value="oldest">Más antiguas/);
+  assert.match(storyCollection, /option value="name">Nombre A–Z/);
+  assert.match(storyCollection, /\[loadedStories, query, filter, categoryFilter, sortOrder\]/);
+});
+
+
+test("Hito 144 lets the owner reset search, filters and sorting from any library result state", () => {
+  assert.match(storyCollection, /const hasActiveCriteria = Boolean\(query\.trim\(\)\) \|\| filter !== "all" \|\| categoryFilter !== "all" \|\| sortOrder !== "newest"/);
+  assert.match(storyCollection, /const resetLibraryView = \(\) => \{/);
+  assert.match(storyCollection, /setQuery\(""\);\s*setFilter\("all"\);\s*setCategoryFilter\("all"\);\s*setSortOrder\("newest"\);/);
+  assert.match(storyCollection, /hasActiveCriteria && \(/);
+  assert.match(storyCollection, /onClick=\{\(\) => setQuery\("".*\)\}/);
+  assert.match(storyCollection, /Restablecer búsqueda, filtros y orden/);
+  assert.match(storyCollection, /Mostrando \{visibleStories\.length\} de \{filter === "archived" \? libraryCounts\.status\.archived : libraryCounts\.status\.all\}/);
+  assert.doesNotMatch(storyCollection, /Limpiar filtros/);
+});
+
+
+test("Hito 145 shows accurate owner-library counts in status and category filters", () => {
+  assert.match(storyCollection, /const libraryCounts = useMemo\(\(\) => \(\{/);
+  assert.match(storyCollection, /all: loadedStories\.filter\(story => !story\.archived_at\)\.length/);
+  assert.match(storyCollection, /draft: loadedStories\.filter\(story => !story\.archived_at && story\.is_preview_draft && !story\.is_public\)\.length/);
+  assert.match(storyCollection, /published: loadedStories\.filter\(story => !story\.archived_at && story\.is_public && !story\.is_preview_draft\)\.length/);
+  assert.match(storyCollection, /private: loadedStories\.filter\(story => !story\.archived_at && !story\.is_public && !story\.is_preview_draft\)\.length/);
+  assert.match(storyCollection, /review: loadedStories\.filter\(story => !story\.archived_at && story\.is_preview_draft && story\.is_public\)\.length/);
+  assert.match(storyCollection, /person: loadedStories\.filter\(story => !story\.archived_at && story\.category === "person"\)\.length/);
+  assert.match(storyCollection, /pet: loadedStories\.filter\(story => !story\.archived_at && story\.category === "pet"\)\.length/);
+  assert.match(storyCollection, /historical: loadedStories\.filter\(story => !story\.archived_at && story\.category === "historical"\)\.length/);
+  assert.match(storyCollection, /Borradores \(\{libraryCounts\.status\.draft\}\)/);
+  assert.match(storyCollection, /Requieren revisión \(\{libraryCounts\.status\.review\}\)/);
+  assert.match(storyCollection, /Personas \(\{libraryCounts\.category\.person\}\)/);
+  assert.match(storyCollection, /Mascotas \(\{libraryCounts\.category\.pet\}\)/);
+  assert.match(storyCollection, /\}\), \[loadedStories\]\)/);
+});
+
+
+test("Hito 146 shows and searches the creation date from the authenticated story snapshot", () => {
+  assert.match(dashboard, /created_at,archived_at,is_preview_draft/);
+  assert.match(storyCollection, /created_at: string/);
+  assert.match(storyCollection, /story\.created_at,/);
+  assert.match(storyCollection, /formatStoryDate\(story\.created_at\)/);
+  assert.match(storyCollection, /Fecha de creación: /);
+  assert.match(storyCollection, /En tu biblioteca desde \{formatStoryDate\(story\.created_at\)\}/);
+  assert.match(storyCollection, /\[loadedStories, query, filter, categoryFilter, sortOrder\]/);
+  assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft/);
+  assert.match(storyCollection, /Identificador privado · \$\{story\.slug\}/);
+});
+
+
+test("Hito 147 offers an accessible clear-search action without resetting library filters", () => {
+  assert.match(storyCollection, /import \{ Archive, ArrowUpRight, RotateCcw, Search, SlidersHorizontal, X \} from "lucide-react"/);
+  assert.match(storyCollection, /query\.length > 0 && \(/);
+  assert.match(storyCollection, /onClick=\{\(\) => setQuery\(""\)\}/);
+  assert.match(storyCollection, /aria-label="Limpiar búsqueda de historias"/);
+  assert.match(storyCollection, /setFilter\("all"\)/);
+});
+
+
+test("story creation provides live character counters for optional text fields", () => {
+  assert.match(storyEditor, /id="story-epitaph" aria-describedby="story-epitaph-counter" maxLength=\{180\}/);
+  assert.match(storyEditor, /id="story-epitaph-counter"[\s\S]*\{epitaph\.length\}\/180 caracteres/);
+  assert.match(storyEditor, /id="story-biography" aria-describedby="story-biography-counter" maxLength=\{10000\}/);
+  assert.match(storyEditor, /id="story-biography-counter"[\s\S]*\{biography\.length\.toLocaleString\("es-AR"\)\} \/ 10\.000 caracteres/);
+  assert.match(storyEditor, /aria-live="polite"/);
+});
+
+
+test("life-first entry preserves pet or living-story intent through signup, login and email confirmation", () => {
+  const universePage = readFileSync(join(process.cwd(), "src/components/marketing/StoryUniversePage.tsx"), "utf8");
+  const registerPage = readFileSync(join(process.cwd(), "src/app/register/page.tsx"), "utf8");
+  const loginPage = readFileSync(join(process.cwd(), "src/app/login/page.tsx"), "utf8");
+  const safeNext = readFileSync(join(process.cwd(), "src/lib/auth-safe-next-path.ts"), "utf8");
+  assert.match(universePage, /encodeURIComponent\(`\/dashboard\?universe=\$\{universe\}`\)/);
+  assert.match(registerPage, /dashboard\\\?universe=\(pets\|living\)/);
+  assert.match(loginPage, /dashboard\\\?universe=\(pets\|living\)/);
+  assert.match(safeNext, /dashboard\\\?universe=\(pets\|living\)/);
+  assert.match(storyEditor, /useSearchParams/);
+  assert.match(storyEditor, /startsWithPetStory \? "pet" : "person"/);
+  assert.match(storyEditor, /startsWithPetStory \? "pet_profile" : startsWithLivingStory \? "personal_story" : "memorial"/);
+  assert.match(storyEditor, /startsWithPetStory \|\| startsWithLivingStory \? "alive" : "not_specified"/);
+});
+
+
+test("personal story library paginates with owner-scoped private no-store pages", () => {
+  const storiesRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/stories/route.ts"), "utf8");
+  assert.match(dashboard, /\.range\(0, 50\)/);
+  assert.match(dashboard, /initialHasMore=\{storiesHasMore\}/);
+  assert.match(storiesRoute, /auth\.getUser\(\)/);
+  assert.match(storiesRoute, /\.eq\("user_id", user\.id\)/);
+  assert.match(storiesRoute, /\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(storiesRoute, /"Cache-Control": "private, no-store/);
+  assert.match(storyCollection, /Cargar más historias/);
+  assert.match(storyCollection, /setLoadedStories\(current =>/);
+  assert.match(storyCollection, /const ids = new Set\(current\.map\(story => story\.id\)\)/);
+  assert.match(storyCollection, /loadMoreError/);
+});
+
+
+test("Hito 180 paginates the owner's order history and scopes status events to each page", () => {
+  const ordersRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/orders/route.ts"), "utf8");
+  const orderCollection = readFileSync(join(process.cwd(), "src/components/dashboard/OrderCollection.tsx"), "utf8");
+  assert.match(dashboard, /\.range\(0, 50\)/);
+  assert.match(dashboard, /const ordersHasMore = \(orders \?\? \[\]\)\.length > 50/);
+  assert.match(dashboard, /<OrderCollection orders=\{initialOrders\} initialHasMore=\{ordersHasMore\}/);
+  assert.match(ordersRoute, /auth\.getUser\(\)/);
+  assert.match(ordersRoute, /\.eq\("user_id", user\.id\)/);
+  assert.match(ordersRoute, /\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(ordersRoute, /\.in\("order_id", orderIds\)/);
+  assert.match(ordersRoute, /"Cache-Control": "private, no-store/);
+  assert.match(ordersRoute, /"Vary": "Cookie"/);
+  assert.match(orderCollection, /\/api\/dashboard\/orders\?offset=/);
+  assert.match(orderCollection, /Cargar más órdenes/);
+  assert.match(orderCollection, /setLoadedOrders\(current =>/);
+  assert.match(orderCollection, /setLoadedEvents\(current =>/);
+  assert.match(orderCollection, /loadMoreError/);
+  assert.match(dashboard, /const entitlementOrders = \[\.\.\.initialOrders, \.\.\.\(storyOrders \?\? \[\]\)\]/);
+});
+
+
+test("Hito 180 preserves paid and Legado entitlements when later story pages are loaded", () => {
+  const storiesRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/stories/route.ts"), "utf8");
+  assert.match(storiesRoute, /\.eq\("user_id", user\.id\)/);
+  assert.match(storiesRoute, /\.in\("id", orderIds\)/);
+  assert.match(storiesRoute, /verifiedPaidOrderIds/);
+  assert.match(storiesRoute, /capsuleEligibleOrderIds/);
+  assert.match(storyCollection, /setVerifiedPaidOrderIds/);
+  assert.match(storyCollection, /setCapsuleEligibleOrderIds/);
+  assert.match(storyCollection, /verifiedPaidOrderIds\.includes\(story\.order_id\)/);
+  assert.match(storyCollection, /capsuleEligibleOrderIds\.includes\(story\.order_id\)/);
+});

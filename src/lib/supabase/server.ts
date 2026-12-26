@@ -4,7 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { getRuntimeEnv } from "@/lib/runtime-env";
 
 export async function createClient() {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const url = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL");
   const key = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
   if (!url || !key) {

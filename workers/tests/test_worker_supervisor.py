@@ -83,8 +83,8 @@ class WorkerStateTests(unittest.TestCase):
     def state(self, name: str) -> supervisor.WorkerState:
         return supervisor.WorkerState(name, supervisor.WORKERS[name])
 
-    def test_render_and_youtube_workers_restart_independently(self) -> None:
-        for name in ("render", "youtube"):
+    def test_all_workers_restart_independently(self) -> None:
+        for name in ("render", "youtube", "account-deletion"):
             with self.subTest(worker=name):
                 state = self.state(name)
                 state.start()
@@ -345,17 +345,18 @@ class SupervisorIntegrationTests(unittest.TestCase):
         kill_patcher.start()
         self.addCleanup(kill_patcher.stop)
 
-    def test_supervisor_starts_both_workers(self) -> None:
+    def test_supervisor_starts_all_workers(self) -> None:
         instance = supervisor.Supervisor()
+        names = list(supervisor.WORKERS)
         with mock.patch.object(supervisor, "CHECK_INTERVAL", 0.01):
             runner = threading.Thread(target=instance.run)
             runner.start()
             deadline = time.monotonic() + 2
-            while len(self.processes) < 2 and time.monotonic() < deadline:
+            while len(self.processes) < len(names) and time.monotonic() < deadline:
                 time.sleep(0.005)
-            self.assertEqual(len(self.processes), 2)
-            self.assertIs(instance.states["render"].process, self.processes[0])
-            self.assertIs(instance.states["youtube"].process, self.processes[1])
+            self.assertEqual(len(self.processes), len(names))
+            for index, name in enumerate(names):
+                self.assertIs(instance.states[name].process, self.processes[index])
             instance.shutdown()
             runner.join(timeout=2)
         self.assertFalse(runner.is_alive())
@@ -369,20 +370,22 @@ class SupervisorIntegrationTests(unittest.TestCase):
             runner = threading.Thread(target=instance.run)
             runner.start()
             deadline = time.monotonic() + 2
-            while len(self.processes) < 2 and time.monotonic() < deadline:
+            while len(self.processes) < len(supervisor.WORKERS) and time.monotonic() < deadline:
                 time.sleep(0.005)
-            self.assertEqual(len(self.processes), 2)
+            self.assertEqual(len(self.processes), len(supervisor.WORKERS))
             render_first = instance.states["render"].process
             youtube_original = instance.states["youtube"].process
+            deletion_original = instance.states["account-deletion"].process
             render_first.returncode = 23
 
             deadline = time.monotonic() + 2
-            while (instance.states["render"].process is render_first or len(self.processes) < 3) and time.monotonic() < deadline:
+            while (instance.states["render"].process is render_first or len(self.processes) < len(supervisor.WORKERS) + 1) and time.monotonic() < deadline:
                 time.sleep(0.005)
 
-            self.assertEqual(len(self.processes), 3)
+            self.assertEqual(len(self.processes), len(supervisor.WORKERS) + 1)
             self.assertIsNot(instance.states["render"].process, render_first)
             self.assertIs(instance.states["youtube"].process, youtube_original)
+            self.assertIs(instance.states["account-deletion"].process, deletion_original)
             self.assertEqual(instance.states["render"].restart_count, 1)
             self.assertEqual(instance.states["youtube"].restart_count, 0)
             instance.shutdown()
@@ -412,9 +415,9 @@ class SupervisorIntegrationTests(unittest.TestCase):
             runner = threading.Thread(target=instance.run)
             runner.start()
             deadline = time.monotonic() + 2
-            while len(self.processes) < 2 and time.monotonic() < deadline:
+            while len(self.processes) < len(supervisor.WORKERS) and time.monotonic() < deadline:
                 time.sleep(0.005)
-            self.assertEqual(len(self.processes), 2)
+            self.assertEqual(len(self.processes), len(supervisor.WORKERS))
 
             entered = threading.Event()
             release = threading.Event()
@@ -437,7 +440,7 @@ class SupervisorIntegrationTests(unittest.TestCase):
 
         self.assertFalse(shutdown_thread.is_alive())
         self.assertFalse(runner.is_alive())
-        self.assertEqual(len(self.processes), 2)
+        self.assertEqual(len(self.processes), len(supervisor.WORKERS))
         self.assertTrue(all(p.returncode is not None for p in self.processes))
         self.assertTrue(all(state.process is None for state in instance.states.values()))
 

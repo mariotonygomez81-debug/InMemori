@@ -61,14 +61,17 @@ async function signedArtifacts(context: NonNullable<Context>, row: Record<string
   };
 }
 
-export async function GET(_request: Request, { params }: { params: { memorialId: string } }) {
-  if (!idSchema.safeParse(params.memorialId).success) return NextResponse.json({ error: "Memorial inválido." }, { status: 400, headers: NO_STORE });
+type RouteParams = { params: Promise<{ memorialId: string }> };
+
+export async function GET(_request: Request, { params }: RouteParams) {
+  const { memorialId } = await params;
+  if (!idSchema.safeParse(memorialId).success) return NextResponse.json({ error: "Memorial inválido." }, { status: 400, headers: NO_STORE });
   const context = await getAdminContext();
   if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, { status: 403, headers: NO_STORE });
   try {
-    await resolvePaidMemorial(context, params.memorialId);
+    await resolvePaidMemorial(context, memorialId);
     const { data: row, error } = await context.admin.from("memorial_qr_plates")
-      .select("*").eq("memorial_id", params.memorialId).maybeSingle();
+      .select("*").eq("memorial_id", memorialId).maybeSingle();
     if (error) return NextResponse.json({ error: "No se pudo consultar el estado de la placa." }, { status: 503, headers: NO_STORE });
     if (!row) return NextResponse.json({ generated: false }, { headers: NO_STORE });
     return NextResponse.json(await signedArtifacts(context, row), { headers: NO_STORE });
@@ -84,13 +87,14 @@ export async function GET(_request: Request, { params }: { params: { memorialId:
   }
 }
 
-export async function POST(_request: Request, { params }: { params: { memorialId: string } }) {
-  if (!idSchema.safeParse(params.memorialId).success) return NextResponse.json({ error: "Memorial inválido." }, { status: 400, headers: NO_STORE });
+export async function POST(_request: Request, { params }: RouteParams) {
+  const { memorialId } = await params;
+  if (!idSchema.safeParse(memorialId).success) return NextResponse.json({ error: "Memorial inválido." }, { status: 400, headers: NO_STORE });
   const context = await getAdminContext();
   if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, { status: 403, headers: NO_STORE });
   let tempDir = "";
   try {
-    const { memorial, order, plan } = await resolvePaidMemorial(context, params.memorialId);
+    const { memorial, order, plan } = await resolvePaidMemorial(context, memorialId);
     const { data: existing, error: existingError } = await context.admin.from("memorial_qr_plates")
       .select("*").eq("memorial_id", memorial.id).maybeSingle();
     if (existingError) return NextResponse.json({ error: "No se pudo consultar la placa existente." }, { status: 503, headers: NO_STORE });

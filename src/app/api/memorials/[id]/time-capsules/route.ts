@@ -40,16 +40,11 @@ async function ownerContext(memorialId: string): Promise<{context?:Context;respo
   })) return {response:json({error:"Las cápsulas del tiempo requieren una orden Legado Familiar con pago aprobado y precio verificado."},403)};
   return {context:{admin,user,memorial}};
 }
-async function recordEvent(ctx:Context,capsuleId:string|null,eventType:string,eventData:Record<string,unknown>={}) {
-  const {error}=await ctx.admin.from("time_capsule_events").insert({
-    capsule_id:capsuleId,memorial_id:ctx.memorial.id,owner_id:ctx.user.id,event_type:eventType,event_data:eventData
-  });
-  if(error) throw error;
-}
-export async function GET(_request:Request,{params}:{params:{id:string}}) {
-  if(!idSchema.safeParse(params.id).success) return json({error:"Identificador inválido."},400);
+
+export async function GET(_request:Request,{params}:{params: Promise<{ id: string }>}) { const { id } = await params; 
+  if(!idSchema.safeParse(id).success) return json({error:"Identificador inválido."},400);
   try {
-    const result=await ownerContext(params.id); if(result.response) return result.response;
+    const result=await ownerContext(id); if(result.response) return result.response;
     const ctx=result.context!;
     const {data,error}=await ctx.admin.from("time_capsules")
       .select("id,title,message,unlock_date,release_status,public_release_enabled,public_consent_at,released_at,created_at,updated_at")
@@ -58,15 +53,15 @@ export async function GET(_request:Request,{params}:{params:{id:string}}) {
     return json({capsules:data ?? [],published:Boolean(ctx.memorial.is_public && !ctx.memorial.is_preview_draft && ctx.memorial.published_at)});
   } catch { return json({error:"No se pudieron consultar las cápsulas."},503); }
 }
-export async function POST(request:Request,{params}:{params:{id:string}}) {
-  if(!idSchema.safeParse(params.id).success) return json({error:"Identificador inválido."},400);
+export async function POST(request:Request,{params}:{params: Promise<{ id: string }>}) { const { id } = await params; 
+  if(!idSchema.safeParse(id).success) return json({error:"Identificador inválido."},400);
   let body:unknown; try{body=await readJsonBodyLimited(request, 16384);}catch(error){return requestBodyErrorResponse(error) ?? json({error:"JSON inválido."},400); }
   const parsed=timeCapsuleCreateSchema.safeParse(body);
   if(!parsed.success) return json({error:"Título, mensaje o fecha de apertura inválidos."},400);
   const dateError=validateUnlockDate(parsed.data.unlockDate);
   if(dateError) return json({error:dateError},400);
   try {
-    const result=await ownerContext(params.id); if(result.response) return result.response;
+    const result=await ownerContext(id); if(result.response) return result.response;
     const ctx=result.context!;
     const {data,error}=await ctx.admin.rpc("create_time_capsule_secure",{
       p_memorial_id:ctx.memorial.id,p_owner_id:ctx.user.id,p_title:parsed.data.title,
@@ -82,11 +77,11 @@ export async function POST(request:Request,{params}:{params:{id:string}}) {
     return json({capsule:data},201);
   } catch { return json({error:"No se pudo guardar la cápsula."},503); }
 }
-export async function PATCH(request:Request,{params}:{params:{id:string}}) {
-  if(!idSchema.safeParse(params.id).success) return json({error:"Identificador inválido."},400);
+export async function PATCH(request:Request,{params}:{params: Promise<{ id: string }>}) { const { id } = await params; 
+  if(!idSchema.safeParse(id).success) return json({error:"Identificador inválido."},400);
   let body:unknown; try{body=await readJsonBodyLimited(request, 16384);}catch(error){return requestBodyErrorResponse(error) ?? json({error:"JSON inválido."},400); }
   try {
-    const result=await ownerContext(params.id); if(result.response) return result.response;
+    const result=await ownerContext(id); if(result.response) return result.response;
     const ctx=result.context!;
     const consent=timeCapsuleConsentSchema.safeParse(body);
     if(consent.success) {
@@ -99,44 +94,41 @@ export async function PATCH(request:Request,{params}:{params:{id:string}}) {
         if(error?.message?.includes("TIME_CAPSULE_NOT_FOUND")) return json({error:"No se encontró la cápsula."},404);
         throw error ?? new Error("CAPSULE_CONSENT_FAILED");
       }
-      if(consent.data.enabled) {
-        const {error:releaseError}=await ctx.admin.rpc("release_due_time_capsules",{p_limit:100});
-        if(releaseError)throw releaseError;
-      }
       return json(data);
     }
     const parsed=timeCapsuleUpdateSchema.safeParse(body);
     if(!parsed.success) return json({error:"Datos de edición inválidos."},400);
     if(parsed.data.unlockDate){const dateError=validateUnlockDate(parsed.data.unlockDate);if(dateError)return json({error:dateError},400);}
-    const capsuleId=(body as {capsuleId?:unknown}).capsuleId;
-    if(typeof capsuleId!=="string" || !idSchema.safeParse(capsuleId).success) return json({error:"Cápsula inválida."},400);
-    const {data:existing,error:existingError}=await ctx.admin.from("time_capsules").select("release_status").eq("id",capsuleId).eq("memorial_id",ctx.memorial.id).eq("owner_id",ctx.user.id).maybeSingle();
-    if(existingError || !existing) return json({error:"No se encontró la cápsula."},404);
-    if(existing.release_status==="released") return json({error:"Una cápsula liberada no se puede modificar. Retirá su consentimiento y creá otra si necesitás corregirla."},409);
-    const {data,error}=await ctx.admin.from("time_capsules").update({
-      ...(parsed.data.title!==undefined?{title:parsed.data.title}:{}),
-      ...(parsed.data.message!==undefined?{message:parsed.data.message}:{}),
-      ...(parsed.data.unlockDate!==undefined?{unlock_date:parsed.data.unlockDate}:{})
-    }).eq("id",capsuleId).eq("owner_id",ctx.user.id)
-      .select("id,title,message,unlock_date,release_status,public_release_enabled,public_consent_at,released_at,created_at,updated_at").single();
-    if(error || !data) throw error ?? new Error("UPDATE_FAILED");
-    await recordEvent(ctx,capsuleId,"updated");
+    const {data,error}=await ctx.admin.rpc("update_time_capsule_secure",{
+      p_capsule_id:parsed.data.capsuleId,p_memorial_id:ctx.memorial.id,p_owner_id:ctx.user.id,
+      p_title:parsed.data.title ?? null,p_message:parsed.data.message ?? null,
+      p_unlock_date:parsed.data.unlockDate ?? null
+    });
+    if(error || !data) {
+      const code=error?.message ?? "";
+      if(code.includes("TIME_CAPSULE_NOT_FOUND")) return json({error:"No se encontró la cápsula."},404);
+      if(code.includes("TIME_CAPSULE_ALREADY_RELEASED")) return json({error:"Una cápsula liberada no se puede modificar."},409);
+      if(code.includes("TIME_CAPSULE_UNLOCK_DATE_INVALID")) return json({error:"La apertura debe programarse entre una hora y 100 años en el futuro."},400);
+      throw error ?? new Error("UPDATE_FAILED");
+    }
     return json({capsule:data});
   } catch { return json({error:"No se pudo actualizar la cápsula."},503); }
 }
-export async function DELETE(request:Request,{params}:{params:{id:string}}) {
-  if(!idSchema.safeParse(params.id).success) return json({error:"Identificador inválido."},400);
+export async function DELETE(request:Request,{params}:{params: Promise<{ id: string }>}) { const { id } = await params; 
+  if(!idSchema.safeParse(id).success) return json({error:"Identificador inválido."},400);
   let body:unknown;try{body=await readJsonBodyLimited(request, 16384);}catch(error){return requestBodyErrorResponse(error) ?? json({error:"Indicá la cápsula que querés eliminar."},400); }
   const capsuleId=(body as {capsuleId?:unknown})?.capsuleId;
   if(typeof capsuleId!=="string" || !idSchema.safeParse(capsuleId).success) return json({error:"Cápsula inválida."},400);
   try {
-    const result=await ownerContext(params.id);if(result.response)return result.response;
+    const result=await ownerContext(id);if(result.response)return result.response;
     const ctx=result.context!;
-    const {data:capsule,error:readError}=await ctx.admin.from("time_capsules").select("id").eq("id",capsuleId).eq("memorial_id",ctx.memorial.id).eq("owner_id",ctx.user.id).maybeSingle();
-    if(readError || !capsule)return json({error:"No se encontró la cápsula."},404);
-    await recordEvent(ctx,capsuleId,"deleted");
-    const {error}=await ctx.admin.from("time_capsules").delete().eq("id",capsuleId).eq("owner_id",ctx.user.id);
-    if(error)throw error;
+    const {data,error}=await ctx.admin.rpc("delete_time_capsule_secure",{
+      p_capsule_id:capsuleId,p_memorial_id:ctx.memorial.id,p_owner_id:ctx.user.id
+    });
+    if(error || !data) {
+      if(error?.message?.includes("TIME_CAPSULE_NOT_FOUND")) return json({error:"No se encontró la cápsula."},404);
+      throw error ?? new Error("DELETE_FAILED");
+    }
     return json({deleted:true});
   } catch {return json({error:"No se pudo eliminar la cápsula."},503);}
 }

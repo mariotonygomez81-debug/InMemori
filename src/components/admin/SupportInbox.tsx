@@ -1,0 +1,95 @@
+"use client";
+import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
+
+type Msg={id:string;sender_role:"user"|"admin";body:string;created_at:string};
+type Ticket={id:string;user_id:string;subject:string;category:string;status:string;last_activity_at:string;profiles:{full_name:string|null;email:string|null}|null;messages:Msg[]};
+const labels:Record<string,string>={open:"Abierta",in_progress:"En revisión",waiting_user:"Esperando al titular",resolved:"Resuelta",closed:"Cerrada"};
+const date=(value:string)=>new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
+
+export function SupportInbox(){
+  const [tickets,setTickets]=useState<Ticket[]>([]);
+  const [selectedId,setSelectedId]=useState("");
+  const [filter,setFilter]=useState("open");
+  const [reply,setReply]=useState("");
+  const [nextStatus,setNextStatus]=useState("waiting_user");
+  const [loading,setLoading]=useState(true);
+  const [loadingMore,setLoadingMore]=useState(false);
+  const [hasMore,setHasMore]=useState(false);
+  const [nextOffset,setNextOffset]=useState(0);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const requestId=useRef(0);
+
+  const load=useCallback(async(preferred?:string)=>{
+    const id=++requestId.current;
+    setLoading(true);setLoadingMore(false);setError("");
+    try{
+      const response=await fetch(`/api/admin/support/tickets?status=${encodeURIComponent(filter)}&offset=0`,{cache:"no-store"});
+      const data=await response.json();
+      if(id!==requestId.current)return;
+      if(!response.ok)throw new Error(data.error||"No se pudo cargar la bandeja.");
+      const next=(data.tickets??[]) as Ticket[];
+      setTickets(next);
+      setHasMore(Boolean(data.hasMore));
+      setNextOffset(Number(data.nextOffset??next.length));
+      setSelectedId(current=>preferred&&next.some(ticket=>ticket.id===preferred)?preferred:next.some(ticket=>ticket.id===current)?current:next[0]?.id??"");
+    }catch(cause){
+      if(id!==requestId.current)return;
+      setTickets([]);setHasMore(false);setNextOffset(0);
+      setError(cause instanceof Error?cause.message:"No se pudo cargar soporte.");
+    }finally{if(id===requestId.current)setLoading(false);}
+  },[filter]);
+  useEffect(()=>{void load();return()=>{requestId.current+=1;};},[load]);
+
+  async function loadMore(){
+    if(loadingMore||!hasMore)return;
+    const id=requestId.current;
+    setLoadingMore(true);setError("");
+    try{
+      const response=await fetch(`/api/admin/support/tickets?status=${encodeURIComponent(filter)}&offset=${nextOffset}`,{cache:"no-store"});
+      const data=await response.json();
+      if(id!==requestId.current)return;
+      if(!response.ok)throw new Error(data.error||"No se pudieron cargar más solicitudes.");
+      setTickets(current=>{
+        const known=new Set(current.map(ticket=>ticket.id));
+        return [...current,...(data.tickets??[]).filter((ticket:Ticket)=>!known.has(ticket.id))];
+      });
+      setHasMore(Boolean(data.hasMore));
+      setNextOffset(Number(data.nextOffset??nextOffset));
+    }catch(cause){
+      if(id===requestId.current)setError(cause instanceof Error?cause.message:"No se pudieron cargar más solicitudes.");
+    }finally{if(id===requestId.current)setLoadingMore(false);}
+  }
+
+  const selected=tickets.find(ticket=>ticket.id===selectedId)??null;
+  async function respond(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(!selected)return;
+    setBusy(true);setError("");setNotice("");
+    try{
+      const response=await fetch(`/api/admin/support/tickets/${selected.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({body:reply,status:nextStatus}),cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"No se pudo enviar la respuesta.");
+      setReply("");setNotice("Respuesta y estado registrados.");await load(selected.id);
+    }catch(cause){setError(cause instanceof Error?cause.message:"No se pudo responder.");}
+    finally{setBusy(false);}
+  }
+
+  return <section className="mt-6 rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5 sm:p-6" aria-busy={loading||loadingMore}>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Atención a titulares</p><h2 className="mt-1 font-display text-2xl font-semibold">Bandeja de soporte</h2><p className="mt-1 text-sm text-slate-500">Consultas privadas, respuestas y estados de seguimiento.</p></div>
+      <div className="flex gap-2"><select value={filter} onChange={event=>setFilter(event.target.value)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="open">Abiertas</option><option value="in_progress">En revisión</option><option value="waiting_user">Esperando al titular</option><option value="resolved">Resueltas</option><option value="closed">Cerradas</option><option value="all">Todas</option></select><button type="button" onClick={()=>void load(selectedId)} disabled={loading||busy} className="rounded-full border border-slate-200 px-3 text-xs font-semibold">Actualizar</button></div>
+    </div>
+    {error&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+    {notice&&<p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+    <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(260px,.8fr)_minmax(0,1.2fr)]">
+      <div className="space-y-2">
+        {loading&&!tickets.length?<p className="text-sm text-slate-500">Cargando solicitudes…</p>:!tickets.length&&!error?<p className="rounded-xl bg-[#F4F0E8] p-4 text-sm text-slate-600">No hay solicitudes en este filtro.</p>:tickets.map(ticket=><button type="button" key={ticket.id} onClick={()=>{setSelectedId(ticket.id);setNextStatus(ticket.status==="open"?"in_progress":"waiting_user");}} aria-pressed={selectedId===ticket.id} className={selectedId===ticket.id?"w-full rounded-xl border border-[#A66B4B] bg-[#F4F0E8] p-3 text-left":"w-full rounded-xl border border-slate-200 bg-white p-3 text-left"}><span className="block text-sm font-semibold">{ticket.subject}</span><span className="mt-1 block text-xs text-slate-500">{ticket.profiles?.full_name||"Titular"} · {ticket.profiles?.email||"Cuenta privada"}</span><span className="mt-1 block text-xs font-semibold text-amber-800">{labels[ticket.status]??ticket.status} · {date(ticket.last_activity_at)}</span></button>)}
+        {hasMore&&<button type="button" onClick={()=>void loadMore()} disabled={loadingMore||loading} className="min-h-10 w-full rounded-full border border-slate-300 px-4 text-xs font-semibold disabled:opacity-50">{loadingMore?"Cargando…":"Cargar más solicitudes"}</button>}
+        <p className="text-xs text-slate-500">{tickets.length} solicitudes cargadas.</p>
+      </div>
+      {selected&&<div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4"><div className="border-b border-slate-100 pb-3"><h3 className="font-semibold">{selected.subject}</h3><p className="mt-1 text-xs text-slate-500">{selected.profiles?.full_name||"Titular"} · {selected.profiles?.email||"Cuenta privada"}</p><p className="mt-1 text-xs text-slate-500">Estado: {labels[selected.status]??selected.status} · Tema: {selected.category}</p></div><div className="max-h-[26rem] space-y-3 overflow-y-auto py-4">{selected.messages.map(message=><article key={message.id} className={message.sender_role==="admin"?"ml-5 rounded-xl bg-[#F4F0E8] p-3":"mr-5 rounded-xl bg-slate-50 p-3"}><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{message.sender_role==="admin"?"Equipo InMemori":"Titular"} · {date(message.created_at)}</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6">{message.body}</p></article>)}</div><form onSubmit={respond} className="space-y-3 border-t border-slate-100 pt-4"><label className="block text-xs font-semibold text-slate-600">Respuesta<textarea required maxLength={5000} rows={4} value={reply} onChange={event=>setReply(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal"/></label><label className="block text-xs font-semibold text-slate-600">Estado al responder<select value={nextStatus} onChange={event=>setNextStatus(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal"><option value="in_progress">En revisión</option><option value="waiting_user">Esperando al titular</option><option value="resolved">Resuelta</option><option value="closed">Cerrada</option></select></label><button disabled={busy||!reply.trim()} className="min-h-11 rounded-full bg-[#17232B] px-5 text-sm font-semibold text-white">{busy?"Enviando…":"Enviar respuesta y actualizar estado"}</button></form></div>}
+    </div>
+    <p className="mt-4 text-xs text-slate-500">El historial permite recorrer todas las solicitudes por páginas. Los mensajes no se pueden editar ni borrar desde la interfaz.</p>
+  </section>;
+}

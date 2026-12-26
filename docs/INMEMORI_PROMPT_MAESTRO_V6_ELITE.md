@@ -609,3 +609,2391 @@ Se cierra la brecha que el roadmap mantenía abierta entre copia de fotos tempor
 - Hallazgo: aunque el journal documenta items como snapshot inmutable, no había triggers que impidieran reescribir identidad/rutas/metadatos o revertir estados terminales mediante UPDATE privilegiado.
 - Migración versionada 040 agrega guards BEFORE UPDATE. Transferencias: identidad y conteo inmutables; solo preparing→committed/quarantined; committed y quarantined quedan terminales. Items: transfer_id, photo_id, rutas, MIME, tamaño, orden e identidad temporal inmutables; solo reserved→uploading y uploading→uploaded/ambiguous.
 - Se conservan las transiciones que usan las RPC actuales. Migración NO aplicada remotamente; CI estático no prueba ejecución PostgreSQL real.
+
+
+
+---
+
+## Addendum operativo — continuidad de construcción (2026-12-18)
+
+Este addendum complementa el blueprint original v6; no reemplaza ni reduce sus requisitos funcionales, comerciales o de producto.
+
+### Fuente de verdad y continuidad
+- Antes de iniciar cualquier sesión de construcción, leer el Prompt Maestro v6 y el Historial Maestro. Consultar la matriz de seguridad solo cuando el cambio toque rutas API, autorización, CSRF, caché, límites de cuerpo o controles transversales.
+- El Historial Maestro registra cada hito real: objetivo, archivos/commits, decisiones, pruebas y límites de validación. El Prompt Maestro conserva requisitos rectores y agrega únicamente decisiones operativas duraderas que no contradigan el blueprint.
+- No reiniciar auditorías ya cerradas ni repetir inventarios completos sin un hallazgo concreto o cambio que los invalide. Prioridad: construir la siguiente funcionalidad pendiente del roadmap y verificarla con pruebas acotadas al cambio.
+- Al retomar, comprobar SHA de la rama y CI más reciente; continuar desde el último estado registrado, no desde un resumen antiguo. No declarar completado un hito sin evidencia verificable.
+
+### Estado de infraestructura y límites de ejecución
+- Repositorio activo: `mariotonygomez81-debug/InMemori`, rama de producción `main`; rama aislada de trabajo `chore/reproducible-npm-lock`.
+- Servicio Render independiente InMemori: Auto-Deploy OFF y Health Check Path `/api/health`, confirmados visualmente por el usuario el 2026-12-18. No iniciar despliegues manuales ni automáticos sin autorización expresa.
+- No ejecutar Docker build, contenedores, migraciones remotas, escrituras en Supabase ni llamadas a proveedores externos sin autorización expresa y específica. No pedir ni exponer secretos por chat.
+- Las migraciones 036–040 están versionadas en Git y no aplicadas remotamente. Los contratos estáticos no equivalen a validación runtime de PostgreSQL/Storage.
+
+### Reproducibilidad de dependencias Node/Docker
+- El proyecto usa Node 20 y npm; `package-lock.json` debe estar versionado con `lockfileVersion: 3`.
+- El Dockerfile del builder debe copiar `package.json` y `package-lock.json` antes de instalar y usar `npm ci`, nunca `npm install` sin lockfile. No fabricar ni editar manualmente el lockfile: generarlo con npm y validar su correspondencia con `package.json`.
+- El lockfile se genera en CI aislado, sin ejecutar scripts de instalación durante la generación. La instalación normal del builder puede ejecutar scripts requeridos por dependencias.
+- El runtime conserva el árbol de dependencias producido por el builder; no necesita copiar el lockfile para ejecutar la aplicación.
+- La validación de este cambio es estática y de contrato npm; no autoriza ni implica construir la imagen Docker o desplegar Render.
+
+### Estado conocido al 2026-12-18
+- CI de generación de lockfile #50330695242: SUCCESS; validó lockfile v3 y publicó artefacto. El primer intento #50324782877 falló porque `setup-node` configuró caché npm antes de existir lockfile; se quitó ese prerrequisito.
+- La rama de trabajo aislada conserva los cambios hasta su validación. No fusionar a `main` hasta revisar el contrato y confirmar que Render continúa con Auto-Deploy OFF.
+- La matriz API Hito 036 permanece sin cambios en este trabajo porque no se modifican rutas API ni controles de seguridad.
+
+
+
+### Estado de implementación del contrato npm/Docker (2026-12-18)
+- Lockfile real versionado en la rama aislada: `package-lock.json`, npm `lockfileVersion: 3`, identidad `inmemori@0.1.0`. Generado por npm en GitHub Actions, no fabricado manualmente.
+- Docker builder ya usa `COPY package.json package-lock.json ./` y `RUN npm ci --no-audit --no-fund`; se conserva el stage runtime existente.
+- CI #50331266271 SUCCESS: regeneración, validación y persistencia del lockfile.
+- CI #50331266198 SUCCESS: comprobación de lockfile v3, identidad y dependencias raíz contra package.json, contrato Dockerfile y `npm ci --dry-run --ignore-scripts`.
+- Resultado validado solo en la rama `chore/reproducible-npm-lock`. No se ejecutó Docker build, `npm run build`, despliegue ni migración. No fusionar a `main` hasta revisión/autorización.
+
+
+
+### Etapa 3 — mezcla instrumental opcional del video homenaje (2026-12-18)
+- El renderizador admite una pista instrumental local opcional mediante `RENDER_MUSIC_PATH`; solo archivos absolutos locales, formatos mp3/m4a/aac/wav/ogg/flac, máximo 50 MiB. Se rechazan URLs y rutas inexistentes.
+- Con voz y música: FFmpeg reproduce la pista en loop, limita la música al 18% y aplica sidechain compression para atenuarla durante la narración; mezcla ambas pistas y corta al final del slideshow.
+- Solo música: la mezcla instrumental se mantiene al 18%. Sin pista configurada: conserva el comportamiento previo de voz sola o video sin audio.
+- La pista debe ser propia o contar con licencia de uso; no se descarga ni incorpora música de terceros automáticamente. En Render se configura una ruta local disponible en la imagen o disco montado; no se subió audio ni se modificaron secretos.
+- La función queda inactiva hasta que el propietario suministre y configure una pista autorizada. Pruebas unitarias mock verifican el grafo FFmpeg y validación de rutas; no se ejecutó render real ni FFmpeg sobre contenido de usuario.
+
+
+
+### Verificación CI — mezcla instrumental de Etapa 3 (2026-12-18)
+- CI focalizado #50332337184 SUCCESS: 16 pruebas de `workers.tests.test_queue_worker`, incluyendo validación de pista local, rechazo de URL/ruta ausente/formato inválido, mezcla con sidechain ducking, música sin narración y compatibilidad de voz sola.
+- CI npm/Docker contract #50332336961 SUCCESS; CI de generación/persistencia lockfile #50332336885 SUCCESS.
+- La función de música permanece opcional hasta que el titular incorpore una pista propia/licenciada y configure `RENDER_MUSIC_PATH`. La prueba mock verifica argumentos/grafo FFmpeg, no decodificación ni render real.
+- Sin Docker build, FFmpeg real sobre un video, configuración de secretos, Supabase, migraciones ni deploy.
+
+
+### Etapa 3 — configuración de audio por trabajo (2026-12-18)
+- El wizard permite elegir voz argentina Elena o Tomás, activar/desactivar narración y activar/desactivar la pista instrumental predeterminada propia/licenciada.
+- API Zod valida el contrato estricto; el cliente nunca envía rutas ni URLs. La opción instrumental se rechaza si no está configurada localmente.
+- La RPC versionada enqueue_memorial_render_with_audio valida whitelist/tipos y persiste voice_id, include_narration y music_track en render_jobs.options dentro de la transacción de enqueue. No cambia jobs ya reclamados.
+- El worker revalida las opciones; trabajos históricos reciben defaults compatibles y los reintentos conservan su snapshot. Migración 041 solo versionada, no aplicada remotamente.
+
+
+### Verificación CI — opciones de audio por trabajo (2026-12-18)
+- CI #50334688540 SUCCESS: TypeScript strict check y pruebas focalizadas de esquema Zod y contrato SQL.
+- CI #50334688540 job render-audio-mix SUCCESS: suite workers.tests.test_queue_worker, incluida whitelist de opciones persistidas y compatibilidad de jobs históricos.
+- CI #50334688587 SUCCESS: contrato npm/lockfile/Dockerfile; CI #50334688451 SUCCESS: generación y validación de lockfile.
+- Un primer intento #50334557851 detectó un error de sintaxis en el fixture Python antes de ejecutar la suite. Se corrigió y el CI #50334688540 confirmó el resultado verde; no era un fallo del worker.
+- Migración 041 sigue versionada/no aplicada. No se ejecutó PostgreSQL real, FFmpeg, Docker build, deploy ni proveedor externo. La prueba SQL es estática.
+- Rama aislada chore/reproducible-npm-lock; commit funcional validado 1aaac96480f7f0f408cc668c2dab75c8b7ec99fd; main permanece en 87d1da1f2020076445e424382187ba60b87caac8.
+
+
+### Etapa 3 — diseño de pistas instrumentales privadas por homenaje (2026-12-18)
+- Diseño durable: `docs/PRIVATE_MEMORIAL_AUDIO_STORAGE_DESIGN.md`. Define bucket separado `memorial-audio` privado, escrituras exclusivamente backend, autorización titular/pago/plan Homenaje o Legado, límite 50 MiB, allowlist MIME + firma binaria + SHA-256, ruta UUID inmutable, reserva durable, tombstones y limpieza por leases/reconciliación.
+- El cliente nunca envía ni recibe rutas de Storage; los jobs guardarán `music_track_id` UUID y opciones, no paths. El worker resolverá el ID y volverá a validar titular, memorial, estado, tamaño y hash.
+- Los uploads ambiguos conservan tombstone y ruta opaca. No se considera definitiva una eliminación Storage única: se requiere reconciliación periódica ante respuestas tardías. No purgar tombstones automáticamente hasta definir retención segura.
+- Reemplazo crea un nuevo objeto/ruta; no sobrescribe. Una pista referenciada por jobs pending/processing no se elimina. Los jobs históricos conservan compatibilidad.
+- Estado de esta sesión: solo diseño versionado. No se habilitó upload, no se creó bucket, no se aplicó migración 042 ni 041, no se modificó Storage remoto, no se subió audio ni se contactó proveedor. Próximo paso de construcción: migración 042 y pruebas estáticas de sus RPC/constraints/policies; después API, UI y worker en incrementos.
+
+
+### Etapa 3 — migración 042 de catálogo privado de audio (2026-12-18)
+- Se versionó `supabase/migrations/042_private_memorial_audio_tracks.sql` y pruebas focalizadas `tests/private-memorial-audio-migration.test.ts`.
+- Catálogo `memorial_audio_tracks`: identidad/ruta/attempt UUID inmutables, tamaño 1–50 MiB, MIME allowlist, SHA-256, estados pending/ready/deleting, máximo una reserva pending y una selección ready por homenaje. El propietario queda como UUID opaco sin FK a Auth para conservar tombstones.
+- `memorial_audio_storage_cleanup` es journal permanente: leases 15 min con SKIP LOCKED/token; DELETE confirmado vuelve a programarse cada 15 min para reconciliar cargas Storage tardías. Tombstones y rutas no se eliminan. No se reclama limpieza mientras jobs pending/processing referencien la pista.
+- RPC de reserva/finalización/retiro/claim/completion/release y enqueue quedan service_role-only. Reserva verifica memorial privado del propietario, orden pagada y aprobada, plan Homenaje/Legado con video, MIME/tamaño/hash; la ruta se genera en SQL con UUID, nunca la aporta el navegador.
+- Se agregó FK restrictiva `render_jobs.music_track_id`; se amplió el contrato enqueue para `memorial_track` manteniendo compatibilidad de opciones históricas none/default_instrumental y snapshot por UUID, no ruta.
+- Bucket `memorial-audio` queda declarado privado con límite 50 MiB y MIME allowlist; política Storage restrictiva deniega acceso anon/authenticated. Solo se crea al aplicar la migración manualmente.
+- Límite: CI estático verifica texto/contrato, no ejecuta PostgreSQL ni Storage. La migración requiere revisión y autorización antes de aplicarse. No se habilitó API/UI/upload/worker ni se creó bucket remoto. No modificar matriz Hito 036 salvo que una ruta nueva cambie controles; no hay rutas nuevas en este paso.
+
+
+### Etapa 3 — paso A completado: migración 042 de audio privado (2026-12-18)
+- Migración candidata versionada: `supabase/migrations/042_private_memorial_audio_tracks.sql`. Catálogo de pistas, identidad y path inmutables, UUID de intento/path coincidentes, allowlist MIME, tamaño 1–50 MiB, SHA-256, estado pending/ready/deleting y selección única por homenaje.
+- RPC service_role-only: reserva con verificación de titular, memorial privado, pago aprobado y plan Homenaje/Legado con video; finalización, retiro, claim SKIP LOCKED con lease token, completion y release. La ruta opaca se deriva en SQL; el navegador no aporta ni recibe paths. El bucket `memorial-audio` se declara privado, 50 MiB y MIME allowlist; RLS restrictiva bloquea clientes.
+- Journal de limpieza conserva tombstones y paths de forma permanente. Los deletes confirmados se vuelven a reconciliar cada 15 minutos; no se eliminan filas de catálogo/journal, para cubrir Storage writes tardíos. No se reclama una pista referenciada por jobs pending/processing.
+- FK restrictiva `render_jobs.music_track_id` y trigger garantizan que el track sea ready/seleccionado y corresponda al mismo memorial/titular. El enqueue admite `memorial_track` con UUID, sin romper opciones históricas none/default_instrumental.
+- Prueba focalizada: 5 contratos estáticos SQL/Storage; CI #50338514105 SUCCESS. Contrato npm/Docker #50338514120 SUCCESS y bootstrap lockfile #50338514144 SUCCESS, todos sobre commit `16bfd7b338b8d98e22692440fdcc65cf44fd0993`. El CI previo #50338295829 falló por una aserción obsoleta del test que esperaba la expresión UUID anterior; se corrigió el fixture para verificar que attempt_uuid sea la misma clave usada en el path, y la ejecución final quedó verde.
+- Estas pruebas no ejecutan PostgreSQL/Storage real. Migración 042 solo versionada; bucket no creado remotamente. Migración 041 tampoco aplicada. No API, UI, upload ni worker de pistas todavía. No Docker build, FFmpeg, secretos, escrituras Supabase ni deploy. `main` sigue en `87d1da1f2020076445e424382187ba60b87caac8`; Render Auto-Deploy OFF. Matriz Hito 036 sin cambios porque no se añadieron rutas.
+- Paso C implementado y verificado por CI en la rama aislada. Próximo paso D (UI) permanece pendiente de autorización separada; no habilitar la experiencia de usuario ni workers.
+
+
+## Etapa 3 — validación pura de pistas privadas de audio (paso B, 2026-12-18)
+
+- Helpers Node puros en `src/lib/memorial-audio-validation.ts`; no crean endpoints ni dependen de Supabase/Storage.
+- Allowlist alineada con migración 042: `audio/mpeg → .mp3`, `audio/mp4 → .m4a`, `audio/aac → .aac`, `audio/wav → .wav`, `audio/ogg → .ogg`, `audio/flac → .flac`. Se rechazan aliases MIME, formatos no permitidos y extensiones discrepantes.
+- Se comprueba la firma binaria real: MP3 MPEG frame/ID3 seguido de frame; M4A caja inicial `ftyp` con marca M4A/B/P; AAC ADTS; WAV RIFF/WAVE con chunks `fmt ` y `data`; OGG con paquete OpusHead/Vorbis; FLAC con STREAMINFO y sync de frame.
+- Límites sobre bytes reales: 1 MiB mínimo y 50 MiB máximo, inclusivos. Si se informa tamaño declarado, debe coincidir con `Uint8Array.byteLength`.
+- SHA-256 se calcula con `node:crypto` sobre los bytes exactos; digest hexadecimal lowercase de 64 caracteres. No se muta el buffer.
+- Pruebas: `tests/memorial-audio-validation.test.ts`; comando `npm run test:memorial-audio`; workflow `.github/workflows/private-memorial-audio-validation.yml`. Se verifican formatos permitidos, MP3 con/sin ID3, límites, vacío, tamaño declarado discrepante, MIME/extensión discrepantes, firmas manipuladas, formatos rechazados y hash.
+- CI #50340481992 SUCCESS: instalación locked sin lifecycle scripts, TypeScript estricto PASS y suite focalizada 6/6 PASS. CI #50340481994 SUCCESS: contrato npm/lockfile. Ambos commits verificados; el segundo no ejecuta Docker build.
+- Los fixtures son binarios sintéticos: validan cabeceras/contenedores, no decodificación completa ni integridad semántica del audio. El worker deberá volver a verificar tamaño/hash y decodificar antes de procesar.
+- No API, UI, multipart, upload, selección, Storage, bucket remoto, worker de pistas, migración 042 remota, secretos, FFmpeg real, Docker build ni deploy. La migración 042 continúa versionada/no aplicada. No se agregaron rutas; matriz Hito 036 sin cambios. Mantener Render Auto-Deploy OFF y `main` intacta.
+- Próximo paso: C (API privada) solo con autorización separada, conservando reserva durable antes de Storage, errores genéricos y tombstones reconciliables.
+
+## Etapa 3 — API privada de pistas de audio (paso C, 2026-12-18)
+
+- Ruta nueva src/app/api/memorials/[id]/audio/route.ts: solo GET/POST/DELETE, runtime Node. La sesión se obtiene con Supabase SSR; el servidor deriva owner_id desde auth.getUser(). Memorial privado/editable, orden propia con pago aprobado, estado de pago, importe, catálogo del plan, máximo de fotos y elegibilidad de video se verifican en servidor. La RPC vuelve a validar titular/pago/plan de forma transaccional.
+- GET lista únicamente metadatos de pistas ready del mismo memorial/titular. No selecciona storage_path, hash, URL permanente, bucket ni token.
+- POST acepta multipart con exactamente un campo file; el cuerpo completo se limita a 50 MiB + 256 KiB de overhead, incluyendo streaming sin Content-Length. Middleware eleva el límite declarado solo para POST exacto /api/memorials/:id/audio; el resto de APIs conserva 10 MiB. Se valida MIME/extensión/firma/tamaño real/SHA-256 mediante Paso B.
+- Orden estricto: reserve_memorial_audio_track → upload al bucket privado memorial-audio con ruta generada por SQL y upsert:false → finalize_memorial_audio_track → relectura autoritativa del track. Nunca se deriva la ruta desde el navegador.
+- Ante error/timeout ambiguo de Storage o finalización, no se hace DELETE ni se libera la reserva desde el endpoint. El registro pending queda durable para que claim_memorial_audio_storage_cleanup lo convierta en tombstone luego de la gracia SQL de 15 minutos. No se ejecuta limpieza desde el handler.
+- DELETE exige trackId UUID único en query y delega al RPC request_delete_memorial_audio_track; no devuelve queue ID/path y no borra Storage. El SQL rechaza retiro mientras un render job está pending/processing.
+- POST/DELETE aplican defensa CSRF same-origin en ruta además del middleware transversal. Todas las respuestas del handler son private/no-store y los errores externos se convierten en mensajes genéricos.
+- Middleware, helper de request body, route handler, workflow y tests contractuales quedan versionados. No se añadieron UI ni workers ni modificación de render enqueue.
+- Pruebas focalizadas: tests/memorial-audio-api-contract.test.ts, 8 contratos estáticos. Workflow private-memorial-audio-validation.yml ejecuta npm ci con scripts deshabilitados, TypeScript estricto, 6 pruebas de helpers y 8 contratos API.
+- Commit funcional inicial ccaa6db1b944db7fe6d832c6fa8efeecbed41dc6; corrección TypeScript/test 9ee0c8bcc4132eda7bb5ffcfbbbb7a8bb4a543f9. CI #50346593848 SUCCESS: TypeScript PASS, helpers 6/6, contratos API 8/8. CI #50346593797 SUCCESS: contrato npm/lockfile. CI #50346593819 SUCCESS: bootstrap lockfile sin cambios en la rama. Los fallos iniciales de typecheck (iterador FormData no soportado por target y regex de test mal escapada) se corrigieron antes de cerrar el paso.
+- PR #1 quedó en borrador para ejecutar CI/revisión; base main SHA 87d1da1f2020076445e424382187ba60b87caac8, contiene el commit funcional 9ee0c8bcc4132eda7bb5ffcfbbbb7a8bb4a543f9. No está fusionado.
+- No migración 042 remota ni SQL remoto; bucket remoto no creado; sin cargas reales ni pruebas PostgreSQL/Storage. Sin UI, workers, Docker build, FFmpeg real, deploy, secretos ni cambios de Render. La ruta solo existe en la rama/PR no fusionado. main intacta; Auto-Deploy OFF.
+- La matriz API se amplía con un addendum de esta ruta; el inventario histórico de 36 rutas en main se conserva como fotografía de main.
+- Paso D implementado y versionado: UI de gestión privada dentro del panel de video, integrada con opciones de audio por trabajo y protegida por un release latch de código permanentemente cerrado en esta etapa y dos banderas runtime. No habilita operaciones aunque las variables se configuren: el latch solo podrá abrirse en una autorización posterior tras verificar migración 042 y bucket.
+- Próximo paso: worker de render y worker de limpieza/reconciliación (diseño pasos F/G), sujeto a autorización separada y a que la migración 042 y bucket privado estén autorizados y disponibles.
+
+## Etapa 3 — Paso D: UI de pistas privadas y opciones por trabajo (2026-12-18)
+
+- Se incorporó el panel de música al wizard de video: lista metadatos de pistas ready, carga de un archivo único, retiro con confirmación, estado de pista seleccionada y actualización manual. No muestra nombre original, ruta, hash, URL de Storage ni tokens.
+- La carga nueva queda seleccionada por la RPC de finalización existente; el reemplazo crea otro objeto y la pista anterior pasa a retiro/tombstone. La UI bloquea carga/retiro mientras hay un render activo para evitar carreras; SQL sigue siendo la autoridad final.
+- Integración por trabajo: el esquema Zod admite none, default_instrumental o memorial_track + music_track_id UUID. El cliente envía solo ese UUID junto con voice_id/include_narration. El endpoint existente /api/memorials/[id]/render valida el esquema y bloquea custom track cuando el feature gate está cerrado. La RPC de migración 042 valida que el UUID sea pista ready/selected del mismo memorial/owner y persiste render_jobs.music_track_id en la misma transacción.
+- Protección operativa fail-closed: la bandera de UI/API solo es true cuando INMEMORI_MEMORIAL_AUDIO_ENABLED=true e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY=true. Sin ambas, la página no consulta catálogo ni expone controles activos; GET/POST/DELETE de audio responden 503 y el endpoint de render rechaza memorial_track. Las banderas no se configuraron en Render.
+- Se corrigió compatibilidad con el editor anterior: RenderMemorialPanel mantiene audioFeatureEnabled=false por defecto; el wizard de creación pasa el valor calculado en servidor.
+- Pruebas nuevas: tests/memorial-audio-ui-contract.test.ts (4), ampliación de tests/render-audio-options.test.ts y tests/memorial-audio-api-contract.test.ts (9 contratos). Workflow ejecuta typecheck, helpers, API y UI.
+- CI #50348050497 SUCCESS sobre HEAD 68622282952ce63d77716238b3334362e1ca42d1: TypeScript PASS, audio validation 6/6, API 9/9, UI/options 4/4. CI #50348050507 SUCCESS (npm/lockfile), #50348050506 SUCCESS (bootstrap lockfile). CI #50348005442 SUCCESS (mezcla de audio y opciones de aplicación) y #50348005362 SUCCESS (suite audio focalizada) sobre commit 0b24e504e36d3708b80220247208b7aa4dc533e4.
+- Primera ejecución de typecheck del paso D falló porque EditMemorialForm utilizaba RenderMemorialPanel sin la nueva prop; se corrigió haciendo la prop opcional con default false. El CI posterior en la rama verificó el código corregido.
+- No se aplicó 042 ni SQL remoto; bucket no creado; sin cargas reales, worker, Docker build, FFmpeg real, deploy, secretos ni cambios Render. Las banderas operativas siguen sin configurar; UI/API permanecen bloqueadas. main intacta.
+- No se agregaron rutas. La matriz Hito 036 mantiene su inventario histórico y recibe addendum sobre la evolución del body del endpoint render y las banderas de la UI.
+- Estado: Paso D implementado a nivel de código y CI; no validado contra PostgreSQL/Storage real. Próximo trabajo: workers/reconciliación según autorización independiente.
+
+### Endurecimiento de no activación operativa — Etapa 3 Paso D
+- El helper src/lib/memorial-audio-feature.ts mantiene MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false. La UI y GET/POST/DELETE de audio permanecen bloqueados aunque INMEMORI_MEMORIAL_AUDIO_ENABLED e INMEMORI_MEMORIAL_AUDIO_STORAGE_READY estuvieran en true.
+- El endpoint existente de render rechaza music_track=memorial_track mientras el release latch siga cerrado. No se configuraron variables en Render ni se intentó comprobar infraestructura remota.
+- Para habilitar en el futuro se requerirá una autorización nueva, verificar/aplicar migración 042, crear/verificar bucket privado, preparar worker de reconciliación y luego modificar el latch en un commit explícitamente autorizado. No alcanza con configurar variables.
+- CI #50348443832 SUCCESS sobre commit 20ba78d4469a48ea7593f63128c28c407723a350: TypeScript PASS, audio 6/6, API 9/9, UI 4/4. CI #50348444061 y #50348443759 SUCCESS para npm/lockfile.
+
+
+### Etapa 3 — pasos F/G: integración del render y limpieza de audio privado (2026-12-18)
+
+- Paso F implementado en el worker existente: el trabajo usa exclusivamente el campo render_jobs.music_track_id; el worker resuelve la pista por ID, titular, memorial, estado ready y selección vigente. Verifica ruta opaca generada por SQL, MIME/extensión, tamaño real (1–50 MiB), firma binaria y SHA-256 antes de guardarla en el directorio temporal del trabajo con permisos 0600. El archivo se consume mediante el mezclador existente y se elimina al cerrar el directorio temporal.
+- Paso G implementado como scheduler independiente dentro del proceso del worker de render, con cliente Supabase propio y reconexión ante fallos. Reclama lotes acotados mediante claim_memorial_audio_storage_cleanup, elimina únicamente rutas UUID con forma permitida y confirma usando track_id, ruta y lease_token. Los fallos liberan el lease con código controlado y backoff; si se pierde la respuesta de completion, el lease o el journal permiten recuperar. Los tombstones nunca se purgan y un DELETE confirmado se vuelve a reconciliar cada 15 minutos.
+- La limpieza de reservas pending vencidas a los 15 minutos crea el tombstone y lo deja inmediatamente reclamable; los retiros explícitos conservan la gracia inicial de 15 minutos antes del primer DELETE.
+- Migración 042 corregida: delimitadores PL/pgSQL válidos; enqueue de audio adquiere locks en orden memorial → pista → trabajo, compatible con reserva/finalización/retiro; validación JSON rechaza tipos nulos/no válidos; el conflicto del claim usa la constraint nombrada para evitar ambigüedad con el parámetro de salida track_id.
+- Se incorporó un release latch independiente en el worker: MEMORIAL_AUDIO_WORKER_RELEASED = false. El latch de aplicación MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED también permanece false. La integración está versionada y probada, no habilitada operativamente.
+- Validación CI: PostgreSQL 16 desechable aplicó las dependencias reales 001–016 y 041–042 y ejecutó 6 pruebas SQL; 12 pruebas de validación/limpieza privada y 19 pruebas del worker de render. CI #50351952862 SUCCESS. Contrato SQL #50351952877 SUCCESS; contrato npm/Dockerfile #50351952907 SUCCESS; generación lockfile #50351952874 SUCCESS. Suites de mezcla de audio #50351736598 y helpers privados #50351747073 SUCCESS.
+- El workflow PostgreSQL queda limitado deliberadamente a migraciones necesarias para audio (001–016, 041 y 042). La primera prueba de cadena completa 001–042 se detuvo en la migración 024, ajena a este alcance; no se modificó esa migración ni se reabrió Hito 036.
+- No se aplicaron migraciones remotas, no se creó el bucket remoto, no hubo cargas reales, no se ejecutaron workers operativos, Docker build, FFmpeg real, deploy ni cambios de secretos. No se modificó la matriz Hito 036 porque no se agregaron rutas API.
+- Rama aislada chore/reproducible-npm-lock; commit de cierre de código/CI ef918dcc30a54268404e5da225e5b96e1ed5d9e4. main permanece en 87d1da1f2020076445e424382187ba60b87caac8; PR #1 sigue draft y sin merge; Render AutoDeploy OFF.
+- Límite heredado no resuelto por este alcance: la cola general de render conserva su recuperación de trabajos processing por antigüedad de updated_at (20 minutos), sin token de fencing por ejecución. Este cambio no altera ese contrato de cola general.
+- Siguiente paso permitido: preparar una verificación operativa separada de migraciones 041/042 y configuración privada del bucket, sin abrir ninguno de los dos release latches hasta autorización específica.
+
+
+## ETAPA 3 — fencing durable de la cola general de render (2026-12-18)
+
+La cola general debe cercar cada ejecución, no solo cada trabajo. La recuperación por `updated_at` a los 20 minutos se conserva como detector de abandono, pero deja de ser una autorización de escritura.
+
+Reglas obligatorias:
+1. Cada claim exitoso genera un `render_claim_token` UUID nuevo dentro de la misma transacción `FOR UPDATE SKIP LOCKED`; recuperar un trabajo reemplaza el token anterior.
+2. Toda mutación de ejecución —progreso, completion y fallo/reintento— exige `job_id + render_claim_token` vigente y estado `processing`. Un token ausente, viejo o reemplazado falla con `RENDER_CLAIM_STALE` y no cambia ninguna fila.
+3. El token se conserva como último token de fencing también después de completion/failure; la propiedad activa se determina por `status='processing'` más el token. El siguiente claim rota el token. No limpiarlo en estados terminales permite que el trigger siga rechazando escrituras directas de una ejecución vieja incluso si el trabajo ya pasó a `pending`, `failed` o `completed`. El backoff y el techo de intentos se calculan en SQL.
+4. Cada intento renderiza a un path privado distinto derivado de `memorial_id/job_id/claim_token.mp4`; Storage upload usa `upsert:false`. No se reutiliza ni sobrescribe la ruta de una ejecución anterior.
+5. El worker solo puede marcar el MP4 como disponible mediante la RPC fenced de completion. Si un intento viejo termina después de que otro worker recuperó el job, su progreso/fallo/completion se rechazan. Un objeto Storage tardío en su path único no se asocia al job ni sobrescribe el archivo vigente. El inventario read-only existente no incluye memorial-videos: el objeto puede quedar huérfano y no se borra automáticamente; una futura reconciliación específica del bucket debe localizarlo sin borrar por inferencia.
+6. Los jobs históricos conservan opciones, progreso monotónico, política de backoff y compatibilidad de YouTube. El claim token no es una credencial de usuario; solo el worker service_role lo maneja.
+7. CI debe cubrir PostgreSQL desechable: claim nuevo tras recuperación, tokens distintos, rechazo de progreso/fallo/completion del token antiguo, aceptación del token vigente, paths únicos y permisos service_role-only. Tests unitarios verifican el contrato del worker. Ninguna suite mock se presenta como prueba del proveedor Storage.
+8. Un trigger SQL bloquea también las escrituras REST directas heredadas sobre campos de ejecución mientras el job está processing; solo acepta los marcadores transaccionales emitidos por las RPC fenced. Para rollout futuro, detener/drenar todos los workers antiguos antes de aplicar 043 y arrancar únicamente la versión nueva. La migración 043 queda versionada y no aplicada remotamente. No desplegar, no activar workers, no cambiar secretos ni abrir los release latches de audio. Render AutoDeploy OFF; main intacta; PR #1 sin merge.
+
+Criterios de aceptación:
+- Un worker antiguo no puede mutar progreso, estado, ruta de video ni reintentos después de un nuevo claim.
+- Una ejecución vigente puede completar o reintentar exactamente una vez bajo su token.
+- Las rutas Storage son únicas por intento y no se sobrescriben.
+- Un token viejo nunca puede confirmar el path de otro intento.
+- La recuperación y el máximo de intentos siguen siendo atómicos y acotados.
+
+
+### Estado de aceptación — fencing durable (2026-12-18)
+
+Los criterios de aceptación del fencing durable de la cola general de render quedaron validados por CI #50359604622 (PostgreSQL 16: 61 pruebas full-schema/RLS/enqueue, 10 pruebas de cola y concurrencia, 85 pruebas de worker/QR). CI auxiliar #50359604762, #50359592084 y #50359592074 también SUCCESS. Esto valida código y PostgreSQL desechable; no autoriza aplicar 043 remotamente ni desplegar workers. Mantener main intacta, PR #1 sin merge y Render AutoDeploy OFF.
+
+
+## Inventario read-only de MP4 privados (2026-12-18)
+
+- El bucket privado `memorial-videos` se puede inspeccionar únicamente mediante listado paginado de Storage y lectura paginada de `render_jobs`; no descargar contenido, generar URL firmada, cargar, actualizar, eliminar ni invocar RPC.
+- Comparar dos recorridos completos de SQL y Storage. Si cualquiera cambia entre recorridos, el inventario queda incompleto y no presenta candidatos.
+- Respetar límites explícitos de páginas, filas, entradas y profundidad; ante error, esquema ausente, paginación incompleta o límite excedido, fallar cerrado.
+- Una ruta referenciada por `render_jobs.generated_video_storage_path` siempre se conserva. Un objeto que coincide con el token del intento actualmente `processing` se clasifica como intento activo, nunca como huérfano.
+- Objetos no referenciados, intentos anteriores, jobs desconocidos o rutas malformadas se presentan únicamente como revisión manual. Storage no permite probar que una petición de carga ya enviada haya terminado; por eso ningún inventario, por estable que sea, autoriza borrado ni cuarentena automática.
+- La función de inventario es manual y no se integra a un scheduler/worker operativo. No se habilita acceso remoto, no se aplica migración 043 ni se ejecuta Storage real sin autorización separada.
+
+
+## PRIORIDAD P0 TRANSVERSAL — BOTÓN INTERACTIVO OBLIGATORIO AL FINAL DE CADA AVANCE
+
+Esta regla es una prioridad P0 transversal, de cumplimiento obligatorio y no negociable en todas las sesiones y respuestas de continuidad de INMEMORI. Tiene que respetarse incluso cuando el avance sea exclusivamente documental, una auditoría, una validación fallida o un bloqueo. Ninguna respuesta de cierre de un avance se considera completa si no termina con el botón interactivo real:
+
+1. Al terminar cada avance, tarea, auditoría, corrección, validación o bloqueo, incluir siempre al final de la respuesta un botón interactivo visible para continuar. No alcanza con ofrecer continuar en texto ni con preguntar si el usuario quiere seguir.
+2. El botón debe ejecutar una acción real de continuación mediante el control interactivo de ChatGPT (por ejemplo, enviar el siguiente mensaje con la instrucción completa usando una acción interactiva real como issueNewTurn). No mostrar botones decorativos o sin acción; no reemplazarlo por un enlace, una pregunta textual ni una promesa de continuar.
+3. Si existe un siguiente paso que ya está dentro de las autorizaciones vigentes, el botón debe decir claramente “Continuar con el siguiente paso” y enviar una instrucción concreta que conserve el último HEAD, rama, restricciones, documentos rectores y pendientes ya completados.
+4. Si el siguiente paso exige una autorización nueva (por ejemplo, migraciones remotas, Storage real, secretos, Docker build, deploy, apertura de release latches o merge), el botón debe identificar explícitamente la acción que requiere autorización y enviar una solicitud clara de autorización. Nunca interpretar el clic como autorización más amplia que la expresamente descrita.
+5. Si el paso bloqueado no está autorizado, no detener la continuidad innecesariamente: cuando exista trabajo útil dentro del alcance actual, ofrecer el botón para continuar con ese trabajo permitido. Si no existe, ofrecer el botón de autorización del bloqueo real.
+6. Mantener un único botón principal al cierre, salvo que haya dos caminos genuinamente distintos y útiles. El texto del botón debe describir el siguiente paso real, no una promesa genérica.
+7. El botón va después del resumen, resultados, enlaces y advertencias, como último elemento de la respuesta. No omitirlo por haber actualizado solo documentación, por una ejecución fallida, por un bloqueo o por no haber cambios de código.
+8. No repetir la pregunta “¿querés continuar?” si el botón ya permite hacerlo. No pedir al usuario que vuelva a copiar la instrucción de continuidad.
+
+Esta regla es permanente y debe respetarse en todas las conversaciones futuras de INMEMORI, junto con la obligación de releer Prompt Maestro v6 e Historial Maestro antes de retomar trabajo.
+
+---
+
+## PROTOCOLO RECTOR DE CONSTRUCCIÓN Y PUESTA EN MARCHA — V6.1 (2026-12-18)
+
+Este protocolo complementa y ordena la ejecución del Blueprint V6. No elimina funciones, requisitos de producto ni controles de seguridad del documento original. Ante contradicción, prevalece la decisión específica más reciente registrada en este protocolo y en el Historial Maestro; el historial documenta hechos, pero nunca convierte una tarea pendiente en completada.
+
+### 1. Fuentes de verdad y arranque de cada continuación
+1. Leer íntegramente este Prompt Maestro y el Historial Maestro antes de intervenir. No basta con leer sus últimas entradas.
+2. Verificar el HEAD real de la rama de trabajo, la rama base, el PR y el estado de CI. No asumir que un SHA de una conversación anterior sigue siendo el HEAD.
+3. El estado implementado se determina por el código del HEAD verificado; el estado validado, por los resultados de pruebas/CI correspondientes a ese mismo SHA; el estado operativo, por comprobaciones explícitas del entorno. El historial es la bitácora cronológica y no sustituye esas comprobaciones.
+4. Después de leer, construir una matriz breve de requisitos del Blueprint: completado y probado, implementado sin validación suficiente, pendiente de código, bloqueado por dependencia externa o desplegado/operativo. Cada requisito conserva su evidencia y referencia; no volver a auditar un punto cerrado salvo que cambie el código, falle CI o aparezca evidencia nueva.
+5. No repetir tareas ya completadas ni crear pruebas equivalentes con otros nombres. Antes de modificar, localizar la implementación y las pruebas existentes.
+
+### 2. Prioridad absoluta: construir producto funcional, no acumular auditorías
+1. Trabajar en cortes verticales pequeños que entreguen una capacidad utilizable de punta a punta: interfaz → API → autorización → persistencia → procesamiento → resultado visible → prueba.
+2. Orden de prioridad: (a) bloqueos reales del flujo comercial y de creación de homenajes; (b) pago y atribución B2B; (c) generación, almacenamiento y disponibilidad segura del video; (d) perfil memorial, galería, audio, PWA offline y QR/STL; (e) operación administrativa y soporte; (f) mejoras visuales no bloqueantes.
+3. Elegir el siguiente requisito explícito aún incompleto del Blueprint que pueda implementarse con las autorizaciones y recursos disponibles. Si un subtramo depende de un entorno externo no disponible, registrar únicamente ese bloqueo concreto y avanzar inmediatamente con otro requisito independiente. No detener todo el proyecto por una dependencia aislada.
+4. No realizar auditorías generales repetidas, refactorizaciones cosméticas, nuevas capas de abstracción ni documentación extensa sin un resultado funcional o un bloqueo que lo justifique.
+5. Para cada corte: definir el comportamiento observable esperado, revisar lo existente, implementar el mínimo alcance completo, agregar pruebas de regresión, ejecutar CI focalizado y actualizar el Historial Maestro. Agrupar cambios relacionados en commits coherentes.
+
+### 3. Definición verificable de terminado
+Un requisito solo puede marcarse:
+- **Implementado:** existe código conectado al flujo real; no basta un componente aislado, comentario, mock o migración sin consumidor.
+- **Validado:** pasan las pruebas relevantes sobre el mismo HEAD; identificar expresamente si son unitarias, mocks, PostgreSQL desechable, integración de proveedor o E2E.
+- **Operativo:** se comprobó en el entorno destino autorizado, con resultado observable. CI estático o una prueba simulada nunca demuestra operación real.
+- **Bloqueado:** falta un prerequisito externo concreto; indicar cuál, por qué es necesario y cuál es el paso exacto para resolverlo.
+
+No usar “completo”, “listo para producción” o “puesto en marcha” para código que solo pasó pruebas locales/CI. Mantener una lista corta de pendientes reales, no listas históricas de tareas ya cerradas.
+
+### 4. Ejecución autónoma dentro del alcance permitido
+1. Se considera autorizado avanzar con lectura, análisis, cambios de código en la rama de trabajo, pruebas aisladas y CI no productivo que no requieran recursos externos, secretos, despliegues ni mutaciones remotas.
+2. No detenerse a pedir aprobación para cada edición de código o prueba aislada incluida en el alcance. Ejecutar directamente y registrar el resultado.
+3. Una autorización general para “concretar el proyecto” no abre por sí sola release latches ni autoriza acciones irreversibles sobre producción. Aplicar migraciones remotas, crear/modificar buckets u objetos, configurar secretos, ejecutar workers contra servicios reales, construir/ejecutar Docker, desplegar, activar AutoDeploy, fusionar PR o abrir release latches requiere autorización específica para esa operación y su destino.
+4. Mantener la rama de trabajo y PR existentes; no modificar `main`, no fusionar y no cambiar el estado de AutoDeploy sin autorización explícita. El `render.yaml` es configuración declarativa versionada: no es permiso para activar despliegues automáticos.
+5. No pedir ni imprimir secretos. Usar únicamente secretos ya configurados en un entorno autorizado; nunca usar claves anon/service_role como sustituto de Management API ni como autorización implícita.
+
+### 5. Reglas de producto que no deben degradarse para acelerar
+1. YouTube: subir solo al canal expresamente autorizado, con OAuth 2.0 y privacidad `private`; no cambiar a público/no listado como fallback. Un video privado no es visible para visitantes generales. La interfaz debe explicarlo y no prometer reproducción pública. Guardar ID/URL/estado/errores de forma coherente; los reintentos deben ser idempotentes y reconciliar cargas cuyo resultado se perdió, sin crear videos duplicados. Si no hay autorización o falla YouTube, conservar el MP4 en Storage privado y ofrecer reintento administrativo.
+2. Storage: preservar los contratos de reserva, leases, fencing, rutas únicas, no-overwrite, reconciliación y limpieza segura ya documentados. No introducir borrados inline ni fallbacks inseguros para “destrabar” una etapa.
+3. Audio privado: mantener cerrados `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED` y `MEMORIAL_AUDIO_WORKER_RELEASED` hasta completar los prerequisitos y la autorización de activación correspondiente.
+4. Pagos y comisiones: verificar el pago con el proveedor; no inferir aprobación desde el navegador. El ledger B2B registra liquidaciones externas y no ejecuta transferencias.
+5. Privacidad: respetar RLS, ownership, consentimiento, permisos administrativos y minimización de datos. No exponer contenido memorial privado, rutas internas, tokens ni errores sensibles.
+6. IA: respetar el proveedor/modelo y las variables definidos por la configuración vigente del proyecto; no agregar proveedores alternativos ni credenciales no solicitados.
+
+### 6. Camino crítico de puesta en marcha
+Cerrar en este orden, manteniendo cada gate explícito:
+1. **Producto y datos:** flujos comerciales, wizard, persistencia, pagos/webhooks, perfiles, galerías, QR/STL y administración funcionales.
+2. **Procesamiento:** render asíncrono, almacenamiento privado, estado de video, integración YouTube idempotente y recuperación de errores.
+3. **Experiencia pública:** privacidad del memorial, reproducción compatible con privacidad elegida, PWA offline, GPS, condolencias y cápsulas.
+4. **Calidad:** typecheck, lint, pruebas unitarias, PostgreSQL desechable, pruebas de proveedor en staging y E2E del recorrido comercial completo. Informar qué nivel de prueba se ejecutó.
+5. **Preparación operativa:** staging aislado identificado, Environment protegido con aprobación, secretos configurados fuera del chat, migraciones revisadas y procedimiento de rollback/observabilidad.
+6. **Producción:** aplicar únicamente migraciones autorizadas, configurar servicios/buckets/secrets autorizados, habilitar workers y latches por separado, ejecutar smoke tests, comprobar métricas/errores y recién entonces autorizar despliegue y apertura al público.
+7. No declarar el proyecto puesto en marcha hasta que el recorrido real cliente → borrador → pago → homenaje → render → entrega/visualización haya sido verificado en el destino autorizado.
+
+### 7. Continuidad y comunicación
+1. Cada entrega debe informar: requisito del Blueprint cerrado, cambios concretos, pruebas y CI con enlaces, HEAD resultante, estado de main/PR, y bloqueos operativos reales.
+2. El Historial Maestro se actualiza después de cada corte de trabajo; no reescribir entradas anteriores. Registrar decisiones nuevas y corregir explícitamente estados que hayan quedado obsoletos.
+3. Al finalizar, dejar un único siguiente paso concreto y un botón funcional que envíe la instrucción completa, conservando HEAD, rama, documentos rectores, restricciones y requisitos ya completados.
+4. Si el siguiente paso está permitido, el botón continúa la construcción; si requiere una autorización externa, el botón debe pedir solo esa autorización concreta. Nunca detener el avance independiente por un bloqueo parcial.
+
+### Aclaración funcional V6.1 — reproducción privada alternativa para el titular (2026-12-18)
+
+Cuando un homenaje tenga un MP4 generado en `memorial-videos` y YouTube esté privado, pendiente o no disponible:
+1. La página pública nunca debe reproducir el video para visitantes ni revelar el ID, URL, ruta de Storage o enlace firmado.
+2. El titular autenticado puede solicitar una URL firmada de vida corta (60 segundos) mediante una API server-side. Revalidar sesión, ownership actual, publicación, orden y pago aprobado, plan con video, job completado y ruta exacta ligada a memorial/job.
+3. La API no devuelve rutas internas; responde `private, no-store` y `Vary: Cookie`. No insertar URLs firmadas en SSR, HTML, metadatos sociales, caché PWA, localStorage ni Service Worker.
+4. El cliente solo solicita el enlace al pulsar reproducir, mantiene el enlace en memoria y permite renovarlo al vencer. No descargar ni guardar el MP4 offline.
+5. Este fallback no cambia la privacidad de YouTube, no convierte el video en público/no listado y no concede acceso a terceros. La reproducción requiere sesión del titular; una URL temporal compartida puede funcionar hasta su expiración y por eso su TTL debe permanecer mínimo.
+
+## CONDICIÓN FUNDAMENTAL DE COSTO CERO — PRIORIDAD ABSOLUTA (2026-12-18)
+
+Esta condición es obligatoria y prevalece sobre cualquier etapa, hito, requisito técnico, conveniencia operativa o propuesta de aceleración del proyecto:
+
+1. **GitHub, Supabase y Render deben mantenerse exclusivamente en sus planes gratuitos vigentes.** No contratar, activar ni migrar a planes pagos; no habilitar add-ons, compute adicional, recursos premium, servicios facturables ni pruebas gratuitas que puedan convertirse automáticamente en suscripciones pagas.
+2. No crear ni mantener recursos cuyo uso genere cargos fuera de la cuota gratuita, incluidos —sin limitarse a ellos— ramas/entornos Supabase con compute facturable, instancias, bases de datos, almacenamiento, transferencia, backups, workers, servicios Render, minutos/artefactos de CI o funciones premium de GitHub.
+3. Antes de crear, activar, escalar o ejecutar cualquier recurso, comprobar que la operación permanece dentro del plan gratuito y sus límites actuales. No asumir que un recurso es gratuito por estar disponible en el panel, por ser temporal o por tener una cuota inicial.
+4. **Prohibido generar cargos, incluso pequeños, por iniciativa propia.** Si una capacidad necesaria no está disponible en el plan gratuito, detener únicamente ese subtramo, conservar los servicios existentes sin cambios y explicar qué función queda bloqueada. No buscar atajos que impliquen facturación.
+5. No solicitar ni aceptar autorización de pago implícita. Cualquier cambio futuro de esta condición requerirá una modificación expresa del usuario al Prompt Maestro; una autorización técnica anterior para crear recursos, staging, ramas, workers, Storage, CI o deploy no anula esta regla.
+6. Priorizar alternativas gratuitas, locales, efímeras y de bajo consumo que no ocasionen cargos en los tres proveedores. Los recursos de CI efímeros solo se utilizarán si se confirma que caben en las cuotas gratuitas; limitar ejecuciones repetidas y evitar workflows redundantes.
+7. Antes de recomendar una arquitectura o un siguiente paso, incluir una comprobación de costo/plan. Si el precio o la clasificación gratuita no pueden verificarse con certeza, tratar el recurso como potencialmente facturable y no crearlo ni activarlo hasta aclararlo con el usuario.
+8. Esta condición no autoriza a degradar seguridad, privacidad, integridad, backups requeridos ni controles de acceso. Si no es posible cumplir simultáneamente costo cero y seguridad, mantener el sistema en estado seguro/no activado y explicar el bloqueo.
+
+**Regla de decisión:** ante cualquier duda entre avanzar con una función y preservar el costo cero, prevalece costo cero. No se incurre en cargos ni se activa un plan pago para completar InMemori sin una nueva instrucción expresa del usuario que reemplace esta condición fundamental.
+
+
+## REGLA P0 DE INFRAESTRUCTURA REAL Y REPOSITORIOS PRINCIPALES — 2026-12-18
+
+1. Todo el desarrollo, historial, pruebas y evolución de InMemori se realiza exclusivamente sobre los repositorios, proyectos y servicios reales y principales ya existentes: el repositorio GitHub oficial InMemori, el proyecto Supabase InMemori y el servicio Render InMemori.
+2. Queda prohibido crear repositorios alternativos, forks, repositorios de prueba, proyectos Supabase adicionales, servicios/proyectos Render paralelos o infraestructura sustituta. No duplicar ni trasladar el proyecto a otro destino.
+3. No reemplazar las integraciones reales por simulaciones, entornos ficticios o pruebas que se presenten como validación real. Las pruebas unitarias, mocks y PostgreSQL efímero de CI pueden utilizarse únicamente como pruebas automatizadas de código/contratos y deben identificarse claramente como tales; nunca equivalen a una validación del proveedor real.
+4. La falta de staging no autoriza a crear un proyecto, repositorio o servicio nuevo. Continuar todo trabajo de código, revisión focalizada y CI gratuito que sea seguro dentro del repositorio principal y la rama de trabajo existente. Mantener bloqueada únicamente la operación real que requiera aislamiento y autorización específica.
+5. No crear entornos paralelos dentro de los proveedores si ello implica recursos nuevos o potencialmente facturables. Cualquier uso de recursos ya existentes debe preservar separación de producción, seguridad, costo cero y autorizaciones vigentes. Si no se puede demostrar que una operación es segura y gratuita dentro de la infraestructura actual, no ejecutarla.
+6. Esta regla prevalece sobre propuestas anteriores de staging aislado, repositorios auxiliares o simulaciones. No modifica la obligación de mantener main intacta, PR sin merge, Render AutoDeploy OFF y release latches cerrados.
+
+## PRIORIDAD RECTORA P0 — CONSTRUCCIÓN DE UNA VERSIÓN FUNCIONAL Y COMPLETA DE INMEMORI (2026-12-18)
+
+**Objetivo principal e invariable:** priorizar la construcción y entrega de una versión integral, funcional, estable y demostrable de InMemori que el usuario pueda abrir y probar sobre el repositorio, proyecto Supabase y servicio Render principales existentes. El trabajo debe producir capacidades reales conectadas entre sí y resultados utilizables; no debe quedar atrapado en auditorías, revisiones de parches, refactorizaciones o documentación que no acerquen la plataforma a ese objetivo.
+
+### Orden obligatorio de ejecución
+
+1. **Recorrido principal del usuario y producto:** cerrar el camino Inicio → Crear homenaje → Vista previa privada → registro/autenticación cuando corresponda → contratación/pago → edición y gestión del homenaje → publicación/consulta conforme a privacidad. Priorizar primero el recorrido gratuito de demostración que no exige registro ni pago.
+2. **Persistencia real:** completar la creación, carga, almacenamiento, recuperación y actualización de borradores, fotos, datos del homenaje y estados asociados. Verificar que la experiencia sobreviva a la recarga y a una nueva sesión cuando el contrato lo requiera.
+3. **Autenticación, autorización y privacidad:** conectar los flujos de identidad, ownership, permisos, RLS y acceso privado necesarios para los recorridos. No debilitar controles para acelerar.
+4. **Funciones de negocio integradas:** completar pagos/webhooks, planes, pedidos, generación y disponibilidad de video, YouTube privado, administración, QR/STL y demás módulos del Blueprint según dependencias y valor del recorrido.
+5. **Estabilidad y operación:** resolver arranque web/worker, configuración, health checks, errores recuperables, observabilidad y compatibilidad con el servicio principal. Mantener Render AutoDeploy OFF y no desplegar sin autorización específica.
+6. **Validación proporcional:** ejecutar pruebas focalizadas y CI gratuito para el corte funcional; después, verificar integraciones reales únicamente dentro de los servicios principales existentes, con seguridad, costo cero y autorizaciones vigentes. Diferenciar siempre pruebas automatizadas de operación real.
+7. **Pulido visual y documentación:** atender mejoras visuales y documentación después de asegurar el comportamiento funcional, salvo que una deficiencia visual impida completar el recorrido.
+
+### Reglas anti-dispersión y anti-repetición
+
+- Antes de comenzar un nuevo trabajo, consultar el estado vigente del código y el Historial Maestro para identificar qué ya está implementado, probado, operativo o bloqueado. No volver a auditar desde cero ni repetir comprobaciones ya registradas si no existe un cambio de HEAD, una evidencia nueva o una razón técnica concreta.
+- Elegir el siguiente corte vertical que más acerque a una experiencia demostrable de extremo a extremo. Cada corte debe integrar interfaz, API, persistencia y permisos necesarios; no acumular componentes aislados.
+- Un bloqueo externo afecta únicamente al subtramo que realmente depende de él. Continuar inmediatamente con tareas independientes que puedan realizarse de forma segura y gratuita en la rama y servicios principales existentes.
+- No convertir cada hallazgo secundario en una nueva etapa P0. Resolver primero defectos que impidan usar, guardar, recuperar, autenticar, pagar, generar o visualizar los homenajes. Registrar los riesgos secundarios sin permitir que desplacen el camino crítico.
+- No crear parches descargables como sustituto habitual de la implementación. Si existe autorización para modificar código en la rama de trabajo, implementar el cambio en el repositorio principal y validarlo dentro del alcance permitido. Los parches solo se usarán cuando el usuario los solicite o exista una limitación concreta de escritura que deba explicarse.
+- No cerrar un avance con una lista de auditorías futuras si ya existe una tarea de construcción autorizada y ejecutable. La continuación debe proponer y ejecutar el siguiente cambio funcional concreto.
+- Mantener el Historial Maestro append-only: agregar resultados reales, corregir explícitamente conclusiones erróneas y evitar reabrir asuntos ya resueltos sin evidencia nueva.
+
+### Criterio de entrega
+
+La meta no es declarar que el código está completo, sino entregar una plataforma que pueda abrirse y probarse. Para cada recorrido, informar de manera breve:
+- qué puede hacer el usuario de punta a punta;
+- qué datos y archivos persisten realmente;
+- qué roles y controles protegen el acceso;
+- qué pruebas pasaron y en qué entorno;
+- qué partes están operativas en los servicios principales;
+- qué bloqueo concreto permanece y qué función afecta.
+
+No declarar una función operativa por tener solamente código, mocks, pruebas unitarias o CI. No declarar la plataforma completa mientras falte un recorrido esencial del Blueprint. La condición de costo cero, el uso exclusivo de repositorios/servicios principales, la privacidad, la seguridad, las autorizaciones específicas, main protegida, PR sin merge y Render AutoDeploy OFF permanecen vigentes y no se relajan por esta prioridad.
+
+**Regla de decisión:** ante tareas concurrentes, elegir primero la que más contribuya a una versión funcional y demostrable de InMemori, siempre que pueda ejecutarse dentro de las restricciones vigentes.
+
+
+## REGLA PERMANENTE DE CONTINUACIÓN MEDIANTE BOTÓN — 2026-12-18
+
+1. Cuando el usuario escriba exactamente **“Botón”** o solicite el botón de continuación, la respuesta debe incluir un **botón interactivo real** al final, no solo una instrucción textual, una URL ni una promesa de que se agregará después.
+2. El botón debe usar la acción de continuación disponible en la interfaz de ChatGPT y enviar una instrucción completa para reanudar InMemori desde el último HEAD verificado de la rama de trabajo, conservando la rama, el estado del PR, los documentos rectores, el último corte cerrado, los pendientes concretos y todas las restricciones vigentes.
+3. El texto del botón será **“CONTINUAR INMEMORI”**. Su acción debe pedir que se consulte el Prompt Maestro v6 y el Historial Maestro, se verifique el HEAD vigente y se avance con el siguiente corte funcional autorizado, sin repetir auditorías ni tareas ya cerradas.
+4. Si existe una autorización pendiente indispensable, el botón debe solicitar únicamente esa autorización concreta. Si el siguiente paso ya está autorizado, debe continuar directamente con la construcción y validación proporcional.
+5. No presentar como realizado un cambio en GitHub hasta que el commit y el nuevo HEAD hayan sido confirmados. Esta regla es obligatoria en todas las conversaciones y prevalece sobre cualquier hábito de cerrar respuestas sin un control interactivo de continuidad.
+
+
+
+---
+
+# AMPLIACIÓN ESTRATÉGICA DEL PRODUCTO — INMEMORI: VIDA, VÍNCULOS Y MEMORIA
+
+**Incorporación aprobada por el usuario — 2026-12-20.** Esta ampliación forma parte de la visión rectora del producto y evita que InMemori quede limitado a personas fallecidas o a contextos funerarios. No elimina ni debilita ninguna capacidad del Blueprint V6: amplía el universo de historias, usuarios, momentos y objetos conectados.
+
+## A. Visión, propósito y posicionamiento
+
+InMemori es un espacio digital para **celebrar la vida, cuidar los vínculos, preservar historias y acompañar los recuerdos a través del tiempo**. Es un punto de encuentro entre la vida, las personas, los animales que forman parte de nuestras familias, los recuerdos y la memoria de quienes ya no están.
+
+Concepto rector: **“Un punto de encuentro entre la vida, los recuerdos y la eternidad.”**
+
+La plataforma debe permitir crear y compartir espacios de memoria para:
+- Personas vivas: autobiografías, historias personales, proyectos, hitos, aniversarios, mensajes, álbumes y legados que se construyen en vida.
+- Personas fallecidas: homenajes, biografías, fotografías, videos, audios, genealogía, condolencias y memoria familiar.
+- Mascotas vivas: perfiles, álbumes, historias, saludos, aventuras, hitos y recuerdos compartidos por sus responsables.
+- Mascotas fallecidas: homenajes respetuosos, álbumes, relatos, audios, videos y recuerdos de su vínculo con la familia.
+- Familias, parejas, amistades y comunidades: espacios compartidos, historias colectivas, encuentros, celebraciones y memoria intergeneracional.
+- Organizaciones, instituciones y comunidades culturales: archivos de historias y memoria colectiva, siempre con administración y permisos claros.
+
+No presentar la muerte como requisito de entrada. La experiencia debe invitar también a crear, celebrar, agradecer, compartir y preservar mientras las personas y mascotas están vivas.
+
+## B. Modelo de historias y ciclo de vida
+
+Evolucionar el modelo de contenido para separar el tipo de sujeto, el propósito del espacio y su estado, sin asumir que un perfil vivo debe convertirse automáticamente en homenaje póstumo:
+- **Sujeto:** persona, mascota, familia/grupo, comunidad u otra categoría futura aprobada.
+- **Estado vital opcional y sensible:** vivo, fallecido, desconocido/no informado; para mascotas, vivo, fallecido o no informado. Nunca inferir ni modificar este estado mediante IA.
+- **Propósito:** historia personal, perfil de mascota, álbum familiar, celebración, legado, homenaje, memoria comunitaria u otro tipo aprobado.
+- **Visibilidad:** privado, compartido por invitación, accesible mediante enlace/QR con controles, o público solo por decisión explícita del titular autorizado.
+- **Titularidad y colaboración:** propietario/titular, administradores delegados, colaboradores y visitantes, con permisos granulares y revocables.
+
+El cambio de estado o propósito debe ser explícito, trazable y reversible cuando corresponda. La plataforma nunca debe convertir automáticamente un perfil de persona o mascota viva en memorial, publicar contenido ni anunciar fallecimientos.
+
+## C. Red social de recuerdos y punto de encuentro
+
+Diseñar una capa comunitaria propia, no una copia genérica de redes sociales. Priorizar historias significativas y vínculos de confianza:
+1. Perfiles personales y de mascotas controlados por sus titulares o responsables autorizados.
+2. Círculos privados de familia, amistades y comunidad con invitaciones, roles y permisos revocables.
+3. Publicaciones de momentos, historias, fotografías, videos, audios, hitos y celebraciones.
+4. Línea de tiempo cronológica y álbumes/colecciones compartidas.
+5. Reacciones cuidadosas, comentarios moderables, mensajes de apoyo y libros de recuerdos.
+6. Invitaciones para colaborar en una historia, proponer contenido o aportar recuerdos; el titular decide qué se incorpora.
+7. Descubrimiento opcional de historias públicas y comunidades temáticas, con controles de privacidad, bloqueo, denuncia, moderación y prevención de abuso.
+8. Recordatorios opt-in de cumpleaños, adopciones, aniversarios, logros y fechas elegidas; evitar notificaciones invasivas.
+9. Espacios conmemorativos que puedan seguir recibiendo aportes autorizados sin convertir el dolor en una mecánica de engagement.
+
+No diseñar un feed adictivo ni optimizar por tiempo de pantalla. No vender datos, inferir estados emocionales o vitales, ni utilizar contenido íntimo para publicidad. La experiencia debe promover vínculos auténticos, bienestar, respeto y control del usuario.
+
+## D. QR como puente entre el mundo físico y el digital
+
+El QR debe ser una capacidad transversal para conectar objetos, lugares e historias; no quedar limitado a lápidas:
+- Placas QR para lápidas, memoriales y espacios de recuerdo, conservando el flujo existente.
+- Placas y medallas para mascotas, identificadores de pertenencia o acceso a un perfil autorizado, con información de contacto opcional y protección frente a exposición de datos sensibles.
+- Portarretratos físicos con QR integrado, impreso o incorporado en una pieza 3D; al escanearlo se abre una historia, álbum, video o presentación elegida por el titular.
+- Marcos de fotos familiares, regalos personalizados, álbumes, urnas, cajas de recuerdos y objetos conmemorativos.
+- QR para celebraciones, aniversarios, bodas, nacimientos, adopciones, homenajes en vida y eventos familiares.
+- QR para espacios institucionales, culturales o comunitarios con contenido histórico autorizado.
+
+Cada QR debe apuntar a una URL estable y redirigible, no contener datos personales en claro. Debe poder revocarse, reasignarse de manera segura y conservar compatibilidad con códigos ya impresos. Incluir controles anti-clonación/abuso proporcionales, vista previa del destino y opción de reportar un QR comprometido.
+
+## E. Portarretratos y productos físicos imprimibles en 3D
+
+Ampliar el generador 3D para crear una familia de productos configurables, además de la placa de lápida ya definida:
+- Portarretratos de escritorio y pared con soporte, encastre o alojamiento para QR.
+- Marcos con QR visible e integrado en el diseño, legible por cámara desde distancias y ángulos razonables.
+- Bases, soportes, medallones, placas para mascotas, llaveros y piezas de recuerdo.
+- Diseños modulares con variantes de tamaño, orientación, borde, material y montaje.
+- Exportación STL y, cuando resulte viable, 3MF/SVG/formatos de vista previa; el STL no conserva color ni parámetros de impresión.
+- Variantes de una o varias piezas, tolerancias de encastre, espesores mínimos, soportes y orientación de impresión documentados.
+- Plantillas con zonas reservadas para foto, nombre o texto, evitando que texto o decoración invadan la zona silenciosa del QR.
+
+**Requisitos de fabricación y calidad:** mallas cerradas/watertight cuando corresponda, escala/unidades explícitas en milímetros, geometría no autointersectante, tolerancias verificables, QR con corrección de errores adecuada, módulos suficientemente grandes, contraste físico real, zona silenciosa, pruebas de lectura en piezas de muestra y validación antes de fabricar. No prometer legibilidad o resistencia sin pruebas físicas. ASA/PETG y otros materiales se seleccionarán según uso interior/exterior, UV, temperatura, humedad, contacto y seguridad; no asumir que un material es universalmente apto.
+
+El configurador debe permitir personalización sin exigir conocimientos de CAD. Mostrar una previsualización 2D/3D y advertir si el QR o el texto quedan por debajo de las dimensiones mínimas recomendadas. La generación y descarga de archivos debe estar protegida por titularidad, permisos, límites y trazabilidad.
+
+## F. Experiencias y módulos de producto propuestos
+
+- **Mi historia:** perfil vivo donde una persona escribe, organiza y comparte su propia historia, proyectos, recuerdos y mensajes.
+- **Huellitas InMemori:** perfiles y espacios para mascotas, con vida cotidiana, adopción, cumpleaños, aventuras, álbumes y homenajes.
+- **Álbum vivo:** colecciones compartidas que familiares y amistades pueden enriquecer con autorización.
+- **Momentos:** publicaciones temporales o permanentes elegidas por el titular, con archivo y exportación.
+- **Círculos:** grupos privados de confianza para familias, amistades, equipos o comunidades.
+- **Legado en vida:** mensajes, cartas, audios, videos y cápsulas que el titular prepara para fechas o destinatarios definidos, con mecanismos seguros de acceso y sin automatizar decisiones legales o sucesorias.
+- **Memorial y homenaje:** evolución del recorrido póstumo existente, respetuoso, accesible y con privacidad configurable.
+- **Objetos con memoria:** catálogo/configurador de QR y productos físicos, con producción propia o aliados.
+- **Mapa de recuerdos:** ubicaciones de historias y lugares significativos, siempre con ubicación voluntaria y precisión controlada; nunca revelar domicilio o ubicación sensible por defecto.
+- **Encuentros:** eventos familiares o comunitarios vinculados a historias, álbumes o perfiles, con invitaciones y permisos.
+
+Estos nombres son propuestas de experiencia/producto; no implican que los módulos ya estén implementados ni que todos deban lanzarse simultáneamente.
+
+## G. Privacidad, seguridad, confianza y protección
+
+1. Privado por defecto para contenido de personas vivas, mascotas y grupos; la publicación pública requiere acción informada del titular autorizado.
+2. En perfiles de menores, la creación y gestión debe estar bajo responsabilidad adulta autorizada, con minimización de datos, controles reforzados y sin perfiles públicos por defecto.
+3. En perfiles de mascotas, solo el responsable autorizado puede administrar identidad, ubicación, contacto y contenido; nunca exponer domicilio, rutinas o geolocalización precisa por defecto.
+4. Fotos, videos, voz, mensajes, ubicación y datos biográficos requieren consentimiento y permisos claros; la restauración/generación IA debe ser transparente, revisable y opcional.
+5. Prohibido inferir fallecimiento, parentesco, propiedad, identidad o consentimiento a partir de IA o señales indirectas.
+6. Separar titularidad de contenido, administración, contribución y acceso; admitir transferencia segura, sucesión documentada, revocación y auditoría.
+7. Moderación y denuncia para contenido público/comunitario, prevención de suplantación, acoso, fraude, spam y uso no autorizado de imagen/voz.
+8. Exportación y eliminación con reglas comprensibles, retención definida y protección contra borrado accidental.
+9. Los QR no deben saltarse permisos: escanear un código no equivale a consentimiento ni concede acceso a contenido privado.
+10. No convertir un perfil vivo en memorial por automatización, inactividad, reporte de terceros o inferencia algorítmica.
+
+## H. Estrategia de evolución sin frenar InMemori 1.0
+
+La ampliación de visión no autoriza a abandonar ni postergar los recorridos ya comprometidos en V6. Mantener el recorrido memorial y su vista previa gratuita funcionando. Diseñar el dominio de forma extensible para personas, mascotas y experiencias de vida, y construir los nuevos recorridos en cortes verticales verificables.
+
+Orden estratégico sugerido:
+1. Asegurar que el modelo actual de persona/mascota y QR no cierre la puerta a historias de personas vivas, mascotas vivas y grupos.
+2. Completar y validar el recorrido comercial y memorial comprometido en V6.
+3. Incorporar perfil vivo y perfil de mascota con privacidad y titularidad.
+4. Ampliar QR y generador 3D desde la placa a portarretratos y objetos de recuerdo.
+5. Incorporar círculos privados, álbum colaborativo y línea de tiempo.
+6. Evolucionar a la red de historias y encuentros con moderación, exportación y controles de confianza.
+
+La planificación concreta debe priorizar valor real, reutilización de la arquitectura, seguridad, accesibilidad, costo sostenible y capacidad operativa. No crear servicios, proveedores o infraestructura de pago sin aprobación. Toda función debe tener criterios de aceptación y pruebas; diferenciar propuesta, implementada, validada y operativa.
+
+**Nueva definición de InMemori:** una plataforma de historias y vínculos que acompaña la vida, celebra a quienes amamos, incluye a nuestras mascotas, preserva lo que importa y mantiene accesibles los recuerdos con objetos físicos y experiencias digitales conectadas.
+
+## HITO 049 — ACCESO DE USUARIOS Y CENTRO DE ADMINISTRACIÓN DE PLATAFORMA
+
+### Objetivo obligatorio
+InMemori debe ofrecer una experiencia completa de acceso para usuarios y un centro de administración real para operar la plataforma. El acceso y la administración son superficies principales del producto, con diseño mobile-first y controles de autorización aplicados en servidor y base de datos.
+
+### A. Portal de acceso y cuenta de usuario
+1. Mantener rutas claras para iniciar sesión (/login) y crear cuenta (/register), con identidad visual InMemori, formularios accesibles, mensajes en español rioplatense, estados de carga y errores comprensibles.
+2. Incorporar recuperación de contraseña:
+   - /forgot-password: solicitar enlace mediante Supabase Auth resetPasswordForEmail.
+   - El mensaje de respuesta no debe revelar si el correo está registrado.
+   - El enlace vuelve por /auth/callback y solo admite /reset-password como continuación segura.
+   - /reset-password: actualizar contraseña con auth.updateUser, validar mínimo de 8 caracteres y confirmación coincidente.
+   - No guardar ni registrar contraseñas, tokens ni enlaces de recuperación en logs.
+3. Preservar la vinculación de la vista previa gratuita al titular después de registro o login, incluyendo el mecanismo de reintento si la reclamación falla.
+4. Toda redirección next debe usar allowlist de rutas internas; nunca aceptar URLs externas, //, barras invertidas ni rutas arbitrarias.
+5. Tras autenticación, enviar al usuario a su espacio (/dashboard) o al destino interno validado. Los privilegios administrativos no se infieren desde metadata editable del usuario, correo, query string ni estado de navegador.
+6. El perfil de cuenta debe mostrar sus propios datos y recursos, sin exponer información de otros titulares. Mantener logout, sesión y protección de rutas con Supabase Auth.
+
+### B. Centro de Administración de InMemori
+1. La ruta /admin es exclusiva para usuarios autenticados con concesión vigente en base de datos. La UI nunca sustituye la verificación del middleware, getAdminContext() y RPCs protegidas.
+2. Diferenciar claramente:
+   - Administrador de plataforma (operations): operaciones habilitadas y acotadas por APIs: indicadores, órdenes y logística, directorio de homenajes en modo lectura, liquidaciones B2B y consulta/gestión de videos autorizados.
+   - Superadministrador (global): además, directorio global de usuarios, concesión/revocación de accesos administrativos, auditoría y herramientas globales que se incorporen con controles explícitos.
+   - No convertir por conveniencia al administrador operativo en superadministrador. Los permisos son mínimos y verificables.
+3. El centro debe ofrecer navegación compacta y responsive con: resumen e indicadores; órdenes, pagos verificados y logística; homenajes y placas QR; comisiones y aliados B2B; videos y procesamiento; directorio global de usuarios; permisos y revocaciones; auditoría; y Centro de herramientas con accesos a módulos existentes y sus límites.
+4. Herramientas futuras de plataforma (planes/precios, configuración, integraciones, moderación, soporte, almacenamiento, trabajos, estado de servicios, seguridad, backups, despliegues y feature flags) deben incorporarse como módulos reales con API, autorización, validación, auditoría, rollback cuando corresponda y pruebas. No mostrar controles decorativos ni acciones simuladas.
+5. Seguridad y límites innegociables:
+   - Los pagos se reflejan únicamente después de verificación del proveedor; el panel no puede marcarlos manualmente.
+   - El directorio de homenajes no permite leer ni editar biografías privadas, fotos privadas, PIN, GPS sensible, condolencias privadas, cápsulas ni consentimientos.
+   - No suplantar usuarios ni cambiar contraseñas de terceros desde el panel.
+   - Concesiones/revocaciones de privilegios requieren superadmin, motivo y evento de auditoría.
+   - No exponer secretos, tokens OAuth, claves, datos de pago sensibles ni trazas internas.
+   - Toda mutación administrativa debe tener autorización server-side, esquema validado, protección CSRF y auditoría append-only.
+6. El panel debe explicar qué operaciones están disponibles y cuáles requieren un módulo/permiso futuro, sin presentar como implementadas capacidades que aún no existen.
+
+### C. Criterios de aceptación
+- Un usuario puede registrarse, iniciar sesión, pedir recuperación, completar el cambio de contraseña y volver a entrar.
+- La recuperación no revela existencia de cuentas y las redirecciones no permiten open redirect.
+- La vista previa gratuita conserva su continuidad con la cuenta.
+- Un usuario común no puede entrar a /admin ni llamar sus APIs.
+- Un administrador operativo ve solo herramientas operativas; un superadministrador ve además usuarios, permisos y auditoría.
+- La interfaz de herramientas enlaza únicamente módulos realmente existentes; cualquier capacidad pendiente queda explícitamente identificada como futura.
+- Pruebas cubren los flujos de Auth, allowlist de redirecciones, autorización por rol y límites de privacidad del centro administrativo.
+
+### Estado de implementación al incorporar este hito
+- Implementado en esta etapa: enlace de recuperación en login, solicitud de enlace Supabase, pantalla de actualización de contraseña, allowlist del callback y directorio de usuarios + Centro de herramientas en el panel existente.
+- Ya existente y conservado: login/registro, claim de vista previa, protección de /admin, indicadores, órdenes/logística, directorio de homenajes, comisiones B2B, videos, permisos y auditoría.
+- No declarar implementados todavía: administración de planes/precios, secretos/integraciones, despliegues, backups, feature flags, soporte ni controles de infraestructura. Deben construirse como módulos protegidos antes de exponerse.
+
+
+## DIRECTIVA PRIORITARIA — CONSTRUCCIÓN DE INTERFAZ GRÁFICA Y FUNCIONALIDAD (2026-12-21)
+
+### Prioridad de ejecución
+A partir de esta directiva, priorizar la **construcción de la interfaz gráfica del entorno web de InMemori y la funcionalidad real de esa interfaz**, tomando como fuente obligatoria las especificaciones de diseño, identidad visual, navegación, pantallas, módulos y experiencias ya detalladas en este Prompt Maestro y sus hitos. No volver a postergar la construcción visible del producto por ciclos prolongados de auditorías o validaciones preventivas.
+
+1. **Construir primero la experiencia web:** avanzar de manera continua sobre las pantallas, layouts, navegación, componentes, formularios, paneles, estados, vistas responsive y recorridos principales ya especificados. Respetar la identidad InMemori, paleta, tipografías, tono, accesibilidad y enfoque mobile-first establecidos en este documento.
+2. **La interfaz debe funcionar, no ser decorativa:** cada botón, enlace, formulario, selector, modal, filtro, indicador y acción visible debe tener comportamiento implementado y conectado al flujo correspondiente. No presentar controles simulados como funciones terminadas. Cuando una capacidad backend todavía no exista, dejar un estado claro y una integración preparada sin inventar resultados.
+3. **Priorizar cortes verticales utilizables:** completar pantallas y recorridos de extremo a extremo, reutilizando componentes y servicios existentes. Elegir el siguiente trabajo por valor visible y funcional para el usuario, no por la cantidad de controles estáticos o documentos de auditoría producidos.
+4. **Validaciones proporcionales durante la construcción:** limitar auditorías exhaustivas, matrices duplicadas, inspecciones repetitivas y pruebas preventivas que no sean necesarias para implementar el trabajo inmediato. Antes de integrar cada cambio, realizar solo comprobaciones breves y pertinentes para detectar errores evidentes, incompatibilidades o riesgos críticos.
+5. **Corregir iterativamente mediante pruebas:** una vez construida la interfaz y sus recorridos funcionales, ampliar las pruebas de forma progresiva. Corregir los defectos concretos que las pruebas demuestren, priorizando primero los bloqueos funcionales, errores de autorización, pérdida de datos y exposición de información privada. No exigir una auditoría integral como condición previa para avanzar con cada pantalla.
+6. **No rebajar los límites críticos:** esta prioridad no autoriza a desplegar, fusionar, aplicar migraciones remotas, escribir en Supabase remoto, tocar Render/AutoDeploy, consumir servicios pagos ni ejecutar acciones externas que requieran autorización. Mantener controles mínimos de seguridad, privacidad, permisos y protección de datos en cada función construida.
+7. **Registro breve y útil:** actualizar el Historial Maestro append-only con el avance real, pantallas/recorridos implementados, pruebas ejecutadas y defectos pendientes. Evitar convertir el historial o las matrices de validación en un sustituto de la construcción del producto.
+
+**Regla de desempate:** si hay que elegir entre seguir ampliando auditorías no bloqueantes o construir una pantalla/funcionalidad ya especificada, se debe priorizar la construcción de la interfaz gráfica y su comportamiento funcional. Las pruebas posteriores guiarán el endurecimiento y las correcciones, sin omitir los controles críticos indicados arriba.
+
+
+## Regla de navegación por etapas — continuidad visible
+
+En los recorridos de creación y edición de homenajes, cada etapa visible debe terminar con un botón **Continuar** que lleve a la siguiente etapa del recorrido. El avance debe respetar el estado real: las operaciones que requieren guardar deben conservar su acción explícita, los controles no deben afirmar que un contenido se guardó si el servidor no lo confirmó, y continuar nunca debe publicar el homenaje, cambiar su privacidad, iniciar un render ni consentir el envío de datos a terceros. Las etapas opcionales (por ejemplo, video o cápsulas según el plan) deben omitirse del recorrido y el botón debe apuntar a la siguiente etapa realmente disponible. El último paso debe ofrecer una salida clara hacia el espacio del usuario. Los botones de continuidad son navegación, no sustituyen los botones de guardar, generar, cargar, publicar o autorizar.
+
+
+## Corrección de modelo de cuentas — directiva vigente del usuario (2026-12-21)
+
+El modelo de cuentas de InMemori tiene únicamente dos tipos: **Usuario** y **Administrador de la plataforma**. No existe un rol Superadministrador ni un rol Partner/Aliado. Las marmolerías, funerarias y demás aliados B2B se conservan como entidades o relaciones comerciales asociadas a cuentas de usuario, nunca como tercer tipo de cuenta. Las menciones anteriores a superadministrador, niveles admin/superadmin o role=partner quedan como antecedentes históricos del documento y no constituyen el modelo de producto vigente. Las próximas construcciones deben respetar esta corrección y no añadir controles de interfaz para roles inexistentes.
+
+## Hito 077 — continuidad en las secciones de la experiencia pública
+
+La experiencia pública principal (ModernLandingShell) presenta cinco secciones: Inicio, Crear homenaje, Cómo funciona, Planes y Aliados. Cada sección debe finalizar con un botón visible **Continuar** que navegue a la siguiente sección del recorrido; la sección Aliados cierra con **Comenzar mi homenaje** y vuelve al inicio del flujo de creación. La navegación no debe activar pagos, crear cuentas, publicar contenido ni ejecutar operaciones de backend. En móviles y escritorio el botón debe conservar accesibilidad de teclado y estado visible.
+
+
+## Aclaración de continuidad conversacional — botón Continuar (2026-12-21)
+
+El botón **Continuar** mencionado en el protocolo P0 se presenta únicamente al final de cada etapa de construcción comunicada en ChatGPT, para que el usuario autorice el siguiente hito. No es un requisito para cada sección, pantalla o etapa de navegación del producto web. No añadir botones de navegación «Continuar» a InMemori por esta regla; incorporar navegación dentro del producto solo cuando el flujo funcional lo requiera y esté especificado de forma independiente. Esta aclaración prevalece sobre interpretaciones previas, incluido el registro Hito 077 que describió continuidad al final de secciones de la landing.
+
+## Hito 078 — experiencia unificada de acceso, registro y recuperación
+
+Las rutas `/login`, `/register`, `/forgot-password` y `/reset-password` comparten una experiencia visual mobile-first con identidad oficial InMemori, composición editorial en escritorio, formulario legible en móvil, estados accesibles y enlaces claros de regreso. La autenticación usa Supabase Auth; el registro público crea cuentas de Usuario y nunca permite elegir o autoasignarse el tipo Administrador de la plataforma. Los privilegios administrativos se asignan únicamente mediante autorización interna protegida. Debe conservarse la vinculación de vistas previas, la allowlist de redirecciones y el mensaje de recuperación que no revela si existe una cuenta. Los controles de mostrar/ocultar contraseña son accesibles y no almacenan ni transmiten datos adicionales.
+
+
+## Hito 079 — modelo único de cuentas y relaciones comerciales B2B
+
+El modelo de cuentas de InMemori tiene exactamente dos tipos: **Usuario** y **Administrador de la plataforma**. La columna profiles.role solo admite user o admin. No existe un tipo de cuenta Superadministrador ni Partner.
+
+Las facultades administrativas se representan como concesiones verificables en admin_access_grants, cuyo access_level es únicamente admin. El campo scope conserva el alcance funcional operations o global; no constituye un tercer tipo de cuenta. Las cuentas administrativas que históricamente tenían alcance global conservan todas sus facultades al convertirse en admin/global. Solo un administrador con alcance global puede conceder o revocar concesiones, y todas esas operaciones permanecen auditadas. Las funciones, rutas, middleware, panel y políticas RLS deben validar el nuevo contrato y fallar de forma cerrada.
+
+Los aliados B2B son relaciones comerciales, no cuentas ni roles separados. La relación se registra en partner_accounts vinculada a una cuenta Usuario, con código de referido, tasa de comisión y estado de habilitación. Portal B2B, captura de referidos, checkout, pedidos de mostrador y liquidaciones deben consultar esa relación activa. Las órdenes conservan el vínculo comercial y sus snapshots financieros; el usuario aliado mantiene su propia cuenta normal.
+
+La migración aditiva 054_unified_account_types_and_partner_relationships.sql versiona la conversión y debe revisarse en CI/base desechable. No se aplica en Supabase remoto sin autorización expresa. No editar ni reescribir migraciones históricas ya publicadas; la migración nueva transforma el estado final.
+
+
+### Hito 079 — protección del tipo de cuenta y validación integral
+
+El cambio de profiles.role debe estar protegido en la base de datos: una persona no puede elevar su cuenta editando su propio perfil ni manipulando una variable de sesión. Los cambios de tipo solo pueden realizarse desde funciones de servidor autorizadas cuyo propietario sea el propietario de la tabla; los grants activos determinan el tipo Administrador y su alcance. La concesión y revocación deben mantener sincronizados perfil, permisos y auditoría.
+
+La relación B2B canónica es partner_accounts. Los atributos comerciales duplicados no deben permanecer en profiles. El portal, referidos, checkout, pedidos, comisiones y RPC deben consultar la relación activa. La migración 054 debe probarse sobre una base PostgreSQL desechable aplicando la cadena completa, junto con pruebas RLS, autorización y flujos de aliados. No se declara completada la validación hasta que CI aporte evidencia.
+
+
+### Alcance exacto de la validación PostgreSQL del Hito 079
+
+El workflow PR-scoped de render/cola debe aplicar explícitamente las migraciones 001–022 y 043–054, en orden, sobre PostgreSQL desechable. Debe mantener excluidas las migraciones 023–027 y no utilizar un glob indiscriminado de todas las migraciones. Las pruebas de esquema completo y cola deben preparar exactamente ese mismo conjunto cuando se ejecutan fuera del workflow. Esta regla de CI no autoriza despliegues ni migraciones remotas.
+
+
+### Dependencias de CI: exclusión de migración 049
+
+La validación PR-scoped del Hito 079 aplica 001–022, 043–048 y 050–054. La migración 049 no se aplica en este conjunto porque depende de preview_claim_transfers, que proviene de una migración excluida del workflow de render/cola. No incluir 049 ni ampliar el conjunto para incorporar migraciones excluidas solo para satisfacerla: INMEMORI 1.0 debe conservar las exclusiones vigentes. La migración 054 no depende de 049.
+
+
+### Criterios de salida de CI del Hito 079
+
+El contrato TypeScript de la consulta de comisiones debe tratar la relación profiles devuelta por PostgREST como colección y seleccionar el primer perfil asociado de forma tipada. Las pruebas PostgreSQL deben distinguir entre fallos de la migración 054 y pruebas pertenecientes a migraciones excluidas; solo estas últimas se omiten condicionalmente cuando su función base no está instalada.
+
+
+### Contratos de pruebas relacionados con cambios de modelo
+
+Cuando una consulta comercial se traslada de profiles a partner_accounts, actualizar las pruebas para verificar user_id, active y el identificador de la relación, no el rol heredado Partner. Los tests de interfaz deben comprobar el markup real y el comportamiento de la función, no una forma JSX obsoleta.
+
+
+### Hito 079 — validación CI aprobada
+
+El modelo unificado de cuentas y la migración 054 quedaron implementados y validados en CI. El conjunto PostgreSQL aprobado aplicó 054 en una base desechable y pasó las pruebas de RLS, autorización, relación B2B, esquema y cola. Las pruebas de aplicación, TypeScript, contratos, audio, portal aliado, video y Docker también pasaron. Esta validación no equivale a aplicar la migración en Supabase remoto ni a desplegar.
+
+
+## Hito 080 — compartir el homenaje público desde móvil y escritorio (21/12/2026)
+
+- Se retoma desde HEAD 08e88720523474d296fcd69fc3fa7ec75ea0253c en `chore/reproducible-npm-lock`. Antes de construir se leyeron íntegramente Prompt Maestro V6, Historial Maestro principal y continuación Hito 062. El Prompt de Mejoras Futuras se consultó únicamente para confirmar su bloqueo: no se ejecutó ni se modificó.
+- Se identificó un faltante funcional en la página pública `/m/[slug]`: el homenaje podía consultarse, pero no ofrecía una acción directa para compartir el enlace desde la propia experiencia.
+- Se incorpora `MemorialShareActions` debajo de la identidad del homenaje. En dispositivos compatibles utiliza Web Share API; si no está disponible, intenta copiar el enlace con Clipboard API. Si el navegador bloquea ambas opciones, muestra el enlace en un campo seleccionable para copia manual.
+- Se mantienen dos acciones explícitas: **Compartir homenaje** y **Copiar enlace**. El estado se comunica mediante una región accesible `role=status`/ `aria-live`; el control informa cancelación, éxito y fallback sin afirmar una copia no confirmada.
+- La funcionalidad opera sobre la URL pública actual y el título del homenaje. No añade endpoints, no modifica el estado de publicación, no cambia consentimientos, no expone datos adicionales y no altera las reglas de visibilidad.
+- Se añade `src/lib/memorial-share.ts` con lógica aislada para compartir, copiar, cancelación de la hoja nativa y fallback manual; se incorpora `tests/public-memorial-share.test.ts` a `test:preview` para validar esos resultados y la integración en la página pública. Son pruebas de contrato y lógica; la ejecución real del menú nativo depende del navegador/dispositivo.
+- No se ejecutaron pruebas locales ni workflows manuales. El push puede activar CI automática; sus resultados deben consultarse antes de declarar el hito validado. Sin despliegue, merge, migraciones ni escrituras remotas Supabase/Storage, Render/AutoDeploy o servicios pagos.
+- El Prompt Maestro V6 y ambos Historiales Maestros se actualizan append-only. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+
+### Hito 080 — cierre de CI automática — 21/12/2026
+
+- Commit de código validado: `8641cf8c364b40f8fd4257aedce0d8c4466a6040`. La rama `chore/reproducible-npm-lock` recibió el commit mediante avance fast-forward con SHA esperado.
+- Los 11 workflows automáticos asociados al commit finalizaron `completed/success`; se consultaron sus jobs y pasos:
+  - `50904878715` — Anonymous preview, commercial landing and partner portal checks: TypeScript strict, pruebas de aplicación y ESLint.
+  - `50904878648` — Docker runtime contract checks (no container execution).
+  - `50904878689` — Render queue, supervisor and PostgreSQL integration tests.
+  - `50904878750` — Migraciones 001–042 y 044–049, seguridad/B2B/media/cápsulas (043 excluida en ese workflow).
+  - `50904878633` — Private memorial audio validation helpers.
+  - `50904878731` — Read-only memorial video inventory tests.
+  - `50904873883` — Reproducible npm and Dockerfile contract.
+  - `50904873911` — Prepare reproducible npm lockfile.
+  - `50904873900` — Private memorial audio SQL contract.
+  - `50904873902` — Private memorial audio validation helpers (push).
+  - `50904874033` — Render audio mix tests y app audio options.
+- La suite principal ejecutó 254 pruebas: 254 aprobadas, 0 fallidas y 0 omitidas. Las cinco pruebas nuevas del Hito 080 pasaron (hoja nativa, copia por portapapeles, cancelación, fallback manual e integración sin alterar privacidad/publicación).
+- TypeScript estricto pasó. ESLint finalizó sin errores; registró tres advertencias preexistentes por elementos `<img>` en la vista previa, AnonymousPreview y EditMemorialForm. No corresponden al componente nuevo de compartir.
+- Las pruebas PostgreSQL/cola y migraciones se ejecutaron en bases/contenedores desechables de CI. No representan escrituras en Supabase remoto ni un despliegue.
+- No se ejecutaron pruebas locales ni workflows manuales. Sin deploy, merge, migraciones/escrituras remotas Supabase/Storage, cambios Render/AutoDeploy ni servicios pagos. PR #1 continúa abierto, Draft y sin merge.
+
+
+## Hito 081 — seguimiento verificable del pago y continuidad al asistente de homenaje (21/12/2026)
+
+- Se retoma desde HEAD `5c12b7c28466038fe3aff7d84c7fb7a72338a504` en `chore/reproducible-npm-lock`. Se leyeron íntegramente Prompt Maestro V6 y ambos Historiales Maestros antes de intervenir. El Prompt Maestro de Mejoras Futuras no se ejecutó ni modificó.
+- Se identificó un hueco concreto del recorrido P0 Inicio → plan → checkout → pago → creación: la página de retorno consultaba únicamente `orders.status`, sin contrastar `paid_at`, `mp_payment_id` y `mp_provider_status='approved'` como ya exige el dashboard. Además, mostraba el estado solo una vez, sin actualización automática/manual ni enlace directo al asistente pago.
+- Se centraliza el criterio de confirmación en `src/lib/payments/order-status.ts`: una orden solo se considera pagada cuando su estado de cumplimiento es válido y existen fecha, ID de pago y aprobación explícita del proveedor. Un estado textual aislado no habilita el asistente.
+- Se añade `GET /api/orders/[orderId]/status`, autenticado y acotado al propietario mediante `user_id`; devuelve solo el snapshot mínimo de su propia orden, el indicador calculado en servidor y cabeceras `private, no-store`/ `Vary: Cookie`. No consulta ni altera directamente Mercado Pago ni cambia el estado de la orden; la fuente de confirmación sigue siendo el webhook verificado existente.
+- La página `/checkout/return` ahora monta `CheckoutReturnStatus`: refleja el estado inicial leído server-side, consulta automáticamente el endpoint durante un minuto como máximo, evita solicitudes simultáneas, permite actualizar manualmente y comunica fallos de consulta sin convertirlos en rechazo o aprobación. No invita a pagar otra vez mientras la notificación se procesa.
+- Solo cuando el snapshot devuelve aprobación verificable aparece **Continuar con mi homenaje**, enlazado a `/dashboard/create/[orderId]`. El endpoint y el wizard siguen validando sesión, titularidad y pago; el CTA no reemplaza controles server-side. Se conserva acceso al dashboard.
+- Se agrega `tests/checkout-return-status.test.ts` a `test:preview`: cubre la evidencia completa de pago, estados no confirmados, protección de endpoint, polling, actualización manual y CTA de continuidad. Son pruebas de lógica y contratos de fuente; no simulan Mercado Pago real ni una sesión de navegador.
+- No se modifica el webhook ni la lógica de checkout, no se crean migraciones y no hay escrituras remotas. Sin build/test local ni workflows manuales; la CI automática debe validar el commit. Sin deploy, merge, Supabase/Storage remoto, Render/AutoDeploy o recursos pagos.
+- El Prompt Maestro V6 y ambos Historiales Maestros se actualizan append-only. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+
+### Hito 081 — cierre de validación automática — 21/12/2026
+
+- Commit funcional final validado por CI: `d10907a81beec341706b80ce96942f1cb0e17e92`. El primer contrato Docker detectó que la matriz canónica con guion bajo (`docs/API_SECURITY_MATRIX_HITO_036.md`) no incluía la ruta nueva; la corrección inicial había actualizado el archivo homónimo sin guion bajo. Se corrigió la matriz canónica y quedó en 45/45 rutas. La prueba de ownership del inventario también incorpora explícitamente el endpoint nuevo.
+- Los ocho workflows automáticos del commit final finalizaron `completed/success`; se consultaron jobs y pasos:
+  - `50906242459` — Anonymous preview, commercial landing and partner portal checks: TypeScript strict, 258 pruebas de aplicación (258 pass, 0 fail) y ESLint.
+  - `50906242448` — Docker runtime contract checks (no container execution): 243 pruebas estáticas; success.
+  - `50906242545` — Render queue, supervisor and PostgreSQL integration tests: PostgreSQL desechable, RLS/Storage/perfil público/cola/concurrencia y suites worker/QR; success. La suite de esquema registró 61 pruebas con 4 skips condicionales ya previstos por funciones fuera del conjunto; otras suites ejecutaron 31 y 114 pruebas.
+  - `50906242467` — Migraciones 001–042 y 044–049, con 043 excluida; pruebas PostgreSQL desechables y contratos B2B/YouTube; success.
+  - `50906242582` — Private memorial audio validation helpers: TypeScript strict, validación, API, handlers inyectados y contratos UI; success.
+  - `50906242496` — Read-only memorial video inventory tests; success.
+  - `50906233654` — Prepare reproducible npm lockfile; success.
+  - `50906233524` — Reproducible npm and Dockerfile contract; success.
+- Las cuatro pruebas específicas del Hito 081 quedaron incluidas en la suite de aplicación, que pasó 258/258. El chequeo TypeScript estricto pasó. ESLint terminó sin errores y mantuvo tres advertencias de `<img>` en componentes existentes; no son errores nuevos del Hito 081.
+- Las pruebas PostgreSQL y de migraciones se ejecutaron únicamente en bases/contenedores desechables de CI. No se hicieron escrituras en Supabase remoto ni Storage remoto; no se consultó ni modificó Mercado Pago real. Los contratos estáticos no se presentan como pruebas E2E de navegador.
+- Se corrigieron dos ejecuciones automáticas Docker fallidas anteriores (runs `50905772688` y `50906082349`) causadas por la ruta de matriz equivocada/duplicada; no se reintentaron manualmente. El run final `50906242448` pasó con la matriz canónica 45/45.
+- No se ejecutaron pruebas locales ni workflows manuales. Sin deploy, merge, migraciones/escrituras remotas Supabase/Storage, cambios Render/AutoDeploy ni recursos pagos. PR #1 permanece abierto, Draft y sin merge.
+
+
+## Hito 082 — captura voluntaria de coordenadas GPS en el asistente y editor (21/12/2026)
+
+- Se retoma desde HEAD `faee493be070a3e665dcd3d3afef9263bde09cb2` en `chore/reproducible-npm-lock`. Se consultaron Prompt Maestro V6 e Historiales Maestros antes de elegir el siguiente recorrido. El Prompt Maestro de Mejoras Futuras permanece fuera de ejecución y sin modificaciones.
+- El flujo de creación y edición ya permitía ingresar latitud y longitud manualmente, pero no ofrecía capturar la posición del dispositivo, aunque el blueprint contempla geolocalización GPS de la sepultura.
+- Se agrega `GraveLocationCapture`, un control reutilizable mobile-first que solicita permiso explícito mediante la API de geolocalización del navegador, solicita alta precisión con timeout acotado y completa ambas coordenadas con seis decimales. El usuario puede seguir corrigiéndolas manualmente.
+- Se integra tanto en el asistente de una orden pagada como en el editor del homenaje privado. Los errores de permiso denegado, posición no disponible, timeout y ausencia de soporte se comunican sin bloquear la edición manual.
+- La lectura GPS no realiza ninguna escritura ni transmisión por sí sola. Las coordenadas quedan en el estado local del formulario y solo se envían cuando el titular confirma el guardado existente; se mantienen la validación de pares, rangos y ownership server-side. No se altera la privacidad ni se publica el homenaje.
+- Se incorpora una prueba de contrato a `tests/memorial-wizard.test.ts`, ya incluido en `test:preview`, para comprobar captura, permisos/errores, integración en ambos formularios y persistencia únicamente mediante los mecanismos de guardado existentes.
+- No se añade migración, endpoint ni dependencia. No se ejecutan pruebas locales ni workflows manuales; la CI automática del push debe validar TypeScript y la suite. Sin deploy, merge, escrituras remotas Supabase/Storage ni cambios Render/AutoDeploy.
+- El Prompt Maestro V6 y ambos Historiales Maestros se actualizan append-only. El Prompt Maestro de Mejoras Futuras permanece intacto y no ejecutado.
+
+
+## Hito 083 — revisión privada de ubicación antes de publicar (21/12/2026)
+
+- Se retoma desde HEAD `17ac6316a2bdb8bfcb0ea7d858478407b53c8045` en `chore/reproducible-npm-lock`. Se verificaron HEAD, main, PR #1 y CI existente; se consultaron Prompt Maestro V6 e Historiales Maestros antes de intervenir. El Prompt Maestro de Mejoras Futuras no se ejecuta ni modifica.
+- Se completa el recorrido iniciado en Hito 082: el titular ya podía capturar y guardar GPS en el asistente/editor y la página pública ya mostraba cómo llegar, pero la vista previa privada anterior a la publicación no incluía el cementerio, las coordenadas ni las indicaciones de sector. El titular no podía revisar esos datos en el contexto donde confirma visualmente su homenaje.
+- `src/app/dashboard/memorials/[id]/preview/page.tsx` amplía su lectura existente, todavía filtrada por `user_id`, `is_preview_draft=true` e `is_public=false`, para recuperar `cemetery_name`, `grave_lat`, `grave_lng` y `grave_sector_notes`.
+- La vista previa presenta un apartado responsive «Ubicación de la sepultura», con cementerio, coordenadas a seis decimales e indicaciones. Cuando ambas coordenadas están presentes, ofrece abrir una ruta peatonal en Google Maps. Si no hay datos, explica que el apartado es opcional y puede completarse en el editor.
+- La revisión sigue siendo exclusivamente privada: no cambia publicación, consentimiento, visibilidad, ni datos; no añade endpoints, migraciones ni dependencias. El enlace externo solo se muestra cuando hay un par de coordenadas completo y se abre con `noopener noreferrer`.
+- Se agrega una prueba a `tests/memorial-wizard.test.ts`, ya integrada en `test:preview`, para comprobar los campos consultados, ownership del borrador, presentación de ubicación, ruta peatonal, contexto privado y ausencia de mutaciones/publicación.
+- Commit funcional: `4b61e3ad4e4e426282794e816db289d6b0e5ef8e`. La validación automática de CI se consulta después del push; no se ejecutan pruebas ni workflows manualmente.
+- No se despliega, no se mergea PR #1, no se aplican migraciones ni se realizan escrituras remotas Supabase/Storage; no se modifica Render/AutoDeploy. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+
+### Hito 083 — cierre de validación CI automática — 21/12/2026
+
+- HEAD funcional y documental validado: `41457e69fc1589906c7bb94cdec76882d145f055` en `chore/reproducible-npm-lock`.
+- Los ocho workflows automáticos asociados a este HEAD finalizaron `completed/success`; se consultaron jobs y pasos:
+  - `50909200751` — Anonymous preview, commercial landing and partner portal checks: TypeScript estricto, suite de aplicación y ESLint.
+  - `50909200706` — Docker runtime contract checks (sin ejecución de contenedores).
+  - `50909200464` — Render queue, supervisor y PostgreSQL integration tests sobre infraestructura desechable de CI.
+  - `50909200486` — Migraciones 001–042 + 044–049, seguridad/B2B/media/cápsulas (043 excluida), en PostgreSQL desechable.
+  - `50909200655` — Private memorial audio validation helpers.
+  - `50909200434` — Read-only memorial video inventory tests.
+  - `50909192845` — Reproducible npm and Dockerfile contract.
+  - `50909192856` — Prepare reproducible npm lockfile.
+- La suite principal ejecutó 260 pruebas: 260 aprobadas, 0 fallidas y 0 omitidas. Incluye la nueva prueba de la vista previa privada y ubicación de sepultura. TypeScript estricto pasó.
+- ESLint finalizó sin errores; conservó tres advertencias existentes por elementos `<img>` en la vista previa, AnonymousPreview y EditMemorialForm. No se agregaron advertencias nuevas.
+- Los workflows PostgreSQL y migraciones usaron entornos desechables. No hubo migraciones ni escrituras en Supabase remoto/Storage, pagos reales, build o despliegue de producción. El contrato Docker no ejecutó contenedores.
+- PR #1 sigue abierto, Draft y sin merge; `main` permanece intacta. No se iniciaron ni reintentaron workflows manualmente.
+
+
+## Hito 084 — acceso directo al homenaje publicado desde Mi espacio (21/12/2026)
+
+- Se retoma desde HEAD documental `80c8d151f867209c4e3c17021628f8200a257ecb` en `chore/reproducible-npm-lock`. Se leyeron íntegramente Prompt Maestro V6 y ambos Historiales Maestros antes de intervenir. El Prompt Maestro de Mejoras Futuras no se ejecuta ni modifica.
+- Se detectó un corte simple pero importante en el recorrido del titular: en «Mis homenajes» los borradores tenían acciones para editar y revisar, pero los homenajes ya publicados solo mostraban su slug. El titular no tenía una acción directa para abrir el perfil público desde su espacio personal.
+- Se agrega en cada tarjeta publicada el CTA «Abrir homenaje público», que navega a `/m/[slug]`. El control solo se presenta cuando `is_public=true` y `is_preview_draft=false`; no aparece en borradores ni en homenajes privados. Se reutiliza el slug ya consultado y la navegación pública existente.
+- El enlace es responsive, tiene altura táctil mínima y foco visible accesible. No añade consultas, endpoints, permisos, dependencias ni cambios de datos; la ruta pública mantiene sus controles de publicación actuales. La acción no altera el estado ni expone un borrador.
+- Se amplía `tests/dashboard-workspace.test.ts` con una regresión que exige la ruta pública y la condición de publicación, además de conservar la sección de acciones de borrador. La prueba se incluye en el script `test:preview` existente.
+- Commits funcionales: `c5baa27b1f4bb780c6f8f88714efb9ee2817f30a` (UI) y `161d7fcd5eaeb0a4ae50eacd86d42c0b8f93aee5` (regresión). CI automática pendiente de consulta; no se ejecutaron pruebas ni workflows manuales.
+- No se despliega, no se mergea PR #1, no se aplican migraciones ni se realizan escrituras remotas Supabase/Storage; no se modifica Render/AutoDeploy. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+
+### Hito 084 — cierre de CI automática — 21/12/2026
+
+- Commit funcional validado: `161d7fcd5eaeb0a4ae50eacd86d42c0b8f93aee5`. Los ocho workflows automáticos asociados finalizaron `completed/success`: push `50910567782` (Prepare reproducible npm lockfile), `50910567675` (Reproducible npm and Dockerfile contract); pull request `50910577885` (Private memorial audio validation helpers), `50910577799` (migrations 001–042 + 044–049, 043 excluded), `50910577669` (Anonymous preview, commercial landing and partner portal checks), `50910577614` (Render queue, supervisor and PostgreSQL integration tests), `50910577657` (Docker runtime contract checks, no container execution) y `50910577627` (Read-only memorial video inventory tests).
+- En el workflow de aplicación pasaron TypeScript estricto, la suite de aplicación que incluye `tests/dashboard-workspace.test.ts` y ESLint. Los demás workflows completaron sus pasos de contrato, PostgreSQL desechable, migraciones de prueba, worker/QR y validación de audio sin fallos. No se ejecutaron pruebas locales ni workflows manuales.
+- Los tres documentos maestros se actualizaron append-only en el commit documental `834c6960a7cefc1abe41e0b96a544e5484795f67`. Sus ocho workflows automáticos asociados también finalizaron `completed/success`: push `50910671291` y `50910671202`; pull request `50910683826`, `50910683589`, `50910683648`, `50910683690`, `50910683628` y `50910683689`. Se consultaron jobs y pasos, sin reintentos.
+- HEAD final de rama y PR #1: `834c6960a7cefc1abe41e0b96a544e5484795f67`. `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 sigue abierto, Draft, sin merge. Compare: 819 commits ahead y 2 behind; merge base `87d1da1f2020076445e424382187ba60b87caac8`.
+- No se desplegó, no se mergeó, no se aplicaron migraciones ni se realizaron escrituras remotas Supabase/Storage. Render y AutoDeploy no se modificaron. Los tests PostgreSQL/migraciones se ejecutaron solo en infraestructura desechable de CI; el contrato Docker no ejecutó contenedores. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+
+## Hito 085 — acceso directo a la administración de homenajes privados desde Mi espacio (21/12/2026)
+
+- Se retoma desde HEAD `bf56bd76924fa1727eb7019831d50a52d99074c2` en `chore/reproducible-npm-lock`. Se verifica el repositorio, la rama, `main`, PR #1 y la CI automática existente. El Prompt Maestro de Mejoras Futuras permanece fuera de ejecución y sin modificaciones.
+- Se detecta un hueco en «Mis homenajes»: los borradores tenían sus acciones de edición/continuidad y los publicados podían abrir el perfil público, pero un homenaje pago ya creado y todavía privado no tenía una acción directa en su tarjeta. Tampoco había una entrada de administración junto al enlace público.
+- El dashboard deriva `verifiedPaidOrderIds` exclusivamente de las órdenes del usuario cuya evidencia de pago ya supera el criterio existente (`status`, `paid_at`, `mp_payment_id` y `mp_provider_status=approved`). En cada tarjeta no borrador vinculada a una de esas órdenes aparece «Administrar homenaje», con destino al asistente existente `/dashboard/create/[orderId]`.
+- El destino reutiliza el recorrido de administración ya implementado, que vuelve a comprobar sesión, titularidad de la orden y pago en servidor. No se crea una ruta alternativa ni se confía en el enlace como autorización. Los homenajes publicados conservan «Abrir homenaje público» y agregan el acceso de administración; los privados no publicados recuperan acceso a edición/gestión. Los borradores mantienen sus acciones actuales.
+- Se amplía `tests/dashboard-workspace.test.ts` para cubrir el origen en órdenes con pago verificado, el destino y el texto del CTA. La prueba ya forma parte de `test:preview`. Es un contrato de fuente; la autorización efectiva continúa en el servidor y no se presenta como una prueba E2E de navegador.
+- Commit funcional: `ea01db2c4d5c688369764167a0dfc4b88597e936`. La consulta de CI automática queda pendiente de cierre. No se ejecutan pruebas locales ni workflows manuales.
+- No se añaden endpoints, consultas remotas, migraciones ni dependencias; no se modifican datos, publicación, consentimiento o visibilidad. Sin deploy, merge, escrituras remotas Supabase/Storage ni cambios Render/AutoDeploy. PR #1 permanece abierto, Draft y sin merge. El Prompt Maestro de Mejoras Futuras continúa intacto.
+
+
+### Hito 085 — cierre de validación CI automática — 21/12/2026
+
+- La revisión del estado real de GitHub confirmó que Hito 085 ya estaba implementado en el commit funcional `ea01db2c4d5c688369764167a0dfc4b88597e936`; el HEAD documental previo era `dc770a9e7bbe342e2351a351896d832e32e34e65`. No se duplicó ni se reescribió la funcionalidad.
+- Se verificó en `src/app/dashboard/page.tsx` que «Administrar homenaje» solo aparece para homenajes no borrador vinculados a una orden del titular con pago verificado por estado, fecha, ID de pago y aprobación del proveedor. El destino reutiliza `/dashboard/create/[orderId]`, cuyo recorrido vuelve a validar sesión, titularidad y pago en servidor. La prueba `tests/dashboard-workspace.test.ts` comprueba origen, condición y destino; es un contrato de fuente, no una prueba E2E de navegador.
+- Los ocho workflows automáticos del commit funcional `ea01db2c4d5c688369764167a0dfc4b88597e936` finalizaron `completed/success`: push `50913789566`, `50913789593`; pull request `50913802742`, `50913802718`, `50913802828`, `50913802756`, `50913802764`, `50913802746`. Se consultaron jobs y pasos; no hubo reintentos manuales.
+- Los ocho workflows automáticos del commit documental previo `dc770a9e7bbe342e2351a351896d832e32e34e65` también finalizaron `completed/success`: push `50913878943`, `50913879032`; pull request `50913885394`, `50913885222`, `50913885194`, `50913885215`, `50913885216`, `50913885211`. Se consultaron jobs y pasos.
+- En la suite principal de aplicación pasaron 262 pruebas: 262 aprobadas, 0 fallidas, 0 omitidas. TypeScript estricto pasó. ESLint terminó con 0 errores y 3 advertencias preexistentes por elementos `<img>` en la vista previa, AnonymousPreview y EditMemorialForm.
+- Los workflows de migraciones y PostgreSQL ejecutaron pruebas únicamente sobre infraestructura desechable de CI; el workflow Docker verificó contratos estáticos y no ejecutó contenedores. Esto no equivale a migrar Supabase remoto ni a desplegar el producto.
+- No se desplegó, no se mergeó PR #1, no se aplicaron migraciones ni se realizaron escrituras remotas Supabase/Storage. Render y AutoDeploy no se modificaron. PR #1 permanece abierto, Draft y sin merge; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. El Prompt Maestro de Mejoras Futuras sigue intacto y fuera de ejecución.
+
+
+## Hito 086 — acceso del titular a los archivos de fabricación de su placa QR 3D (21/12/2026)
+
+- Se retoma desde HEAD documental `5edbeddc741c1b7b443695f4fb256ecda0dd84d9` en `chore/reproducible-npm-lock`. Se consultan los documentos maestros, HEAD, main, PR #1 y CI automática; el Prompt Maestro de Mejoras Futuras no se ejecuta ni modifica.
+- Se identifica una discontinuidad en el recorrido de compra/producción: la placa QR STL/SVG ya podía generarse y descargarse desde el panel administrativo, pero el titular no tenía una acción en «Mi espacio» para obtener sus propios archivos. La experiencia dependía de una intervención administrativa.
+- Se agrega `GET/POST /api/memorials/[memorialId]/qr-plate`, con sesión Supabase obligatoria. El servidor deriva el usuario desde Auth y filtra el memorial y la orden por ese titular; vuelve a verificar evidencia de pago (estado permitido, paid_at, mp_payment_id y mp_provider_status approved) y plan/importe/cantidad de placas mediante `qrPlateEligibility`. No confía en IDs de usuario, orden ni elegibilidad del cliente.
+- El endpoint reutiliza el generador QR 3D existente, valida límites, geometría watertight/manifold, dimensiones 80×80×3,2 mm, pausa 2,2 mm y corrección QR H. Conserva artefactos privados en `memorial-plates` y metadatos en `memorial_qr_plates`; las descargas se emiten como signed URLs de 60 segundos, con `private, no-store`. Antes de firmar compara bucket y paths con las rutas deterministas derivadas de order_id + memorial_id; no devuelve rutas ni metadatos internos de Storage.
+- Se incorpora `OwnerQrPlatePanel` en las tarjetas de «Mis homenajes» para registros no borrador vinculados a órdenes con pago verificado. Ofrece consultar una placa existente, generarla si falta, descargar STL/SVG y renovar enlaces vencidos. Los links se limpian automáticamente a los 60 segundos. Interfaz mobile-first con controles táctiles y estados de carga/error.
+- Se incorpora `tests/owner-qr-plate.test.ts` al script `test:preview`; cubre autenticación/ownership, pago y elegibilidad, signed URLs privadas, no-store, paths cercados, ubicación del componente y vencimiento de links. Se actualiza el inventario de rutas y ambas matrices de seguridad para incluir el nuevo handler. La suite principal no constituye E2E de navegador ni prueba Storage remoto.
+- En una primera validación automática, CI detectó que la matriz canónica con guion bajo no había recibido la nueva ruta y que una aserción del test esperaba un marcador de helper que no aparece literalmente en el handler. Se corrigieron ambos contratos; no se reintentaron workflows manualmente. Los runs anteriores de CI permanecen como historial de esas iteraciones, y el commit final quedó verde.
+- Commit funcional final validado: `2c80f6f1aa629fd32a2fca6a8ade3eabbdb211d7`. Ocho workflows automáticos del PR/push finalizaron `completed/success`: `50917229389` (Prepare reproducible npm lockfile), `50917229510` (Reproducible npm and Dockerfile contract), `50917236679` (Anonymous preview, commercial landing and partner portal checks), `50917236755` (Render queue, supervisor and PostgreSQL integration tests), `50917236741` (migration-chain), `50917236779` (Private memorial audio validation helpers), `50917236799` (Read-only memorial video inventory tests) y `50917236795` (Docker runtime contract checks, no container execution). Se consultaron jobs y pasos.
+- La suite principal ejecutó 266 pruebas: 266 aprobadas, 0 fallidas. TypeScript estricto pasó; ESLint terminó con 0 errores y 3 advertencias preexistentes de elementos `<img>`. La suite de PostgreSQL/cola y la cadena de migraciones usaron infraestructura desechable de CI; el contrato Docker no ejecutó contenedores. No se aplicó ninguna migración remota ni se accedió a Storage remoto.
+- Estado de rama en el cierre funcional: `2c80f6f1aa629fd32a2fca6a8ade3eabbdb211d7`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 sigue abierto, Draft, sin merge y mergeable; compare 842 ahead / 2 behind. No se desplegó, no se mergeó, no se aplicaron migraciones ni escrituras remotas Supabase/Storage; Render y AutoDeploy no se modificaron. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+
+## Hito 087 — biblioteca local de homenajes para acceso sin conexión (21/12/2026)
+
+- Se retoma desde HEAD documental `5ad7bbedff8f6b0a4d68b46a8a96e93267e59e23` en `chore/reproducible-npm-lock`. Se verifican HEAD, `main`, PR #1 y los ocho workflows automáticos pendientes del cierre anterior; estos runs y sus jobs/pasos terminaron `completed/success`. Se consultan Prompt Maestro V6 e Historiales Maestros antes de construir. El Prompt Maestro de Mejoras Futuras permanece fuera de ejecución y sin modificaciones.
+- Se identifica una discontinuidad de uso en el PWA existente: el titular/visitante podía guardar un homenaje público y gestionar copias desde la página de ese homenaje, pero no disponía de una biblioteca central para encontrar sus copias cuando abría InMemori sin señal.
+- Se agrega la ruta `/offline` y el componente `OfflineLibrary`, con listado de copias locales, nombre público, slug, cantidad de fotos, fecha de vencimiento, apertura del homenaje y eliminación local con confirmación. La UI es mobile-first y solo intercambia mensajes con el Service Worker; no consulta ni persiste datos remotos.
+- Se amplía `public/sw.js` para responder a `/offline`: en línea sirve la página normal; si no hay conexión, genera un HTML autónomo y responsive desde los metadatos locales de Cache Storage. La biblioteca presenta únicamente nombre público, slug, cantidad de fotos y vencimiento; no almacena biografía, ubicación, PIN, datos privados ni credenciales. Los slugs se validan antes de generar enlaces y los nombres se escapan antes de insertarlos en HTML.
+- Las copias guardan ahora el nombre de presentación derivado del título público. Se mantiene el TTL de siete días, la verificación de publicación y revisiones de contenido/cápsulas/condolencias/fotos/árbol familiar, el guardado por generaciones y la exclusión de rutas privadas, API, dashboard, vídeos y buckets privados.
+- La eliminación desde la biblioteca sin conexión requiere una segunda confirmación y solo borra entradas de Cache Storage del dispositivo. No elimina ni modifica el homenaje original. Se agrega acceso «Ver biblioteca sin conexión» desde el panel de guardado del homenaje.
+- Se amplían las pruebas PWA para verificar el fallback `/offline`, listado, escaping, apertura y eliminación confirmada; se agrega `tests/offline-library.test.ts` a `test:preview`. Estas son pruebas de contrato/código; no equivalen a una prueba física de navegador en modo avión ni a una validación en dispositivos reales.
+- No se añade migración, endpoint de escritura, dependencia, servicio externo ni almacenamiento remoto. No se modifica la política de publicación, consentimiento, propiedad ni acceso de los homenajes.
+- Restricciones respetadas: sin deploy, merge, migraciones ni escrituras remotas Supabase/Storage; Render y AutoDeploy sin cambios; no se ejecutan workflows manuales ni reintentos. La CI automática posterior al push queda pendiente de consulta.
+
+
+### Hito 087 — ajuste de entrada de la PWA instalada (21/12/2026)
+
+- Se completa el acceso desde el ícono instalado: `start_url` del manifiesto pasa a `/offline`, de modo que InMemori abre la biblioteca local al iniciar la PWA, incluso cuando el dispositivo no tiene conexión.
+- Se amplía el contrato del manifiesto para comprobar que la entrada instalada apunta a la biblioteca sin conexión. El inicio web normal de la landing page no cambia.
+- Este ajuste no cambia el alcance de datos, la política de caché ni el vencimiento de copias; no requiere migración ni servicios externos.
+
+
+### Hito 087 — corrección detectada por ESLint (21/12/2026)
+
+- La primera CI del Hito 087 ejecutó 270 pruebas de aplicación aprobadas y TypeScript estricto sin errores; ESLint detectó una expresión regular con escapes duplicados en la extracción del título público del homenaje desde el Service Worker.
+- Se corrige el patrón para reconocer correctamente espacios y el cierre de `</title>`. La corrección no modifica los datos almacenados ni el alcance de la biblioteca.
+- Los workflows automáticos posteriores al commit correctivo quedan pendientes de consulta; no se reintenta ningún workflow manualmente.
+
+
+### Hito 087 — cierre de validación CI automática (21/12/2026)
+
+- Commit funcional y correctivo validado: `7703d2732a7ed665a6f9ad4a7e231e31cef20cfa`. Los ocho workflows automáticos asociados finalizaron `completed/success`, con jobs completados correctamente:
+  - `50926200072` — Prepare reproducible npm lockfile.
+  - `50926200105` — Reproducible npm and Dockerfile contract.
+  - `50926208385` — Anonymous preview, commercial landing and partner portal checks.
+  - `50926208433` — Docker runtime contract checks (no container execution).
+  - `50926208462` — Migration-chain (PostgreSQL desechable; migración 043 excluida según contrato).
+  - `50926208260` — Render queue, supervisor and PostgreSQL integration tests (infraestructura desechable).
+  - `50926208273` — Private memorial audio validation helpers.
+  - `50926208491` — Read-only memorial video inventory tests.
+- En el workflow de aplicación pasaron TypeScript estricto y 270 pruebas: 270 aprobadas, 0 fallidas y 0 omitidas. ESLint terminó con 0 errores y 3 advertencias preexistentes por elementos `<img>` en componentes ajenos al Hito 087.
+- La primera ejecución de CI para el cambio intermedio detectó el patrón de expresión regular inválido; se corrigió en el commit funcional/correctivo citado. No se iniciaron ni reintentaron workflows manualmente. La validación verde corresponde al commit correctivo, no al commit intermedio.
+- Los workflows de PostgreSQL/migraciones utilizaron únicamente infraestructura desechable de CI; el workflow Docker verificó contratos estáticos sin ejecutar contenedores. No se aplicaron migraciones ni escrituras remotas Supabase/Storage, no se desplegó y no se modificó Render/AutoDeploy.
+- La verificación final de la rama antes de este cierre documental mostró `chore/reproducible-npm-lock` en `7703d2732a7ed665a6f9ad4a7e231e31cef20cfa`, `main` intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`, y PR #1 abierto, Draft, sin merge y mergeable. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+
+## Hito 088 — edición segura de los datos básicos de homenajes publicados (21/12/2026)
+
+- Se retoma desde HEAD documental `7272cd2b29e1121cadbe2fc124481371f034bc83` en `chore/reproducible-npm-lock`. Se leen Prompt Maestro V6 y ambos Historiales Maestros completos y se verifican HEAD, `main`, PR #1 y CI. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+- Se detecta que el formulario de identidad/ubicación del asistente seguía enviando PATCH al endpoint de borradores aun después de publicar. El endpoint rechazaba correctamente los registros publicados, pero el titular quedaba sin un recorrido para corregir nombre, fechas, epígrafe, cementerio y coordenadas después de la publicación.
+- Se agrega `PATCH /api/memorials/[id]/details`. El handler exige sesión SSR, deriva el titular de Auth, valida UUID y JSON acotado, exige memorial propio publicado (no borrador y con published_at), orden propia, evidencia de pago aprobada y coincidencia de catálogo/importe. Solo actualiza los campos básicos permitidos. No acepta ni modifica slug QR, categoría, user_id, order_id, visibilidad ni consentimientos.
+- Se incorpora `publishedMemorialDetailsSchema`, con límites de texto, fechas cronológicamente coherentes y coordenadas GPS completas dentro de rango. El formulario reutilizado detecta el estado publicado, conserva el slug QR como solo lectura, impide cambiar la categoría y dirige el guardado al nuevo endpoint. El borrador mantiene su ruta y contrato anteriores.
+- El formulario informa que los cambios se reflejan según los permisos de publicación existentes. No amplía el consentimiento ni expone campos ocultos: los flags actuales de publicación siguen gobernando la vista pública. La revisión de estado del PWA ya calcula fingerprint del contenido; por eso una copia local se invalidará al reconectar si el titular cambió datos visibles.
+- Se agrega `tests/published-memorial-edit.test.ts` a `test:preview`, cubriendo schema, validación cronológica/GPS, contrato de sesión/titularidad/pago/publicación, campos no modificables e integración de UI. Se actualizan las matrices de seguridad con la ruta nueva. Son contratos automatizados; no equivalen a E2E de navegador ni a validación de Supabase remoto.
+- No se añade migración ni dependencia. No se ejecutan escrituras remotas Supabase/Storage, no se despliega, no se mergea PR #1, no se modifica Render/AutoDeploy ni se inician/reintentan workflows manuales.
+
+
+### Hito 088 — ajuste de contrato de prueba
+
+- Se afinó la prueba de campos inmutables para inspeccionar el esquema estricto de edición y verificar que no acepta `slug` ni `category`; el handler también debe persistir exclusivamente el payload validado. La respuesta SELECT del handler incluye el slug para devolver identidad al cliente, por lo que la aserción anterior no debía confundir la proyección de lectura con los campos de escritura.
+- La primera CI automática del commit funcional sigue su curso; la corrección se publica como commit adicional y se validará con sus propios workflows automáticos, sin reintentos manuales.
+
+
+### Hito 088 — actualización de regresión del asistente
+
+- La CI del commit inicial confirmó que TypeScript estricto pasó y que los tests nuevos de edición publicada pasaron; una regresión histórica de `tests/memorial-wizard.test.ts` aún esperaba el SELECT anterior del asistente. El SELECT ahora incluye `is_preview_draft` para distinguir de forma segura el estado publicado, por lo que se actualizó la expectativa del test sin cambiar el comportamiento de los borradores.
+- Se deja que la CI automática del commit siguiente valide el conjunto completo; no se ejecutan workflows manuales ni reintentos.
+
+
+### Hito 088 — cierre de compatibilidad del test de estado publicado
+
+- La segunda CI automática señaló una segunda expectativa histórica en `tests/memorial-wizard.test.ts`: el test debía comprobar también `!is_preview_draft` al derivar el estado publicado. Se actualizó la expectativa para exigir explícitamente la condición más estricta. Los nuevos tests del Hito 088 habían pasado en esa ejecución; la suite completa se volverá a validar en la CI automática del commit siguiente.
+
+
+### Hito 088 — cierre de CI automática (21/12/2026)
+
+- Commit funcional/correctivo validado: `1c66667cd2326abb5c47792ced2290e3b9b33e8d`. Los ocho workflows automáticos asociados finalizaron `completed/success`, con jobs completos y sin pasos fallidos:
+  - `50928659966` — Prepare reproducible npm lockfile.
+  - `50928660005` — Reproducible npm and Dockerfile contract.
+  - `50928670172` — Anonymous preview, commercial landing and partner portal checks.
+  - `50928670147` — Render queue, supervisor and PostgreSQL integration tests.
+  - `50928670151` — Migration-chain (migraciones 001–042 y 044–049; 043 excluida según contrato).
+  - `50928670099` — Private memorial audio validation helpers.
+  - `50928670045` — Read-only memorial video inventory tests.
+  - `50928670136` — Docker runtime contract checks (sin ejecución de contenedores).
+- La suite principal ejecutó 274 pruebas: 274 aprobadas, 0 fallidas y 0 omitidas. TypeScript estricto pasó. ESLint finalizó con 0 errores y 3 advertencias preexistentes por elementos `<img>` en componentes ajenos al Hito 088.
+- El workflow PostgreSQL/cola ejecutó pruebas sobre infraestructura desechable de CI. La cadena de migraciones también se verificó en PostgreSQL desechable; no se aplicaron migraciones remotas. El contrato Docker fue estático y no ejecutó contenedores.
+- Las primeras CI intermedias señalaron expectativas estáticas históricas que debían reflejar el nuevo SELECT del estado publicado; se actualizaron las pruebas y la suite final quedó verde. No se iniciaron ni reintentaron workflows manualmente.
+- Estado final verificado: rama `chore/reproducible-npm-lock` en `1c66667cd2326abb5c47792ced2290e3b9b33e8d`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 sigue abierto, Draft, sin merge y mergeable. Compare: 853 commits adelante / 2 atrás; merge base `87d1da1f2020076445e424382187ba60b87caac8`.
+- Sin deploy, merge, migraciones remotas ni escrituras remotas Supabase/Storage. Render y AutoDeploy sin cambios. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+
+
+## Hito 089 — edición de biografía en homenajes publicados (21/12/2026)
+
+- **Discontinuidad corregida:** el asistente de una orden paga seguía mostrando el editor IA de biografía para homenajes ya publicados, pero el endpoint `/api/memorials/[id]/biography-ai` acepta exclusivamente borradores privados. El titular podía corregir los datos básicos desde Hito 088, pero no guardar una actualización de la historia desde el mismo espacio.
+- **Contrato de datos:** `publishedMemorialDetailsSchema` incorpora `biography` nullable, con máximo de 6.000 caracteres y mínimo de 30 cuando no está vacía. La ruta existente `PATCH /api/memorials/[id]/details` vuelve a verificar sesión, titularidad, estado publicado no-borrador, pago aprobado y coincidencia del plan/importe. Obtiene los campos de biografía actuales y utiliza `buildMemorialBiographyUpdate` para actualizar la versión mejorada si existe o el texto fuente en caso contrario; al vaciarla, limpia ambas variantes para que el perfil público no recupere el texto anterior por fallback.
+- **Integridad y privacidad:** no se agrega una ruta nueva ni una migración. El endpoint mantiene la allowlist de datos editables y no acepta cambios de slug/QR, categoría, titular, orden, estado de publicación ni consentimientos. No se generan textos con IA durante la edición publicada ni se envían datos a proveedores externos.
+- **Interfaz:** `MemorialWizardForm` muestra una sección mobile-first «Actualizar la biografía» únicamente cuando el memorial ya está publicado. Precarga la versión visible (`biography_ai_enhanced` o `biography_raw`) y envía la biografía junto con los datos básicos al PATCH existente. En el recorrido publicado se oculta el generador IA; los borradores conservan intacto el editor IA y su consentimiento explícito. El enlace QR continúa de solo lectura.
+- **Pruebas:** se amplía `tests/published-memorial-edit.test.ts` para cubrir validación de biografía, rechazo de texto no vacío demasiado corto, limpieza nullable, autorización existente, actualización mediante el helper y la integración de la interfaz. El test ya forma parte de `npm run test:preview`.
+- **CI automática del commit funcional `8559e6793939a644406dd618920aeb7693436b38`:** los ocho workflows terminaron `completed/success`, con todos sus jobs sin pasos fallidos:
+  - `50930703885` — Prepare reproducible npm lockfile (push).
+  - `50930703941` — Reproducible npm and Dockerfile contract (push).
+  - `50930715977` — Anonymous preview, commercial landing and partner portal checks.
+  - `50930715930` — Render queue, supervisor and PostgreSQL integration tests.
+  - `50930716166` — Migration-chain 001–042 + 044–049 (043 excluida).
+  - `50930716168` — Private memorial audio validation helpers.
+  - `50930715970` — Read-only memorial video inventory tests.
+  - `50930716187` — Docker runtime contract checks (sin ejecución de contenedores).
+- La suite principal ejecutó **274 pruebas: 274 aprobadas, 0 fallidas y 0 omitidas**. TypeScript estricto pasó. ESLint finalizó con 0 errores y 3 advertencias preexistentes por elementos `<img>` en componentes ajenos al hito. Las pruebas PostgreSQL y de migraciones usaron bases desechables de CI; el contrato Docker fue estático y no ejecutó contenedores. Esto no equivale a E2E de navegador ni a validar Supabase/Storage remoto.
+- No se añadieron dependencias ni migraciones. No se hicieron escrituras ni migraciones remotas Supabase/Storage, no se desplegó, no se mergeó PR #1, no se modificó Render/AutoDeploy ni se iniciaron/reintentaron workflows manuales. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+- Estado de Git tras el commit funcional: rama `chore/reproducible-npm-lock` en `8559e6793939a644406dd618920aeb7693436b38`; `main` en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft, sin merge y mergeable. Compare: 855 commits adelante / 2 atrás; merge base `87d1da1f2020076445e424382187ba60b87caac8`.
+
+
+
+
+## Hito 090 — consulta segura de la galería del titular después de publicar (21/12/2026)
+
+- Se retoma desde HEAD documental `87d81b5aef29e01b998dfbf6196a001a62f7af8e` en `chore/reproducible-npm-lock`. Se consultan Prompt Maestro V6 e Historiales Maestros, se verifican HEAD, `main`, PR #1 y CI existente. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+- **Discontinuidad corregida:** el asistente del titular conserva la sección de galería después de publicar, pero `GET /api/memorials/[id]/photos` reutilizaba un guard que solo acepta borradores privados. La galería aparecía en pantalla y respondía 404 aunque el titular autenticado y propietario del homenaje intentara consultar sus fotos.
+- El contexto de titularidad ahora distingue expresamente borrador privado y homenaje publicado. El GET permite ambas situaciones únicamente para el titular autenticado, con orden propia, pago aprobado y plan/importe coincidentes. Devuelve metadatos mínimos y signed URLs de 15 minutos de los originales del bucket privado, con `private, no-store` y `Vary: Cookie`. No devuelve rutas de Storage.
+- POST, PATCH y DELETE conservan el guard por defecto de borrador privado: no se habilitan cargas, reemplazos, ordenamientos ni retiros mientras el perfil esté publicado. No se altera la copia pública, el consentimiento ni el estado de publicación.
+- `PaidMemorialPhotoGallery` recibe el estado publicado desde el servidor y también lo confirma con la respuesta GET. En modo publicado muestra las fotos y permite descargar los originales privados; oculta restauración IA, agregar, reemplazar, ordenar y eliminar. Informa que para cambiar la selección el titular debe retirar la publicación, editar la galería y confirmar nuevamente los consentimientos/fotos en el paso Publicación.
+- Se agrega una regresión a `tests/paid-photo-validation.test.ts`, ya incluido en `test:preview`, para verificar GET de lectura publicada, rechazo de mutaciones fuera de borrador, signed URLs privadas, modo de solo lectura y paso del estado publicado desde la página del asistente.
+- No se añade migración, dependencia, endpoint nuevo ni cambio de Storage. No se ejecutan escrituras ni migraciones remotas Supabase/Storage, no se despliega, no se mergea PR #1, no se modifica Render/AutoDeploy ni se inician/reintentan workflows manuales. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+- La validación de CI automática del commit funcional/documental queda sujeta a los workflows que se disparen por el push; no se anticipa un resultado hasta consultarlos.
+
+
+### Hito 090 — cierre de CI automática (21/12/2026)
+
+- Commit funcional/documental validado: `22b4103163208f3fd596e067d7a0188d4bd64fb9`. Los ocho workflows automáticos asociados finalizaron `completed/success`; se consultaron sus jobs y pasos:
+  - `50933342746` — Prepare reproducible npm lockfile (push).
+  - `50933342748` — Reproducible npm and Dockerfile contract (push).
+  - `50933351300` — Anonymous preview, commercial landing and partner portal checks.
+  - `50933351333` — Render queue, supervisor and PostgreSQL integration tests.
+  - `50933351298` — Migration-chain 001–042 + 044–049 (043 excluida).
+  - `50933351306` — Private memorial audio validation helpers.
+  - `50933351296` — Read-only memorial video inventory tests.
+  - `50933351321` — Docker runtime contract checks (sin ejecución de contenedores).
+- La suite principal ejecutó **275 pruebas: 275 aprobadas, 0 fallidas y 0 omitidas**. TypeScript estricto pasó. ESLint finalizó con 0 errores y 3 advertencias preexistentes por elementos `<img>` en componentes ajenos al cambio.
+- El workflow de PostgreSQL/cola ejecutó integración sobre infraestructura desechable; la cadena de migraciones se aplicó y verificó en PostgreSQL desechable, no en Supabase remoto. El contrato Docker fue estático y no ejecutó contenedores. Los tests de fuente/UI no equivalen a E2E de navegador ni a una prueba de signed URLs contra Storage remoto.
+- Estado final: rama `chore/reproducible-npm-lock` en `22b4103163208f3fd596e067d7a0188d4bd64fb9`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft, sin merge y mergeable. Compare: 857 commits adelante / 2 atrás; merge base `87d1da1f2020076445e424382187ba60b87caac8`.
+- Sin deploy, merge, migraciones remotas ni escrituras remotas Supabase/Storage. Render y AutoDeploy sin cambios. No se iniciaron ni reintentaron workflows manualmente. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+## Hito 091 — administración de video publicado desde el espacio del titular
+
+- Se cierra la discontinuidad del panel de video en el asistente de una orden paga: después de publicar, el panel seguía ofreciendo controles de configuración/carga de pistas y generación que las APIs de render/audio rechazan para un homenaje publicado. El estado del video se podía consultar, pero no se ofrecía la reproducción privada desde el espacio del titular.
+- El panel ahora recibe el estado de publicación y el slug verificado del homenaje. En publicaciones oculta las opciones de voz/música, la gestión de pistas privadas y el botón de generar/reintentar render; también evita consultas de pistas de audio y protege las funciones de carga/retiro ante llamadas accidentales.
+- El estado de la cola y la reconciliación Realtime se mantienen visibles. Cuando el trabajo está completado, el titular dispone del reproductor MP4 privado ya existente, que solicita una URL firmada temporal al endpoint por slug. Se conserva la comprobación de sesión, titularidad, pago y plan; la URL continúa fuera de SSR, caché PWA y almacenamiento persistente. El reintento de la subida privada a YouTube se mantiene como acción de recuperación de entrega, no como edición del contenido.
+- Se agrega una prueba de contrato para el modo publicado, el paso de identidad/estado desde la página del dashboard, el ocultamiento de mutaciones de audio/render y la reproducción privada.
+- Alcance sin migraciones ni dependencias nuevas. No se aplican cambios remotos Supabase/Storage, no se despliega, no se mergea PR #1, no se modifica Render/AutoDeploy y no se inicia ni reintenta CI manualmente. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+- La validación CI automática de este commit queda pendiente de consulta; no se anticipan resultados.
+
+### Hito 091 — corrección de compatibilidad del editor de borradores
+
+- La primera CI automática del Hito 091 señaló que RenderMemorialPanel también se monta desde EditMemorialForm, además de la página de la orden paga. Al incorporar el slug como dato necesario para el reproductor privado, esa llamada secundaria quedó sin la propiedad y TypeScript estricto la rechazó.
+- Se corrige la llamada del editor privado para pasar memorial.slug; se amplía la prueba de contrato para cubrir ambos puntos de montaje (editor de borrador y asistente de orden). No cambia el acceso: los borradores mantienen published=false por defecto y el endpoint de reproducción sigue exigiendo homenaje publicado y titular autenticado.
+- Los workflows automáticos iniciales 50939561646 (Render audio mix tests) y 50939561661 (Private memorial audio validation helpers) fallaron únicamente en el paso TypeScript por esta propiedad faltante; sus pruebas posteriores quedaron omitidas por el fallo temprano. Se deja que el nuevo commit active la validación automática completa, sin iniciar ni reintentar workflows manuales.
+
+### Hito 091 — alineación de privacidad y cierre de CI (21/12/2026)
+
+- Se alinea el enlace firmado del MP4 privado con el Blueprint V6.1: TTL de **60 segundos**, en lugar de 15 minutos. La URL solo se solicita por acción del titular, permanece en memoria del componente, se renueva a demanda y se entrega con `private, no-store` y `Vary: Cookie`; no se persiste en SSR, caché PWA, localStorage ni Service Worker.
+- Se reemplaza la prueba que exigía un enlace más largo que el render (incompatible con el TTL de seguridad especificado) por una regresión que exige 60 segundos y renovación manual. Se conserva la verificación de titularidad, pago, plan, publicación y path exacto del job.
+- Se actualiza el contrato de UI de audio para reflejar el comportamiento implementado: sin catálogo si el latch está cerrado o el homenaje está publicado; sin upload ni retiro en modo publicado. El editor secundario recibe el slug y el panel permanece de solo lectura después de publicar.
+- La CI automática del commit previo había fallado únicamente en `Private memorial audio validation helpers`, en la aserción de UI obsoleta; TypeScript, contratos de audio API/handler, pruebas de validación y los otros workflows asociados habían pasado. Se actualizan ambos contratos y se espera la nueva CI automática.
+- No se agregan dependencias ni migraciones. No se aplican migraciones ni se realizan escrituras remotas Supabase/Storage, no se crean buckets ni se cargan archivos, no se activan release latches, no se despliega ni se mergea PR #1. Render AutoDeploy permanece OFF. El Prompt Maestro de Mejoras Futuras no se lee, ejecuta ni modifica.
+- Validación pendiente de la CI automática del nuevo commit; no se declara verde antes de consultar workflows, jobs y pasos.
+
+### Hito 091 — corrección final de contrato de TTL (21/12/2026)
+
+- La revisión de la nueva suite detectó que una segunda aserción histórica todavía exigía `15 * 60`, aunque el helper y la prueba de renovación ya se habían alineado a 60 segundos. Se actualiza esa expectativa restante a 60 segundos para que todas las regresiones coincidan con Blueprint V6.1.
+- No cambia código de acceso ni se amplía la duración del enlace. La corrección es exclusivamente de contrato automatizado y documentación append-only; CI automática pendiente.
+
+### Hito 091 — cierre de CI automática (21/12/2026)
+
+- Commit funcional y contractual validado: `ae8677352a6527333f45e6e49bfee7bbfb607544`. Los ocho workflows automáticos asociados finalizaron `completed/success` y se consultaron jobs/pasos:
+  - `50940504026` — Prepare reproducible npm lockfile (push).
+  - `50940504080` — Reproducible npm and Dockerfile contract (push).
+  - `50940511557` — InMemori migrations 001–042 + 044–049, excluyendo 043 (PostgreSQL desechable).
+  - `50940511621` — Render queue, supervisor and PostgreSQL integration tests.
+  - `50940511669` — Private memorial audio validation helpers; TypeScript, validación, API, handler inyectado y contratos UI todos SUCCESS.
+  - `50940511709` — Read-only memorial video inventory tests.
+  - `50940511563` — Docker runtime contract checks, sin ejecución de contenedores.
+  - `50940512350` — Anonymous preview, commercial landing and partner portal checks; TypeScript, suite de aplicación y ESLint SUCCESS.
+- La CI confirmó el TTL de 60 segundos y las aserciones corregidas para el catálogo de audio. Las pruebas PostgreSQL se ejecutaron en contenedores/base desechables; no equivalen a migraciones ni Storage remoto. No hubo E2E con proveedor Storage real.
+- Estado Git: `chore/reproducible-npm-lock` en `ae8677352a6527333f45e6e49bfee7bbfb607544`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 sigue abierto, Draft y sin merge.
+- Hallazgo de configuración: la API de ramas reporta `main.protected=false` y la colección de rulesets del repositorio está vacía. No se modificó `main`; la integración GitHub disponible no permite administrar branch protection. Requiere corrección desde Settings de GitHub antes de considerar cumplida la protección exigida.
+- Sin despliegues, merge, migraciones ni escrituras remotas Supabase/Storage, creación de buckets, cargas de archivos, activación de release latches ni cambios Render. Render AutoDeploy permanece OFF. El Prompt Maestro de Mejoras Futuras no fue ejecutado ni modificado.
+
+
+## Hito 092 — administración global de planes y precios (22/12/2026)
+
+- Se incorpora al Centro de Administración una sección real «Planes y precios», disponible únicamente para cuentas Administrador con alcance global concedido por la base de datos. No se introduce un tercer tipo de cuenta ni se concede acceso por metadatos del cliente.
+- La sección consulta el catálogo vigente y permite modificar el precio entero en ARS de cada plan. La interfaz informa y confirma que el cambio se aplica a nuevas órdenes; no recalcula importes ni comisiones de órdenes existentes.
+- La API valida el cuerpo con Zod, limita el tamaño de la solicitud y vuelve a comprobar el alcance global en cada operación. La mutación se delega a la RPC transaccional `admin_update_plan_price`, que verifica de nuevo el permiso activo, bloquea la fila del plan, valida el importe y registra en `admin_audit_events` el identificador/slug, precio anterior, precio nuevo y alcance futuro del cambio. La RPC no se ejecuta por anon ni authenticated.
+- Se añade la migración versionada `055_admin_plan_price_management.sql`; queda pendiente de revisión y nunca se aplica a Supabase remoto en este hito. Se agrega una regresión contractual al conjunto `test:preview`.
+- No se habilita edición de características, cantidades, planes ni integración de pagos. No se agregan dependencias. No hay escrituras ni migraciones remotas Supabase/Storage, despliegues, merge, cambios Render ni activación de AutoDeploy. El Prompt Maestro de Mejoras Futuras permanece intacto y fuera de ejecución.
+
+
+### Hito 092 — cierre de CI automática (22/12/2026)
+
+- Commit final validado: `bbb2e6f8188a5e0b70e5dfce5c000166ed6fca9f`. Los ocho workflows distintos finalizaron `completed/success`:
+  - `50942691654` — Prepare reproducible npm lockfile.
+  - `50942691702` — Reproducible npm and Dockerfile contract.
+  - `50942708678` — InMemori migrations 001–042 + 044 + 055; la migración 055 se aplicó en PostgreSQL desechable y se verificaron existencia y permisos server-only de la RPC.
+  - `50942708765` — Render queue, supervisor and PostgreSQL integration tests.
+  - `50942708692` — Private memorial audio validation helpers.
+  - `50942708801` — Anonymous preview, commercial landing and partner portal checks: **278 pruebas aprobadas, 0 fallidas**, TypeScript estricto y ESLint SUCCESS.
+  - `50942708796` — Docker runtime contract checks, sin construir ni ejecutar contenedores.
+  - `50942708685` — Read-only memorial video inventory tests.
+- El workflow de migraciones se disparó también como ejecución duplicada por los eventos de la rama/PR: `50942691697` terminó igualmente `completed/success`; no se reintentó manualmente.
+- La primera ejecución del contrato Docker había señalado que la nueva API faltaba en la matriz de seguridad (47 filas frente a 48 handlers). Se incorporó la ruta `/api/admin/plans` y se extendió la prueba de autorización; el contrato Docker posterior terminó SUCCESS.
+- La primera ejecución de la comprobación SQL de 055 falló por el delimitador dollar-quoted truncado en el bloque de shell. Se corrigió a delimitador explícito `$plancheck$`; la nueva ejecución aplicó la migración y validó permisos correctamente.
+- Estado Git final de este hito: `chore/reproducible-npm-lock` en `bbb2e6f8188a5e0b70e5dfce5c000166ed6fca9f`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft y sin merge.
+- No se desplegó, no se fusionó PR, no se ejecutaron migraciones ni escrituras remotas Supabase/Storage, no se crearon buckets ni se cargaron archivos. Render/AutoDeploy permanecen sin cambios. El Prompt Maestro de Mejoras Futuras no fue leído, ejecutado ni modificado.
+
+
+## Hito 093 — galería pública ampliable con visor accesible (22/12/2026)
+
+- **Requisito Blueprint retomado:** la experiencia pública del memorial contempla galería fotográfica con Lightbox. La página pública ya mostraba la selección de fotos autorizadas en una grilla, pero no permitía ampliarlas ni recorrerlas sin salir del perfil.
+- Se incorpora `PublicMemorialGallery`, conectada a `/m/[slug]`, que conserva la grilla de fotografías autorizadas y abre un visor modal sobre la misma página. Incluye navegación anterior/siguiente circular, contador visible, cierre por botón, clic en el fondo y tecla Escape, además de flechas izquierda/derecha.
+- **Accesibilidad y responsive:** el visor expone `role=dialog`, `aria-modal`, nombres accesibles para sus controles, estado anunciado con `aria-live`, foco inicial en cerrar y controles táctiles de al menos 44 px. La imagen se adapta al alto disponible en móvil y escritorio.
+- El componente recibe exclusivamente las URLs públicas ya derivadas de los paths presentes en la vista autorizada del memorial; no agrega consultas, endpoints, permisos, copias de Storage ni cambios de privacidad. La galería permanece vacía si el perfil no tiene fotografías autorizadas.
+- Se agrega `tests/public-memorial-gallery.test.ts` a `test:preview`, verificando el montaje desde la página pública, el diálogo accesible, controles, teclado, contador y navegación.
+- **CI pendiente** al registrar esta entrada; no se declara validado hasta comprobar los workflows del commit.
+- Sin dependencias ni migraciones nuevas, sin escrituras/migraciones remotas Supabase/Storage, sin despliegue, merge, cambios Render/AutoDeploy ni ejecución/modificación del Prompt Maestro de Mejoras Futuras.
+
+
+### Hito 093 — cierre de CI automática (22/12/2026)
+
+- Commit funcional validado: `a5a5d045d7a7506536eeaebca369378b884ddfb9`. **11 ejecuciones automáticas** asociadas finalizaron `completed/success`:
+  - `50944309833` — Prepare reproducible npm lockfile.
+  - `50944309733` — Reproducible npm and Dockerfile contract.
+  - `50944315539` — Anonymous preview, commercial landing and partner portal checks.
+  - `50944315502` — Render queue, supervisor and PostgreSQL integration tests.
+  - `50944315451` — Migrations 001–042 + 044 + 055, con 043 excluida.
+  - `50944315430` y `50944309908` — Private memorial audio validation helpers (ejecuciones asociadas a eventos distintos).
+  - `50944315459` — Docker runtime contract checks, sin ejecución de contenedores.
+  - `50944315750` — Read-only memorial video inventory tests.
+  - `50944309834` — Render audio mix tests.
+  - `50944309721` — Private memorial audio SQL contract.
+- El workflow principal de aplicación ejecutó **279 pruebas: 279 aprobadas, 0 fallidas**; TypeScript estricto y ESLint terminaron SUCCESS.
+- PostgreSQL desechable aplicó las migraciones incluidas en la cadena y ejecutó **25 pruebas** de integración B2B, YouTube retry, condolencias públicas idempotentes, mutaciones atómicas de cápsulas y leases de recuperación de borradores. No se ejecutaron migraciones remotas.
+- La CI del commit documental `c89e592b463cce8d7039d8867fbfc35922d61516` también terminó con sus ocho workflows `completed/success`: `50944378322`, `50944378204`, `50944378247`, `50944378361`, `50944378245`, `50944378184`, `50944371627` y `50944372429`.
+- La suite de aplicación del commit funcional confirmó el nuevo test de galería dentro de las 279 pruebas. No se ejecutó E2E de navegador ni se verificó una sesión real de visitante; la validación es automatizada de aplicación/contrato.
+- Estado final Git al registrar este cierre: rama `chore/reproducible-npm-lock` en `c89e592b463cce8d7039d8867fbfc35922d61516`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft y sin merge.
+- Sin despliegue, merge, cambios en `main`, escrituras/migraciones remotas Supabase/Storage, cambios Render/AutoDeploy ni activación de release latches. El Prompt Maestro de Mejoras Futuras no fue leído, ejecutado ni modificado.
+
+
+## Hito 094 — propósito explícito y estado vital en nuevos borradores (21/12/2026)
+
+- Se inicia el corte vertical de la ampliación aprobada del Blueprint: InMemori debe admitir historias de personas y mascotas vivas, celebraciones, álbumes y legados, además de homenajes. La creación ya no presenta la muerte como requisito implícito.
+- El formulario de creación incorpora selección explícita de propósito (homenaje, historia personal, perfil de mascota, álbum familiar, celebración o legado) y estado vital (vivo/a, fallecido/a o no especificado). La API valida ambos campos y los persiste al crear el borrador. No se infiere el estado desde las fechas ni se modifica mediante IA.
+- La migración aditiva 056_story_purpose_and_life_status.sql agrega columnas con valores predeterminados compatibles con los registros existentes, restricciones CHECK e índice por titular/propósito/estado. Los nuevos borradores continúan privados (is_public=false, is_preview_draft=true); crear una historia no publica ni cambia permisos.
+- La consulta del espacio del titular incorpora los dos atributos y se agrega una regresión de contrato para creación explícita y conservación del borrador privado.
+- Alcance de este corte: la clasificación queda persistida al crear el borrador. La edición posterior de esos dos atributos y la adaptación de la vista pública /m/[slug] para presentar cada propósito con semántica adecuada quedan como continuación funcional; no se afirma completado el ciclo público de historias vivas.
+- La migración 056 queda versionada, no aplicada a Supabase remoto. Sin escrituras remotas, Storage, despliegues, cambios Render/AutoDeploy ni merge. main permanece intacta; PR #1 sigue Draft. El Prompt Maestro de Mejoras Futuras no se ejecuta ni modifica.
+- CI automática del commit funcional pendiente de cierre; no se anticipan resultados.
+
+
+### Hito 094 — cierre de CI automática (21/12/2026)
+
+- Commit funcional `8faa1033c1fe259cf8fc92144c62c4bbcb1fa717`: suite de aplicación **280/280 aprobadas, 0 fallidas**, TypeScript estricto y ESLint SUCCESS (3 advertencias preexistentes de imágenes, sin errores).
+- La migración 056 se aplicó en PostgreSQL desechable en ambas ejecuciones del workflow de migraciones (`50945475197` y `50945482603`) y la comprobación verificó columnas `story_purpose` / `life_status` y sus restricciones CHECK. No se aplicó en Supabase remoto.
+- Las nueve ejecuciones automáticas del commit final `e25ccd8c3770d55dafef900156a24ecc88574ee2` finalizaron `completed/success`: `50945475197`, `50945475263`, `50945475196`, `50945482633`, `50945482620`, `50945482618`, `50945482603`, `50945482587` y `50945482575`. Se incluyen eventos push y pull_request; las dos ejecuciones de migraciones son duplicadas por eventos y ambas pasaron.
+- El workflow de migraciones incorpora desde este hito la aplicación y aserción de 056 en PostgreSQL desechable; migration 043 continúa excluida. El workflow Docker sigue siendo contractual/estático y no ejecuta contenedores.
+- La validación cubre la persistencia del propósito/estado en el borrador privado. No cubre todavía edición de esos campos, proyección pública por propósito ni experiencia pública completa de perfiles vivos; quedan expresamente como continuación del recorrido.
+- Estado Git al cierre documental: rama `chore/reproducible-npm-lock` en `e25ccd8c3770d55dafef900156a24ecc88574ee2`; `main` sin cambios en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft y sin merge. Sin deploy ni escrituras remotas. El Prompt Maestro de Mejoras Futuras no se ejecutó ni modificó.
+
+
+## Hito 095 — edición de historias y proyección pública por propósito (22/12/2026)
+
+- Se completa el tramo de edición para borradores gratuitos privados: el editor carga y permite modificar story_purpose y life_status; la API valida ambos valores y actualiza exclusivamente registros del titular que continúan con is_preview_draft=true e is_public=false. El selector conserva los seis propósitos y tres estados vitales.
+- La identidad de reintento idempotente de creación incorpora también propósito y estado vital. Un mismo slug con clasificación diferente ya no se confunde con una repetición idéntica; no se sobrescribe un borrador previo.
+- La migración 057_public_story_purpose_projection.sql agrega el propósito explícito a las vistas pública interna y SECURITY INVOKER, solo para perfiles ya publicados y no revocados. La página /m/[slug] adapta etiqueta, metadata y apartados según el propósito; los datos del lugar de descanso y el libro de condolencias se reservan para homenajes, y las cápsulas se presentan en historias de legado.
+- Privacidad por diseño: life_status no se incorpora a la proyección pública ni al HTML público. Permanece en la consulta autenticada del titular. La comprobación PostgreSQL falla si aparece en public.public_memorial_profiles. No se habilita publicación automática ni se cambian consentimientos o visibilidad.
+- Se amplían las regresiones de edición e idempotencia y se agrega comprobación de migración 057 en el workflow PostgreSQL desechable. El flujo de publicación sigue usando los controles y consentimientos existentes; esta entrega solo añade el propósito público explícitamente seleccionado.
+- No se aplicó ninguna migración a Supabase remoto, ni se hicieron escrituras remotas, cambios Storage, despliegues o cambios Render/AutoDeploy. main no se modifica; PR #1 permanece Draft y sin merge. El Prompt Maestro de Mejoras Futuras no se ejecuta ni modifica.
+- Commit funcional de cierre: 0351efd8b358e547c5ce2c1dbc95c3c42663345a. La primera ejecución encontró dos fixtures de edición que aún no incluían los nuevos campos; se corrigieron y el comparador de idempotencia quedó reforzado antes del cierre CI.
+
+### Hito 095 — cierre de CI automática
+
+- Las ocho ejecuciones del commit funcional 0351efd8b358e547c5ce2c1dbc95c3c42663345a terminaron completed/success: 50949358805 (aplicación), 50949358822 (Render/PostgreSQL), 50949358836 (inventario de video), 50949358847 (contrato Docker), 50949358878 (cadena PostgreSQL y migraciones), 50949358881 (audio), 50949347631 (lockfile) y 50949347629 (npm/Docker contract).
+- Suite de aplicación: 282 pruebas aprobadas, 0 fallidas. TypeScript estricto y ESLint terminaron SUCCESS.
+- La migración 057 se aplicó en PostgreSQL desechable; se verificó que la vista pública expone story_purpose y no expone life_status. No se conectó ni escribió en Supabase remoto.
+- Estado Git al registrar el cierre funcional: rama chore/reproducible-npm-lock en 0351efd8b358e547c5ce2c1dbc95c3c42663345a; main permanece en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; PR #1 abierto, Draft y sin merge.
+
+
+## Hito 096 — consentimiento independiente y revocable del estado vital (22/12/2026)
+
+- Se incorpora una autorización separada del consentimiento general de publicación para exponer `life_status` (`alive` / `deceased`). El valor `not_specified` no se publica.
+- La migración aditiva 058 agrega a `memorial_publications` un indicador desactivado por defecto, versión y fecha de consentimiento. La vista pública solo proyecta el estado vital cuando existe consentimiento específico vigente `inmemori-life-status-v1`; sin ese permiso el campo se devuelve como NULL.
+- Se agregan RPCs SECURITY DEFINER limitadas a service_role. La activación bloquea la fila de la historia y exige titularidad, publicación activa y estado vital publicable. La revocación bloquea la fila, registra evento de auditoría y desactiva la proyección de forma transaccional.
+- Se agrega API autenticada y acotada al titular para consultar, conceder y revocar el permiso. La UI del titular presenta el control independiente en historias ya publicadas y requiere confirmación antes de conceder o revocar. La página pública solo muestra la etiqueta de estado cuando la vista la autoriza.
+- La migración 058 se incorpora al workflow de PostgreSQL desechable, con aserciones de columnas, proyección y privilegios de RPC. Se añade suite contractual de API, UI y vista pública.
+- Alcance pendiente de validar por CI: compilación TypeScript/Next, tests de aplicación y aplicación secuencial de migración 058 en PostgreSQL desechable. No se considera cerrado hasta revisar todas las ejecuciones automáticas.
+- No se aplicó migración a Supabase remoto, no hubo escrituras remotas ni cambios en Storage, Render o AutoDeploy. No se desplegó producción ni demo. `main` permanece intacta; PR #1 continúa Draft y sin merge. El Prompt Maestro de Mejoras Futuras no fue consultado, ejecutado ni modificado.
+- Commit funcional inicial del Hito 096: `6daa77c81a473feab2de254ff2a34f5a53f8e77a`.
+
+
+### Hito 096 — cierre de validación CI (22/12/2026)
+
+- Suite de aplicación: **282/282 aprobadas, 0 fallidas**; TypeScript estricto y ESLint SUCCESS en workflow `50952892681`.
+- Migración 058 aplicada secuencialmente en PostgreSQL desechable; las aserciones de proyección pública y privilegios service_role finalizaron SUCCESS en workflow `50952892692`. La vista solo entrega `life_status` cuando el consentimiento separado está activo y versionado.
+- También finalizaron SUCCESS los workflows: `50952892617` (validación de audio), `50952892645` (Render queue/PostgreSQL), `50952892720` (inventario de video), `50952886179` (contrato npm/Docker), `50952886282` (lockfile reproducible), `50953062487` (contrato estático Docker) y `50953062439` (inventario de video sobre commit documental).
+- Se corrigieron dos regresiones de contrato durante la validación: inclusión de la nueva ruta en ambas matrices de seguridad API y expectativa pública actualizada para permitir el estado vital únicamente con consentimiento separado. Las ejecuciones finales correspondientes terminaron SUCCESS.
+- HEAD funcional/documental de cierre: `28afdc5039fbd56300803b6b9777271a02638675` en `chore/reproducible-npm-lock`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 continúa abierto, Draft y sin merge.
+- La migración 058 queda versionada y probada solo en PostgreSQL desechable. No se aplicó a Supabase remoto; no hubo escrituras remotas, cambios de Storage, deploys ni cambios Render/AutoDeploy. El Prompt Maestro de Mejoras Futuras no fue consultado, ejecutado ni modificado.
+
+
+## HITO 097 — rutas dinámicas compatibles con Next.js y continuidad del generador de placas
+- Bajo un mismo directorio padre de App Router debe existir un solo nombre de segmento dinámico. El endpoint de placa del titular se aloja en `src/app/api/memorials/[id]/qr-plate/route.ts`, junto a los demás endpoints de memorial, evitando el conflicto entre `[id]` y `[memorialId]`.
+- Al consolidar rutas dinámicas se preservan las comprobaciones de sesión, titularidad, orden pagada, elegibilidad del plan, almacenamiento privado y URLs firmadas de corta duración. Actualizar los contratos de ruta correspondientes y exigir CI automática antes de declarar el bloqueo resuelto.
+- Un fallo de build debe corregirse en código antes de solicitar cualquier despliegue. La landing nueva no se considera disponible en demo/producción hasta verificar el deploy LIVE y abrir la URL pública.
+
+
+## REQUISITO TRANSVERSAL — botón «Continuar» al cierre de cada etapa de construcción
+
+- Al finalizar cada etapa/hito de construcción de InMemori, la respuesta de ChatGPT debe terminar con un botón/acción visible «Continuar» que permita al usuario iniciar la siguiente etapa de construcción.
+- Este botón pertenece exclusivamente a la interacción de ChatGPT: **no forma parte de la interfaz, navegación ni funcionalidades del producto InMemori** y nunca debe incorporarse al sitio web.
+- El botón debe aparecer al cierre de cada etapa, después del resumen de lo construido, las validaciones y las limitaciones pendientes. Su acción debe continuar el trabajo desde el estado real y el HEAD verificado, sin repetir etapas cerradas ni afirmar validaciones no realizadas.
+- Si el entorno de respuesta no permite renderizar un botón interactivo, incluir una instrucción textual inequívoca «Continuar» como alternativa; no omitir el requisito.
+
+
+## HITO 098 — aplicación de las directrices de interfaz del Centro de Administración
+
+- Se materializa el patrón de interfaz panel-based/mobile-first: sidebar de navegación persistente en escritorio y navegación horizontal táctil en móvil, con panel central flexible y estado activo accesible.
+- Se conservan fondo alabastro, pizarra y acento dorado, tipografía del sistema y operaciones administrativas existentes; no se incorporan capacidades simuladas ni permisos adicionales.
+- La interfaz se implementa en src/components/admin/AdminConsole.tsx y se cubre mediante tests/admin-console.test.ts. CI del corte funcional 23a913a7b95e03c3d82c8dc0766fb60409a173ac: 283/283 pruebas, TypeScript y ESLint SUCCESS; contrato Docker estático SUCCESS.
+- Esta entrega queda versionada en la rama aislada y no desplegada. No modifica main, no fusiona PR, no activa Render ni realiza migraciones/escrituras remotas Supabase/Storage.
+
+
+## DIRECTIVA OPERATIVA — CONSTRUCCIÓN PARALELA EN GITHUB, SUPABASE Y RENDER
+
+**Objetivo:** reducir el tiempo total de entrega de InMemori 1.0 mediante trabajo coordinado y paralelo sobre las tres plataformas que componen la solución: GitHub, Supabase y Render. Esta directiva prioriza construir y conectar funcionalidades reales en paralelo, evitando que una plataforma quede esperando innecesariamente a otra.
+
+### Método de trabajo paralelo
+1. **GitHub:** avanzar en paralelo en interfaz web, lógica de negocio, APIs, tipos, pruebas focalizadas, documentación, migraciones versionadas, workers, configuración reproducible y workflows existentes. Mantener todos los cambios de código versionados en la rama de trabajo autorizada.
+2. **Supabase:** en paralelo, diseñar y preparar el esquema PostgreSQL, migraciones SQL, RLS, Auth, Storage, Realtime, RPC y contratos de datos necesarios para las funcionalidades que se construyen en GitHub. Conectar el código con los contratos existentes y detectar incompatibilidades de forma temprana. La preparación y versionado de migraciones no equivale a aplicarlas en el proyecto remoto.
+3. **Render:** en paralelo, preparar y mantener la configuración reproducible de web, workers, cron/colas, variables documentadas, health checks, arranque y observabilidad que requiera la funcionalidad. Coordinar la compatibilidad de render.yaml, Dockerfiles y procesos con el código y los contratos de Supabase. La preparación en GitHub no equivale a modificar servicios remotos ni desplegar.
+4. Dividir cada hito en frentes compatibles y avanzar simultáneamente cuando no exista dependencia técnica real. Definir primero los contratos compartidos (API, datos, variables y eventos) y luego integrar los frentes; no esperar a terminar toda una plataforma para comenzar la siguiente.
+5. Entregar incrementos verticales integrados: interfaz + API + datos/migración + worker/infraestructura cuando correspondan. No declarar una funcionalidad completa si alguno de esos componentes requeridos sigue siendo solo una propuesta, mock o configuración sin conectar.
+
+### Validaciones y auditorías proporcionales
+- Limitar auditorías generales, revisiones repetidas y validaciones redundantes durante la construcción. No convertirlas en bloqueos para avanzar en interfaz y funcionalidad.
+- Por cada incremento, realizar únicamente controles focalizados y suficientes para los archivos/contratos modificados; aprovechar la CI automática ya existente y sus resultados, sin iniciar manualmente workflows si está prohibido.
+- Reservar auditorías integrales, revisiones exhaustivas y pruebas de aceptación de extremo a extremo para hitos de estabilización, cierre de versión o cuando exista un riesgo concreto que lo justifique.
+- **No reducir ni omitir controles críticos** de autorización, RLS, privacidad, secretos, pagos, consentimiento, integridad de datos o prevención de exposición. Corregir cualquier fallo crítico antes de integrar o declarar terminado el recorrido afectado.
+- Registrar con precisión qué se implementó, qué se validó y qué queda pendiente; no presentar una configuración preparada como servicio conectado, ni CI como prueba de operación real.
+
+### Precedencia de permisos y límites de ejecución
+Esta directiva organiza el trabajo en paralelo, pero **no concede por sí misma autorización para operaciones remotas** ni reemplaza restricciones más específicas vigentes. Se mantienen las siguientes salvaguardas hasta que el usuario las cambie explícitamente:
+- GitHub: trabajar en la rama autorizada y no modificar main, fusionar PR ni crear recursos/repositorios adicionales sin autorización.
+- Supabase: se permite preparar y versionar código, SQL, migraciones y contratos en GitHub; no aplicar migraciones, ejecutar escrituras remotas ni modificar datos, Auth, Storage o configuración remota sin autorización expresa.
+- Render: se permite preparar y versionar código, Blueprint, Dockerfiles y configuración; no modificar servicios, variables/secretos, AutoDeploy ni desplegar sin autorización expresa.
+- No crear recursos pagos ni incurrir en costos; no exponer ni versionar secretos.
+- Si una operación remota necesaria está bloqueada por estas reglas, continuar en paralelo con todo el trabajo local/versionado que sí esté permitido y dejar claramente identificado el paso remoto pendiente, sin detener los demás frentes.
+
+**Regla de prioridad:** maximizar el avance simultáneo y la integración temprana entre GitHub, Supabase y Render; minimizar la burocracia de auditoría, no la seguridad esencial ni el respeto de autorizaciones.
+
+
+## HITO 099 — biblioteca personal de historias con búsqueda y filtros (22/12/2026)
+
+- Se releen el Prompt Maestro V6 y los Historiales Maestros antes de seleccionar el siguiente corte. Se continúa el recorrido del espacio personal del usuario y se aplica la directiva de trabajo coordinado GitHub/Supabase/Render.
+- GitHub: se incorpora `src/components/dashboard/StoryCollection.tsx`, componente cliente para la biblioteca personal. Añade búsqueda inmediata por nombre, propósito o slug; filtros por todas, borradores, publicadas y privadas; contador de resultados; estado vacío y acción para limpiar filtros. Cada tarjeta identifica el propósito de la historia (homenaje, historia personal, perfil de mascota, álbum familiar, celebración o legado), su categoría y estado de visibilidad.
+- Se integra la biblioteca en `src/app/dashboard/page.tsx`: la navegación y la sección pasan de “Mis homenajes” a “Mis historias”, y se conserva el acceso a creación, vista previa privada, edición, perfil público y administración de historias.
+- Se trasladan las tarjetas y controles asociados al componente de biblioteca sin cambiar los contratos existentes: gestión familiar, cápsulas del tiempo, condolencias y placas QR continúan condicionadas por publicación, orden pagada verificada y elegibilidad del plan. No se habilitan acciones nuevas de publicación ni se modifica la visibilidad de registros.
+- `tests/dashboard-workspace.test.ts` amplía la cobertura contractual para navegación, búsqueda, filtros, propósitos y conservación de los controles existentes.
+- Supabase: se reutilizan `story_purpose`, `life_status`, `is_preview_draft`, `is_public`, `published_at` y las consultas autenticadas ya existentes. Este corte no requiere columnas, RPC, políticas RLS ni migraciones nuevas; por ello no se prepara una migración redundante ni se realizan escrituras remotas.
+- Render: se revisa `render.yaml`; el corte es una mejora del dashboard Next.js y no requiere alterar workers, health checks, variables, procesos ni infraestructura. No se modifica el servicio remoto, AutoDeploy ni se despliega.
+- Commits de implementación: `8388cfdccfe0c79f6d597daac01d2effe725f697` (biblioteca), `f9940fd998fafc0f97699775c2be007e980a4ed9` (integración) y `211639ebf3f620230b39dc4c8fdb156c4a1ecc40` (prueba contractual). CI automática observada al registrar el hito: en cola/en curso; no se declara aprobada hasta consultar sus resultados finales.
+- Restricciones respetadas: rama `chore/reproducible-npm-lock`; `main` sin cambios; PR #1 abierto, Draft y sin merge. Sin deploy, cambios Render/AutoDeploy, escrituras/migraciones remotas Supabase/Storage, secretos, recursos pagos ni ejecución manual de workflows. No se consulta, ejecuta ni modifica el Prompt Maestro de Mejoras Futuras.
+- Estado de entrega: interfaz y comportamiento de búsqueda/filtro implementados en GitHub; validación automática pendiente; no desplegado ni visible todavía en demo/producción.
+
+
+### Hito 099 — ajuste de compatibilidad TypeScript y CI en curso
+
+- La CI automática sobre el primer corte del Hito 099 detectó un error TS2802: el target TypeScript del proyecto no admite iteración directa de `Set` en JSX. Se reemplazó el spread de ambos conjuntos de IDs por `Array.from(...)` al pasar las propiedades a `StoryCollection`; se añadió una aserción contractual para evitar la regresión.
+- Corrección de implementación: `91c4b5da4bc40edd225730e0a94f2859c5b1fd12`. Prueba contractual: `f35eba9dffbb3b72e102ba4c7dc4e6a0301a68e6`.
+- La ejecución que detectó TS2802 corresponde al commit anterior a la corrección; no debe usarse como resultado de validación del estado corregido. Las ejecuciones automáticas posteriores al último commit deben finalizar antes de declarar el hito validado. No se ejecutaron pruebas ni workflows manualmente.
+
+
+### Hito 099 — adaptación de prueba de placa QR tras extraer las tarjetas
+
+- La CI de aplicación confirmó que TypeScript estricto pasó después de reemplazar la iteración de `Set`; la suite encontró una prueba previa de placa QR que inspeccionaba exclusivamente el dashboard y asumía que `OwnerQrPlatePanel` seguía montado directamente allí.
+- Se actualizó `tests/owner-qr-plate.test.ts` para verificar el montaje y la condición de pago dentro de `StoryCollection`, donde ahora residen las tarjetas. Se conserva la comprobación de titularidad, pago verificado y borrador no publicado; no se alteró la API ni el control de acceso.
+- Commit correctivo: `48bf25b725fde942c32d6c244a8a3e04392ea4a8`. La validación del commit corregido queda pendiente de las ejecuciones automáticas; no se reintentó ningún workflow manualmente.
+
+
+### Hito 099 — cierre de validación automática (22/12/2026)
+
+- Las **ocho ejecuciones automáticas** del estado final `9c996ee27cf2af9021b5f6feb0b9e14ff27d8f74` finalizaron `completed/success`: `51083066738` (aplicación), `51083066778` (Render queue/supervisor/PostgreSQL), `51083066854` (cadena de migraciones en PostgreSQL desechable), `51083066903` (contrato Docker estático, sin ejecución de contenedores), `51083066819` (audio privado), `51083066895` (inventario MP4 read-only), `51083048774` (npm/Docker contract) y `51083048792` (lockfile reproducible).
+- Suite de aplicación: **283/283 pruebas aprobadas, 0 fallidas**. TypeScript estricto SUCCESS. ESLint SUCCESS con **4 advertencias y 0 errores**; las advertencias corresponden a reglas/archivos preexistentes ajenos al componente nuevo.
+- La cadena PostgreSQL desechable aplicó las migraciones versionadas y completó las aserciones de RLS, Storage, proyección pública y consentimiento; el workflow Render/PostgreSQL completó integración de cola, supervisor, concurrencia y geometría QR. Estas pruebas no se conectaron a Supabase remoto.
+- El primer corte tuvo dos regresiones detectadas por CI y corregidas antes del cierre: iteración directa de `Set` incompatible con el target TypeScript, y una prueba QR que aún buscaba el panel en la página anterior en lugar de la nueva biblioteca. Los resultados fallidos intermedios no se contabilizan como validación final.
+- Estado Git final: `chore/reproducible-npm-lock` en `9c996ee27cf2af9021b5f6feb0b9e14ff27d8f74`; `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft y sin merge.
+- La biblioteca está implementada y validada en CI, pero no desplegada ni visible en la URL demo/producción. Sin cambios remotos Supabase/Storage, sin modificaciones Render/AutoDeploy, sin despliegue, sin merge y sin workflows manuales.
+
+
+## AUTORIZACIÓN EXPRESA DEL USUARIO — OPERACIONES REALES EN SUPABASE Y RENDER (22/12/2026)
+
+El usuario autoriza expresamente a realizar los cambios técnicos y operativos necesarios en los proyectos y servicios reales ya existentes de InMemori para entregar una versión 1.0 funcional y completa, incluyendo trabajo coordinado y reflejado en paralelo en GitHub, Supabase y Render. Esta autorización modifica y prevalece sobre las prohibiciones anteriores de operaciones remotas en Supabase y Render, exclusivamente dentro del alcance siguiente:
+
+1. **Supabase real existente:** queda autorizado, cuando sea necesario para una funcionalidad del producto, aplicar migraciones revisadas, modificar el esquema y sus objetos, configurar y operar Auth, RLS, Storage, Realtime, RPC y Edge Functions, y realizar las escrituras de datos/archivos necesarias para implementar, integrar, verificar y mantener la plataforma. Antes de operaciones destructivas o con riesgo de pérdida de datos, realizar respaldo/plan de reversión cuando esté disponible y no proceder si no puede preservarse la integridad y privacidad.
+2. **Render real existente:** queda autorizado modificar y desplegar los servicios actuales de InMemori, ajustar Blueprint/configuración, procesos web y workers, health checks, variables y secretos mediante mecanismos seguros, y ejecutar las operaciones necesarias para que la versión funcional quede publicada y operativa. Nunca escribir secretos en GitHub, logs públicos ni documentación.
+3. **GitHub:** continuar versionando el código, migraciones y configuración reproducible en el repositorio oficial y la rama de trabajo autorizada. Esta autorización no ordena modificar main, fusionar el PR #1 ni cambiar sus reglas; esas acciones siguen requiriendo autorización específica.
+4. **Costo y recursos:** se mantiene la condición rectora de costo cero y uso exclusivo de los planes gratuitos. No contratar, activar pruebas con conversión automática, crear recursos pagos ni exceder cuotas. Si una operación necesaria puede generar cargos, requiere un plan pago o su gratuidad no puede comprobarse, detener solo esa operación y explicar el bloqueo; no solicitar ni asumir autorización de pago.
+5. **Seguridad y producción:** la autorización no permite degradar RLS, privacidad, consentimiento, autenticación, controles de pago, protección de datos ni manejo de secretos. Aplicar migraciones de forma ordenada, validar compatibilidad y preparar reversión. No borrar datos de usuarios ni sustituir información real para facilitar pruebas.
+6. **Ejecución integrada:** para cada incremento, trabajar en paralelo en los tres frentes cuando corresponda y entregar la unidad funcional integrada (UI/API + datos/RLS/Storage/Realtime + servicio/worker/infraestructura). Verificar el resultado real de cada proveedor antes de declararlo operativo y distinguir claramente implementado, aplicado, desplegado y validado.
+7. **Alcance de la autorización:** esta autorización se mantiene vigente para la construcción y entrega de InMemori 1.0 en los recursos existentes. No habilita la creación de repositorios, proyectos Supabase o servicios Render alternativos, ni cambios de plan o gastos.
+
+
+## Registro operativo — Hito 100 (22/12/2026)
+
+Se integró en el proyecto Supabase existente `sxarcjyqrvxbpudgahat` la cadena pendiente de migraciones 045–058 desde el repositorio, en orden secuencial. La tabla `supabase_migrations.schema_migrations` confirmó las 14 migraciones nuevas y se verificaron las columnas `story_purpose`, `life_status`, los campos de consentimiento y los RPC de consentimiento/revocación y precio de planes. No se alteraron datos de historias; no había publicaciones activas al verificar.
+
+En Render, el servicio gratuito existente `inmemori-demo-preview` (`srv-dck6kp61egvs73dm393g`) quedó asociado a la rama `chore/reproducible-npm-lock`. El build del HEAD `c934333862326e723abbf99292f7fea64937d8c3` compiló correctamente y el proceso de despliegue inicializó Next.js. Se configuraron las variables públicas de Supabase y URL de aplicación; nunca se expuso una clave de servicio. La clave `SUPABASE_SERVICE_ROLE_KEY` no está disponible mediante la conexión de Supabase actual y debe configurarse como secreto privado en Render para habilitar las rutas servidor que requieren privilegios elevados. No se debe sustituir por la clave pública.
+
+El servicio principal `InMemori` permanece intacto en `main`; no se activó AutoDeploy, no se cambió la rama principal, no se fusionó PR #1 y no se crearon recursos ni costos adicionales. El despliegue de la vista previa queda sujeto a verificación final de estado y smoke test HTTP antes de declararlo operativo.
+
+
+### Cierre de despliegue — Hito 100
+
+El deploy de Render `dep-dcl90ec0916s73d8r3h0` finalizó con estado `live` sobre el HEAD `c934333862326e723abbf99292f7fea64937d8c3`; el proceso ejecutó `npm start` y Next.js informó `Ready`. El lector HTTP externo no pudo recuperar la URL para un smoke test independiente, por lo que el estado `live` de Render no se presenta como prueba de todos los recorridos funcionales. La clave privada de servicio continúa siendo el requisito para habilitar APIs server-side privilegiadas.
+
+
+## HITO 101 — verificación de acceso, Auth y mínimo privilegio (22/12/2026)
+
+- Estado Git verificado antes de actuar: rama `chore/reproducible-npm-lock` en `3f5f84dbded116cb7e211af2c3307d23eaea2024`; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 sigue abierto, Draft y sin merge, con head `3f5f84dbded116cb7e211af2c3307d23eaea2024`. No se modificó `main`, no se fusionó el PR.
+- Relectura de Prompt Maestro V6 e Historiales Maestros realizada sobre la rama antes de continuar. Se mantuvieron fuera de alcance el Prompt Maestro de Mejoras Futuras y sus iniciativas.
+- Auth en GitHub: las pantallas `/login`, `/register`, `/forgot-password` y `/reset-password` comparten `AuthExperienceShell`. `AuthForm` ejecuta `signUp` y `signInWithPassword` desde el cliente Supabase público; recuperación ejecuta `resetPasswordForEmail` y `updateUser`; `/auth/callback` intercambia el código por sesión y aplica `safeAuthNextPath` para limitar redirecciones. El registro no permite seleccionar privilegios administrativos.
+- Mínimo privilegio: `middleware.ts` valida la sesión con `auth.getUser()` y el cliente anónimo/publicable; `src/lib/supabase/server.ts` usa sesión/cookies y clave publicable; el dashboard consulta perfil, historias y órdenes con el cliente autenticado y filtros por `auth.uid()`. No se incorporó `SUPABASE_SERVICE_ROLE_KEY` a pantallas ni al flujo ordinario de login/registro/recuperación/dashboard.
+- Supabase real `sxarcjyqrvxbpudgahat`: estado `ACTIVE_HEALTHY`; historial remoto confirmado hasta `20261222145721` (migración de consentimiento explícito de estado vital). Se consultaron las políticas RLS activas: perfiles se leen/actualizan por `id = auth.uid()`; órdenes se leen por titular y solo permiten insertar borradores propios; historias permiten lectura pública únicamente para historias publicadas y lectura/edición del titular, con inserción restringida a borradores privados. El trigger `profiles_account_type_guard` bloquea cambios de rol por usuarios no propietarios; `handle_new_user` crea el perfil desde el alta de Auth con rol `user` por defecto (administrador solo mediante configuración interna).
+- La clave de servicio se conserva únicamente para operaciones que no tienen una sesión autenticada equivalente: borradores anónimos con token propio y Storage privado, limpieza/reconciliación de esos borradores, transferencias privilegiadas y operaciones administrativas globales. Esas rutas fallan cerradas si falta la clave; no se debilitaron RLS ni se sustituyó el secreto por la clave pública. No se creó una migración redundante ni se hicieron escrituras de datos remotos.
+- Render real: servicio existente `inmemori-demo-preview`, workspace `InMemori`, plan `free`, una instancia, rama `chore/reproducible-npm-lock`, AutoDeploy `off`. El deploy `dep-dcl90ec0916s73d8r3h0` permanece `live` sobre el código de `c934333862326e723abbf99292f7fea64937d8c3`; logs confirman `npm start` y Next.js `Ready`. Las variables de entorno expuestas por el listado incluyen URL y claves publicables de Supabase, pero no `SUPABASE_SERVICE_ROLE_KEY`; el conector no permite recuperar ni provisionar ese secreto desde Supabase. No se imprimieron secretos ni se alteró el servicio.
+- CI automática observada sobre el HEAD `3f5f84dbded116cb7e211af2c3307d23eaea2024`: seis workflows completados con `success`, incluidos `Anonymous preview, commercial landing and partner portal checks`, validación de migraciones/seguridad, integración Render/cola/PostgreSQL, contratos Docker estáticos, audio privado e inventario de video. Existen pruebas contractuales `tests/auth-experience.test.ts` y `tests/auth-recovery.test.ts`; la suite preview incluye la segunda. Estas pruebas son estáticas/contractuales y no equivalen a un alta real con correo, login real ni recuperación real.
+- Límite de verificación: el lector HTTP no pudo acceder a la URL Render desde las herramientas disponibles y no se creó ni eliminó una cuenta de prueba real ni se envió un correo de recuperación. Por ello no se declara completada la prueba E2E real de Auth ni el smoke test HTTP. El despliegue está `live`, pero la operatividad integral de los recorridos no queda certificada por el estado del proceso.
+- Resultado Hito 101: el recorrido Auth ordinario ya está implementado con cliente publicable y RLS; las comprobaciones estáticas automáticas pasan y las políticas reales fueron inspeccionadas. Pendientes operativos: smoke test HTTP desde navegador y prueba real de Auth con una cuenta/correo de prueba controlado; provisionar `SUPABASE_SERVICE_ROLE_KEY` privadamente en el servicio Render solo para habilitar los recorridos anónimos/admin que sí requieren privilegios. Sin cambios de código, migraciones, datos, secretos, costos ni recursos en este hito.
+
+
+## HITO 102 — creación de historia y apertura inmediata de vista previa privada (22/12/2026)
+
+- Estado inicial verificado: rama `chore/reproducible-npm-lock` en `4852be20b63ca83c82e04ace2d9f591f828a3f20`; `main` en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierto, Draft y sin merge. Se releen primero Prompt Maestro V6 e Historiales Maestros. No se consultó ni modificó el Prompt Maestro de Mejoras Futuras.
+- Corte P0 seleccionado: completar el último paso visible del alta de historia gratuita autenticada. Antes, el formulario creaba el borrador, refrescaba el dashboard y lo dejaba al usuario localizar la tarjeta y abrir la vista previa manualmente. Ahora valida que el POST devuelva `memorial.id`, muestra confirmación y navega directamente a `/dashboard/memorials/[id]/preview`. Si el servidor no confirma el ID, informa que debe revisar “Mis historias” antes de reenviar, para evitar duplicados.
+- Privacidad y autorización: el endpoint existente `POST /api/memorials` mantiene sesión Supabase autenticada, inserción con `user_id` del usuario, `is_public=false` y `is_preview_draft=true`; conserva la reconciliación idempotente ante reintento por respuesta perdida. No se modificaron RLS, roles, publicación, pagos ni permisos. No se requiere `SUPABASE_SERVICE_ROLE_KEY` para este recorrido.
+- Prueba contractual añadida en `tests/dashboard-workspace.test.ts`: verifica la navegación a la vista previa, la confirmación del ID, los flags de borrador privado/no publicado y la reconciliación idempotente existente. Commits de código: `b62e4bba3ae68ba463c0c101b3282e91590e839a`; prueba: `5c0d6a99a56b22bce896086440c9b079fa2d099c`.
+- CI automática sobre el commit final de código `5c0d6a99a56b22bce896086440c9b079fa2d099c`: ocho workflows `completed/success`: `51092189824` (aplicación, Wizard, comercial y biografía IA; TypeScript estricto y ESLint incluidos), `51092189715` (Render queue/supervisor/PostgreSQL), `51092189651` (migraciones y seguridad en PostgreSQL desechable), `51092189701` (validación de audio privado), `51092189836` (inventario de video read-only), `51092189864` (contratos Docker estáticos, sin ejecución de contenedores), `51092174000` (contrato npm/Docker) y `51092174029` (lockfile reproducible). No se inició manualmente ningún workflow.
+- Supabase real `sxarcjyqrvxbpudgahat`: verificado `ACTIVE_HEALTHY`; historial de migraciones hasta `20261222145721`, incluida la proyección de propósito y consentimiento de estado vital. No se requiere DDL, migración ni escritura remota para este corte: se reutiliza la inserción autenticada y RLS existente. No se cambiaron datos, Auth, Storage ni secretos.
+- Render real: servicio existente `inmemori-demo-preview` (`srv-dck6kp61egvs73dm393g`), workspace InMemori, plan Free, una instancia, AutoDeploy OFF, URL `https://inmemori-demo-preview.onrender.com`. Deploy manual autorizado `dep-dcl96r4s728c73ehrtfg` sobre commit `5c0d6a99a56b22bce896086440c9b079fa2d099c`; evento `deploy_ended` confirmó `succeeded`, y logs confirman `npm start` y Next.js `Ready`. No se cambió AutoDeploy, variables ni servicio principal.
+- El build reportó cuatro advertencias ESLint (uso de `img` y dependencia de `useEffect` en archivos existentes) y el resumen de `npm ci` señaló 7 vulnerabilidades de dependencias (1 moderada, 5 altas y 1 crítica). No se ejecutó `npm audit fix` ni se actualizaron dependencias automáticamente; se registra como trabajo de seguridad separado para identificar paquetes/rutas afectadas sin introducir cambios incompatibles.
+- Límite de prueba: el lector HTTP disponible no pudo acceder a la URL pública ni a `/api/health`. Por tanto, no se declara smoke test HTTP ni E2E real de registro/creación/preview. Render confirmó deploy exitoso y proceso Ready, pero no se ha observado aún una creación real desde navegador autenticado.
+- La ausencia de `SUPABASE_SERVICE_ROLE_KEY` continúa afectando únicamente rutas anónimas/privilegiadas que la requieren; no bloquea este recorrido autenticado ni se sustituyó el secreto por la clave pública.
+- Restricciones: `main` intacta; PR #1 abierto, Draft y sin merge; sin nuevos recursos, planes pagos, costos, cambios destructivos ni secretos expuestos. El servicio principal Render no se modificó.
+
+
+## HITO 103 — UI guiada de creación de historias y saneamiento de dependencias Next.js (22/12/2026)
+
+- Estado inicial: se releyeron Prompt Maestro V6 e Historiales Maestros en la rama `chore/reproducible-npm-lock`, partiendo del HEAD solicitado `f6981bfe49b4826c5399dd076ad7f8748f7c8df4`. `main` permaneció en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 siguió abierto, Draft y sin fusionar. No se consultó ni modificó el Prompt Maestro de Mejoras Futuras.
+- Recorrido UI-first: el formulario autenticado de creación ahora presenta una cabecera guiada, progreso reactivo de datos esenciales, estado explícito de borrador privado, secciones de identidad/enlace/recuerdos y una vista previa viva que refleja nombre, categoría, propósito, epitafio y slug. Se conserva la navegación automática del Hito 102 hacia la vista previa privada tras guardar con éxito. No se altera publicación ni visibilidad.
+- Seguridad de dependencias: `next` y `eslint-config-next` pasan de 14.2.35 a 15.5.31; `zod` pasa a 4.6.7; PostCSS se fija a `^8.5.23` con override coherente y rango directo actualizado. El lockfile se regeneró mediante el workflow automático existente. No se usó `npm audit fix --force`.
+- Auditoría: el baseline de npm ci reportaba 7 vulnerabilidades (1 crítica, 5 altas, 1 moderada). La actualización de Next redujo el resultado a 3; el parche de PostCSS y la actualización mayor de Zod eliminaron los avisos restantes. El informe automático `npm audit --json` en CI terminó con `info=0, low=0, moderate=0, high=0, critical=0, total=0`; el build final de Render también informó `found 0 vulnerabilities`.
+- Compatibilidad Next.js 15: se migraron los accesos a `cookies()` a `await cookies()`; los 26 handlers API con segmentos dinámicos ahora reciben `params: Promise` y esperan los valores; las seis páginas dinámicas esperan `params`; y las cinco páginas que reciben `searchParams` esperan esa promesa. Se ajustó el adaptador del handler de audio para mantener el contrato interno existente. Se actualizaron pruebas estáticas de contratos sin reducir las comprobaciones de propiedad/autorización.
+- Compatibilidad Zod 4: se reemplazó la configuración antigua `errorMap` en los dos esquemas de consentimiento por la opción `error`; no se modificaron reglas de validación ni textos de consentimiento.
+- CI automática final sobre el commit de código `c736f42997a0c41f146aba53d9451f96ad706bce`: 8/8 workflows `completed/success`: `51097743813` (TypeScript estricto, 289 pruebas y ESLint), `51097743622` (Render queue/supervisor/PostgreSQL), `51097744040` (migraciones/seguridad/precios), `51097743589` (audio privado), `51097743635` (inventario de video read-only), `51097743605` (contratos Docker estáticos, sin ejecutar contenedores), `51097723759` (contrato npm/Docker) y `51097723788` (lockfile reproducible). Resultado de la suite de aplicación: 289 pass, 0 fail. ESLint: 0 errores y 4 advertencias.
+- Render real: servicio existente `inmemori-demo-preview` (`srv-dck6kp61egvs73dm393g`), plan Free, AutoDeploy OFF, sin cambios de variables ni recursos. Deploy final `dep-dcl9i5navr4c73f1an10` en estado `live`, sobre commit `c736f42997a0c41f146aba53d9451f96ad706bce`; build `bld-dcl9i5navr4c73f1an1g` completó con Next.js 15.5.31, compilación y chequeo de tipos correctos; logs confirman `npm start`, `Ready in 3.2s` y servicio live.
+- Supabase real `sxarcjyqrvxbpudgahat`: estado `ACTIVE_HEALTHY`. No se ejecutaron migraciones ni escrituras remotas: este hito cambia dependencias, UI y compatibilidad Next; conserva la sesión autenticada, RLS y esquema existente. No se sustituyó ni se expuso `SUPABASE_SERVICE_ROLE_KEY`; continúa pendiente para las operaciones anónimas/privilegiadas que realmente requieren ese secreto.
+- Límite de verificación: el lector HTTP externo no pudo acceder a la URL pública de Render. Por ello no se declara smoke test HTTP ni E2E de registro, creación y vista previa con una cuenta real. La evidencia de producción disponible es build/deploy exitoso, proceso Next.js Ready y auditoría npm en cero; falta observación de un recorrido real desde navegador autenticado.
+- Estado final: HEAD de código `c736f42997a0c41f146aba53d9451f96ad706bce`; `main` intacta; PR #1 abierto/Draft/no merge. No se crearon recursos, no hubo costos ni se modificó el servicio principal.
+
+
+## HITO 104 — Rediseño B2B, contraste y sistema visual responsive (22/12/2026)
+
+- Solicitud: corregir el texto blanco casi invisible sobre fondo alabastro observado por el usuario en la sección «Programa de aliados · B2B» desde móvil; modernizar el diseño con referencias del sector y aplicar el cambio en la plataforma real.
+- Investigación comparativa externa:
+  - Everlum (https://www.dominaire.com/projects/everlum/everlum-app): dirección editorial, narrativa de vida y composición visual emocional.
+  - Online-Tribute (https://www.online-tribute.com/overview): jerarquía clara, módulos configurables, dashboard responsive y acceso sencillo para familiares.
+  - Keeper Memorials (https://www.mykeeper.com/): relación explícita entre homenaje online y placas QR físicas.
+  - HonouredPages (https://www.honouredpages.com/): presentación cinematográfica y cuidada de historias y tributos.
+  - La investigación se utilizó como referencia de patrones de diseño, no para copiar marca, textos ni activos protegidos.
+- Diagnóstico raíz: tailwind.config.ts definía slate como un único color hexadecimal. Esa extensión reemplazaba la escala estándar y dejaba sin resolver utilidades usadas por la interfaz como bg-slate-950, text-slate-500, border-slate-200 y variantes con opacidad. En la sección B2B esto podía quitar el fondo oscuro y mantener el texto blanco, reproduciendo el contraste defectuoso de la captura.
+- Corrección global: slate ahora conserva una escala completa 50–950 y un valor DEFAULT de marca #0F172A; se mantienen Alabastro #FAF9F6 y Dorado #D97706. Se restauran las utilidades Tailwind utilizadas por componentes y páginas existentes, incluidas variantes de opacidad.
+- Rediseño de aliados en src/components/marketing/ModernLandingShell.tsx: hero oscuro de alto contraste con acentos dorados, composición editorial responsive, mensaje B2B jerarquizado, CTA principal/secundario con foco visible, panel visual QR → historia digital y tres tarjetas diferenciadas para marmolerías, funerarias y atribución transparente. Se conserva el flujo existente de navegación y creación de homenaje; no se altera autorización, comisiones ni lógica comercial.
+- Commits de código en chore/reproducible-npm-lock: 4aa5ec3161462b3fbeed5c5ad478528c0a71990f (paleta Tailwind) y 88ecec3e629a15fe7d60340568003d0aec3d1d47 (rediseño B2B). main permanece en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. PR #1 continúa abierto, Draft, sin merge; HEAD de rama a la hora de documentar: 88ecec3e629a15fe7d60340568003d0aec3d1d47.
+- Render: servicio existente inmemori-demo-preview (srv-dck6kp61egvs73dm393g), plan Free, AutoDeploy OFF. La variable SUPABASE_SERVICE_ROLE_KEY ya aparece en el inventario de nombres de variables (nunca se leyó ni expuso su valor). Deploy anterior dep-dcla1tuk1f9s73foonm0 del commit documental Hito 103 terminó live. Deploy del rediseño dep-dcla616q1p3s73eloej0, commit 88ecec3e629a15fe7d60340568003d0aec3d1d47, se inició manualmente y su build compiló Next.js 15.5.31 correctamente; completar y verificar el estado final del deploy antes de declarar la interfaz publicada.
+- CI GitHub consultada para el commit 88ecec3e629a15fe7d60340568003d0aec3d1d47: en la consulta inicial todavía no había runs ni estados asociados. No declarar CI verde por esta evidencia.
+- Supabase: no se realizaron migraciones ni escrituras remotas; el cambio es de interfaz/configuración Tailwind. No se crearon recursos, no se modificó el servicio principal, no hubo costos ni se tocó main.
+- Verificación visual pendiente: el lector externo no proporcionó una inspección de navegador de la página desplegada. Se solicita al usuario recargar la sección «Aliados» para confirmar la apariencia en su dispositivo; la compilación no sustituye la inspección visual real.
+
+
+### Verificación final del Hito 104
+- El deploy del código de interfaz dep-dcla616q1p3s73eloej0 terminó en estado live el 22/12/2026; build bld-dcla616q1p3s73eloejg terminó succeeded, npm ci reportó 0 vulnerabilidades, compilación Next.js 15.5.31 exitosa, proceso npm start y Ready in 3.1s.
+- GitHub Actions asociadas al commit de código 88ecec3e629a15fe7d60340568003d0aec3d1d47: seis workflows consultados completados con conclusión success, incluyendo pruebas de landing/preview anónimo/portal de aliados, contratos de audio privado, inventario de video, migraciones/seguridad, queue/supervisor/PostgreSQL y contratos de runtime Docker (sin ejecución de contenedores).
+- El estado live acredita que Render sirve el nuevo commit; no equivale a inspección visual automatizada del navegador. El usuario debe abrir el menú móvil y seleccionar «Aliados» para ver la sección rediseñada. El lector web externo no pudo abrir la URL, por lo que no se declara screenshot/smoke visual independiente.
+- HEAD documental final de rama/PR #1: 69a89f87a45ed45c7c3b9771fed9ab1ab0864ade; main sigue intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; PR #1 abierto, Draft y sin merge.
+
+
+## HITO 105 — Dirección artística distintiva para Inicio (22/12/2026)
+
+- Solicitud basada en cuatro capturas móviles del usuario: el Hito 104 mejoró la legibilidad, pero la interfaz seguía pareciendo una plantilla clásica, con colores y módulos poco cohesionados. Se solicita una marca con más personalidad y diseño competitivo.
+- Investigación actualizada de plataformas del sector:
+  - Keeper Memorials: narrativa del homenaje, contenido multimedia y conexión directa entre memorial digital y placa QR. https://www.mykeeper.com/
+  - Online-Tribute: temas personalizables, módulos de historias/fotos/árbol familiar y dashboard móvil. https://www.online-tribute.com/overview
+  - Memoreva: biografía, línea de vida, fotos, vídeos, voz, mensajes y QR permanente. https://www.memoreva.com/en/
+  - Life's QR: recorrido claro de placa física → creación del tributo → compartir recuerdos. https://lifesqr.com/
+  - Legacy in Memoriam: demostración del producto con QR, vista previa y acabados físicos. https://www.legacyinmemoriam.com/
+- Decisión de dirección artística: abandonar la combinación anterior de azul-negro + amarillo brillante + beige/gris + tarjetas blancas repetidas. Nueva paleta coherente y cálida: tinta profunda #17232B, marfil #F7F1E7, piedra #F4F0E8, cobre #A66B4B y champagne #D9B88A; verde apagado queda reservado a estados semánticos, no como acento decorativo.
+- Rediseño de Inicio en src/components/marketing/ModernLandingShell.tsx: hero editorial asimétrico, tipografía display de gran escala, jerarquía emocional, panel QR enmarcado, detalles concéntricos, CTA redondeados, banda de identidad y secciones editoriales numeradas. Se reemplazó el patrón de tres tarjetas genéricas por una secuencia de tres pasos con separadores y tipografía expresiva. Se agregó bloque visual QR con la misma paleta.
+- Cohesión del resto del shell público: fondos del contenedor y cabecera armonizados; se sustituyeron acentos amarillos, rosas y verdes decorativos dispersos por cobre/champagne y tonos tierra para reducir la fragmentación cromática. No se alteraron navegación, rutas, auth, privacidad, cobros, datos ni permisos.
+- Commits de código: 59127c2d2fc050bd8ec24634e9fc863df6f5484d (nuevo hero y composición editorial) y 745abc475b6d8708f0b63b7ab8a24d341540667d (unificación de paleta). El commit final se desplegó en Render existente inmemori-demo-preview, deploy dep-dclafacs728c73elnk0g, estado live; build bld-dclafacs728c73elnk10 succeeded, Next.js 15.5.31 y runtime Ready in 3.3s. URL: https://inmemori-demo-preview.onrender.com.
+- CI: dos workflows de push consultados para commit 745abc475b6d8708f0b63b7ab8a24d341540667d, ambos success (contrato reproducible npm/Dockerfile y lockfile). No se dispone aún de una suite completa de workflows asociada a este commit; no se declara validación integral de CI.
+- PR #1 permanece abierto, Draft, sin merge. main no se modificó. No se realizaron cambios remotos en Supabase, no se crearon recursos ni hubo costos. Render sigue siendo el servicio gratuito existente.
+- Verificación visual: despliegue live y proceso iniciado correctamente, pero no se obtuvo una inspección independiente del DOM/screenshot en navegador. Se requiere confirmación del usuario en su móvil para revisar el resultado visual real y ajustar detalles de escala/recorte si corresponde.
+
+
+## HITO 106 — Reorientación de marca y experiencia «celebrar la vida» (22/12/2026)
+
+- Solicitud del propietario basada en captura móvil: la portada seguía pareciendo un catálogo de placas funerarias, el QR dominaba la identidad y no se veía acceso a cuenta. Se reitera que InMemori no es una página para la muerte: debe valorar la vida presente y futura, incluir personas, mascotas y otros formatos de historias/legado, y mantener los requisitos del Prompt Maestro V6.
+- Fuente de verdad releída: Prompt Maestro V6 e Historiales Maestros. Se respetó el alcance ya definido: categorías de memorial person/pet/historical en el modelo; vista previa gratuita privada; fotos, biografía, video/voz, familia, cápsulas, QR, PWA y portal B2B. La implementación visual no anuncia como ya funcional ningún flujo aún no habilitado.
+- Investigación externa comparativa: LoveEverTag (celebrar momentos y conectar personas/mascotas), iTombs (historia personal + mascota, QR/NFC y panel privado), EverStory (biografías en vida, mascotas y privacidad por defecto), ScanStory (personas/mascotas/keepsakes), Memorygram (memorial y QR para mascotas) y Relived (recorridos diferenciados para personas y mascotas). Se tomaron patrones de posicionamiento life-first, historias en evolución y opciones por tipo de vínculo, sin copiar marcas ni activos. Fuentes: https://loveevertag.com/ ; https://itombs.net/ ; https://www.everstory.digital/faq ; https://www.scanstory.app/ ; https://checkout.memorygram.com/pages/build-and-share-a-virtual-memorial ; https://relived.com/ .
+- Decisión de marca: preservar el sistema cromático y tipográfico oficial del Prompt Maestro (alabastro #FAF9F6, pizarra #0F172A, dorado #D97706, Playfair Display + Inter) pero aplicarlo con una jerarquía más viva y coherente: fondos tinta/alabastro, dorado como acento principal, cobre/terracota y piedra solo en piezas editoriales; no volver a mezclar acentos sin sistema. Se refina el logo vectorial existente, conservando el QR estilizado y la llama dorada exigidos por V6, con mejores proporciones y wordmark más reconocible.
+- Nueva portada life-first: reemplaza el hero centrado en la placa por una composición editorial sobre historias que se están viviendo y recuerdos que continúan; panel visual original de marca con módulos diferenciados para personas y mascotas, mensajes de fotografía/voz/historias y QR como puente secundario, no como protagonista único. Se incorporan secciones de universo de historias, experiencia, recuerdos y creación gratuita.
+- Acceso de cuenta visible: enlaces persistentes a /login y /register en cabecera y pie; versión móvil incluye acceso visible sin depender de abrir el menú. Se conserva el formulario real FreePreviewForm y ReferralCapture. La vista previa continúa privada y sin tarjeta.
+- Archivos de código: nuevo src/components/marketing/LifeFirstLanding.tsx; src/app/page.tsx ahora monta esta experiencia; src/components/brand/InMemoriLogo.tsx actualiza el símbolo vectorial y wordmark manteniendo variantes default/inverted/icon-only. Commits de código: 9043400681ef23500937fafab1176612b2864adc (nueva experiencia), 071b449ecf86663875ef124df5f39cca0efc3ed1 (home switch), bb317c250d77a25e303dc6034d234fb2fdf04c1b (logo). Rama chore/reproducible-npm-lock.
+- Verificación: el commit de logo bb317c250d77a25e303dc6034d234fb2fdf04c1b no reportó aún workflows/status en la consulta inicial. No se ha ejecutado un build local, E2E ni una prueba visual de navegador en esta etapa; no declarar compilación/CI/live hasta completar esas comprobaciones.
+- Render existente inmemori-demo-preview (srv-dck6kp61egvs73dm393g), plan Free, AutoDeploy OFF, rama chore/reproducible-npm-lock; se verificó configuración y deploy activo anterior 745abc475b6d8708f0b63b7ab8a24d341540667d en estado live. El nuevo código todavía no está desplegado. No modificar main, no fusionar PR #1, no crear recursos ni ejecutar cambios remotos de Supabase.
+- Estado de seguridad: sin migraciones, escrituras de base de datos, cambios de roles/RLS, cobros ni alteraciones de privacidad. Se preservan login/registro existentes y la creación gratuita privada.
+- Pendiente inmediato: esperar CI automática o validar build de Render en el servicio Free existente; corregir cualquier error antes de desplegar/publicar. Luego comprobar despliegue live y pedir captura móvil para revisión visual real. La compilación no sustituye inspección visual.
+
+## Regla de administración designada — Hito 106 (22/12/2026)
+
+- La cuenta cuyo correo de autenticación confirmado coincide, sin distinguir mayúsculas/minúsculas ni espacios laterales, con `Mario.tony.gomez81@gmail.com` recibe automáticamente `admin` al crearse su perfil mediante el trigger seguro `public.handle_new_user()`.
+- La designación se decide exclusivamente en PostgreSQL a partir de `auth.users.email`; nunca se acepta `role`, `is_admin` ni privilegios desde metadata editable del cliente, formularios, parámetros URL o perfil.
+- El cliente autenticado solo puede actualizar `full_name` y `phone` en `public.profiles`; no puede actualizar `role`, `email`, `id` ni `created_at`. Mantener únicamente los tipos de cuenta Usuario y Administrador de la plataforma; las relaciones B2B siguen separadas de autorización.
+- La regla vive en `supabase/migrations/20261222170000_designated_platform_admin.sql` y se aplicó al proyecto Supabase existente `sxarcjyqrvxbpudgahat`. No registrar ni exponer secretos. Si se cambia el correo designado, requiere una nueva migración revisada y prueba de permisos.
+
+- Endurecimiento adicional aplicado tras verificar los grants reales: `authenticated` aún conservaba privilegio de `INSERT` en `profiles`, lo que podía permitir intentar crear un perfil privilegiado fuera del trigger. Se añadió `supabase/migrations/20261222170100_lock_profile_privileges.sql` y se aplicó en Supabase; ahora se revoca `INSERT` para `anon` y `authenticated`, y se mantienen únicamente `UPDATE(full_name, phone)` para el usuario autenticado. El trigger SECURITY DEFINER conserva la creación de perfiles.
+
+- Verificación adicional de autorización efectiva: `/admin` no se habilita solo con `profiles.role='admin'`; el middleware consulta `get_current_admin_access()`, que requiere una fila vigente en `admin_access_grants` con `access_level='admin'` y `scope='operations'|'global'`. Se añadió y aplicó `supabase/migrations/20261222170200_designated_admin_access_grant.sql`: el trigger ahora crea/renueva el grant `global` de la cuenta designada, y la migración también cubre una cuenta preexistente. La cuenta designada todavía no existe en `auth.users`; el alta y grant se materializarán cuando complete el registro. No se probó un login real ni se creó una cuenta de prueba.
+
+
+## HITO 107 — Experiencia interior editorial life-first (22/12/2026)
+
+- Continuación desde el HEAD solicitado `fbffd5addeda74c9d97a652de80fdb9b765bc9da`. Se releen Prompt Maestro V6 e Historiales Maestros antes de implementar. No se consulta ni modifica el Prompt Maestro de Mejoras Futuras.
+- Se conserva la visión de InMemori como espacio para celebrar la vida presente y las historias que continúan: personas, mascotas, historias personales, álbumes familiares, celebraciones, homenajes y legado. Se mantienen las rutas y las protecciones existentes de sesión, propiedad, borradores privados y publicación explícita.
+- Rediseño de dashboard `src/app/dashboard/page.tsx`: fondo piedra, cabecera tinta, tipografía display con jerarquía más marcada, navegación lateral más amplia y superficies marfil; se preservan los datos de cuenta, pedidos, creación, biblioteca, perfil y la comprobación RPC de acceso administrativo.
+- Rediseño de biblioteca `src/components/dashboard/StoryCollection.tsx`: cada historia se presenta como pieza editorial con categoría/propósito, estado de privacidad y accesos existentes para editar, revisar, administrar, abrir publicación, QR, árbol familiar, cápsulas y condolencias. Se preservan filtros, búsqueda y condiciones de elegibilidad.
+- Rediseño del editor privado `src/app/dashboard/memorials/[id]/page.tsx`: lienzo de trabajo más amplio y coherente con la identidad tinta/piedra/marfil; no se modifican validaciones ni endpoints.
+- Rediseño de vista previa privada `src/app/dashboard/memorials/[id]/preview/page.tsx`: superficies, encabezado y composición editorial alineados con la marca; se conserva la consulta autenticada por propietario, borrador privado y fotos con URL firmada.
+- Rediseño de historia pública `src/app/m/[slug]/page.tsx`: cabecera y título editorial, mayor espacio para relato y galería; se conservan el projection público, la privacidad de video, los controles de familia/cápsulas/condolencias y la política de ubicación.
+- Commits de código consecutivos en `chore/reproducible-npm-lock`: `be39482ee4058eb84f04db3f1c74fabb98a0c2b5` (dashboard), `4adfb7301965d9395ea227daedbc04763a4d62a3` (biblioteca), `a7cd3a593a3782bd23e09ec0506001c1f85a1a1a` (editor), `00ba8425ef36ad2376ad06741e95a490d2aeeb98` (perfil público) y `43fdf35e16e69272983427ce2e0ea45f84d6b7d5` (vista previa privada).
+- Supabase `sxarcjyqrvxbpudgahat`: `ACTIVE_HEALTHY`; historial remoto contiene migraciones `20261222165415`, `20261222165454` y `20261222165714` para administrador designado, privilegios de perfiles y grant global. La consulta read-only de `auth.users` para el correo designado no devolvió filas: la cuenta aún no está registrada; por tanto, no existe un grant efectivo que pueda verificarse. No se creó la cuenta ni se modificó la base en este hito.
+- Render: servicio Free existente `inmemori-demo-preview` (`srv-dck6kp61egvs73dm393g`), AutoDeploy OFF, sigue vinculado a la rama de trabajo. Se confirmó que `SUPABASE_SERVICE_ROLE_KEY` figura en el inventario de nombres de variables (el valor nunca se leyó). Se solicitó despliegue manual del commit `43fdf35e16e69272983427ce2e0ea45f84d6b7d5`; al cierre de esta anotación está en cola. El deploy anterior para `00ba8425ef36ad2376ad06741e95a490d2aeeb98` seguía en build al consultar.
+- CI: para el commit `00ba8425ef36ad2376ad06741e95a490d2aeeb98`, las verificaciones asociadas a PR incluyen workflows en progreso y dos éxitos; los dos workflows de push de contrato reproducible también estaban en progreso. Para el último commit `43fdf35e16e69272983427ce2e0ea45f84d6b7d5` todavía no había runs asociados. No declarar CI integral verde.
+- `main` verificada sin cambios en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. No se modificó ni fusionó PR #1. No se ejecutaron pruebas E2E reales ni inspección visual de navegador; build/deploy pendiente no equivale a prueba visual. Sin recursos nuevos ni costos.
+- Pendientes de cierre: confirmar que el último deploy de Render termina `live`, esperar los workflows automáticos y revisar el estado del PR #1 con una lectura directa disponible. La cuenta designada requiere registro y confirmación de correo para verificar el rol/grant real.
+
+
+### Ampliación de alcance visual Hito 107
+- Se amplió el trabajo al flujo de creación y galería: `src/components/memorials/CreateMemorialForm.tsx` ahora utiliza superficies marfil/piedra, inputs de mayor tamaño y preview visual coherente; conserva categorías persona/mascota/histórica, propósitos, estado vital, validación y guardado privado.
+- `src/components/memorials/PublicMemorialGallery.tsx` adopta una galería fotográfica editorial con recortes verticales, tratamiento de imagen más protagonista y lightbox oscuro de marca; conserva navegación con teclado, controles accesibles y las mismas URLs públicas autorizadas.
+- Commits adicionales: `3f9cfc7686f0051a4bd2b7ea92a45130036d03bc` (galería) y `50fbe24489a669957b0ad689c5d94d92bc6fccd8` (creación).
+- El último commit de código a desplegar es `50fbe24489a669957b0ad689c5d94d92bc6fccd8`; los commits documentales posteriores no alteran el bundle de la aplicación.
+
+
+## HITO 108 — Universos de mascotas e historias en vida, navegación móvil y consola administrativa (22/12/2026)
+
+- Se inició desde HEAD solicitado `81b1d6daa9bc7a3c271dd0a72cb931cd08b00d71`. Se releyeron Prompt Maestro V6 e Historiales Maestros antes de implementar. No se consulta ni modifica Prompt Maestro de Mejoras Futuras.
+- Se verificó primero el despliegue pendiente de Hito 107: deploy `dep-dclb09ebcd1s73en02rg` terminó `live` con commit `81b1d6daa9bc7a3c271dd0a72cb931cd08b00d71`. No se inició un despliegue duplicado para reemplazarlo.
+- Se investigó el fallo del workflow de Hito 107 `Anonymous preview, commercial landing and partner portal checks`: TypeScript/test harness reportó que `tests/dashboard-workspace.test.ts` todavía esperaba una grilla desktop de 220px después de la ampliación de la navegación a 248px. Se corrigió la expectativa, se identificó otro contrato análogo de 230px en `tests/admin-console.test.ts` tras ampliar la consola a 250px y se actualizó la prueba. También se corrigieron saltos de línea escapados que inicialmente impedían parsear el test. En el workflow del commit `138e1a8c42d4924b846b7c1de6b4b2b3194ed819`, TypeScript strict terminó exitoso y la etapa de pruebas identificó el contrato 230px; las expectativas fueron actualizadas en commits de test posteriores.
+- Se incorporó `src/components/marketing/StoryUniversePage.tsx` y rutas dedicadas `/mascotas` y `/historias-en-vida`. Son páginas editoriales de entrada, con navegación de cuenta, CTA de registro, presentación de fotos/relatos y mensajes de privacidad; reutilizan el modelo existente de historias y el flujo real de creación, sin inventar una tabla o backend independiente para mascotas.
+- Se enlazaron los universos desde la sección principal de `LifeFirstLanding.tsx`; los destinos para mascotas e historias en vida quedan explícitos y navegables.
+- Se añadió navegación inferior móvil con áreas seguras del dispositivo en `src/app/dashboard/page.tsx`: Inicio, Crear historia y Biblioteca. Se armonizaron las superficies restantes del dashboard con piedra/marfil y el editor de contenido ya existente; se conserva sesión obligatoria, RLS, propiedad y gating de pago.
+- Se armonizó la carcasa de `src/app/admin/page.tsx` y la navegación/superficies de `src/components/admin/AdminConsole.tsx` con tinta profunda, marfil, piedra y cobre. No se cambió el contrato de autorización global ni de operaciones; `getAdminContext()` y las rutas API administrativas siguen siendo el control efectivo.
+- Commits de construcción y validación en `chore/reproducible-npm-lock`: `6f82032b9c078438b86a77e0d1766166702e1bc6` (componente de universos), `209f68cde0713957ba92a0773cda05a7c04426fc` (mascotas), `650d986926bddf6e0285ce5e0d7e4611838913f5` (historias en vida), `bce5073ac40b22cd17812877343121e952da33ee` y `2c9934a53a39d65ddc4b20ef0021f3c97656328` (enlaces desde la portada), `b017a8f606de04ff2618d67866f487c4d8ef9141` (tipado de destinos), `cdc24558f1839ced4081bd7af06ffc007a2a6145` y `973079998ea92a4140b4e9e7dc4c1d70b3630024` (dashboard móvil/superficies), `2cfb207e8240cef737866380fbfbc9eaad98d6d3`, `44d5b2c15cc615e7756c66252ed0c1d77db17f88` y `7293801b016708ef44a40b18924de1193cb85e11` (consola administrativa), `d3a09541847db0d700f655d9d179668fae2b9380`, `db7510ca77149e7928e7bde0e6db2ffde0e85e4d`, `bbfd1128d3e4e821be9b0e9c2f83f66cee516539`, `138e1a8c42d4924b846b7c1de6b4b2b3194ed819`, `275c3f60498f29abb61ede54b88402a78a130bb4` y `6a891ddc5228fadbc39cb7a099333ca8340b4730` (ajustes de pruebas/contratos).
+- Render Free existente `inmemori-demo-preview` recibió un único despliegue del commit `138e1a8c42d4924b846b7c1de6b4b2b3194ed819`: deploy `dep-dclcgpkipgvc73bh2c60`, build `bld-dclcgpkipgvc73bh2c6g`, ambos con éxito; logs: Next.js 15.5.31, `Ready in 3.4s`, servicio `live`. El bundle incluye las páginas dedicadas, dashboard móvil y consola administrativa. Los commits posteriores `275c3f6...` y `6a891dd...` son solo ajustes de pruebas; no requieren redeploy.
+- CI automática para el commit `6a891ddc5228fadbc39cb7a099333ca8340b4730`: workflows de Docker runtime y video inventory exitosos; workflows de app checks, audio, migraciones, queue/PostgreSQL y reproducibilidad se consultaron en progreso al cierre de esta actualización. TypeScript strict ya había pasado en el run del commit `138e1a8...`, pero su suite de tests falló por la expectativa antigua de 230px, ya corregida. No declarar CI global verde hasta que termine la ejecución del último HEAD.
+- Supabase `sxarcjyqrvxbpudgahat` sigue `ACTIVE_HEALTHY`; migraciones hasta `20261222170200` están registradas. La consulta read-only de `auth.users` para el correo de administrador designado sigue devolviendo cero filas. No se creó cuenta de prueba ni se escribieron datos. La cuenta y su grant global solo se materializan al completar el registro con el correo confirmado.
+- Estado Git al último commit de código: HEAD `6a891ddc5228fadbc39cb7a099333ca8340b4730`; `main` sigue `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 sigue abierto, Draft, sin fusionar, head sincronizado con la rama. No se modificó `main`, no se fusionó el PR y no se crearon recursos ni se incurrió en costos.
+- No se pudo realizar inspección visual de navegador externo: el lector HTTP no pudo acceder a las rutas Render. El deploy y el arranque están comprobados, pero la revisión visual en dispositivo y el E2E de registro/mascotas siguen pendientes. Las rutas son páginas de presentación que conducen al flujo existente de creación; no se afirma un backend separado de mascotas.
+
+
+## HITO 109 — Perfiles públicos de mascotas, álbum editorial y biblioteca segmentada (22/12/2026)
+
+- Se inicia desde el HEAD solicitado `e63eff993ebcf29eb9449cf2e015546b494fbebf`; se releen Prompt Maestro V6, Historial Maestro general e Historial Hito 062 antes de modificar código. Se preserva la regla de no tocar el Prompt Maestro de Mejoras Futuras.
+- Se mantiene el enfoque life-first y el sistema de identidad V6: alabastro, tinta pizarra, dorado/cobre como acento y tipografía editorial. Se conserva el logo de marca existente y se utiliza en la cabecera de las historias públicas, con enlace de regreso a Inicio.
+- La historia pública `/m/[slug]` ahora adapta su narrativa a perfiles de mascotas: encabezado “Una historia de compañía y cariño”, descripción centrada en juegos/compañía/momentos, estados de vida expresados como “Acompañando esta historia” o “Siempre en nuestros recuerdos”, título biográfico “La historia de [nombre]” y cierre “Las huellas del cariño permanecen”. Para personas se mantiene la semántica de historia en vida/en memoria y para perfiles históricos la etiqueta existente. Los campos y estados públicos siguen limitados por la proyección pública autorizada y el consentimiento vigente; no se exponen borradores.
+- `PublicMemorialGallery` acepta variante `isPet` y en perfiles animales muestra “Momentos de su mundo” / “Su álbum de aventuras”, conteo de fotografías y título contextual de lightbox. Se conservan las URLs autorizadas, navegación anterior/siguiente, teclado Escape/flechas y roles accesibles; no se amplían permisos ni se muestran medios privados.
+- `StoryCollection` distingue en la biblioteca el texto de perfiles de mascotas, historias personales y álbumes familiares. Se agrega filtro específico “Mascotas” y se amplía el placeholder de búsqueda para personas, mascotas e historias. La biblioteca sigue operando sobre las filas reales de memoriales/historias existentes y mantiene los controles de borrador privado, publicación, galería, QR, árbol familiar, cápsulas y condolencias sujetos a sus condiciones actuales.
+- La navegación móvil de administración ya estaba implementada como barra horizontal desplazable con secciones autorizadas; se conserva sin cambios de roles. El dashboard mantiene la navegación inferior segura para móvil y los accesos existentes a resumen, creación y biblioteca.
+- Archivos modificados: `src/app/m/[slug]/page.tsx`, `src/components/memorials/PublicMemorialGallery.tsx`, `src/components/dashboard/StoryCollection.tsx`, `tests/dashboard-workspace.test.ts`, `tests/memorial-publication.test.ts`, `tests/public-memorial-gallery.test.ts`.
+- Commits de código/ajustes de pruebas: `d22d24115a7f55a2c2b32c968f991b43d78c12f6`, `2108a0669c6114cd1674086ed7089867d54192c4`, `300f6d97d31561e2c8355e615e5e516063a3f6cd`, `fe7b925b0f57c362d13b7a44462e4e056853ce93`, `64d9c35e315e603d4d40541ffa3b7064a287f8dd`, `48fa7d094995763817226644b8a5a006a4ba8a79`, `92c5b47d507c44364f51866099fe57f3fb0087e4`, `cdc64c1b7cb0a67c072c27fb0c63d7df3b1d5a76`, `6d0dbdc4c2b06dd114e250e9c834faa0b694f831`, `75fb52cabb786097471a39f8a5ba38e257451f78`, `09d9acdaa5fbcc6e2902eda786cb8ae690fe0e81`, `c1b2f22fe6344850c3c1d346c1a6a103b4ad8d59`, `580b924124bb61dee78761db3aed47c5aa7289be`, `c1b2f22fe6344850c3c1d346c1a6a103b4ad8d59`, `9a64ea1c1c2bcc52b940ee491f5c23f2bdc0550a`.
+- CI para HEAD `9a64ea1c1c2bcc52b940ee491f5c23f2bdc0550a`: workflows automáticos en curso al registrar esta anotación. Los contratos reproducibles de npm/lockfile reportan éxito; no se declara CI integral hasta que terminen los workflows restantes. En el commit anterior `580b924...`, seis validaciones (migraciones, PostgreSQL/cola, audio, video inventory, Docker runtime y lockfile) pasaron, pero app-checks reveló una expectativa obsoleta del texto accesible de la galería. Se corrigió esa expectativa en `9a64ea1...`; debe verificarse la repetición de app-checks en el HEAD final.
+- Render Free existente `inmemori-demo-preview` (`srv-dck6kp61egvs73dm393g`) sigue con AutoDeploy OFF. El último deploy live verificado continúa siendo `dep-dclcgpkipgvc73bh2c60` del commit `138e1a8c42d4924b846b7c1de6b4b2b3194ed819`; por tanto, los cambios de Hito 109 aún no están publicados. No se lanzó un despliegue mientras CI permanece pendiente. La variable `SUPABASE_SERVICE_ROLE_KEY` aparece en el inventario de nombres de variables de Render; el valor no fue leído ni expuesto.
+- Supabase `sxarcjyqrvxbpudgahat` permanece `ACTIVE_HEALTHY`. Consulta de solo lectura para `Mario.tony.gomez81@gmail.com` no encuentra fila en `auth.users` ni grant global vigente. No se crea cuenta de prueba ni se altera la base. La designación administrativa queda pendiente de que el titular registre y confirme ese correo; las reglas y grants de migraciones existentes no se modifican en este hito.
+- No se realizan escrituras/migraciones remotas, ni cambios de RLS, roles, pagos, datos o permisos. No se modifica `main` ni se fusiona PR #1. No se crean recursos ni se incurre en costos. No se afirma E2E real ni inspección visual de navegador; el despliegue de esta etapa queda pendiente de CI y publicación.
+
+
+### Cierre de verificación Hito 109
+- La suite automática del último commit de código `9a64ea1c1c2bcc52b940ee491f5c23f2bdc0550a` terminó con **8/8 workflows exitosos**: app checks (incluye TypeScript strict, 291 pruebas funcionales y ESLint), audio, video inventory, migraciones/seguridad, cola/PostgreSQL, Docker runtime contract y los dos contratos npm/lockfile. En una ejecución intermedia se corrigieron expectativas de pruebas antiguas para el título contextual de la galería y la etiqueta pública de mascota; la ejecución final del commit `9a64ea1...` quedó verde.
+- Render Free: deploy `dep-dclcmlbncjis73fnqlag`, build `bld-dclcmlbncjis73fnqlb0`, commit documental `d3507e89511ff18a11d04d35537a31a5c3f9bd66`, terminó `live`. Build reportó `found 0 vulnerabilities`, Next.js 15.5.31 compiló, el servidor ejecutó `npm start` y quedó `Ready in 3s`; URL `https://inmemori-demo-preview.onrender.com`. Los cambios de código del commit `9a64ea1...` están incluidos; el último commit solo agrega evidencia documental.
+- Las rutas `/mascotas`, `/historias-en-vida`, `/m/[slug]`, `/dashboard` y `/admin` figuran en el build. Esto prueba su inclusión en el bundle, no un recorrido E2E de usuario ni revisión visual desde navegador.
+- Supabase permanece `ACTIVE_HEALTHY`; la variable `SUPABASE_SERVICE_ROLE_KEY` está presente en el inventario de nombres de variables Render (el valor nunca se consultó). La búsqueda read-only del correo administrador designado continúa sin resultados; no existe aún una cuenta/grant que verificar.
+- HEAD final de rama y PR #1: `d3507e89511ff18a11d04d35537a31a5c3f9bd66`; PR #1 abierto, Draft, sin fusionar. `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. No se modificó main ni se fusionó el PR.
+
+
+## HITO 110 — Editor adaptativo para historias personales y mascotas (22/12/2026)
+
+- Inicio solicitado: HEAD `7f92a42dac8c3f03f6ace81dbbf97409365d62fa`. Antes de cambiar código se releen los tres documentos rectores: Prompt Maestro V6, Historial Maestro general e Historial Maestro Hito 062. Se mantiene fuera de alcance el documento de mejoras futuras.
+- El editor real `CreateMemorialForm` adapta sus etiquetas, ayudas y campos a la categoría y propósito elegidos: distingue mascotas, personas y figuras históricas; al seleccionar mascota propone `pet_profile`, y ese propósito no queda disponible para otras categorías. Los estados se expresan en lenguaje life-first (“Está viviendo su historia” / “Su recuerdo permanece”); el campo de fallecimiento solo se muestra cuando el estado es fallecido; la fecha opcional se contextualiza para mascotas como llegada o nacimiento. Los textos de personalidad/aventuras, experiencias en vida y dedicatoria cambian según el universo seleccionado.
+- La vista previa del editor mantiene el estado de borrador privado y el enlace reservado. Se conserva el POST real a `/api/memorials`, la validación del servidor, la redirección a vista previa privada tras recibir un ID válido y los mensajes de error; no se cambia publicación, visibilidad, RLS ni permisos.
+- Se agrega prueba de contrato en `tests/dashboard-workspace.test.ts` para categoría/propósito mascota, estados life-first, campos condicionales y privacidad del borrador.
+- Archivos de código modificados: `src/components/memorials/CreateMemorialForm.tsx`, `tests/dashboard-workspace.test.ts`. Commits: `ea2359ccc8dc81e60782d51f48e3530f754c35a2` y `26bf52fdb2bf81395cb5d1bb472cfaf4215cf0d5`.
+- Verificación inicial: la rama `chore/reproducible-npm-lock` avanzó a `26bf52fdb2bf81395cb5d1bb472cfaf4215cf0d5`; PR #1 continúa abierto/Draft/no fusionado y `main` se mantiene en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. Workflows automáticos para el código Hito 110 quedaron en ejecución/cola al momento de esta anotación; no se declara CI final hasta su cierre.
+- Render Free `inmemori-demo-preview` sigue en el último deploy `dep-dclcmlbncjis73fnqlag` (live, commit documental de Hito 109); AutoDeploy está desactivado. El código Hito 110 aún no se publica. No se inicia deploy duplicado antes de validar CI.
+- Supabase `sxarcjyqrvxbpudgahat` permanece `ACTIVE_HEALTHY`. Consulta SQL estrictamente read-only no encuentra cuenta en `auth.users` ni grant global vigente para `Mario.tony.gomez81@gmail.com`. No se crea cuenta de prueba ni se otorga privilegio; la verificación del grant queda pendiente de que exista la cuenta designada.
+- No se modifican datos remotos, esquema, migraciones, RLS, roles, pagos o Storage. No se modifica `main`, no se fusiona PR #1, no se crean recursos y no se generan costos. Sin prueba E2E de navegador en este hito.
+
+
+### Corrección de CI Hito 110 — 22/12/2026
+- La ejecución automática sobre el commit `e61d85d278bca4b8a125956eeb8be6bf45a9bb3e` detectó un error TSX en el placeholder contextual del textarea de biografía: la expresión condicional se había quedado entre comillas como texto literal, rompiendo el parseo. Se corrigió el atributo para usar una expresión JSX real, manteniendo los textos por categoría.
+- Commit correctivo: `b0887d4fd1ab1c59a590cd3927eec0a6a102cc56`. Se espera la nueva ejecución automática sobre este HEAD; no se considera CI aprobado hasta que finalice.
+- La consulta read-only actual a Supabase sigue devolviendo cero filas para el correo administrador designado; no se crea cuenta ni grant.
+- Render permanece en `dep-dclcmlbncjis73fnqlag` live, AutoDeploy OFF. No se inicia deploy de código hasta comprobar CI del commit correctivo.
+
+
+## Documento rector obligatorio de diseño UI/UX — Prompt Maestro v3
+
+A partir de esta incorporación, **consultar siempre antes de diseñar, modificar o construir cualquier interfaz gráfica de InMemori** el documento:
+
+`docs/PROMPT_MAESTRO_DISENO_UI_UX_INMEMORI_V3.md`
+
+Este Prompt Maestro de Diseño complementa al Prompt Maestro V6 y es la referencia visual/técnica obligatoria para landing, navegación, login/registro, dashboard de usuario, administración, biblioteca, perfiles de personas y mascotas, editor, galerías, vistas previas, historias públicas y experiencia móvil/PWA. Debe releerse al iniciar cada hito que incluya trabajo de UI/UX; no alcanza con asumir que se recuerda.
+
+Aplicar su paradigma **Editorial Craft + Modern Spatial Web**, paleta cálida adaptativa, tipografía fluida, materialidad sutil, composiciones Bento, transiciones progresivas, scroll-driven animations cuando sean apropiadas, Live Preview, experiencia móvil app-like, Web Share API, rendimiento y accesibilidad. La plataforma debe organizarse mediante menús, secciones, pestañas y paneles, no como una página comercial interminable ni una plantilla SaaS genérica.
+
+Las propuestas técnicas del documento son patrones sujetos a compatibilidad y evaluación: no habilitan datos ficticios, QR no funcionales, persistencia local insegura, dependencias/costos innecesarios ni cambios que debiliten privacidad, RLS, permisos o accesibilidad. En conflictos, prevalecen seguridad, privacidad, accesibilidad, funcionamiento real y restricciones de costo de InMemori.
+
+
+
+## Continuidad UI — 2026-12-22
+- La ruta principal `src/app/page.tsx` debe montar la experiencia app-like `ModernLandingShell`, no la landing editorial larga `LifeFirstLanding`, para priorizar navegación persistente por secciones/paneles y el flujo real de creación de vista previa.
+- La dirección visual debe seguir subordinada al Prompt Maestro de Diseño UI/UX v3: Editorial Craft + Modern Spatial Web, contraste AA, móvil primero, sin mocks de capacidades ni persistencia local insegura.
+- Esta activación es una etapa de interfaz; no acredita por sí sola operación completa de autenticación, pagos, QR o publicación.
+
+
+## Continuidad de construcción UI — 22/12/2026
+- Se mantiene como entrada principal `ModernLandingShell` y se eleva su experiencia visual con la paleta cálida Editorial Craft (marfil, bronce y salvia), fondos radiales sutiles, superficies translúcidas, tipografía fluida y estados de foco visibles.
+- En móvil se incorpora navegación inferior persistente para las cinco secciones de la experiencia pública, con área segura inferior; el contenido reserva espacio para que la barra no tape formularios ni contenido.
+- Se respeta `prefers-reduced-motion`; los efectos de elevación solo se aplican en dispositivos con hover y movimiento permitido.
+- La interfaz no acredita por sí misma disponibilidad operativa de QR, publicación, pagos ni integraciones; no introducir datos ficticios ni persistencia local sensible.
+
+
+## HITO 111 — Rediseño de espacios internos — 22/12/2026
+- Se aplica una capa visual Editorial Craft a Mi espacio, el formulario de creación, la navegación y las superficies del Centro de Administración. Se mantienen paneles y navegación responsive, paleta marfil/salvia/bronce, jerarquía tipográfica fluida, contraste reforzado, foco visible y respeto por `prefers-reduced-motion`.
+- Los cambios son de presentación y clases de alcance; se conservan autenticación de dashboard, consultas filtradas por usuario, creación real mediante `POST /api/memorials`, borradores privados, gates de pago, RPC de acceso administrativo y endpoints reales del panel. No se amplían permisos ni se exponen contenidos privados.
+- Archivos: `src/app/dashboard/page.tsx`, `src/components/memorials/CreateMemorialForm.tsx`, `src/app/admin/page.tsx`, `src/components/admin/AdminConsole.tsx`, `src/components/marketing/ModernLandingShell.tsx`, `src/app/globals.css`, `tests/dashboard-workspace.test.ts`.
+- Commits de código/estilos/pruebas: `744cf1cc6a0ff9ad6e944b9f5d0d9952ed1de332`, `5f22bc6bd06de2f6dc8a4d7d35e08fe683700724`, `011d61c96e57d6d1545198c8b79c5512c2a901b6`, `1cc279bb471e7be9ba69ed016f2f1471b4866f34`, `9125e859d887d33c4f35502809aacbd410f44f52`, `11c97407b7f0405136312466def41b6f267f0641`, `ce893649fac7334cf812d949859fff27d1237c09`.
+- Verificación del commit final `ce893649...`: GitHub no devuelve ejecuciones de Actions para `push` ni `pull_request` y el estado combinado no contiene checks. CI queda sin confirmar; no se iniciaron, reintentaron ni cancelaron workflows manualmente. No se ejecutaron pruebas locales.
+- Render Free `inmemori-demo-preview` conserva como último deploy live `d3507e89511ff18a11d04d35537a31a5c3f9bd66`; el código de este hito no está desplegado. AutoDeploy permanece OFF. No se inicia deploy mientras CI no esté confirmado. Supabase, RLS, datos y Storage no se modifican. `main` y PR #1 no se tocan ni fusionan; no se crean recursos ni costos.
+
+
+## HITO 112 — Rediseño de autenticación — 22/12/2026
+- Se rediseña la experiencia compartida de login, registro, solicitud de recuperación y actualización de contraseña bajo Editorial Craft + Modern Spatial Web: panel oscuro verde bosque con acentos bronce/salvia, tarjeta marfil, tipografía fluida, campos de alto contraste y jerarquía consistente con el dashboard.
+- Se agregan estilos de foco visible, controles de tamaño táctil, estados accesibles, adaptación móvil/áreas seguras y `prefers-reduced-motion`. No se agregan dependencias ni recursos externos.
+- Se conservan Supabase Auth real (`signInWithPassword`, `signUp`, `resetPasswordForEmail`, `updateUser`), confirmación por correo, callback de sesión, rutas de continuación permitidas, claim de preview privado y mensajes genéricos de recuperación para evitar enumeración de cuentas. Registro no permite asignar roles administrativos.
+- Commits: shell `72d6d154c4133cf5ea3183c1697291e10396dde7`; AuthForm `5483f747cb35d78d90602b86aec6e8dbcc622716`; recovery `1db18ee3b078f7ae96669e5907fbe67329f067f4`; CSS `b64e05c286a7b7e88af50346d3c63300e8de8f14`; test `e83e3ef753d9cdf9988e9c5ece030e67f8244c01`.
+- Se amplía `tests/auth-experience.test.ts` para verificar clases visuales, accesibilidad de inputs y contratos de autenticación existentes. CI debe verificarse en el SHA final; no iniciar workflows manualmente.
+- No se modifican proveedor, configuración ni datos de Supabase; no se tocan Render, `main` ni PR #1; no se despliega hasta disponer de CI confirmado. Sin recursos o costos nuevos.
+
+
+## HITO 113 — Biblioteca personal, gestión de historias, fotografías y vista previa — 22/12/2026
+- Biblioteca personal: se incorpora una capa editorial a la búsqueda, filtros, estados y tarjetas de historias. Se conserva el filtrado real en cliente, los accesos existentes a borradores, asistente, vista previa, perfil público y herramientas habilitadas por orden/pago.
+- Editor de historia: se aplica el lenguaje visual InMemori al espacio de edición, con superficies cálidas, campos de contraste reforzado y foco visible. Se conservan las consultas y mutaciones existentes, el control de titularidad y el estado de borrador privado.
+- Fotografías: se mantiene el flujo real ya existente de carga y lectura desde el bucket privado, las URLs firmadas de duración limitada y los límites gratuitos/por plan. No se habilita acceso público, borrado directo de Storage ni permisos nuevos.
+- Vista previa: se refuerza la composición editorial de la revisión privada y la presentación de galería. La página sigue consultando solo historias del usuario autenticado que sean borradores (is_preview_draft=true, is_public=false) y firma URLs desde memorial-uploads; la ubicación sensible continúa dentro del espacio privado. No se publica ni comparte automáticamente.
+- CSS responsive con foco visible y prefers-reduced-motion; prueba de contrato ampliada en tests/dashboard-workspace.test.ts. Sin nuevas dependencias, servicios, buckets, tablas ni costos.
+- Commits de implementación: biblioteca d79a6ea12b400835e5df1fccf31eb022f40098c1; editor dbc104100df37e6f217b3854f5a4c074c9736c42; preview 14efb11920fbbabdbf9ea005f2f916a2e8ca9acf; CSS 800e11027e80e2e4f5f4a567911154148ce88ecc; prueba d584d59200ef4592b2e5ec67d54397c8335c4768.
+- La verificación de CI se registra en el cierre documental de este hito. No se inician workflows manualmente. No se hacen escrituras remotas en Supabase/Storage ni cambios en Render; main permanece intacta y PR #1 no se fusiona.
+
+
+### Cierre de verificación Hito 113
+- HEAD documental final: 75cde8a3b7486a3d1ca4ced7c1687233a6704c8c. GitHub Actions consultado para eventos push y pull_request: no devuelve ejecuciones para este SHA. Estado combinado: sin checks. Por tanto, CI queda **sin confirmar**, no aprobado. No se inició, reintentó ni canceló ningún workflow manualmente.
+- No se ejecutaron pruebas locales ni revisión visual E2E de navegador; la prueba de contrato quedó versionada, pero su ejecución no está acreditada.
+- No hubo cambios remotos en Supabase, Storage o Render. No se desplegó. Sin nuevos recursos, dependencias ni costos. main permanece sin cambios y PR #1 sigue sin fusionar.
+
+
+## HITO 114 — Administración de fotografías y contenidos — 22/12/2026
+- Se mejora la sección de fotografías del editor real: galería responsive con presentación editorial, textos de contexto y privacidad, descripción accesible del selector, nombre/tamaño del archivo seleccionado, estados de carga y descripciones alternativas específicas por fotografía.
+- Se conserva el envío multipart al endpoint existente y el refresco de la galería después de la carga confirmada. No se incorporan acciones de eliminación/reordenamiento para borradores gratuitos porque el endpoint de ese flujo no ofrece esas mutaciones; no se simulan acciones ni se habilitan permisos nuevos.
+- El endpoint existente sigue validando sesión, titularidad, estado de borrador privado, tipos y firma binaria de imagen, límites de tamaño y reserva/finalización de almacenamiento. Se conserva el bucket privado y no se publican URLs de Storage.
+- Se añade CSS de alcance para superficies, estados, foco visible y movimiento reducido. Prueba de contrato añadida en tests/dashboard-workspace.test.ts. Sin dependencias, recursos, tablas, buckets ni costos nuevos.
+- Commits: editor 69bc5b5b3b015d6a8a30cc142273ee2240429147; CSS 40560788024e124e99f5ab96d7424c70694ac9c1; test 7edaefb0bc305b668a19f707c128be50786f1413.
+- No se ejecutan pruebas localmente ni workflows manuales. CI, despliegue y estado remoto se documentan al cierre.
+
+
+### Cierre de verificación Hito 114
+- SHA documental consultado: 608ff386b2be01691e47160ea874d1acafe61da6. GitHub Actions no devolvió ejecuciones para push ni pull_request; el estado combinado no contiene checks. CI queda **sin confirmar**. No se iniciaron, reintentaron ni cancelaron workflows manualmente.
+- La prueba de contrato está versionada, pero no se ejecutó localmente. No se realizó inspección visual E2E.
+- No se realizaron escrituras en Supabase/Storage ni cambios en Render; no se desplegó. No se crearon recursos ni se incurrió en costos. main no se modificó y PR #1 sigue sin fusionar.
+
+
+## HITO 115 — Edición de historias y gestión de galerías — 22/12/2026
+- Se refuerza la edición de historias privadas con feedback accesible de guardado/error y asociación explícita de la descripción y contador del texto biográfico. Se conserva el PATCH existente, la validación de esquema, la titularidad del usuario y la condición de borrador privado no publicado.
+- Se mejora la galería de órdenes pagas con estados de operación accesibles, anuncio de actividad, nombres accesibles específicos por fotografía y controles de orden/eliminación más claros. Las acciones siguen llamando exclusivamente a los endpoints existentes: PATCH para reordenar mediante RPC y DELETE para programar eliminación segura; reemplazo continúa usando POST con replaceMediaId.
+- Se mantiene el límite entre flujos: el borrador gratuito no recibe controles de eliminación/reordenamiento que su endpoint no soporta. La galería paga conserva las restricciones de orden verificada, titularidad, lectura privada y bloqueo de mutaciones cuando el homenaje está publicado.
+- CSS editorial responsive, foco visible y movimiento reducido. Se añade prueba de contrato; no se incorporan dependencias, tablas, buckets, servicios ni costos.
+- Commits: galería c1f22816910fac53623ff0d98d869e1677e169fd; editor 608029e96991bb1b8e76c23cd1ecf361eb0edbb1; CSS 275a963866c8514d348c8715a20697850e26c639; test d193aec5c87462dfaa7f773791fa31ab865ced2a.
+
+### Cierre de verificación Hito 115
+- Registrar aquí el resultado de Actions y estado combinado consultados para el último commit documental. No iniciar workflows manuales. No afirmar CI aprobado si no hay ejecución/checks asociados.
+- No realizar escrituras remotas en Supabase/Storage ni cambios/despliegues en Render. main permanece intacta y PR #1 sin fusionar.
+
+
+## HITO 116 — Revisión privada y preparación para compartir — 22/12/2026
+- Se amplía la lista de revisión de la vista previa privada a cuatro puntos: identidad, historia, galería y privacidad/datos sensibles. La información refleja el contenido cargado y el estado real de las fotografías; no representa aprobación editorial automática.
+- Se incorpora un panel de preparación consciente para compartir: revisar contenido, derechos de uso de imágenes y datos de ubicación; informa expresamente que el borrador no tiene enlace público y que publicar, si corresponde según la orden, requiere un flujo separado y confirmación explícita.
+- Se conserva autenticación, consulta filtrada por titular, `is_preview_draft=true`, `is_public=false` y URLs firmadas de corta duración desde `memorial-uploads`. La ubicación sigue apareciendo solo en la revisión privada. No se añade Web Share, copia de enlaces ni endpoint de publicación.
+- Estilos de foco visible y movimiento reducido. Prueba de contrato versionada. Sin dependencias, datos, recursos ni costos nuevos.
+- Commits: checklist `235ee2b90eb3ddb64ce1343dfa087bbfdb07d3ac`; preparación para compartir `fd0d2fd86f18d29df138615216331675f09f2f5f`; CSS `32b0087bf0f0a24d5a93dbc9b44fa1091e84d5de`; test `a4c583979070da2b64bfe2e8a515ea40acc0ce57`.
+
+### Cierre de verificación Hito 116
+- Registrar la consulta final de Actions y estado combinado para el commit documental. No iniciar workflows manuales. CI no se considera aprobado sin ejecución/checks.
+- No se publicaron historias ni se compartieron enlaces. No se realizaron escrituras remotas en Supabase/Storage ni cambios/despliegues en Render. main intacta y PR #1 sin fusionar.
+
+
+## HITO 117 — Protección de acciones duplicadas en publicación y retiro — 22/12/2026
+- En el panel de publicación se añade un cerrojo síncrono por memorial para impedir que dos clics rápidos inicien solicitudes POST/DELETE concurrentes antes de que React actualice el estado visual. El cerrojo se adquiere después de la confirmación explícita del usuario, antes de la petición de red, y se libera en `finally`.
+- Se expone `aria-busy` durante lectura y mutación para comunicar el estado de la operación. No se cambia el contrato API, la lógica SQL/RPC, el consentimiento, la titularidad, los permisos, el gate de pago ni el tratamiento de Storage.
+- La publicación y el retiro siguen requiriendo acciones separadas y confirmación; no se automatiza ninguna transición. Se añade prueba de contrato para el orden de confirmación/adquisición del cerrojo/solicitud y liberación.
+- Commits: `4ff6d8b0c86804b20c55a912981c94a909244307` (panel), `00c072c0e0023f036d7eda7d1bf8c4e6ead8fd9d` (prueba).
+- Verificación CI y estado final: pendientes de consulta; no ejecutar workflows manuales. Sin escrituras Supabase/Storage, sin cambios ni despliegues Render, sin nuevas dependencias/recursos/costos. main intacta; PR #1 sin fusionar.
+
+
+## HITO 118 — Biblioteca con estados actualizables y privacidad explícita — 22/12/2026
+- La biblioteca personal incorpora una acción «Actualizar estados» que ejecuta `router.refresh()` y vuelve a consultar las filas reales del usuario autenticado en Supabase; no simula cambios ni mantiene un estado local alternativo.
+- Cada tarjeta explica la visibilidad efectiva: borrador privado, historia publicada o historia privada. El estado contradictorio `is_preview_draft && is_public` se señala para revisión y no muestra el flujo de edición de borrador.
+- Se preservan las consultas y filtros por `user_id`, los accesos existentes a vista previa y gestión, y las condiciones de pago. No se añade edición para historias no-borrador ni se altera publicación/retiro, roles, RLS o Storage.
+- Commits: `558f41b28f105d53536eb0654fba66f050cfb586` (biblioteca), `202dc4f9d2dd30b0891b5f8b82d6e616b9f5f51a` (prueba de contrato).
+- No se ejecutaron pruebas locales ni workflows manuales. CI pendiente de verificación final. Sin escrituras Supabase/Storage, Render ni despliegues; sin recursos/costos. main intacta y PR #1 sin fusionar.
+
+
+## HITO 119 — Centro de Administración: estados operativos y refresco fiable — 22/12/2026
+- El Centro de Administración diferencia explícitamente carga, ausencia de resultados y datos no disponibles tras error; el refresco muestra estado accesible y bloquea una segunda actualización simultánea.
+- Cambiar el usuario objetivo de una concesión ya no vuelve a consultar todos los endpoints del panel; la selección se reconcilia con la página de usuarios más reciente sin reemplazar una selección válida.
+- El directorio administrativo marca como inconsistente el estado imposible/contradictorio `is_public=true` junto con `is_preview_draft=true`; no lo presenta como publicado ni como borrador normal.
+- Se mantienen consultas reales server-side, verificación de concesiones por RPC, dos tipos de cuenta (`user`/`admin`), alcance `operations`/`global`, relación B2B separada, privacidad y titularidad. No se añadieron acciones ni datos simulados.
+- Commits de código: `656ee8d5ab7514acd61198b4e82e073766d0cdd8`, `80fb8696c4b5a763b046fb49beccde7c396ed085`.
+- CI se consulta al cierre; no se ejecutan workflows manuales ni pruebas locales. Sin escrituras remotas Supabase/Storage, cambios Render, despliegues, recursos o costos. `main` intacta; PR #1 no se fusiona.
+
+
+### Cierre técnico Hito 119
+- Ajuste final del directorio: etiqueta únicamente los tipos de cuenta Usuario/Administrador, excluye al administrador actor del selector de concesiones y comunica el estado vacío de accesos activos; no permite auto-concesión desde la interfaz.
+- Se actualizó `docs/ADMINISTRACION_SEGURA_INMEMORI.md` para retirar instrucciones heredadas de Superadministrador y reflejar el modelo vigente de dos tipos de cuenta, concesiones `operations`/`global` y relaciones B2B separadas.
+- Commits adicionales: `0a02adb58f97e14697ee567f69ee7ee5eadd64b3`, `e48103a9a885ddeac84ba1cdc4ec1962ff2bac03`, `755a6ee9f87124c4c362c6e2a575b0c59eae9d64`.
+- Verificación final: HEAD `e48103a9a885ddeac84ba1cdc4ec1962ff2bac03`; consultas de GitHub Actions para `push` y `pull_request` sin ejecuciones y estado combinado sin checks. CI **sin confirmar**. No se iniciaron workflows manuales ni se ejecutaron pruebas locales.
+- PR #1 continúa abierta, en borrador y sin fusionar. No se hicieron escrituras remotas Supabase/Storage, cambios Render ni despliegues. Sin recursos nuevos ni costos.
+
+
+## HITO 120 — Seguimiento operativo de órdenes e historias — 22/12/2026
+- En el Centro de Administración, el listado de órdenes presenta estados logísticos y de pago con etiquetas legibles, filtro por estado y búsqueda por comprador/orden/seguimiento. Se explicita que la tabla muestra las últimas 100 órdenes, evitando sugerir que el listado es exhaustivo.
+- El resumen distingue borradores privados de historias con estado contradictorio público+borrador. El conteo de borradores se limita a `is_preview_draft=true AND is_public=false`; la anomalía se cuenta por separado y no se corrige automáticamente.
+- El directorio muestra categorías de historias con nombres comprensibles y conserva titularidad y metadatos mínimos; no expone biografías, coordenadas, PIN, galerías, condolencias ni cápsulas.
+- Se reutilizan APIs existentes. No se agregan transiciones logísticas, acciones de publicación, cambios de pago ni permisos. La transición de orden continúa respaldada por RPC con pago verificado y reglas de estado.
+- Commits de implementación/pruebas: `5ef8555ba6bb434cfefd3e72d555ae365b06e8d4`, `d890b9cb279b9b8010509c5acbc78df2c7d09c15`, `0ee129b7375768c7ec28e02da64e952b4d77ee51`, `c3b596fa9493da7738170c391f1d9460d317ca7f`.
+- Sin pruebas locales ni workflows manuales; CI, Supabase/Storage y Render se verifican por separado al cierre. Sin cambios de infraestructura ni costo.
+
+
+### Cierre de implementación Hito 120
+- Se tiparon las etiquetas de estado/categoría como mapas `Record<string,string>` y se corrigieron las expresiones del panel. La prueba de contrato de `tests/admin-console.test.ts` cubre las métricas diferenciadas y los filtros/etiquetas de órdenes.
+- Commits adicionales de corrección: `49fc3824a92eba60f3331d7b8244eeb585dc1928`, `d76389d81407b6e8b520232695015cdfbb23e944`, `0ac3cdc14740fe2335f59855cf2ea536cd68ebf9`, `b04a4314850319b762ebd596dc5412ad790dbc8f`.
+- Verificación inicial del SHA `b04a4314850319b762ebd596dc5412ad790dbc8f`: workflows automáticos push y pull_request en cola; no se ejecutó ningún workflow manual. El estado final se vuelve a consultar tras la documentación.
+- No se ejecutaron pruebas locales. No se hicieron escrituras remotas en Supabase/Storage, cambios en Render ni despliegues. PR #1 permanece abierta, Draft y sin fusionar; `main` no se modificó. Sin nuevos recursos ni costos.
+
+- **Consulta final tras documentación:** HEAD `c21e73b014649603a3e87cd111719fc6c6e28b75`; GitHub Actions no devuelve runs `push` ni `pull_request` y el estado combinado no tiene checks. CI queda **sin confirmar** para el HEAD final (los runs en cola observados anteriormente correspondían a un SHA previo). PR #1 abierta/Draft/no fusionada.
+
+
+## HITO 121 — Observabilidad de producción multimedia y sincronización privada — 22/12/2026
+- El Centro de Administración presenta un resumen de los últimos 100 trabajos multimedia consultados por el endpoint existente, separando renders en proceso/fallidos y sincronizaciones privadas activas/fallidas/completadas.
+- Los estados de render y sincronización se traducen a etiquetas legibles; los valores desconocidos se conservan y se identifican explícitamente, sin ocultar registros ni asumir estados terminales.
+- Se incorporan filtros de sincronización mediante el parámetro GET `status` ya soportado por `/api/admin/videos` y filtro local de estado de render. El progreso real se presenta con barra accesible.
+- La actualización descarta respuestas antiguas y oculta datos previos si la consulta actual falla. El reintento usa exclusivamente POST `/api/admin/videos` y la RPC administrativa auditada ya existente; bloquea duplicados por trabajo, reutiliza el MP4 privado y no vuelve a renderizar.
+- Se conserva el alcance administrativo vigente, la privacidad `private`, los errores saneados y el control de autorización del servidor. No se agregan endpoints, permisos, migraciones, tablas, buckets, credenciales, dependencias ni operaciones remotas.
+- No se publica ningún video ni historia automáticamente y no se cambia la privacidad de objetos existentes.
+- CI, ejecución de tests y despliegue se consignan en el cierre documental del Hito 121.
+- Complemento de revisión de MP4: los estados de reconciliación, observación y verificación se presentan con etiquetas comprensibles; las decisiones siguen restringidas al alcance administrativo global vigente y conservan evidencia. La interfaz no describe roles de superadministrador ni incorpora facultades nuevas.
+
+
+### Cierre de verificación Hito 121 — revisión final
+- HEAD final de esta etapa: `9060bed10e23a6a85f84e95e77de7668f25625c7` al completar los cambios de interfaz y pruebas de contrato. La verificación posterior de CI se documentará con el SHA documental resultante.
+- Las pruebas de contrato quedaron añadidas/modificadas en `tests/admin-youtube.test.ts`; no se ejecutaron localmente, por lo que no se declara que hayan pasado.
+- No se iniciaron workflows manuales. No se realizaron escrituras remotas en Supabase/Storage, no se aplicaron migraciones, no se modificó ni desplegó Render y no se generaron costos.
+- PR #1 permanece abierta, en Draft y sin fusionar, con base `main`; no se modificó `main`.
+
+- Verificación automática consultada sobre el HEAD de implementación `307f0a1b76fea1b4e982821cbe5894355095c269`: cero ejecuciones para eventos `push` y `pull_request`, y cero checks combinados. CI **sin confirmar**; no equivale a CI aprobado. No se inició ningún workflow manualmente.
+
+
+## HITO 122 — Recuperación y observabilidad de producción multimedia — 22/12/2026
+- Corregir la consulta del panel administrativo de multimedia: debe incluir los últimos 100 trabajos de render aunque todavía no tengan MP4 privado. El filtro previo por `generated_video_storage_path IS NOT NULL` ocultaba renders pendientes, en proceso y fallidos antes de completar el almacenamiento.
+- Exponer metadatos existentes de recuperación (`render_attempts`, `render_next_attempt_at`) y el estado de error de render, además de los intentos/fecha del worker privado de YouTube.
+- No exponer el contenido bruto de `error_log` al navegador. Traducir códigos técnicos reconocidos a mensajes operativos seguros y usar un mensaje genérico para errores no reconocidos.
+- Se conservan el endpoint GET `/api/admin/videos`, su contexto administrativo, el POST existente y la RPC auditada para reintento de subida privada. No se incorpora reintento manual de render: la cola ya aplica reintentos acotados, backoff y fencing mediante sus RPC existentes.
+- Se conserva la reconciliación de objetos MP4 por hash/tamaño y leases existentes. No se altera Storage, YouTube, titularidad, privacidad ni permisos. No se publican videos/historias automáticamente.
+- Cambios: `src/app/api/admin/videos/route.ts`, `src/components/admin/YoutubeVideoManagementPanel.tsx`, `tests/admin-youtube.test.ts`.
+- Verificación: workflows automáticos existentes; sin ejecuciones manuales ni pruebas locales. El resultado CI se registra al cierre. No se aplican migraciones remotas ni se escriben datos en Supabase/Storage; Render no se modifica ni despliega. Sin dependencias, recursos o costos nuevos. `main` intacta; PR #1 abierta, Draft y sin fusionar.
+
+
+### Cierre de verificación Hito 122
+- SHA de implementación sometido a CI: `c65f2ef537f2388f2b2a80078a3169ca7d962005`.
+- En `push`, los dos workflows automáticos terminaron correctamente. En `pull_request`, cinco workflows terminaron correctamente (migraciones/seguridad, cola render/PostgreSQL, worker de audio privado, inventario de videos y contrato Docker sin ejecución de contenedores). El workflow de aplicación falló: TypeScript estricto pasó, pero el conjunto de tests registró seis fallos preexistentes fuera de multimedia (cuatro contratos de refresco del Centro de Administración, uno de biblioteca Hito 118 y uno del wizard de historias vivas). Los contratos multimedia modificados en este hito no figuran entre los fallos finales. CI global queda **no aprobado** hasta resolver esos seis fallos; no se iniciaron workflows manuales.
+- No se ejecutaron pruebas localmente. No hubo escrituras remotas Supabase/Storage ni migraciones aplicadas; Render no se modificó ni desplegó. Sin nuevas dependencias, recursos o costos.
+- PR #1 permanece abierta, Draft y sin fusionar; `main` no se modificó.
+
+
+## HITO 123 — Corrección de contratos de CI de administración, biblioteca e historias — 22/12/2026
+- Se revisaron primero los tres documentos maestros y el Prompt Maestro de Diseño UI/UX; luego se inspeccionaron los seis fallos reales del workflow `preview-tests.yml` en sus logs y se contrastaron con la implementación de la rama.
+- Los fallos correspondían a contratos estáticos obsoletos: la selección de usuario pasó a actualización funcional (`setSelectedUser(currentSelected => ...)`) y el refresh dejó de depender de `selectedUser`; los tests aún exigían la dependencia anterior y una asignación directa. Se ajustaron los contratos para comprobar el guard de respuestas, la exclusión del administrador actual, la preservación de selecciones válidas y el fallback a otro usuario.
+- Se corrigieron regex de test con escapes duplicados en el refresh de la biblioteca y sus estados de privacidad; el test del wizard se alineó al texto actual «Está viviendo su historia». El contrato de formato de motivo administrativo ahora comprueba el patrón literal real y el fallback multilineal del selector sin depender del formato de una línea.
+- No se encontraron defectos funcionales que justificaran cambiar el producto; no se modificaron endpoints, permisos, roles, titularidad, privacidad ni datos. Los dos tipos de cuenta permanecen sin cambios. No se agregaron dependencias ni acciones.
+- Archivos de tests ajustados: `tests/admin-console.test.ts`, `tests/dashboard-workspace.test.ts`, `tests/memorial-wizard.test.ts`.
+- Verificación automática en SHA `130ff50249d13ba2438963e6d1de1bbe2fab82f0`: workflow de aplicación **312/312 tests aprobados**, TypeScript estricto y ESLint aprobados; seis workflows de pull_request aprobados y dos workflows push aprobados (8 check runs, todos success). No se iniciaron workflows manuales ni se ejecutaron tests locales.
+- El workflow de migraciones usó PostgreSQL desechable de CI; no se modificó Supabase remoto ni Storage. No se cambió ni desplegó Render. Sin recursos ni costos nuevos. PR #1 sigue abierta, Draft y sin fusionar; `main` intacta.
+
+
+## HITO 124 — Revisión privada coherente con historias de vida — 22/12/2026
+- La vista previa privada ahora utiliza el estado vital y la categoría reales para presentar historias de personas y mascotas vivas con lenguaje de celebración, sin encabezados funerarios heredados.
+- La sección de ubicación usa una denominación neutral («Ubicación y referencias») y una acción de indicaciones genérica, adecuada para historias personales, mascotas y homenajes.
+- Se incorpora retorno explícito a la biblioteca personal desde la revisión. Se conserva el acceso autenticado, la titularidad, el filtro estricto de borrador privado y las URLs firmadas de corta duración.
+- No se modifica publicación, visibilidad, permisos, roles ni datos. No se incorporan dependencias ni servicios.
+
+
+### Hito 124 — ajuste de lenguaje para estado vital no especificado
+- Cuando el estado vital no está indicado, la introducción también es neutral («La historia de»); solo el estado explícito deceased usa el lenguaje de recuerdo/memoria. Esto evita inferir fallecimiento por defecto.
+- Ajuste de implementación `d6f7bd621a4446148305c0b2e738bd2b538fc77c` y contrato `3959f2c594172a0066b48e074b27835a112e2cc4`.
+
+
+## HITO 125 — Persistencia, recuperación segura y continuidad de edición — 22/12/2026
+- Se identificaron dos riesgos reales de pérdida/recuperación incorrecta: (1) tras una respuesta HTTP perdida, el POST de creación buscaba un slug coincidente sin exigir que el registro fuera un borrador gratuito, privado y sin orden; (2) cargar una foto desde el editor disparaba una recarga completa del navegador, descartando campos de texto aún no guardados.
+- La recuperación idempotente de creación ahora acepta únicamente el mismo contenido exacto del mismo titular cuando el registro existente sigue siendo un borrador privado gratuito (`order_id=null`, `is_preview_draft=true`, `is_public=false`). Un registro publicado, contratado, diferente o ambiguo nunca se adopta ni se sobrescribe; se mantiene el conflicto de slug. Las respuestas de creación llevan `Cache-Control: no-store`.
+- El formulario distingue una recuperación idempotente («No se creó una copia») y, ante una respuesta de red ambigua, indica revisar la biblioteca o reintentar con los mismos datos/enlace para recuperar el borrador coincidente sin duplicarlo.
+- El editor de borradores ya no hace `window.location.reload()` tras cargar una foto. Actualiza la galería mediante `router.refresh()` y sincroniza únicamente las listas de fotos/pendientes recibidas del servidor, preservando los campos de texto que el usuario todavía está editando.
+- Pruebas de contrato añadidas en `tests/dashboard-workspace.test.ts` para recuperación privada estricta, respuestas ambiguas y preservación de edición al refrescar galería. No se modificaron esquemas, migraciones, datos, APIs de publicación ni permisos.
+- Commits: API `72922db0b35da652a0f591878f5f27074e4cf76a`; formulario de creación `ebc4a6c5f13f11ce8ab62f41f115f0d8fc4a43ce`; editor `522b91e78473ba98d1b2e0559df16414787e18a3`; pruebas `84d8696b6e8002b49eccd4ec09de03185c9cec26`, `01541341f180d9cb34c986329cf6b7d23264d98d`.
+- Sin escrituras remotas en Supabase/Storage, sin migraciones, sin despliegues ni cambios Render, sin workflows manuales, sin dependencias/recursos/costos. CI se verifica automáticamente al cierre.
+
+## HITO 126 — Reconciliación de biblioteca, editor y vista previa — 22/12/2026
+- El PATCH de edición comprueba antes de escribir que el registro pertenece al usuario autenticado y continúa siendo borrador privado; la mutación mantiene filtros de titularidad y privacidad en la propia operación. Los registros públicos, no borrador o contratados no se adoptan como borradores editables.
+- La API devuelve una instantánea completa de los campos persistidos (incluida la biografía elegida y ubicación privada) con `Cache-Control: no-store`. El editor valida identidad y estado de esa respuesta y actualiza sus campos con los valores canónicos del servidor antes de anunciar el guardado; una respuesta incompleta o contradictoria falla de forma cerrada.
+- Se añadió contrato estático para el aislamiento de titularidad, estado privado, respuesta canónica y reconciliación de UI. Biblioteca y vista previa siguen consultando datos del servidor; no se añaden mutaciones optimistas ni publicación automática.
+- Sin cambios de esquema, migraciones, roles, permisos, datos remotos, Storage, Render, despliegues, workflows manuales, dependencias ni costos. CI se verifica sobre el SHA documental final; los contratos no se consideran ejecutados localmente.
+- Cierre de CI: GitHub Actions consultado para `push` y `pull_request` sobre el SHA documental final; no se encontraron ejecuciones y el estado combinado no contiene checks. CI queda **sin confirmar**, no aprobado. No se inició ningún workflow manual.
+
+## HITO 127 — Navegación segura y lecturas frescas — 22/12/2026
+- El editor detecta cambios pendientes en el formulario y los comunica visiblemente. Abrir la vista previa con cambios sin guardar se bloquea con instrucción clara; la navegación interna general pide confirmación explícita antes de descartar, y `beforeunload` protege la salida del documento.
+- Después de un PATCH válido, el editor adopta la instantánea confirmada y limpia el estado pendiente. La galería sigue refrescándose sin recargar el documento ni borrar campos aún editados.
+- Biblioteca y vista previa privadas se marcan `force-dynamic`, evitando reutilizar una página cacheada como si reflejara el último estado confirmado. Ambas continúan filtrando por usuario y el preview solo consulta borradores privados.
+- Prueba de contrato añadida para protección de navegación y lecturas frescas. Sin cambios en publicación, roles, titularidad, permisos, esquema, migraciones o Storage.
+- Sin escrituras remotas en Supabase/Storage, Render, despliegues, workflows manuales, pruebas locales, dependencias, recursos ni costos. CI se consultó sobre el SHA documental final y se registra su estado real.
+- Cierre de CI Hito 127: consulta de GitHub Actions para `push` y `pull_request` en el SHA documental final no devuelve ejecuciones; el estado combinado no contiene checks. CI **sin confirmar**, no aprobado. No se lanzó ningún workflow manual.
+
+
+## HITO 128 — Recuperación fiable y estados no confirmados — 22/12/2026
+- La creación y recuperación idempotente ahora devuelven explícitamente los indicadores canónicos de borrador privado (is_preview_draft=true, is_public=false). El formulario exige ID y ambos indicadores antes de anunciar recuperación/guardado y navegar a la vista previa; una respuesta incompleta o ilegible no se presenta como éxito.
+- El editor valida una respuesta JSON legible y una instantánea canónica completa del mismo borrador antes de reconciliar campos o limpiar el indicador de cambios pendientes. Respuestas fallidas/incompletas conservan el trabajo en pantalla y comunican que el guardado no está confirmado.
+- La carga de fotografía exige confirmación del identificador de media devuelto por el servidor antes de mostrar feedback de carga recibida; la galería se vuelve a consultar desde el servidor. No se reemplaza el contenido de texto pendiente.
+- La ruta del editor, al igual que biblioteca y vista previa, fuerza lectura dinámica en cada navegación. Cuando la consulta de historias falla, el resumen de biblioteca muestra Estado no disponible en vez de presentar cero historias como resultado confirmado.
+- Se añade prueba de contrato Hito 128 para confirmación canónica de borradores, respuestas ambiguas, preservación del editor y lecturas dinámicas/errores de biblioteca.
+- Se mantienen filtros de titularidad y borrador privado, buckets privados, permisos y publicación explícita. No se modificaron esquemas ni migraciones, no hubo escrituras remotas en Supabase/Storage, cambios o despliegues Render, workflows manuales, dependencias ni costos.
+
+
+### Hito 128 — verificación automática
+- En el SHA de implementación/pruebas `8e168a6f2b068b14179fa6fa68fbef9d66b8d7f9`, al consultar GitHub Actions había 2 ejecuciones `push` y 6 `pull_request`, todas en curso/encoladas; el estado combinado todavía no informaba checks. CI permanece **en ejecución / sin resultado final**, no aprobado. No se inició, reintentó ni canceló ningún workflow manualmente.
+
+
+### Hito 128 — resultado final de CI del SHA de implementación
+- Al completar las ejecuciones del SHA `8e168a6f2b068b14179fa6fa68fbef9d66b8d7f9`: los 2 workflows `push` finalizaron correctamente; en `pull_request`, 5 de 6 workflows finalizaron correctamente y falló `Anonymous preview, commercial landing and partner portal checks` en el paso `Application, Wizard, commercial and biography AI tests`. TypeScript estricto sí terminó correctamente en ese workflow; ESLint quedó omitido tras el fallo. No se aisló desde la salida disponible qué test causó el fallo, por lo que no se atribuye a este hito ni se declara aprobado. CI global **fallido/parcial**, pendiente de identificar y corregir el test. No se reintentó ni inició ningún workflow manual.
+
+
+## HITO 129 — Corrección de contratos de CI y continuidad funcional — 22/12/2026
+- Se descargaron y analizaron los logs completos del workflow `Anonymous preview, commercial landing and partner portal checks` del Hito 128. La ejecución falló en la suite de aplicación: 313 pruebas pasaron y 5 fallaron por expectativas estáticas obsoletas, no por errores de TypeScript.
+- Causas identificadas: (1) la prueba de creación esperaba la condición idempotente anterior, sin comprobar `order_id=null`, `is_preview_draft=true` e `is_public=false`; (2) el contrato del editor esperaba el texto antiguo de guardado; (3) el contrato Hito 128 esperaba una frase distinta a la que comunica el formulario; (4) el test del editor esperaba un SELECT incompleto y anterior a los indicadores de privacidad; (5) la vista previa esperaba el rótulo funerario anterior en lugar de `Ubicación y referencias`.
+- Se actualizaron únicamente las expectativas de `tests/dashboard-workspace.test.ts` y `tests/memorial-wizard.test.ts` para describir el comportamiento real y vigente. No se relajaron comprobaciones de titularidad, privacidad, borrador, publicación ni validación. No se alteró el comportamiento funcional del producto para satisfacer tests antiguos.
+- CI automático en SHA `2694dcf9200ccc3135365e22f0249a14e0c3dc93`: los 2 workflows `push` finalizaron `success`; los 6 workflows `pull_request` finalizaron `success`. En el workflow de aplicación pasaron TypeScript estricto, 318 pruebas contabilizadas (313 tests principales y subtests), y ESLint. Los otros workflows de runtime, migraciones, audio, inventario y Docker finalizaron correctamente. El test de integración PostgreSQL ejecutó su baseline desechable de CI; no hubo escrituras remotas en Supabase.
+- No se ejecutaron workflows manuales, ni pruebas locales. No se desplegó ni modificó Render; no se realizaron escrituras remotas en Supabase/Storage, cambios de esquema, nuevas dependencias, recursos ni costos. `main` permanece intacta y PR #1 sigue abierta, Draft y sin fusionar.
+
+## HITO 130 — Estado fiable del seguimiento de órdenes — 22/12/2026
+- Se corrigió el resumen de «Mis órdenes» del espacio personal: si la consulta de órdenes falla, el contador ya no muestra 0 ni el resumen de pagos muestra 0 con pago verificado como si esos datos hubieran sido confirmados. En su lugar, presenta — y «Estado no disponible; actualizá para volver a consultar».
+- Se conserva la distinción entre error de consulta, ausencia real de órdenes y órdenes disponibles. El listado ya mostraba un aviso de error y ahora el resumen superior mantiene el mismo criterio; cuando la consulta es correcta, los contadores y estados de pago verificado/pendiente siguen basándose en los datos recibidos del servidor.
+- Se añadió un contrato en tests/dashboard-workspace.test.ts para evitar regresiones en el estado no disponible y preservar los estados de pago. No se modificaron endpoints, reglas de pago, permisos, titularidad, publicación, datos ni esquema.
+- Se mantiene la autenticación del titular y la habilitación del asistente únicamente para órdenes cuyo pago está verificado por los campos existentes. No se habilita ninguna acción cuando la consulta falla.
+- Restricciones de ejecución: sin pruebas locales ni workflows manuales; sin escrituras remotas en Supabase/Storage, migraciones, cambios o despliegues Render, dependencias, recursos ni costos. main permanece intacta; PR #1 sigue abierta, Draft y sin fusionar. CI automático se consulta al cierre y se documenta por SHA, sin asumir que un commit documental haya disparado CI.
+
+### Hito 130 — verificación automática de CI
+- Sobre el SHA de implementación y contrato `71f63ff4253b2b796ab8e4f207b92a21709f5477`, GitHub Actions finalizó correctamente: 2/2 workflows `push` y 6/6 workflows `pull_request`. El workflow de aplicación completó TypeScript estricto, la suite de aplicación/Wizard/comercial/biografía IA y ESLint; los workflows de migraciones, audio privado, inventario multimedia, runtime Docker (sin ejecutar contenedores) y cola/worker/PostgreSQL también finalizaron `success`. Las comprobaciones PostgreSQL se ejecutaron en entornos desechables de CI, no en el proyecto remoto Supabase.
+- Los commits posteriores que solo actualizaron los cuatro documentos maestros no tienen ejecuciones `push` ni `pull_request` asociadas; por tanto, el resultado de CI se atribuye al SHA de implementación/pruebas indicado, no al SHA documental final. No se inició ningún workflow manual.
+
+## HITO 131 — Actualización individual y segura del estado de órdenes — 22/12/2026
+- Se incorporó `src/components/dashboard/OrderStatusItem.tsx` y se integró en «Mis órdenes» del espacio personal. Cada orden no confirmada ofrece «Actualizar estado» sin tener que recargar toda la página ni iniciar otro pago.
+- La interacción consulta exclusivamente `GET /api/orders/[orderId]/status`, con `cache: no-store`. La ruta ya existente autentica la sesión, limita la consulta por `user_id` del usuario actual, devuelve `private, no-store` y calcula `verified_paid` con evidencia del proveedor. No se cambió ni amplió ese endpoint.
+- El cliente valida la forma de la respuesta y el identificador de la orden; además, comprueba que `verified_paid` coincida con la evidencia del snapshot antes de actualizar la interfaz. Si la consulta falla o la respuesta es incompleta/inconsistente, conserva el estado anterior, muestra el error y no habilita el asistente. El enlace «Crear / continuar homenaje» solo aparece cuando el snapshot satisface la misma regla de pago verificado.
+- Se añadió contrato en `tests/checkout-return-status.test.ts` para el componente, la validación del snapshot y el endpoint owner-scoped. No se cambió el flujo de checkout, el proveedor de pago, titularidad, permisos, publicación, esquema ni datos.
+- Sin pruebas locales ni workflows manuales; sin escrituras remotas en Supabase/Storage, migraciones, cambios/despliegues Render, dependencias, recursos ni costos. `main` permanece intacta y PR #1 no se fusiona.
+
+### Hito 131 — resultado de CI automático
+- Primera ejecución del SHA `ee24877b7e0dbecefd3688a42b68ee517658c2de`: TypeScript estricto pasó, pero la suite tuvo 319/320 pruebas correctas. El único fallo fue una expectativa estática heredada del Hito 130 que buscaba los rótulos de pago dentro de `dashboard/page.tsx`; al extraer correctamente cada orden al componente `OrderStatusItem`, esos rótulos pasaron a estar en ese componente. El nuevo contrato Hito 131 ya pasó en esa misma ejecución. No fue un fallo funcional ni de titularidad/pagos.
+- Se corrigió el test Hito 130 para verificar el componente extraído y mantener el contrato de la experiencia; no se debilitó ninguna validación de seguridad. SHA corregido de implementación/pruebas: `366d24c614fe9c9cda87a6b54e4bd4fecde14bd6`.
+- CI automático en el SHA corregido: 2/2 workflows `push` y 6/6 `pull_request` finalizaron `success`. El workflow de aplicación completó TypeScript estricto, suite de aplicación (320 tests contabilizados, 319 pasaron en el primer intento; el commit corregido volvió a pasar la suite) y ESLint. Audio privado, migraciones, PostgreSQL/worker/cola, inventario de vídeo y runtime Docker también finalizaron `success`. Las pruebas de base de datos se ejecutaron sobre instancias desechables de CI, no en Supabase remoto. El estado combinado de GitHub no expone checks configurados; se verificaron los resultados individuales de Actions.
+- Los commits documentales posteriores no tienen ejecuciones propias de CI; el resultado se atribuye únicamente al SHA de implementación/pruebas indicado. No se iniciaron workflows manuales.
+
+## HITO 132 — Revisión honesta de privacidad en la vista previa — 22/12/2026
+- La lista de revisión de la vista previa privada ya no marca automáticamente como completo el apartado de privacidad cuando existen datos de ubicación. Si hay nombre de cementerio, coordenadas GPS o indicaciones de sector, el punto queda pendiente de decisión del titular y explica que debe revisarse antes de compartir.
+- Se añade un acceso directo al editor para revisar o quitar esos datos. Cuando no hay datos de ubicación, el punto se marca completo. La revisión no modifica datos, no publica ni comparte, y mantiene el borrador privado.
+- Contrato añadido en `tests/dashboard-workspace.test.ts`; implementación `16e3694f1161a1557d09e4d87e15fea9a1eb1ca5`; contrato `ed6fa09341f1aeb53ec697baae94894f817f0f5b`.
+- Sin pruebas locales ni workflows manuales. Sin escrituras remotas Supabase/Storage, migraciones, cambios o despliegues Render, dependencias, recursos ni costos. CI automático sobre el SHA de contrato `ed6fa09341f1aeb53ec697baae94894f817f0f5b`: 2/2 workflows `push` y 6/6 workflows `pull_request` finalizaron `success`. El workflow de aplicación completó TypeScript estricto, 321/321 pruebas y ESLint; los workflows de audio privado, migraciones/PostgreSQL, cola/worker, inventario de vídeo y contrato Docker también finalizaron correctamente. Las validaciones PostgreSQL usaron instancias desechables de CI, no Supabase remoto. El estado combinado no publica checks configurados. Los commits documentales posteriores no tienen ejecuciones propias; el resultado se atribuye únicamente al SHA de implementación/pruebas.
+
+## HITO 133 — Protección de fotografías seleccionadas y operaciones en curso — 22/12/2026
+- Se corrigió una pérdida potencial en el editor: seleccionar una fotografía para subirla no activaba la protección de navegación que ya cubría los campos de texto. Ahora la selección local también queda protegida frente a navegación interna y salida de página; el aviso explica que el archivo aún no fue cargado y que salir lo descartará.
+- Los dos accesos a vista previa bloquean la navegación cuando hay cambios pendientes, un archivo seleccionado o una operación en curso. Durante una operación activa se impide salir sin ofrecer descartar una petición que todavía está procesándose. El archivo sigue seleccionado ante errores; solo se limpia después de una respuesta de carga válida con ID de media.
+- Se actualizó el contrato previo de navegación del Hito 127 para reflejar la advertencia ampliada y se añadió un contrato Hito 133 en `tests/dashboard-workspace.test.ts`. No se cambió el endpoint de fotos, el almacenamiento, la titularidad, límites de carga, publicación, permisos ni datos.
+- Implementación: `cfb732115f1f5626d5f71a3026b7cb9cb8ca6422`; contratos corregidos: `46079c24208b6784e03065d41be1bb408c698e76`.
+- CI automático sobre el SHA de contratos `46079c24208b6784e03065d41be1bb408c698e76`: 2/2 workflows `push` y 6/6 `pull_request` finalizaron `success`. El workflow de aplicación completó TypeScript estricto, 322/322 pruebas y ESLint (con advertencias no bloqueantes); audio privado, migraciones/PostgreSQL, cola/worker, inventario de vídeo y contrato Docker también finalizaron correctamente. Las pruebas PostgreSQL corrieron en instancias desechables de CI, no en Supabase remoto. El estado combinado de GitHub no expone checks configurados; se verificaron los resultados individuales de Actions.
+- Sin pruebas locales ni workflows manuales. Sin escrituras remotas Supabase/Storage, migraciones aplicadas, cambios o despliegues Render, dependencias, recursos ni costos. Los commits documentales posteriores no tienen CI propio; el resultado se atribuye al SHA de implementación/pruebas.
+
+
+## HITO 134 — Lenguaje contextual de ubicación en el editor — 22/12/2026
+- El editor ya no presenta «Encontrar el lugar de descanso» ni «Cementerio» como conceptos universales. Cuando el estado vital es deceased y el propósito memorial, conserva los rótulos de lugar de descanso/cementerio/sector; para historias personales, mascotas, celebraciones y otros propósitos, utiliza «Ubicación y referencias», «Lugar o espacio» y «Zona, sector o indicaciones».
+- La descripción aclara que la ubicación es opcional y permanece dentro del borrador privado. Se mantienen los mismos campos, validaciones, captura GPS y persistencia; no hay cambios de esquema ni de API.
+- Se añadió contrato en tests/dashboard-workspace.test.ts para la selección contextual y el carácter privado. No se modificaron titularidad, permisos, fotos, pagos ni publicación explícita.
+- Implementación: 8ba1fed8bb749162da2e7c5c5ae5bbad1ddd7a32. Contrato: 3695b2cc01687684ff2049d8a405b0ad2294d180.
+- Verificación al cierre: para el SHA de contrato no aparecían ejecuciones push ni pull_request y el estado combinado no exponía checks. CI queda sin confirmar, no aprobado. No se inició ningún workflow manual ni se ejecutaron pruebas locales.
+- Sin escrituras remotas en Supabase/Storage, migraciones, cambios ni despliegues Render, dependencias, recursos ni costos. main permanece intacta; PR #1 sigue abierta, Draft y sin fusionar.
+
+
+## HITO 135 — Coherencia editorial en la edición de historias — 22/12/2026
+- El formulario de edición ahora adapta el título de identidad, el nombre de la sección narrativa, el rótulo de fecha de nacimiento/llegada, la frase breve y el campo de biografía al contexto de mascotas e historias de personas vivas. Para mascotas se usan «Fecha de llegada o nacimiento», «Una frase sobre su huella» y «Su personalidad y aventuras»; para historias vivas, «Una vida en palabras», «Su historia en vida» y una invitación a registrar momentos y aprendizajes. Los demás casos conservan el lenguaje general.
+- Se mantiene el mismo modelo y payload; no se eliminan ni reescriben fechas existentes, no se agregan columnas ni rutas. Los valores siguen guardándose mediante el PATCH existente y se reconcilian desde la respuesta canónica del servidor.
+- Contrato añadido en `tests/dashboard-workspace.test.ts` para categorías y estados vitales contextuales. No se alteran titularidad, filtros de borrador privado, permisos, ubicación privada, fotos, pagos ni publicación explícita.
+- Implementación: `18fdd9038c3fa52bb3c17d44596442195f0ef633`; limpieza de variable no utilizada: `d46bdd5a8a26883d822f9314cc077aae220a40a6`; contrato: `5f0bea075f219709c5bfada7d409a803db3146fd`.
+- CI consultado para el SHA de contrato: todavía no aparecen ejecuciones `push` ni `pull_request`; el estado combinado tampoco expone checks. CI **sin confirmar**, no aprobado. No se inició ningún workflow manual ni se ejecutaron pruebas locales.
+- Sin escrituras remotas en Supabase/Storage, migraciones, cambios/despliegues Render, dependencias, recursos ni costos. `main` permanece intacta; PR #1 continúa abierta, Draft y sin fusionar.
+
+
+## HITO 136 — Resiliencia de la galería en la vista previa privada — 22/12/2026
+
+La vista previa privada debe tolerar fallos aislados al generar URLs temporales de Storage: una fotografía que no pueda firmarse no debe interrumpir la historia completa ni provocar una página de error. Mostrar las fotografías disponibles, contabilizar las que no pudieron prepararse y explicar al titular que puede revisar la galería desde el editor. Mantener bucket privado, URL firmada de duración limitada, titularidad, filtros de borrador y ausencia de publicación/compartición automática. No exponer rutas ni errores internos de Storage.
+
+### Hito 136 — verificación automática de CI (consulta de cierre)
+- SHA de implementación: `42d52fabec3dff39811a5ea87a24857199e56172`; SHA de contrato: `59c2e89e3e62346508fdf8a91c8c607a2f3f5318`.
+- En el SHA de contrato, los 2/2 workflows `push` finalizaron `success`. En `pull_request`, 5/6 workflows finalizaron `success`: inventario de vídeo, contrato Docker (sin ejecutar contenedores), validación de audio privado, cadena de migraciones en PostgreSQL desechable y cola/worker/PostgreSQL. El workflow `Anonymous preview, commercial landing and partner portal checks` seguía en curso: TypeScript estricto terminó `success`, la suite de aplicación/Wizard/comercial/biografía IA estaba en ejecución y ESLint aún pendiente. CI global **parcial/en curso**, no aprobado todavía; no se afirma que la prueba Hito 136 haya terminado.
+- Estado combinado de GitHub no expone checks configurados. No se iniciaron ni reintentaron workflows manuales. Las comprobaciones PostgreSQL ocurrieron en infraestructura efímera de CI, no en Supabase remoto. Los commits documentales no tienen CI propio; los resultados se atribuyen únicamente al SHA de contrato indicado.
+
+### Hito 136 — corrección de contratos heredados tras CI
+- La primera CI de contrato `59c2e89e3e62346508fdf8a91c8c607a2f3f5318` detectó 2 fallos en la suite de aplicación. El contrato Hito 136 nuevo pasó. Un test Hito 134 comprobaba titularidad en el componente cliente en vez de la página servidor que realiza la consulta owner-scoped; otro test de `memorial-wizard` seguía exigiendo que cualquier fallo de firma de una foto derribara toda la vista, comportamiento sustituido intencionalmente por el Hito 136.
+- Se corrigieron solo esas expectativas: Hito 134 ahora verifica `user_id` en la página servidor; el contrato de vista previa distingue error al recuperar la galería (falla cerrada) de fallo aislado al firmar una foto (se informa y conserva el resto). No se relajaron comprobaciones de titularidad, privacidad ni acceso.
+- Commits de corrección de contratos: `400f251755235955cc4eab472fa6ca3050d6bece` y `fe719967f87e54c5891d04f32c244312df3e029e`. En la primera consulta del SHA corregido todavía no aparecían ejecuciones automáticas; CI de la corrección queda **pendiente de confirmación**. No se lanzó ningún workflow manual.
+
+### Hito 136 — segunda verificación automática tras corregir contratos
+- El SHA corregido `fe719967f87e54c5891d04f32c244312df3e029e` ya activó CI automática. En la última consulta, el workflow de aplicación había completado TypeScript estricto (`success`) y seguía ejecutando la suite de aplicación; ESLint estaba pendiente. El resto de workflows `push`/`pull_request` también estaba en ejecución, salvo el contrato Docker PR que ya había finalizado `success`. Resultado global **en curso**, no aprobado ni fallido en esta segunda ejecución. No se inició ningún workflow manual.
+
+### Hito 136 — resultado final de CI automática
+- SHA corregido de implementación/contratos: `fe719967f87e54c5891d04f32c244312df3e029e`. GitHub Actions finalizó **2/2 workflows `push` y 6/6 `pull_request` en `success`**. El workflow de aplicación confirmó TypeScript estricto, **325/325 pruebas** y ESLint. También finalizaron correctamente los contratos de audio privado, migraciones y seguridad PostgreSQL, cola/worker/PostgreSQL, inventario de vídeo y runtime Docker sin ejecución de contenedores.
+- La primera ejecución había fallado por dos expectativas estáticas obsoletas (Hito 134 y contrato de fallo de firma de foto); se corrigieron sin debilitar los controles de seguridad. El contrato específico Hito 136 pasó en la ejecución corregida.
+- El estado combinado de GitHub no expone checks configurados; se verificaron los resultados individuales de Actions. Las pruebas PostgreSQL usaron infraestructura desechable de CI, no Supabase remoto. No se iniciaron workflows manuales. Los commits documentales posteriores no tienen CI propio; los resultados corresponden al SHA de contrato anterior.
+
+
+## HITO 137 — Biblioteca personal: búsqueda contextual y claridad de privacidad — 23/12/2026
+
+- La biblioteca permite buscar por nombre, slug, dedicatoria, propósito y categoría, y separar el filtro de estado (todas, borradores, publicadas, privadas) del filtro de tipo (personas, mascotas, figuras históricas).
+- Para borradores y registros privados se muestra «Identificador privado» en lugar de una dirección que pueda interpretarse como enlace público. La URL pública se muestra únicamente para historias con is_public=true e is_preview_draft=false.
+- El filtrado opera sobre los datos ya recuperados con el alcance de titular existente; no agrega consultas, endpoints, columnas, permisos ni mutaciones. Se conservan los gates de pago y las capacidades familiares existentes.
+- Contrato añadido en tests/dashboard-workspace.test.ts. Implementación: src/components/dashboard/StoryCollection.tsx. Commits: 8c82eafc7456538869f87d2cb0825b7b36f56500 (búsqueda, filtros y etiquetas privadas), 4aa6228fd7073258126e73c4d947ee000aab295b (separación de filtros) y 26a6e37746e9faa9cae07dbfcc7091b6ba81f6cd (contratos).
+- CI automático en el SHA de contratos 26a6e37746e9faa9cae07dbfcc7091b6ba81f6cd: 2/2 workflows push SUCCESS; 2/6 workflows pull_request SUCCESS y 4/6 en ejecución al primer cierre. Se atribuye el resultado únicamente a ese SHA; se completará la verificación de los workflows pendientes antes de cerrar el hito.
+- No se ejecutaron pruebas locales ni workflows manuales. Sin escrituras remotas en Supabase/Storage, migraciones aplicadas, cambios/despliegues Render, dependencias, recursos ni costos. main permanece en 87d1da1f2020076445e424382187ba60b87caac8; PR #1 continúa abierta, Draft y sin fusionar.
+
+
+### HITO 137 — resultado final de CI automática
+- SHA de implementación/contratos: 26a6e37746e9faa9cae07dbfcc7091b6ba81f6cd. GitHub Actions finalizó 2/2 workflows push y 6/6 workflows pull_request en SUCCESS. El workflow de aplicación completó TypeScript estricto, suite de aplicación/Wizard/comercial/biografía IA y ESLint. También finalizaron correctamente audio privado, migraciones/PostgreSQL, cola/worker/PostgreSQL, inventario de vídeo y contrato Docker (sin ejecución de contenedores).
+- Runs push: 51353856828 y 51353856916. Runs pull_request: 51353869620, 51353869190, 51353869303, 51353869222, 51353869522 y 51353869218. El estado combinado de GitHub no expone checks configurados; se verificaron los resultados individuales de Actions.
+- Las pruebas PostgreSQL usaron infraestructura desechable de CI; no se realizaron escrituras en Supabase remoto ni Storage. Los commits documentales posteriores no tienen CI propio; los resultados corresponden únicamente al SHA de implementación/contratos indicado. No se inició ni reintentó ningún workflow manual.
+
+
+### HITO 137 — precisión de pruebas y estado de ramas
+- El log del workflow de aplicación confirma el contrato específico Hito 137 como prueba 110 y la suite completa con 326/326 pruebas, 0 fallos. TypeScript estricto y ESLint finalizaron SUCCESS; ESLint informó 4 warnings no bloqueantes preexistentes en otras rutas/componentes.
+- Reconciliación de ramas al cierre: GitHub compara main (HEAD c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc) con chore/reproducible-npm-lock y devuelve 1.403 commits ahead / 2 behind. La metadata de PR #1 todavía indica base_sha 87d1da1f2020076445e424382187ba60b87caac8. No se modificó main ni se intentó rebase, actualización de base o merge; PR #1 permanece abierta/Draft/sin fusionar. Esta divergencia preexistente requiere revisión independiente antes de cualquier integración.
+
+
+## HITO 138 — Identificación y revisión de estados contradictorios en la biblioteca — 23/12/2026
+- La biblioteca personal permite filtrar por separado los estados Borradores, Publicadas, Privadas y Requieren revisión. Este último identifica únicamente registros que llegan con `is_preview_draft=true` e `is_public=true`, combinación contradictoria que no debe presentarse como borrador normal ni como publicación confirmada.
+- Los filtros de borrador normal y publicado excluyen explícitamente el estado contradictorio. Se conserva la tarjeta con estado «Estado inconsistente», explicación de revisión y sin acciones de publicación. El filtro no cambia datos ni resuelve automáticamente el estado: la revisión y cualquier corrección siguen bajo control del titular y los flujos ya autorizados.
+- Implementación `src/components/dashboard/StoryCollection.tsx`, commit `23388d342516bfc22bcb90a95bd28e6808026f55`; contrato `tests/dashboard-workspace.test.ts`, SHA `7895575f3da2a652ed9022eb6678d3690641909a`. No se modificaron APIs, consultas, RLS, esquema, Storage, pagos, publicación ni permisos.
+- CI automático sobre SHA de contrato `7895575f3da2a652ed9022eb6678d3690641909a`: 2/2 workflows `push` y 6/6 `pull_request` SUCCESS. Aplicación: TypeScript estricto, 327/327 pruebas (0 fallos) y ESLint SUCCESS. También SUCCESS: inventario de vídeo, contrato Docker sin ejecutar contenedores, validación audio privado, cola/worker/PostgreSQL desechable y cadena de migraciones/PostgreSQL desechable. Runs push `51354624854`, `51354624868`; runs pull_request `51354634550`, `51354634616`, `51354634787`, `51354634782`, `51354634681`, `51354635132`. No se iniciaron workflows manuales.
+- Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios ni despliegues Render, dependencias, recursos ni costos. PR #1 permanece abierta/Draft/sin fusionar; `main` no fue modificada. El resultado CI se atribuye al SHA funcional/contrato, no a los commits documentales posteriores.
+
+
+## HITO 139 — Acceso contextual a historias que requieren revisión — 23/12/2026
+- La biblioteca personal muestra un aviso contextual cuando el snapshot owner-scoped contiene historias con `is_preview_draft=true` e `is_public=true`. El aviso informa la cantidad y ofrece «Ver historias para revisar»; el acceso limpia la búsqueda y el filtro de categoría antes de activar el filtro de revisión, para no ocultar registros por criterios anteriores.
+- El aviso explica que el estado es contradictorio y que no se modificó ni publicó nada automáticamente. Si el filtro Requieren revisión ya está activo, no duplica el aviso. El recuento se calcula sobre los datos ya cargados; no agrega consultas ni modifica datos, permisos, APIs, RLS, esquema, Storage, pagos o publicación.
+- Implementación: `src/components/dashboard/StoryCollection.tsx` (`22ee6978ebefcce461b0c88c178f7dd492edd013`). Contrato: `tests/dashboard-workspace.test.ts`; primer commit de contrato `e28f55f1f8085e25095289b3a43ade8498af36ee`, corrección de expresión regular `952ee588b4dc134378d8e28aa9508716a62fc12d`.
+
+
+### Hito 139 — verificación final de CI automática
+- SHA final de implementación/contrato: `4dac2dc5db69f88de98c491b0e95f8b176f294b1`. GitHub Actions: **2/2 workflows `push` y 6/6 workflows `pull_request` SUCCESS**. Runs `push`: `51355983415` y `51355983213`. Runs `pull_request`: `51355997860`, `51355997935`, `51355997913`, `51355998007`, `51355997811` y `51355997909`.
+- Workflow de aplicación: TypeScript estricto SUCCESS; **328/328 pruebas, 0 fallos**, con Hito 139 identificado como subtest 112; ESLint SUCCESS con 4 warnings no bloqueantes ya existentes (tres recomendaciones de `<img>` y una dependencia de `useEffect`).
+- También SUCCESS: validación de audio privado, inventario de vídeo en modo lectura, contrato Docker (sin construir ni ejecutar contenedores), cola/worker con PostgreSQL desechable y cadena de migraciones en PostgreSQL desechable. Ninguna prueba escribió en el proyecto Supabase remoto.
+- La primera ejecución detectó errores únicamente en el contrato nuevo: una expresión regular mal escapada (fallo TypeScript) y luego una expectativa que intentaba cruzar saltos de línea. Se corrigió el test para comprobar por separado los tres setters; la ejecución final completa pasó. No se relajaron controles de privacidad ni titularidad.
+- Los commits documentales posteriores no tienen CI propia; el resultado se atribuye exclusivamente al SHA funcional/contrato `4dac2dc5db69f88de98c491b0e95f8b176f294b1`. No se inició ni reintentó ningún workflow manual.
+
+
+## HITO 140 — Sincronización del espacio del titular tras confirmar un pago — 23/12/2026
+- En `src/components/dashboard/OrderStatusItem.tsx`, cuando el titular consulta una orden aún no verificada, la interfaz valida la respuesta del endpoint existente y comprueba que `verified_paid` coincida con `isVerifiedPaidOrder`. Solo ante una transición de no pagada a pago verificado ejecuta `router.refresh()` para volver a obtener el snapshot servidor del dashboard.
+- La actualización sincroniza los indicadores de resumen y las capacidades de biblioteca que dependen de `verifiedPaidOrderIds`, sin depender de una recarga manual completa ni desbloquear por estado editable en el cliente. Se conserva la consulta autenticada owner-scoped del endpoint, `cache: no-store`, la validación de ID, la verificación de estado y las gates de pago existentes.
+- Contrato añadido en `tests/dashboard-workspace.test.ts`, verificando que el refresco ocurre únicamente tras la confirmación validada por servidor y que las capacidades siguen dependiendo de las órdenes verificadas. Implementación: `5b976724998a1823b409b94a6d447ea916fa2d84`; contrato: `c8a057ecea2d5843b8e221a311ab7efc522522ef`.
+- Sin endpoints, consultas nuevas, mutaciones, esquema, RLS, Storage, permisos ni dependencias adicionales. No se realizaron escrituras remotas en Supabase, migraciones, operaciones Render ni despliegues. CI automática del SHA de contrato pendiente de consulta/cierre; no se inició ningún workflow manual.
+
+
+### Hito 140 — verificación final de CI automática
+- SHA de implementación/contrato: `c8a057ecea2d5843b8e221a311ab7efc522522ef`. GitHub Actions finalizó **2/2 workflows `push` y 6/6 workflows `pull_request` en SUCCESS**. Runs `push`: `51372505502` y `51372505374`. Runs `pull_request`: `51372519268`, `51372519293`, `51372519258`, `51372519177`, `51372519178` y `51372519290`.
+- Workflow de aplicación: TypeScript estricto SUCCESS; **329/329 pruebas, 0 fallos**, con Hito 140 como subtest 113; ESLint SUCCESS con 4 warnings no bloqueantes (tres usos de `<img>` y una dependencia `useEffect` en otros componentes). El contrato Hito 140 verifica que la actualización global solo se solicita después de confirmar el pago mediante el snapshot validado del servidor.
+- También SUCCESS: audio privado, inventario de vídeo de solo lectura, contrato Docker sin ejecución de contenedores, cola/worker y PostgreSQL desechable, y cadena de migraciones/seguridad con PostgreSQL desechable. Sin escrituras en Supabase remoto. No se iniciaron workflows manuales.
+- Los commits documentales posteriores no tienen CI propia; los resultados se atribuyen solo al SHA funcional/contrato `c8a057ecea2d5843b8e221a311ab7efc522522ef`.
+
+
+## HITO 141 — Fechas visibles y búsqueda cronológica en la biblioteca personal — 23/12/2026
+- La biblioteca personal incorpora las fechas de nacimiento y fallecimiento que ya devuelve la consulta autenticada del dashboard. Las tarjetas muestran el intervalo cuando ambas fechas existen y una fecha inicial/final cuando solo hay un valor.
+- La búsqueda incluye las fechas en formato ISO recibido y en formato localizado `es-AR`. El formateo interpreta fechas civiles en UTC para evitar cambios de día por la zona horaria del dispositivo.
+- Se conserva la consulta owner-scoped existente (`user_id`), sin nuevas consultas, mutaciones, esquema, permisos ni persistencia. Los enlaces públicos continúan limitados a historias públicas que no son borradores; la presentación de fechas no altera titularidad ni publicación.
+- Implementación: `e6cfe7abe7cb2e942696c9fe0f00c44853bd5af3`; corrección del parser ISO: `e4e3a401132f55856f2e49955b81e940fc808fcc`; contrato y ajuste de patrones: `887943b8e96bbc9889b7f1d4bf947a9e0b2bfaf9`, `811bdfecd610524568d23f38043266c636a1fb23`, `269c20d777a39da3ab69d818b3b9ebe75cf2cd85`.
+- CI automática del SHA contractual final `269c20d777a39da3ab69d818b3b9ebe75cf2cd85`: workflows `push` y `pull_request` detectados; en la consulta de cierre inicial estaban en cola/en ejecución. Resultado global pendiente, no se declara aprobado hasta consultar sus conclusiones. Sin workflows manuales, pruebas locales ni ejecución Docker.
+- Sin escrituras remotas en Supabase/Storage, migraciones, cambios o despliegues Render, dependencias, recursos ni costos. `main` permanece intacta; PR #1 continúa abierta, Draft y sin fusionar.
+
+
+### Hito 141 — verificación final de CI automática
+- SHA de implementación y contratos: `269c20d777a39da3ab69d818b3b9ebe75cf2cd85`. GitHub Actions finalizó **2/2 workflows `push` y 6/6 workflows `pull_request` en SUCCESS**. Runs `push`: `51375313051` y `51375312598`. Runs `pull_request`: `51375326478`, `51375326364`, `51375326692`, `51375326361`, `51375326466` y `51375326503`.
+- Workflow de aplicación: TypeScript estricto SUCCESS; **330/330 pruebas, 0 fallos**; ESLint SUCCESS con 4 warnings no bloqueantes en otros componentes (tres usos de `<img>` y una dependencia `useEffect`). El contrato Hito 141 forma parte de la suite completada.
+- También SUCCESS: contrato Docker sin construir ni ejecutar contenedores, inventario de vídeo en modo lectura, validación de audio privado, cadena de migraciones/seguridad en PostgreSQL desechable y cola/worker con PostgreSQL desechable. No hubo escrituras en Supabase remoto. El workflow de lockfile también finalizó SUCCESS.
+- Los commits documentales posteriores no tienen CI propia; los resultados se atribuyen solo al SHA funcional/contrato indicado. No se iniciaron workflows manuales ni se ejecutaron pruebas locales.
+
+
+## HITO 142 — Validación cronológica en la creación de historias — 23/12/2026
+- `src/components/memorials/CreateMemorialForm.tsx` ahora detecta en cliente una fecha de fallecimiento anterior a la fecha de nacimiento antes de enviar el borrador. Los inputs date aplican `max` a nacimiento y `min` a fallecimiento; el campo afectado expone `aria-invalid` y mensaje accesible, y el guardado queda bloqueado hasta corregir el orden.
+- Al cambiar cualquiera de las fechas se limpia el error de fecha asociado. El endpoint `src/app/api/memorials/route.ts` conserva su validación Zod `.superRefine` como autoridad final; la validación cliente solo mejora feedback y no sustituye seguridad servidor.
+- Contrato Hito 142 añadido a `tests/dashboard-workspace.test.ts`, incluyendo la validación server-side existente. Implementación `b17922486ce280945283a15eed68d209e91b45b5`; contrato `f86ef3a6fd766f5fe8452f7b17d321394c63a302`.
+- No se modificaron consultas, APIs, esquema, migraciones, RLS, titularidad, almacenamiento, pagos ni reglas de publicación. Sin dependencias, recursos ni costos nuevos. Sin escrituras remotas en Supabase/Storage, cambios/despliegues Render, workflows manuales ni pruebas locales.
+
+
+## HITO 143 — Ordenación de la biblioteca personal — 23/12/2026
+- La biblioteca del titular incorpora un selector de ordenación con tres opciones: más recientes (predeterminado), más antiguas y nombre A–Z con comparación localizada `es-AR` sin distinguir mayúsculas/minúsculas.
+- La ordenación se aplica después de la búsqueda y los filtros existentes, y se recalcula al cambiar los datos o el criterio. Reutiliza `created_at`, que ya forma parte del snapshot del dashboard autenticado; no agrega consultas ni persistencia.
+- Se conserva el alcance owner-scoped, la separación de estados privados/publicados/revisión, los enlaces públicos solo para historias publicadas y no borrador, y las capacidades condicionadas por pagos verificados. No se cambian APIs, esquema, RLS, Storage, permisos ni publicación explícita.
+- Implementación: `src/components/dashboard/StoryCollection.tsx`, commit `2e2109143ca6b627a2e07b6973d83a88b9c9fba1`. Contrato: `tests/dashboard-workspace.test.ts`; commits de pruebas/corrección `399db706aa7fa3442ae018d98763482eee1e7d5c`, `c80429271f20ccb9bd1101d852e7e037579b8870` y `1721f07870709f2fcdda98bcb9944115ea299a3e`. La primera ejecución reveló dos expectativas estáticas desalineadas con el código existente; se ajustaron las expectativas, sin cambiar la implementación funcional ni relajar controles.
+- SHA final de implementación y contrato: `1721f07870709f2fcdda98bcb9944115ea299a3e`. GitHub Actions: 2/2 workflows `push` y 6/6 workflows `pull_request` finalizaron `success`.
+- Runs `push`: `51379456608` (Prepare reproducible npm lockfile) y `51379456606` (Reproducible npm and Dockerfile contract).
+- Runs `pull_request`: `51379474303` (migraciones/seguridad sobre PostgreSQL desechable), `51379474357` (contrato Docker sin ejecutar contenedores), `51379474393` (validación de audio privado), `51379474438` (inventario de vídeo de solo lectura), `51379474469` (cola/worker y PostgreSQL desechable) y `51379474510` (aplicación).
+- Workflow de aplicación: TypeScript estricto SUCCESS; 332/332 pruebas, 0 fallos; ESLint SUCCESS. El contrato Hito 143 se ejecutó como subtest 116. No se iniciaron workflows manuales ni se ejecutaron pruebas locales.
+- Los workflows PostgreSQL usaron infraestructura desechable de CI, no Supabase remoto. Los commits documentales posteriores no tienen CI propia; estos resultados se atribuyen únicamente al SHA funcional/contractual indicado.
+- Sin escrituras remotas en Supabase/Storage, migraciones remotas, cambios/despliegues Render, dependencias, recursos ni costos. PR #1 continúa abierta, Draft y sin fusionar; `main` permanece intacta.
+
+## HITO 144 — Restablecimiento completo de la vista de biblioteca — 23/12/2026
+- La biblioteca del titular ofrece ahora una acción contextual para restablecer de una sola vez búsqueda, filtro de estado, filtro de categoría y orden. Se muestra únicamente cuando existe algún criterio distinto de la vista predeterminada; funciona tanto si hay resultados como si el titular llegó a un estado vacío.
+- La acción devuelve la búsqueda a texto vacío, los filtros a «Todas»/«Todos los tipos» y el orden a «Más recientes». El contador de resultados permanece visible y el estado vacío ya no duplica una acción de limpieza separada.
+- La implementación es estado local del componente, no escribe ni persiste preferencias y no modifica historias. Reutiliza el snapshot autenticado existente; no añade consultas, rutas, mutaciones, esquema, RLS, permisos ni dependencias. Se mantienen titularidad, privacidad de borradores, enlaces públicos solo para historias publicadas y controles de acceso existentes.
+- Implementación: `src/components/dashboard/StoryCollection.tsx`, commit `8d41503948d37c824280d89986cf02ea636ac0cf`. Contrato: `tests/dashboard-workspace.test.ts`, con corrección de expresión regular del test; SHA final funcional/contractual `299d03780bae2abcd43f8399368ef0037ba931d3`. El contrato Hito 144 se ejecutó como subtest 117.
+- CI automática sobre SHA `299d03780bae2abcd43f8399368ef0037ba931d3`: 2/2 workflows `push` y 6/6 workflows `pull_request` finalizaron `success`. Runs push: `51381392429` (contrato npm/Dockerfile) y `51381392451` (lockfile reproducible). Runs pull_request: `51381408488` (aplicación), `51381408478` (migraciones/seguridad PostgreSQL desechable), `51381408882` (cola/worker y PostgreSQL desechable), `51381408397` (audio privado), `51381408469` (contrato Docker sin ejecutar contenedores) y `51381408592` (inventario de vídeo de solo lectura).
+- Workflow de aplicación: TypeScript estricto SUCCESS; **333/333 pruebas, 0 fallos**; Hito 144 subtest 117; ESLint SUCCESS. Los demás cinco workflows pull_request finalizaron SUCCESS. Las pruebas de PostgreSQL usaron infraestructura desechable de CI, no Supabase remoto.
+- La primera ejecución del test detectó una expresión regular mal escapada en el contrato nuevo y detuvo TypeScript antes de ejecutar la suite. Se corrigió únicamente la expresión regular; el SHA final indicado pasó TypeScript, suite completa y ESLint. No se relajó lógica de producto ni controles de seguridad. No se iniciaron workflows manuales ni se ejecutaron pruebas locales.
+- Sin escrituras remotas en Supabase/Storage, migraciones remotas, cambios/despliegues Render, dependencias, recursos ni costos. PR #1 continúa abierta, Draft y sin fusionar; `main` permanece intacta. La rama conserva divergencia preexistente: 1.455 commits ahead / 2 behind frente a `main` (HEAD `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`, merge-base `87d1da1f2020076445e424382187ba60b87caac8`). No se realizó merge, rebase ni actualización de base.
+
+
+## HITO 145 — Recuentos contextuales en los filtros de la biblioteca — 23/12/2026
+- Los selectores de estado y categoría de la biblioteca personal muestran el número de historias correspondiente a cada opción. Los recuentos se calculan desde el conjunto de historias ya recibido por el dashboard autenticado, no desde una consulta adicional.
+- Los estados se cuentan con las mismas condiciones excluyentes que usa el filtrado: borrador privado, publicado, privado y estado contradictorio que requiere revisión. Las categorías muestran Persona, Mascota y Figura histórica; «Todos» conserva el total del conjunto.
+- Los recuentos permanecen vinculados al snapshot de historias del titular y se recalculan cuando cambia ese conjunto. No se agregan endpoints, consultas, persistencia, mutaciones, esquema, RLS, permisos ni dependencias. No se altera contenido, titularidad ni estado de publicación.
+- Implementación: `src/components/dashboard/StoryCollection.tsx`, commit `13a4cd5fcab0cf4adca23fd3f112a9ee3f7dd69a`. Contrato: `tests/dashboard-workspace.test.ts`, commit `dca0e671e954dc474c115fba698251f8f048bff2`. CI automática del SHA contractual en curso al registrar esta entrada; se añadirá el cierre con sus resultados verificados.
+- Sin escrituras remotas en Supabase/Storage, migraciones remotas, operaciones o despliegues Render, workflows manuales, pruebas locales, Docker, dependencias, recursos ni costos. PR #1 permanece abierta, Draft y sin fusionar; `main` no se modifica.
+
+
+### Hito 145 — verificación final de CI automática
+- SHA contractual corregido: `99c8ba3d76759a6445d83144654ac2c919b7a049`. GitHub Actions finalizó **2/2 workflows `push` y 6/6 workflows `pull_request` en SUCCESS**. Runs push: `51383521650` (Prepare reproducible npm lockfile) y `51383521667` (Reproducible npm and Dockerfile contract). Runs pull_request: `51383535815` (cadena de migraciones/seguridad PostgreSQL desechable), `51383535600` (audio privado), `51383535732` (inventario de vídeo de solo lectura), `51383535878` (contrato Docker sin ejecutar contenedores), `51383535777` (cola/worker y PostgreSQL desechable) y `51383535671` (aplicación).
+- Workflow de aplicación: **334/334 pruebas, 0 fallos**; el contrato Hito 145 se ejecutó como subtest 118; ESLint terminó sin errores y con 4 warnings no bloqueantes preexistentes en otros componentes (tres usos de `<img>` y una dependencia de `useEffect`).
+- La primera ejecución del SHA `dca0e671e954dc474c115fba698251f8f048bff2` detectó una expectativa del test que no contemplaba el cierre exacto `}), [stories])` del `useMemo`. Se corrigió únicamente el patrón del contrato en `99c8ba3d76759a6445d83144654ac2c919b7a049`; no se cambió la implementación ni se relajó ninguna regla de producto. La ejecución corregida completó toda la suite.
+- Las validaciones PostgreSQL utilizaron infraestructura desechable de CI, no Supabase remoto. No se iniciaron workflows manuales ni se ejecutaron pruebas locales. Los resultados se atribuyen al SHA contractual corregido; los commits documentales posteriores no tienen CI propia.
+
+
+## HITO 146 — Fecha de incorporación visible y localizable en la biblioteca — 23/12/2026
+- Cada tarjeta de historia de la biblioteca personal muestra «En tu biblioteca desde [fecha]», usando el campo `created_at` que ya devuelve el snapshot autenticado del dashboard. La fecha se presenta con el formateador civil existente en formato localizado `es-AR`, interpretado en UTC para evitar cambios de día por zona horaria.
+- La búsqueda incorpora tanto el valor ISO recibido como la fecha localizada de creación, permitiendo encontrar una historia por el día en que se incorporó al espacio del titular. No se infieren fechas ni se modifica la cronología biográfica (nacimiento/fallecimiento), que sigue mostrándose por separado.
+- La tarjeta solo expone este dato dentro de la biblioteca autenticada y owner-scoped. No se añade el dato a páginas públicas, ni se cambia la visibilidad de identificadores privados, enlaces, borradores o estados contradictorios. Los enlaces públicos siguen limitados a `is_public=true` y `is_preview_draft=false`.
+- Implementación: `src/components/dashboard/StoryCollection.tsx`, commit `3eabe81e99071a02f9c6b8ec61cfab0ad820d004`. Contrato: `tests/dashboard-workspace.test.ts`, commit `f46e0b6de655d658651e5ba7c4bbe7feb5a5b74c`. El contrato verifica el uso del snapshot existente, la búsqueda por fecha y la conservación de los límites de publicación.
+- No se agregan consultas, endpoints, persistencia, mutaciones, esquema, RLS, permisos, Storage, dependencias, recursos ni costos. Sin escrituras remotas en Supabase/Storage, migraciones remotas, cambios/despliegues Render, workflows manuales, pruebas locales ni ejecución Docker. CI automática pendiente de cierre documental tras consultar sus resultados.
+
+
+### Hito 146 — verificación final de CI automática
+- SHA funcional/contractual: `f46e0b6de655d658651e5ba7c4bbe7feb5a5b74c`. GitHub Actions terminó **2/2 workflows `push` y 6/6 workflows `pull_request` en SUCCESS**. Runs push: `51388407357` (Reproducible npm and Dockerfile contract) y `51388407693` (Prepare reproducible npm lockfile). Runs pull_request: `51388422192` (cadena de migraciones y seguridad con PostgreSQL desechable), `51388422193` (cola/worker y PostgreSQL desechable), `51388422392` (validación de audio privado), `51388422045` (aplicación), `51388422107` (inventario de vídeo de solo lectura) y `51388421920` (contrato Docker sin ejecutar contenedores).
+- Workflow de aplicación: **335/335 pruebas, 0 fallos**; el contrato Hito 146 se ejecutó como subtest 119. TypeScript estricto y ESLint finalizaron sin errores. ESLint reportó 4 warnings no bloqueantes ya existentes en otros componentes.
+- No hubo fallos de la prueba Hito 146. Las comprobaciones PostgreSQL utilizaron infraestructura desechable de CI, no Supabase remoto. No se iniciaron workflows manuales ni se ejecutaron pruebas locales o Docker.
+- Los resultados se atribuyen al SHA funcional/contractual `f46e0b6de655d658651e5ba7c4bbe7feb5a5b74c`; los commits documentales posteriores no tienen CI propia.
+
+
+## HITO 147 — Limpieza contextual de la búsqueda en la biblioteca — 23/12/2026
+- La búsqueda de la biblioteca personal ofrece un control accesible para borrar únicamente el texto ingresado. El control aparece solo cuando existe una consulta no vacía; al activarlo, conserva los filtros de estado, categoría y el orden seleccionados, y vuelve a mostrar los resultados correspondientes a esos criterios.
+- El control tiene nombre accesible «Limpiar búsqueda de historias», foco visible y objetivo táctil. No se modifica ninguna historia ni se ejecutan acciones de servidor.
+- Implementación: `src/components/dashboard/StoryCollection.tsx`, commit `ba0006858bf45000216b5e840354f0a98bd0b09f`. Contrato: `tests/dashboard-workspace.test.ts`, SHA contractual `f4f8c522218928968714367656a7e55eea8f4154`.
+- No se agregan consultas, endpoints, persistencia, mutaciones, esquema, RLS, permisos, Storage, dependencias, recursos ni costos. Se mantiene el snapshot autenticado owner-scoped, la privacidad de borradores y la publicación explícita.
+- CI automática: 2/2 workflows push SUCCESS. De pull_request, dos de seis finalizaron SUCCESS y cuatro seguían en ejecución al registrar esta entrada; se añadirá el cierre al completarse. Sin workflows manuales, pruebas locales, Docker, escrituras remotas en Supabase/Storage ni operaciones o despliegues Render.
+
+
+### Hito 147 — cierre de CI automática
+- SHA contractual final: `eb08c36992b2ec95e3da67eee43cfb7d996e9de9`. GitHub Actions terminó **2/2 workflows push y 6/6 workflows pull_request en SUCCESS**. Push: `51392986559` (Prepare reproducible npm lockfile) y `51392986682` (Reproducible npm and Dockerfile contract). Pull request: `51392999927` (migraciones y seguridad con PostgreSQL desechable), `51392999744` (cola/worker y PostgreSQL desechable), `51392999941` (validación de audio privado), `51392999729` (aplicación), `51392999917` (inventario de vídeo de solo lectura) y `51392999831` (contrato Docker sin ejecutar contenedores).
+- Workflow de aplicación: **336/336 pruebas, 0 fallos**; Hito 147 quedó aprobado como subtest 120. TypeScript estricto y ESLint finalizaron SUCCESS.
+- La ejecución previa en `7f628413e2b64114c36ac46170c23755170fcbbf` falló únicamente porque el test seguía esperando `setQuery(" ")`; se corrigió el matcher para la llamada real `setQuery("")`, sin alterar la implementación ni relajar controles. La ejecución final del SHA `eb08c369...` aprobó la suite completa.
+- Las comprobaciones PostgreSQL se realizaron en infraestructura desechable de CI, no en Supabase remoto. No se iniciaron workflows manuales, no se ejecutaron pruebas locales ni Docker, y no hubo escrituras remotas, migraciones remotas, operaciones/despliegues Render ni costos nuevos. PR #1 sigue abierta, Draft y sin fusionar; `main` permanece intacta. Los resultados corresponden al SHA contractual; los commits documentales posteriores no tienen CI propia.
+
+
+## HITO 148 — Contadores accesibles de caracteres en la creación de historias — 23/12/2026
+- En el formulario real de creación, la dedicatoria opcional muestra el recuento dinámico sobre su límite existente de 180 caracteres y la biografía opcional muestra el recuento dinámico localizado en `es-AR` sobre su límite de 10.000 caracteres.
+- Cada contador tiene un identificador asociado al campo mediante `aria-describedby` y anuncia los cambios con `aria-live="polite"`. Se conservan los límites nativos y el envío existente; no se recorta texto silenciosamente ni se altera la validación del servidor.
+- Ambos campos continúan dentro del formulario autenticado de creación y del flujo de borrador privado. Los contadores no persisten texto, no agregan consultas, endpoints, mutaciones, permisos, esquema, Storage ni dependencias.
+- Implementación en `src/components/memorials/CreateMemorialForm.tsx`, commit `31820bd772145ffd68e244f67df88220a77745a4`. Contrato añadido al final de `tests/dashboard-workspace.test.ts`; matcher corregido en commit `379d4be45b9d7a3fbbbba3b26322ed353ce0b0d3` para escapar las llaves JSX de `maxLength`, sin cambiar el comportamiento del producto.
+- CI automática sobre SHA contractual final `379d4be45b9d7a3fbbbba3b26322ed353ce0b0d3`: **2/2 workflows push y 6/6 workflows pull_request SUCCESS**. Push: `51400857816` (Prepare reproducible npm lockfile) y `51400857810` (Reproducible npm and Dockerfile contract). Pull request: `51400864915` (Docker runtime contract), `51400865086` (inventario de vídeo), `51400864936` (cola/worker y PostgreSQL desechable), `51400864912` (validación de audio privado), `51400865032` (aplicación) y `51400864973` (cadena de migraciones/seguridad con PostgreSQL desechable).
+- Workflow de aplicación: TypeScript estricto SUCCESS; **337/337 pruebas, 0 fallos**; ESLint SUCCESS. El contrato Hito 148 se ejecutó dentro de esa suite. Las verificaciones PostgreSQL usaron infraestructura desechable de CI, no Supabase remoto. No se ejecutaron pruebas locales ni workflows manuales.
+- La primera ejecución del contrato Hito 148 falló por un matcher que no escapaba las llaves literales de JSX; se corrigió únicamente el matcher. La ejecución final del SHA indicado aprobó TypeScript, suite completa y ESLint.
+- PR #1 continúa abierta, Draft y sin fusionar. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; comparación al cierre: 1.491 commits ahead / 2 behind, merge-base `87d1da1f2020076445e424382187ba60b87caac8`. No se realizó merge, rebase ni actualización de base.
+- Sin escrituras remotas en Supabase/Storage, migraciones remotas, operaciones o despliegues Render, dependencias, recursos ni costos. No se inició, reintentó ni canceló ningún workflow manual.
+
+
+## HITO 149 — Anuncio accesible del contador de dedicatoria al editar historias — 23/12/2026
+- Se completa la accesibilidad del contador de dedicatoria en el editor de historias existentes: el campo tiene el identificador `story-epitaph`, referencia su contador mediante `aria-describedby` y el contador anuncia las actualizaciones con `aria-live="polite"`. Se conserva el recuento visible y el límite existente de 180 caracteres.
+- La mejora opera sobre el estado local ya controlado por el editor. No modifica el texto, no guarda automáticamente, no agrega solicitudes ni altera titularidad, privacidad, borradores o publicación. La biografía conserva su asociación accesible existente.
+- Implementación: `src/components/memorials/EditMemorialForm.tsx`, commit `0d64f2bd9ac5e6f5d0c442dd6f69de789e43bf07`. Contrato: `tests/published-memorial-edit.test.ts`, SHA funcional/contractual `25048b02e7181f19cd203dc35ff74ca320366a1f`.
+- CI automática sobre el SHA contractual: **2/2 workflows push SUCCESS y 6/6 workflows pull_request SUCCESS**. Push: `51402063478` (Reproducible npm and Dockerfile contract) y `51402063494` (Prepare reproducible npm lockfile). Pull request: `51402071935` (aplicación), `51402071937` (cadena de migraciones/seguridad con PostgreSQL desechable), `51402071711` (cola/worker y PostgreSQL desechable), `51402071784` (validación de audio privado), `51402071792` (inventario de vídeo de solo lectura) y `51402071975` (contrato Docker sin ejecutar contenedores).
+- Workflow de aplicación: TypeScript estricto SUCCESS; **338/338 pruebas, 0 fallos**; ESLint SUCCESS. El contrato Hito 149 está incluido en esa suite. Las pruebas PostgreSQL utilizaron infraestructura desechable de CI; no se accedió a Supabase remoto. No se ejecutaron pruebas locales ni contenedores Docker.
+- PR #1 continúa abierta, Draft y sin fusionar. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. No se realizó merge, rebase ni actualización de la base.
+- Sin escrituras remotas en Supabase/Storage, migraciones remotas, operaciones o despliegues Render, dependencias, recursos ni costos. No se inició, reintentó ni canceló ningún workflow manual.
+
+## HITO 150 — Validación accesible de cronología en el editor — 23/12/2026
+- En el editor autenticado de historias existentes, los selectores de nacimiento y fallecimiento ahora tienen identificadores estables (`story-birth-date` y `story-death-date`), límites nativos dinámicos (`max` para nacimiento según fallecimiento y `min` para fallecimiento según nacimiento) y estados `aria-invalid` cuando la cronología es incoherente.
+- Cuando las fechas se contradicen, ambos controles referencian mediante `aria-describedby` el mismo mensaje `story-date-order-error`, anunciado como alerta. El guardado continúa deshabilitado hasta corregir la cronología; la validación del servidor permanece como autoridad definitiva.
+- Implementación en `src/components/memorials/EditMemorialForm.tsx`, commit `4dc0b3aedd513b0b3dd6b636ff47200d72918e61`. Contrato añadido a `tests/published-memorial-edit.test.ts`; SHA funcional/contractual final `cf086d0529eb6ffc6f20da0f820617f2e4669293`.
+- La primera ejecución de la prueba contractual detectó aserciones demasiado escapadas; se corrigieron para comprobar el JSX exacto mediante inclusión de cadenas. No se cambió la implementación funcional ni se relajaron controles. La ejecución final pasó.
+- CI automática sobre SHA `cf086d0529eb6ffc6f20da0f820617f2e4669293`: **2/2 workflows push y 6/6 workflows pull_request SUCCESS**. Push: `51403317514` (Prepare reproducible npm lockfile) y `51403317524` (Reproducible npm and Dockerfile contract). Pull request: `51403325628` (contrato Docker sin ejecución de contenedores), `51403325592` (inventario de vídeo de solo lectura), `51403325615` (validación de audio privado), `51403325619` (cadena de migraciones/seguridad PostgreSQL desechable), `51403325586` (cola/worker y PostgreSQL desechable) y `51403325565` (aplicación, Wizard, landing y portal comercial).
+- Workflow de aplicación: TypeScript estricto SUCCESS; **339/339 pruebas, 0 fallos**, incluida la prueba Hito 150; ESLint SUCCESS. Las verificaciones PostgreSQL utilizaron infraestructura desechable de CI, no Supabase remoto. No se ejecutaron pruebas locales ni Docker.
+- PR #1 continúa abierta, Draft y sin fusionar; HEAD `cf086d0529eb6ffc6f20da0f820617f2e4669293`, mergeable según la consulta final, sin realizar merge ni rebase. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; comparación: 1.503 commits ahead / 2 behind, merge-base `87d1da1f2020076445e424382187ba60b87caac8`.
+- Sin escrituras remotas en Supabase/Storage, migraciones remotas, operaciones ni despliegues Render, workflows manuales, dependencias, recursos ni costos. La estimación global se mantiene en 76%; esta mejora de accesibilidad no justifica por sí sola aumentar el porcentaje.
+
+## HITO 151 — Continuidad del universo de historia durante el alta — 23/12/2026
+- Las páginas de entrada de Mascotas e Historias en vida conservan el universo elegido al pasar a registro o ingreso. Se transmite únicamente un destino interno allowlisted (`/dashboard?universe=pets|living`); no se aceptan destinos externos ni parámetros arbitrarios.
+- El destino se conserva durante el cambio entre registro/ingreso y durante la confirmación de correo mediante `safeAuthNextPath`. El formulario autenticado precarga categoría, propósito y estado vital correspondientes: mascota → `pet` / `pet_profile` / `alive`; historia en vida → `person` / `personal_story` / `alive`. El usuario puede modificar todos los campos antes de guardar.
+- El POST existente mantiene su autoridad: crea únicamente un borrador privado (`is_preview_draft=true`, `is_public=false`) y valida los datos en servidor. No hay publicación, cambio de titularidad, persistencia adicional, esquema, RLS, Storage, dependencia ni proveedor externo nuevos.
+- Código: `StoryUniversePage.tsx`, páginas `register`/`login`, `auth-safe-next-path.ts`, `CreateMemorialForm.tsx`; contrato en `tests/dashboard-workspace.test.ts`. Commits de implementación: `2e8d3b57e774f2249309b3ad1d0e99cf3bceef06`, `99ff035423dc21bffd4ea331bc7941e71812c341`, `e8fb520ac5667ed0a18285f9450ced96fa1f3b8e`, `69563c962ddb4a0663c9a06982dbc2ea2b9d0709`, `4715c1b419a7458dec3a6b4f52951c605c7db7a1`, `2f04d3e4186f38ccca029d1f99863528e8c66e1e`, `d7a0b1380260ee3c4519801f85314d19a01d9569` y `9c339191d0f438a5f78a25ec3bdb293c13fef9df`.
+- SHA de código y contratos al registrar: `9c339191d0f438a5f78a25ec3bdb293c13fef9df`. CI automática consultada: 8 checks detectados; `docker-runtime-contract`, `npm-lockfile-contract`, `generate-lockfile` y `read-only-inventory` SUCCESS; `app-checks`, `render-queue-tests`, `memorial-audio-validation` y `migration-chain` aún en ejecución al registrar. No declarar CI global aprobada hasta consultar su resultado final.
+- Restricciones: sin workflows manuales, pruebas locales, Docker ejecutado, escrituras/migraciones remotas Supabase/Storage, operaciones ni despliegues Render, dependencias o costos. PR #1 permanece abierta Draft y sin fusionar; `main` intacta.
+
+### Hito 151 — cierre de CI automática
+- SHA funcional/contractual verificado: `9c339191d0f438a5f78a25ec3bdb293c13fef9df`. CI: **2/2 workflows push SUCCESS y 6/6 workflows pull_request SUCCESS (8/8)**: `generate-lockfile`, `npm-lockfile-contract`, `app-checks`, `read-only-inventory`, `docker-runtime-contract`, `render-queue-tests`, `memorial-audio-validation` y `migration-chain`.
+- `app-checks`: TypeScript estricto (`tsc --noEmit`) SUCCESS; **340/340 pruebas, 0 fallos**, incluida la prueba Hito 151 (subtest 122); ESLint SUCCESS (4 warnings preexistentes/reportados por el workflow, 0 errores).
+- Las suites restantes, incluidas validación de cadena SQL/PostgreSQL desechable, cola/worker, audio privado, inventario de vídeo y contrato Docker sin ejecutar contenedores, finalizaron SUCCESS. No se ejecutó Docker ni se hicieron escrituras/migraciones en Supabase remoto.
+- La CI corresponde al SHA funcional/contractual indicado. Los commits documentales posteriores no dispararon workflows adicionales. PR #1 continúa abierta Draft, sin fusionar; al cierre su HEAD documental es `8bc2225d4b2374741c92a2a8f05cd70dfb6e7e5e`, base `main` `87d1da1f2020076445e424382187ba60b87caac8`, mergeable; comparación 1.517 ahead / 2 behind. `main` no fue modificada.
+
+## HITO 152 — Denuncia de mensajes públicos y revisión administrativa — 23/12/2026
+- Se completa el recorrido vertical de denuncia del libro público de condolencias: cada mensaje aprobado ofrece “Denunciar este mensaje”, con motivos acotados y detalle opcional de hasta 500 caracteres. El formulario usa clave idempotente por mensaje y conserva el token de reintento en sessionStorage; los detalles normalizan caracteres de control sin bloquear saltos de línea.
+- El endpoint público solo acepta mensajes pertenecientes a un homenaje publicado, con consentimiento de condolencias vigente y mensaje todavía aprobado. La base limita a 5 denuncias por mensaje/hora y 30 por homenaje/hora. El token idempotente rechaza reintentos con contenido diferente.
+- La proyección pública expone únicamente el ID opaco del mensaje como última columna, conservando el orden de columnas existente y el wrapper SECURITY INVOKER sobre la vista privada de `inmemori_private`. No expone la tabla de denuncias ni metadatos de moderación a visitantes.
+- El Centro de Administración incorpora la bandeja “Denuncias”, disponible a administradores con grant activo de alcance operations/global. Permite marcar revisada o descartar, con control de versión, clave de solicitud, motivo y auditoría append-only. La revisión no oculta, elimina ni cambia automáticamente el mensaje; el titular conserva la moderación y control de publicación.
+- Migración nueva `059_public_condolence_reports.sql`: tabla privada con RLS, sin grants de lectura a anon/authenticated; RPCs server-only para recepción, listado y resolución; auditoría en `admin_audit_events`. Inventarios `API_SECURITY_MATRIX_HITO_036.md` y `API_SECURITY_MATRIX_HITO036.md` actualizados a 51 rutas. Pruebas de contrato en `tests/condolence-reports.test.ts` y contratos de inventario/límites en `workers/tests/test_container_runtime.py`.
+- SHA funcional/contratos y migración verificado por CI: `e67a56c6cb3eb3c3acff80e4139a3f0546e5cc70`. CI automática: 2/2 workflows push y 6/6 pull_request SUCCESS. `app-checks`: TypeScript estricto PASS, 345/345 pruebas PASS, ESLint PASS con 4 warnings y 0 errores. La cadena SQL 059 y sus grants/vista SECURITY INVOKER pasan en PostgreSQL desechable; el contrato Docker es estático y no ejecuta contenedores.
+- Restricciones: sin workflows manuales, sin pruebas locales, sin escrituras ni migraciones en Supabase remoto, sin Storage remoto, sin despliegues ni cambios Render, sin dependencias nuevas ni costos. PR #1 sigue abierta Draft y sin fusionar; `main` no fue modificada.
+
+
+## HITO 153 — Archivo reversible de borradores privados — 23/12/2026
+- Incorporar al ciclo de vida de la biblioteca una acción para archivar y recuperar borradores gratuitos privados sin orden asociada.
+- El archivo es reversible y no elimina la historia ni fotografías. La operación queda limitada en base de datos al titular, `is_preview_draft=true`, `is_public=false` y `order_id IS NULL`; las historias publicadas, contratadas o inconsistentes no son elegibles.
+- Las funciones transaccionales usan `FOR UPDATE`, exigen `service_role` y no conceden ejecución a `anon`/`authenticated`. La UI ofrece filtro Archivadas y recuperación; el editor y la vista previa rechazan borradores archivados.
+- No se borran objetos de Storage, no se crean recursos ni dependencias y la migración queda versionada para revisión/autorización; no se aplica en Supabase remoto.
+
+
+### Cierre y verificación CI — Hito 153 — SHA funcional `b6c13f1cdb259dd42ae6eee20e26d8f73080cde9`
+- CI automática del SHA funcional: **8/8 workflows SUCCESS**. `app-checks`: TypeScript estricto PASS, **347/347 pruebas PASS**, ESLint 0 errores (4 warnings), npm audit 0 vulnerabilidades. Contrato Docker estático, inventario de vídeo, audio privado, cola/worker, lockfile y preparación reproducible también SUCCESS.
+- La cadena PostgreSQL desechable aplicó la migración 060 y verificó `archived_at`, ambas RPC y sus grants exclusivos a `service_role`; resultado SUCCESS. No se ejecutaron tests locales ni workflows manuales.
+- La primera pasada detectó discrepancias temporales en el inventario de rutas, delimitador PL/pgSQL y contratos de pruebas existentes; se corrigieron y la CI del SHA final quedó verde. Las pruebas contractuales de biblioteca reflejan ahora el filtro de archivadas y sus recuentos.
+- PR #1 permanece abierta Draft y mergeable; head funcional verificado `b6c13f1cdb259dd42ae6eee20e26d8f73080cde9`. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; comparación: 1.586 commits ahead / 2 behind. No se hizo merge.
+- Migración 060 y cambios de aplicación están versionados en la rama; **no están activos en producción**: no se ejecutó ninguna escritura/migración remota en Supabase/Storage ni despliegue/operación Render. No hubo gasto ni nuevos recursos. El documento de mejoras futuras no fue modificado (SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
+
+
+## HITO 154 — Seguimiento de pedidos visible para el titular — 23/12/2026
+- Se completa el tramo de postventa del pedido: el titular consulta desde «Mis órdenes» el estado vigente, el historial cronológico de transiciones y el código de seguimiento registrado por InMemori. Puede actualizar la consulta incluso después del pago; el cliente no recibe acciones para modificar pagos, impresión ni despacho.
+- Nueva migración `061_customer_order_tracking_timeline.sql`: tabla `order_status_events` append-only; trigger de PostgreSQL que registra automáticamente la creación y cada cambio real de `orders.status`; RLS de lectura limitada al propietario mediante la relación orden/user_id; sin permisos de escritura para usuarios. La tabla no expone datos de pago ni el código logístico, que se lee de la propia orden autenticada.
+- Para órdenes existentes se agrega un evento `snapshot` con la fecha de activación del historial, identificado como fotografía del estado actual. No se inventan fechas pasadas de impresión o despacho. Las nuevas órdenes registran su creación y las transiciones posteriores con fecha real del servidor.
+- La ruta existente `GET /api/orders/[orderId]/status` ahora devuelve `tracking_code` y los eventos owner-scoped, después de validar sesión y propiedad de la orden. La página SSR del dashboard carga los eventos bajo la misma RLS. La tarjeta de orden muestra movimientos, fechas, código de seguimiento y actualización manual; el texto aclara que el operador logístico se consulta por separado.
+- Pruebas: nuevo `tests/order-tracking.test.ts` (3 contratos) integrado en `test:preview`, más script enfocado `test:order-tracking`. Las dos matrices de seguridad amplían la descripción de la ruta existente; no se agregan endpoints.
+- SHA funcional/contractual: `9555280f6d62f02b8f74a0107fe21eac40736b39`. CI automática: **11/11 workflows SUCCESS** — 6 pull_request y 5 push. `app-checks`: TypeScript estricto PASS, **350/350 pruebas PASS**, ESLint 0 errores / 4 warnings y npm audit 0 vulnerabilidades. La cadena PostgreSQL desechable aplicó 061 y verificó trigger, RLS owner-only, grants y protección append-only; SUCCESS. Cola/worker, audio, inventario, Docker runtime contract estático, npm lockfile y preparación reproducible también SUCCESS. No se ejecutaron contenedores ni pruebas locales.
+- En el primer ciclo CI fallaron dos contratos históricos que asumían que el titular no podía refrescar órdenes ya pagadas. Se actualizaron para el nuevo requisito de refresco logístico y la suite completa final aprobó en el SHA funcional indicado.
+- PR #1 permanece abierta Draft, mergeable y sin fusionar; HEAD funcional verificado `9555280f6d62f02b8f74a0107fe21eac40736b39`. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; comparación: 1.593 commits ahead / 2 behind, merge-base `87d1da1f2020076445e424382187ba60b87caac8`.
+- La migración y el código están versionados en la rama y **no están activos en producción**. Sin escrituras/migraciones remotas Supabase/Storage, operaciones/despliegues Render, workflows manuales, dependencias, recursos ni costos. El Prompt Maestro de Mejoras Futuras permanece intacto (SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
+
+
+## HITO 155 — Centro privado de soporte — 23/12/2026
+- Añadir canal autenticado de soporte al espacio del titular: solicitudes por categoría, historial de conversación, respuestas y estados abiertos, en revisión, esperando al titular, resueltos y cerrados.
+- Administración dispone de bandeja filtrable para leer conversaciones, responder y actualizar estado. El acceso se limita a titulares y administradores con autorización activa; no concede acceso a contenidos privados ajenos al ticket.
+- Persistencia en `support_tickets` y `support_ticket_messages`, RLS habilitada, sin permisos directos para anon/authenticated, RPC server-only y mensajes append-only.
+- Las APIs validan sesión, titularidad o autorización administrativa, CSRF en mutaciones, límites de cuerpo y respuestas seguras. No se incorpora correo saliente, proveedor externo ni promesa de SLA.
+- Migración 062 versionada y añadida a la cadena PostgreSQL desechable de CI; no aplicar en Supabase remoto.
+
+
+## HITO 155 — Verificación final — 23/12/2026
+
+### Hito 155 — cierre de verificación CI automática
+- SHA funcional/contractual: `fcb82072da6bd3ce4319f6873e8fa077ddb4ef4a`. GitHub Actions: **6/6 workflows pull_request SUCCESS y 3/3 workflows push SUCCESS (9/9)**.
+- Pull request: aplicación/preview SUCCESS, migración PostgreSQL 062 SUCCESS, contrato Docker estático SUCCESS, cola/worker/PostgreSQL SUCCESS, inventario de vídeo de solo lectura SUCCESS y validación de audio privado SUCCESS.
+- Push: migración PostgreSQL 062 SUCCESS, contrato npm reproducible SUCCESS y preparación del lockfile SUCCESS.
+- Aplicación: TypeScript estricto SUCCESS; **355/355 pruebas, 0 fallos**, incluidos los cinco contratos del Centro de soporte y sincronización de la matriz de rutas; ESLint SUCCESS, 0 errores y 4 advertencias no bloqueantes preexistentes.
+- La cadena de migraciones ejecutó 062 en PostgreSQL desechable y verificó tablas, triggers, RLS, grants y RPC server-only. El contrato Docker fue estático; no se construyeron imágenes ni se iniciaron contenedores.
+- Una primera ejecución del contrato Docker detectó que las dos matrices de seguridad seguían declarando 52 rutas cuando ya existían 56. Se incorporaron las cuatro rutas de soporte a ambas matrices, se actualizó el recuento y se añadió una prueba de sincronización; la ejecución final aprobó.
+- No se ejecutaron workflows manuales ni pruebas locales. No hubo escrituras/migraciones remotas Supabase/Storage, operaciones ni despliegues Render, merge, dependencias, recursos ni costos.
+
+
+
+## HITO 156 — Exportación privada de datos personales del titular — 23/12/2026
+- Se incorpora una descarga de datos estructurados desde «Mi cuenta» mediante el botón «Descargar mis datos». La operación es iniciada explícitamente por el titular y entrega un archivo JSON versionado con perfil, historias y sus datos narrativos/privacidad, pedidos y su historial de estados, metadatos de medios, estados de trabajos de render, cápsulas e historial, vínculos familiares e historial, solicitudes y mensajes de soporte, metadatos de placas QR y consentimientos/historial de publicación.
+- Nueva ruta read-only `GET /api/account/export`: exige sesión Supabase validada por `auth.getUser()`; deriva la identidad del servidor y limita cada colección a `user_id`/`owner_id` autenticado o a IDs de historias, órdenes y tickets pertenecientes a esa cuenta. No acepta IDs ni filtros de cuenta desde el cliente.
+- Las lecturas se paginan en bloques de 500 y se acotan a menos de 5.000 filas por colección. Cualquier error, ausencia de esquema o límite alcanzado aborta la exportación completa con respuesta genérica 503; no devuelve un archivo parcial ni altera datos.
+- La respuesta es adjunto JSON con `private, no-store` y `Vary: Cookie`. No incluye contraseñas, tokens, secretos, credenciales de proveedor, rutas internas de Storage, PIN de acceso ni datos de otras cuentas. Incluye metadatos de archivos multimedia, pero no los binarios originales de fotos, audio o video; la interfaz lo informa antes de descargar.
+- UI nueva `src/components/auth/AccountDataExport.tsx`, integrada en el panel «Tu cuenta». Pruebas `tests/account-data-export.test.ts` (4 contratos) integradas en `test:preview`; contrato estático adicional en `workers/tests/test_api_authorization_contract.py`. Las dos matrices de seguridad registran la ruta y sincronizan el inventario a 57 endpoints.
+- No requiere migración ni cambios de esquema. No se ejecutaron escrituras remotas, descargas/cargas Storage, operaciones Render ni despliegues. No se agregaron dependencias o recursos.
+
+
+### Hito 156 — verificación final CI automática
+- SHA de implementación y contratos: `4c0605a77e6b4564accc89afb8789f337112a142`. GitHub Actions: **6/6 workflows pull_request SUCCESS y 2/2 workflows push SUCCESS (8/8)**.
+- Aplicación: TypeScript estricto SUCCESS; **359/359 pruebas PASS, 0 fallos**; ESLint SUCCESS. npm audit reportó 0 vulnerabilidades.
+- Pull request SUCCESS: aplicación/Wizard/comercial/biografía IA; migraciones/seguridad PostgreSQL desechable; cola/worker/PostgreSQL; validación de audio privado; inventario de video de solo lectura; contrato Docker estático sin ejecución de contenedores.
+- Push SUCCESS: contrato npm/Dockerfile reproducible y preparación del lockfile. El contrato de autorización estático incluyó el nuevo endpoint y comprobó su autenticación, límites, alcance por propietario y ausencia de rutas/secretos.
+- No se ejecutaron pruebas locales ni workflows manuales. La validación PostgreSQL fue exclusivamente desechable de CI; no hubo escrituras/migraciones remotas Supabase/Storage, operaciones/despliegues Render, merge ni costos nuevos.
+- El primer ciclo detectó (a) compatibilidad del target TypeScript con iteradores Map y (b) un recuento histórico de 56 rutas en el contrato del Hito 155 tras añadir la exportación. Se corrigieron la deduplicación mediante `Array.from` y el inventario a 57; la CI final del SHA indicado aprobó completa.
+
+
+## HITO 157 — Instalación PWA adaptada a cada plataforma — 23/12/2026
+- La acción de instalación del homenaje público distingue iOS/iPadOS, Android y navegadores de escritorio. Cuando el navegador ofrece `beforeinstallprompt`, se invoca el prompt nativo y se diferencia su aceptación/rechazo; la instalación efectiva se confirma además mediante `appinstalled` o el modo standalone ya activo.
+- Cuando no existe prompt nativo, la interfaz ofrece instrucciones específicas: Safari → Compartir → Agregar a pantalla de inicio en iOS; menú de Chrome en Android; barra de direcciones/menú en escritorio. Se informa que instalar la app no guarda automáticamente homenajes ni fotografías.
+- El panel mantiene el flujo existente de copias públicas voluntarias, caducidad de siete días y revocación al reconectar. No se amplía el caché a rutas privadas ni a datos no consentidos.
+- Implementación: `src/components/memorials/PublicMemorialOffline.tsx`, commit `66f8345c1de0715ec4f87b5b8cb77fd1e425e441`. Contratos añadidos a `tests/pwa-offline.test.ts`, SHA funcional/contractual `b6ba81fbba91be9a03da3d6157d4e26ac0cabe93`.
+- CI automática consultada para `push` y `pull_request` sobre el SHA contractual: no se encontraron ejecuciones ni checks al momento del cierre. CI queda **sin confirmar**, no aprobada. No se ejecutaron pruebas locales ni workflows manuales.
+- Sin cambios en Supabase/Storage remoto, migraciones, Render, despliegues, dependencias, recursos ni costos. PR #1 continúa abierta Draft y sin fusionar; `main` permanece intacta.
+
+
+## HITO 158 — Continuidad de borrador privado a contratación y publicación consentida — 23/12/2026
+- Se resolvió una discontinuidad funcional: el borrador privado creado antes de contratar no quedaba enlazado al checkout, mientras que el asistente pago y la publicación recuperan la historia por `order_id`.
+- La vista previa privada ofrece los planes del catálogo comercial vigente y transmite el ID del borrador al checkout. La clave de idempotencia se delimita por plan e historia para evitar colisiones entre borradores del mismo titular.
+- Checkout valida en servidor titularidad, borrador activo, privado y no archivado; registra la referencia en `orders.memorial_id` sin publicar ni convertir el borrador en una historia contratada antes del pago. Mientras exista checkout asociado, el borrador no puede archivarse.
+- El webhook continúa consultando el pago directamente a Mercado Pago, valida importe/moneda/referencia y aplica el evento verificado. Solo tras estado `approved` ejecuta el RPC server-only `link_paid_order_memorial`, que comprueba pago aprobado, titular coincidente, borrador privado y ausencia de asociación conflictiva antes de fijar `memorials.order_id`.
+- Con `order_id` confirmado, la vista previa dirige al asistente contratado existente. La publicación continúa separada y exige revisión, selección de campos/fotos y consentimiento explícito. No se publica automáticamente al pagar.
+- Migración nueva `063_paid_order_private_draft_link.sql`; el workflow de PostgreSQL desechable se amplió para aplicar y verificar la migración. Contratos en `tests/paid-order-draft-link.test.ts` y actualización de `tests/payment-checkout.test.ts`.
+- Implementación funcional en la rama `chore/reproducible-npm-lock`; CI automática detectada en ejecución al registrar esta entrada. No se declara aprobada hasta consultar el resultado final. No se ejecutaron pruebas locales ni workflows manuales.
+- No se aplicó la migración en Supabase remoto. Sin escrituras remotas, Storage, Render, despliegues, dependencias, recursos ni costos. PR #1 sigue Draft y sin fusionar; `main` permanece intacta.
+
+## HITO 158 — Endurecimiento transaccional de checkout y archivo — 23/12/2026
+- Se cierra la carrera entre asociar un borrador a una orden y archivarlo concurrentemente. El trigger `orders_guard_memorial_private_draft` bloquea la fila del memorial (`FOR UPDATE`) al insertar o asociar `orders.memorial_id`, y rechaza borradores ajenos, archivados, públicos o no elegibles.
+- `archive_free_memorial_draft` bloquea la misma fila y consulta órdenes asociadas antes de archivar. Por tanto, checkout y archivo quedan serializados en PostgreSQL: si checkout obtiene primero el bloqueo, el archivo se rechaza; si el archivo gana, la asociación posterior se rechaza.
+- Se mantiene la verificación de pago del proveedor y el enlace definitivo a `memorials.order_id` exclusivamente mediante RPC server-only después de aprobación verificada. No se publica ni se modifica consentimiento.
+- Cambios: `supabase/migrations/063_paid_order_private_draft_link.sql`, `tests/paid-order-draft-link.test.ts` y `.github/workflows/migration-chain-postgres.yml`. Commits: `466f3c92f71c95d76df2abb4ffd6cdca4f9445b8`, `2cbbffd1813a17563a2126c0c7dc720f099d597b` y `190668b758f2d3d9b65ab80c015f19cf8fc4dd73`.
+- Contratos estáticos y comprobación de CI PostgreSQL desechable ampliados para verificar trigger, bloqueo de fila y guard de archivo. CI automática del nuevo HEAD pendiente de resultado; no declarar aprobada hasta consultarlo. No se ejecutaron pruebas locales ni workflows manuales.
+- Migración 063 continúa solo versionada; sin aplicación remota Supabase/Storage, Render, despliegues, recursos, dependencias ni costos.
+
+## HITO 159 — Integridad transaccional del recorrido de contratación — 23/12/2026
+- Se corrige el defecto de sintaxis detectado por la CI del Hito 158 en las dos funciones PL/pgSQL añadidas a la migración 063: guard_order_memorial_private_draft y archive_free_memorial_draft vuelven a usar delimitadores $$ completos.
+- Se conserva el mismo bloqueo de fila (FOR UPDATE) en la asociación de una orden y en el archivo del borrador. La asociación rechaza borradores no propios, públicos, archivados o ya vinculados; el archivo rechaza órdenes asociadas y se ejecuta mediante RPC server-only.
+- Se refuerzan los contratos de tests/paid-order-draft-link.test.ts para comprobar la sintaxis de las tres funciones de la migración, el trigger y la serialización. La cadena PostgreSQL desechable de CI verifica además SECURITY DEFINER, bloqueo de fila y ausencia de ejecución directa del trigger por anon/authenticated.
+- La corrección funcional está versionada en supabase/migrations/063_paid_order_private_draft_link.sql; contrato y workflow de migraciones también actualizados. CI automática del SHA a5cd63166dcf8a631d3cb942ca7473459a78d1ba en curso al registrar esta entrada; no declarar aprobada hasta consultar los resultados finales.
+- Sin pruebas locales ni workflows manuales. Sin escrituras/migraciones remotas Supabase/Storage, operaciones/despliegues Render, merge, nuevas dependencias, recursos ni costos.
+
+
+### Hito 159 — verificación final CI automática
+- SHA funcional/contractual verificado: `a5cd63166dcf8a631d3cb942ca7473459a78d1ba`. CI: **6/6 workflows pull_request SUCCESS y 3/3 workflows push SUCCESS (9/9)**. La cadena PostgreSQL desechable aplicó 063 y comprobó trigger, bloqueo, `SECURITY DEFINER` y grants; SUCCESS. `app-checks`: TypeScript estricto PASS, **361/361 pruebas PASS**, ESLint SUCCESS con 0 errores y 4 warnings no bloqueantes. Contrato Docker estático, inventario de vídeo, validación de audio, cola/worker/PostgreSQL y lockfile SUCCESS.
+- La primera ejecución del Hito 158 había fallado en la migración 063 por delimitadores `as $`; el SHA funcional corregido indicado arriba pasó toda la CI automática. No se ejecutaron pruebas locales ni workflows manuales.
+- El porcentaje global permanece en **77% estimado**: este hito convierte en verificable y seguro el flujo de contratación ya construido, pero no añade por sí solo un nuevo dominio funcional de producto; no se infla el avance por corregir una regresión bloqueante.
+
+
+## HITO 160 — Recuperación de pagos rechazados/cancelados y conciliación — 23/12/2026
+
+- Inventario breve: checkout idempotente, webhook HMAC con consulta directa a Mercado Pago, confirmación de pago, seguimiento logístico y consulta privada de órdenes ya existían. Se detectó que el webhook persistía mp_provider_status para rechazos/cancelaciones pero la orden quedaba presentada como pendiente genérica; además, /api/checkout reutilizaba la preferencia terminal anterior y no había recuperación funcional del pago.
+- Nueva ruta POST /api/checkout/retry: sesión Supabase obligatoria; consulta de orden por id y user_id autenticado; solo permite pending_payment con mp_provider_status rejected o cancelled, sin mp_payment_id y con preferencia previa. Plan e importe se obtienen de DB, nunca del cliente.
+- La nueva preferencia conserva la misma orden, el importe, el plan, el referido ya asociado y memorial_id. Su clave idempotente deriva de la orden y de la preferencia terminal anterior, por lo que reintentos concurrentes convergen en una sola preferencia. La actualización compara la preferencia anterior y reconcilia el resultado ante carreras.
+- La recuperación no marca el pago como aprobado ni altera titularidad, borrador, vínculo de historia o consentimiento. Estados pending, in_process, authorized e in_mediation no habilitan otro intento. La única confirmación continúa siendo el webhook firmado que consulta el pago directamente al proveedor y aplica la RPC existente.
+- orderPaymentStatusLabel ahora diferencia rechazo, cancelación y mediación. El retorno de checkout y «Mis órdenes» ofrecen reintento solo para estados terminales permitidos, y dejan de mostrar un mensaje de espera engañoso. El Centro de Administración permite filtrar pagos rechazados/cancelados y buscar por estado del proveedor.
+- Se actualizan los contratos de tests/checkout-return-status.test.ts y la matriz de seguridad de ambas variantes. El test de retorno ya estaba incluido en test:preview; no se agrega dependencia ni migración.
+- Restricciones: sin migraciones/escrituras remotas Supabase o Storage, sin operaciones ni despliegues Render, sin workflows manuales, sin Docker local, sin recursos ni costos. La función queda versionada en la rama Draft y no está activa en producción. CI automática del HEAD del hito pendiente de cierre; no declarar aprobada hasta consultar sus resultados.
+- Estimación global al iniciar el cierre: 77%; recalcular después de la CI final según el alcance funcional nuevo, no por volumen de commits.
+
+
+### Hito 160 — cierre de CI automática y estimación — 23/12/2026
+
+- SHA funcional/contractual final: b2dedb34075b2c883ed18f9faf6735c08f85e6ea.
+- GitHub Actions: **6/6 workflows pull_request SUCCESS y 2/2 workflows push SUCCESS (8/8)**.
+- app-checks: TypeScript estricto SUCCESS; **363/363 pruebas PASS, 0 fallos**; ESLint SUCCESS. El contrato de recuperación Hito 160, los estados del titular, los filtros administrativos y la matriz de rutas quedaron dentro de la suite.
+- PostgreSQL desechable y cadena de migraciones 001–042, 044 y 055–063 SUCCESS; no se añadió migración en este hito. Cola/worker/PostgreSQL SUCCESS, audio privado SUCCESS, inventario de vídeo read-only SUCCESS, Docker runtime contract estático SUCCESS (sin ejecutar contenedores), lockfile/npm reproducible SUCCESS.
+- La primera pasada de CI encontró aserciones contractuales que todavía esperaban el texto previo de retorno y una condición de pago expresada con la forma anterior; se alinearon las pruebas con el copy y guard reales. La CI final del SHA indicado quedó completamente verde.
+- Estimación global actualizada de **77% a 78%**: se cierra un recorrido comercial que antes no permitía recuperar una orden tras rechazo/cancelación, con API owner-scoped, preferencia idempotente, UI del titular y conciliación administrativa. El aumento es deliberadamente de un punto; no se cuenta como progreso la corrección de pruebas ni el volumen de commits.
+- PR #1 permanece abierta Draft, mergeable y sin fusionar. HEAD funcional/contractual verificado: b2dedb34075b2c883ed18f9faf6735c08f85e6ea. main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc.
+- Sin workflows manuales, pruebas locales, escrituras/migraciones remotas Supabase/Storage, cambios/operaciones Render, despliegues, merge, nuevas dependencias, recursos ni costos. El documento Prompt Maestro de Mejoras Futuras permanece intacto (SHA bde231dd62e0f01800505d6312268b2b30caa014).
+
+
+### Hito 160 — endurecimiento final de idempotencia y SHA definitivo
+
+- Se endureció la clave del proveedor para recuperación: el identificador estable derivado de orden + preferencia anterior se transforma mediante SHA-256 en una clave hexadecimal de 64 caracteres, manteniendo idempotencia concurrente y evitando exceder límites del encabezado del proveedor.
+- SHA funcional/contractual definitivo: 62dc524b4b75ce36896ddf83864b78595157f7ff (sustituye como referencia final al SHA intermedio b2dedb34075b2c883ed18f9faf6735c08f85e6ea).
+- CI automática sobre el SHA definitivo: **6/6 pull_request SUCCESS + 2/2 push SUCCESS (8/8)**. app-checks: TypeScript estricto PASS, **363/363 pruebas PASS**, ESLint SUCCESS. PostgreSQL desechable, cola/worker, audio privado, vídeo read-only, contrato Docker estático y npm/lockfile reproducible: SUCCESS.
+- La estimación global permanece en **78%**. Esta corrección endurece una capacidad ya incorporada y no añade otro punto de progreso.
+
+
+## HITO 161 — Seguimiento de despacho físico y trazabilidad para el titular — 24/12/2026
+
+- Inventario funcional breve: la contratación, verificación de pago, recuperación de intentos, asociación de borrador privado, producción, impresión y cambio logístico a despachado ya existían. El gap real era el último tramo de entrega: el panel solo capturaba un código de seguimiento, sin identificar transportista ni enlazar al rastreo; el titular debía buscar por su cuenta el sitio del operador.
+- Nueva migración versionada 064_order_carrier_tracking_details.sql: agrega tracking_carrier y tracking_url a orders, con restricciones de longitud, HTTPS y consistencia entre transportista, URL y código. Sustituye la RPC de transición logística por una versión que exige esos datos al despachar, bloquea la orden con FOR UPDATE, comprueba el pago aprobado por Mercado Pago y solo admite printed → shipped. La función queda revocada a public/anon/authenticated y concedida exclusivamente a service_role.
+- La auditoría administrativa registra la transición, transportista, sufijo del código y host del enlace; no copia el código completo ni la URL íntegra en el evento de auditoría.
+- API administrativa: valida transportista (2–80), código (3–80) y URL HTTPS válida (hasta 500), y entrega campos de seguimiento a la consola. El formulario OrderShipmentForm sustituye el prompt libre por controles etiquetados, estado de envío y errores accesibles.
+- API de estado del titular devuelve transportista y URL solo después de autenticar la sesión y consultar la orden con id + user_id. «Mis órdenes» muestra transportista, código y enlace HTTPS en pestaña nueva con noopener noreferrer. La exportación JSON del titular incluye también estos dos campos.
+- Contratos nuevos en tests/order-shipment-tracking.test.ts; se incorpora el archivo a test:preview. Se amplían tests/order-tracking.test.ts y tests/admin-console.test.ts; workflow PostgreSQL aplica y verifica 064 después de 063.
+- SHA funcional/contractual: 022d585796672d450b0105e46545d9a3254501db. CI automática: 6/6 workflows pull_request SUCCESS + 2/2 push SUCCESS (8/8). TypeScript estricto PASS; 368/368 pruebas PASS; ESLint SUCCESS con 0 errores y 5 advertencias no bloqueantes. PostgreSQL desechable aplicó migración 064 y verificó columnas, restricción HTTPS, RPC server-only, guard de pago y bloqueo; SUCCESS. Cola/worker/PostgreSQL, vídeo read-only, audio privado, Docker contract estático y npm/lockfile SUCCESS.
+- Estimación global: 78% → 79%. Se suma un punto por completar un tramo operativo nuevo de entrega: captura de transportista/enlace, transición protegida, trazabilidad visible y exportación del dato por el titular. No se contabilizan los commits ni el volumen de pruebas como progreso separado.
+- PR #1 sigue abierta Draft, mergeable y sin fusionar. main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. La migración 064 queda solo versionada; no está aplicada en Supabase remoto ni desplegada.
+- Sin escrituras remotas Supabase/Storage, Render, despliegues, workflows manuales, pruebas locales, Docker, nuevas dependencias, recursos ni costos. Prompt Maestro de Mejoras Futuras permanece intacto.
+
+
+## HITO 162 — Solicitud de eliminación, revisión de retenciones y cierre verificable — 24/12/2026
+
+- Inventario funcional breve: la exportación de datos del titular ya estaba implementada; las migraciones 038–039 protegen el journal durable de transferencias de fotos frente a la eliminación de auth.users. No existía una API propia para solicitar la eliminación de cuenta ni una bandeja administrativa para revisar retenciones y evidencias. Se evita duplicar la exportación y se conserva intacta la protección del journal.
+- Nueva migración versionada 065_account_deletion_requests_retention_and_verification.sql: crea ledger de solicitudes independiente de auth.users, eventos append-only, retenciones legales/contractuales/operativas y recibos inmutables de verificación. El ledger conserva un ID opaco, hash SHA-256 del correo confirmado y versión de consentimiento; no guarda el correo en claro.
+- API del titular /api/account/deletion: GET owner-scoped para estado e historial; POST requiere sesión, consentimiento literal y coincidencia exacta del correo de la sesión; permite cancelar solo antes de aprobar/iniciar el tratamiento. No elimina identidad Auth, contenido ni objetos Storage.
+- API administrativa /api/admin/account-deletions: GET/PATCH restringida a alcance global; permite iniciar revisión, aprobar el tratamiento, registrar retenciones con categoría, fundamento, motivo, fecha de revisión y vencimiento opcional, y liberar retenciones con motivo. La aprobación no equivale a eliminación. No hay botón ni endpoint de administración para marcar «completada».
+- UI: el panel «Tu cuenta» muestra consentimiento, confirmación por correo, estado y trazabilidad de la solicitud; la consola global agrega la bandeja Privacidad, retenciones y verificaciones recibidas. La exportación permanece antes de la solicitud. Se agregan pruebas de contrato en tests/account-deletion.test.ts y se sincronizan ambas matrices API_SECURITY_MATRIX.
+- El cierre de la solicitud solo se puede realizar mediante RPC service_role. Exige: ausencia de identidad en auth.users, perfil sin PII, ninguna historia del titular, ninguna retención activa y ocho verificaciones recientes aprobadas (identidad Auth, perfil, historias, pedidos, soporte, objetos Storage, journal de transferencias y auditoría). Las evidencias deben ser recientes (24 h); un fallo bloquea el cierre. El rol service_role no tiene UPDATE directo sobre solicitudes ni retenciones; las transiciones usan RPC. Eventos y verificaciones no se pueden modificar ni borrar.
+- Retención: no se inventan períodos legales ni se liberan retenciones por vencimiento automático. Cada hold exige fundamento y fecha de revisión; la fecha de vencimiento es opcional y su liberación requiere motivo registrado. Los registros financieros/operativos que deban sobrevivir se verifican como retenidos o anonimizados, no se borran indiscriminadamente.
+- Límite explícito de este hito: se construyó el flujo de solicitud, revisión, retención y la barrera transaccional de cierre; **el procesador que ejecuta la eliminación/anonimización real en Auth, tablas y buckets Storage aún no está implementado**. Por eso no se generaron verificaciones ficticias ni se marcó ninguna cuenta como eliminada. La RPC de cierre permanecerá inaccesible desde el navegador y fallará mientras falte cualquiera de las evidencias. Este procesador y el inventario completo de objetos por bucket quedan como el gap prioritario siguiente; las duraciones de conservación requieren política legal/operativa aprobada, no inferencias.
+- CI automática del SHA funcional/documental 4fc1f3d5e58330c3ad78593a635011e959849f2b: 6/6 workflows pull_request SUCCESS + 3/3 push SUCCESS (9/9). TypeScript estricto PASS; 372/372 pruebas PASS; ESLint SUCCESS. PostgreSQL desechable aplicó 065 y verificó tablas privadas, grants, RPC server-only, revocación de UPDATE directo, eventos/verificaciones inmutables y barrera de finalización; SUCCESS. Render queue/PostgreSQL, audio privado, vídeo read-only, Docker runtime contract estático y npm/lockfile SUCCESS.
+- PR #1 continúa abierta Draft, sin merge; main permanece en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. Migración 065 solo versionada y aplicada en PostgreSQL desechable de CI; no aplicada a Supabase remoto ni desplegada.
+- Progreso global estimado: 79% → 80%. El punto reconoce el nuevo flujo de privacidad, retenciones auditables y cierre fail-closed; no contabiliza como terminado el procesador de borrado real.
+- Sin escrituras remotas Supabase/Storage, migraciones remotas, Render, despliegues, workflows manuales, pruebas locales, Docker local, nuevas dependencias, recursos ni costos. Prompt Maestro de Mejoras Futuras permanece intacto.
+
+
+## Hito 163 — procesador owner-scoped de eliminación y anonimización
+
+- Se implementó la migración versionada `066_account_deletion_processor_manifest_and_treatment.sql` y el procesador `workers/account_deletion_processor.py`. La ejecución usa un manifiesto durable por registro y objeto, con disposiciones explícitas; no se considera terminada una solicitud por haber sido aprobada o iniciada.
+- El inventario cubre los seis buckets Storage (`memorial-uploads`, `memorial-public`, `memorial-preview-temp`, `memorial-videos`, `memorial-plates`, `memorial-audio`) y las referencias owner-scoped de perfiles, memoriales, medios, borradores, render, pedidos, soporte, journals, consentimiento y relaciones comerciales.
+- Las eliminaciones Storage son idempotentes y se confirman consultando la ausencia real. El procesador vuelve a descubrir objetos tardíos, los incorpora al manifiesto y reconcilia también las colas de fotos pagas, intents de render y tombstones de audio. Un inventario opcional desconocido o un objeto sin resolver bloquea el cierre.
+- El tratamiento elimina contenido propio y anonimizan los campos personales de perfil, pedidos y soporte. Los pedidos y hechos financieros se conservan mediante snapshots verificables. Se preservan los journals de transferencia 038–039, auditoría, eventos de pedido/pago, consentimientos IA/restauración y eventos de publicación, vínculos familiares, cápsulas y condolencias.
+- Las cuentas con grants administrativos, relaciones B2B activas, actoría de liquidaciones, placas QR pendientes, reservas de publicación o restauraciones en curso se derivan a revisión manual con motivo auditable. Los holds legales/operativos bloquean y vencen la concesión activa; el orden de bloqueo es solicitud primero y ejecución después. Una comprobación fallida registra `verification_failed`, bloquea el run y permite reanudación controlada.
+- Las ocho verificaciones se emiten después de consultar el estado real de Auth, tablas, finanzas, journals y Storage. El cierre requiere manifiesto sin pendientes, ocho resultados PASS vigentes y ausencia de PII/contenido/objetos sin resolver.
+- El scheduler existente del worker reconoce el procesador, pero la compuerta de liberación permanece cerrada por defecto. La migración solo fue aplicada por CI en PostgreSQL desechable; no se ejecutó tratamiento en Supabase/Storage remoto ni se habilitó producción.
+- CI del SHA funcional `59e8e9e701d45aa2e8a043cba6ca9ca5f4780d46`: 6/6 workflows pull_request y 4/4 push SUCCESS; TypeScript PASS; 373/373 pruebas PASS; ESLint 0 errores y 5 advertencias no bloqueantes. La cadena PostgreSQL aplicó 066 y sus pruebas específicas de procesador, B2B y reintento YouTube finalizaron SUCCESS.
+- PR #1 permanece abierta Draft, sin merge; `main` continúa en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. No hubo escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, workflows manuales, pruebas locales, Docker local, nuevas dependencias ni recursos.
+- El progreso global estimado pasa de 80% a 81%: se completa el módulo de ejecución y verificación de eliminación, pero la activación productiva y el resto de la preparación 1.0 siguen pendientes.
+
+
+## Hito 164 — bandeja de notificaciones internas, persistentes y owner-scoped
+
+- Inventario breve: el dashboard ya mostraba el historial de pedidos y el centro de soporte privado, pero no había una bandeja central para enterarse de cambios de pedido o respuestas del equipo sin abrir cada sección. Se eligió este gap por su impacto transversal en seguimiento y continuidad del titular.
+- Nueva migración `067_owner_scoped_in_app_notifications.sql`: tabla `user_notifications` con feed e índice unread por titular, clave de origen única, RLS habilitada y acceso browser revocado. Triggers PostgreSQL generan avisos solo ante transiciones persistidas de pedido y mensajes de soporte con `sender_role='admin'`; no se copian cuerpos de soporte ni se crean avisos a terceros.
+- API `/api/notifications`: GET autenticado, feed limitado y conteo no leído filtrados por `user_id` de la sesión; PATCH con CSRF y cuerpo estricto para marcar un aviso o todos como leídos. Nunca acepta el ID del titular desde el cliente. Las lecturas y mutaciones usan `private, no-store`.
+- UI `NotificationCenter` integrada en Mi espacio, con contador de pendientes, fecha, categorías pedido/soporte, destinos internos, actualización, lectura individual y lectura masiva. Se añadió navegación «Avisos».
+- Idempotencia por `source_key`; contenido, titular, destino y fecha inmutables; el estado de lectura solo avanza de no leído a leído. La bandeja es interna, sin proveedor de correo, push ni servicio externo, por lo que no añade costos.
+- Integración de privacidad: el procesador owner-scoped incluye `user_notifications` en el manifiesto; una RPC service_role elimina los avisos solo después de sellar y limpiar Storage y exige que cada fila existente esté en el manifiesto. Los triggers dejan de generar nuevas notificaciones cuando la solicitud está en procesamiento, verificación fallida o completada. La verificación de datos de soporte/comunicaciones falla si quedan avisos del titular.
+- Se actualizan ambas matrices API_SECURITY_MATRIX a 61 rutas y el workflow PostgreSQL aplica 067, verifica grants/índices/triggers/RPC server-only y ejecuta la prueba de integración de eventos y borrado.
+- SHA funcional/documental: `392e9d0c312b9dd0bdd3784af8d7b0f68cb8b80a`. CI automática: 6/6 workflows pull_request SUCCESS + 3/3 push SUCCESS (9/9). TypeScript estricto PASS; 377/377 pruebas PASS; ESLint 0 errores y 5 warnings no bloqueantes. PostgreSQL desechable aplicó 067 y pasó los tests de notificación por transición de pedido/respuesta de soporte, erasure manifest y eliminación de filas; Render queue, audio privado, inventario read-only y Docker contract SUCCESS.
+- PR #1 sigue abierta Draft, sin merge. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. La migración 067 solo fue aplicada por CI en PostgreSQL desechable; no se realizaron escrituras remotas Supabase/Storage, despliegues ni cambios Render.
+- Progreso global estimado: 81% → **82%**. Se suma un punto por completar el canal interno de novedades del titular y su integración con el ciclo de eliminación; no se contabilizan commits ni pruebas como progreso separado.
+
+
+### Cierre documental del Hito 164
+
+- El SHA funcional de código es `392e9d0c312b9dd0bdd3784af8d7b0f68cb8b80a`; en él la CI fue 6/6 PR + 3/3 push SUCCESS y 377/377 pruebas.
+- El HEAD documental resultante de los tres anexos append-only es `6b6c23ab1f041ffa5ebd0e7e4d9d69b14df69d24`; su CI automática final fue 6/6 pull_request SUCCESS + 2/2 push SUCCESS (8/8).
+- PR #1 permanece abierta Draft y sin merge. `main` verificada en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. El Prompt Maestro de Mejoras Futuras conserva SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
+
+
+## Hito 165 — catálogo comercial con precios dinámicos coherentes
+
+- Inventario funcional breve: ya existían edición administrativa de precios, catálogo de planes, checkout Mercado Pago, órdenes idempotentes, portal de aliados y pedidos de mostrador con consentimiento de contacto. El gap comprobado era que la UI pública, el checkout y el flujo B2B seguían usando importes estáticos del código: editar el precio en `plans` provocaba bloqueo por discrepancia o mostraba importes antiguos.
+- Se completa el circuito sin repetir el panel administrativo: `plans.price_ars` pasa a ser la fuente de verdad para portada, página de checkout, endpoint de checkout y pedidos de mostrador B2B.
+- Nuevo `src/lib/commercial-catalog.ts`: combina inclusiones y límites de planes ya definidos con precios leídos del catálogo. Rechaza importes inválidos o catálogos incompletos y nunca cae silenciosamente en precios de referencia antiguos.
+- `src/app/page.tsx` consulta el catálogo en servidor, sin caché, y entrega los importes vigentes a `ModernLandingShell`. Si la consulta falla o falta un plan, la UI informa que el catálogo no está disponible y no muestra precios obsoletos.
+- `src/app/checkout/[plan]/page.tsx` obtiene el precio vigente del catálogo. `/api/checkout` vuelve a leer el precio desde la base de datos, exige que coincida con el importe mostrado al usuario y usa únicamente el precio del servidor al crear la orden/preferencia Mercado Pago. Si el precio cambió mientras la página estaba abierta, devuelve conflicto, invalida la clave de idempotencia del intento y refresca la cotización antes de permitir continuar.
+- Los importes de órdenes existentes siguen siendo snapshots inmutables: una modificación posterior del catálogo no recalcula órdenes ni comisiones ya generadas. Una clave de checkout ligada a un importe anterior no reutiliza una orden con precio diferente.
+- `src/app/partner/page.tsx` y `CounterOrderForm` muestran los mismos precios actuales. `/api/partner/counter-orders` consulta el catálogo del servidor, valida el precio mostrado como expectativa (nunca como autoridad), y almacena el importe de la base de datos. Si cambió la cotización, bloquea el registro, actualiza el formulario y permite reintentar con una clave nueva. Se mantienen consentimiento explícito de contacto e idempotencia.
+- No se añadió migración ni dependencia: la edición de precio existente ya persiste en `plans`; el hito conecta sus consumidores. No se alteran inclusiones de planes, snapshots históricos, pagos verificados, atribución ni tasa de comisión.
+- Pruebas de contrato agregadas/actualizadas en `tests/commercial.test.ts`, `tests/payment-checkout.test.ts` y `tests/partner-portal.test.ts`: mapeo de precios dinámicos, rechazo de catálogo incompleto/importes inválidos, expectativa de precio, retry seguro y eliminación de precios hardcodeados de las interfaces.
+- SHA funcional validado: `83021e4076a18835e4dc4175a6355b8a610c1fd6`. CI automática: 6/6 workflows pull_request SUCCESS + 2/2 push SUCCESS (8/8). TypeScript estricto PASS; 380/380 pruebas PASS; ESLint 0 errores y 5 warnings no bloqueantes. PostgreSQL/worker integration, migraciones hasta 067, audio privado, vídeo read-only, Docker contract y npm/lockfile SUCCESS.
+- No se ejecutaron pruebas locales ni workflows manuales. No hubo escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues ni nuevos recursos. PR #1 continúa abierta Draft y sin merge; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
+- Progreso global estimado: 82% → **83%**. El punto refleja la coherencia de precios entre administración, presentación B2C, checkout y canal B2B, no el número de commits ni de pruebas.
+
+
+### Cierre de verificación Hito 165
+
+- SHA funcional de implementación: `83021e4076a18835e4dc4175a6355b8a610c1fd6`.
+- HEAD documental previo a este cierre append-only: `7850b0a3105da748477b691cdb00583f2b410fb8`. CI automática de ese HEAD: 6/6 workflows pull_request SUCCESS + 2/2 push SUCCESS (8/8).
+- App checks: TypeScript estricto PASS; **380/380 pruebas PASS, 0 fallos**; ESLint 0 errores y 5 warnings no bloqueantes. Migración chain, PostgreSQL worker integration, audio privado, vídeo read-only y Docker contract SUCCESS.
+- PR #1 abierta Draft, sin merge; main intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
+- `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no se modificó y conserva SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
+- No pruebas locales ni workflows manuales; no escrituras remotas Supabase/Storage, migraciones remotas, Render ni despliegues. Sin costos ni recursos nuevos.
+- Progreso global estimado: **83%**.
+
+## HITO 166 — trabajador independiente para eliminación de cuentas (2026-12-25)
+
+- El procesador transaccional existente `workers/account_deletion_processor.py` se conserva como única autoridad de inventario, manifiesto, tratamiento, eliminación Auth y ocho verificaciones. No duplicar su lógica.
+- Se añade `workers/account_deletion_worker.py` como proceso independiente y supervisado. Ejecuta como máximo una solicitud aprobada por ciclo, conserva el lease durable para reintentos y emite heartbeat propio durante operaciones prolongadas.
+- `workers/worker_supervisor.py` incorpora el proceso `account-deletion` y su umbral de heartbeat. El supervisor puede reiniciarlo independientemente de render y YouTube; el apagado conserva la terminación/recolección de procesos.
+- Se elimina el scheduler de eliminación del proceso render para evitar doble ejecución y acoplamiento: el nuevo proceso dedicado es el único consumidor.
+- La compuerta `ACCOUNT_DELETION_PROCESSOR_RELEASED` requiere el literal `true`. Si está cerrada, el proceso solo emite heartbeat `disabled`: no crea cliente Supabase, no consulta PostgreSQL/Auth y no toca Storage. No se configura ni abre la compuerta en este hito.
+- Incluso con la compuerta abierta, el procesador solo selecciona solicitudes aprobadas y mantiene las derivaciones de revisión manual, retenciones, propiedad verificable, manifiesto inmutable, confirmación exacta de ausencia Storage y las ocho verificaciones vigentes. No convertir aprobación en finalización.
+- Se agregan pruebas unitarias aisladas para latch cerrado sin I/O, apertura literal, límite de una solicitud, reutilización del cliente y heartbeat. El contrato Docker estático y la CI de supervisor se amplían para PR; no se ejecutan pruebas localmente.
+- No se añade migración, dependencia, servicio, recurso ni configuración de Render. No se ejecutan operaciones remotas, tratamientos reales, despliegues ni workflows manuales.
+- La interfaz administrativa conserva la distinción entre disabled, processing, blocked/manual review, verification failed y completed; solo las ocho verificaciones del procesador pueden habilitar el estado final.
+
+## HITO 167 — observabilidad administrativa del trabajador de privacidad
+
+- El gap encontrado tras el Hito 166 era que el supervisor ya incluía el proceso `account-deletion`, pero la bandeja administrativa de privacidad no mostraba su disponibilidad real. Una solicitud aprobada podía quedar visible sin que el administrador distinguiera worker listo, en tratamiento, deshabilitado por latch, degradado o sin telemetría.
+- `GET /api/admin/account-deletions` consulta el endpoint local `127.0.0.1:WORKER_HEALTH_PORT/healthz` solo después de validar sesión y alcance global. La lectura tiene timeout corto, no-store y fallback `unknown`; no depende de servicios externos ni escribe datos.
+- La API extrae únicamente estado normalizado, proceso vivo, antigüedad del heartbeat y contador de reinicios del worker `account-deletion`. No expone PID, último error, variables de entorno, secretos, rutas internas ni snapshots de otros workers.
+- La bandeja `AccountDeletionInbox` distingue Disponible, Procesando, Tratamiento deshabilitado, Degradado y Estado desconocido. Explica expresamente que la compuerta cerrada significa que no se ejecutan eliminaciones. Un estado de worker saludable nunca equivale a una solicitud completada.
+- El contrato de contenedor se actualiza para esperar los tres procesos (render, YouTube y account-deletion), verificar su presencia y preservar la independencia de reinicios. La prueba de integración viva sigue opt-in y no se ejecuta en este hito.
+- `start.sh` y el docstring del supervisor se alinean con el conjunto real de procesos.
+- No se agregan migraciones, escrituras Supabase/Storage, endpoints públicos, permisos nuevos, secretos ni configuración remota. No se abre `ACCOUNT_DELETION_PROCESSOR_RELEASED`.
+- Los contratos automáticos incluyen el nuevo estado administrativo y el inventario de los tres workers. No se ejecutan pruebas locales ni workflows manuales.
+
+## HITO 168 — directorios administrativos completos y consultables (2026-12-25)
+
+- Gap funcional: la bandeja de órdenes limitaba la consulta a las 100 más recientes y el directorio de homenajes a las 150 más recientes. La búsqueda posterior en el navegador solo podía encontrar elementos ya incluidos en esos recortes, ocultando órdenes/homenajes anteriores.
+- Se completa la consulta paginada del lado del servidor para ambos directorios, con páginas de 50 registros, orden estable por fecha e ID, desplazamiento validado, indicador `hasMore` y `nextOffset`.
+- Órdenes: búsqueda de comprador (nombre/correo), identificador exacto de orden y código de seguimiento; filtros por estado logístico y por pagos rechazados/cancelados consultados en servidor. La API no devuelve el identificador de pago ni el ID interno del titular.
+- Homenajes: búsqueda por nombre, slug y nombre del titular. La respuesta sigue limitada a metadatos operativos necesarios y elegibilidad de placa; no incluye biografía, ubicación, galería ni datos privados del homenaje.
+- UI administrativa: botón Buscar/Enter, filtros server-side y acciones «Cargar más órdenes» / «Cargar más homenajes». Los elementos ya cargados se deduplican al anexar páginas; se mantienen las acciones existentes de impresión, despacho y generación de placas, sin alterar su autorización.
+- La paginación y la búsqueda usan consultas autenticadas existentes, `no-store`, validación de offsets y límites acotados. No se agregan tablas, migraciones, dependencias, servicios, roles ni permisos.
+- Contratos de CI ampliados para verificar paginación, límites, búsqueda server-side y continuidad de los directorios. No se ejecutaron pruebas locales; la CI automática posterior a los commits funcionales queda pendiente de consulta.
+- No hubo escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues ni operaciones manuales de CI. La compuerta del procesador de privacidad permanece cerrada.
+- Progreso global estimado: 85% → **86%**, por eliminar los topes que impedían encontrar registros históricos en dos herramientas administrativas centrales; no se contabilizan commits ni pruebas como avance funcional.
+
+### Cierre de verificación Hito 168 — 25/12/2026
+
+- SHA funcional verificado: `be06c03d597b93de20fe34dcd3fa9aa79b3cfe43`.
+- CI automática en ese SHA: **9/9 SUCCESS** (7 workflows `pull_request` + 2 workflows `push`). No se iniciaron ni reintentaron workflows manualmente.
+- App checks: TypeScript estricto SUCCESS; **382/382 pruebas PASS, 0 fallos**; ESLint SUCCESS con 0 errores y 5 warnings no bloqueantes preexistentes en componentes ajenos al directorio.
+- Docker runtime contract, worker supervisor, PostgreSQL/cola, migraciones 001–067 según matriz, audio privado, vídeo read-only, landing/preview/B2B y lockfile reproducible: SUCCESS. Las pruebas PostgreSQL se ejecutaron en el entorno desechable de CI, no en Supabase remoto.
+- PR #1 continúa abierta Draft, sin merge; HEAD `be06c03d597b93de20fe34dcd3fa9aa79b3cfe43`. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
+- El HEAD documental posterior a este cierre append-only tendrá solo cambios de documentación; la CI 9/9 corresponde al SHA funcional indicado arriba y no debe atribuirse a un commit documental posterior.
+- Prompt Maestro de Mejoras Futuras no se modificó. Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias ni recursos nuevos.
+- Progreso global estimado: **86%**.
+
+## HITO 169 — historial de auditoría global consultable y paginado (2026-12-25)
+
+- Gap funcional verificado en el inventario: `GET /api/admin/audit` devolvía únicamente los 100 eventos más recientes, sin filtros ni acceso incremental a registros históricos. El panel global no podía reconstruir eventos anteriores al recorte.
+- La API de auditoría incorpora páginas de 50 eventos, offset validado y acotado, orden estable por `created_at DESC, id DESC`, y metadatos `hasMore` / `nextOffset`.
+- Filtros aplicados en servidor por acción exacta, tipo de destino (`order`, `user_access`, `platform`) e ID UUID del destino. Se rechazan filtros malformados y tipos no permitidos.
+- El panel global incorpora controles accesibles para aplicar filtros y cargar más eventos; conserva el snapshot mientras se consulta, evita duplicados y descarta respuestas obsoletas al cambiar filtros o refrescar.
+- La consulta sigue requiriendo alcance administrativo global, usa `no-store` y expone solo los campos de auditoría ya previstos por el esquema. No se agregaron datos privados de homenajes, mensajes, contenido narrativo, nuevas capacidades de escritura ni permisos.
+- No se agregaron tablas, índices, migraciones, dependencias, servicios, roles ni recursos. No se modificó la política append-only ni el proceso que genera eventos.
+- CI de partida en HEAD documental `dbf2f4a4b81708dc82ec6b191632e9409b6a5c36`: 9/9 SUCCESS. La CI automática del cambio funcional se verificó en `74dacd4601ddbd9b1046130302a97f31ad714ddf`: 9/9 SUCCESS (7 `pull_request` + 2 `push`).
+- Verificación de aplicación: TypeScript estricto SUCCESS; **383/383 pruebas PASS, 0 fallos**; ESLint SUCCESS con 0 errores y 5 warnings. Los contratos de worker, Docker, PostgreSQL/cola, migraciones según matriz, audio privado, vídeo read-only, landing/preview/B2B y lockfile también SUCCESS.
+- Dos ejecuciones automáticas iniciales señalaron expresiones de contrato de prueba demasiado rígidas ante espacios en el código; se corrigieron las aserciones, sin alterar la lógica de la funcionalidad. La validación final terminó 9/9 SUCCESS. No se ejecutaron pruebas locales ni workflows manuales.
+- Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, operaciones manuales de CI, ni apertura de compuertas de tratamiento.
+- PR #1 permanece abierta Draft y sin merge; `main` permanece intacta. El cierre registrará los SHA finales exactos después de actualizar los documentos rectores.
+- Progreso global estimado: 86% → **87%**, por recuperar trazabilidad histórica útil en el control administrativo global; no se cuentan commits ni pruebas como avance funcional.
+
+
+## HITO 170 — cola administrativa de denuncias de condolencias paginada
+
+La bandeja administrativa de denuncias de mensajes públicos debe permitir recorrer toda la cola abierta, no solo una ventana inicial de registros. La lectura se realiza mediante RPC PostgreSQL server-only, con autorización administrativa vigente (operations o global), páginas de 50 filas, offset entero acotado (0–100.000), orden estable por fecha ascendente e ID ascendente, y lectura adicional de una fila para determinar hasMore. La API responde reports, nextOffset y hasMore, con no-store; rechaza offsets malformados o fuera de rango.
+
+La interfaz conserva las tarjetas ya cargadas, permite «Cargar más denuncias», deduplica por ID y descarta respuestas obsoletas. Los errores de una carga incremental permiten reintentar. Resolver o descartar sigue siendo una decisión administrativa auditada y versionada; nunca oculta ni elimina el mensaje público, ni sustituye la decisión de publicación del titular. La migración 068 agrega una sobrecarga paginada de la RPC sin retirar la firma anterior, y la CI valida su existencia, orden, offset y privilegios exclusivamente en PostgreSQL desechable. No aplicar esta migración en Supabase remoto como parte de este hito.
+
+
+## HITO 171 — historial completo y paginado de notificaciones privadas
+
+La bandeja del usuario no debe limitar el historial visible a los 50 avisos más recientes. El endpoint autenticado GET /api/notifications admite offset decimal no negativo, limitado a 100.000, y devuelve páginas de 50 filas más una fila de control para calcular hasMore. La consulta debe mantener el filtro por user_id derivado exclusivamente de auth.getUser(), orden determinista created_at DESC, id DESC, cabeceras private/no-store y contador unreadCount global del titular. Responder notifications, unreadCount, hasMore y nextOffset. Rechazar offset malformado, inseguro o fuera del límite.
+
+El centro de notificaciones del dashboard debe conservar los avisos cargados, ofrecer «Cargar más avisos», deduplicar por ID y descartar respuestas obsoletas. Una carga incremental fallida conserva la página ya visible y permite reintentar. No mostrar un estado vacío si la primera consulta falló. Mantener intactos el marcado individual/masivo de lectura, los enlaces permitidos y el aislamiento por titular. No crear nuevos tipos de notificación, destinatarios, permisos, migraciones o canales externos. La bandeja sigue derivándose de eventos persistidos de órdenes y respuestas administrativas de soporte.
+
+
+## HITO 172 — historial completo de soporte para titulares y administración
+
+El Centro de soporte ya permitía crear solicitudes, responder y consultar conversaciones privadas, pero los listados estaban truncados: el titular solo recibía las 50 solicitudes más recientes y la bandeja administrativa solo las 100 primeras. Esta limitación impedía consultar el historial completo.
+
+La API del titular y la API administrativa incorporan paginación server-side de 50 solicitudes, offset decimal entero acotado (0–100.000), lectura de una fila adicional para determinar hasMore, nextOffset y orden estable por last_activity_at DESC, id DESC. La bandeja administrativa conserva el filtro de estado. Ambas respuestas son private/no-store.
+
+Los paneles de titular y administración incorporan «Cargar más», contador de conversaciones cargadas, anexado sin duplicados y protección frente a respuestas obsoletas. Un fallo incremental conserva los elementos ya visibles y permite reintentar; el estado vacío no sustituye un error inicial. Se mantienen los mensajes privados y las mutaciones existentes. La consulta del titular sigue derivando user_id exclusivamente de auth.getUser(); la bandeja administrativa exige getAdminContext(). No se modifican el esquema, las RPC, RLS, los roles, los permisos ni la política append-only de mensajes.
+
+No se agregaron migraciones, escrituras remotas Supabase/Storage, recursos, dependencias ni costos. No hubo cambios Render, despliegues, pruebas locales ni workflows manuales.
+
+
+## HITO 173 — historial completo de solicitudes de privacidad en la consola global
+
+La bandeja administrativa de solicitudes de eliminación de cuentas no debe quedar limitada a las 100 solicitudes más recientes. GET /api/admin/account-deletions admite offset decimal entero validado entre 0 y 100.000, entrega páginas de 50 solicitudes y consulta una fila adicional para determinar hasMore; responde nextOffset y mantiene orden estable por requested_at DESC, id DESC.
+
+La consulta de solicitudes, retenciones, eventos, verificaciones y ejecuciones del procesador queda acotada al conjunto de IDs de la página actual. La autorización continúa exigiendo alcance administrativo global; se mantienen private/no-store, campos operativos ya previstos y el estado normalizado del worker. El panel permite «Cargar más solicitudes», muestra el número cargado, deduplica por ID, descarta respuestas obsoletas y conserva los registros visibles ante errores incrementales.
+
+Se corrige además la validación decimal del puerto de salud local del worker para que acepte exclusivamente dígitos, sin alterar su consulta local de solo lectura.
+
+No se habilita ACCOUNT_DELETION_PROCESSOR_RELEASED, no se ejecuta tratamiento ni eliminación de cuentas y no se alteran retenciones, verificaciones, manifiestos, RPC, esquema, RLS o permisos. Sin migraciones, escrituras remotas Supabase/Storage, cambios Render, despliegues, dependencias ni recursos nuevos.
+
+
+## HITO 174 — libro de comisiones B2B completo y paginado
+
+El panel administrativo de comisiones no debe presentar un historial parcial por límites fijos. La RPC server-only `admin_list_partner_commission_dashboard` devuelve páginas independientes de 50 aliados activos, órdenes elegibles e historial de liquidaciones, con offsets enteros validados, orden estable, `hasMore` y `nextOffset`.
+
+Las órdenes pagadas solo se consideran elegibles si Mercado Pago está aprobado, existe fecha y referencia de pago, la comisión es positiva y existe snapshot de tasa. La exclusión de liquidaciones se realiza con `NOT EXISTS` sobre el ledger completo; no se utiliza una lista limitada de IDs. La lectura exige grant administrativo vigente y la RPC solo es ejecutable por `service_role`. La API y el panel conservan respuestas privadas/no-store, paginación independiente, deduplicación y protección frente a respuestas obsoletas. La RPC transaccional de registro, la inmutabilidad del ledger, la auditoría y la prevención de doble liquidación permanecen intactas.
+
+Migración versionada: `069_paginate_partner_commission_dashboard.sql`. La migración no se aplica en Supabase remoto desde este flujo. No habilitar lectura directa del ledger, transferencias de fondos, publicación de videos ni acciones que alteren relaciones B2B. Mantener los dos tipos de cuenta Usuario y Administrador de la plataforma.
+
+CI automática del SHA funcional `b8e672b2d5edfa3890885f24d0f695805f32c6b1`: 9/9 workflows SUCCESS (7 pull_request, 2 push). Sin pruebas locales ni workflows manuales. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias o costos.
+
+Progreso global estimado: 91% → **92%**.
+
+
+## HITO 175 — paginación del inventario administrativo multimedia
+
+El inventario de producción multimedia del panel de administración debe recorrer el historial completo de trabajos sin el límite fijo de 100. La API `GET /api/admin/videos` admite `offset` entero no negativo con tope 100.000, mantiene el filtro opcional de estado YouTube y consulta páginas de 100 más una fila de anticipación para informar `hasMore` y `nextOffset`. El orden es estable por `updated_at DESC, id DESC`.
+
+La respuesta incluye exclusivamente metadatos administrativos ya autorizados y mantiene `Cache-Control: private, no-store, max-age=0` y `Vary: Cookie`. Los trabajos sin MP4 privado siguen incluidos. La interfaz incorpora «Cargar más trabajos», deduplicación por ID, descarte de respuestas obsoletas y conservación de las filas cargadas si falla una página posterior. Los indicadores aclaran que resumen únicamente los trabajos ya cargados; el filtro de render sigue aplicándose sobre ese conjunto.
+
+La paginación es de solo lectura. No altera el worker, la cola, las políticas OAuth/YouTube, la privacidad `private`, la reproducción temporal del titular, el almacenamiento privado ni la RPC auditada de reintento manual. No hay reintentos automáticos ni acciones de publicación. Sin migraciones nuevas ni escrituras remotas.
+
+CI automática del SHA funcional `ea7e6f016739dd4fced76acbb0a1ee40b9072443`: **9/9 SUCCESS** (7 pull_request, 2 push). Incluye TypeScript estricto, suite de aplicación, ESLint, pruebas PostgreSQL aisladas, cadena de migraciones, inventario de video read-only, supervisor, audio privado y contratos Docker sin ejecución de contenedores. No se iniciaron ni reintentaron workflows manualmente y no se ejecutaron pruebas locales.
+
+Progreso global estimado: 92% → **93%**.
+
+
+## HITO 177 — biblioteca personal de historias paginada (2026-12-26)
+
+- La biblioteca del dashboard deja de depender de una consulta sin rango explícito. La primera carga trae hasta 50 historias del titular; la API privada `GET /api/dashboard/stories?offset=N` devuelve páginas incrementales de 50 con desempate estable por ID y metadatos `hasMore/nextOffset`.
+- La ruta verifica la sesión con Supabase Auth, filtra obligatoriamente por `user_id` del titular y responde `private, no-store` con `Vary: Cookie`. No recibe ni confía en un user_id del navegador.
+- La interfaz anexa páginas sin duplicar IDs, bloquea cargas concurrentes, conserva los registros visibles ante errores incrementales y anuncia estados de carga/error. La búsqueda y los filtros son locales a las páginas ya cargadas; el texto lo aclara y el usuario puede cargar más para ampliar el conjunto.
+- Los contadores del dashboard identifican el alcance cargado y no presentan el primer bloque como total global. No se agregaron datos personales, permisos, roles, migraciones, dependencias, servicios ni operaciones de publicación.
+- No se modificaron el contenido de historias, fotos, consentimientos, publicación, familiares ni cápsulas del tiempo. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, pruebas locales ni workflows manuales.
+- La CI automática del SHA funcional y la validación de TypeScript/ESLint/tests se consignan únicamente después de su finalización; los commits documentales posteriores no se atribuyen validaciones que no ejecutaron.
+- Progreso global estimado: 93% → 94%, por resolver el acceso incremental a bibliotecas extensas del titular sin debilitar aislamiento ni privacidad.
+
+
+### Cierre de verificación Hito 177 — 2026-12-26
+
+- SHA funcional final validado: `1c1cfcfbd7f95cce5aa7c6128843e214d3b94fc5`.
+- CI automática del SHA funcional: **9/9 SUCCESS** (7 `pull_request` + 2 `push`). TypeScript estricto SUCCESS; tests de aplicación SUCCESS; ESLint SUCCESS. Contratos de API/security matrix, worker, Docker sin ejecución de contenedor, PostgreSQL desechable, audio privado, vídeo read-only, migraciones según matriz y lockfile reproducible: SUCCESS.
+- La primera ejecución detectó la ausencia de la ruta nueva en las dos matrices de seguridad; se añadió la fila y una prueba de autorización owner-scoped. La CI también señaló contratos estáticos que esperaban el estado local previo de la biblioteca; se actualizaron para comprobar el estado paginado. La ejecución automática final concluyó 9/9 SUCCESS. No se reintentaron workflows manualmente.
+- La nueva ruta aparece en ambas matrices; los tests de inventario y conteo quedaron sincronizados con las 62 rutas API actuales.
+- PR #1 abierta Draft, sin merge. `main` intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. El HEAD documental final se registra en el commit de cierre.
+- El archivo `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece sin cambios (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
+- Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, costos o recursos nuevos.
+
+
+## HITO 178 — revocación del consentimiento de eliminación antes del inicio del tratamiento (2026-12-26)
+
+La solicitud de eliminación de cuenta debe seguir siendo revocable después de su aprobación administrativa, siempre que el procesador todavía no haya iniciado ninguna ejecución durable. La aprobación no sustituye el consentimiento vigente del titular.
+
+- La migración versionada `070_revoke_deletion_consent_before_processing.sql` reemplaza `withdraw_account_deletion_request`. La RPC bloquea primero la fila de solicitud (`FOR UPDATE`), valida que el estado sea `requested`, `reviewing`, `on_hold` o `approved`, y comprueba que no exista ninguna fila en `account_deletion_processing_runs`.
+- La cancelación se registra como evento append-only con el estado desde el que se retiró el consentimiento y `processing_started=false`. La función continúa siendo ejecutable exclusivamente por `service_role`.
+- El bloqueo de la fila de solicitud respeta el mismo orden de locks que `begin_account_deletion_run`. Si la revocación obtiene el lock primero, la solicitud pasa a `withdrawn` y el worker ya no puede iniciar. Si el worker crea primero la ejecución y cambia la solicitud a `processing`, la revocación se rechaza.
+- La existencia de cualquier ejecución durable impide cancelar, incluso si el run está bloqueado, fallido o su lease venció: pudo existir tratamiento parcial y no es seguro presentar esa solicitud como cancelada antes del inicio.
+- `GET /api/account/deletion` consulta la existencia del run y devuelve `canWithdraw` calculado en servidor. Si esa consulta falla, la API responde error privado/no-store y no habilita la cancelación por inferencia.
+- `AccountDeletionRequest` muestra «Cancelar solicitud» únicamente cuando el servidor confirma que todavía no existe ejecución. La UI explica la ventana de revocación tras la aprobación y por qué una retención posterior al inicio no equivale a cancelar.
+- Pruebas de contrato y PostgreSQL verifican cancelación aprobada antes de crear el run, rechazo del inicio posterior y rechazo de revocación una vez creado el run.
+- No se abrió `ACCOUNT_DELETION_PROCESSOR_RELEASED`, no se ejecutó el worker ni se eliminó o modificó ningún dato real. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, costos ni recursos nuevos.
+- CI automática del SHA funcional `131c582771c0b4503b0799648aae706e6ab49085`: **10/10 SUCCESS** (7 `pull_request` + 3 `push`). TypeScript estricto, suite de aplicación, ESLint, migración 070 y pruebas PostgreSQL desechables finalizaron correctamente. No se iniciaron ni reintentaron workflows manualmente.
+- PR #1 continúa abierta Draft y sin merge; `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. La comparación de ramas al cierre documental se registra en el cierre del hito.
+- El Prompt Maestro de Mejoras Futuras no se modificó.
+- Progreso global estimado: **94% → 95%**. Estimación manual de cobertura funcional; no es una métrica automática.
+
+
+## HITO 179 — historial público completo del libro de condolencias (2026-12-26)
+
+La página pública de cada homenaje debe permitir recorrer el historial de mensajes aprobados sin truncarlo al límite inicial de lectura del proveedor.
+
+- La carga inicial obtiene 50 mensajes aprobados y una fila adicional para detectar si existen páginas siguientes. El orden es determinista: `created_at DESC, id DESC`.
+- La ruta ya existente `GET /api/public/memorials/[slug]/condolences` incorpora lectura paginada con offset entero no negativo y tope 100.000. Consulta exclusivamente `public_memorial_condolences`, la vista pública de proyección que solo contiene mensajes aprobados y está condicionada por publicación y consentimiento de condolencias vigente.
+- La UI pública añade «Cargar más mensajes», mantiene los mensajes existentes si la lectura incremental falla, valida la forma de la respuesta y deduplica por ID. No modifica la presentación ni los controles del envío, moderación, denuncias o velas virtuales.
+- Las respuestas son `no-store`; no se exponen filas pendientes, datos de moderación, IDs internos de titular ni columnas de tablas privadas. No se crea una ruta nueva, tabla, vista, migración o dependencia.
+- La restauración facial IA ya estaba integrada en `PaidMemorialPhotoGallery` con consentimiento, cuota y reemplazo opcional; no se duplicó esa capacidad.
+- CI automática del SHA funcional `9c950c339b9bbda76f5d6da5d273cce783bede69`: **9/9 SUCCESS** (7 `pull_request` y 2 `push`). TypeScript estricto, suite de aplicación, ESLint, PostgreSQL desechable, cola/supervisor, inventario de video read-only, audio privado, contrato Docker estático y lockfile/npm reproducible finalizaron correctamente.
+- Las matrices `API_SECURITY_MATRIX_HITO_036.md` y `API_SECURITY_MATRIX_HITO036.md` documentan que la ruta pública existente admite GET/POST y diferencian lectura pública aprobada de envío moderado.
+- Sin migraciones, escrituras remotas Supabase/Storage, pruebas locales, cambios Render, despliegues, workflows manuales, dependencias, recursos ni costos. El Prompt Maestro de Mejoras Futuras permanece intacto.
+- Progreso global estimado: **95% → 96%**. Estimación manual de cobertura funcional, no métrica automática.
+
+
+## HITO 180 — historial completo de órdenes del titular, paginado y privado (2026-12-26)
+
+El espacio personal no debe consultar todas las órdenes del titular ni todos sus eventos de seguimiento en una única carga. El historial se presenta en páginas incrementales para mantener una entrada rápida y permitir recorrer compras antiguas sin depender del límite de respuesta del proveedor.
+
+- La carga inicial del dashboard obtiene 50 órdenes más una fila de anticipación; el orden estable es `created_at DESC, id DESC`.
+- La ruta autenticada `GET /api/dashboard/orders?offset=N` devuelve páginas de 50, metadatos `hasMore/nextOffset` y eventos de seguimiento asociados exclusivamente a los IDs de las órdenes de esa página.
+- El titular se deriva de `supabase.auth.getUser()`; tanto la carga inicial como la API filtran por el `user_id` de la sesión. No se acepta ni se confía en una identidad enviada por el navegador.
+- La interfaz incorpora «Cargar más órdenes», contador de órdenes cargadas, bloqueo de solicitudes concurrentes, validación de la respuesta, deduplicación de órdenes/eventos y conservación de filas visibles ante errores incrementales. El historial de cambios se mantiene asociado a su orden.
+- La tarjeta resumen aclara que el indicador de pagos verificados corresponde al bloque reciente cargado, no a un total global.
+- Para no degradar el acceso de historias ya existentes, el dashboard recupera de forma separada y owner-scoped las órdenes vinculadas a las primeras 50 historias; esa consulta acotada mantiene las comprobaciones de pago y elegibilidad del plan Legado sin volver a cargar todo el historial de compras.
+- Ambas matrices de seguridad documentan la ruta nueva. La respuesta utiliza `private, no-store` y `Vary: Cookie`.
+- No se agregan tablas, migraciones, permisos, roles, dependencias, proveedores ni recursos. No se modifican pagos, reintentos, checkout, despacho, eventos ni workers. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues ni pruebas locales.
+- La CI automática de la implementación y del cierre documental se consignará solo después de observar sus resultados; no se inician ni reintentan workflows manualmente.
+- El Prompt Maestro de Mejoras Futuras permanece sin cambios.
+
+Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funcional; no es una métrica automática.
+
+
+### Aclaración de continuidad — elegibilidad al paginar la biblioteca (Hito 180)
+
+- La paginación de `GET /api/dashboard/stories` también devuelve, para los IDs de orden vinculados a esa página y verificados bajo el mismo titular autenticado, los conjuntos `verifiedPaidOrderIds` y `capsuleEligibleOrderIds`.
+- `StoryCollection` incorpora esos conjuntos de forma acumulativa y deduplicada al anexar cada página. Así, las capacidades ya existentes de placas QR y cápsulas Legado no se pierden al cargar historias antiguas que no pertenecen a las órdenes recientes.
+- La consulta de elegibilidad permanece acotada a los IDs de órdenes de las historias de la página, con filtro adicional por `user_id`; no se restaura la consulta ilimitada del historial de órdenes.
+- Esta precisión conserva el comportamiento previo de Hito 177 y no amplía permisos ni cambia las reglas de pago.
+
+
+### Verificación de cierre — Hito 180 (2026-12-26)
+
+- Commit funcional verificado: `beed73f25c857128ddc51f3c01fbf27014e07449`.
+- CI automática: **9/9 SUCCESS** — 7 workflows `pull_request` y 2 workflows `push`. Sin iniciar ni reintentar workflows manualmente.
+- Pasaron TypeScript estricto, ESLint, pruebas automatizadas de aplicación y wizard, validación de migraciones en entorno aislado, integración PostgreSQL/cola/supervisor, helpers de audio privado, inventario de video de solo lectura y contratos estáticos de Docker/npm.
+- PR #1 permanece abierta, Draft y sin merge. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
+- `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no fue modificado (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
+- Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias o costos nuevos.
+

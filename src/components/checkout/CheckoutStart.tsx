@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import type { CommercialPlanSlug } from "@/lib/commercial";
+import { clearCheckoutIdempotencyKey, getCheckoutIdempotencyKey } from "@/lib/payments/checkout-session";
 
-export function CheckoutStart({ plan, name, priceArs }: {
-  plan: CommercialPlanSlug; name: string; priceArs: number;
+export function CheckoutStart({ plan, name, priceArs, memorialId }: {
+  plan: CommercialPlanSlug; name: string; priceArs: number; memorialId?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -17,19 +18,32 @@ export function CheckoutStart({ plan, name, priceArs }: {
     setBusy(true);
     setError("");
     try {
-      const stableKey = idempotencyKey ?? crypto.randomUUID();
-      if (!idempotencyKey) setIdempotencyKey(stableKey);
+      let stableKey = idempotencyKey;
+      if (!stableKey) {
+        try {
+          stableKey = getCheckoutIdempotencyKey(plan, window.sessionStorage, () => crypto.randomUUID(), memorialId);
+        } catch {
+          stableKey = crypto.randomUUID();
+        }
+        setIdempotencyKey(stableKey);
+      }
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan, idempotencyKey: stableKey })
+        body: JSON.stringify({ plan, idempotencyKey: stableKey, expectedPriceArs: priceArs, ...(memorialId ? { memorialId } : {}) })
       });
       const result = await response.json();
       if (response.status === 401) {
-        router.push("/login?next=" + encodeURIComponent("/checkout/" + plan));
+        const next = "/checkout/" + plan + (memorialId ? "?memorial=" + encodeURIComponent(memorialId) : "");
+        router.push("/login?next=" + encodeURIComponent(next));
         return;
       }
       if (!response.ok || typeof result.checkout_url !== "string") {
+        if (response.status === 409 && (String(result.error ?? "").includes("ya fue pagada") || String(result.error ?? "").includes("precio cambió"))) {
+          try { clearCheckoutIdempotencyKey(plan, window.sessionStorage, memorialId); } catch { /* storage may be unavailable */ }
+          setIdempotencyKey(null);
+          if (String(result.error ?? "").includes("precio cambió")) router.refresh();
+        }
         throw new Error(result.error || "No se pudo iniciar el checkout.");
       }
       window.location.assign(result.checkout_url);
@@ -46,6 +60,7 @@ export function CheckoutStart({ plan, name, priceArs }: {
       <h2 className="mt-3 font-display text-3xl font-semibold">Plan {name}</h2>
       <p className="mt-3 text-4xl font-semibold">{new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(priceArs)}</p>
       <p className="mt-2 text-sm text-slate/60">El importe se vuelve a calcular en el servidor. La orden queda pendiente hasta que Mercado Pago confirme el pago.</p>
+      {memorialId && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">Este plan se asociará al borrador privado que acabás de revisar. Seguirá privado hasta que completes la edición y confirmes su publicación.</p>}
       <div className="mt-6 flex items-start gap-3 rounded-2xl bg-alabaster p-4 text-sm leading-6 text-slate/70">
         <ShieldCheck className="mt-0.5 shrink-0 text-gold" size={20}/>
         <p>No compartimos datos de tarjeta con InMemori. La confirmación se valida consultando el pago directamente al proveedor.</p>

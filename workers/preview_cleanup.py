@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from pathlib import PurePosixPath
 from typing import Any
 
 LOG = logging.getLogger("inmemori.preview_cleanup")
@@ -12,6 +13,38 @@ class StorageRemovalFailure(RuntimeError):
 
 
 BUCKET = "memorial-preview-temp"
+
+
+def _remove_and_confirm_absent(bucket: Any, paths: list[str]) -> None:
+    """Remove temporary objects and verify absence after ambiguous responses."""
+    normalized: list[tuple[str, str]] = []
+    for path in paths:
+        parsed = PurePosixPath(path)
+        if not path or parsed.is_absolute() or ".." in parsed.parts or len(parsed.parts) < 2:
+            raise StorageRemovalFailure("PREVIEW_STORAGE_PATH_INVALID")
+        normalized.append((str(parsed.parent), parsed.name))
+
+    try:
+        bucket.remove(paths)
+    except Exception:
+        # The provider may have completed deletion before the response was lost.
+        # A subsequent exact-name listing, not the exception, decides the outcome.
+        pass
+
+    for folder, filename in normalized:
+        try:
+            listed = bucket.list(folder, {"limit": 1000, "search": filename})
+        except Exception as exc:
+            raise StorageRemovalFailure("PREVIEW_STORAGE_ABSENCE_UNCONFIRMED") from exc
+        if getattr(listed, "error", None) or not isinstance(getattr(listed, "data", None), list):
+            raise StorageRemovalFailure("PREVIEW_STORAGE_ABSENCE_UNCONFIRMED")
+        if len(listed.data) >= 1000:
+            raise StorageRemovalFailure("PREVIEW_STORAGE_LIST_TRUNCATED")
+        for item in listed.data:
+            if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+                raise StorageRemovalFailure("PREVIEW_STORAGE_LIST_INVALID")
+            if item["name"] == filename:
+                raise StorageRemovalFailure("PREVIEW_STORAGE_REMOVE_PARTIAL")
 
 
 def _rpc(db: Any, name: str, args: dict[str, Any]) -> Any:
@@ -93,12 +126,7 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
                     raise RuntimeError("PREVIEW_PHOTO_METADATA_INVALID")
                 paths.append(path)
             if paths:
-                try:
-                    storage_result = db.storage.from_(BUCKET).remove(paths)
-                except Exception as storage_exc:
-                    raise StorageRemovalFailure("PREVIEW_STORAGE_REMOVE_FAILED") from storage_exc
-                if getattr(storage_result, "error", None) or not isinstance(getattr(storage_result, "data", None), list):
-                    raise StorageRemovalFailure("PREVIEW_STORAGE_REMOVE_UNCONFIRMED")
+                _remove_and_confirm_absent(db.storage.from_(BUCKET), paths)
             completed = _rpc(db, "complete_expired_preview_draft_cleanup", {
                 "p_draft_id": draft_id, "p_lease_token": lease_token,
             })
@@ -146,9 +174,7 @@ def cleanup_expired_preview_drafts(db: Any, limit: int = 100) -> int:
                     raise RuntimeError("PREVIEW_CLAIMED_PHOTO_METADATA_INVALID")
                 paths.append(path)
             if paths:
-                result = db.storage.from_(BUCKET).remove(paths)
-                if getattr(result, "error", None) or not isinstance(getattr(result, "data", None), list):
-                    raise RuntimeError("PREVIEW_STORAGE_REMOVE_UNCONFIRMED")
+                _remove_and_confirm_absent(db.storage.from_(BUCKET), paths)
                 deleted = db.table("preview_draft_photos").delete().eq("draft_id", draft["id"]).execute()
                 if getattr(deleted, "error", None) or not isinstance(getattr(deleted, "data", None), list):
                     raise RuntimeError("PREVIEW_CLAIMED_PHOTO_METADATA_DELETE_FAILED")

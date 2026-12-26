@@ -6,6 +6,16 @@ on:
     paths:
       - "workers/worker_supervisor.py"
       - "workers/tests/test_worker_supervisor.py"
+      - "workers/account_deletion_worker.py"
+      - "workers/tests/test_account_deletion_worker.py"
+      - ".github/workflows/worker-supervisor-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "workers/worker_supervisor.py"
+      - "workers/tests/test_worker_supervisor.py"
+      - "workers/account_deletion_worker.py"
+      - "workers/tests/test_account_deletion_worker.py"
       - ".github/workflows/worker-supervisor-tests.yml"
   workflow_dispatch:
 

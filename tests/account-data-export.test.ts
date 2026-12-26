@@ -1,0 +1,53 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+
+test("account export requires a real authenticated session and scopes every data query to the owner", () => {
+  const route = read("src/app/api/account/export/route.ts");
+  assert.match(route, /session\.auth\.getUser\(\)/);
+  assert.match(route, /if \(authError \|\| !user\)/);
+  assert.match(route, /\.eq\("id", user\.id\)/);
+  assert.match(route, /\.eq\("user_id", user\.id\)/);
+  assert.match(route, /tracking_carrier,tracking_url/);
+  assert.match(route, /\.eq\("owner_id", user\.id\)/);
+  assert.match(route, /\.in\("memorial_id", memorialIds\)/);
+  assert.match(route, /\.in\("order_id", orderIds\)/);
+  assert.match(route, /\.in\("ticket_id", ticketIds\)/);
+  assert.match(route, /\.in\("requester_memorial_id", memorialIds\)/);
+  assert.match(route, /\.in\("target_memorial_id", memorialIds\)/);
+});
+
+test("account export contains the linked structured data and fails closed on incomplete reads", () => {
+  const route = read("src/app/api/account/export/route.ts");
+  for (const section of ["stories: memorials","orders,","orderStatusHistory","mediaMetadata","renderJobs","timeCapsules","familyRelationships","supportRequests","qrPlateArtifacts","publicationConsents","publicationHistory"]) assert.ok(route.includes(section), section);
+  assert.match(route, /MAX_ROWS = 5000/);
+  assert.match(route, /PAGE_SIZE = 500/);
+  assert.match(route, /for \(let offset = 0; offset < MAX_ROWS; offset \+= PAGE_SIZE\)/);
+  assert.match(route, /EXPORT_LIMIT_REACHED/);
+  assert.match(route, /EXPORT_READ_FAILED/);
+  assert.match(route, /Tus datos no fueron modificados/);
+  assert.match(route, /Content-Disposition/);
+  assert.match(route, /private, no-store/);
+});
+
+test("account export never serializes storage paths, access pins, secrets or provider credentials", () => {
+  const route = read("src/app/api/account/export/route.ts");
+  assert.doesNotMatch(route, /storage_path|access_pin|SUPABASE_SERVICE_ROLE_KEY|access_token|refresh_token|webhook_secret/i);
+  assert.match(route, /mediaFilesIncluded: false/);
+  assert.match(route, /rutas internas de almacenamiento/);
+});
+
+test("account settings offer a user-initiated JSON download with accessible progress and errors", () => {
+  const component = read("src/components/auth/AccountDataExport.tsx");
+  const dashboard = read("src/app/dashboard/page.tsx");
+  assert.match(dashboard, /AccountDataExport/);
+  assert.match(component, /fetch\("\/api\/account\/export"/);
+  assert.match(component, /cache: "no-store"/);
+  assert.match(component, /anchor\.download/);
+  assert.match(component, /role="status"/);
+  assert.match(component, /role="alert"/);
+  assert.match(component, /No incluye los archivos originales/);
+});

@@ -67,7 +67,26 @@ class Bucket:
     def remove(self, paths):
         self.db.removed.extend(paths)
         self.db.events.append("storage.remove")
-        return Response(None if self.db.storage_none else paths, RuntimeError("storage unavailable") if self.db.storage_error else None)
+        if self.db.storage_none:
+            return Response(None)
+        for index, path in enumerate(paths):
+            if self.db.storage_error or (self.db.storage_partial and index == len(paths) - 1):
+                continue
+            self.db.storage_objects.discard(path)
+        if self.db.storage_lost_response:
+            raise RuntimeError("response lost after delete")
+        return Response(paths, RuntimeError("storage unavailable") if self.db.storage_error else None)
+    def list(self, folder, options):
+        self.db.events.append("storage.list")
+        if self.db.storage_list_error:
+            return Response(error=RuntimeError("list unavailable"))
+        filename = options["search"]
+        matches = [
+            {"name": path.rsplit("/", 1)[-1]}
+            for path in sorted(self.db.storage_objects)
+            if path.rsplit("/", 1)[0] == folder and filename in path.rsplit("/", 1)[-1]
+        ]
+        return Response(matches)
 
 
 class Storage:
@@ -81,7 +100,7 @@ class Database:
     def __init__(self, storage_error=False, complete_error=False, complete_result=True, claim_error=None,
                  claimed_rows=None, remnant_rows=None, remnant_select_error=None, remnant_delete_error=None,
                  photo_metadata_none=False, photo_metadata_malformed=False, remnant_metadata_none=False, storage_none=False,
-                 transfer_rows=None):
+                 transfer_rows=None, storage_partial=False, storage_lost_response=False, storage_list_error=False):
         self.storage_error, self.complete_error = storage_error, complete_error
         self.complete_result, self.claim_error = complete_result, claim_error
         self.claimed_rows = [{"draft_id": "draft-1", "lease_token": "lease-1"}] if claimed_rows is None else claimed_rows
@@ -91,6 +110,10 @@ class Database:
         self.photo_metadata_malformed = photo_metadata_malformed
         self.remnant_metadata_none = remnant_metadata_none
         self.storage_none = storage_none
+        self.storage_partial = storage_partial
+        self.storage_lost_response = storage_lost_response
+        self.storage_list_error = storage_list_error
+        self.storage_objects = {"draft-1/a.jpg", "draft-1/b.png"}
         self.transfer_rows = [] if transfer_rows is None else transfer_rows
         self.removed, self.calls, self.events = [], [], []
         self.storage, self.bucket_name = Storage(self), None
@@ -110,6 +133,33 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertEqual(db.calls[0][1], {"p_limit": 25})
         self.assertEqual(db.calls[1][1], {"p_draft_id": "draft-1", "p_lease_token": "lease-1"})
         self.assertLess(db.events.index("storage.remove"), db.events.index("lease.complete"))
+
+    def test_partial_storage_removal_keeps_durable_draft_and_releases_lease(self):
+        db = Database(storage_partial=True)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        self.assertNotIn("lease.complete", db.events)
+        self.assertIn("lease.release", db.events)
+        self.assertEqual(db.storage_objects, {"draft-1/b.png"})
+
+    def test_partial_removal_can_be_retried_without_losing_metadata(self):
+        db = Database(storage_partial=True)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        db.storage_partial = False
+        self.assertEqual(cleanup_expired_preview_drafts(db), 1)
+        self.assertEqual(db.storage_objects, set())
+        self.assertEqual([name for name, _ in db.calls].count("complete_expired_preview_draft_cleanup"), 1)
+
+    def test_lost_remove_response_is_reconciled_by_exact_storage_listing(self):
+        db = Database(storage_lost_response=True)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 1)
+        self.assertEqual(db.storage_objects, set())
+        self.assertIn("lease.complete", db.events)
+
+    def test_storage_listing_failure_keeps_durable_draft(self):
+        db = Database(storage_list_error=True)
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        self.assertNotIn("lease.complete", db.events)
+        self.assertIn("lease.release", db.events)
 
     def test_storage_failure_releases_only_current_lease(self):
         db = Database(storage_error=True)
@@ -160,7 +210,9 @@ class PreviewCleanupTests(unittest.TestCase):
         helper = (ROOT / "src/lib/preview-drafts.ts").read_text()
         migration = (ROOT / "supabase/migrations/026_leased_preview_draft_cleanup.sql").read_text()
         self.assertIn("data.cleanup_lease_token", helper)
-        self.assertIn("data.claim_lease_token", helper)
+        self.assertIn("isPreviewClaimLeaseActive", helper)
+        self.assertIn("data?.claim_lease_token", helper)
+        self.assertIn("claim_lease_expires_at", helper)
         claim_route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
         self.assertIn("reserve_preview_draft_claim", claim_route)
         self.assertIn("p_claim_token: claimToken", claim_route)
@@ -175,6 +227,16 @@ class PreviewCleanupTests(unittest.TestCase):
             cleanup_expired_preview_drafts(db)
         self.assertEqual(db.removed, [])
 
+    def test_claimed_remnant_rows_are_deleted_only_after_exact_storage_absence(self):
+        db = Database(
+            claimed_rows=[],
+            remnant_rows=[{"id": "claimed-1", "preview_draft_photos": [{"storage_path": "draft-claimed/a.jpg"}]}],
+            storage_partial=True,
+        )
+        db.storage_objects.add("draft-claimed/a.jpg")
+        self.assertEqual(cleanup_expired_preview_drafts(db), 0)
+        self.assertNotIn("claimed_photo_rows.delete", db.events)
+
     def test_claimed_remnant_metadata_delete_error_is_not_reported_as_removed(self):
         db = Database(
             claimed_rows=[],
@@ -185,26 +247,66 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertEqual(db.removed, ["draft-claimed/a.jpg"])
         self.assertIn("claimed_photo_rows.delete", db.events)
 
-    def test_ambiguous_preview_upload_keeps_storage_reference_until_expiry_cleanup(self):
+    def test_preview_photo_reservation_is_released_only_before_storage_upload_starts(self):
         route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text()
-        migration = " ".join((ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower().split())
         catch = route.split("} catch {", 1)[1]
-        self.assertIn('rpc("finalize_preview_photo_upload"', route)
+        upload_start = route.index("storageUploadStarted = true;")
+        upload_call = route.index(".upload(activeStoragePath, file")
+        release_guard = "if (admin && reservedId && !storageUploadStarted && !reusedPendingReservation)"
+        self.assertLess(upload_start, upload_call)
+        self.assertIn(release_guard, catch)
         self.assertIn('rpc("release_preview_photo"', catch)
         self.assertNotIn(".storage.from(PREVIEW_BUCKET).remove", catch)
-        self.assertIn("upload_status='deleting'", migration)
-        self.assertIn("from public.preview_draft_photos where draft_id=p_draft_id and upload_status <> 'ready'", migration)
-        self.assertIn("upload_status='ready'", migration)
+
+    def test_ambiguous_preview_upload_keeps_durable_reference_for_expiry_cleanup(self):
+        route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text()
+        migration = " ".join((ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower().split())
+        worker = (ROOT / "workers/preview_cleanup.py").read_text()
+        catch = route.split("} catch {", 1)[1]
+        self.assertIn("storageUploadStarted = true;", route)
+        self.assertIn("provider timeout/error is ambiguous", catch)
+        self.assertIn("durable storage_path", catch)
         self.assertIn("upload_status='pending'", migration)
+        self.assertIn("upload_status='deleting'", migration)
         self.assertIn("expired-draft cleanup owns the eventual remove", migration)
+        self.assertIn('.select("storage_path")', worker)
+        self.assertIn("_remove_and_confirm_absent(db.storage.from_(BUCKET), paths)", worker)
+        self.assertIn("complete_expired_preview_draft_cleanup", worker)
+        self.assertIn("_remove_and_confirm_absent", worker)
+        self.assertIn('bucket.list(folder, {"limit": 1000, "search": filename})', worker)
+
+    def test_preview_draft_get_signs_only_finalized_photos_and_reports_pending_count(self):
+        route = (ROOT / "src/app/api/preview-drafts/[id]/route.ts").read_text()
+        self.assertIn('upload_status").eq("draft_id", id)', route)
+        self.assertIn('photo.upload_status !== "ready"', route)
+        self.assertIn('photo.upload_status !== "ready"', route)
+        self.assertIn("pending_photo_count: pendingPhotoCount", route)
+        self.assertIn("readyPhotos.map(async photo", route)
+        self.assertNotIn("photoRows.map(async photo", route)
+
+    def test_pending_preview_photo_retry_reuses_path_and_verifies_exact_storage_bytes(self):
+        route = (ROOT / "src/app/api/preview-drafts/[id]/photos/route.ts").read_text()
+        self.assertIn('.select("id,storage_path,mime_type,byte_size,sort_order,upload_status")', route)
+        self.assertIn('.eq("draft_id", id).order("sort_order")', route)
+        self.assertIn("const pending = nonReadyRows[0]", route)
+        self.assertIn("reusedPendingReservation = true", route)
+        self.assertIn(".download(pendingStoragePath)", route)
+        self.assertIn(".download(activeStoragePath)", route)
+        self.assertIn("samePhotoBytes(storedBytes, submittedBytes)", route)
+        self.assertIn("upsert: false", route)
+        self.assertIn("!storageUploadStarted && !reusedPendingReservation", route)
+        self.assertIn('rpc("finalize_preview_photo_upload"', route)
+
 
 
     def test_preview_claim_registers_durable_destinations_before_storage_upload(self):
         route = (ROOT / "src/app/api/preview-drafts/[id]/claim/route.ts").read_text()
         migration = (ROOT / "supabase/migrations/036_durable_preview_claim_transfer_journal.sql").read_text().lower()
         upload = route.index('.storage.from("memorial-uploads").upload(destination, blob')
+        resume = route.index('rpc("resume_preview_claim_transfer"')
         register = route.index('rpc("begin_preview_claim_transfer"')
         mark = route.index('rpc("mark_preview_claim_item_uploading"')
+        self.assertLess(resume, register)
         self.assertLess(register, mark)
         self.assertLess(mark, upload)
         self.assertIn("preview_claim_transfers", migration)
@@ -213,7 +315,14 @@ class PreviewCleanupTests(unittest.TestCase):
         self.assertIn("status='quarantined'", migration)
         self.assertIn('rpc("quarantine_preview_claim_transfer"', route)
         self.assertNotIn('.storage.from("memorial-uploads").remove', route)
-        self.assertIn('const memorialId = crypto.randomUUID()', route)
+        self.assertIn('memorialId = crypto.randomUUID()', route)
+        self.assertIn("samePhotoBytes(storedBytes, submittedBytes)", route)
+        self.assertIn('if (item.status === "uploaded") continue', route)
+        self.assertIn("upsert: false", route)
+        resume_migration = (ROOT / "supabase/migrations/049_resume_quarantined_preview_claim_transfers.sql").read_text().lower()
+        self.assertIn("new.status<>'preparing'", resume_migration)
+        self.assertIn("new.generation<=old.generation", resume_migration)
+        self.assertIn("p.storage_path<>i.source_storage_path", resume_migration)
 
     def test_preview_claim_and_upload_finalization_share_draft_lock(self):
         migration = (ROOT / "supabase/migrations/031_preview_photo_upload_fencing.sql").read_text().lower()

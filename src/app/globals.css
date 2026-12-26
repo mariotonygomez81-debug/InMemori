@@ -61,3 +61,454 @@ button, input, textarea, select { font: inherit; }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* InMemori — Editorial Craft / Modern Spatial Web shell */
+.inmemori-app-shell {
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse at 78% 4%, rgb(184 134 85 / 10%), transparent 32rem),
+    radial-gradient(ellipse at 5% 48%, rgb(74 93 78 / 7%), transparent 34rem),
+    #FAF8F5;
+  color: #1E1E1E;
+}
+.inmemori-sidebar {
+  border-color: rgb(74 93 78 / 13%);
+  background:
+    radial-gradient(circle at 15% 0%, rgb(184 134 85 / 12%), transparent 16rem),
+    linear-gradient(165deg, #FBF9F5 0%, #F1EEE7 100%);
+  box-shadow: inset -1px 0 0 rgb(255 255 255 / 75%);
+}
+.inmemori-topbar {
+  border-color: rgb(74 93 78 / 13%);
+  background: rgb(250 248 245 / 88%);
+  box-shadow: 0 8px 30px -26px rgb(30 30 30 / 35%);
+}
+.inmemori-content {
+  isolation: isolate;
+}
+.inmemori-content h2 {
+  text-wrap: balance;
+  font-size: clamp(2rem, 3.8vw, 3.35rem);
+}
+.inmemori-content article {
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+.inmemori-content article:hover {
+  border-color: rgb(184 134 85 / 42%);
+}
+.inmemori-mobile-nav {
+  padding-bottom: max(.5rem, env(safe-area-inset-bottom));
+  border-color: rgb(255 255 255 / 80%);
+  box-shadow: 0 18px 55px -20px rgb(25 31 29 / 45%), inset 0 1px 0 rgb(255 255 255 / 90%);
+}
+.inmemori-app-shell :is(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid #8B6845;
+  outline-offset: 3px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .inmemori-content article:hover { transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-content article { transition: none; }
+}
+
+
+/* InMemori — internal workspaces: warm editorial surfaces and clearer hierarchy */
+.inmemori-workspace,
+.inmemori-admin-page {
+  background:
+    radial-gradient(ellipse at 88% 3%, rgb(184 134 85 / 11%), transparent 30rem),
+    radial-gradient(ellipse at 0% 38%, rgb(74 93 78 / 7%), transparent 32rem),
+    #F5F2EC;
+  color: #202522;
+}
+.inmemori-workspace-header {
+  border-color: rgb(74 93 78 / 14%);
+  background: rgb(250 248 245 / 91%);
+  box-shadow: 0 12px 34px -30px rgb(23 35 43 / 48%);
+}
+.inmemori-workspace-header nav a {
+  border: 1px solid transparent;
+  color: #46534D;
+}
+.inmemori-workspace-header nav a:hover {
+  border-color: rgb(184 134 85 / 22%);
+  background: #EEE9E0;
+}
+.inmemori-workspace-sidebar {
+  border-color: rgb(74 93 78 / 16%);
+  background: linear-gradient(155deg, #FCFAF6, #EEEAE2);
+}
+.inmemori-workspace-sidebar nav a {
+  min-height: 44px;
+  border: 1px solid transparent;
+}
+.inmemori-workspace-sidebar nav a:hover {
+  border-color: rgb(184 134 85 / 24%);
+  background: #F3EDE3;
+}
+.inmemori-workspace-hero {
+  background:
+    radial-gradient(circle at 90% 8%, rgb(217 184 138 / 20%), transparent 19rem),
+    linear-gradient(125deg, #172A2B 0%, #263B36 58%, #39463C 100%);
+}
+.inmemori-workspace-panel {
+  border-color: rgb(74 93 78 / 15%);
+  background: rgb(252 250 246 / 94%);
+  box-shadow: 0 22px 65px -48px rgb(23 35 43 / 48%), inset 0 1px 0 rgb(255 255 255 / 90%);
+}
+.inmemori-workspace-panel h2,
+.inmemori-admin-console h2 {
+  color: #25332D;
+  letter-spacing: -.025em;
+}
+.inmemori-workspace-panel input,
+.inmemori-workspace-panel select,
+.inmemori-create-form input,
+.inmemori-create-form select,
+.inmemori-create-form textarea,
+.inmemori-admin-console input,
+.inmemori-admin-console select {
+  min-height: 44px;
+  border-color: rgb(74 93 78 / 22%);
+  border-radius: 14px;
+  background-color: #FFFEFC;
+  color: #202522;
+}
+.inmemori-create-form textarea { min-height: 128px; }
+.inmemori-workspace-panel :is(a,button),
+.inmemori-create-form :is(button,input,select,textarea),
+.inmemori-admin-console :is(a,button,input,select) {
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.inmemori-create-stage > div:first-child h2 {
+  color: #23352E;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+}
+.inmemori-create-stage > div:first-child p:last-child {
+  color: #59645E;
+}
+.inmemori-create-card {
+  border-color: rgb(74 93 78 / 18%);
+  background: linear-gradient(145deg, #FFFEFC, #F8F5EF);
+  box-shadow: 0 28px 80px -55px rgb(23 35 43 / 55%), inset 0 1px 0 #fff;
+}
+.inmemori-create-form > section:first-child {
+  background:
+    radial-gradient(circle at 100% 0%, rgb(184 134 85 / 15%), transparent 15rem),
+    linear-gradient(135deg, #F1E8DA, #E9E9DE);
+}
+.inmemori-create-form label {
+  color: #35423B;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.inmemori-create-form input:focus,
+.inmemori-create-form select:focus,
+.inmemori-create-form textarea:focus,
+.inmemori-admin-console input:focus,
+.inmemori-admin-console select:focus {
+  border-color: #9A704C;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgb(184 134 85 / 17%);
+}
+.inmemori-create-form button[type="submit"] {
+  background: linear-gradient(110deg, #263A34, #172A2B);
+  box-shadow: 0 14px 35px -20px rgb(23 42 43 / 65%);
+}
+.inmemori-create-form button[type="submit"]:hover:not(:disabled) {
+  background: linear-gradient(110deg, #344B40, #263A34);
+}
+.inmemori-admin-page > header {
+  border-color: rgb(74 93 78 / 14%);
+  background: rgb(250 248 245 / 92%);
+  box-shadow: 0 12px 34px -30px rgb(23 35 43 / 48%);
+}
+.inmemori-admin-console > div:first-child {
+  align-items: end;
+  border-radius: 26px;
+  border: 1px solid rgb(74 93 78 / 15%);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  background:
+    radial-gradient(circle at 92% 0%, rgb(184 134 85 / 15%), transparent 18rem),
+    linear-gradient(135deg, #FCFAF6, #EEEAE2);
+  box-shadow: 0 25px 70px -54px rgb(23 35 43 / 55%);
+}
+.inmemori-admin-console > div:first-child h1 {
+  font-size: clamp(2rem, 4.4vw, 3.4rem);
+  line-height: 1.06;
+  letter-spacing: -.045em;
+}
+.inmemori-admin-nav {
+  border-color: rgb(74 93 78 / 16%);
+  background: linear-gradient(155deg, #FCFAF6, #EEEAE2);
+}
+.inmemori-admin-nav button[aria-current="page"] {
+  background: linear-gradient(115deg, #263A34, #172A2B);
+  color: #FAF8F5;
+  box-shadow: 0 8px 22px -14px rgb(23 42 43 / 75%);
+}
+.inmemori-admin-console section {
+  border-color: rgb(74 93 78 / 16%);
+  background: rgb(252 250 246 / 96%);
+  box-shadow: 0 20px 60px -48px rgb(23 35 43 / 48%), inset 0 1px 0 #fff;
+}
+.inmemori-admin-console table th {
+  color: #58645D;
+  font-weight: 750;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.inmemori-admin-console table tbody tr:hover { background: #F4F0E8; }
+.inmemori-admin-console button:not(:disabled):focus-visible,
+.inmemori-workspace a:focus-visible,
+.inmemori-workspace button:focus-visible {
+  outline: 2px solid #8B6845;
+  outline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .inmemori-workspace-panel { border-radius: 22px; padding: 1.1rem; }
+  .inmemori-workspace-hero { border-radius: 26px; }
+  .inmemori-admin-console > div:first-child { align-items: stretch; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .inmemori-workspace-panel:hover,
+  .inmemori-create-card:hover {
+    border-color: rgb(184 134 85 / 36%);
+    box-shadow: 0 28px 75px -48px rgb(23 35 43 / 52%), inset 0 1px 0 #fff;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-workspace-panel,
+  .inmemori-create-card { transition: none; }
+}
+
+
+/* InMemori authentication — Editorial Craft / Modern Spatial Web */
+.inmemori-auth-shell {
+  background:
+    radial-gradient(ellipse at 8% 8%, rgb(184 134 85 / 12%), transparent 28rem),
+    radial-gradient(ellipse at 92% 88%, rgb(83 105 83 / 10%), transparent 30rem),
+    #F5F2EC;
+}
+.inmemori-auth-story {
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 88% 12%, rgb(196 155 103 / 24%), transparent 19rem),
+    radial-gradient(circle at 8% 92%, rgb(133 154 127 / 16%), transparent 24rem),
+    linear-gradient(145deg, #172A2B 0%, #263B36 58%, #3B4A3E 100%);
+  box-shadow: 0 34px 90px -52px rgb(23 42 43 / 75%), inset 0 1px 0 rgb(255 255 255 / 12%);
+}
+.inmemori-auth-story h2 {
+  max-width: 13ch;
+  font-size: clamp(2.7rem, 4.2vw, 4.4rem);
+  line-height: 1.06;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.inmemori-auth-story > div:last-of-type > div {
+  border-color: rgb(255 255 255 / 15%);
+  background: rgb(255 255 255 / 7%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%);
+  backdrop-filter: blur(12px);
+}
+.inmemori-auth-main { min-height: min(760px, calc(100vh - 2.5rem)); }
+.inmemori-auth-card {
+  border-color: rgb(74 93 78 / 17%);
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at 100% 0%, rgb(184 134 85 / 8%), transparent 16rem),
+    linear-gradient(145deg, #FFFEFC, #F9F6F0);
+  box-shadow: 0 32px 90px -58px rgb(23 42 43 / 58%), inset 0 1px 0 #fff;
+}
+.inmemori-auth-card h1 {
+  color: #20332D;
+  font-size: clamp(2rem, 4vw, 2.65rem);
+  line-height: 1.1;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.inmemori-auth-card > p:not([role]) { color: #59655F; }
+.inmemori-auth-card label {
+  color: #34443C;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.inmemori-auth-form input {
+  min-height: 50px;
+  border: 1px solid rgb(74 93 78 / 23%);
+  border-radius: 14px;
+  background: #FFFEFC;
+  color: #202522;
+  font-size: 16px;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+.inmemori-auth-form input::placeholder { color: #78817B; }
+.inmemori-auth-form input:focus {
+  border-color: #9A704C;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgb(184 134 85 / 18%);
+}
+.inmemori-auth-form button[type="submit"] {
+  min-height: 52px;
+  border-radius: 999px;
+  background: linear-gradient(110deg, #263A34, #172A2B);
+  box-shadow: 0 14px 32px -20px rgb(23 42 43 / 75%);
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+.inmemori-auth-form button[type="submit"]:hover:not(:disabled) {
+  background: linear-gradient(110deg, #344B40, #263A34);
+  box-shadow: 0 18px 38px -22px rgb(23 42 43 / 75%);
+  transform: translateY(-1px);
+}
+.inmemori-auth-card a {
+  color: #805B3D;
+  text-underline-offset: 3px;
+}
+.inmemori-auth-card a:hover { color: #4D3929; }
+.inmemori-auth-card :is(button,a,input):focus-visible,
+.inmemori-auth-shell a:focus-visible {
+  outline: 2px solid #946D49;
+  outline-offset: 3px;
+}
+.inmemori-auth-card [role="alert"] {
+  border: 1px solid rgb(185 28 28 / 16%);
+  background: #FFF1EF;
+  color: #9F2424;
+}
+.inmemori-auth-card [role="status"] {
+  border: 1px solid rgb(47 112 78 / 20%);
+  background: #EDF5EE;
+  color: #245B3A;
+}
+@media (max-width: 1023px) {
+  .inmemori-auth-main { min-height: auto; }
+}
+@media (max-width: 639px) {
+  .inmemori-auth-shell { padding-top: max(1rem, env(safe-area-inset-top)); padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .inmemori-auth-card { border-radius: 24px; padding: 1.35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-auth-form input,
+  .inmemori-auth-form button[type="submit"] { transition: none; }
+  .inmemori-auth-form button[type="submit"]:hover:not(:disabled) { transform: none; }
+}
+
+/* HITO 113 — biblioteca, editor y vista previa: superficies editoriales accesibles */
+.inmemori-story-library { color: #20332D; }
+.inmemori-story-controls > label {
+  border-color: rgb(74 93 78 / 22%); border-radius: 16px;
+  background: linear-gradient(145deg, #FFFEFC, #F8F5EF);
+  box-shadow: inset 0 1px 0 #fff, 0 10px 30px -26px rgb(23 35 43 / 45%);
+}
+.inmemori-story-controls input, .inmemori-story-controls select { color: #263A34; }
+.inmemori-story-controls input::placeholder { color: #68756D; opacity: 1; }
+.inmemori-story-controls :is(input,select):focus-visible { outline: 2px solid #805B3D; outline-offset: 3px; }
+.inmemori-story-card {
+  border-color: rgb(74 93 78 / 18%);
+  background: radial-gradient(circle at 100% 0%, rgb(184 134 85 / 8%), transparent 17rem), linear-gradient(145deg, #FFFEFC, #F8F5EF);
+  box-shadow: 0 22px 65px -48px rgb(23 35 43 / 48%), inset 0 1px 0 #fff;
+}
+.inmemori-story-card > div:first-child { border-color: rgb(74 93 78 / 15%); }
+.inmemori-story-card h3 { text-wrap: balance; }
+.inmemori-story-card a:not([href^="/m/"]) { text-underline-offset: 4px; }
+.inmemori-story-card a:focus-visible, .inmemori-story-empty button:focus-visible { outline: 2px solid #805B3D; outline-offset: 3px; }
+.inmemori-story-empty { border-color: rgb(74 93 78 / 28%); background: linear-gradient(145deg, #F8F5EF, #EEEAE1); }
+.inmemori-story-editor > section, .inmemori-story-preview article, .inmemori-story-preview aside > section {
+  box-shadow: 0 24px 70px -52px rgb(23 35 43 / 48%), inset 0 1px 0 #fff;
+}
+.inmemori-story-editor input, .inmemori-story-editor select, .inmemori-story-editor textarea {
+  color: #20332D; border-color: rgb(74 93 78 / 24%); background-color: #FFFEFC;
+}
+.inmemori-story-editor :is(input,select,textarea,button,a):focus-visible, .inmemori-story-preview :is(a,button):focus-visible {
+  outline: 2px solid #805B3D; outline-offset: 3px;
+}
+.inmemori-story-preview article { border-color: rgb(74 93 78 / 16%); background: linear-gradient(155deg, #FFFEFC, #F9F6F0); }
+.inmemori-story-preview article > header {
+  background: radial-gradient(circle at 50% 0%, rgb(184 134 85 / 12%), transparent 18rem), linear-gradient(145deg, #FFFEFC, #F5F0E7);
+}
+.inmemori-story-preview article figure img { background: #E9E5DC; }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .inmemori-story-card { transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease; }
+  .inmemori-story-card:hover { transform: translateY(-2px); border-color: rgb(154 112 76 / 42%); box-shadow: 0 28px 75px -48px rgb(23 35 43 / 52%), inset 0 1px 0 #fff; }
+}
+@media (prefers-reduced-motion: reduce) { .inmemori-story-card { transition: none; } }
+
+/* HITO 114 — administración de contenido y fotografías */
+.inmemori-photo-manager {
+  border-color: rgb(74 93 78 / 18%);
+  background: linear-gradient(150deg, #FFFEFC, #F8F5EF);
+  box-shadow: 0 22px 65px -50px rgb(23 35 43 / 42%), inset 0 1px 0 #fff;
+}
+.inmemori-photo-manager figure { box-shadow: 0 12px 28px -24px rgb(23 35 43 / 48%); }
+.inmemori-photo-manager input[type="file"] {
+  color: #34483D;
+  border-radius: 12px;
+}
+.inmemori-photo-manager input[type="file"]::file-selector-button {
+  cursor: pointer;
+}
+.inmemori-photo-manager :is(input,button):focus-visible {
+  outline: 2px solid #805B3D;
+  outline-offset: 3px;
+}
+.inmemori-photo-manager button:not(:disabled) {
+  border-color: rgb(74 93 78 / 28%);
+  background: #203B32;
+  color: #FFFEFC;
+}
+.inmemori-photo-manager button:disabled { cursor: not-allowed; opacity: .55; }
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-photo-manager * { scroll-behavior: auto; transition-duration: 0.01ms !important; }
+}
+
+
+/* HITO 115 — edición de historias y galería paga accesible */
+.inmemori-paid-photo-gallery {
+  color: #263A34;
+}
+.inmemori-paid-photo-gallery article {
+  border-color: rgb(74 93 78 / 18%);
+  background: linear-gradient(150deg, #FFFEFC, #F8F5EF);
+  box-shadow: 0 16px 42px -34px rgb(23 35 43 / 48%), inset 0 1px 0 #fff;
+}
+.inmemori-paid-photo-gallery :is(button, a, input):focus-visible {
+  outline: 2px solid #805B3D;
+  outline-offset: 3px;
+}
+.inmemori-paid-photo-gallery button:not(:disabled) {
+  min-height: 36px;
+}
+.inmemori-paid-photo-gallery [role="alert"] { color: #922B25; }
+.inmemori-paid-photo-gallery [role="status"] { text-wrap: pretty; }
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-paid-photo-gallery * { transition: none !important; }
+}
+
+
+/* HITO 116 — revisión privada y preparación consciente para compartir */
+.inmemori-share-readiness {
+  box-shadow: 0 18px 48px -38px rgb(38 58 52 / 42%), inset 0 1px 0 rgb(255 255 255 / 85%);
+}
+.inmemori-share-readiness :is(a, button):focus-visible,
+.inmemori-story-preview a:focus-visible {
+  outline: 2px solid #805B3D;
+  outline-offset: 3px;
+}
+.inmemori-share-readiness li {
+  padding-inline-start: 0.1rem;
+  text-wrap: pretty;
+}
+.inmemori-preview-privacy-note {
+  box-shadow: inset 3px 0 0 #B88655;
+}
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-share-readiness,
+  .inmemori-story-preview * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

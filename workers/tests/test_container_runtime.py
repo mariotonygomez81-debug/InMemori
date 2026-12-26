@@ -128,6 +128,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn('cwd=ROOT', supervisor)
         self.assertIn('["-u", "-m", "workers.queue_worker"]', supervisor)
         self.assertIn('["-u", "-m", "workers.youtube_upload_worker"]', supervisor)
+        self.assertIn('["-u", "-m", "workers.account_deletion_worker"]', supervisor)
 
     def test_non_root_permissions_and_tini_order_are_valid(self) -> None:
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
@@ -150,6 +151,11 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn('fetch(`http://127.0.0.1:${port}/healthz`', health_route)
         self.assertIn('["-u", "-m", "workers.queue_worker"]', supervisor)
         self.assertIn('from workers.worker_runtime import write_heartbeat', render_worker)
+        deletion_worker = (ROOT / "workers/account_deletion_worker.py").read_text(encoding="utf-8")
+        self.assertIn('"account-deletion": ["-u", "-m", "workers.account_deletion_worker"]', supervisor)
+        self.assertIn('ACCOUNT_DELETION_PROCESSOR_RELEASED', deletion_worker)
+        self.assertIn('if not release_latch_open():', deletion_worker)
+        self.assertIn('set_state("disabled", reason="release_latch_closed")', deletion_worker)
 
     def test_render_and_example_declare_the_complete_worker_environment_contract(self) -> None:
         import re
@@ -448,8 +454,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         admin_context = (ROOT / "src/lib/admin/server.ts").read_text(encoding="utf-8")
         self.assertIn("session.auth.getUser()", admin_context)
         self.assertIn('session.rpc("get_current_admin_access")', admin_context)
-        self.assertIn('access.access_level === "admin" && access.scope !== "operations"', admin_context)
-        self.assertIn('access.access_level === "superadmin" && access.scope !== "global"', admin_context)
+        self.assertIn('access.access_level !== "admin" || !["operations", "global"].includes(String(access.scope))', admin_context)
         orders = (ROOT / "src/app/api/admin/orders/route.ts").read_text(encoding="utf-8")
         self.assertIn("const { mp_payment_id, user_id, ...safeOrder } = order", orders)
         self.assertIn('"Cache-Control": "no-store', orders)
@@ -646,6 +651,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
     def test_mutating_json_api_routes_use_streaming_endpoint_limits(self) -> None:
         routes = {
             "src/app/api/admin/access/route.ts": "8192",
+            "src/app/api/admin/condolence-reports/route.ts": "4096",
             "src/app/api/admin/orders/[id]/route.ts": "8192",
             "src/app/api/checkout/route.ts": "32768",
             "src/app/api/memorials/[id]/biography-ai/route.ts": "32768",
@@ -661,6 +667,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
             "src/app/api/partner/claim-intake/route.ts": "16384",
             "src/app/api/partner/counter-orders/route.ts": "32768",
             "src/app/api/public/memorials/[slug]/condolences/route.ts": "16384",
+            "src/app/api/public/memorials/[slug]/condolence-reports/route.ts": "4096",
             "src/app/api/preview-drafts/route.ts": "MAX_PREVIEW_REQUEST_BYTES",
             "src/app/api/referrals/capture/route.ts": "MAX_REFERRAL_REQUEST_BYTES",
             "src/app/api/webhooks/mercadopago/route.ts": "65536",
@@ -672,6 +679,22 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
                 self.assertIn("readJsonBodyLimited(request,", source)
                 self.assertIn(limit, source)
                 self.assertNotIn("request.json()", source)
+
+
+    def test_public_condolence_reporting_is_consent_bound_and_admin_review_only(self) -> None:
+        public_route = (ROOT / "src/app/api/public/memorials/[slug]/condolence-reports/route.ts").read_text(encoding="utf-8")
+        admin_route = (ROOT / "src/app/api/admin/condolence-reports/route.ts").read_text(encoding="utf-8")
+        migration = (ROOT / "supabase/migrations/059_public_condolence_reports.sql").read_text(encoding="utf-8")
+        self.assertIn("submit_public_condolence_report", public_route)
+        self.assertIn("readJsonBodyLimited(request, 4096)", public_route)
+        self.assertIn("getAdminContext()", admin_route)
+        self.assertIn("isCrossSiteMutation(request)", admin_route)
+        self.assertIn("resolve_public_condolence_report", admin_route)
+        self.assertIn("enable row level security", migration)
+        self.assertIn("revoke all on public.condolence_reports from public,anon,authenticated", migration)
+        self.assertIn("p.show_condolences=true and p.condolences_consent_at is not null", migration)
+        self.assertIn("moderation_status='approved' and is_approved=true", migration)
+        self.assertIn("public_condolence_report.'||p_decision", migration)
 
     def test_json_reader_rejects_oversize_chunked_and_invalid_json_bodies(self) -> None:
         helper = (ROOT / "src/lib/security/request-body-limit.ts").read_text(encoding="utf-8")
@@ -708,7 +731,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
 
     def test_all_api_route_handlers_avoid_unbounded_request_json(self) -> None:
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
-        self.assertEqual(len(routes), 36)
+        self.assertTrue(routes)
         for route in routes:
             source = route.read_text(encoding="utf-8")
             with self.subTest(route=str(route.relative_to(ROOT))):
@@ -717,7 +740,9 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
 
     def test_api_security_matrix_covers_all_route_handlers(self) -> None:
         matrix = (ROOT / "docs/API_SECURITY_MATRIX_HITO_036.md").read_text(encoding="utf-8")
-        self.assertEqual(matrix.count("| /api/"), 36)
+        self.assertEqual(matrix.count("| /api/"), len(sorted((ROOT / "src/app/api").rglob("route.ts"))))
+        self.assertIn("/api/admin/condolence-reports", matrix)
+        self.assertIn("/api/public/memorials/[slug]/condolence-reports", matrix)
         self.assertIn("CSRF", matrix)
         self.assertIn("Content-Type / límite de cuerpo", matrix)
         self.assertIn("Cache-Control", matrix)
@@ -774,10 +799,11 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
                 self.assertIn("requestBodyErrorResponse(error)", source)
 
     def test_api_security_matrix_covers_all_route_handlers(self) -> None:
+        # Hito 152 adds public reporting and its admin review endpoint to the inventory.
         matrix = (ROOT / "docs/API_SECURITY_MATRIX_HITO036.md").read_text(encoding="utf-8")
         api_root = ROOT / "src/app/api"
         route_files = sorted(api_root.rglob("route.ts"))
-        self.assertEqual(len(route_files), 36)
+        self.assertEqual(matrix.count("| /api/"), len(route_files))
         for route in route_files:
             relative = "/api/" + str(route.relative_to(api_root)).replace("/route.ts", "").replace("route.ts", "")
             with self.subTest(route=relative):
@@ -827,7 +853,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
 
     def test_api_route_responses_never_echo_raw_provider_error_messages(self) -> None:
         routes = sorted((ROOT / "src/app/api").rglob("route.ts"))
-        self.assertEqual(len(routes), 36)
+        self.assertTrue(routes)
         forbidden = (
             "error: error.message,",
             "error: error.message}",
@@ -856,12 +882,28 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn("try { await admin.rpc(\"release_preview_photo\"", preview)
         self.assertNotIn("admin.storage.from(PREVIEW_BUCKET).remove", preview)
         self.assertIn("finalize_preview_photo_upload", preview)
-        self.assertIn("durable reference", preview)
+        self.assertIn("durable storage_path", preview)
+        self.assertIn("preserve the pending/ready metadata row", preview)
 
     def test_admin_memorial_qr_plate_status_fails_closed_on_query_error(self) -> None:
         source = (ROOT / "src/app/api/admin/memorials/route.ts").read_text(encoding="utf-8")
         self.assertIn("if (platesResult.error)", source)
         self.assertIn("No se pudo verificar el estado de las placas.", source)
+
+
+    def test_admin_plan_pricing_route_is_global_and_audited(self) -> None:
+        route = (ROOT / "src/app/api/admin/plans/route.ts").read_text(encoding="utf-8")
+        migration = (ROOT / "supabase/migrations/055_admin_plan_price_management.sql").read_text(encoding="utf-8")
+        panel = (ROOT / "src/components/admin/PlanPricingPanel.tsx").read_text(encoding="utf-8")
+        self.assertIn('context.access.scope !== "global"', route)
+        self.assertIn('admin_update_plan_price', route)
+        self.assertIn('readJsonBodyLimited', route)
+        self.assertIn("for update", migration.lower())
+        self.assertIn("platform.plan_price.updated", migration)
+        self.assertIn("previous_price_ars", migration)
+        self.assertIn("new_price_ars", migration)
+        self.assertIn("future_orders_only", migration)
+        self.assertIn("El cambio solo afectará nuevas órdenes", panel)
 
 
 @unittest.skipUnless(LIVE_ENABLED, "set INMEMORI_CONTAINER_NAME and INMEMORI_BASE_URL for a running container")
@@ -893,10 +935,10 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
             status, snapshot = container_snapshot(path)
             self.assertEqual(status, 200, snapshot)
             self.assertEqual(snapshot["status"], "ok")
-            self.assertEqual(set(snapshot["workers"]), {"render", "youtube"})
+            self.assertEqual(set(snapshot["workers"]), {"render", "youtube", "account-deletion"})
             self.assertTrue(all(worker["processAlive"] for worker in snapshot["workers"].values()))
 
-    def test_container_runs_entrypoint_web_supervisor_and_both_workers(self) -> None:
+    def test_container_runs_entrypoint_web_supervisor_and_all_workers(self) -> None:
         code = (
             "import json,pathlib; "
             "items=[(p/'cmdline').read_bytes().replace(bytes([0]),b' ').decode(errors='replace') "
@@ -906,7 +948,7 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
         commands = json.loads(docker_exec(code))
         combined = "\n".join(commands)
         for marker in ("/app/start.sh", "workers.worker_supervisor", "workers.queue_worker",
-                       "workers.youtube_upload_worker"):
+                       "workers.youtube_upload_worker", "workers.account_deletion_worker"):
             with self.subTest(process=marker):
                 self.assertIn(marker, combined)
         self.assertTrue(
@@ -923,6 +965,7 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
         self.assertEqual(before_status, 200, before)
         render_restarts = before["workers"]["render"]["restartCount"]
         youtube_restarts = before["workers"]["youtube"]["restartCount"]
+        deletion_restarts = before["workers"]["account-deletion"]["restartCount"]
 
         kill_code = "\n".join([
             "import os, pathlib, signal",
@@ -954,6 +997,8 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
         _, snapshot = recovered
         self.assertEqual(snapshot["workers"]["youtube"]["restartCount"], youtube_restarts)
         self.assertTrue(snapshot["workers"]["youtube"]["processAlive"])
+        self.assertEqual(snapshot["workers"]["account-deletion"]["restartCount"], deletion_restarts)
+        self.assertTrue(snapshot["workers"]["account-deletion"]["processAlive"])
 
 
 

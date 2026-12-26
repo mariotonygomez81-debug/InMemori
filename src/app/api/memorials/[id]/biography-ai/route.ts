@@ -8,7 +8,7 @@ import { getCommercialPlan } from "@/lib/commercial";
 import { biographyGenerateSchema, biographySaveSchema, biographyProviderHttpStatus, extractGeminiBiography, buildBiographyPrompt, planIncludesAiBiography } from "@/lib/biography-ai";
 
 const idSchema = z.string().uuid();
-type Context = { params: { id: string } };
+type Context = { params: Promise<{ id: string }> };
 
 async function getAuthorizedMemorial(memorialId: string) {
   const userClient = await createClient();
@@ -31,8 +31,11 @@ async function getAuthorizedMemorial(memorialId: string) {
   }
   const { data: planRow, error: planError } = await admin.from("plans")
     .select("slug,price_ars").eq("id", order.plan_id).maybeSingle();
+  if (planError) {
+    return { response: NextResponse.json({ error: "No se pudo verificar el plan. Intentá nuevamente sin volver a pagar." }, { status: 503 }) };
+  }
   const plan = planRow ? getCommercialPlan(planRow.slug) : null;
-  if (planError || !planRow || !plan || Number(planRow.price_ars) !== plan.priceArs || Number(order.amount_ars) !== plan.priceArs) {
+  if (!planRow || !plan || Number(planRow.price_ars) !== plan.priceArs || Number(order.amount_ars) !== plan.priceArs) {
     return { response: NextResponse.json({ error: "El plan o importe no coincide con el catálogo." }, { status: 409 }) };
   }
   if (!planIncludesAiBiography(plan.slug)) {
@@ -41,19 +44,19 @@ async function getAuthorizedMemorial(memorialId: string) {
   return { admin, user, memorial, order, plan };
 }
 
-export async function POST(request: Request, { params }: Context) {
-  if (!idSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function POST(request: Request, { params }: Context) { const { id } = await params; 
+  if (!idSchema.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   try {
     let body: unknown;
     try { body = await readJsonBodyLimited(request, 32768); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
     const parsed = biographyGenerateSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Revisá el texto y confirmá el consentimiento para usar IA.", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
-    const ctx = await getAuthorizedMemorial(params.id);
+    const ctx = await getAuthorizedMemorial(id);
     if ("response" in ctx) return ctx.response;
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return NextResponse.json({ error: "La generación IA no está configurada en este entorno. Tu texto no fue enviado." }, { status: 503 });
     const { data: allowed, error: quotaError } = await ctx.admin.rpc("consume_biography_ai_quota", {
-      p_user_id: ctx.user.id, p_memorial_id: params.id
+      p_user_id: ctx.user.id, p_memorial_id: id
     });
     if (quotaError) return NextResponse.json({ error: "No se pudo reservar el uso de IA." }, { status: 503 });
     if (allowed !== true) return NextResponse.json({ error: "Alcanzaste el límite de 5 generaciones por hora. Podés seguir editando tu texto." }, { status: 429 });
@@ -61,7 +64,7 @@ export async function POST(request: Request, { params }: Context) {
     const { error: consentError } = await ctx.admin.from("memorials").update({
       biography_ai_source: parsed.data.sourceBiography,
       biography_ai_consent_at: new Date().toISOString()
-    }).eq("id", params.id).eq("user_id", ctx.user.id).eq("order_id", ctx.order.id)
+    }).eq("id", id).eq("user_id", ctx.user.id).eq("order_id", ctx.order.id)
       .eq("is_preview_draft", true).eq("is_public", false);
     if (consentError) return NextResponse.json({ error: "No se pudo registrar el consentimiento y el texto fuente." }, { status: 503 });
 
@@ -96,7 +99,7 @@ export async function POST(request: Request, { params }: Context) {
     const { error: metadataError } = await ctx.admin.from("memorials").update({
       biography_ai_model: "gemini-2.5-flash",
       biography_ai_generated_at: new Date().toISOString()
-    }).eq("id", params.id).eq("user_id", ctx.user.id);
+    }).eq("id", id).eq("user_id", ctx.user.id);
     if (metadataError) return NextResponse.json({ error: "La biografía se generó, pero no se pudo registrar su versión. Volvé a intentar." }, { status: 503 });
     return NextResponse.json({ biography: generated, sourceBiography: parsed.data.sourceBiography, model: "gemini-2.5-flash" }, {
       headers: { "Cache-Control": "no-store" }
@@ -106,18 +109,18 @@ export async function POST(request: Request, { params }: Context) {
   }
 }
 
-export async function PATCH(request: Request, { params }: Context) {
-  if (!idSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function PATCH(request: Request, { params }: Context) { const { id } = await params; 
+  if (!idSchema.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   try {
     let body: unknown;
     try { body = await readJsonBodyLimited(request, 32768); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
     const parsed = biographySaveSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "La biografía debe tener entre 30 y 6.000 caracteres.", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
-    const ctx = await getAuthorizedMemorial(params.id);
+    const ctx = await getAuthorizedMemorial(id);
     if ("response" in ctx) return ctx.response;
     if (!ctx.memorial.biography_ai_consent_at) return NextResponse.json({ error: "Generá una versión con consentimiento explícito antes de guardar la biografía asistida." }, { status: 403 });
     const { data, error } = await ctx.admin.from("memorials").update({ biography_ai_enhanced: parsed.data.biography })
-      .eq("id", params.id).eq("user_id", ctx.user.id).eq("order_id", ctx.order.id)
+      .eq("id", id).eq("user_id", ctx.user.id).eq("order_id", ctx.order.id)
       .eq("is_preview_draft", true).eq("is_public", false)
       .select("id,biography_raw,biography_ai_enhanced").maybeSingle();
     if (error) return NextResponse.json({ error: "No se pudo guardar la biografía revisada." }, { status: 503 });

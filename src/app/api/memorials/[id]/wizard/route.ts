@@ -7,11 +7,11 @@ import { getCommercialPlan } from "@/lib/commercial";
 import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 
 const idSchema = z.string().uuid();
-type RouteContext = { params: { id: string } };
+type RouteContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: Request, { params }: RouteContext) {
+export async function PATCH(request: Request, { params }: RouteContext) { const { id } = await params; 
   try {
-    if (!idSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+    if (!idSchema.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para guardar el homenaje." }, { status: 401 });
@@ -28,7 +28,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const admin = createAdminClient();
     const { data: memorial, error: memorialError } = await admin.from("memorials")
       .select("id,order_id,user_id,is_preview_draft,is_public")
-      .eq("id", params.id).eq("user_id", user.id).maybeSingle();
+      .eq("id", id).eq("user_id", user.id).maybeSingle();
     if (memorialError) return NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 });
     if (!memorial || !memorial.order_id || !memorial.is_preview_draft || memorial.is_public) {
       return NextResponse.json({ error: "No se encontró un borrador pago propio editable." }, { status: 404 });
@@ -43,8 +43,11 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     }
     const { data: planRow, error: planError } = await admin.from("plans")
       .select("slug,price_ars").eq("id", order.plan_id).maybeSingle();
+    if (planError) {
+      return NextResponse.json({ error: "No se pudo verificar el plan para guardar el homenaje. Reintentá sin volver a pagar." }, { status: 503 });
+    }
     const plan = planRow ? getCommercialPlan(planRow.slug) : null;
-    if (planError || !planRow || !plan || Number(planRow.price_ars) !== plan.priceArs || Number(order.amount_ars) !== plan.priceArs) {
+    if (!planRow || !plan || Number(planRow.price_ars) !== plan.priceArs || Number(order.amount_ars) !== plan.priceArs) {
       return NextResponse.json({ error: "El plan o el importe de la orden no coincide con el catálogo." }, { status: 409 });
     }
 

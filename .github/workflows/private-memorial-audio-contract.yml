@@ -1,0 +1,30 @@
+name: Private memorial audio SQL contract
+
+on:
+  push:
+    branches:
+      - chore/reproducible-npm-lock
+    paths:
+      - "supabase/migrations/042_private_memorial_audio_tracks.sql"
+      - "tests/private-memorial-audio-migration.test.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/private-memorial-audio-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  private-audio-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install locked dependencies without scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run focused SQL and Storage contract tests
+        run: npx tsx --test tests/private-memorial-audio-migration.test.ts

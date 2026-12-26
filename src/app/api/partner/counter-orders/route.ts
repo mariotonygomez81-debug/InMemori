@@ -10,11 +10,11 @@ export async function POST(request: Request) {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Autenticación requerida." }, { status: 401 });
-    const { data: profile, error: profileError } = await userClient.from("profiles")
-      .select("id,role,commission_rate").eq("id", user.id).maybeSingle();
-    if (profileError) return NextResponse.json({ error: "No se pudo validar el perfil." }, { status: 503 });
-    if (!profile || profile.role !== "partner") return NextResponse.json({ error: "Solo los aliados pueden cargar pedidos de mostrador." }, { status: 403 });
-    const commissionRate = Number(profile.commission_rate);
+    const { data: partnerAccount, error: partnerError } = await userClient.from("partner_accounts")
+      .select("user_id,commission_rate").eq("user_id", user.id).eq("active", true).maybeSingle();
+    if (partnerError) return NextResponse.json({ error: "No se pudo validar la relación comercial." }, { status: 503 });
+    if (!partnerAccount) return NextResponse.json({ error: "Solo los aliados habilitados pueden cargar pedidos de mostrador." }, { status: 403 });
+    const commissionRate = Number(partnerAccount.commission_rate);
     if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 1) {
       return NextResponse.json({ error: "La tasa de comisión del aliado no es válida." }, { status: 409 });
     }
@@ -30,12 +30,17 @@ export async function POST(request: Request) {
     const { data: dbPlan, error: planError } = await admin.from("plans")
       .select("id,price_ars").eq("slug", plan.slug).maybeSingle();
     if (planError || !dbPlan) return NextResponse.json({ error: "No se pudo validar el catálogo." }, { status: 503 });
-    if (Number(dbPlan.price_ars) !== plan.priceArs) {
-      return NextResponse.json({ error: "El catálogo y la base de datos no coinciden; pedido bloqueado." }, { status: 409 });
+    const catalogPrice = Number(dbPlan.price_ars);
+    if (!Number.isSafeInteger(catalogPrice) || catalogPrice < 1 || catalogPrice > 100000000) {
+      return NextResponse.json({ error: "El precio del plan no está disponible." }, { status: 503 });
+    }
+
+    if (catalogPrice !== parsed.data.expectedPriceArs) {
+      return NextResponse.json({ error: "El precio cambió desde que abriste el formulario. Actualizamos el catálogo; revisá el nuevo importe antes de registrar el pedido." }, { status: 409 });
     }
 
     const payload = {
-      partner_id: user.id, plan_id: dbPlan.id, amount_ars: plan.priceArs, commission_rate_snapshot: commissionRate,
+      partner_id: user.id, plan_id: dbPlan.id, amount_ars: catalogPrice, commission_rate_snapshot: commissionRate,
       customer_name: parsed.data.customerName?.trim() || null,
       customer_contact: parsed.data.customerContact?.trim() || null,
       contact_consent: parsed.data.contactConsent,
@@ -46,11 +51,15 @@ export async function POST(request: Request) {
       .insert(payload).select("id,status,amount_ars,created_at").single();
     if (insertError) {
       const { data: existing } = await admin.from("partner_counter_intakes")
-        .select("id,status,amount_ars,plan_id,created_at")
+        .select("id,status,amount_ars,plan_id,customer_name,customer_contact,contact_consent,customer_note,created_at")
         .eq("partner_id", user.id).eq("idempotency_key", parsed.data.idempotencyKey).maybeSingle();
       if (!existing) return NextResponse.json({ error: "No se pudo guardar el pedido de mostrador." }, { status: 503 });
-      if (existing.plan_id !== dbPlan.id || Number(existing.amount_ars) !== plan.priceArs) {
-        return NextResponse.json({ error: "La clave de idempotencia ya fue utilizada para otro plan." }, { status: 409 });
+      if (existing.plan_id !== dbPlan.id || Number(existing.amount_ars) !== catalogPrice ||
+          existing.customer_name !== payload.customer_name ||
+          existing.customer_contact !== payload.customer_contact ||
+          existing.contact_consent !== payload.contact_consent ||
+          existing.customer_note !== payload.customer_note) {
+        return NextResponse.json({ error: "La clave de idempotencia ya fue utilizada para otro contenido." }, { status: 409 });
       }
       return NextResponse.json({ intake: existing, reused: true });
     }
