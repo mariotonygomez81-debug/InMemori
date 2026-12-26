@@ -751,3 +751,15 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Mantener accesibles las acciones de lectura individual y «Leer todas», el contador global de no leídos y los enlaces contextuales a órdenes y soporte.
 - La paginación es server-side y cada página sigue limitada al titular autenticado. No añadir controles de administración, nuevos tipos de aviso, canales push ni permisos.
 - Conservar el diseño mobile-first, las superficies cálidas y los controles táctiles ya definidos para el dashboard.
+
+
+## Aplicación UI/UX — HITO 172 — historial completo de soporte — 26/12/2026
+
+- El Centro de soporte del titular y la bandeja administrativa deben permitir recorrer el historial completo de solicitudes, no limitarse a 50 o 100 registros recientes.
+- Mostrar páginas incrementales de 50 conversaciones y la acción «Cargar más» solo cuando el servidor indique hasMore. Informar el total de conversaciones cargadas en la sesión de consulta.
+- Mantener orden por última actividad descendente y un desempate estable por ID. La bandeja administrativa conserva el filtro de estado al cargar páginas adicionales.
+- Anexar registros sin duplicados y conservar la selección de conversación. Los estados de carga inicial e incremental se distinguen; un error incremental no borra tarjetas visibles ni se presenta como una bandeja vacía.
+- Descartar respuestas obsoletas cuando se cambia el filtro o se inicia una actualización más reciente. Los controles deben bloquear operaciones concurrentes y anunciar errores mediante regiones accesibles.
+- Mantener los mensajes privados, la identidad del remitente y la posibilidad de responder conforme al estado actual del ticket. No incorporar búsqueda pública, exportación, edición ni borrado de mensajes.
+- El backend mantiene autenticación del titular, aislamiento por user_id, autorización administrativa vigente y respuestas private/no-store. No agregar permisos, datos personales adicionales ni cambios de esquema.
+- Conservar diseño Editorial Craft + Modern Spatial Web, responsive, móvil primero, superficies cálidas, contraste AA y controles táctiles.

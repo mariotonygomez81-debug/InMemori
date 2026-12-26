@@ -2857,3 +2857,14 @@ La interfaz conserva las tarjetas ya cargadas, permite «Cargar más denuncias»
 La bandeja del usuario no debe limitar el historial visible a los 50 avisos más recientes. El endpoint autenticado GET /api/notifications admite offset decimal no negativo, limitado a 100.000, y devuelve páginas de 50 filas más una fila de control para calcular hasMore. La consulta debe mantener el filtro por user_id derivado exclusivamente de auth.getUser(), orden determinista created_at DESC, id DESC, cabeceras private/no-store y contador unreadCount global del titular. Responder notifications, unreadCount, hasMore y nextOffset. Rechazar offset malformado, inseguro o fuera del límite.
 
 El centro de notificaciones del dashboard debe conservar los avisos cargados, ofrecer «Cargar más avisos», deduplicar por ID y descartar respuestas obsoletas. Una carga incremental fallida conserva la página ya visible y permite reintentar. No mostrar un estado vacío si la primera consulta falló. Mantener intactos el marcado individual/masivo de lectura, los enlaces permitidos y el aislamiento por titular. No crear nuevos tipos de notificación, destinatarios, permisos, migraciones o canales externos. La bandeja sigue derivándose de eventos persistidos de órdenes y respuestas administrativas de soporte.
+
+
+## HITO 172 — historial completo de soporte para titulares y administración
+
+El Centro de soporte ya permitía crear solicitudes, responder y consultar conversaciones privadas, pero los listados estaban truncados: el titular solo recibía las 50 solicitudes más recientes y la bandeja administrativa solo las 100 primeras. Esta limitación impedía consultar el historial completo.
+
+La API del titular y la API administrativa incorporan paginación server-side de 50 solicitudes, offset decimal entero acotado (0–100.000), lectura de una fila adicional para determinar hasMore, nextOffset y orden estable por last_activity_at DESC, id DESC. La bandeja administrativa conserva el filtro de estado. Ambas respuestas son private/no-store.
+
+Los paneles de titular y administración incorporan «Cargar más», contador de conversaciones cargadas, anexado sin duplicados y protección frente a respuestas obsoletas. Un fallo incremental conserva los elementos ya visibles y permite reintentar; el estado vacío no sustituye un error inicial. Se mantienen los mensajes privados y las mutaciones existentes. La consulta del titular sigue derivando user_id exclusivamente de auth.getUser(); la bandeja administrativa exige getAdminContext(). No se modifican el esquema, las RPC, RLS, los roles, los permisos ni la política append-only de mensajes.
+
+No se agregaron migraciones, escrituras remotas Supabase/Storage, recursos, dependencias ni costos. No hubo cambios Render, despliegues, pruebas locales ni workflows manuales.

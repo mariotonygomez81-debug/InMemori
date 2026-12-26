@@ -8582,3 +8582,28 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - PR #1 permanece abierta Draft y sin merge; main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc.
 - Prompt Maestro de Mejoras Futuras permanece sin modificaciones.
 - Progreso global estimado: 88% → **89%**. Estimación de cobertura funcional; no es una métrica automática.
+
+
+## HITO 172 — historial completo de soporte para titulares y administración — 26/12/2026
+
+### Punto de partida e inventario
+- HEAD documental de partida: 119a85a79dddd8985f598cffc1d10be83d115723. CI automática consultada primero: 7/7 workflows pull_request + 2/2 push, todos SUCCESS.
+- Leídos los cuatro documentos rectores: Prompt Maestro V6, Historial Maestro, Prompt Maestro de Mejoras Futuras y Diseño UI/UX.
+- El Centro de soporte ya permitía crear solicitudes, responder y consultar conversaciones privadas. El gap verificado era el truncamiento de listados: 50 solicitudes para el titular y 100 para la bandeja administrativa, sin paginación para llegar a registros anteriores.
+
+### Implementación funcional
+- GET /api/support/tickets y GET /api/admin/support/tickets entregan páginas de 50 solicitudes, validan offset entero decimal entre 0 y 100.000, consultan una fila adicional para hasMore y devuelven nextOffset.
+- Orden estable por last_activity_at DESC e id DESC. La bandeja administrativa conserva los filtros de estado.
+- El panel del titular y la bandeja administrativa permiten «Cargar más», muestran el número de conversaciones cargadas, anexan sin duplicados y descartan respuestas obsoletas.
+- Los fallos de carga incremental conservan el historial visible y permiten reintentar. Un error de consulta inicial no se presenta como bandeja vacía.
+- Se preservan autenticación, filtro owner-scoped derivado de auth.getUser(), getAdminContext(), respuestas private/no-store, mensajes privados y mutaciones existentes. Sin cambios en esquema, RPC, RLS, roles, permisos ni política append-only.
+
+### Verificación
+- Primer SHA de implementación/contratos: f6160ad63f8d0950c2262767a41e35bee010409d. CI detectó un fallo en una aserción estática nueva por un escape incorrecto en el patrón de prueba; TypeScript pasó y 385/386 pruebas pasaron. Se corrigió únicamente la aserción para verificar el filtro administrativo de forma literal, sin cambiar código funcional.
+- SHA funcional final corregido: c12a61c63174e634ffc5c71255cb9289346bef0e.
+- CI automática exacta en el SHA final: **10/10 SUCCESS** (7 workflows pull_request + 3 workflows push). No se iniciaron ni reintentaron workflows manualmente.
+- TypeScript estricto SUCCESS; suite de aplicación **386/386 PASS, 0 fallos**; ESLint SUCCESS con 0 errores y 5 warnings no bloqueantes preexistentes. Worker supervisor, inventario de vídeo read-only, audio privado, Docker contract sin ejecución de contenedores, migraciones/seguridad y cola/PostgreSQL en entorno desechable: SUCCESS.
+- Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, nuevas dependencias ni recursos.
+- PR #1 permanece abierta Draft y sin merge; main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. El HEAD documental posterior será un commit exclusivamente documental; la CI se atribuye al SHA funcional final.
+- Prompt Maestro de Mejoras Futuras no se modificó.
+- Progreso global estimado: 89% → **90%**. Es una estimación de cobertura funcional, no una métrica automática.
