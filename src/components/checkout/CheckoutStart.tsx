@@ -30,7 +30,7 @@ export function CheckoutStart({ plan, name, priceArs, memorialId }: {
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan, idempotencyKey: stableKey, ...(memorialId ? { memorialId } : {}) })
+        body: JSON.stringify({ plan, idempotencyKey: stableKey, expectedPriceArs: priceArs, ...(memorialId ? { memorialId } : {}) })
       });
       const result = await response.json();
       if (response.status === 401) {
@@ -42,6 +42,7 @@ export function CheckoutStart({ plan, name, priceArs, memorialId }: {
         if (response.status === 409 && (String(result.error ?? "").includes("ya fue pagada") || String(result.error ?? "").includes("precio cambió"))) {
           try { clearCheckoutIdempotencyKey(plan, window.sessionStorage, memorialId); } catch { /* storage may be unavailable */ }
           setIdempotencyKey(null);
+          if (String(result.error ?? "").includes("precio cambió")) router.refresh();
         }
         throw new Error(result.error || "No se pudo iniciar el checkout.");
       }
