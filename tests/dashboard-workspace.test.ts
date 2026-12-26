@@ -671,3 +671,18 @@ test("life-first entry preserves pet or living-story intent through signup, logi
   assert.match(storyEditor, /startsWithPetStory \? "pet_profile" : startsWithLivingStory \? "personal_story" : "memorial"/);
   assert.match(storyEditor, /startsWithPetStory \|\| startsWithLivingStory \? "alive" : "not_specified"/);
 });
+
+
+test("personal story library paginates with owner-scoped private no-store pages", () => {
+  const storiesRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/stories/route.ts"), "utf8");
+  assert.match(dashboard, /\.range\(0, 50\)/);
+  assert.match(dashboard, /initialHasMore=\{storiesHasMore\}/);
+  assert.match(storiesRoute, /auth\.getUser\(\)/);
+  assert.match(storiesRoute, /\.eq\("user_id", user\.id\)/);
+  assert.match(storiesRoute, /\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(storiesRoute, /"Cache-Control": "private, no-store/);
+  assert.match(storyCollection, /Cargar más historias/);
+  assert.match(storyCollection, /setLoadedStories\(current =>/);
+  assert.match(storyCollection, /const ids = new Set\(current\.map\(story => story\.id\)\)/);
+  assert.match(storyCollection, /loadMoreError/);
+});
