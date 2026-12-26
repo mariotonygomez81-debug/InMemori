@@ -3100,3 +3100,11 @@ Se corrigió el parseo del offset en GET /api/support/tickets y GET /api/admin/s
 
 ### Precisión de privacidad — Hito 186
 Los paths de Storage no se incluyen como campos de los metadatos exportados. Los enlaces de descarga son URLs firmadas temporales de Storage y, como tales, contienen la referencia al objeto junto con su firma de acceso de 10 minutos. Deben tratarse como credenciales bearer temporales: no registrarlos en logs, no compartirlos públicamente y regenerarlos mediante una nueva exportación cuando expiren. La exclusión de tokens en el JSON se refiere a tokens de sesión/proveedor y secretos persistentes, no a la firma temporal necesaria para descargar.
+
+
+### Verificación final — Hito 186
+- SHA funcional/contractual: 3a9f32956079f0bbc8b2faba6bc1dca30acc2d14.
+- CI automática del SHA funcional: **9/9 SUCCESS** (7 pull_request + 2 push), sin workflows manuales.
+- App-checks: **402/402 pruebas PASS**, TypeScript estricto SUCCESS, ESLint SUCCESS con cinco advertencias no bloqueantes y npm audit con 0 vulnerabilidades.
+- La primera CI documental/funcional detectó una aserción estática del contrato Docker que prohibía cualquier mención de storage_path dentro de la ruta, incluso su uso exclusivamente servidor para firmar enlaces. Se ajustó el contrato para exigir sanitización de los metadatos y permitir la firma temporal; la CI automática final quedó 9/9 SUCCESS.
+- Sin pruebas locales, Docker/containers, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues.
