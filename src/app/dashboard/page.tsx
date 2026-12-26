@@ -10,7 +10,7 @@ import { AccountDataExport } from "@/components/auth/AccountDataExport";
 import { AccountDeletionRequest } from "@/components/auth/AccountDeletionRequest";
 import { CreateMemorialForm } from "@/components/memorials/CreateMemorialForm";
 import { StoryCollection } from "@/components/dashboard/StoryCollection";
-import { OrderStatusItem } from "@/components/dashboard/OrderStatusItem";
+import { OrderCollection } from "@/components/dashboard/OrderCollection";
 import { SupportCenter } from "@/components/dashboard/SupportCenter";
 import { NotificationCenter } from "@/components/dashboard/NotificationCenter";
 import { createClient } from "@/lib/supabase/server";
@@ -42,11 +42,23 @@ export default async function DashboardPage() {
       .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,tracking_carrier,tracking_url,created_at,plans(name,slug)")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(0, 50)
   ]);
 
   const storiesHasMore = (memorials ?? []).length > 50;
   const initialStories = (memorials ?? []).slice(0, 50);
-  const orderIds = (orders ?? []).map(order => order.id);
+  const initialOrders = (orders ?? []).slice(0, 50);
+  const ordersHasMore = (orders ?? []).length > 50;
+  const storyOrderIds = Array.from(new Set(initialStories.map(story => story.order_id).filter((id): id is string => Boolean(id))));
+  const { data: storyOrders } = storyOrderIds.length
+    ? await supabase.from("orders")
+      .select("id,status,paid_at,mp_payment_id,mp_provider_status,plans(name,slug)")
+      .eq("user_id", user.id)
+      .in("id", storyOrderIds)
+    : { data: [], error: null };
+  const entitlementOrders = [...initialOrders, ...(storyOrders ?? [])];
+  const orderIds = initialOrders.map(order => order.id);
   const { data: orderStatusEvents, error: orderStatusEventsError } = orderIds.length
     ? await supabase.from("order_status_events")
       .select("id,order_id,event_type,previous_status,status,occurred_at")
@@ -71,7 +83,7 @@ export default async function DashboardPage() {
   const isVerifiedPaid = (order: NonNullable<typeof orders>[number]) =>
     ["paid", "queued_render", "ready_to_print", "printed", "shipped"].includes(order.status) &&
     Boolean(order.paid_at && order.mp_payment_id && order.mp_provider_status === "approved");
-  const capsuleEligibleOrderIds = new Set((orders ?? []).filter(order => {
+  const capsuleEligibleOrderIds = new Set(entitlementOrders.filter(order => {
     const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
     return isVerifiedPaid(order) && plan?.slug === "legado";
   }).map(order => order.id));
@@ -80,7 +92,7 @@ export default async function DashboardPage() {
   const draftCount = initialStories.filter(memorial => memorial.is_preview_draft && !memorial.archived_at).length;
   const publishedStoryCount = initialStories.filter(memorial => memorial.is_public && !memorial.is_preview_draft).length;
   const paidOrderCount = (orders ?? []).filter(isVerifiedPaid).length;
-  const verifiedPaidOrderIds = new Set((orders ?? []).filter(isVerifiedPaid).map(order => order.id));
+  const verifiedPaidOrderIds = new Set(entitlementOrders.filter(isVerifiedPaid).map(order => order.id));
 
   return (
     <main className="inmemori-workspace min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] lg:pb-0">
@@ -143,8 +155,8 @@ export default async function DashboardPage() {
               </article>
               <article className="rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis órdenes</span><ShoppingBag size={18} className="text-amber-700" /></div>
-                <p className="mt-3 text-3xl font-semibold tabular-nums">{ordersError ? "—" : orders?.length ?? 0}</p>
-                <p className="mt-1 text-xs text-slate-500">{ordersError ? "Estado no disponible; actualizá para volver a consultar" : `${paidOrderCount} con pago verificado`}</p>
+                <p className="mt-3 text-3xl font-semibold tabular-nums">{ordersError ? "—" : initialOrders.length}</p>
+                <p className="mt-1 text-xs text-slate-500">{ordersError ? "Estado no disponible; actualizá para volver a consultar" : `${paidOrderCount} con pago verificado entre las órdenes recientes`}</p>
               </article>
               <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Tu cuenta</span><UserRound size={18} className="text-amber-700" /></div>
@@ -159,16 +171,11 @@ export default async function DashboardPage() {
           <section id="ordenes" className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Compras y seguimiento</p><h2 className="mt-1 font-display text-2xl font-semibold">Mis órdenes</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">El asistente de creación se habilita únicamente después de confirmar el pago.</p></div>
-              <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{ordersError ? "Órdenes no disponibles" : `${orders?.length ?? 0} órdenes`}</span>
+              <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{ordersError ? "Órdenes no disponibles" : `${initialOrders.length} órdenes cargadas`}</span>
             </div>
-            {ordersError ? <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">No se pudieron cargar tus órdenes. Volvé a intentar más tarde.</p> : orders?.length ? (
-              <ul className="mt-5 divide-y divide-slate-100">
-                {orders.map(order => {
-                  const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
-                  return <OrderStatusItem key={order.id} initialOrder={{ ...order, tracking_code: order.tracking_code ?? null, tracking_carrier: order.tracking_carrier ?? null, tracking_url: order.tracking_url ?? null }} initialStatusEvents={orderEventsById.get(order.id) ?? []} historyAvailable={!orderStatusEventsError} planName={plan?.name ?? null} createdAt={order.created_at} />;
-                })}
-              </ul>
-            ) : <p className="mt-4 rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">Todavía no tenés órdenes. Podés empezar creando una historia en tu espacio personal.</p>}
+            {ordersError ? <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">No se pudieron cargar tus órdenes. Volvé a intentar más tarde.</p> : (
+              <OrderCollection orders={initialOrders} initialHasMore={ordersHasMore} initialStatusEvents={orderStatusEvents ?? []} historyAvailable={!orderStatusEventsError} />
+            )}
           </section>
 
           <section id="crear" className="inmemori-workspace-panel inmemori-workspace-create mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">

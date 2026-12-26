@@ -8764,3 +8764,21 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, nuevas dependencias, recursos ni costos.
 - El Prompt Maestro de Mejoras Futuras no fue modificado.
 - Progreso global estimado: **95% → 96%**, estimación manual de cobertura funcional, no métrica automática.
+
+
+## HITO 180 — historial completo de órdenes del titular, paginado y privado (2026-12-26)
+
+El espacio personal no debe consultar todas las órdenes del titular ni todos sus eventos de seguimiento en una única carga. El historial se presenta en páginas incrementales para mantener una entrada rápida y permitir recorrer compras antiguas sin depender del límite de respuesta del proveedor.
+
+- La carga inicial del dashboard obtiene 50 órdenes más una fila de anticipación; el orden estable es `created_at DESC, id DESC`.
+- La ruta autenticada `GET /api/dashboard/orders?offset=N` devuelve páginas de 50, metadatos `hasMore/nextOffset` y eventos de seguimiento asociados exclusivamente a los IDs de las órdenes de esa página.
+- El titular se deriva de `supabase.auth.getUser()`; tanto la carga inicial como la API filtran por el `user_id` de la sesión. No se acepta ni se confía en una identidad enviada por el navegador.
+- La interfaz incorpora «Cargar más órdenes», contador de órdenes cargadas, bloqueo de solicitudes concurrentes, validación de la respuesta, deduplicación de órdenes/eventos y conservación de filas visibles ante errores incrementales. El historial de cambios se mantiene asociado a su orden.
+- La tarjeta resumen aclara que el indicador de pagos verificados corresponde al bloque reciente cargado, no a un total global.
+- Para no degradar el acceso de historias ya existentes, el dashboard recupera de forma separada y owner-scoped las órdenes vinculadas a las primeras 50 historias; esa consulta acotada mantiene las comprobaciones de pago y elegibilidad del plan Legado sin volver a cargar todo el historial de compras.
+- Ambas matrices de seguridad documentan la ruta nueva. La respuesta utiliza `private, no-store` y `Vary: Cookie`.
+- No se agregan tablas, migraciones, permisos, roles, dependencias, proveedores ni recursos. No se modifican pagos, reintentos, checkout, despacho, eventos ni workers. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues ni pruebas locales.
+- La CI automática de la implementación y del cierre documental se consignará solo después de observar sus resultados; no se inician ni reintentan workflows manualmente.
+- El Prompt Maestro de Mejoras Futuras permanece sin cambios.
+
+Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funcional; no es una métrica automática.

@@ -686,3 +686,24 @@ test("personal story library paginates with owner-scoped private no-store pages"
   assert.match(storyCollection, /const ids = new Set\(current\.map\(story => story\.id\)\)/);
   assert.match(storyCollection, /loadMoreError/);
 });
+
+
+test("Hito 180 paginates the owner's order history and scopes status events to each page", () => {
+  const ordersRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/orders/route.ts"), "utf8");
+  const orderCollection = readFileSync(join(process.cwd(), "src/components/dashboard/OrderCollection.tsx"), "utf8");
+  assert.match(dashboard, /\.range\(0, 50\)/);
+  assert.match(dashboard, /const ordersHasMore = \(orders \?\? \[\]\)\.length > 50/);
+  assert.match(dashboard, /<OrderCollection orders=\{initialOrders\} initialHasMore=\{ordersHasMore\}/);
+  assert.match(ordersRoute, /auth\.getUser\(\)/);
+  assert.match(ordersRoute, /\.eq\("user_id", user\.id\)/);
+  assert.match(ordersRoute, /\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(ordersRoute, /\.in\("order_id", orderIds\)/);
+  assert.match(ordersRoute, /"Cache-Control": "private, no-store/);
+  assert.match(ordersRoute, /"Vary": "Cookie"/);
+  assert.match(orderCollection, /\/api\/dashboard\/orders\?offset=/);
+  assert.match(orderCollection, /Cargar más órdenes/);
+  assert.match(orderCollection, /setLoadedOrders\(current =>/);
+  assert.match(orderCollection, /setLoadedEvents\(current =>/);
+  assert.match(orderCollection, /loadMoreError/);
+  assert.match(dashboard, /const entitlementOrders = \[\.\.\.initialOrders, \.\.\.\(storyOrders \?\? \[\]\)\]/);
+});
