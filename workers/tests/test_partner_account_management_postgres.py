@@ -113,7 +113,7 @@ class PartnerAccountManagementPostgresTests(unittest.TestCase):
             self.manage(self.user_two, "PARTNER-UNIQUE-CODE")
 
     def test_suspended_partner_remains_available_for_admin_commission_settlement(self):
-        self.manage(self.user_two, "PARTNER-193-SUSPENDED", active=True)
+        self.manage(self.user_two, "000-PARTNER-193-SUSPENDED", active=True)
         order_id = self.create_order(self.user_two)
         self.manage(self.user_two, "PARTNER-193-SUSPENDED", active=False)
         with self.db.cursor() as cur:
