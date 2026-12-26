@@ -968,3 +968,9 @@ Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funci
 
 ### Aclaración visual de seguridad — Hito 186
 La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 minutos. La interfaz debe identificarlos como temporales y privados, advertir que no se compartan y permitir regenerarlos desde «Descargar mis datos». La URL es una credencial bearer temporal; no se debe copiar a analítica, logs ni contenido público.
+
+
+### Verificación visual — Hito 186
+- SHA funcional: 3a9f32956079f0bbc8b2faba6bc1dca30acc2d14.
+- CI automática final: 9/9 SUCCESS; 402/402 pruebas de aplicación PASS; TypeScript estricto y ESLint SUCCESS (cinco advertencias no bloqueantes); npm audit sin vulnerabilidades.
+- La pantalla ofrece descargas individuales de recursos del titular después de preparar la exportación. No presenta un ZIP inexistente ni incluye los binarios dentro del JSON.
