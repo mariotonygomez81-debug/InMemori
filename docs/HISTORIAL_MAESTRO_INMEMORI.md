@@ -9018,3 +9018,28 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - No se ejecutaron pruebas locales. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues ni apertura de compuertas.
 - PR #1 permanece abierta Draft y sin merge. main permanece intacta. El Prompt Maestro de Mejoras Futuras no se modificó.
 - Progreso global estimado: 98% → 98% (estimación manual, no métrica automática).
+
+
+
+## HITO 188 — historial incremental del Centro de soporte (2026-12-26)
+
+### Punto de partida e inventario
+- HEAD documental de partida: 5ba2bdc3df2c0dd860dc7fd5fbbf3cbdd26d7896. CI automática consultada antes de construir: 2/2 workflows push y 7/7 pull_request en SUCCESS. Se leyeron los cuatro documentos rectores y se verificó que el Prompt Maestro de Mejoras Futuras permanece bloqueado para ejecución durante InMemori 1.0.
+- Se revisaron los módulos de cuenta y exportación, administración, soporte, notificaciones, familia, cápsulas, condolencias y sus contratos. Se descartaron los cierres de Hitos 174–187.
+- Gap de mayor impacto observado: las listas de soporte obtenían todos los mensajes de todas las conversaciones en cada página de tickets. La carga estaba acotada por cantidad de tickets, pero no por tamaño de sus historiales.
+
+### Implementación
+- Los GET de listado de titular y administración entregan solo metadatos de tickets; ya no consultan la tabla de mensajes.
+- Los GET de historial de titular y administración devuelven páginas de 50, con una fila adicional para hasMore, offset decimal entero acotado hasta 100.000, nextOffset y orden estable created_at DESC, id DESC. El resultado se presenta cronológicamente.
+- La lectura del titular deriva la identidad de auth.getUser() y verifica que el ticket pertenezca al user_id de sesión. La lectura administrativa exige contexto administrativo vigente. Los historiales son private/no-store y Vary: Cookie.
+- SupportCenter y SupportInbox obtienen mensajes solo para la conversación seleccionada; cargan páginas anteriores, deduplican por ID y descartan respuestas de solicitudes obsoletas. La paginación original de las conversaciones se conserva.
+- Las respuestas de titulares y administradores siguen usando append_support_ticket_message. No se cambia el modelo de autorización, el estado del ticket ni la semántica append-only.
+- Se actualizaron ambas matrices API y se añadió tests/support-center.test.ts para los contratos de privacidad, titularidad, paginación y consumo de UI.
+
+### CI, correcciones y límites
+- Primera CI automática del cambio detectó TypeScript: al sustituir la carga masiva de mensajes, se habían retirado accidentalmente los handlers loadMore de las páginas de tickets. Se restauraron los dos handlers, manteniendo invalidación por requestId, deduplicación y offset de la bandeja.
+- No se iniciaron ni reintentaron workflows. Se observará únicamente la CI automática disparada por los commits.
+- Sin pruebas locales, Docker local, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues.
+- PR #1 permanece abierta Draft y sin merge; main no se modifica.
+- Prompt Maestro de Mejoras Futuras permanece intacto.
+- Progreso global estimado: 98% → 98% (estimación manual, no métrica automática).
