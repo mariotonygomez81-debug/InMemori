@@ -730,3 +730,13 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, operaciones manuales de CI, ni apertura de compuertas de tratamiento.
 - PR #1 permanece abierta Draft y sin merge; `main` permanece intacta. El cierre registrará los SHA finales exactos después de actualizar los documentos rectores.
 - Progreso global estimado: 86% → **87%**, por recuperar trazabilidad histórica útil en el control administrativo global; no se cuentan commits ni pruebas como avance funcional.
+
+
+## Aplicación UI/UX — HITO 170 — cola completa de denuncias de condolencias — 25/12/2026
+
+- La bandeja de Confianza y seguridad presenta 50 denuncias abiertas por página y una acción «Cargar más denuncias» cuando el servidor confirma que existen registros siguientes.
+- Mantener orden cronológico ascendente estable (más antiguas primero), contador de elementos cargados, carga incremental diferenciada de la actualización completa, bloqueo de acciones concurrentes y mensajes accesibles de error/estado.
+- Las páginas anexadas se deduplican por ID; las respuestas de consultas anteriores se descartan si una actualización más reciente ya comenzó. Ante un error incremental, conservar las tarjetas visibles y permitir reintentar.
+- El estado vacío solo se muestra cuando la primera consulta concluye correctamente sin resultados; no confundir una carga fallida con una cola vacía.
+- Conservar la advertencia de que resolver/descartar una denuncia registra una revisión, pero no elimina ni oculta el mensaje ni sustituye la decisión de publicación del titular. No agregar controles destructivos ni permisos.
+- Mantener el panel Editorial Craft + Modern Spatial Web, superficies cálidas, contraste AA, controles táctiles y responsive. La API utiliza paginación server-side; la interfaz no debe presentar una página local como si fuera la cola completa.
