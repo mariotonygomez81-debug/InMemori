@@ -35,7 +35,8 @@ test("B2B partner capability is a separate relationship, not an account role",()
   assert.match(intake,/from\("partner_accounts"\)/);
   assert.match(checkout,/from\("partner_accounts"\)/);
   assert.match(referral,/from\("partner_accounts"\)/);
-  assert.match(commissions,/from\("partner_accounts"\)/);
+  assert.match(commissions,/admin_list_partner_commission_dashboard/);
+  assert.match(read("supabase/migrations/069_paginate_partner_commission_dashboard.sql"),/from public\.partner_accounts/);
   assert.match(middleware,/from\("partner_accounts"\)/);
   assert.doesNotMatch(portal,/role !== "partner"/);
   assert.doesNotMatch(overview,/role !== "partner"/);

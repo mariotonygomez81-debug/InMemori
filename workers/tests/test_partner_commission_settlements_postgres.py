@@ -258,7 +258,7 @@ class PartnerCommissionSettlementPostgresTests(unittest.TestCase):
             grants = cur.fetchone()
         self.assertEqual(len(first["settlements"]["items"]), 50)
         self.assertTrue(first["settlements"]["hasMore"])
-        self.assertEqual(first["settlements"]["nextOffset"], 50)
+        self.assertEqual(first["settlements"]["nextOffset"], settlement_offset + 50)
         self.assertEqual(len(second["settlements"]["items"]), 2)
         self.assertFalse(second["settlements"]["hasMore"])
         self.assertEqual(grants, (False, False, True))
