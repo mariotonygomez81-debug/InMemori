@@ -374,14 +374,14 @@ test("admin orders and memorials directories search and paginate on the server w
   const ui=read("src/components/admin/AdminConsole.tsx");
   for(const api of [orders,memorials]){
     assert.match(api,/const PAGE_SIZE = 50/);
-    assert.match(api,/searchParams\.get\("offset"\)/);
+    assert.match(api,/params\.get\("offset"\)/);
     assert.match(api,/Number\.isSafeInteger\(Number\(rawOffset\)\)/);
     assert.match(api,/\.range\(offset, offset \+ PAGE_SIZE\)/);
     assert.match(api,/hasMore:/);
     assert.match(api,/nextOffset:/);
     assert.match(api,/Cache-Control.*no-store/);
   }
-  assert.match(orders,/profiles[\\s\\S]*?select\("id"\)/);
+  assert.match(orders,/profiles[\s\S]*?select\("id"\)/);
   assert.match(orders,/tracking_code\.ilike/);
   assert.match(memorials,/slug\.ilike/);
   assert.match(memorials,/full_name\.ilike/);
