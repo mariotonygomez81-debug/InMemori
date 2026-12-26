@@ -37,6 +37,8 @@ test("account export never serializes storage paths, access pins, secrets or pro
   const route = read("src/app/api/account/export/route.ts");
   assert.match(route, /safeMediaMetadata = media\.map\(\(\{ storage_path: _storagePath/);
   assert.match(route, /safeQrPlates = qrPlates\.map\(\(\{ storage_bucket: _bucket, stl_path: _stlPath, svg_path: _svgPath/);
+  assert.match(route, /safeRenderJobs = renderJobs\.map\(\(\{ generated_video_storage_path: _videoPath/);
+  assert.match(route, /renderJobs: safeRenderJobs/);
   assert.match(route, /mediaFilesIncluded: false/);
   assert.match(route, /mediaDownloadLinksIncluded: true/);
   assert.match(route, /rutas internas de almacenamiento/);
