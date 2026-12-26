@@ -10,7 +10,7 @@ import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 import { FreePreviewForm } from "@/components/memorials/FreePreviewForm";
 import { QrScanDemo } from "@/components/marketing/QrScanDemo";
 import { ReferralCapture } from "@/components/marketing/ReferralCapture";
-import { commercialPlans } from "@/lib/commercial";
+import type { CommercialCatalogPlan } from "@/lib/commercial-catalog";
 
 type Section = "inicio" | "crear" | "experiencia" | "planes" | "aliados";
 
@@ -26,7 +26,7 @@ const money = (amount: number) => new Intl.NumberFormat("es-AR", {
   style: "currency", currency: "ARS", maximumFractionDigits: 0,
 }).format(amount);
 
-export function ModernLandingShell() {
+export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }) {
   const [active, setActive] = useState<Section>("inicio");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -209,14 +209,14 @@ export function ModernLandingShell() {
 
             {active === "planes" && <section>
               <div className="mx-auto max-w-2xl text-center"><p className="text-xs font-bold uppercase tracking-[.18em] text-[#A66B4B]">Planes InMemori</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Elegí cómo contar su historia.</h2><p className="mt-3 text-sm leading-6 text-slate-500">Podés comenzar con una vista previa gratuita. El pago se confirma mediante Mercado Pago.</p></div>
-              <div className="mt-8 grid items-stretch gap-4 lg:grid-cols-3">
-                {commercialPlans.map((plan)=><article key={plan.slug} className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${plan.slug==="homenaje"?"border-[#D9B88A] ring-2 ring-amber-100":"border-slate-200"}`}>
+              {plans.length ? <div className="mt-8 grid items-stretch gap-4 lg:grid-cols-3">
+                {plans.map((plan)=><article key={plan.slug} className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${plan.slug==="homenaje"?"border-[#D9B88A] ring-2 ring-amber-100":"border-slate-200"}`}>
                   <div className="flex items-center justify-between gap-2"><h3 className="font-display text-2xl font-semibold">{plan.name}</h3>{plan.slug==="homenaje"&&<span className="rounded-full bg-[#F1E7D8] px-2.5 py-1 text-[10px] font-bold text-[#85543B]">DESTACADO</span>}</div>
-                  <p className="mt-5 text-3xl font-bold tracking-tight">{money(plan.priceArs)}</p><p className="mt-1 text-xs text-slate-400">ARS · precio de referencia</p><p className="mt-4 text-sm font-semibold text-slate-700">{plan.plaques} placa(s) 3D · hasta {plan.maxPhotos} fotografías</p>
+                  <p className="mt-5 text-3xl font-bold tracking-tight">{money(plan.priceArs)}</p><p className="mt-1 text-xs text-slate-400">ARS · precio vigente del catálogo</p><p className="mt-4 text-sm font-semibold text-slate-700">{plan.plaques} placa(s) 3D · hasta {plan.maxPhotos} fotografías</p>
                   <ul className="mt-5 flex-1 space-y-3 text-sm text-slate-600">{plan.features.map((feature)=><li key={feature} className="flex gap-2"><span className="font-bold text-[#A66B4B]">✓</span>{feature}</li>)}</ul>
                   <Link href={`/checkout/${plan.slug}`} className="mt-7 inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white hover:bg-slate-700">Elegir plan <ArrowRight className="ml-2" size={15}/></Link>
                 </article>)}
-              </div>
+              </div> : <p role="status" className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-center text-sm text-amber-950">El catálogo de planes no está disponible en este momento. No mostramos precios desactualizados; intentá nuevamente más tarde.</p>}
               <p className="mt-5 text-center text-xs text-slate-400">La vista previa gratuita no activa un plan ni genera cargos.</p>
             </section>}
 
