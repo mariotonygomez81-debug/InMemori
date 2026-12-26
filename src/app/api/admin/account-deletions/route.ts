@@ -83,23 +83,8 @@ export async function GET(request: Request) {
       .range(offset, offset + PAGE_SIZE);
     const requests = (requestRows ?? []).slice(0, PAGE_SIZE);
     if (error) return NextResponse.json({ error: "No se pudo consultar la bandeja de privacidad." }, { status: 503, headers: noStore });
-    const ids = (requests ?? []).map(item => item.id);
-    const { data: holds, error: holdError } = ids.length
-      ? await context.admin.from("account_deletion_retention_holds")
-        .select("id,request_id,category,basis,reason,review_at,hold_until,created_at,released_at,release_reason")
-        .in("request_id", ids).order("created_at", { ascending: false })
-      : { data: [], error: null };
-    if (holdError) return NextResponse.json({ error: "No se pudieron consultar las retenciones." }, { status: 503, headers: noStore });
-    const [{ data: events, error: eventError }, { data: verifications, error: verificationError }, { data: runs, error: runError }] = ids.length
-      ? await Promise.all([
-        context.admin.from("account_deletion_request_events").select("id,request_id,actor_id,event_type,details,created_at").in("request_id", ids).order("created_at", { ascending: true }),
-        context.admin.from("account_deletion_verifications").select("id,request_id,check_code,result,evidence_sha256,checked_at").in("request_id", ids).order("checked_at", { ascending: false }),
-        context.admin.from("account_deletion_processing_runs").select("id,request_id,status,manifest_item_count,started_at,updated_at,completed_at").in("request_id", ids)
-      ])
-      : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
-    if (eventError || verificationError || runError) return NextResponse.json({ error: "No se pudo consultar la trazabilidad de privacidad." }, { status: 503, headers: noStore });
     const worker = await getDeletionWorkerStatus();
-    return NextResponse.json({ requests, holds: holds ?? [], events: events ?? [], verifications: verifications ?? [], runs: runs ?? [], hasMore: (requestRows ?? []).length > PAGE_SIZE, nextOffset: offset + requests.length, worker }, { headers: noStore });
+    return NextResponse.json({ requests, hasMore: (requestRows ?? []).length > PAGE_SIZE, nextOffset: offset + requests.length, worker }, { headers: noStore });
   } catch {
     return NextResponse.json({ error: "No se pudo consultar la bandeja de privacidad." }, { status: 503, headers: noStore });
   }

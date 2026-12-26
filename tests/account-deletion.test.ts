@@ -20,10 +20,11 @@ test("account deletion requests require an authenticated owner, explicit consent
 
 test("admin deletion review is restricted to global scope and never exposes a direct completion action", () => {
   const route = read("src/app/api/admin/account-deletions/route.ts");
+  const details = read("src/app/api/admin/account-deletions/[requestId]/route.ts");
   const ui = read("src/components/admin/AccountDeletionInbox.tsx");
   assert.match(route, /context\.access\.scope !== "global"/);
   assert.match(route, /admin_review_account_deletion_request/);
-  assert.match(route, /account_deletion_processing_runs/);
+  assert.match(details, /account_deletion_processing_runs/);
   assert.match(route, /release_account_deletion_retention_hold/);
   assert.match(ui, /Aprobar tratamiento \(no borra\)/);
   assert.match(ui, /ocho verificaciones recientes/);
@@ -187,4 +188,24 @@ test("account deletion consent remains revocable until a durable processor run e
   assert.match(ui, /canWithdraw/);
   assert.match(ui, /retirar tu consentimiento hasta que el worker inicie el procesamiento/);
   assert.doesNotMatch(ui, /active\.has\(request\.status\)/);
+});
+
+
+test("privacy inbox fetches request history only when a global administrator opens one request", () => {
+  const listRoute = read("src/app/api/admin/account-deletions/route.ts");
+  const detailRoute = read("src/app/api/admin/account-deletions/[requestId]/route.ts");
+  const ui = read("src/components/admin/AccountDeletionInbox.tsx");
+  assert.match(listRoute, /context\.access\.scope !== "global"/);
+  assert.match(listRoute, /return NextResponse\.json\(\{ requests, hasMore:/);
+  assert.doesNotMatch(listRoute, /from\("account_deletion_request_events"\)|from\("account_deletion_verifications"\)|from\("account_deletion_retention_holds"\)|from\("account_deletion_processing_runs"\)/);
+  assert.match(detailRoute, /context\.access\.scope !== "global"/);
+  assert.match(detailRoute, /\.eq\("id", requestId\)/);
+  assert.match(detailRoute, /\.eq\("request_id", requestId\)/);
+  assert.match(detailRoute, /private, no-store/);
+  assert.match(ui, /Ver trazabilidad y retenciones/);
+  assert.match(ui, /\/api\/admin\/account-deletions\/\$\{requestId\}/);
+  assert.match(ui, /refreshKey/);
+  assert.match(ui, /Trazabilidad/);
+  assert.match(ui, /Verificaciones del procesador/);
+  assert.match(ui, /Retenciones/);
 });
