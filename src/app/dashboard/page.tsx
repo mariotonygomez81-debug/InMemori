@@ -62,14 +62,6 @@ export default async function DashboardPage() {
       .in("id", storyOrderIds)
     : { data: [] };
   const entitlementOrders = [...initialOrders, ...(storyOrders ?? [])];
-  const orderIds = initialOrders.map(order => order.id);
-  const { data: orderStatusEvents, error: orderStatusEventsError } = orderIds.length
-    ? await supabase.from("order_status_events")
-      .select("id,order_id,event_type,previous_status,status,occurred_at")
-      .in("order_id", orderIds)
-      .order("occurred_at", { ascending: true })
-      .order("id", { ascending: true })
-    : { data: [], error: null };
   const { data: adminAccess } = await supabase.rpc("get_current_admin_access");
   const isVerifiedPaid = (order: { status: string; paid_at: string | null; mp_payment_id: string | null; mp_provider_status: string | null }) =>
     ["paid", "queued_render", "ready_to_print", "printed", "shipped"].includes(order.status) &&
@@ -165,7 +157,7 @@ export default async function DashboardPage() {
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{ordersError ? "Órdenes no disponibles" : `${initialOrders.length} órdenes cargadas`}</span>
             </div>
             {ordersError ? <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">No se pudieron cargar tus órdenes. Volvé a intentar más tarde.</p> : (
-              <OrderCollection orders={initialOrders} initialHasMore={ordersHasMore} initialStatusEvents={(orderStatusEvents ?? []).map(event => ({ ...event, event_type: event.event_type as "created" | "status_changed" | "snapshot" }))} historyAvailable={!orderStatusEventsError} />
+              <OrderCollection orders={initialOrders} initialHasMore={ordersHasMore} />
             )}
           </section>
 

@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-
 const read=(path:string)=>readFileSync(path,"utf8");
-
 test("Hito 154 records every order status transition in an append-only owner-scoped table",()=>{
  const sql=read("supabase/migrations/061_customer_order_tracking_timeline.sql");
  assert.match(sql,/create table public\.order_status_events/);
@@ -19,35 +17,44 @@ test("Hito 154 records every order status transition in an append-only owner-sco
  assert.match(sql,/revoke all on public\.order_status_events from public,anon,authenticated/);
  assert.match(sql,/grant select on public\.order_status_events to authenticated,service_role/);
 });
-
-test("customer order status endpoint returns tracking and history only after verifying ownership",()=>{
+test("customer order status endpoint pages owner-scoped history with stable chronological ordering and private cache headers",()=>{
  const api=read("src/app/api/orders/[orderId]/status/route.ts");
  assert.match(api,/auth\.getUser\(\)/);
  assert.match(api,/\.eq\("id", orderId\)\.eq\("user_id", user\.id\)/);
  assert.match(api,/tracking_code,tracking_carrier,tracking_url/);
  assert.match(api,/from\("order_status_events"\)/);
  assert.match(api,/\.eq\("order_id", orderId\)/);
- assert.match(api,/status_events: statusEvents \?\? \[\]/);
- assert.match(api,/private, no-store/);
+ assert.match(api,/\.order\("occurred_at", \{ ascending: true \}\)/);
+ assert.match(api,/\.order\("id", \{ ascending: true \}\)/);
+ assert.match(api,/\.range\(offset, offset \+ PAGE_SIZE\)/);
+ assert.match(api,/status_events: statusEvents/);
+ assert.match(api,/nextOffset: hasMore \? offset \+ PAGE_SIZE : null/);
+ assert.match(api,/isVerifiedPaidOrder\(order\)/);
+ assert.match(api,/private, no-store, max-age=0, must-revalidate/);
+ assert.match(api,/Vary.*Cookie/);
 });
-
-test("dashboard and order card display current shipment code and chronological status events without customer mutations",()=>{
+test("dashboard and orders API never load or return status events in bulk",()=>{
  const dashboard=read("src/app/dashboard/page.tsx");
+ const api=read("src/app/api/dashboard/orders/route.ts");
  const collection=read("src/components/dashboard/OrderCollection.tsx");
+ assert.match(dashboard,/OrderCollection orders=\{initialOrders\}/);
+ assert.doesNotMatch(dashboard,/from\("order_status_events"\)/);
+ assert.doesNotMatch(api,/from\("order_status_events"\)/);
+ assert.doesNotMatch(api,/statusEvents/);
+ assert.match(api,/\.eq\("user_id", user\.id\)/);
+ assert.match(api,/\.range\(offset, offset \+ PAGE_SIZE\)/);
+ assert.match(api,/private, no-store, max-age=0, must-revalidate/);
+ assert.match(collection,/Cargar más órdenes/);
+ assert.doesNotMatch(collection,/statusEvents/);
+});
+test("order card loads its own history on demand and exposes complete-history paging controls",()=>{
  const item=read("src/components/dashboard/OrderStatusItem.tsx");
- assert.match(dashboard,/tracking_code,tracking_carrier,tracking_url,created_at,plans/);
- assert.match(dashboard,/from\("order_status_events"\)/);
- assert.match(dashboard,/OrderCollection/);
- assert.match(collection,/<OrderStatusItem/);
- assert.match(collection,/initialStatusEvents=\{loadedEvents\.filter/);
- assert.match(item,/Seguimiento de tu pedido/);
- assert.match(item,/Seguimiento del envío/);
- assert.match(item,/tracking_carrier/);
- assert.match(item,/tracking_url/);
- assert.match(item,/noopener noreferrer/);
+ assert.match(item,/Cargar historial de movimientos/);
+ assert.match(item,/Cargar movimientos anteriores/);
+ assert.match(item,/status\?offset=/);
  assert.match(item,/status_events\.map/);
  assert.match(item,/Actualizar seguimiento/);
+ assert.match(item,/status\?offset=0/);
  assert.match(item,/event_type === "snapshot"/);
  assert.match(item,/fetch\("\/api\/checkout\/retry"/);
- assert.match(item,/fetch\(`\/api\/orders\/\$\{order\.id\}\/status`, \{\s*cache:/);
 });

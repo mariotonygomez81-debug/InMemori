@@ -9090,3 +9090,12 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - PR #1 continúa abierta en Draft, sin merge; `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. Prompt Maestro de Mejoras Futuras intacto, blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
 - Sin workflows manuales, pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, nuevos recursos ni costos.
 - **Hito 190 cerrado.** Progreso global estimado: **98%** (manual, no métrica automática).
+
+
+## HITO 191 — paginación y consulta diferida del historial de órdenes (2026-12-26)
+
+- Se elimina la lectura masiva de `order_status_events` del dashboard y de `/api/dashboard/orders`; esta API queda limitada al listado paginado de órdenes del titular.
+- El endpoint `/api/orders/[orderId]/status` valida sesión, titularidad y pago verificado, y entrega hasta 50 eventos por página con orden cronológico ascendente estable (`occurred_at`, `id`).
+- La interfaz solicita eventos al abrir el historial de una orden y permite avanzar por todas las páginas. La anexión deduplica por ID.
+- Contratos de regresión para autorización por titular, límites de página, cabeceras privadas, ausencia de carga masiva y controles de historial. Cierre sujeto a CI automática exitosa; no se ejecutan pruebas locales ni operaciones remotas, migraciones, cambios Render o despliegues.
+- El Prompt Maestro de Mejoras Futuras permanece intacto. Progreso global estimado: **90%** (manual, provisional).

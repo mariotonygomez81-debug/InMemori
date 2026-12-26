@@ -1023,3 +1023,11 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - El endpoint de detalle usa el handler API existente, requiere alcance administrativo global y respuestas privadas/no-store. No se modifican permisos ni flujos del titular.
 - Contrato UI/API añadido en `tests/account-deletion.test.ts`. CI automática del HEAD funcional `7777e5dd95a417f216b0080b6ad9ddbf386ae27b`: **10/10 SUCCESS**.
 - Sin pruebas locales, migraciones, escrituras remotas, cambios Render ni despliegues. Progreso global estimado: 98% → 98% (estimación manual).
+
+
+## Aplicación UI/UX — HITO 191 — historial de órdenes bajo demanda (2026-12-26)
+
+- Cada tarjeta inicia sin descargar el historial completo. «Cargar historial de movimientos» obtiene la primera página únicamente para esa orden.
+- «Cargar movimientos anteriores» solicita páginas siguientes de 50 eventos, mantiene la secuencia cronológica y evita duplicados.
+- La actualización del estado solicita solo la primera página del historial de esa orden; los estados de carga y error se muestran en la tarjeta correspondiente.
+- La lista principal conserva su paginación sin transportar eventos históricos de otras órdenes. No se modifican permisos, estados de pago ni acciones de titularidad.

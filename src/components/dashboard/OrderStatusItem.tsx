@@ -64,21 +64,22 @@ function formatDate(value: string) {
     : new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", timeStyle: "short" }).format(parsed);
 }
 
-export function OrderStatusItem({ initialOrder, planName, createdAt, initialStatusEvents, historyAvailable }: {
+export function OrderStatusItem({ initialOrder, planName, createdAt }: {
   initialOrder: OrderPaymentSnapshot & { tracking_code: string | null; tracking_carrier: string | null; tracking_url: string | null };
   planName: string | null;
   createdAt: string;
-  initialStatusEvents: OrderStatusEvent[];
-  historyAvailable: boolean;
 }) {
   const router = useRouter();
   const [order, setOrder] = useState<OrderView>({
     ...initialOrder,
-    status_events: initialStatusEvents
+    status_events: []
   });
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
-  const [hasHistory, setHasHistory] = useState(historyAvailable);
+  const [hasHistory, setHasHistory] = useState(false);
+  const [historyHasMore, setHistoryHasMore] = useState(false);
+  const [historyNextOffset, setHistoryNextOffset] = useState(0);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const paid = isVerifiedPaidOrder(order);
 
   async function retryPayment() {
@@ -105,12 +106,40 @@ export function OrderStatusItem({ initialOrder, planName, createdAt, initialStat
     }
   }
 
+  async function loadHistory(offset = 0, append = false) {
+    if (historyLoading) return;
+    setHistoryLoading(true); setError("");
+    try {
+      const response = await fetch("/api/orders/" + order.id + "/status?offset=" + offset, { cache: "no-store", headers: { Accept: "application/json" } });
+      const result: unknown = await response.json();
+      if (!response.ok || !result || typeof result !== "object") {
+        const message = result && typeof result === "object" && "error" in result && typeof result.error === "string" ? result.error : "No se pudo cargar el historial de la orden.";
+        throw new Error(message);
+      }
+      const payload = result as Record<string, unknown>;
+      const page = payload.page as { offset?: unknown; limit?: unknown; hasMore?: unknown; nextOffset?: unknown } | undefined;
+      if (!isOrderSnapshot(payload.order, order.id) || !page || page.offset !== offset || page.limit !== 50 || typeof page.hasMore !== "boolean"
+        || (page.hasMore && (!Number.isSafeInteger(page.nextOffset) || Number(page.nextOffset) <= offset))
+        || (!page.hasMore && page.nextOffset !== null)) throw new Error("El servidor no devolvió una página válida del historial.");
+      const confirmed = isVerifiedPaidOrder(payload.order);
+      if (payload.order.verified_paid !== confirmed) throw new Error("La confirmación del pago requiere una nueva consulta.");
+      setOrder(current => ({ ...payload.order as OrderSnapshot, status_events: append
+        ? [...current.status_events, ...payload.order.status_events.filter(event => !current.status_events.some(existing => existing.id === event.id))]
+        : payload.order.status_events }));
+      setHasHistory(true); setHistoryHasMore(page.hasMore);
+      setHistoryNextOffset(typeof page.nextOffset === "number" ? page.nextOffset : offset + payload.order.status_events.length);
+      if (!paid && confirmed) router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo cargar el historial de la orden.");
+    } finally { setHistoryLoading(false); }
+  }
+
   async function refreshStatus() {
     if (checking) return;
     setChecking(true);
     setError("");
     try {
-      const response = await fetch(`/api/orders/${order.id}/status`, {
+      const response = await fetch(`/api/orders/${order.id}/status?offset=0`, {
         cache: "no-store",
         headers: { Accept: "application/json" }
       });
@@ -122,15 +151,16 @@ export function OrderStatusItem({ initialOrder, planName, createdAt, initialStat
         throw new Error(message);
       }
       const payload = result as Record<string, unknown>;
-      if (!isOrderSnapshot(payload.order, order.id)) {
-        throw new Error("El servidor no devolvió un seguimiento válido para esta orden.");
-      }
+      const page = payload.page as { offset?: unknown; limit?: unknown; hasMore?: unknown; nextOffset?: unknown } | undefined;
+      if (!isOrderSnapshot(payload.order, order.id) || !page || page.offset !== 0 || page.limit !== 50 || typeof page.hasMore !== "boolean"
+        || (page.hasMore && (!Number.isSafeInteger(page.nextOffset) || Number(page.nextOffset) <= 0))
+        || (!page.hasMore && page.nextOffset !== null)) throw new Error("El servidor no devolvió un seguimiento válido para esta orden.");
       const confirmed = isVerifiedPaidOrder(payload.order);
       if (payload.order.verified_paid !== confirmed) {
         throw new Error("La confirmación del pago requiere una nueva consulta.");
       }
-      setHasHistory(true);
-      setOrder(payload.order);
+      setHasHistory(true); setOrder(payload.order);
+      setHistoryHasMore(page.hasMore); setHistoryNextOffset(typeof page.nextOffset === "number" ? page.nextOffset : payload.order.status_events.length);
       if (!paid && confirmed) router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo actualizar el seguimiento de la orden.");
@@ -166,7 +196,10 @@ export function OrderStatusItem({ initialOrder, planName, createdAt, initialStat
             {checking ? "Actualizando…" : paid ? "Actualizar seguimiento" : "Actualizar estado"}
           </button>
         </div>
-
+        {!hasHistory && <button type="button" onClick={() => void loadHistory()} disabled={historyLoading}
+          className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60">
+          {historyLoading ? "Cargando historial…" : "Cargar historial de movimientos"}
+        </button>}
         {order.tracking_code && (
           <div className="mt-4 rounded-xl border border-[#17232B]/10 bg-white p-3">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Seguimiento del envío</p>
@@ -199,6 +232,10 @@ export function OrderStatusItem({ initialOrder, planName, createdAt, initialStat
                 ))}
               </ol>
             : <p className="mt-4 text-xs text-slate-500">Todavía no hay movimientos registrados.</p>}
+        {hasHistory && historyHasMore && <button type="button" onClick={() => void loadHistory(historyNextOffset, true)} disabled={historyLoading}
+          className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60">
+          {historyLoading ? "Cargando movimientos…" : "Cargar movimientos anteriores"}
+        </button>}
         {error && <p role="alert" className="mt-3 text-xs text-red-700">{error}</p>}
       </section>
     </li>

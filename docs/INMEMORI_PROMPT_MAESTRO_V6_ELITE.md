@@ -3167,3 +3167,13 @@ Los paths de Storage no se incluyen como campos de los metadatos exportados. Los
 - CI automática del HEAD funcional `7777e5dd95a417f216b0080b6ad9ddbf386ae27b`: **10/10 SUCCESS** (3 `push`, 7 `pull_request`). La primera iteración detectó una discrepancia de inventario al introducir una ruta nueva; se corrigió integrando el detalle en el handler existente y la CI del HEAD final terminó completamente verde.
 - Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, nuevos recursos ni costos. `main` permanece intacta. El Prompt Maestro de Mejoras Futuras conserva su blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
 - Progreso global estimado: **98% → 98%** (manual; mejora el rendimiento del panel de privacidad sin certificar la operatividad E2E productiva).
+
+
+## HITO 191 — historial de eventos de órdenes paginado y bajo demanda (2026-12-26)
+
+- El dashboard deja de consultar eventos de estado para todas las órdenes durante el render inicial. La API `/api/dashboard/orders` devuelve exclusivamente órdenes paginadas y metadatos; no incluye eventos.
+- Cada tarjeta obtiene su historial solo cuando el titular solicita «Cargar historial de movimientos». Se consultan páginas de 50 eventos por orden; «Cargar movimientos anteriores» permite recorrerlo completo.
+- El endpoint verifica sesión y titularidad mediante `orders.id + orders.user_id` antes de leer eventos. Mantiene verificación del pago, respuestas `private, no-store` y `Vary: Cookie`.
+- Los eventos conservan orden cronológico ascendente estable por `occurred_at` e `id`; la UI deduplica por ID al anexar páginas.
+- Contratos ampliados en `tests/order-tracking.test.ts`. Sin pruebas locales, operaciones remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, workflows manuales, recursos nuevos ni costos. `main` no se modifica. El Prompt Maestro de Mejoras Futuras permanece intacto.
+- Progreso global estimado de referencia: **90%** (manual y provisional; no métrica automática).
