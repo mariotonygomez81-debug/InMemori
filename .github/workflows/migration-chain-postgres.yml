@@ -1,4 +1,4 @@
-name: InMemori migrations 001-042 + 044-049 + 054-069 security validation (043, 050-053 excluded)
+name: InMemori migrations 001-042 + 044-049 + 054-070 security validation (043, 050-053 excluded)
 
 on:
   push:
@@ -740,6 +740,30 @@ jobs:
               raise exception 'PARTNER_COMMISSION_DASHBOARD_RPC_GRANTS_MISMATCH';
             end if;
           end $commissionpagecheck$;
+          SQL
+
+      - name: Apply Hito 178 revocable account-deletion consent and verify server-only withdrawal
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/070_revoke_deletion_consent_before_processing.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $withdrawcheck$
+          declare definition text;
+          begin
+            if to_regprocedure('public.withdraw_account_deletion_request(uuid,uuid)') is null then
+              raise exception 'ACCOUNT_DELETION_WITHDRAWAL_RPC_MISSING';
+            end if;
+            if has_function_privilege('anon','public.withdraw_account_deletion_request(uuid,uuid)','EXECUTE')
+              or has_function_privilege('authenticated','public.withdraw_account_deletion_request(uuid,uuid)','EXECUTE')
+              or not has_function_privilege('service_role','public.withdraw_account_deletion_request(uuid,uuid)','EXECUTE') then
+              raise exception 'ACCOUNT_DELETION_WITHDRAWAL_RPC_GRANTS_MISMATCH';
+            end if;
+            select pg_get_functiondef('public.withdraw_account_deletion_request(uuid,uuid)'::regprocedure) into definition;
+            if position('ACCOUNT_DELETION_PROCESSING_ALREADY_STARTED' in definition)=0
+              or position('ACCOUNT_DELETION_PROCESSING_RUNS' in upper(definition))=0
+              or position('FOR UPDATE' in upper(definition))=0 then
+              raise exception 'ACCOUNT_DELETION_WITHDRAWAL_FENCE_MISSING';
+            end if;
+          end $withdrawcheck$;
           SQL
 
       - name: Run owner-scoped account erasure processor unit tests
