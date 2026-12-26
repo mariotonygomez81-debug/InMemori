@@ -2945,3 +2945,18 @@ La solicitud de eliminación de cuenta debe seguir siendo revocable después de 
 - PR #1 continúa abierta Draft y sin merge; `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. La comparación de ramas al cierre documental se registra en el cierre del hito.
 - El Prompt Maestro de Mejoras Futuras no se modificó.
 - Progreso global estimado: **94% → 95%**. Estimación manual de cobertura funcional; no es una métrica automática.
+
+
+## HITO 179 — historial público completo del libro de condolencias (2026-12-26)
+
+La página pública de cada homenaje debe permitir recorrer el historial de mensajes aprobados sin truncarlo al límite inicial de lectura del proveedor.
+
+- La carga inicial obtiene 50 mensajes aprobados y una fila adicional para detectar si existen páginas siguientes. El orden es determinista: `created_at DESC, id DESC`.
+- La ruta ya existente `GET /api/public/memorials/[slug]/condolences` incorpora lectura paginada con offset entero no negativo y tope 100.000. Consulta exclusivamente `public_memorial_condolences`, la vista pública de proyección que solo contiene mensajes aprobados y está condicionada por publicación y consentimiento de condolencias vigente.
+- La UI pública añade «Cargar más mensajes», mantiene los mensajes existentes si la lectura incremental falla, valida la forma de la respuesta y deduplica por ID. No modifica la presentación ni los controles del envío, moderación, denuncias o velas virtuales.
+- Las respuestas son `no-store`; no se exponen filas pendientes, datos de moderación, IDs internos de titular ni columnas de tablas privadas. No se crea una ruta nueva, tabla, vista, migración o dependencia.
+- La restauración facial IA ya estaba integrada en `PaidMemorialPhotoGallery` con consentimiento, cuota y reemplazo opcional; no se duplicó esa capacidad.
+- CI automática del SHA funcional `9c950c339b9bbda76f5d6da5d273cce783bede69`: **9/9 SUCCESS** (7 `pull_request` y 2 `push`). TypeScript estricto, suite de aplicación, ESLint, PostgreSQL desechable, cola/supervisor, inventario de video read-only, audio privado, contrato Docker estático y lockfile/npm reproducible finalizaron correctamente.
+- Las matrices `API_SECURITY_MATRIX_HITO_036.md` y `API_SECURITY_MATRIX_HITO036.md` documentan que la ruta pública existente admite GET/POST y diferencian lectura pública aprobada de envío moderado.
+- Sin migraciones, escrituras remotas Supabase/Storage, pruebas locales, cambios Render, despliegues, workflows manuales, dependencias, recursos ni costos. El Prompt Maestro de Mejoras Futuras permanece intacto.
+- Progreso global estimado: **95% → 96%**. Estimación manual de cobertura funcional, no métrica automática.
