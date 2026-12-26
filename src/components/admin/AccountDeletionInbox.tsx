@@ -7,6 +7,7 @@ type Hold = { id:string; request_id:string; category:string; basis:string; reaso
 type EventItem = { id:string; request_id:string; actor_id:string|null; event_type:string; details:Record<string,unknown>; created_at:string };
 type Verification = { id:string; request_id:string; check_code:string; result:string; evidence_sha256:string; checked_at:string };
 type ProcessingRun = { id:string; request_id:string; status:string; manifest_item_count:number; started_at:string; updated_at:string; completed_at:string|null };
+type WorkerStatus = { status:"ready"|"processing"|"disabled"|"degraded"|"unknown"; processAlive:boolean; heartbeatAgeSeconds:number|null; restartCount:number };
 const statusLabel:Record<string,string>={requested:"Recibida",reviewing:"En revisión",on_hold:"En retención",approved:"Aprobada (no eliminada)",processing:"En tratamiento",verification_failed:"Verificación fallida",completed:"Verificada",withdrawn:"Cancelada"};
 const categoryLabel:Record<string,string>={financial_records:"Registros financieros",paid_orders:"Pedidos pagados",support_records:"Soporte",public_content:"Contenido público",storage_reconciliation:"Archivos Storage",transfer_journal:"Journal de transferencias",legal_dispute:"Disputa legal",security_audit:"Auditoría de seguridad",other:"Otro"};
 const basisLabel:Record<string,string>={statutory:"Legal",contractual:"Contractual",operational:"Operativa",dispute:"Disputa",security:"Seguridad",other:"Otra"};
@@ -18,6 +19,7 @@ export function AccountDeletionInbox() {
   const [events,setEvents]=useState<EventItem[]>([]);
   const [verifications,setVerifications]=useState<Verification[]>([]);
   const [runs,setRuns]=useState<ProcessingRun[]>([]);
+  const [worker,setWorker]=useState<WorkerStatus>({status:"unknown",processAlive:false,heartbeatAgeSeconds:null,restartCount:0});
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState("");
   const [error,setError]=useState("");
@@ -26,8 +28,8 @@ export function AccountDeletionInbox() {
 
   const refresh=useCallback(async()=>{
     setLoading(true);setError("");
-    try{const response=await fetch("/api/admin/account-deletions",{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"No se pudo cargar la bandeja.");setRequests(data.requests??[]);setHolds(data.holds??[]);setEvents(data.events??[]);setVerifications(data.verifications??[]);setRuns(data.runs??[]);}
-    catch(cause){setRequests([]);setHolds([]);setEvents([]);setVerifications([]);setRuns([]);setError(cause instanceof Error?cause.message:"No se pudo cargar la bandeja.");}
+    try{const response=await fetch("/api/admin/account-deletions",{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"No se pudo cargar la bandeja.");setRequests(data.requests??[]);setHolds(data.holds??[]);setEvents(data.events??[]);setVerifications(data.verifications??[]);setRuns(data.runs??[]);setWorker(data.worker??{status:"unknown",processAlive:false,heartbeatAgeSeconds:null,restartCount:0});}
+    catch(cause){setRequests([]);setHolds([]);setEvents([]);setVerifications([]);setRuns([]);setWorker({status:"unknown",processAlive:false,heartbeatAgeSeconds:null,restartCount:0});setError(cause instanceof Error?cause.message:"No se pudo cargar la bandeja.");}
     finally{setLoading(false);}
   },[]);
   useEffect(()=>{void refresh();},[refresh]);
@@ -41,6 +43,19 @@ export function AccountDeletionInbox() {
 
   return <section className="mt-6 rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#A66B4B]">Gobierno de datos</p><h2 className="mt-1 font-display text-2xl font-semibold">Solicitudes de eliminación</h2><p className="mt-1 text-sm text-slate-600">Solo alcance global. Revisá obligaciones y retenciones antes de aprobar el tratamiento.</p></div><button type="button" onClick={()=>void refresh()} disabled={loading} className="min-h-10 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold disabled:opacity-50">{loading?"Actualizando…":"Actualizar"}</button></div>
+
+    <div aria-live="polite" className="mt-4 rounded-xl border border-[#17232B]/10 bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Supervisión operativa</p><h3 className="mt-1 text-sm font-semibold text-[#17232B]">Trabajador de privacidad</h3></div>
+        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${worker.status==="ready"?"bg-emerald-50 text-emerald-800":worker.status==="processing"?"bg-sky-50 text-sky-800":worker.status==="disabled"?"bg-amber-50 text-amber-900":"bg-red-50 text-red-800"}`}>
+          {worker.status==="ready"?"Disponible":worker.status==="processing"?"Procesando":worker.status==="disabled"?"Tratamiento deshabilitado":worker.status==="degraded"?"Degradado":"Estado desconocido"}
+        </span>
+      </div>
+      <p className="mt-2 text-sm leading-6 text-slate-600">
+        {worker.status==="ready"?"El proceso está activo y esperando solicitudes aprobadas.":worker.status==="processing"?"El proceso informa un tratamiento en curso.":worker.status==="disabled"?"El proceso está activo, pero la compuerta de seguridad está cerrada. No se ejecutan eliminaciones.":worker.status==="degraded"?"No se pudo confirmar un estado operativo saludable. No asumas que las solicitudes están siendo procesadas.":"No hay información verificable del trabajador. La disponibilidad no está confirmada."}
+      </p>
+      <p className="mt-2 text-xs text-slate-500">Proceso: {worker.processAlive?"activo":"no confirmado"} · Reinicios: {worker.restartCount} · Antigüedad del heartbeat: {worker.heartbeatAgeSeconds===null?"sin dato":`${Math.round(worker.heartbeatAgeSeconds)} s`}</p>
+    </div>
     <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">Aprobar una solicitud no elimina datos. El estado «Completada» está reservado al procesador de confianza y requiere ocho verificaciones recientes: identidad Auth, perfil, historias, pedidos, soporte, Storage, journal de transferencias y auditoría. Las retenciones activas bloquean el cierre.</div>
     {error&&<p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}{notice&&<p role="status" className="mt-3 text-sm text-emerald-800">{notice}</p>}
     <div className="mt-5 space-y-4">
