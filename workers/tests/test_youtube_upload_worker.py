@@ -475,11 +475,16 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
         self.assertEqual(worker.classify_youtube_error(FakeHttpError("bad request", status=400)), "terminal")
 
     def test_http_429_and_5xx_failures_persist_retry_state(self):
-        for error in (
+        for index, error in enumerate((
             FakeHttpError("rate limited", status=429),
             FakeHttpError("server unavailable", status=503),
-        ):
+        ), start=1):
             self.db.updates.clear()
+            self.db.job.update({
+                "youtube_upload_status": "processing",
+                "youtube_upload_claim_token": f"22222222-2222-4222-8222-{index:012d}",
+                "youtube_upload_lease_expires_at": "2099-01-01T00:00:00+00:00",
+            })
             self.youtube = FakeYoutube(insert_results=[error] * 4)
             with mock.patch.object(worker, "MAX_ATTEMPTS", 5):
                 self.process()
