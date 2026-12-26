@@ -1,4 +1,4 @@
-name: InMemori migrations 001-042 + 044-049 + 054-070 security validation (043, 050-053 excluded)
+name: InMemori migrations 001-042 + 044-049 + 054-071 security validation (043, 050-053 excluded)
 
 on:
   push:

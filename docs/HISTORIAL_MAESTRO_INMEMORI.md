@@ -9131,3 +9131,25 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - PR #1 abierta en Draft, sin merge. main intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. Prompt Maestro de Mejoras Futuras intacto, SHA bde231dd62e0f01800505d6312268b2b30caa014.
 - **Hito 192 cerrado. Progreso global estimado: 91%** (manual y provisional).
 
+
+
+## HITO 193 — gestión auditada del ciclo de vida B2B (2026-12-26)
+
+### Prioridad y punto de partida
+- HEAD documental solicitado: 5d596140cae7f90ee3ef818b37ddb1a4162e902f. Se leyeron los cuatro documentos rectores y el historial. El protocolo P0 prioriza cerrar los recorridos comerciales B2B y la atribución antes de mejoras secundarias; el Hito 192 ya había completado los historiales del aliado, pero seguía faltando la gestión administrativa del vínculo comercial.
+- La rama avanzó mediante commits hijos directos, sin rebase ni merge: 6e129ae5cd88aaaf0e4bdd9e01f359b03b67c177 (funcional), 8332d78ffdc45218abd5af257dde3cc9764e1da6, a6a6ad440e015164ad8d6e4ef40ca7256d7b5766 y 83f18a19ac50a1ccec99f9aab06093418a10faac (correcciones de conciliación, cabeceras y contrato de paginación).
+
+### Implementación
+- GET /api/admin/commissions incorpora section=accounts con búsqueda server-side, paginación de 50, conteo exacto y orden estable. La consulta se limita a profiles.role='user' y relaciona partner_accounts por user_id.
+- POST /api/admin/commissions admite manage_partner_account y deriva actor desde getAdminContext. La mutación exige alcance global y llama a la RPC transaccional admin_manage_partner_account.
+- La migración 071 añade la RPC server-only: valida grant global vigente, destino existente con role=user, código único y tasa 0–1; bloquea las filas correspondientes; crea/actualiza/suspende/reactiva la relación y registra auditoría append-only. Una operación sin cambios no genera evento redundante.
+- El panel global de Comisiones B2B ofrece búsqueda, directorio paginado, alta, edición de código/tasa y suspensión/reactivación. El panel no convierte la relación comercial en rol ni permiso administrativo. Los snapshots históricos de comisión no se reescriben.
+- Se preserva la liquidación de comisiones devengadas cuando la relación está suspendida: el aliado sigue visible para administración y sus órdenes aprobadas elegibles pueden conciliarse mediante el ledger transaccional existente. El portal del aliado, en cambio, exige relación activa.
+- Se actualizan ambas matrices de seguridad existentes. No se agrega endpoint, tabla de rol ni dependencia.
+
+### Verificación
+- CI automática inicial del HEAD documental Hito 192: 9/9 SUCCESS. La primera CI del Hito 193 detectó un contrato que asumía que un aliado recién creado debía aparecer en la primera página global pese al orden/paginación; se ajustó la preparación del caso para preservar la clave de orden durante la suspensión. No se ejecutaron pruebas locales.
+- HEAD funcional verificado: 83f18a19ac50a1ccec99f9aab06093418a10faac. CI automática: 3/3 push + 7/7 pull_request = 10/10 SUCCESS. TypeScript estricto SUCCESS; 408/408 pruebas PASS, 0 fallos; ESLint SUCCESS, 0 errores y 5 warnings no bloqueantes. La migración 071 y los tests PostgreSQL aislados de ciclo de vida B2B y liquidación suspendida finalizaron SUCCESS.
+- La validación PostgreSQL fue en instancia desechable de CI, no en Supabase remoto. Sin pruebas locales, Docker local, workflows manuales, escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, recursos nuevos ni costos.
+- PR #1 abierta en Draft y sin merge; main intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. Prompt Maestro de Mejoras Futuras sin cambios, blob SHA bde231dd62e0f01800505d6312268b2b30caa014.
+- Hito 193 cerrado funcionalmente, sujeto a CI automática del commit documental final. Progreso global estimado: 92% (manual y provisional; no certifica operación E2E productiva).

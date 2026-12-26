@@ -1049,3 +1049,14 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - El acceso sigue limitado al aliado autenticado y habilitado. No se exponen datos de otros aliados ni se modifican las reglas de comisión, pagos o permisos.
 - CI del commit funcional 9dcdae4044b1e3b22d52155aed7340d007fbea4e: **9/9 SUCCESS**, TypeScript estricto y 407/407 pruebas PASS; ESLint sin errores (5 advertencias no bloqueantes).
 
+
+
+## Aplicación UI/UX — HITO 193 — gestión de relaciones comerciales B2B (2026-12-26)
+
+- En «Comisiones B2B» se agrega, solo para alcance administrativo global, el bloque «Administrar relaciones comerciales». Permite buscar usuarios por nombre, correo o UUID y recorrer el directorio paginado.
+- Cada fila indica si no existe relación, si está activa o suspendida, el código y el porcentaje vigente. La acción «Vincular» crea la relación comercial; «Editar» permite actualizar código, tasa y estado.
+- El formulario distingue claramente relación comercial de tipo de cuenta y permisos administrativos. La interfaz explica que la nueva tasa rige órdenes futuras y no reescribe snapshots históricos.
+- Se muestran estados de carga, error y confirmación; tras guardar se refresca el directorio con el filtro aplicado. El panel de comisiones conserva sus controles de conciliación y liquidación.
+- La suspensión no elimina el historial ni impide la conciliación administrativa de comisiones ya devengadas. El portal del aliado continúa requiriendo una relación activa.
+- La autorización visual global no sustituye la validación server-side: GET y POST comprueban alcance y la RPC vuelve a validar el grant global vigente. No se expone el control a administradores de operaciones.
+- CI automática del HEAD funcional 83f18a19ac50a1ccec99f9aab06093418a10faac: 10/10 SUCCESS; TypeScript estricto, 408/408 pruebas y ESLint sin errores (5 advertencias no bloqueantes).
