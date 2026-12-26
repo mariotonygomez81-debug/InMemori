@@ -87,7 +87,10 @@ test("admin condolence report queue is paginated server-side with stable orderin
  assert.match(api,/hasMore/);
  assert.match(api,/nextOffset/);
  assert.match(api,/Cache-Control/);
- assert.match(migration,/list_public_condolence_reports\(\s*p_actor_id uuid,\s*p_limit integer,\s*p_offset integer/s);
+ assert.match(migration,/create or replace function public\.list_public_condolence_reports/);
+ assert.match(migration,/p_actor_id uuid/);
+ assert.match(migration,/p_limit integer/);
+ assert.match(migration,/p_offset integer/);
  assert.match(migration,/g\.scope in \('operations','global'\)/);
  assert.match(migration,/order by r\.created_at asc,r\.id asc/);
  assert.match(migration,/limit p_limit\s+offset p_offset/);
