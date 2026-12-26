@@ -18,6 +18,7 @@ type PublicPhoto = { path: string; sort_order: number };
 type PublicFamilyLink = { slug: string; full_name: string; category: "person" | "pet" | "historical"; relationship: string };
 type PublicTimeCapsule = { title: string; message: string; unlock_date: string; released_at: string };
 const familyLabels: Record<string,string> = { parent: "Progenitor/a", child: "Hijo/a", spouse: "Cónyuge", sibling: "Hermano/a", grandparent: "Abuelo/a", grandchild: "Nieto/a", other: "Familiar" };
+const PUBLIC_CONDOLENCE_PAGE_SIZE = 50;
 type PublicMemorial = {
   slug: string; category: "person" | "pet" | "historical"; story_purpose: "memorial" | "personal_story" | "pet_profile" | "family_album" | "celebration" | "legacy"; life_status: "alive" | "deceased" | null; full_name: string;
   birth_date: string | null; death_date: string | null; epitaph: string | null; biography: string | null;
