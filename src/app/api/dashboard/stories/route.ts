@@ -51,40 +51,41 @@ export async function GET(request: Request) {
     if (category !== "all") storiesQuery = storiesQuery.eq("category", category);
     if (q) {
       const normalized = q.toLocaleLowerCase("es-AR");
-      const categoryAliases: Record<string, string> = { persona: "person", mascota: "pet", "figura historica": "historical", "figura histórica": "historical" };
-      const purposeAliases: Record<string, string> = {
-        homenaje: "memorial",
-        "historia personal": "personal_story",
-        "perfil de mascota": "pet_profile",
-        "album familiar": "family_album",
-        "álbum familiar": "family_album",
-        "celebracion": "celebration",
-        "celebración": "celebration",
-        legado: "legacy"
+      const categoryAliases: Record<string, string> = {
+        persona: "person", mascota: "pet", "figura historica": "historical", "figura histórica": "historical"
       };
-      const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(q);
+      const purposeAliases: Record<string, string[]> = {
+        homenaje: ["memorial", "tribute"],
+        "historia personal": ["personal_story"],
+        "perfil de mascota": ["pet_profile"],
+        "album familiar": ["family_album"],
+        "álbum familiar": ["family_album"],
+        "celebracion": ["celebration"],
+        "celebración": ["celebration"],
+        legado: ["legacy"]
+      };
       const dateFilters: string[] = [];
+      const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(q);
       if (dateMatch) {
         const exactDate = new Date(q + "T00:00:00.000Z");
         if (!Number.isNaN(exactDate.getTime()) && exactDate.toISOString().slice(0, 10) === q) {
           const nextDate = new Date(exactDate.getTime() + 86400000);
           dateFilters.push(
-            \`birth_date.eq.\${q}\`,
-            \`death_date.eq.\${q}\`,
-            \`created_at.gte.\${exactDate.toISOString()}\`,
-            \`created_at.lt.\${nextDate.toISOString()}\`
+            "birth_date.eq." + q,
+            "death_date.eq." + q,
+            "and(created_at.gte." + exactDate.toISOString() + ",created_at.lt." + nextDate.toISOString() + ")"
           );
         }
       }
       const filters = [
-        `full_name.ilike.%${q}%`,
-        `slug.ilike.%${q}%`,
-        `epitaph.ilike.%${q}%`,
-        `story_purpose.ilike.%${q}%`,
-        `category.ilike.%${q}%`,
-        ...(categoryAliases[normalized] ? [`category.eq.${categoryAliases[normalized]}`] : []),
-        ...(purposeAliases[normalized] ? [`story_purpose.eq.${purposeAliases[normalized]}`] : []),
-        ...(UUID_PATTERN.test(q) ? [`id.eq.${q}`] : []),
+        "full_name.ilike.%" + q + "%",
+        "slug.ilike.%" + q + "%",
+        "epitaph.ilike.%" + q + "%",
+        "story_purpose.ilike.%" + q + "%",
+        "category.ilike.%" + q + "%",
+        ...(categoryAliases[normalized] ? ["category.eq." + categoryAliases[normalized]] : []),
+        ...(purposeAliases[normalized] ?? []).map(purpose => "story_purpose.eq." + purpose),
+        ...(UUID_PATTERN.test(q) ? ["id.eq." + q] : []),
         ...dateFilters
       ];
       storiesQuery = storiesQuery.or(filters.join(","));
@@ -95,6 +96,7 @@ export async function GET(request: Request) {
       const ascending = sort === "oldest";
       storiesQuery = storiesQuery.order("created_at", { ascending }).order("id", { ascending });
     }
+
     const [{ data, error, count }, { count: reviewCount, error: reviewCountError }] = await Promise.all([
       storiesQuery.range(offset, offset + PAGE_SIZE),
       supabase.from("memorials").select("id", { count: "exact", head: true })
