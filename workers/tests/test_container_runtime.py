@@ -128,6 +128,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn('cwd=ROOT', supervisor)
         self.assertIn('["-u", "-m", "workers.queue_worker"]', supervisor)
         self.assertIn('["-u", "-m", "workers.youtube_upload_worker"]', supervisor)
+        self.assertIn('["-u", "-m", "workers.account_deletion_worker"]', supervisor)
 
     def test_non_root_permissions_and_tini_order_are_valid(self) -> None:
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
@@ -150,6 +151,11 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn('fetch(`http://127.0.0.1:${port}/healthz`', health_route)
         self.assertIn('["-u", "-m", "workers.queue_worker"]', supervisor)
         self.assertIn('from workers.worker_runtime import write_heartbeat', render_worker)
+        deletion_worker = (ROOT / "workers/account_deletion_worker.py").read_text(encoding="utf-8")
+        self.assertIn('"account-deletion": ["-u", "-m", "workers.account_deletion_worker"]', supervisor)
+        self.assertIn('ACCOUNT_DELETION_PROCESSOR_RELEASED', deletion_worker)
+        self.assertIn('if not release_latch_open():', deletion_worker)
+        self.assertIn('set_state("disabled", reason="release_latch_closed")', deletion_worker)
 
     def test_render_and_example_declare_the_complete_worker_environment_contract(self) -> None:
         import re
