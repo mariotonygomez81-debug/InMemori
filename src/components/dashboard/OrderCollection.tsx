@@ -45,7 +45,8 @@ function isOrder(value: unknown): value is Order {
     && (typeof order.tracking_code === "string" || order.tracking_code === null)
     && (typeof order.tracking_carrier === "string" || order.tracking_carrier === null)
     && (typeof order.tracking_url === "string" || order.tracking_url === null)
-    && typeof order.created_at === "string";
+    && typeof order.created_at === "string"
+    && (order.plans === null || typeof order.plans === "object");
 }
 
 export function OrderCollection({ orders, initialHasMore, initialStatusEvents, historyAvailable }: {

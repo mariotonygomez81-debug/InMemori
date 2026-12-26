@@ -66,21 +66,8 @@ export default async function DashboardPage() {
       .order("occurred_at", { ascending: true })
       .order("id", { ascending: true })
     : { data: [], error: null };
-  const orderEventsById = new Map<string, Array<{
-    id: string; event_type: "created" | "status_changed" | "snapshot";
-    previous_status: string | null; status: string; occurred_at: string;
-  }>>();
-  for (const event of orderStatusEvents ?? []) {
-    const current = orderEventsById.get(event.order_id) ?? [];
-    current.push({
-      id: event.id, event_type: event.event_type as "created" | "status_changed" | "snapshot",
-      previous_status: event.previous_status, status: event.status, occurred_at: event.occurred_at
-    });
-    orderEventsById.set(event.order_id, current);
-  }
-
   const { data: adminAccess } = await supabase.rpc("get_current_admin_access");
-  const isVerifiedPaid = (order: NonNullable<typeof orders>[number]) =>
+  const isVerifiedPaid = (order: { status: string; paid_at: string | null; mp_payment_id: string | null; mp_provider_status: string | null }) =>
     ["paid", "queued_render", "ready_to_print", "printed", "shipped"].includes(order.status) &&
     Boolean(order.paid_at && order.mp_payment_id && order.mp_provider_status === "approved");
   const capsuleEligibleOrderIds = new Set(entitlementOrders.filter(order => {
@@ -91,7 +78,7 @@ export default async function DashboardPage() {
   const firstName = displayName.trim().split(/\s+/)[0] || "bienvenido";
   const draftCount = initialStories.filter(memorial => memorial.is_preview_draft && !memorial.archived_at).length;
   const publishedStoryCount = initialStories.filter(memorial => memorial.is_public && !memorial.is_preview_draft).length;
-  const paidOrderCount = (orders ?? []).filter(isVerifiedPaid).length;
+  const paidOrderCount = initialOrders.filter(isVerifiedPaid).length;
   const verifiedPaidOrderIds = new Set(entitlementOrders.filter(isVerifiedPaid).map(order => order.id));
 
   return (
@@ -174,7 +161,7 @@ export default async function DashboardPage() {
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{ordersError ? "Órdenes no disponibles" : `${initialOrders.length} órdenes cargadas`}</span>
             </div>
             {ordersError ? <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">No se pudieron cargar tus órdenes. Volvé a intentar más tarde.</p> : (
-              <OrderCollection orders={initialOrders} initialHasMore={ordersHasMore} initialStatusEvents={orderStatusEvents ?? []} historyAvailable={!orderStatusEventsError} />
+              <OrderCollection orders={initialOrders} initialHasMore={ordersHasMore} initialStatusEvents={(orderStatusEvents ?? []).map(event => ({ ...event, event_type: event.event_type as "created" | "status_changed" | "snapshot" }))} historyAvailable={!orderStatusEventsError} />
             )}
           </section>
 
