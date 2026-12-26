@@ -2997,3 +2997,12 @@ Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funci
 - `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no fue modificado (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
 - Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias o costos nuevos.
 
+
+
+## HITO 181 — filtros server-side del historial multimedia
+
+El panel administrativo multimedia ya pagina los trabajos de render y sincronización de YouTube en bloques de 100. El filtro de estado de render no debe aplicarse solo sobre las páginas descargadas: `GET /api/admin/videos` acepta `renderStatus` con allowlist (`pending`, `processing`, `completed`, `failed`) y aplica el filtro a `render_jobs.status` en servidor. Puede combinarse con el estado YouTube y la paginación existente, conservando orden estable, `hasMore/nextOffset`, autorización administrativa, `private, no-store` y metadatos seguros. La UI reinicia el offset al cambiar filtros y los mantiene al cargar páginas siguientes. No se cambia la política YouTube privada, el retry auditado, los workers ni las reglas de consentimiento.
+
+Sin migraciones, permisos, dependencias o recursos nuevos; sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues. No iniciar ni reintentar workflows manuales. El Prompt Maestro de Mejoras Futuras permanece intacto.
+
+Progreso global estimado: **97% → 98%** (estimación manual).
