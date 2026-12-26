@@ -4,6 +4,7 @@ import { commercialPlanSchema, getCommercialPlan } from "../commercial";
 export const checkoutRequestSchema = z.object({
   plan: commercialPlanSchema,
   idempotencyKey: z.string().uuid(),
+  expectedPriceArs: z.number().int().min(1).max(100000000),
   memorialId: z.string().uuid().optional()
 }).strict();
 
