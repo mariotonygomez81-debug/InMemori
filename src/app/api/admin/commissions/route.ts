@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getAdminContext } from "@/lib/admin/server";
 import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { partnerCommissionSettlementSchema } from "@/lib/partner-commissions";
@@ -6,48 +7,66 @@ import { partnerCommissionSettlementSchema } from "@/lib/partner-commissions";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export async function GET() {
+const PAGE_SECTIONS = new Set(["all", "partners", "orders", "settlements"]);
+const offsetSchema = z.string().regex(/^(0|[1-9][0-9]{0,5})$/).transform(Number)
+  .refine(value => Number.isSafeInteger(value) && value <= 100_000);
+const partnerIdSchema = z.string().uuid();
+
+function parseOffset(value: string | null) {
+  const parsed = offsetSchema.safeParse(value ?? "0");
+  return parsed.success ? parsed.data : null;
+}
+
+export async function GET(request: Request) {
   const context = await getAdminContext();
-  if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, { status: 403 });
+  if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, {
+    status: 403, headers: { "Cache-Control": "no-store" }
+  });
+
+  const params = new URL(request.url).searchParams;
+  const section = params.get("section") ?? "all";
+  if (!PAGE_SECTIONS.has(section)) return NextResponse.json({ error: "La sección solicitada no es válida." }, {
+    status: 400, headers: { "Cache-Control": "no-store" }
+  });
+
+  const partnerOffset = parseOffset(params.get("partnerOffset"));
+  const orderOffset = parseOffset(params.get("orderOffset"));
+  const settlementOffset = parseOffset(params.get("settlementOffset"));
+  if (partnerOffset === null || orderOffset === null || settlementOffset === null) {
+    return NextResponse.json({ error: "El desplazamiento solicitado no es válido." }, {
+      status: 400, headers: { "Cache-Control": "no-store" }
+    });
+  }
+
+  const rawPartnerId = params.get("partnerId");
+  const partnerId = rawPartnerId ? partnerIdSchema.safeParse(rawPartnerId) : null;
+  if (rawPartnerId && !partnerId?.success) return NextResponse.json({
+    error: "El aliado seleccionado no es válido."
+  }, { status: 400, headers: { "Cache-Control": "no-store" } });
+
   try {
-    const [partnersResult, ordersResult, settledResult, settlementsResult] = await Promise.all([
-      context.admin.from("partner_accounts").select("user_id,partner_code,profiles(full_name,email)")
-        .eq("active", true).order("partner_code").limit(1000),
-      context.admin.from("orders")
-        .select("id,partner_id,amount_ars,commission_ars,commission_rate_snapshot,paid_at,created_at,plans(name,slug)")
-        .in("status", ["paid", "queued_render", "ready_to_print", "printed", "shipped"])
-        .not("partner_id", "is", null).not("paid_at", "is", null)
-        .not("mp_payment_id", "is", null).not("commission_rate_snapshot", "is", null).eq("mp_provider_status", "approved")
-        .gt("commission_ars", 0).order("paid_at", { ascending: true }).limit(2000),
-      context.admin.from("partner_commission_settlement_items").select("order_id").limit(10000),
-      context.admin.from("partner_commission_settlements")
-        .select("id,partner_id,reference,total_ars,item_count,created_at")
-        .order("created_at", { ascending: false }).limit(100)
-    ]);
-    if (partnersResult.error || ordersResult.error || settledResult.error || settlementsResult.error) {
-      return NextResponse.json({ error: "No se pudo consultar el estado de comisiones." }, { status: 503 });
-    }
-    const settledOrderIds = new Set((settledResult.data ?? []).map(item => item.order_id));
-    const orders = (ordersResult.data ?? []).filter(order => !settledOrderIds.has(order.id));
-    const partners = (partnersResult.data ?? []).map(partner => ({
-      id: partner.user_id,
-      partner_code: partner.partner_code,
-      full_name: partner.profiles?.[0]?.full_name ?? null,
-      email: partner.profiles?.[0]?.email ?? null
-    }));
-    const partnerNames = new Map(partners.map(partner => [
-      partner.id, partner.full_name || partner.email || partner.partner_code
-    ]));
-    const settlements = (settlementsResult.data ?? []).map(item => ({
-      ...item, partner_name: partnerNames.get(item.partner_id) ?? "Aliado"
-    }));
-    return NextResponse.json({
-      partners,
-      eligibleOrders: orders,
-      settlements
-    }, { headers: { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" } });
+    const { data, error } = await context.admin.rpc("admin_list_partner_commission_dashboard", {
+      p_actor_id: context.user.id,
+      p_partner_offset: partnerOffset,
+      p_order_offset: orderOffset,
+      p_settlement_offset: settlementOffset,
+      p_partner_id: partnerId?.success ? partnerId.data : null
+    });
+    if (error || !data) return NextResponse.json({ error: "No se pudo consultar el estado de comisiones." }, {
+      status: 503, headers: { "Cache-Control": "no-store" }
+    });
+
+    const headers = { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" };
+    if (section === "partners") return NextResponse.json({ partners: data.partners }, { headers });
+    if (section === "orders") return NextResponse.json({
+      selectedPartnerId: data.selectedPartnerId, eligibleOrders: data.eligibleOrders
+    }, { headers });
+    if (section === "settlements") return NextResponse.json({ settlements: data.settlements }, { headers });
+    return NextResponse.json(data, { headers });
   } catch {
-    return NextResponse.json({ error: "No se pudo consultar el estado de comisiones." }, { status: 503 });
+    return NextResponse.json({ error: "No se pudo consultar el estado de comisiones." }, {
+      status: 503, headers: { "Cache-Control": "no-store" }
+    });
   }
 }
 

@@ -205,5 +205,92 @@ class PartnerCommissionSettlementPostgresTests(unittest.TestCase):
             self.assertEqual(cur.fetchone()[0], 1)
 
 
+    def test_dashboard_rpc_paginates_all_eligible_orders_and_excludes_settled_orders(self):
+        settled_order = self.create_order(commission=9000)
+        self.record(self.partner_id, [settled_order], reference="DASHBOARD-SETTLED-001")
+        for index in range(51):
+            self.create_order(commission=1000 + index)
+        with self.db.cursor() as cur:
+            cur.execute(
+                "SELECT public.admin_list_partner_commission_dashboard(%s,0,0,0,%s)",
+                (str(self.admin_id), str(self.partner_id)),
+            )
+            first = cur.fetchone()[0]
+            cur.execute(
+                "SELECT public.admin_list_partner_commission_dashboard(%s,0,50,0,%s)",
+                (str(self.admin_id), str(self.partner_id)),
+            )
+            second = cur.fetchone()[0]
+        first_orders = first["eligibleOrders"]["items"]
+        second_orders = second["eligibleOrders"]["items"]
+        self.assertEqual(len(first_orders), 50)
+        self.assertTrue(first["eligibleOrders"]["hasMore"])
+        self.assertEqual(first["eligibleOrders"]["nextOffset"], 50)
+        self.assertEqual(len(second_orders), 1)
+        self.assertFalse(second["eligibleOrders"]["hasMore"])
+        all_ids = {item["id"] for item in first_orders + second_orders}
+        self.assertEqual(len(all_ids), 51)
+        self.assertNotIn(str(settled_order), all_ids)
+
+    def test_dashboard_rpc_paginates_settlement_history_and_partner_directory(self):
+        for index in range(52):
+            order_id = self.create_order(commission=2000 + index)
+            self.record(self.partner_id, [order_id], reference=f"DASHBOARD-HISTORY-{uuid.uuid4().hex[:16]}")
+        with self.db.cursor() as cur:
+            cur.execute(
+                "SELECT public.admin_list_partner_commission_dashboard(%s,0,0,0,%s)",
+                (str(self.admin_id), str(self.partner_id)),
+            )
+            first = cur.fetchone()[0]
+            cur.execute(
+                "SELECT public.admin_list_partner_commission_dashboard(%s,0,0,50,%s)",
+                (str(self.admin_id), str(self.partner_id)),
+            )
+            second = cur.fetchone()[0]
+            cur.execute(
+                "SELECT has_function_privilege('anon','public.admin_list_partner_commission_dashboard(uuid,integer,integer,integer,uuid)','EXECUTE'),"
+                "has_function_privilege('authenticated','public.admin_list_partner_commission_dashboard(uuid,integer,integer,integer,uuid)','EXECUTE'),"
+                "has_function_privilege('service_role','public.admin_list_partner_commission_dashboard(uuid,integer,integer,integer,uuid)','EXECUTE')"
+            )
+            grants = cur.fetchone()
+        self.assertEqual(len(first["settlements"]["items"]), 50)
+        self.assertTrue(first["settlements"]["hasMore"])
+        self.assertEqual(first["settlements"]["nextOffset"], 50)
+        self.assertEqual(len(second["settlements"]["items"]), 2)
+        self.assertFalse(second["settlements"]["hasMore"])
+        self.assertEqual(grants, (False, False, True))
+        with self.db.cursor() as cur:
+            cur.execute(
+                "INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES (%s,%s,'{}')",
+                (str(uuid.uuid4()), "commission-page-user-" + uuid.uuid4().hex + "@example.test"),
+            )
+            cur.execute("SELECT count(*) FROM public.partner_accounts WHERE active=true")
+            initial_count = cur.fetchone()[0]
+            for index in range(51):
+                user_id = uuid.uuid4()
+                cur.execute(
+                    "INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES (%s,%s,'{}')",
+                    (str(user_id), f"commission-page-{user_id}@example.test"),
+                )
+                cur.execute(
+                    "INSERT INTO public.partner_accounts(user_id,partner_code,commission_rate,active) VALUES (%s,%s,0.20,true)",
+                    (str(user_id), "PAGE-" + user_id.hex[:12]),
+                )
+            cur.execute(
+                "SELECT public.admin_list_partner_commission_dashboard(%s,0,0,0,%s)",
+                (str(self.admin_id), str(self.partner_id)),
+            )
+            partners_first = cur.fetchone()[0]
+            cur.execute(
+                "SELECT public.admin_list_partner_commission_dashboard(%s,50,0,0,%s)",
+                (str(self.admin_id), str(self.partner_id)),
+            )
+            partners_second = cur.fetchone()[0]
+        self.assertEqual(len(partners_first["partners"]["items"]), 50)
+        self.assertTrue(partners_first["partners"]["hasMore"])
+        self.assertEqual(partners_first["partners"]["nextOffset"], 50)
+        self.assertGreaterEqual(len(partners_second["partners"]["items"]), 3)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

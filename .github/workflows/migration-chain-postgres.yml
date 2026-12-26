@@ -1,4 +1,4 @@
-name: InMemori migrations 001-042 + 044-049 + 054-068 security validation (043, 050-053 excluded)
+name: InMemori migrations 001-042 + 044-049 + 054-069 security validation (043, 050-053 excluded)
 
 on:
   push:
@@ -724,6 +724,24 @@ jobs:
             end if;
           end $reportpagecheck$;
           SQL
+
+      - name: Apply Hito 174 paginated B2B commission dashboard and verify server-only RPC
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/069_paginate_partner_commission_dashboard.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $commissionpagecheck$
+          begin
+            if to_regprocedure('public.admin_list_partner_commission_dashboard(uuid,integer,integer,integer,uuid)') is null then
+              raise exception 'PARTNER_COMMISSION_DASHBOARD_RPC_MISSING';
+            end if;
+            if has_function_privilege('anon','public.admin_list_partner_commission_dashboard(uuid,integer,integer,integer,uuid)','EXECUTE')
+              or has_function_privilege('authenticated','public.admin_list_partner_commission_dashboard(uuid,integer,integer,integer,uuid)','EXECUTE')
+              or not has_function_privilege('service_role','public.admin_list_partner_commission_dashboard(uuid,integer,integer,integer,uuid)','EXECUTE') then
+              raise exception 'PARTNER_COMMISSION_DASHBOARD_RPC_GRANTS_MISMATCH';
+            end if;
+          end $commissionpagecheck$;
+          SQL
+
       - name: Run owner-scoped account erasure processor unit tests
         run: python -m unittest -v workers.tests.test_account_deletion_processor
       - name: Run isolated B2B commission and admin YouTube retry PostgreSQL tests
