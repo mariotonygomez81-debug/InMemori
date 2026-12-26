@@ -20,6 +20,15 @@ class ApiAuthorizationContractTests(unittest.TestCase):
                 self.assertIn("| " + relative + " |", matrix)
 
 
+    def test_dashboard_story_library_is_authenticated_owner_scoped_and_private(self):
+        route = source("src/app/api/dashboard/stories/route.ts")
+        self.assertIn("session", route)
+        self.assertIn("auth.getUser()", route)
+        self.assertIn('.eq("user_id", user.id)', route)
+        self.assertIn(".range(offset, offset + PAGE_SIZE)", route)
+        self.assertIn('"Cache-Control": "private, no-store', route)
+        self.assertIn('"Vary": "Cookie"', route)
+
     def test_life_status_publication_consent_is_owner_scoped_and_versioned(self):
         route = source("src/app/api/memorials/[id]/life-status-publication/route.ts")
         migration = source("supabase/migrations/058_explicit_life_status_publication_consent.sql")
