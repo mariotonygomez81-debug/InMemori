@@ -41,3 +41,14 @@ Progreso global estimado: **97%**. Estimación manual de cobertura funcional, no
 - `StoryCollection` incorpora esos conjuntos de forma acumulativa y deduplicada al anexar cada página. Así, las capacidades ya existentes de placas QR y cápsulas Legado no se pierden al cargar historias antiguas que no pertenecen a las órdenes recientes.
 - La consulta de elegibilidad permanece acotada a los IDs de órdenes de las historias de la página, con filtro adicional por `user_id`; no se restaura la consulta ilimitada del historial de órdenes.
 - Esta precisión conserva el comportamiento previo de Hito 177 y no amplía permisos ni cambia las reglas de pago.
+
+
+### Verificación de cierre — Hito 180 (2026-12-26)
+
+- Commit funcional verificado: `beed73f25c857128ddc51f3c01fbf27014e07449`.
+- CI automática: **9/9 SUCCESS** — 7 workflows `pull_request` y 2 workflows `push`. Sin iniciar ni reintentar workflows manualmente.
+- Pasaron TypeScript estricto, ESLint, pruebas automatizadas de aplicación y wizard, validación de migraciones en entorno aislado, integración PostgreSQL/cola/supervisor, helpers de audio privado, inventario de video de solo lectura y contratos estáticos de Docker/npm.
+- PR #1 permanece abierta, Draft y sin merge. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
+- `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no fue modificado (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
+- Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias o costos nuevos.
+
