@@ -923,3 +923,9 @@ Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funci
 ### Verificación UI — Hito 183
 - SHA funcional/contractual: `936a51fc2d2bd4fe1db6cf0f9260355c8fb5b4cc`; commits correctivos posteriores forman parte de la misma etapa.
 - CI automática aún en curso al momento de este registro; no se ejecutaron pruebas locales ni workflows manuales.
+
+### Verificación final UI — Hito 183
+- SHA funcional/contractual final: `5bc6d4e329ccf0fe9bf930678fb8bbe10e4f9ca9`.
+- CI automática: **9/9 SUCCESS**, 399/399 pruebas PASS, TypeScript estricto y ESLint SUCCESS. npm audit: 0 vulnerabilidades.
+- Los filtros y el orden se aplican a toda la biblioteca en servidor. Los conteos mostrados no se infieren de las páginas cargadas y el aviso de revisión utiliza el total del titular.
+- No se ejecutaron pruebas locales ni workflows manuales.
