@@ -32,7 +32,8 @@ test("checkout accepts only a plan and idempotency key; client amounts are rejec
   assert.equal(checkoutRequestSchema.safeParse(valid).success, true);
   assert.equal(checkoutRequestSchema.safeParse({ ...valid, amountArs: 1 }).success, false);
   assert.equal(checkoutRequestSchema.safeParse({ ...valid, plan: "homenaje;amount=1" }).success, false);
-  assert.equal(getCheckoutPricing("homenaje")?.amountArs, 50000);
+  assert.equal(getCheckoutPricing("homenaje", 62000)?.amountArs, 62000);
+  assert.equal(getCheckoutPricing("homenaje", 0), null);
   assert.equal(getCheckoutPricing("unknown"), null);
 });
 
@@ -187,4 +188,7 @@ test("checkout does not treat transient order or partner lookup errors as missin
   assert.ok(partnerLookup >= 0);
   assert.ok(partnerError > partnerLookup && partnerError < partnerAttribution);
   assert.match(checkout.slice(partnerError, partnerAttribution), /status:\s*503/);
+  assert.match(checkout, /from\("plans"\)[\s\S]*select\("id,slug,price_ars"\)/);
+  assert.match(checkout, /El precio cambió desde que se creó esta orden/);
+  assert.match(readFileSync("src/components/checkout/CheckoutStart.tsx", "utf8"), /includes\("precio cambió"\)/);
 });
