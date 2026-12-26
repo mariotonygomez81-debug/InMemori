@@ -740,3 +740,14 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - El estado vacío solo se muestra cuando la primera consulta concluye correctamente sin resultados; no confundir una carga fallida con una cola vacía.
 - Conservar la advertencia de que resolver/descartar una denuncia registra una revisión, pero no elimina ni oculta el mensaje ni sustituye la decisión de publicación del titular. No agregar controles destructivos ni permisos.
 - Mantener el panel Editorial Craft + Modern Spatial Web, superficies cálidas, contraste AA, controles táctiles y responsive. La API utiliza paginación server-side; la interfaz no debe presentar una página local como si fuera la cola completa.
+
+
+## Aplicación UI/UX — HITO 171 — historial paginado de notificaciones — 25/12/2026
+
+- El centro de notificaciones del dashboard presenta avisos en orden cronológico inverso estable, con páginas incrementales de 50 elementos y contador de avisos ya cargados.
+- Mostrar «Cargar más avisos» únicamente cuando el servidor devuelve hasMore; la carga incremental no debe reemplazar la lista existente.
+- Mantener diferenciados los estados de actualización inicial, carga incremental, error y bandeja vacía. Si la consulta inicial falla, no mostrar «Todavía no hay novedades».
+- Deduplicar elementos por ID y descartar respuestas obsoletas. Ante un fallo incremental, conservar el contenido ya visible y permitir reintentar.
+- Mantener accesibles las acciones de lectura individual y «Leer todas», el contador global de no leídos y los enlaces contextuales a órdenes y soporte.
+- La paginación es server-side y cada página sigue limitada al titular autenticado. No añadir controles de administración, nuevos tipos de aviso, canales push ni permisos.
+- Conservar el diseño mobile-first, las superficies cálidas y los controles táctiles ya definidos para el dashboard.
