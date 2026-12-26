@@ -72,6 +72,10 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
   const [usersHasMore,setUsersHasMore]=useState(false);
   const [usersNextOffset,setUsersNextOffset]=useState(0);
   const [usersLoadingMore,setUsersLoadingMore]=useState(false);
+  const [usersQuery,setUsersQuery]=useState("");
+  const [usersAppliedQuery,setUsersAppliedQuery]=useState("");
+  const [usersSearching,setUsersSearching]=useState(false);
+  const usersRequestId=useRef(0);
   const [audit,setAudit]=useState<AuditEvent[]>([]);
   const [auditHasMore,setAuditHasMore]=useState(false);
   const [auditNextOffset,setAuditNextOffset]=useState(0);
@@ -97,6 +101,7 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
 
   const load=useCallback(async()=>{
     const requestId=++loadRequestId.current;
+    const currentUsersRequest=++usersRequestId.current;
     const currentAuditRequest=++auditRequestId.current;
     setAuditLoadingMore(false);
     setAuditSearching(false);
@@ -132,7 +137,7 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
       // Ignore responses from older refreshes before any response-derived state is changed.
       if(requestId!==loadRequestId.current)return;
 
-      if(accessScope==="global"){
+      if(accessScope==="global"&&currentUsersRequest===usersRequestId.current){
         const eligible=nextUsers.find(item=>item.id!==currentUserId);
         setSelectedUser(currentSelected=>!currentSelected||currentSelected===currentUserId||!nextUsers.some(item=>item.id===currentSelected)
           ?eligible?.id??""
@@ -149,9 +154,13 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
       setMemorialsHasMore(Boolean(memorialData.hasMore));
       setMemorialsNextOffset(Number(memorialData.nextOffset??(memorialData.memorials??[]).length));
       setMemorialsAppliedQuery("");
-      setUsers(nextUsers);
-      setUsersHasMore(nextUsersHasMore);
-      setUsersNextOffset(nextUsersOffset);
+      if(currentUsersRequest===usersRequestId.current){
+        setUsers(nextUsers);
+        setUsersHasMore(nextUsersHasMore);
+        setUsersNextOffset(nextUsersOffset);
+        setUsersQuery("");
+        setUsersAppliedQuery("");
+      }
       if(currentAuditRequest===auditRequestId.current){
         setAudit(nextAudit);
         setAuditHasMore(nextAuditHasMore);
@@ -169,9 +178,12 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
       setMemorials([]);
       setMemorialsHasMore(false);
       setMemorialsNextOffset(0);
-      setUsers([]);
-      setUsersHasMore(false);
-      setUsersNextOffset(0);
+      if(currentUsersRequest===usersRequestId.current){
+        setUsers([]);
+        setUsersHasMore(false);
+        setUsersNextOffset(0);
+        setUsersAppliedQuery("");
+      }
       if(currentAuditRequest===auditRequestId.current){
         setAudit([]);
         setAuditHasMore(false);
@@ -239,15 +251,47 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
     }
   }
 
+  async function searchUsers(search=usersQuery) {
+    const requestId=++usersRequestId.current;
+    const normalized=search.trim();
+    setUsersSearching(true);
+    setUsersLoadingMore(false);
+    setError("");
+    try {
+      const params=new URLSearchParams({offset:"0"});
+      if(normalized)params.set("q",normalized);
+      const response=await fetch(`/api/admin/users?${params.toString()}`,{cache:"no-store"});
+      const data=await response.json();
+      if(requestId!==usersRequestId.current)return;
+      if(!response.ok)throw new Error(data.error||"No se pudo buscar en el directorio de usuarios.");
+      const nextUsers:User[]=data.users??[];
+      setUsers(nextUsers);
+      setUsersHasMore(Boolean(data.hasMore));
+      setUsersNextOffset(Number(data.nextOffset??nextUsers.length));
+      setUsersAppliedQuery(normalized);
+      const eligible=nextUsers.find(item=>item.id!==currentUserId);
+      setSelectedUser(currentSelected=>currentSelected!==currentUserId&&nextUsers.some(item=>item.id===currentSelected)
+        ?currentSelected
+        :eligible?.id??"");
+    } catch(cause) {
+      if(requestId!==usersRequestId.current)return;
+      setError(cause instanceof Error?cause.message:"No se pudo buscar en el directorio de usuarios.");
+    } finally {
+      if(requestId===usersRequestId.current)setUsersSearching(false);
+    }
+  }
+
   async function loadMoreUsers() {
-    if(usersLoadingMore||!usersHasMore)return;
-    const requestId=loadRequestId.current;
+    if(usersLoadingMore||usersSearching||!usersHasMore)return;
+    const requestId=usersRequestId.current;
     setUsersLoadingMore(true);
     setError("");
     try {
-      const response=await fetch(`/api/admin/users?offset=${usersNextOffset}`,{cache:"no-store"});
+      const params=new URLSearchParams({offset:String(usersNextOffset)});
+      if(usersAppliedQuery)params.set("q",usersAppliedQuery);
+      const response=await fetch(`/api/admin/users?${params.toString()}`,{cache:"no-store"});
       const data=await response.json();
-      if(requestId!==loadRequestId.current)return;
+      if(requestId!==usersRequestId.current)return;
       if(!response.ok)throw new Error(data.error||"No se pudo cargar la siguiente página de usuarios.");
       setUsers(current=>{
         const known=new Set(current.map(user=>user.id));
@@ -256,10 +300,10 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
       setUsersHasMore(Boolean(data.hasMore));
       setUsersNextOffset(Number(data.nextOffset??usersNextOffset));
     } catch(cause) {
-      if(requestId!==loadRequestId.current)return;
+      if(requestId!==usersRequestId.current)return;
       setError(cause instanceof Error?cause.message:"No se pudo cargar la siguiente página de usuarios.");
     } finally {
-      setUsersLoadingMore(false);
+      if(requestId===usersRequestId.current)setUsersLoadingMore(false);
     }
   }
 
@@ -383,7 +427,7 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
       <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Estado</p><h2 className="mt-2 font-display text-xl font-semibold">Resumen de plataforma</h2><p className="mt-2 text-sm text-slate/60">Indicadores de actividad, órdenes, usuarios, homenajes y trabajos con errores.</p><button onClick={()=>setTab("overview")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Ver indicadores →</button></article>
       <p className="sm:col-span-2 xl:col-span-3 rounded-xl bg-slate/5 p-4 text-xs leading-5 text-slate/60">Las integraciones, credenciales, despliegues, cambios de base de datos y políticas de privacidad no se modifican desde accesos de lectura. Se habilitarán únicamente con herramientas seguras, permisos específicos y auditoría; no se exponen controles simulados.</p>
     </div></section>}
-    {tab==="users"&&accessScope==="global"&&<section className="mt-6 rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-2xl font-semibold">Directorio de usuarios</h2><p className="mt-1 text-xs text-slate/50">{users.length} usuarios cargados{usersHasMore?" · hay más resultados": " · listado completo"}</p></div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar entre usuarios cargados" className="w-full rounded-xl border border-slate/15 px-3 py-2 text-sm sm:max-w-md"/></div><div className="mt-4 overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead><tr className="border-b text-xs text-slate/55"><th className="p-3">Usuario</th><th className="p-3">Perfil</th><th className="p-3">Acceso administrativo</th><th className="p-3">Alta</th></tr></thead><tbody>{users.filter(u=>!query||[u.full_name,u.email,u.id,u.role,u.adminAccess?.access_level].some(v=>String(v??"").toLowerCase().includes(query.toLowerCase()))).map(u=><tr key={u.id} className="border-b border-slate/5"><td className="p-3"><p className="font-semibold">{u.full_name||"Usuario"}</p><p className="text-xs text-slate/55">{u.email||u.id}</p></td><td className="p-3">{u.role==="admin"?"Administrador":"Usuario"}</td><td className="p-3">{u.adminAccess&&!u.adminAccess.revoked_at?(u.adminAccess.scope==="global"?"Administrador · Global":"Administrador · Operaciones"):"Usuario estándar"}</td><td className="p-3">{date(u.created_at)}</td></tr>)}</tbody></table>{!users.length&&<p className="p-5 text-sm text-slate/55">{loading?"Cargando usuarios…":"No hay usuarios disponibles en esta página."}</p>}</div>{usersHasMore&&<button type="button" onClick={()=>void loadMoreUsers()} disabled={usersLoadingMore} className="mt-4 rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">{usersLoadingMore?"Cargando usuarios…":"Cargar más usuarios"}</button>}<p className="mt-3 text-xs text-slate/50">No permite suplantar cuentas ni cambiar contraseñas de terceros. Los permisos se gestionan en la sección Permisos y quedan auditados.</p></section>}
+    {tab==="users"&&accessScope==="global"&&<section className="mt-6 rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-2xl font-semibold">Directorio de usuarios</h2><p className="mt-1 text-xs text-slate/50">{users.length} usuarios cargados{usersHasMore?" · hay más resultados": " · resultados completos para la búsqueda"}</p></div><div className="flex w-full gap-2 sm:max-w-lg"><input value={usersQuery} onChange={e=>setUsersQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void searchUsers();}} maxLength={120} placeholder="Buscar nombre, correo o UUID" aria-label="Buscar usuarios por nombre, correo o identificador" className="min-w-0 flex-1 rounded-xl border border-slate/15 px-3 py-2 text-sm"/><button type="button" onClick={()=>void searchUsers()} disabled={usersSearching} className="min-h-10 rounded-xl bg-[#17232B] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{usersSearching?"Buscando…":"Buscar"}</button></div></div><p className="mt-2 text-xs text-slate/50">La búsqueda se aplica en el servidor sobre nombre, correo o UUID; «Cargar más» conserva el criterio.</p><div className="mt-4 overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead><tr className="border-b text-xs text-slate/55"><th className="p-3">Usuario</th><th className="p-3">Perfil</th><th className="p-3">Acceso administrativo</th><th className="p-3">Alta</th></tr></thead><tbody>{users.map(u=><tr key={u.id} className="border-b border-slate/5"><td className="p-3"><p className="font-semibold">{u.full_name||"Usuario"}</p><p className="text-xs text-slate/55">{u.email||u.id}</p></td><td className="p-3">{u.role==="admin"?"Administrador":"Usuario"}</td><td className="p-3">{u.adminAccess&&!u.adminAccess.revoked_at?(u.adminAccess.scope==="global"?"Administrador · Global":"Administrador · Operaciones"):"Usuario estándar"}</td><td className="p-3">{date(u.created_at)}</td></tr>)}</tbody></table>{!users.length&&<p className="p-5 text-sm text-slate/55">{usersSearching?"Buscando usuarios…":loading?"Cargando usuarios…":"No hay usuarios para este criterio."}</p>}</div>{usersHasMore&&<button type="button" onClick={()=>void loadMoreUsers()} disabled={usersLoadingMore||usersSearching} className="mt-4 rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">{usersLoadingMore?"Cargando usuarios…":"Cargar más usuarios"}</button>}<p className="mt-3 text-xs text-slate/50">No permite suplantar cuentas ni cambiar contraseñas de terceros. Los permisos se gestionan en la sección Permisos y quedan auditados.</p></section>}
     {tab==="overview"&&<section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {[
         ["Órdenes registradas",metrics?.totalOrders],["Pagos verificados",metrics?.verifiedPaidOrders],
