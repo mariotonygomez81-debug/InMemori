@@ -3229,3 +3229,16 @@ Los paths de Storage no se incluyen como campos de los metadatos exportados. Los
 - Sin pruebas locales, workflows manuales, escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, dependencias, recursos nuevos ni costos. La migración 072 queda versionada y probada solo en PostgreSQL desechable de CI.
 - PR #1 continúa abierta en Draft y sin merge; main no se modifica. El Prompt Maestro de Mejoras Futuras permanece intacto (blob SHA bde231dd62e0f01800505d6312268b2b30caa014).
 - Progreso global estimado: **92% → 93%** (manual y provisional; se completa la continuidad del modelo de historias de vida en el recorrido gratuito, pero no certifica despliegue ni E2E productivo).
+
+
+## HITO 195 — estado vital visible en la biblioteca personal (2026-12-26)
+
+- Prioridad P0 UI identificada después del Hito 194: la biblioteca autenticada `StoryCollection` ya recibía `life_status` desde la consulta owner-scoped de `memorials`, pero no lo representaba en la tarjeta. El titular podía conservar correctamente propósito y estado vital tras la vista previa/claim y, sin embargo, no ver el estado en «Mis historias».
+- Se añade una etiqueta visible por historia: «En vida», «Falleció» o «Estado vital no indicado». La tercera opción cubre null/valores no reconocidos sin inferir nada; no se deduce fallecimiento a partir de fechas.
+- La etiqueta utiliza tonos neutrales diferenciados y acompaña categoría/propósito. No altera el estado persistido, los filtros, la paginación, el orden, la publicación, el consentimiento revocable ni la privacidad. No se añade una consulta ni un campo nuevo: reutiliza el `life_status` que la biblioteca ya recibía bajo la sesión del titular.
+- Se agrega un contrato en `tests/dashboard-workspace.test.ts` que exige los tres textos y la representación del campo recibido. No se cambian API, SQL, RLS, roles, pagos, Storage ni proveedores.
+- Commit funcional/contractual: `02d70af2aee7d6ef086255da88635f437359d5a3`.
+- CI automática: **2/2 push + 7/7 pull_request = 9/9 SUCCESS**. TypeScript estricto (`tsc --noEmit`) SUCCESS; **411/411 pruebas de aplicación PASS, 0 fallos**; ESLint SUCCESS, 0 errores y 5 advertencias no bloqueantes. La suite PostgreSQL/cola y los workflows de migraciones, audio privado, vídeo read-only, supervisor y Docker runtime contract finalizaron SUCCESS. Docker runtime contract no ejecuta contenedores.
+- No se ejecutaron pruebas locales ni workflows manuales. Sin migraciones/escrituras remotas Supabase/Storage, cambios Render, despliegues, nuevos recursos ni costos.
+- PR #1 continúa abierta en Draft y sin merge; `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. Prompt Maestro de Mejoras Futuras intacto (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
+- Progreso global estimado: **93% → 94%** (manual y provisional; se completa la visibilidad del estado vital en la biblioteca del titular, pero no acredita despliegue ni operación E2E productiva).

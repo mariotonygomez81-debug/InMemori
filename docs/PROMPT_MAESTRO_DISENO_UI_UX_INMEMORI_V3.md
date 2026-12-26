@@ -1069,3 +1069,13 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - La vinculación posterior a cuenta conserva propósito y estado vital junto con el contenido y las fotografías. El borrador permanece privado; la publicación de life_status sigue sujeta al consentimiento separado y revocable ya existente.
 - Los campos nuevos tienen defaults compatibles con borradores anteriores. No se altera el límite de tres fotos, la caducidad de 48 horas, el token bearer portable, la cookie HttpOnly ni los estados de recuperación.
 - CI del HEAD final e119387583eefe451384c5a3789e71714e1dbc44: 9/9 workflows SUCCESS; TypeScript estricto y 410/410 pruebas PASS; ESLint 0 errores y 5 warnings no bloqueantes.
+
+
+## Aplicación UI/UX — HITO 195 — estado vital en tarjetas de la biblioteca personal (2026-12-26)
+
+- Cada tarjeta de «Mis historias» muestra un indicador neutral de estado vital junto a la categoría y el propósito.
+- Textos: «En vida», «Falleció» y «Estado vital no indicado». No se usan etiquetas basadas en fechas ni inferencias automáticas.
+- Los tonos ayudan a distinguir estados sin competir visualmente con el nombre ni con el estado de publicación. El indicador es informativo, no un control editable ni una acción de publicación.
+- Se mantienen intactos los controles de búsqueda/filtros, carga incremental, fechas, acciones de edición, vista previa privada, apertura pública, archivo y herramientas vinculadas.
+- El dato procede del campo `life_status` ya recibido por la biblioteca del titular; no se añade una lectura ni se modifica el contrato de datos.
+- CI del commit `02d70af2aee7d6ef086255da88635f437359d5a3`: 9/9 SUCCESS; TypeScript estricto; 411/411 pruebas PASS; ESLint 0 errores y 5 advertencias no bloqueantes.

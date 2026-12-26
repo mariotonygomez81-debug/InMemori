@@ -9175,3 +9175,25 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - No se ejecutaron pruebas locales ni workflows manuales. Sin escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, recursos nuevos ni costos.
 - PR #1 continúa abierta en Draft, sin merge. main permanece intacta. Prompt Maestro de Mejoras Futuras no modificado (blob SHA bde231dd62e0f01800505d6312268b2b30caa014).
 - **Hito 194 cerrado. Progreso global estimado: 93%** (manual y provisional; la continuidad del flujo gratuito está implementada y validada por CI, sin certificar operación E2E productiva).
+
+
+## HITO 195 — estado vital visible en «Mis historias» (2026-12-26)
+
+### Prioridad y evidencia
+- HEAD documental de partida: `882094a37b9bf3cc5c7f3116523e4bf6be6837d9`. Se leyeron primero Prompt Maestro V6, Historial Maestro, Prompt Maestro de Mejoras Futuras y Diseño UI/UX V3.
+- Hito 194 ya conectó `story_purpose` y `life_status` entre vista previa anónima, recuperación del borrador y claim autenticado. Al revisar la continuidad del titular se encontró que `src/components/dashboard/StoryCollection.tsx` incluía `life_status` en su tipo y recibía el campo en cada historia, pero no lo mostraba en sus tarjetas. Era una discontinuidad de interfaz, no una pérdida de persistencia.
+- No se repitieron los Hitos 095/096 ni 194: no se tocó el modelo, consentimiento ni flujo de claim.
+
+### Implementación
+- `StoryCollection` ahora muestra un indicador legible junto a categoría y propósito: «En vida», «Falleció» o «Estado vital no indicado».
+- El mapeo es explícito y cerrado: solo `alive` representa «En vida» y solo `deceased` representa «Falleció»; null u otro valor se presenta como «Estado vital no indicado». No se infiere estado desde birth_date/death_date.
+- Se aplican estilos neutrales según estado, sin convertir el indicador en acción. Se conserva la descripción, fechas, estado de publicación, archivado, filtros, paginación, enlaces de preview/público y herramientas de familia/cápsulas/condolencias.
+- No se cambian API, esquema, migraciones, grants, RLS, consentimiento, publicación ni permisos. La consulta ya entregaba `life_status` bajo ownership autenticado.
+- Se añade un contrato en `tests/dashboard-workspace.test.ts` para los tres textos y su vinculación al campo de la historia.
+
+### Verificación y restricciones
+- Commit funcional/contractual: `02d70af2aee7d6ef086255da88635f437359d5a3`.
+- CI automática final: **2/2 push + 7/7 pull_request = 9/9 SUCCESS**. TypeScript estricto SUCCESS; **411/411 pruebas PASS, 0 fallos**; ESLint SUCCESS, 0 errores y 5 advertencias no bloqueantes. Migraciones PostgreSQL desechables, integración PostgreSQL/cola, audio privado, vídeo read-only, supervisor y Docker runtime contract SUCCESS.
+- Las validaciones PostgreSQL se ejecutaron solo en entorno desechable de CI; el contrato Docker no ejecutó contenedores. No se ejecutaron pruebas locales ni workflows manuales. Sin escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, recursos ni costos.
+- PR #1 abierta en Draft y sin merge; main intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. Prompt Maestro de Mejoras Futuras sin cambios (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
+- **Hito 195 cerrado. Progreso global estimado: 94%**, manual y provisional. La biblioteca autenticada presenta ahora el estado vital explícito, pero la CI no certifica operación productiva ni E2E real.
