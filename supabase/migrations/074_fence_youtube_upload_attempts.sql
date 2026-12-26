@@ -22,6 +22,21 @@ begin
      and new.youtube_upload_lease_expires_at is not distinct from old.youtube_upload_lease_expires_at then return new; end if;
   operation:=current_setting('inmemori.youtube_claim_operation',true);
   provided_token:=nullif(current_setting('inmemori.youtube_claim_token',true),'')::uuid;
+  -- Render completion is the only path that creates the initial pending YouTube upload.
+  if current_setting('inmemori.render_claim_operation',true)='write'
+     and old.status='processing' and new.status='completed'
+     and old.render_claim_token is not null
+     and nullif(current_setting('inmemori.render_claim_token',true),'')::uuid=old.render_claim_token
+     and new.render_claim_token is not distinct from old.render_claim_token
+     and new.youtube_upload_status='pending'
+     and new.youtube_upload_attempts=old.youtube_upload_attempts
+     and new.youtube_upload_claim_token is not distinct from old.youtube_upload_claim_token
+     and new.youtube_upload_lease_expires_at is null
+     and new.youtube_upload_error is null and new.youtube_next_attempt_at is null
+     and new.youtube_video_id is not distinct from old.youtube_video_id
+     and new.youtube_video_url is not distinct from old.youtube_video_url
+     and new.youtube_uploaded_at is not distinct from old.youtube_uploaded_at then return new; end if;
+
   if operation='claim_terminal' and new.youtube_upload_status='error'
      and new.youtube_upload_attempts=old.youtube_upload_attempts
      and new.youtube_upload_claim_token is not distinct from old.youtube_upload_claim_token

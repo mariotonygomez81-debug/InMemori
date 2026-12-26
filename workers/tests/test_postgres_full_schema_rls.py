@@ -1094,7 +1094,9 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
     def test_service_rpcs_are_not_executable_by_client_roles(self):
         signatures = [
             "public.claim_next_youtube_upload(integer)",
-            "public.complete_youtube_upload(uuid,text)",
+            "public.complete_youtube_upload(uuid,text,uuid)",
+            "public.renew_youtube_upload_lease(uuid,uuid)",
+            "public.fail_youtube_upload(uuid,uuid,text,text,timestamptz)",
             "public.advance_render_progress(uuid,uuid,integer,text)",
             "public.complete_render_job(uuid,uuid,text)",
             "public.fail_render_job(uuid,uuid,integer,text)",
@@ -1699,7 +1701,9 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             )
             cur.execute("SELECT public.complete_render_job(%s,%s,%s)",
                         (str(job_id), str(claim_token), storage_path))
-            cur.execute("SELECT public.complete_youtube_upload(%s,'private-video-id')", (str(job_id),))
+            youtube_claim = self.call_one("SELECT id,youtube_upload_claim_token FROM public.claim_next_youtube_upload(5)")
+            self.assertEqual(str(youtube_claim["id"]),str(job_id))
+            cur.execute("SELECT public.complete_youtube_upload(%s,'private-video-id',%s)", (str(job_id),str(youtube_claim["youtube_upload_claim_token"])))
             cur.execute("SELECT youtube_video_privacy,youtube_video_id FROM public.memorials WHERE id=%s",
                         (str(memorial_id),))
             self.assertEqual(cur.fetchone(), ("private", "private-video-id"))
