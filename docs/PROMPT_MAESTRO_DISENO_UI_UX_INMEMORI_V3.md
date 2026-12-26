@@ -1109,3 +1109,11 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - La compuerta `ACCOUNT_DELETION_PROCESSOR_RELEASED` continúa cerrada por defecto y el test de cero I/O se mantiene.
 - La CI final del HEAD funcional `e424ecb1755af86ebb1c77723364ca494cce7365` aprobó 10/10 workflows; 414/414 pruebas de aplicación y los contratos Python/PostgreSQL correspondientes.
 - No se hicieron pruebas con usuarios ni tratamiento real. La finalización visible sigue dependiendo de las ocho verificaciones reales y de la evidencia de operación.
+
+
+## Aplicación UI/UX — HITO 199 — generación de placa QR por el titular (2026-12-26)
+
+- Se preserva la acción «Generar mi placa» en la tarjeta de historia con orden pagada verificada y plan que incluye placa. La sesión del titular sigue siendo obligatoria; la ruta comprueba que la historia y su orden pertenezcan al mismo usuario.
+- La autorización de base de datos se alinea con ese recorrido: el titular puede generar su propia placa, mientras un actor distinto requiere grant administrativo vigente. Ambos deben superar el control de pago, importe y entitlement; no se habilita acceso general a la tabla ni al bucket privado.
+- No se cambia la interfaz, los enlaces temporales, la descarga STL/SVG, el diseño mobile-first ni la elegibilidad visual. Se corrige la política que impedía que la acción existente completara la escritura de metadatos.
+- Migración 073 validada en PostgreSQL desechable; los contratos de UI y base de datos del flujo de titular/administrador pasaron en CI. Sin despliegue ni prueba con usuarios.

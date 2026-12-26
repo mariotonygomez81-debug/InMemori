@@ -855,3 +855,10 @@ Las rutas GET de la bandeja del titular y de la bandeja administrativa aceptan o
 - La prueba de revisión manual confirma que `manual_review_required` no continúa hacia las fases destructivas.
 - No se amplían permisos, grants, RPC, RLS, buckets ni acceso a datos. No se habilita la compuerta operativa; los tests usan dependencias simuladas.
 - CI final: 10/10 workflows SUCCESS; TypeScript estricto; 414/414 pruebas de aplicación PASS; 114 pruebas de workers PASS; 34 pruebas PostgreSQL PASS.
+
+
+## Hito 199 — autorización de generación de placa QR por el titular (2026-12-26)
+- `POST /api/memorials/[id]/qr-plate` exige sesión Auth y consulta el memorial con `id = params.id` y `user_id = auth.uid()`; la orden vinculada se vuelve a limitar al mismo titular. La elegibilidad verifica estado de orden, fecha y referencia de pago, `mp_provider_status = approved`, coincidencia de importe/precio y al menos una placa en el plan.
+- La migración 073 actualiza el trigger de `memorial_qr_plates`: permite a `generated_by` si coincide exactamente con `memorials.user_id`, o si dispone de grant administrativo activo `admin` con alcance `operations` o `global`. Un tercero sin grant es rechazado. En todos los casos, el trigger vuelve a validar memorial/orden/titular/pago/plan en PostgreSQL.
+- No se concede SELECT/INSERT/UPDATE/DELETE a anon ni authenticated sobre `memorial_qr_plates`; service_role conserva la única vía de escritura. `memorial-plates` sigue privado y sin políticas cliente; los endpoints solo emiten URLs firmadas de 60 segundos tras validar bucket y paths esperados.
+- Los contratos PostgreSQL ejercitan titular propio, titular ajeno, pago no aprobado, orden no vinculada, administrador y privacidad del bucket/tabla. Los workflows aplican 073 únicamente a PostgreSQL desechable de CI; ninguna migración o escritura remota se ejecutó.
