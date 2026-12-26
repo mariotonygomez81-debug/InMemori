@@ -58,6 +58,18 @@ function purposeLabel(value: string | null) {
   return value ? purposeLabels[value] ?? "Historia" : "Historia";
 }
 
+function lifeStatusLabel(value: string | null) {
+  if (value === "alive") return "En vida";
+  if (value === "deceased") return "Falleció";
+  return "Estado vital no indicado";
+}
+
+function lifeStatusTone(value: string | null) {
+  if (value === "alive") return "border-sky-200 bg-sky-50 text-sky-800";
+  if (value === "deceased") return "border-stone-200 bg-stone-100 text-stone-700";
+  return "border-slate-200 bg-white text-slate-600";
+}
+
 function formatStoryDate(value: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
   if (!match) return value;
@@ -326,7 +338,13 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
             <li key={story.id} className="inmemori-story-card group relative min-w-0 overflow-hidden rounded-[1.75rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 transition duration-300 hover:-translate-y-0.5 hover:border-[#A66B4B]/50 hover:shadow-[0_22px_60px_-38px_rgba(23,35,43,.5)] sm:p-7">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#17232B]/10 pb-5">
                 <div className="min-w-0">
-                  <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[.22em] text-[#A66B4B]">{categoryLabels[story.category] ?? story.category} · {purposeLabel(story.story_purpose)}</p><h3 className="truncate font-display text-2xl font-semibold tracking-tight text-[#17232B] sm:text-3xl">{story.full_name}</h3>
+                  <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[.22em] text-[#A66B4B]">{categoryLabels[story.category] ?? story.category} · {purposeLabel(story.story_purpose)}</p>
+                  <p className="mb-2">
+                    <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${lifeStatusTone(story.life_status)}`}>
+                      {lifeStatusLabel(story.life_status)}
+                    </span>
+                  </p>
+                  <h3 className="truncate font-display text-2xl font-semibold tracking-tight text-[#17232B] sm:text-3xl">{story.full_name}</h3>
                   <p className="mt-2 text-sm text-[#687078]">{story.category === "pet" ? "Su mundo, sus aventuras y los momentos que compartieron." : story.story_purpose === "personal_story" ? "Tu recorrido, contado con tus propias palabras." : story.story_purpose === "family_album" ? "Un álbum para reunir recuerdos y generaciones." : "Tu historia, conservada en InMemori."}</p>
                   {storyDateSummary(story) && <p className="mt-2 text-xs font-medium text-[#687078]"><span className="sr-only">Fechas de la historia: </span>{storyDateSummary(story)}</p>}
                   <p className="mt-1 text-xs text-[#687078]"><span className="sr-only">Fecha de creación: </span>En tu biblioteca desde {formatStoryDate(story.created_at)}</p>

@@ -40,6 +40,16 @@ test("dashboard keeps existing authenticated and payment-gated actions", () => {
 });
 
 
+test("Hito 195 displays the explicit vital status in the authenticated story library", () => {
+  assert.ok(storyCollection.includes("function lifeStatusLabel(value: string | null)"));
+  assert.ok(storyCollection.includes('value === "alive") return "En vida"'));
+  assert.ok(storyCollection.includes('value === "deceased") return "Falleció"'));
+  assert.ok(storyCollection.includes('return "Estado vital no indicado"'));
+  assert.ok(storyCollection.includes("lifeStatusLabel(story.life_status)"));
+  assert.ok(storyCollection.includes("lifeStatusTone(story.life_status)"));
+  assert.ok(storyCollection.includes("life_status: string | null;"));
+});
+
 test("personal story library supports search, status filters and purpose labels", () => {
   assert.match(dashboard, /Tu biblioteca personal/);
   assert.match(dashboard, /<StoryCollection/);
