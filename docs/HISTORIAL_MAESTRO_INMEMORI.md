@@ -8518,3 +8518,15 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, operaciones manuales de CI, ni apertura de compuertas de tratamiento.
 - PR #1 permanece abierta Draft y sin merge; `main` permanece intacta. El cierre registrará los SHA finales exactos después de actualizar los documentos rectores.
 - Progreso global estimado: 86% → **87%**, por recuperar trazabilidad histórica útil en el control administrativo global; no se cuentan commits ni pruebas como avance funcional.
+
+### Cierre de verificación Hito 169 — 25/12/2026
+
+- SHA funcional con validación final: `74dacd4601ddbd9b1046130302a97f31ad714ddf`.
+- CI automática de ese SHA: **9/9 SUCCESS** (7 `pull_request` + 2 `push`). No se inició ni reintentó ningún workflow manualmente.
+- TypeScript estricto SUCCESS; **383/383 pruebas PASS, 0 fallos**; ESLint SUCCESS, 0 errores y 5 warnings.
+- Los siete workflows PR validaron Docker runtime contract (sin ejecución de contenedor), supervisor, inventario de vídeo read-only, landing/preview/B2B, audio privado, PostgreSQL/cola y migraciones según matriz. Los dos workflows push validaron lockfile reproducible y contrato npm/Dockerfile.
+- HEAD documental final después de este cierre: se consultará y registrará por separado; los cambios posteriores al SHA funcional son exclusivamente append-only de documentación. La CI 9/9 no debe atribuirse a un SHA documental posterior.
+- PR #1 continúa abierta Draft y sin merge. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
+- Los cuatro documentos rectores fueron consultados al inicio. Prompt Maestro V6, Historial Maestro y Diseño UI/UX se actualizaron append-only. Prompt Maestro de Mejoras Futuras permanece sin cambios.
+- No hubo pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, costos, recursos nuevos ni workflows manuales.
+- Progreso global estimado: **87%** (desde 86%).
