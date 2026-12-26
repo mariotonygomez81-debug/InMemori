@@ -90,3 +90,26 @@ test("la moderación conserva los mensajes cargados si falla el refresco posteri
   assert.ok(ownerUi.includes("await refresh();"));
   assert.ok(ownerUi.includes("if (!data) return <section"));
 });
+
+
+test("public condolence history uses stable bounded pages and exposes only the approved public projection",()=>{
+  const page=read("src/app/m/[slug]/page.tsx");
+  const api=read("src/app/api/public/memorials/[slug]/condolences/route.ts");
+  const component=read("src/components/memorials/PublicCondolenceBook.tsx");
+  assert.match(page,/PUBLIC_CONDOLENCE_PAGE_SIZE = 50/);
+  assert.match(page,/\.order\("created_at",\{ascending:false\}\)\.order\("id",\{ascending:false\}\)/);
+  assert.match(page,/\.range\(0, PUBLIC_CONDOLENCE_PAGE_SIZE\)/);
+  assert.match(page,/condolence_has_more/);
+  assert.doesNotMatch(page,/\.limit\(100\)/);
+  assert.match(api,/export async function GET/);
+  assert.match(api,/createPublicClient\(\)/);
+  assert.match(api,/public_memorial_condolences/);
+  assert.match(api,/\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(api,/MAX_OFFSET = 100_000/);
+  assert.match(api,/private|no-store/);
+  assert.doesNotMatch(api,/\.from\("condolences"\)/);
+  assert.match(component,/Cargar más mensajes/);
+  assert.match(component,/cache:"no-store"/);
+  assert.match(component,/new Set\(current\.map\(item=>item\.id\)\)/);
+  assert.match(component,/setLoadMoreError/);
+});
