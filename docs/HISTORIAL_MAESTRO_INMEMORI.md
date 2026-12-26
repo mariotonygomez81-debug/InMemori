@@ -8460,3 +8460,14 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 **Restricciones:** sin pruebas locales, sin workflows manuales, sin escrituras remotas Supabase/Storage, sin migraciones remotas, sin cambios Render ni despliegues. No se añadieron dependencias ni recursos.
 
 **Verificación final:** la CI automática del HEAD resultante debe consultarse antes del cierre; el estado PR/main debe volver a verificarse. La integración viva del contenedor permanece no ejecutada por su condición opt-in.
+
+### Cierre de verificación del Hito 167
+
+- HEAD funcional/documental verificado: `2907ad4adeea24ad34ca1e5fb1aabcae9fbfa6f7`.
+- CI automática del HEAD: **9/9 SUCCESS** (7 workflows pull_request y 2 workflows push). No se inició ni reintentó ningún workflow manualmente.
+- App checks: TypeScript estricto SUCCESS; **381/381 pruebas PASS, 0 fallos**; ESLint SUCCESS. Docker runtime contract, worker supervisor unit tests, Render queue/supervisor/PostgreSQL integration, migraciones 001–067 según matriz vigente, audio privado, vídeo read-only, landing/preview/portal B2B y lockfile reproducible: SUCCESS.
+- La validación PostgreSQL se ejecutó en contenedores desechables de CI; no representa escrituras en el proyecto Supabase remoto. La integración viva contra un contenedor Render sigue opt-in y no se ejecutó.
+- PR #1 permanece abierta Draft, sin merge. Su HEAD es `2907ad4adeea24ad34ca1e5fb1aabcae9fbfa6f7`; `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
+- Prompt Maestro de Mejoras Futuras sin cambios; SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
+- Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues.
+- Progreso global estimado: **84% → 85%** por completar la observabilidad operativa del trabajador de privacidad y alinear el contrato de los tres procesos supervisados.
