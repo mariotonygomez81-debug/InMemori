@@ -937,3 +937,15 @@ Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funci
 - Mantener 50 conversaciones por página, orden estable, estados de carga/error, deduplicación y conservación de conversaciones existentes al cargar más.
 - El panel administrativo conserva su filtro de estado; el panel personal conserva el aislamiento por titular autenticado. No exponer mensajes de otras cuentas ni convertir la interfaz en un canal externo.
 - No cambiar la creación de solicitudes, respuestas append-only, estados, notificaciones ni reglas de cierre. Mantener respuestas privadas/no-store, autorización server-side, foco visible, controles accesibles y diseño mobile-first.
+
+
+## HITO 185 — consistencia de búsquedas y paginación en directorios administrativos (2026-12-26)
+
+- El gap seleccionado fue la falta de control de concurrencia en AdminConsole.searchDirectory, loadMoreOrders y loadMoreMemorials. A diferencia de los directorios de usuarios y auditoría —que ya invalidan respuestas obsoletas—, las búsquedas administrativas de órdenes y homenajes podían terminar fuera de orden y reemplazar resultados más recientes; una página incremental antigua también podía anexarse después de cambiar filtros.
+- Se incorporaron generaciones de petición independientes para órdenes y homenajes. Cada búsqueda nueva invalida las cargas incrementales anteriores de su directorio, y cada respuesta exitosa, error y finalización se aplica solo si conserva la generación vigente.
+- La actualización general del panel invalida generaciones previas y no pisa un directorio cuya búsqueda más reciente comenzó durante el refresco. Los fallos de una carga antigua tampoco alteran mensajes de error ni estados de carga de la consulta vigente.
+- Se separaron estados de búsqueda de órdenes y homenajes para que cada panel muestre «Buscando…» y bloquee su propio filtro/botón/paginación mientras corresponde. Los controles de paginación siguen conservando criterios aplicados y anexando sin duplicados.
+- No se modificaron APIs, consultas, filtros, pagos, estados logísticos, permisos, contenido privado ni consentimientos. Sin migraciones, tablas, dependencias, escrituras remotas Supabase/Storage, cambios Render, despliegues ni pruebas locales. No se iniciaron ni reintentaron workflows.
+- Se añadió un contrato automatizado en tests/admin-console.test.ts para verificar invalidación de búsquedas y paginación obsoletas en ambos directorios.
+- El Prompt Maestro de Mejoras Futuras permanece intacto.
+- Progreso global estimado: **98% → 98%** (estimación manual; mejora la fiabilidad de la operación administrativa, pero no sustituye la comprobación E2E productiva de todos los recorridos).
