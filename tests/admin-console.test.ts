@@ -392,3 +392,28 @@ test("admin orders and memorials directories search and paginate on the server w
   assert.match(ui,/Cargar más homenajes/);
   assert.match(ui,/Búsqueda y filtros aplicados en servidor/);
 });
+
+test("global audit history is paginated and filtered on the server with stable ordering",()=>{
+  const api=read("src/app/api/admin/audit/route.ts");
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(api,/context\.access\.scope !== "global"/);
+  assert.match(api,/const PAGE_SIZE = 50/);
+  assert.match(api,/params\.get\("offset"\)/);
+  assert.match(api,/params\.get\("action"\)/);
+  assert.match(api,/params\.get\("targetType"\)/);
+  assert.match(api,/params\.get\("targetId"\)/);
+  assert.match(api,/TARGET_TYPES = new Set\(\["all","order","user_access","platform"\]\)/);
+  assert.match(api,/\.order\("created_at", \{ ascending: false \}\)/);
+  assert.match(api,/\.order\("id", \{ ascending: false \}\)/);
+  assert.match(api,/\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(api,/hasMore:/);
+  assert.match(api,/nextOffset:/);
+  assert.match(api,/Cache-Control.*no-store/);
+  assert.doesNotMatch(api,/\.limit\(100\)/);
+  assert.match(ui,/searchAudit/);
+  assert.match(ui,/loadMoreAudit/);
+  assert.match(ui,/Aplicar filtros/);
+  assert.match(ui,/Cargar más eventos/);
+  assert.match(ui,/auditAppliedFilters/);
+  assert.match(ui,/filter.*server/i);
+});
