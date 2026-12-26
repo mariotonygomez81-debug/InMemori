@@ -27,3 +27,13 @@ No se ejecutaron pruebas locales. Sin escrituras remotas Supabase/Storage, migra
 CI automática del SHA funcional y del HEAD documental: pendiente de resultado final; no iniciar ni reintentar workflows manuales. PR #1 abierta Draft, sin merge; `main` permanece intacta.
 
 **Progreso global estimado:** 98% → 98% (estimación manual, no métrica automática).
+
+## Verificación final
+
+- SHA funcional/contractual final: `5bc6d4e329ccf0fe9bf930678fb8bbe10e4f9ca9`.
+- CI automática final: **9/9 SUCCESS** (2/2 `push`, 7/7 `pull_request`), sin fallos ni ejecuciones pendientes.
+- TypeScript estricto SUCCESS; **399/399 pruebas PASS, 0 fallos**; ESLint SUCCESS; npm audit con 0 vulnerabilidades. Los controles de supervisor, PostgreSQL/cola, migraciones/seguridad según matriz, audio privado, inventario de vídeo read-only y Docker estático también finalizaron SUCCESS.
+- La primera ejecución encontró desalineación del orden de resultados del dashboard y contratos antiguos que aún esperaban filtros locales. Se corrigieron ambos aspectos; la ejecución final aprobó todos los controles.
+- El HEAD documental creado por este cierre tiene su propia CI automática pendiente de consulta; no se atribuye a ese commit la CI del SHA funcional.
+- PR #1 continúa abierta Draft y sin merge. `main` permanece intacta; SHA y comparación final se verifican tras el registro.
+- El Prompt Maestro de Mejoras Futuras no fue modificado.
