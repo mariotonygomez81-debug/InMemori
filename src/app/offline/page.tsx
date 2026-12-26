@@ -3,7 +3,7 @@ import OfflineLibrary from "@/components/memorials/OfflineLibrary";
 
 export const metadata = {
   title: "Biblioteca sin conexión | InMemori",
-  description: "Consultá los homenajes públicos que guardaste en este dispositivo."
+  description: "Consultá las historias públicas que guardaste en este dispositivo."
 };
 
 export default function OfflineLibraryPage() {
@@ -14,7 +14,7 @@ export default function OfflineLibraryPage() {
           <Link href="/" className="font-display text-lg font-semibold">InMemori</Link>
           <p className="mt-4 text-xs font-bold uppercase tracking-[0.18em] text-amber-700">Cementerio sin conexión</p>
           <h1 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Biblioteca sin conexión</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">Encontrá y abrí los homenajes públicos que guardaste voluntariamente en este dispositivo.</p>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">Encontrá y abrí las historias públicas que guardaste voluntariamente en este dispositivo.</p>
         </header>
         <OfflineLibrary />
         <footer className="mt-10 border-t border-slate-200 pt-5 text-center text-xs text-slate-500">

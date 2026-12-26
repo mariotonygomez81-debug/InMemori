@@ -12,21 +12,24 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   }
   try {
     const supabase = createPublicClient();
-    const { data, error } = await supabase.from("public_memorial_profiles").select("slug,published_at,category,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links").eq("slug", slug).maybeSingle();
-    if (error) return NextResponse.json({ error: "No se pudo verificar la publicación del homenaje." }, { status: 503, headers });
+    const { data, error } = await supabase.from("public_memorial_profiles").select("slug,published_at,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links").eq("slug", slug).maybeSingle();
+    if (error) return NextResponse.json({ error: "No se pudo verificar la publicación de la historia." }, { status: 503, headers });
     if (!data?.published_at) return NextResponse.json({ published: false }, { status: 404, headers });
     const validNullableString = (value: unknown) => value === null || typeof value === "string";
     const validCoordinate = (value: unknown) => value === null || (value !== undefined && Number.isFinite(Number(value)));
     if (!["person", "pet", "historical"].includes(String(data.category)) ||
+        !["memorial", "personal_story", "pet_profile", "family_album", "celebration", "legacy"].includes(String(data.story_purpose)) ||
+        !(data.life_status === null || data.life_status === "alive" || data.life_status === "deceased") ||
         typeof data.full_name !== "string" ||
         !validNullableString(data.birth_date) || !validNullableString(data.death_date) ||
         !validNullableString(data.epitaph) || !validNullableString(data.biography) ||
         !validNullableString(data.cemetery_name) || !validCoordinate(data.grave_lat) ||
         !validCoordinate(data.grave_lng) || !validNullableString(data.grave_sector_notes)) {
-      return NextResponse.json({ error: "No se pudo verificar el contenido público del homenaje." }, { status: 503, headers });
+      return NextResponse.json({ error: "No se pudo verificar el contenido público de la historia." }, { status: 503, headers });
     }
     const contentManifest = {
-      category: data.category, full_name: data.full_name, birth_date: data.birth_date,
+      category: data.category, story_purpose: data.story_purpose, life_status: data.life_status,
+      full_name: data.full_name, birth_date: data.birth_date,
       death_date: data.death_date, epitaph: data.epitaph, biography: data.biography,
       cemetery_name: data.cemetery_name,
       grave_lat: data.grave_lat === null ? null : Number(data.grave_lat),
@@ -36,7 +39,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     const contentRevision = createHash("sha256").update(JSON.stringify(contentManifest)).digest("hex");
     const { data: capsules, error: capsuleError } = await supabase.from("public_memorial_time_capsules")
       .select("title,message,unlock_date,released_at").eq("slug", slug).order("unlock_date", { ascending: true });
-    if (capsuleError) return NextResponse.json({ error: "No se pudo verificar la vigencia del homenaje." }, { status: 503, headers });
+    if (capsuleError) return NextResponse.json({ error: "No se pudo verificar la vigencia de la historia." }, { status: 503, headers });
     if (!Array.isArray(capsules) || capsules.some(item =>
       typeof item.title !== "string" || typeof item.message !== "string" ||
       typeof item.unlock_date !== "string" || typeof item.released_at !== "string"

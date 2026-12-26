@@ -30,10 +30,10 @@ export default function OfflineLibrary() {
       if (event.data.type === "PROFILE_LIST") {
         const next = (event.data.profiles || []).filter(item => typeof item.slug === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug));
         setProfiles(next);
-        setMessage(next.length ? "" : "Todavía no hay homenajes guardados en este dispositivo.");
+        setMessage(next.length ? "" : "Todavía no hay historias guardadas en este dispositivo.");
       }
       if (event.data.type === "DELETE_COMPLETE") {
-        setMessage("Copia local eliminada. El homenaje original no se modificó.");
+        setMessage("Copia local eliminada. La historia original no se modificó.");
         void requestProfiles().catch(() => setMessage("La copia se eliminó, pero no se pudo actualizar la biblioteca."));
       }
       if (event.data.type === "DELETE_ERROR") setMessage(event.data.message || "No se pudo eliminar la copia local.");
@@ -59,7 +59,7 @@ export default function OfflineLibrary() {
   return (
     <section className="mt-6" aria-labelledby="offline-library-title">
       <h2 id="offline-library-title" className="font-display text-2xl font-semibold">Tus copias guardadas</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-600">Estas copias permanecen únicamente en este dispositivo. No modifican el homenaje original.</p>
+      <p className="mt-2 text-sm leading-6 text-slate-600">Estas copias permanecen únicamente en este dispositivo. No modifican la historia original.</p>
       {!supported && <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{message}</p>}
       {supported && message && <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900" role="status">{message}</p>}
       {profiles.length > 0 && <ul className="mt-4 space-y-3">
@@ -69,12 +69,12 @@ export default function OfflineLibrary() {
             <p className="mt-1 text-xs text-slate-500">/{profile.slug} · {profile.photos} fotografías · vence {new Date(profile.expiresAt).toLocaleDateString("es-AR")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={"/m/" + profile.slug} className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#0F172A] px-5 py-2 text-sm font-semibold text-white">Abrir homenaje</a>
+            <a href={"/m/" + profile.slug} className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#0F172A] px-5 py-2 text-sm font-semibold text-white">Abrir historia</a>
             <button type="button" onClick={() => void remove(profile.slug)} className="min-h-11 rounded-full border border-amber-300 px-5 py-2 text-sm font-semibold text-amber-900">Eliminar copia</button>
           </div>
         </li>)}
       </ul>}
-      <p className="mt-5 text-xs leading-5 text-slate-500">Las copias vencen a los siete días. Si el titular retira el homenaje o cambia el contenido público, el dispositivo las elimina al volver a conectarse y verificar esos cambios. Un dispositivo que permanezca desconectado puede conservar temporalmente una copia hasta reconectarse o hasta su vencimiento.</p>
+      <p className="mt-5 text-xs leading-5 text-slate-500">Las copias vencen a los siete días. Si el titular retira la historia o cambia el contenido público, el dispositivo las elimina al volver a conectarse y verificar esos cambios. Un dispositivo que permanezca desconectado puede conservar temporalmente una copia hasta reconectarse o hasta su vencimiento.</p>
     </section>
   );
 }

@@ -117,7 +117,7 @@ test("offline copies are invalidated when the published photo and family manifes
   const statusRoute = readProjectFile("src/app/api/public/memorials/[slug]/status/route.ts");
   const worker = readProjectFile("public/sw.js");
 
-  assert.ok(statusRoute.includes('select("slug,published_at,category,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links")'));
+  assert.ok(statusRoute.includes('select("slug,published_at,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography,cemetery_name,grave_lat,grave_lng,grave_sector_notes,photos,family_links")'));
   assert.ok(statusRoute.includes('createHash("sha256")'));
   assert.ok(statusRoute.includes("if (!Array.isArray(data.photos))"));
   assert.ok(statusRoute.includes("mediaRevision"));
@@ -229,7 +229,7 @@ test("offline save caches only same-origin Next CSS and media assets, including 
 
 test("status endpoint distinguishes transient profile read failures from unpublished memorials", () => {
   const statusRoute = readProjectFile("src/app/api/public/memorials/[slug]/status/route.ts");
-  assert.ok(statusRoute.includes('if (error) return NextResponse.json({ error: "No se pudo verificar la publicación del homenaje." }, { status: 503, headers });'));
+  assert.ok(statusRoute.includes('if (error) return NextResponse.json({ error: "No se pudo verificar la publicación de la historia." }, { status: 503, headers });'));
   assert.ok(statusRoute.includes('if (!data?.published_at) return NextResponse.json({ published: false }, { status: 404, headers });'));
   assert.ok(statusRoute.indexOf("if (error)") < statusRoute.indexOf("if (!data?.published_at)"));
   const worker = readProjectFile("public/sw.js");
@@ -245,7 +245,7 @@ test("offline copies are invalidated when public identity, biography, epitaph, o
   const statusRoute = readProjectFile("src/app/api/public/memorials/[slug]/status/route.ts");
   const worker = readProjectFile("public/sw.js");
   const fields = [
-    "category", "full_name", "birth_date", "death_date", "epitaph", "biography",
+    "category", "story_purpose", "life_status", "full_name", "birth_date", "death_date", "epitaph", "biography",
     "cemetery_name", "grave_lat", "grave_lng", "grave_sector_notes"
   ];
   assert.ok(statusRoute.includes("const contentManifest = {"));
@@ -259,7 +259,7 @@ test("offline copies are invalidated when public identity, biography, epitaph, o
   assert.ok(worker.includes("contentRevision: status.contentRevision"));
   const revision = (value: Record<string, unknown>) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
   const original = {
-    category: "person", full_name: "Ana", birth_date: "1940-01-01", death_date: "2020-01-01",
+    category: "person", story_purpose: "memorial", life_status: null, full_name: "Ana", birth_date: "1940-01-01", death_date: "2020-01-01",
     epitaph: null, biography: "Una vida", cemetery_name: "Cementerio", grave_lat: -26.8,
     grave_lng: -65.2, grave_sector_notes: "Sector A"
   };
@@ -329,7 +329,7 @@ test("el retiro de una copia local exige confirmación y no altera el homenaje r
   assert.ok(confirmation.includes("confirmDelete="));
   assert.ok(confirmation.includes("Cancelar"));
   assert.ok(worker.includes("await removeProfile(confirmDelete)"));
-  assert.ok(worker.includes("El homenaje original no se modificó"));
+  assert.ok(worker.includes("La historia original no se modificó"));
 });
 
 
@@ -354,4 +354,31 @@ test("la instalación PWA distingue la aceptación del prompt y la confirmación
   assert.ok(component.includes('setInstalled(true)'));
   assert.ok(component.includes('InMemori quedó instalada en este dispositivo.'));
   assert.ok(component.includes('Instalar InMemori" : "Cómo instalar InMemori"'));
+});
+
+
+test("offline cache fingerprints include public story purpose and only the consent-projected life status", () => {
+  const statusRoute = readProjectFile("src/app/api/public/memorials/[slug]/status/route.ts");
+  const projection = readProjectFile("supabase/migrations/058_explicit_life_status_publication_consent.sql");
+  assert.ok(statusRoute.includes("story_purpose: data.story_purpose"));
+  assert.ok(statusRoute.includes("life_status: data.life_status"));
+  assert.ok(statusRoute.includes('data.life_status === null || data.life_status === "alive" || data.life_status === "deceased"'));
+  assert.ok(projection.includes("case when p.show_life_status and p.life_status_consent_version='inmemori-life-status-v1' then m.life_status else null end as life_status"));
+  const revision = (value: Record<string, unknown>) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  const original = { story_purpose: "memorial", life_status: null };
+  assert.notEqual(revision(original), revision({ ...original, story_purpose: "personal_story" }));
+  assert.notEqual(revision(original), revision({ ...original, life_status: "deceased" }));
+  assert.notEqual(revision(original), revision({ ...original, life_status: "alive" }));
+});
+
+test("offline experience uses neutral story language across the PWA controls and fallback library", () => {
+  const page = readProjectFile("src/app/offline/page.tsx");
+  const library = readProjectFile("src/components/memorials/OfflineLibrary.tsx");
+  const control = readProjectFile("src/components/memorials/PublicMemorialOffline.tsx");
+  const worker = readProjectFile("public/sw.js");
+  for (const source of [page, library, control, worker]) {
+    assert.ok(!/homenajes?/i.test(source), "offline experience must not assume every public story is a memorial");
+  }
+  assert.ok(control.includes("Guardá voluntariamente esta historia"));
+  assert.ok(worker.includes("Abrir historia"));
 });
