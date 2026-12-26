@@ -8699,3 +8699,14 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - No se modificaron el contenido de historias, fotos, consentimientos, publicación, familiares ni cápsulas del tiempo. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, pruebas locales ni workflows manuales.
 - La CI automática del SHA funcional y la validación de TypeScript/ESLint/tests se consignan únicamente después de su finalización; los commits documentales posteriores no se atribuyen validaciones que no ejecutaron.
 - Progreso global estimado: 93% → 94%, por resolver el acceso incremental a bibliotecas extensas del titular sin debilitar aislamiento ni privacidad.
+
+
+### Cierre de verificación Hito 177 — 2026-12-26
+
+- SHA funcional final validado: `1c1cfcfbd7f95cce5aa7c6128843e214d3b94fc5`.
+- CI automática del SHA funcional: **9/9 SUCCESS** (7 `pull_request` + 2 `push`). TypeScript estricto SUCCESS; tests de aplicación SUCCESS; ESLint SUCCESS. Contratos de API/security matrix, worker, Docker sin ejecución de contenedor, PostgreSQL desechable, audio privado, vídeo read-only, migraciones según matriz y lockfile reproducible: SUCCESS.
+- La primera ejecución detectó la ausencia de la ruta nueva en las dos matrices de seguridad; se añadió la fila y una prueba de autorización owner-scoped. La CI también señaló contratos estáticos que esperaban el estado local previo de la biblioteca; se actualizaron para comprobar el estado paginado. La ejecución automática final concluyó 9/9 SUCCESS. No se reintentaron workflows manualmente.
+- La nueva ruta aparece en ambas matrices; los tests de inventario y conteo quedaron sincronizados con las 62 rutas API actuales.
+- PR #1 abierta Draft, sin merge. `main` intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. El HEAD documental final se registra en el commit de cierre.
+- El archivo `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece sin cambios (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
+- Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, costos o recursos nuevos.
