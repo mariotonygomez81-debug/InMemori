@@ -8372,3 +8372,10 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - La migración 067 solo se aplicó en CI desechable. No hubo escrituras remotas Supabase/Storage, Render, despliegues, workflows manuales ni pruebas locales. Sin dependencias ni servicios externos nuevos.
 - PR #1 abierta Draft, no mergeada. `main`: `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. Prompt Maestro de Mejoras Futuras permanece intacto.
 - Progreso global estimado: 81% → **82%** por la nueva bandeja persistente y su integración de privacidad.
+
+
+### Cierre documental del Hito 164
+
+- El SHA funcional de código es `392e9d0c312b9dd0bdd3784af8d7b0f68cb8b80a`; en él la CI fue 6/6 PR + 3/3 push SUCCESS y 377/377 pruebas.
+- El HEAD documental resultante de los tres anexos append-only es `6b6c23ab1f041ffa5ebd0e7e4d9d69b14df69d24`; su CI automática final fue 6/6 pull_request SUCCESS + 2/2 push SUCCESS (8/8).
+- PR #1 permanece abierta Draft y sin merge. `main` verificada en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. El Prompt Maestro de Mejoras Futuras conserva SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
