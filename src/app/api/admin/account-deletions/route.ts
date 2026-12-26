@@ -72,7 +72,7 @@ export async function GET(request: Request) {
   const context = await getAdminContext();
   if (!context || context.access.scope !== "global") return NextResponse.json({ error: "Se requiere alcance administrativo global." }, { status: 403, headers: noStore });
   const rawOffset = new URL(request.url).searchParams.get("offset") ?? "0";
-  if (!/^\\d+$/.test(rawOffset) || !Number.isSafeInteger(Number(rawOffset)) || Number(rawOffset) > MAX_OFFSET) {
+  if (!/^\d+$/.test(rawOffset) || !Number.isSafeInteger(Number(rawOffset)) || Number(rawOffset) > MAX_OFFSET) {
     return NextResponse.json({ error: "Paginación inválida." }, { status: 400, headers: noStore });
   }
   const offset = Number(rawOffset);

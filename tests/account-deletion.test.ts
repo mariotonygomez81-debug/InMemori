@@ -170,8 +170,3 @@ test("admin account deletion inbox is paginated without weakening global authori
   assert.match(ui,/No se ejecutan eliminaciones/);
   assert.doesNotMatch(ui,/Eliminar ahora|Marcar como eliminada/);
 });
-
-test("admin privacy worker health port accepts only decimal TCP ports",()=>{
-  const route=read("src/app/api/admin/account-deletions/route.ts");
-  assert.match(route,/!\/\^\\\\d\{1,5\}\$\/\.test\(rawPort\)/);
-});

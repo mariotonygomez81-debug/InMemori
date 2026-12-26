@@ -56,7 +56,7 @@ export function AccountDeletionInbox() {
       const data=await response.json();
       if(id!==requestId.current)return;
       if(!response.ok)throw new Error(data.error||"No se pudo cargar el historial de privacidad.");
-      const merge=<T extends {id:string}>(current:T[],incoming:T[])=>{const known=new Set(current.map(item=>item.id));return [...current,...incoming.filter(item=>!known.has(item.id))];};
+      const merge=<T extends {id:string},>(current:T[],incoming:T[])=>{const known=new Set(current.map(item=>item.id));return [...current,...incoming.filter(item=>!known.has(item.id))];};
       const incomingRequests=(data.requests??[]) as RequestItem[];
       setRequests(current=>merge(current,incomingRequests));
       setHolds(current=>merge(current,(data.holds??[]) as Hold[]));
