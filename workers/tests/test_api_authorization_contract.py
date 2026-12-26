@@ -385,7 +385,17 @@ class ApiAuthorizationContractTests(unittest.TestCase):
         self.assertIn("MAX_ROWS = 5000", route)
         self.assertIn("Content-Disposition", route)
         self.assertIn("private, no-store", route)
-        self.assertNotIn("storage_path", route)
+        # Storage paths may be read server-side only to mint short-lived signed
+        # download URLs. Raw paths and bucket names must be stripped from JSON metadata.
+        self.assertIn("storage_path", route)
+        self.assertIn("createSignedUrl", route)
+        self.assertIn("safeMediaMetadata = media.map", route)
+        self.assertIn("safeRenderJobs = renderJobs.map", route)
+        self.assertIn("safeQrPlates = qrPlates.map", route)
+        self.assertIn("mediaDownloads", route)
+        self.assertIn("mediaMetadata: safeMediaMetadata", route)
+        self.assertIn("renderJobs: safeRenderJobs", route)
+        self.assertIn("qrPlateArtifacts: safeQrPlates", route)
         self.assertNotIn("access_pin", route)
         self.assertNotIn("SUPABASE_SERVICE_ROLE_KEY", route)
 
