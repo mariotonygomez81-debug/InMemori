@@ -74,3 +74,28 @@ test("admin moderation inbox only reviews reports and does not override owner pu
  assert.match(panel,/requestId:crypto\.randomUUID\(\)/);
  assert.doesNotMatch(panel,/DELETE|delete_public_condolence|moderate_public_condolence/);
 });
+
+test("admin condolence report queue is paginated server-side with stable ordering and bounded offsets",()=>{
+ const api=read("src/app/api/admin/condolence-reports/route.ts");
+ const panel=read("src/components/admin/CondolenceReportPanel.tsx");
+ const migration=read("supabase/migrations/068_paginate_public_condolence_reports.sql");
+ assert.match(api,/PAGE_SIZE = 50/);
+ assert.match(api,/MAX_OFFSET = 100000/);
+ assert.match(api,/searchParams\.get\("offset"\)/);
+ assert.match(api,/p_limit: PAGE_SIZE \+ 1/);
+ assert.match(api,/p_offset: offset/);
+ assert.match(api,/hasMore/);
+ assert.match(api,/nextOffset/);
+ assert.match(api,/Cache-Control/);
+ assert.match(migration,/list_public_condolence_reports\(\s*p_actor_id uuid,\s*p_limit integer,\s*p_offset integer/s);
+ assert.match(migration,/g\.scope in \('operations','global'\)/);
+ assert.match(migration,/order by r\.created_at asc,r\.id asc/);
+ assert.match(migration,/limit p_limit\s+offset p_offset/);
+ assert.match(migration,/p_offset < 0 or p_offset > 100000/);
+ assert.match(migration,/revoke all on function public\.list_public_condolence_reports\(uuid,integer,integer\)/);
+ assert.match(migration,/grant execute on function public\.list_public_condolence_reports\(uuid,integer,integer\)\s+to service_role/);
+ assert.match(panel,/loadingMore/);
+ assert.match(panel,/Cargar más denuncias/);
+ assert.match(panel,/current\.map\(report=>report\.report_id\)/);
+ assert.match(panel,/requestSequence/);
+});
