@@ -2805,3 +2805,15 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - `start.sh` y el docstring del supervisor se alinean con el conjunto real de procesos.
 - No se agregan migraciones, escrituras Supabase/Storage, endpoints públicos, permisos nuevos, secretos ni configuración remota. No se abre `ACCOUNT_DELETION_PROCESSOR_RELEASED`.
 - Los contratos automáticos incluyen el nuevo estado administrativo y el inventario de los tres workers. No se ejecutan pruebas locales ni workflows manuales.
+
+## HITO 168 — directorios administrativos completos y consultables (2026-12-25)
+
+- Gap funcional: la bandeja de órdenes limitaba la consulta a las 100 más recientes y el directorio de homenajes a las 150 más recientes. La búsqueda posterior en el navegador solo podía encontrar elementos ya incluidos en esos recortes, ocultando órdenes/homenajes anteriores.
+- Se completa la consulta paginada del lado del servidor para ambos directorios, con páginas de 50 registros, orden estable por fecha e ID, desplazamiento validado, indicador `hasMore` y `nextOffset`.
+- Órdenes: búsqueda de comprador (nombre/correo), identificador exacto de orden y código de seguimiento; filtros por estado logístico y por pagos rechazados/cancelados consultados en servidor. La API no devuelve el identificador de pago ni el ID interno del titular.
+- Homenajes: búsqueda por nombre, slug y nombre del titular. La respuesta sigue limitada a metadatos operativos necesarios y elegibilidad de placa; no incluye biografía, ubicación, galería ni datos privados del homenaje.
+- UI administrativa: botón Buscar/Enter, filtros server-side y acciones «Cargar más órdenes» / «Cargar más homenajes». Los elementos ya cargados se deduplican al anexar páginas; se mantienen las acciones existentes de impresión, despacho y generación de placas, sin alterar su autorización.
+- La paginación y la búsqueda usan consultas autenticadas existentes, `no-store`, validación de offsets y límites acotados. No se agregan tablas, migraciones, dependencias, servicios, roles ni permisos.
+- Contratos de CI ampliados para verificar paginación, límites, búsqueda server-side y continuidad de los directorios. No se ejecutaron pruebas locales; la CI automática posterior a los commits funcionales queda pendiente de consulta.
+- No hubo escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues ni operaciones manuales de CI. La compuerta del procesador de privacidad permanece cerrada.
+- Progreso global estimado: 85% → **86%**, por eliminar los topes que impedían encontrar registros históricos en dos herramientas administrativas centrales; no se contabilizan commits ni pruebas como avance funcional.
