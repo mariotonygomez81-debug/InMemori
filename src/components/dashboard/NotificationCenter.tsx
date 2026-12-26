@@ -117,7 +117,7 @@ export function NotificationCenter() {
 
       {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {loading && !items.length ? <p className="mt-5 text-sm text-slate-500">Cargando tus avisos…</p>
-        : items.length === 0 ? <div className="mt-5 rounded-2xl bg-[#F4F0E8] p-5"><p className="text-sm font-semibold text-slate-800">Todavía no hay novedades.</p><p className="mt-1 text-sm text-slate-500">Cuando haya un cambio en tus pedidos o una respuesta de soporte, lo vas a encontrar acá.</p></div>
+        : items.length === 0 && !error ? <div className="mt-5 rounded-2xl bg-[#F4F0E8] p-5"><p className="text-sm font-semibold text-slate-800">Todavía no hay novedades.</p><p className="mt-1 text-sm text-slate-500">Cuando haya un cambio en tus pedidos o una respuesta de soporte, lo vas a encontrar acá.</p></div>
         : <ul className="mt-5 space-y-2">
           {items.map(item => {
             const Icon = item.notification_type === "support_reply" ? MessageCircle : Package;
