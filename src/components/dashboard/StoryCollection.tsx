@@ -242,7 +242,7 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
           <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2">
             <Search size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
             <span className="sr-only">Buscar historias</span>
-            <input value={query} onChange={event => setQuery(event.target.value)} disabled={isSearching || isLoadingMore} placeholder="Buscar personas, mascotas, historias o enlaces" className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-slate-400" />
+            <input value={query} onChange={event => setQuery(event.target.value)} disabled={isSearching || isLoadingMore} placeholder="Buscar personas, mascotas, historias o enlaces" maxLength={120} className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-slate-400" />
           </label>
           {query.length > 0 && (
             <button type="button" onClick={() => { setQuery(""); void searchStories("", filter, categoryFilter, sortOrder); }} disabled={isSearching || isLoadingMore} aria-label="Limpiar búsqueda de historias"
