@@ -33,3 +33,11 @@ La CI automática del SHA funcional se consultará por sus eventos push y pull_r
 
 ## Aclaración de seguridad
 Los enlaces temporales de Storage incluyen la referencia del objeto y una firma bearer válida durante 600 segundos. Los paths no aparecen como campos separados en los metadatos exportados, pero la URL completa debe protegerse como credencial temporal: no compartirla públicamente ni registrarla en logs. Los tokens excluidos del JSON son los de sesión/proveedor y secretos persistentes.
+
+
+## Verificación final observada
+- SHA funcional/contractual: 3a9f32956079f0bbc8b2faba6bc1dca30acc2d14.
+- CI automática: **9/9 SUCCESS** (7 pull_request + 2 push); 0 fallos y 0 pendientes.
+- App-checks: **402/402 pruebas PASS**; TypeScript estricto SUCCESS; ESLint SUCCESS con cinco advertencias no bloqueantes; npm audit: 0 vulnerabilidades.
+- La primera ejecución automática encontró una aserción estática Docker obsoleta que prohibía el uso server-side de storage_path. Se actualizó el contrato para verificar sanitización de metadatos y firma temporal; la CI automática final terminó 9/9 SUCCESS.
+- No se ejecutaron pruebas locales, workflows manuales ni contenedores. No hubo escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues.
