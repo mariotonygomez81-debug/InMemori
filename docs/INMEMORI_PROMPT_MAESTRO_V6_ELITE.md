@@ -3155,3 +3155,15 @@ Los paths de Storage no se incluyen como campos de los metadatos exportados. Los
 - `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece intacto (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
 - La CI aprobada valida los contratos y verificaciones automatizadas configurados en el repositorio; no equivale a una prueba E2E productiva ni acredita despliegue. No hubo pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues.
 - Hito 189 cerrado documentalmente. Progreso global estimado: **98%** (estimación manual, no métrica automática).
+
+
+## HITO 190 — trazabilidad diferida en la bandeja de privacidad (2026-12-26)
+
+- La bandeja administrativa de solicitudes de eliminación deja de cargar de entrada eventos, verificaciones, retenciones y ejecuciones para todas las solicitudes de la página. El GET de listado devuelve únicamente las solicitudes paginadas y el estado sanitario del worker.
+- La trazabilidad se consulta en el mismo handler administrativo mediante `requestId`, solo cuando un administrador global expande «Ver trazabilidad y retenciones». Se conserva `private, no-store`, validación UUID, verificación de existencia y filtros por `request_id` en las cuatro tablas de detalle.
+- La UI conserva los datos existentes de auditoría, verificaciones, ejecuciones y retenciones; agrega estados de carga/error y reintento. Tras una mutación confirmada vuelve a consultar los detalles abiertos. No se cambian transiciones, consentimiento, retención, worker ni reglas de borrado.
+- La consulta diferida se integra en la ruta ya inventariada `/api/admin/account-deletions`; no se agrega un handler API adicional ni se amplía el inventario de seguridad.
+- Se amplía `tests/account-deletion.test.ts` para verificar que el listado no consulta las tablas históricas y que el detalle permanece bajo alcance global, privado y filtrado por solicitud.
+- CI automática del HEAD funcional `7777e5dd95a417f216b0080b6ad9ddbf386ae27b`: **10/10 SUCCESS** (3 `push`, 7 `pull_request`). La primera iteración detectó una discrepancia de inventario al introducir una ruta nueva; se corrigió integrando el detalle en el handler existente y la CI del HEAD final terminó completamente verde.
+- Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, nuevos recursos ni costos. `main` permanece intacta. El Prompt Maestro de Mejoras Futuras conserva su blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
+- Progreso global estimado: **98% → 98%** (manual; mejora el rendimiento del panel de privacidad sin certificar la operatividad E2E productiva).

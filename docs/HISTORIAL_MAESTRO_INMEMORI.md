@@ -9076,3 +9076,17 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - Prompt Maestro de Mejoras Futuras intacto, blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
 - Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues. La CI no se presenta como certificación E2E productiva.
 - **Hito 189 cerrado.** Progreso global estimado: 98% (manual).
+
+
+## HITO 190 — trazabilidad bajo demanda del Centro de Administración (2026-12-26)
+
+- HEAD documental de partida: `e6347694a20b1dc88b44489c4bd6260da3edbd82`. CI inicial consultada antes de construir: 2/2 `push` y 7/7 `pull_request`, todos SUCCESS. Se leyeron los cuatro documentos rectores.
+- Inventario: los hitos 183–189 ya cubrían búsqueda/paginación de biblioteca, soporte, directorios administrativos, exportación, condolencias y notificaciones. Se eligió el sobrecoste de la bandeja de eliminación de cuenta: el listado obtenía el historial completo de eventos, verificaciones, ejecuciones y retenciones para hasta 50 solicitudes, aunque el administrador no las hubiera abierto.
+- Se separó el listado de la consulta de detalle. El listado conserva la paginación de 50 y el estado del worker; el detalle se obtiene bajo demanda usando `requestId` en el handler ya inventariado `/api/admin/account-deletions`.
+- El detalle exige administrador de alcance global, valida el UUID y la existencia de la solicitud, filtra cada lectura por el mismo `request_id` y devuelve `private, no-store`. No se modifican las RPC, las migraciones, el procesador, las retenciones ni las reglas de consentimiento.
+- La interfaz permite expandir/cerrar trazabilidad, ver ejecuciones, eventos, verificaciones y retenciones, reintentar una lectura fallida y actualizar el snapshot abierto después de una mutación confirmada. La bandeja inicial ya no transporta los historiales de solicitudes no seleccionadas.
+- Contrato ampliado en `tests/account-deletion.test.ts`. No se ejecutaron pruebas locales.
+- HEAD funcional final: `7777e5dd95a417f216b0080b6ad9ddbf386ae27b`. CI automática final: **10/10 SUCCESS** — 3 ejecuciones `push` y 7 `pull_request`. La iteración inicial había señalado que una ruta nueva debía incorporarse a la matriz API; se mantuvo la ruta existente y la CI final confirmó el inventario completo.
+- PR #1 continúa abierta en Draft, sin merge; `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. Prompt Maestro de Mejoras Futuras intacto, blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
+- Sin workflows manuales, pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, nuevos recursos ni costos.
+- **Hito 190 cerrado.** Progreso global estimado: **98%** (manual, no métrica automática).

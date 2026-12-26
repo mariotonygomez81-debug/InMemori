@@ -1012,3 +1012,14 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - PR #1 sigue abierta en Draft y sin merge; `main` permanece intacta. Prompt Maestro de Mejoras Futuras sin cambios.
 - Sin pruebas locales, operaciones remotas Supabase/Storage, migraciones, cambios Render ni despliegues.
 - Hito 189 cerrado documentalmente; la validación CI no sustituye pruebas E2E en producción.
+
+
+## Aplicación UI/UX — HITO 190 — trazabilidad administrativa bajo demanda (2026-12-26)
+
+- La tarjeta de cada solicitud de eliminación presenta una acción explícita para abrir o cerrar «Trazabilidad y retenciones». La información histórica no se solicita ni se representa hasta que el administrador global abre esa tarjeta.
+- Al expandir se muestran estados de carga, error y reintento; el contenido conserva eventos, verificaciones del procesador, estado de ejecución y retenciones. Una mutación confirmada refresca el detalle que permanezca abierto.
+- El cierre del panel desmonta la consulta; el detalle se mantiene aislado por ID de solicitud. Se conservan los mensajes de privacidad y los controles existentes para revisión, aprobación y retenciones.
+- La bandeja inicial mantiene su paginación y muestra únicamente solicitudes y estado del worker. No se ocultan estados de error ni se sugieren acciones de borrado no disponibles.
+- El endpoint de detalle usa el handler API existente, requiere alcance administrativo global y respuestas privadas/no-store. No se modifican permisos ni flujos del titular.
+- Contrato UI/API añadido en `tests/account-deletion.test.ts`. CI automática del HEAD funcional `7777e5dd95a417f216b0080b6ad9ddbf386ae27b`: **10/10 SUCCESS**.
+- Sin pruebas locales, migraciones, escrituras remotas, cambios Render ni despliegues. Progreso global estimado: 98% → 98% (estimación manual).
