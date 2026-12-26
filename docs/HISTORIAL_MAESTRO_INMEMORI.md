@@ -9099,3 +9099,10 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - La interfaz solicita eventos al abrir el historial de una orden y permite avanzar por todas las páginas. La anexión deduplica por ID.
 - Contratos de regresión para autorización por titular, límites de página, cabeceras privadas, ausencia de carga masiva y controles de historial. Cierre sujeto a CI automática exitosa; no se ejecutan pruebas locales ni operaciones remotas, migraciones, cambios Render o despliegues.
 - El Prompt Maestro de Mejoras Futuras permanece intacto. Progreso global estimado: **90%** (manual, provisional).
+
+
+### Verificación final — Hito 191 (2026-12-26)
+- Commit funcional `4e8153783a16256a9c6ae9f0cddd25a1872fed2c`: **9/9 CI SUCCESS** (2 `push` + 7 `pull_request`).
+- PR #1 abierta en Draft, sin merge; `main` intacta. Prompt Maestro de Mejoras Futuras intacto, SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
+- Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues ni workflows manuales. La CI no certifica E2E productiva.
+- **Hito 191 cerrado.** Progreso global estimado de referencia: **90%** (manual, provisional).

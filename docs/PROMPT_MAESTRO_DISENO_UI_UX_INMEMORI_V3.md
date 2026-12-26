@@ -1031,3 +1031,9 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - «Cargar movimientos anteriores» solicita páginas siguientes de 50 eventos, mantiene la secuencia cronológica y evita duplicados.
 - La actualización del estado solicita solo la primera página del historial de esa orden; los estados de carga y error se muestran en la tarjeta correspondiente.
 - La lista principal conserva su paginación sin transportar eventos históricos de otras órdenes. No se modifican permisos, estados de pago ni acciones de titularidad.
+
+
+### Verificación final — Hito 191 (2026-12-26)
+- CI automática del commit funcional `4e8153783a16256a9c6ae9f0cddd25a1872fed2c`: **9/9 SUCCESS** (2 `push` y 7 `pull_request`). TypeScript estricto, suite de aplicación y ESLint completados correctamente.
+- PR #1 continúa en Draft y sin merge; `main` intacta. Sin pruebas locales, escrituras remotas, migraciones, cambios Render ni despliegues.
+- Hito 191 cerrado documentalmente. Progreso global estimado: **90%** (manual, provisional).

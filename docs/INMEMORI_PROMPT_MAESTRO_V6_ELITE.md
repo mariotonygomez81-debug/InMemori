@@ -3177,3 +3177,9 @@ Los paths de Storage no se incluyen como campos de los metadatos exportados. Los
 - Los eventos conservan orden cronológico ascendente estable por `occurred_at` e `id`; la UI deduplica por ID al anexar páginas.
 - Contratos ampliados en `tests/order-tracking.test.ts`. Sin pruebas locales, operaciones remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, workflows manuales, recursos nuevos ni costos. `main` no se modifica. El Prompt Maestro de Mejoras Futuras permanece intacto.
 - Progreso global estimado de referencia: **90%** (manual y provisional; no métrica automática).
+
+
+### Verificación final — Hito 191 (2026-12-26)
+- HEAD funcional `4e8153783a16256a9c6ae9f0cddd25a1872fed2c`: CI automática **9/9 SUCCESS** (2 ejecuciones `push` y 7 `pull_request`). El commit incluye el tipado corregido y contratos actualizados para el historial bajo demanda.
+- La CI confirma los checks configurados en GitHub; no representa prueba E2E productiva ni despliegue. Sin pruebas locales, operaciones remotas Supabase/Storage, migraciones remotas, cambios Render o workflows manuales.
+- PR #1 permanece abierta en Draft y sin merge; `main` permanece intacta. Prompt Maestro de Mejoras Futuras sin cambios (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`). Progreso global estimado: **90%** (manual y provisional).
