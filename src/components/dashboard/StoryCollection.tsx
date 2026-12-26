@@ -173,7 +173,7 @@ export function StoryCollection({ stories, initialHasMore, verifiedPaidOrderIds,
       pet: loadedStories.filter(story => !story.archived_at && story.category === "pet").length,
       historical: loadedStories.filter(story => !story.archived_at && story.category === "historical").length
     }
-  }), [stories]);
+  }), [loadedStories]);
   const reviewCount = loadedStories.filter(story => !story.archived_at && story.is_preview_draft && story.is_public).length;
   const hasActiveCriteria = Boolean(query.trim()) || filter !== "all" || categoryFilter !== "all" || sortOrder !== "newest";
   const resetLibraryView = () => {
@@ -238,7 +238,7 @@ export function StoryCollection({ stories, initialHasMore, verifiedPaidOrderIds,
       {archiveError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{archiveError}</p>}
       {archiveNotice && <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{archiveNotice}</p>}
       <p className="mt-3 text-xs text-slate-500" aria-live="polite">
-        Mostrando {visibleStories.length} de {filter === "archived" ? libraryCounts.status.archived : libraryCounts.status.all} {stories.length === 1 ? "historia" : "historias"}
+        Mostrando {visibleStories.length} de {filter === "archived" ? libraryCounts.status.archived : libraryCounts.status.all} {loadedStories.length === 1 ? "historia" : "historias"}
       </p>
       {hasActiveCriteria && (
         <div className="mt-2 flex justify-end">
