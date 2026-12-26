@@ -35,6 +35,7 @@ export default async function DashboardPage() {
     supabase.from("memorials")
       .select("id,order_id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,created_at,archived_at,is_preview_draft,is_public,published_at", { count: "exact" })
       .eq("user_id", user.id)
+      .is("archived_at", null)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(0, 50),
