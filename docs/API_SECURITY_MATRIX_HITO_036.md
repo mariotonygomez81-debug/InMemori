@@ -56,7 +56,7 @@
 | /api/preview-drafts/cleanup | POST | Bearer secreto interno; limpieza de borradores vencidos | Bearer server-to-server admitido; secreto obligatorio | Sin cuerpo | No-store global |
 | /api/preview-drafts | POST | Público, rate limit por IP confiable; crea borrador temporal y cookie firmada | Same-origin en navegador | JSON 16 KiB | No-store global |
 | /api/public/memorials/[slug]/condolence-reports | POST | Público; slug publicado, consentimiento vigente y condolencia aprobada; motivos acotados, clave idempotente y límites por mensaje/memorial | Same-origin en navegador | JSON 4 KiB | No-store global |
-| /api/public/memorials/[slug]/condolences | POST | Público, rate limit y moderación; slug publicado, contenido validado, no publica directamente | Same-origin en navegador | JSON 16 KiB | No-store global |
+| /api/public/memorials/[slug]/condolences | GET/POST | GET: solo proyección pública de mensajes aprobados, paginación estable acotada; POST: público, rate limit y moderación, no publica directamente | GET read-only; POST same-origin en navegador | GET offset acotado; POST JSON 16 KiB | No-store global |
 | /api/public/memorials/[slug]/status | GET | Público; consulta de estado publicado únicamente; GET sin efectos secundarios | No aplica | Sin cuerpo | No-store global |
 | /api/referrals/capture | POST | Público, rate limit; código/plan validados y cookie de atribución firmada | Same-origin en navegador | JSON 2 KiB | No-store global |
 | /api/webhooks/mercadopago | POST | Server-to-server; firma Mercado Pago y request ID verificados; estado/importe reconciliados con proveedor y orden | Exento solo por cabeceras de firma; endpoint valida firma criptográfica | JSON 64 KiB | No-store global |
