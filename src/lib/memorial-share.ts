@@ -17,7 +17,9 @@ export async function shareMemorialLink(
 ): Promise<MemorialShareResult> {
   if (platform.share) {
     try {
-      const capitalizedLabel = shareLabel === "homenaje" ? "Homenaje" : "Historia";\n      await platform.share({ title: `${capitalizedLabel} de ${title}`, text: `Compartí este ${shareLabel} de InMemori.`, url });
+      const capitalizedLabel = shareLabel === "homenaje" ? "Homenaje" : "Historia";
+      const article = shareLabel === "homenaje" ? "este" : "esta";
+      await platform.share({ title: `${capitalizedLabel} de ${title}`, text: `Compartí ${article} ${shareLabel} de InMemori.`, url });
       return "shared";
     } catch (error) {
       if (isAbortError(error)) return "cancelled";
