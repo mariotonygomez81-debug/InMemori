@@ -1060,3 +1060,12 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - La suspensión no elimina el historial ni impide la conciliación administrativa de comisiones ya devengadas. El portal del aliado continúa requiriendo una relación activa.
 - La autorización visual global no sustituye la validación server-side: GET y POST comprueban alcance y la RPC vuelve a validar el grant global vigente. No se expone el control a administradores de operaciones.
 - CI automática del HEAD funcional 83f18a19ac50a1ccec99f9aab06093418a10faac: 10/10 SUCCESS; TypeScript estricto, 408/408 pruebas y ESLint sin errores (5 advertencias no bloqueantes).
+
+## Aplicación UI/UX — HITO 194 — vista previa gratuita de historias de vida (2026-12-26)
+
+- El formulario gratuito sin registro cambia su lenguaje de «¿A quién recordamos?» a «¿Para quién es esta historia?» y presenta controles para propósito y estado vital. Las opciones se adaptan a persona o mascota; no se exige tarjeta ni registro para crear la vista previa.
+- El estado vital es explícito y opcional. Al seleccionar «Está viva/o», se limpia y deshabilita la fecha de fallecimiento; la validación server-side vuelve a comprobar la coherencia. El selector y el resto del borrador quedan bloqueados mientras se recupera o reanuda una carga, preservando el comportamiento seguro de recuperación.
+- La vista previa temporal muestra el propósito seleccionado, un encabezado no póstumo cuando corresponde y títulos de contenido adecuados para álbumes o historias en vida. Los textos de conservación y navegación usan «historia» de forma neutral.
+- La vinculación posterior a cuenta conserva propósito y estado vital junto con el contenido y las fotografías. El borrador permanece privado; la publicación de life_status sigue sujeta al consentimiento separado y revocable ya existente.
+- Los campos nuevos tienen defaults compatibles con borradores anteriores. No se altera el límite de tres fotos, la caducidad de 48 horas, el token bearer portable, la cookie HttpOnly ni los estados de recuperación.
+- CI del HEAD final e119387583eefe451384c5a3789e71714e1dbc44: 9/9 workflows SUCCESS; TypeScript estricto y 410/410 pruebas PASS; ESLint 0 errores y 5 warnings no bloqueantes.

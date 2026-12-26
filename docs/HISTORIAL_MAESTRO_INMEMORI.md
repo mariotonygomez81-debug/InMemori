@@ -9153,3 +9153,25 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - La validación PostgreSQL fue en instancia desechable de CI, no en Supabase remoto. Sin pruebas locales, Docker local, workflows manuales, escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, recursos nuevos ni costos.
 - PR #1 abierta en Draft y sin merge; main intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. Prompt Maestro de Mejoras Futuras sin cambios, blob SHA bde231dd62e0f01800505d6312268b2b30caa014.
 - Hito 193 cerrado funcionalmente, sujeto a CI automática del commit documental final. Progreso global estimado: 92% (manual y provisional; no certifica operación E2E productiva).
+
+## HITO 194 — vista previa anónima coherente con historias de vida (2026-12-26)
+
+### Punto de partida y prioridad P0
+- HEAD documental inicial: 7cf4df28cb3ba04b3ddd14993eb59c53de5acd18. Se leyeron primero Prompt Maestro V6, Historial Maestro, Prompt Maestro de Mejoras Futuras y Diseño UI/UX V3.
+- La revisión del modelo confirmó que Hitos 094–096 ya habían incorporado story_purpose y life_status a memorials, con consentimiento separado y revocable para publicar el estado vital. Sin embargo, la vista previa gratuita anónima seguía aceptando solo category/full_name/fechas/texto y su claim no transfería propósito/estado vital. Esto dejaba el recorrido sin registro menos completo que el editor privado autenticado.
+- No se repitieron Hitos 095/096: el alcance de este hito fue conectar esos campos con el flujo anónimo y la transferencia durable ya existente.
+
+### Implementación
+- FreePreviewForm incorpora selector de propósito y estado vital, defaults, labels y copy dinámicos para personas y mascotas. Una historia marcada como viva limpia y deshabilita la fecha de fallecimiento.
+- anonymousPreviewSchema valida purpose/status con enums estrictos y mantiene compatibilidad mediante memorial/not_specified por defecto. Rechaza estado alive con death_date.
+- POST /api/preview-drafts persiste explícitamente los campos en el borrador temporal. GET /api/preview-drafts/[id] y getOwnedPreviewDraft los recuperan bajo el token/cookie de propiedad. AnonymousPreview presenta propósito y copy neutrales según el caso.
+- Migración 072 añade columnas y CHECK constraints a preview_drafts, y reemplaza finalize_preview_claim_transfer manteniendo íntegro el fencing del claim/journal. La transacción final crea memorials con los valores explícitos del borrador y conserva los grants existentes.
+- La vista pública y la política de consentimiento no se alteran. life_status solo puede proyectarse en publicación con el consentimiento separado y revocable ya implementado en 058. No se expone la tabla preview_drafts a anon/authenticated.
+- Se amplían los contratos de preview-validation y ambas matrices de seguridad API; el workflow PostgreSQL aplica 072 y valida esquema, constraints, grants, claim y gate de consentimiento.
+
+### Verificación y restricciones
+- Commit funcional: d86d39d143ccc077e76bb081bc67411ab5b3fdf7. Un test existente esperaba seis campos bloqueados durante recuperación; se corrigió la expectativa para los siete controles que conservan el bloqueo, con aserciones adicionales sobre los nuevos selectores. Commit correctivo final: e119387583eefe451384c5a3789e71714e1dbc44.
+- CI automática final: **2/2 push + 7/7 pull_request = 9/9 SUCCESS**. TypeScript estricto SUCCESS; **410/410 pruebas PASS, 0 fallos**; ESLint SUCCESS con 0 errores y 5 warnings no bloqueantes. PostgreSQL desechable aplicó migración 072 y aprobó sus assertions; render/cola, audio, supervisor, vídeo read-only y Docker runtime contract SUCCESS.
+- No se ejecutaron pruebas locales ni workflows manuales. Sin escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, recursos nuevos ni costos.
+- PR #1 continúa abierta en Draft, sin merge. main permanece intacta. Prompt Maestro de Mejoras Futuras no modificado (blob SHA bde231dd62e0f01800505d6312268b2b30caa014).
+- **Hito 194 cerrado. Progreso global estimado: 93%** (manual y provisional; la continuidad del flujo gratuito está implementada y validada por CI, sin certificar operación E2E productiva).
