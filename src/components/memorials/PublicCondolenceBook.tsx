@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ReportPublicCondolence } from "@/components/memorials/ReportPublicCondolence";
 
 export type PublicCondolence = {
@@ -8,8 +8,21 @@ export type PublicCondolence = {
 };
 
 export default function PublicCondolenceBook({
-  slug,messages,acceptingMessages
-}: {slug:string;messages:PublicCondolence[];acceptingMessages:boolean}) {
+  slug,messages,acceptingMessages,initialHasMore=false,initialNextOffset=messages.length
+}: {slug:string;messages:PublicCondolence[];acceptingMessages:boolean;initialHasMore?:boolean;initialNextOffset?:number}) {
+  const [visibleMessages,setVisibleMessages]=useState(messages);
+  const [hasMore,setHasMore]=useState(initialHasMore);
+  const [nextOffset,setNextOffset]=useState(initialNextOffset);
+  const [loadingMore,setLoadingMore]=useState(false);
+  const [loadMoreError,setLoadMoreError]=useState("");
+  const pageRequest=useRef(0);
+  useEffect(()=>{
+    pageRequest.current+=1;
+    setVisibleMessages(messages);
+    setHasMore(initialHasMore);
+    setNextOffset(initialNextOffset);
+    setLoadMoreError("");
+  },[slug,messages,initialHasMore,initialNextOffset]);
   const [authorName,setAuthorName]=useState("");
   const [message,setMessage]=useState("");
   const [lightCandle,setLightCandle]=useState(false);
@@ -20,6 +33,41 @@ export default function PublicCondolenceBook({
   const [submissionKey,setSubmissionKey]=useState<string|null>(null);
   const [uncertain,setUncertain]=useState(false);
   const storageKey=`inmemori:condolence-submission:${slug}`;
+
+  async function loadMore() {
+    if (loadingMore || !hasMore) return;
+    const requestId=++pageRequest.current;
+    setLoadingMore(true);setLoadMoreError("");
+    try {
+      const response=await fetch(`/api/public/memorials/${encodeURIComponent(slug)}/condolences?offset=${nextOffset}`,{cache:"no-store"});
+      const data:unknown=await response.json();
+      if(requestId!==pageRequest.current)return;
+      if(!response.ok||!data||typeof data!=="object") {
+        const detail=data&&typeof data==="object"&&"error" in data&&typeof data.error==="string"?data.error:"No se pudieron cargar más mensajes.";
+        throw new Error(detail);
+      }
+      const payload=data as {messages?:unknown;hasMore?:unknown;nextOffset?:unknown};
+      if(!Array.isArray(payload.messages)||typeof payload.hasMore!=="boolean"||
+        !Number.isSafeInteger(payload.nextOffset)||Number(payload.nextOffset)<nextOffset||
+        !payload.messages.every((item:unknown)=>!!item&&typeof item==="object"&&
+          typeof (item as PublicCondolence).id==="string"&&typeof (item as PublicCondolence).author_name==="string"&&
+          typeof (item as PublicCondolence).message==="string"&&typeof (item as PublicCondolence).created_at==="string"&&
+          typeof (item as PublicCondolence).candle_lit==="boolean")) {
+        throw new Error("La respuesta de mensajes está incompleta. Volvé a intentar.");
+      }
+      const incoming=payload.messages as PublicCondolence[];
+      setVisibleMessages(current=>{
+        const known=new Set(current.map(item=>item.id));
+        return [...current,...incoming.filter(item=>!known.has(item.id))];
+      });
+      setHasMore(payload.hasMore);
+      setNextOffset(Number(payload.nextOffset));
+    } catch(cause) {
+      if(requestId===pageRequest.current)setLoadMoreError(cause instanceof Error?cause.message:"No se pudieron cargar más mensajes.");
+    } finally {
+      if(requestId===pageRequest.current)setLoadingMore(false);
+    }
+  }
 
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -69,13 +117,19 @@ export default function PublicCondolenceBook({
     <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">Un espacio para acompañar</p>
     <h2 id="condolence-book-title" className="mt-1 font-display text-2xl font-semibold">Libro de condolencias</h2>
     <p className="mt-2 text-sm leading-6 text-slate-600">Compartí un recuerdo o unas palabras de afecto. Cada mensaje es revisado por la familia antes de hacerse público.</p>
-    {messages.length>0 ? <ul className="mt-5 space-y-3">{messages.map((item,index)=><li key={item.id} className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-4">
+    {visibleMessages.length>0 ? <ul className="mt-5 space-y-3">{visibleMessages.map((item,index)=><li key={item.id} className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold text-slate-900">{item.author_name}</p>
         {item.candle_lit && <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900" aria-label="Vela virtual encendida">🕯️ Vela encendida</span>}</div>
       <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-slate-700">{item.message}</p>
       <p className="mt-2 text-xs text-slate-500">{new Intl.DateTimeFormat("es-AR",{dateStyle:"medium"}).format(new Date(item.created_at))}</p>
       <ReportPublicCondolence slug={slug} condolenceId={item.id}/>
     </li>)}</ul> : <p className="mt-5 rounded-xl bg-[#FAF9F6] p-4 text-sm text-slate-600">Todavía no hay mensajes publicados. Podés ser la primera persona en dejar unas palabras.</p>}
+    {hasMore && <div className="mt-4">
+      <button type="button" onClick={()=>void loadMore()} disabled={loadingMore} className="min-h-11 w-full rounded-full border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-800 disabled:opacity-50">
+        {loadingMore ? "Cargando mensajes…" : "Cargar más mensajes"}
+      </button>
+      {loadMoreError && <p role="alert" className="mt-2 text-sm text-red-700">{loadMoreError}</p>}
+    </div>}
     {acceptingMessages ? <form onSubmit={submit} className="mt-6 space-y-4 border-t border-slate-100 pt-5">
       <h3 className="font-semibold">Dejá tu mensaje</h3>
       {uncertain && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Conservamos el mismo identificador de envío. No cambies el contenido: el reintento recupera la solicitud anterior si ya fue recibida.</p>}
