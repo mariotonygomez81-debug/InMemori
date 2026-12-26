@@ -40,7 +40,7 @@ test("notification API authenticates owners, never trusts a supplied owner id, a
   assert.match(api, /private, no-store/);
   assert.match(api, /notificationId: z\.string\(\)\.uuid\(\)/);
   assert.doesNotMatch(api, /userId|ownerId/);
-  assert.match(api, /\.is\("read_at", null\)/);
+  assert.match(api, /\.is\("read_at", null\)/);\n  assert.match(api, /PAGE_SIZE = 50/);\n  assert.match(api, /MAX_OFFSET = 100000/);\n  assert.match(api, /searchParams\.get\("offset"\)/);\n  assert.match(api, /Number\.isSafeInteger\(offset\)/);\n  assert.match(api, /\.range\(offset, offset \+ PAGE_SIZE\)/);\n  assert.match(api, /hasMore/);\n  assert.match(api, /nextOffset/);
 });
 
 test("customer dashboard exposes persistent order and support notifications", () => {
@@ -53,7 +53,7 @@ test("customer dashboard exposes persistent order and support notifications", ()
   assert.match(ui, /Marcar como leída/);
   assert.match(ui, /Ver conversación/);
   assert.match(ui, /Ver pedido/);
-  assert.match(ui, /no-store/);
+  assert.match(ui, /no-store/);\n  assert.match(ui, /loadingMore/);\n  assert.match(ui, /Cargar más avisos/);\n  assert.match(ui, /requestSequence/);\n  assert.match(ui, /current\.map\(item => item\.id\)/);
 });
 
 test("both API security matrices include the owner-scoped notification route", () => {
