@@ -985,3 +985,15 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - El indicador de pendientes aclara que cuenta solo los mensajes cargados. El resumen de aprobados/rechazados también identifica el alcance parcial.
 - Las acciones de aprobar, rechazar, eliminar y administrar consentimiento conservan sus rutas y autorizaciones actuales.
 - CI del SHA funcional 01c2cfb64b4446779d3eb1276a22d615d33d0fb3: 9/9 SUCCESS; 403/403 pruebas PASS; TypeScript estricto SUCCESS; ESLint SUCCESS (cinco advertencias no bloqueantes); npm audit 0 vulnerabilidades.
+
+
+
+## Aplicación UI/UX — HITO 188 — Centro de soporte con historial incremental (2026-12-26)
+
+- La lista de conversaciones muestra metadatos del ticket sin descargar el contenido de todos los mensajes.
+- Al seleccionar una conversación se carga su primera página de hasta 50 mensajes.
+- El control «Cargar mensajes anteriores» obtiene páginas adicionales sin reemplazar lo ya visible; muestra estados de carga y error, y evita duplicados.
+- Al cambiar de conversación se limpia el historial anterior y se invalidan respuestas tardías, para que un ticket no muestre mensajes de otro.
+- Se conserva el formulario de respuesta, los estados del ticket y el aviso de conversación cerrada. El panel administrativo y el Centro de soporte del titular comparten el mismo patrón de consulta incremental.
+- La bandeja mantiene también su paginación de conversaciones, filtros administrativos y acciones existentes.
+- La UI no muestra rutas internas, identificadores de otros titulares ni datos de mensajes de conversaciones no seleccionadas.
