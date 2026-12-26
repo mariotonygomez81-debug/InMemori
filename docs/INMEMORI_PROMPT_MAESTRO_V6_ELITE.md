@@ -3026,3 +3026,16 @@ Progreso global estimado: **98% → 98%** (estimación manual; la mejora complet
 - CI automática: 9/9 SUCCESS (7 pull_request + 2 push). TypeScript estricto, 398/398 pruebas de aplicación, ESLint y auditoría npm sin vulnerabilidades; también finalizaron correctamente los contratos de supervisor, PostgreSQL/cola, migraciones según matriz, audio privado, inventario de vídeo y Docker estático.
 - La primera ejecución automática señaló dos contratos: el target TypeScript no admite el flag Unicode u de esa expresión regular y una prueba de paginación esperaba el contador de solicitudes anterior. Se corrigieron la validación a un patrón compatible y el contrato para comprobar el identificador de petición independiente de usuarios. La ejecución final indicada terminó 9/9 SUCCESS.
 - No se ejecutaron pruebas locales ni workflows manuales. No hubo escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues ni costos.
+
+## HITO 183 — búsqueda y filtros globales de la biblioteca personal (2026-12-26)
+
+- La biblioteca del titular ya no presenta como búsqueda global un filtro limitado a las 50 historias descargadas. La ruta autenticada existente `GET /api/dashboard/stories` aplica en servidor el criterio opcional `q`, filtros allowlisted de estado/categoría y orden solicitado.
+- La búsqueda cubre nombre, slug/identificador, epitafio/dedicatoria, propósito, categoría, UUID exacto y fecha ISO exacta para fechas de nacimiento, fallecimiento y creación. Se reconocen etiquetas localizadas de categorías y propósitos.
+- `q` se recorta, limita a 120 caracteres y se valida con allowlist antes de construir filtros PostgREST. Estados admitidos: activas, archivadas, borradores, publicadas, privadas y requieren revisión. Categorías admitidas: persona, mascota e histórica. Orden: más recientes, más antiguas y nombre A–Z.
+- La consulta siempre deriva el titular de `supabase.auth.getUser()` y aplica `user_id = user.id`; nunca acepta identidad desde el navegador. Páginas de 50, orden estable con desempate por ID y conteo exacto owner-scoped. La cifra de estados inconsistentes se consulta aparte dentro del mismo titular y excluye archivadas.
+- La elegibilidad de pago y cápsulas Legado se vuelve a calcular solo para los IDs de orden vinculados a las historias de la página devuelta. La UI reemplaza esos conjuntos al buscar y los acumula sin duplicados al paginar.
+- La interfaz usa un envío explícito de búsqueda, muestra el total de coincidencias, conserva los filtros aplicados al cargar más y descarta respuestas obsoletas. No mezcla páginas de criterios diferentes ni permite paginar mientras hay criterios sin aplicar. Los errores mantienen el último conjunto visible.
+- No se modifican estados, consentimiento, publicación, permisos, roles, contenido ni medios. Sin endpoints nuevos, migraciones, tablas, dependencias, escrituras remotas Supabase/Storage, cambios Render, despliegues ni pruebas locales.
+- Los documentos de matrices de seguridad reflejan los nuevos parámetros y conservan `private, no-store` y `Vary: Cookie`. El Prompt Maestro de Mejoras Futuras permanece intacto.
+
+Progreso global estimado: **98% → 98%** (estimación manual; esta mejora elimina una limitación de búsqueda en la biblioteca, pero no certifica por sí sola todos los recorridos de 1.0).
