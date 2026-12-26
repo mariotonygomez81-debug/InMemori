@@ -1,4 +1,4 @@
-"""Supervises both InMemori workers and exposes process health over HTTP.
+"""Supervises all configured InMemori workers and exposes process health over HTTP.
 
 Run from the repository root:
     python -m workers.worker_supervisor
