@@ -248,3 +248,55 @@ class AccountDeletionProcessorPostgreSQLTests(unittest.TestCase):
                 self.assertEqual(cursor.fetchone()[0], "[contenido anonimizado por solicitud de eliminación]")
                 cursor.execute("select status from public.account_deletion_requests where id=%s", (request_id,))
                 self.assertEqual(cursor.fetchone()[0], "completed")
+
+    def test_approved_request_can_be_withdrawn_only_before_processor_run_exists(self):
+        first_user, first_request, second_user, second_request = [str(uuid.uuid4()) for _ in range(4)]
+        with self.connection:
+            with self.connection.cursor() as cursor:
+                cursor.execute("select set_config('request.jwt.claim.role','service_role',true)")
+                for user_id in (first_user, second_user):
+                    cursor.execute("insert into auth.users(id,email) values (%s,%s)", (user_id, f"{user_id}@withdraw.test"))
+                for request_id, user_id in ((first_request, first_user), (second_request, second_user)):
+                    cursor.execute(
+                        """insert into public.account_deletion_requests
+                           (id,user_id,requester_email_sha256,consent_version,status)
+                           values (%s,%s,%s,'account-erasure-v1','approved')""",
+                        (request_id, user_id, hashlib.sha256(user_id.encode()).hexdigest()),
+                    )
+
+                cursor.execute("select public.withdraw_account_deletion_request(%s,%s)", (first_user, first_request))
+                self.assertTrue(cursor.fetchone()[0])
+                cursor.execute("select status from public.account_deletion_requests where id=%s", (first_request,))
+                self.assertEqual(cursor.fetchone()[0], "withdrawn")
+                cursor.execute(
+                    "select details->>'withdrawal_stage',details->>'processing_started' "
+                    "from public.account_deletion_request_events where request_id=%s and event_type='withdrawn'",
+                    (first_request,),
+                )
+                self.assertEqual(cursor.fetchone(), ("approved", "false"))
+                cursor.execute("savepoint withdrawn_begin")
+                with self.assertRaises(psycopg2.Error):
+                    cursor.execute(
+                        "select run_id from public.begin_account_deletion_run(%s,%s)",
+                        (first_request, str(uuid.uuid4())),
+                    )
+                cursor.execute("rollback to savepoint withdrawn_begin")
+                cursor.execute("release savepoint withdrawn_begin")
+
+                cursor.execute(
+                    "select run_id,status from public.begin_account_deletion_run(%s,%s)",
+                    (second_request, str(uuid.uuid4())),
+                )
+                run_id, run_status = cursor.fetchone()
+                self.assertIsNotNone(run_id)
+                self.assertEqual(run_status, "inventorying")
+                cursor.execute("savepoint active_run_withdraw")
+                with self.assertRaises(psycopg2.Error):
+                    cursor.execute(
+                        "select public.withdraw_account_deletion_request(%s,%s)",
+                        (second_user, second_request),
+                    )
+                cursor.execute("rollback to savepoint active_run_withdraw")
+                cursor.execute("release savepoint active_run_withdraw")
+                cursor.execute("select status from public.account_deletion_requests where id=%s", (second_request,))
+                self.assertEqual(cursor.fetchone()[0], "processing")
