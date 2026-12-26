@@ -472,18 +472,19 @@ test("global access management can page through all users before granting or rev
 });
 
 
+
 test("admin order and memorial directory searches discard stale responses and isolate pagination generations",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
-  assert.match(ui,/const ordersRequestId=useRef\\(0\\)/);
-  assert.match(ui,/const memorialsRequestId=useRef\\(0\\)/);
+  assert.match(ui,/const ordersRequestId=useRef\(0\)/);
+  assert.match(ui,/const memorialsRequestId=useRef\(0\)/);
   const loadStart=ui.indexOf("const load=useCallback(async()=>{");
   const loadEnd=ui.indexOf("},[accessScope,currentUserId]);",loadStart);
   assert.ok(loadStart>=0&&loadEnd>loadStart);
   const refresh=ui.slice(loadStart,loadEnd);
-  assert.match(refresh,/const currentOrdersRequest=\\+\\+ordersRequestId\\.current/);
-  assert.match(refresh,/const currentMemorialsRequest=\\+\\+memorialsRequestId\\.current/);
-  assert.match(refresh,/if\\(currentOrdersRequest===ordersRequestId\\.current\\)/);
-  assert.match(refresh,/if\\(currentMemorialsRequest===memorialsRequestId\\.current\\)/);
+  assert.match(refresh,/const currentOrdersRequest=\+\+ordersRequestId\.current/);
+  assert.match(refresh,/const currentMemorialsRequest=\+\+memorialsRequestId\.current/);
+  assert.match(refresh,/if\(currentOrdersRequest===ordersRequestId\.current\)/);
+  assert.match(refresh,/if\(currentMemorialsRequest===memorialsRequestId\.current\)/);
 
   const searchStart=ui.indexOf("async function searchDirectory");
   const ordersStart=ui.indexOf("async function loadMoreOrders",searchStart);
@@ -493,18 +494,18 @@ test("admin order and memorial directory searches discard stale responses and is
   const search=ui.slice(searchStart,ordersStart);
   const orders=ui.slice(ordersStart,memorialsStart);
   const memorials=ui.slice(memorialsStart,actionStart);
-  assert.match(search,/target==="orders"\\?\\+\\+ordersRequestId\\.current:\\+\\+memorialsRequestId\\.current/);
-  assert.match(search,/if\\(!isCurrent\\(\\)\\)return/);
-  assert.match(search,/if\\(isCurrent\\(\\)\\)setError/);
-  assert.match(search,/if\\(isCurrent\\(\\)\\)/);
-  assert.match(orders,/const requestId=ordersRequestId\\.current/);
-  assert.match(orders,/if\\(requestId!==ordersRequestId\\.current\\)return/);
-  assert.match(orders,/if\\(requestId===ordersRequestId\\.current\\)setError/);
-  assert.match(orders,/if\\(requestId===ordersRequestId\\.current\\)setOrdersLoadingMore\\(false\\)/);
-  assert.match(memorials,/const requestId=memorialsRequestId\\.current/);
-  assert.match(memorials,/if\\(requestId!==memorialsRequestId\\.current\\)return/);
-  assert.match(memorials,/if\\(requestId===memorialsRequestId\\.current\\)setError/);
-  assert.match(memorials,/if\\(requestId===memorialsRequestId\\.current\\)setMemorialsLoadingMore\\(false\\)/);
+  assert.match(search,/target==="orders"\?\+\+ordersRequestId\.current:\+\+memorialsRequestId\.current/);
+  assert.match(search,/if\(!isCurrent\(\)\)return/);
+  assert.match(search,/if\(isCurrent\(\)\)setError/);
+  assert.match(search,/if\(isCurrent\(\)\)/);
+  assert.match(orders,/const requestId=ordersRequestId\.current/);
+  assert.match(orders,/if\(requestId!==ordersRequestId\.current\)return/);
+  assert.match(orders,/if\(requestId===ordersRequestId\.current\)setError/);
+  assert.match(orders,/if\(requestId===ordersRequestId\.current\)setOrdersLoadingMore\(false\)/);
+  assert.match(memorials,/const requestId=memorialsRequestId\.current/);
+  assert.match(memorials,/if\(requestId!==memorialsRequestId\.current\)return/);
+  assert.match(memorials,/if\(requestId===memorialsRequestId\.current\)setError/);
+  assert.match(memorials,/if\(requestId===memorialsRequestId\.current\)setMemorialsLoadingMore\(false\)/);
   assert.match(ui,/ordersSearching/);
   assert.match(ui,/memorialsSearching/);
 });
