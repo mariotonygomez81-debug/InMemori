@@ -31,7 +31,7 @@ echo "[inmemori-entrypoint] starting Next.js on port ${PORT:-3000}"
 npm run start -- --hostname "${NEXT_HOST:-0.0.0.0}" --port "${PORT:-3000}" &
 WEB_PID=$!
 
-echo "[inmemori-entrypoint] starting supervised render and YouTube workers"
+echo "[inmemori-entrypoint] starting supervised background workers"
 python -m workers.worker_supervisor &
 WORKER_PID=$!
 
