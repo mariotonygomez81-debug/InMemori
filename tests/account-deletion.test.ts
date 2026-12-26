@@ -134,12 +134,12 @@ test("admin privacy inbox exposes only sanitized deletion worker readiness", () 
   const route = read("src/app/api/admin/account-deletions/route.ts");
   const ui = read("src/components/admin/AccountDeletionInbox.tsx");
   assert.match(route, /getDeletionWorkerStatus/);
-  assert.match(route, /127\\.0\\.0\\.1:\\$\\{port\\}\\/healthz/);
+  assert.match(route, /127\.0\.0\.1:\$\{port\}\/healthz/);
   assert.match(route, /\["account-deletion"\]/);
   assert.match(route, /heartbeatAgeSeconds/);
   assert.match(route, /restartCount/);
   assert.match(route, /status: "ready" \| "processing" \| "disabled" \| "degraded" \| "unknown"/);
-  assert.doesNotMatch(route, /pid: item\\.pid|lastError: item\\.lastError|SUPABASE_SERVICE_ROLE_KEY/);
+  assert.doesNotMatch(route, /pid: item\.pid|lastError: item\.lastError|SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(ui, /Trabajador de privacidad/);
   assert.match(ui, /Tratamiento deshabilitado/);
   assert.match(ui, /No se ejecutan eliminaciones/);
