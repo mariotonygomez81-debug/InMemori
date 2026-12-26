@@ -84,7 +84,7 @@ test("admin multimedia filters use only existing GET status query and existing a
   const panel = read("src/components/admin/YoutubeVideoManagementPanel.tsx");
   const api = read("src/app/api/admin/videos/route.ts");
   assert.match(panel, /params\.set\("status", youtubeFilter\)/);
-  assert.match(panel, /\/api\/admin\/videos\$\{suffix\}/);
+  assert.match(panel, /\/api\/admin\/videos\?\$\{params\.toString\(\)\}/);
   assert.match(panel, /\/api\/admin\/videos/);
   assert.match(panel, /body: JSON\.stringify\(\{ jobId \}\)/);
   assert.match(panel, /retryInFlight\.current\.has\(jobId\)/);
@@ -118,7 +118,7 @@ test("admin multimedia includes render jobs without private MP4 and exposes only
   assert.match(api, /safeRenderError/);
   assert.match(api, /detalles técnicos están protegidos/);
   assert.ok(!api.includes('.not("generated_video_storage_path"'));
-  assert.ok(panel.includes("incluidos los que todavía no tienen MP4 privado"));
+  assert.ok(panel.includes("incluidos los trabajos que todavía no tienen MP4 privado"));
   assert.ok(panel.includes("Intentos (render / YouTube)"));
   assert.ok(panel.includes("Próximo render:"));
   assert.ok(panel.includes("job.render_error"));
@@ -136,7 +136,7 @@ test("admin multimedia inventory paginates with a stable server-side cursor and 
   assert.match(api, /hasMore, nextOffset/);
   assert.match(api, /Number\.isSafeInteger\(offset\)/);
   assert.match(api, /private, no-store/);
-  assert.match(panel, /params\.set\("offset", String\(offset\)\)/);
+  assert.match(panel, /new URLSearchParams\(\{ offset: String\(offset\) \}\)/);
   assert.match(panel, /setJobs\(current =>/);
   assert.match(panel, /known\.has\(job\.id\)/);
   assert.match(panel, /Los trabajos ya cargados se conservaron/);
