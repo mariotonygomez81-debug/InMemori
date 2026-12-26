@@ -49,7 +49,7 @@
 | /api/partner/claim-intake | POST | Sesión requerida; claim asociado al usuario autenticado y token/intake válido | Same-origin | JSON 16 KiB | No-store global |
 | /api/partner/counter-orders/[id]/claim-link | POST | Sesión de aliado; intake del aliado autenticado y estado reclamable | Same-origin | Sin cuerpo | No-store global |
 | /api/partner/counter-orders | POST | Sesión; perfil debe ser partner activo; comisión, plan y clave idempotente validados | Same-origin | JSON 32 KiB | No-store global |
-| /api/partner/overview | GET | Sesión; perfil debe ser partner; pedidos/intakes filtrados por partner ID | No aplica | Sin cuerpo | No-store global |
+| /api/partner/overview | GET | Sesión Supabase; relación partner_accounts activa; cada sección filtra por partner_id = auth.uid() | No aplica | section orders/counterIntakes/settlements; offset entero 0–100.000; páginas de 50 con orden created_at DESC, id DESC | private/no-store; Vary: Cookie |
 | /api/preview-drafts/[id]/claim | POST | Sesión autenticada + propiedad del borrador; journal durable por intento/generación; destinos registrados antes de Storage; finalización transaccional desde snapshot uploaded; ambiguos en cuarentena | Same-origin | Sin cuerpo | No-store global |
 | /api/preview-drafts/[id]/photos | POST | Token/cookie del borrador verificado; cuota de 3 fotos y rutas privadas del borrador | Same-origin | Multipart 6 MiB total / 5 MiB por archivo | No-store global |
 | /api/preview-drafts/[id] | GET | Token/cookie de propiedad del borrador; datos y fotos solo del borrador autorizado | No aplica | Sin cuerpo | No-store global |

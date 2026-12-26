@@ -45,7 +45,7 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 | /api/partner/claim-intake | POST | Sesión Supabase | Usuario autenticado; token hasheado, vencimiento, uso único, plan/importe verificados | M | JSON 16 KiB | no-store |
 | /api/partner/counter-orders/[id]/claim-link | POST | Sesión Supabase | Solo aliado; RPC comprueba propiedad del intake | M | — | no-store |
 | /api/partner/counter-orders | POST | Sesión Supabase | Perfil partner; comisión/catálogo e idempotencia por aliado | M | JSON 32 KiB | no-store |
-| /api/partner/overview | GET | Sesión Supabase | Solo aliado habilitado; datos filtrados por partner_id propio | — | — | no-store |
+| /api/partner/overview | GET | Sesión Supabase; relación partner_accounts activa; cada sección filtra por partner_id = auth.uid() | — | section orders/counterIntakes/settlements; offset entero 0–100.000; páginas de 50 con orden created_at DESC, id DESC | private/no-store; Vary: Cookie |
 | /api/preview-drafts/[id]/claim | POST | Sesión + cookie token preview | Claim atómico; token hash, vencimiento y draft vinculados | M | — | no-store |
 | /api/preview-drafts/[id]/photos | POST | Cookie token preview | Solo draft propio y vigente; bucket temporal privado | M | multipart 6 MiB total/5 MiB archivo | no-store |
 | /api/preview-drafts/[id] | GET | Cookie token preview | Solo draft propio y vigente; signed URLs breves | — | — | no-store |

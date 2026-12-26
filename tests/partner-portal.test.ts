@@ -82,3 +82,37 @@ test("partner counter orders use current database prices and display the same ca
   assert.match(form, /money\(item\.priceArs\)/);
   assert.doesNotMatch(form, /\$35\.000|\$50\.000|\$70\.000/);
 });
+
+
+test("partner portal histories are paginated, stably ordered and scoped to the authenticated active partner", () => {
+  const page = readFileSync("src/app/partner/page.tsx", "utf8");
+  const api = readFileSync("src/app/api/partner/overview/route.ts", "utf8");
+  const orders = readFileSync("src/components/partners/PartnerOrderHistory.tsx", "utf8");
+  const intakes = readFileSync("src/components/partners/PartnerCounterIntakeHistory.tsx", "utf8");
+  const settlements = readFileSync("src/components/partners/PartnerSettlementHistory.tsx", "utf8");
+  assert.match(page, /\.range\(0, PAGE_SIZE\)/);
+  assert.match(page, /count: "exact"/);
+  assert.match(page, /initialOrderPage/);
+  assert.match(page, /initialIntakePage/);
+  assert.match(page, /initialSettlementPage/);
+  assert.match(page, /<PartnerSettlementHistory/);
+  assert.doesNotMatch(page, /\.limit\(100\)/);
+  assert.match(api, /auth\.getUser\(\)/);
+  assert.match(api, /\.eq\("user_id", user\.id\)\.eq\("active", true\)/);
+  assert.match(api, /\.eq\("partner_id", user\.id\)/);
+  assert.match(api, /\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(api, /\.order\("created_at", \{ ascending: false \}\)\.order\("id", \{ ascending: false \}\)/);
+  assert.match(api, /MAX_OFFSET = 100000/);
+  assert.match(api, /parseOffset\(url\.searchParams\.get\("offset"\)\)/);
+  assert.match(api, /offset <= MAX_OFFSET/);
+  assert.match(api, /sections\.includes\(rawSection as Section\)/);
+  assert.match(api, /"Cache-Control": "private, no-store/);
+  assert.match(api, /"Vary": "Cookie"/);
+  assert.match(orders, /Cargar más órdenes/);
+  assert.match(orders, /setLoadedOrders\(current =>/);
+  assert.match(intakes, /Cargar más pedidos de mostrador/);
+  assert.match(intakes, /PartnerClaimLink/);
+  assert.match(settlements, /Cargar más liquidaciones/);
+  assert.match(settlements, /item\.reference/);
+  assert.match(settlements, /item\.total_ars/);
+});
