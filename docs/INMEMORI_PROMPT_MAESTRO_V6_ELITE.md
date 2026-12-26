@@ -2879,3 +2879,16 @@ La consulta de solicitudes, retenciones, eventos, verificaciones y ejecuciones d
 Se corrige además la validación decimal del puerto de salud local del worker para que acepte exclusivamente dígitos, sin alterar su consulta local de solo lectura.
 
 No se habilita ACCOUNT_DELETION_PROCESSOR_RELEASED, no se ejecuta tratamiento ni eliminación de cuentas y no se alteran retenciones, verificaciones, manifiestos, RPC, esquema, RLS o permisos. Sin migraciones, escrituras remotas Supabase/Storage, cambios Render, despliegues, dependencias ni recursos nuevos.
+
+
+## HITO 174 — libro de comisiones B2B completo y paginado
+
+El panel administrativo de comisiones no debe presentar un historial parcial por límites fijos. La RPC server-only `admin_list_partner_commission_dashboard` devuelve páginas independientes de 50 aliados activos, órdenes elegibles e historial de liquidaciones, con offsets enteros validados, orden estable, `hasMore` y `nextOffset`.
+
+Las órdenes pagadas solo se consideran elegibles si Mercado Pago está aprobado, existe fecha y referencia de pago, la comisión es positiva y existe snapshot de tasa. La exclusión de liquidaciones se realiza con `NOT EXISTS` sobre el ledger completo; no se utiliza una lista limitada de IDs. La lectura exige grant administrativo vigente y la RPC solo es ejecutable por `service_role`. La API y el panel conservan respuestas privadas/no-store, paginación independiente, deduplicación y protección frente a respuestas obsoletas. La RPC transaccional de registro, la inmutabilidad del ledger, la auditoría y la prevención de doble liquidación permanecen intactas.
+
+Migración versionada: `069_paginate_partner_commission_dashboard.sql`. La migración no se aplica en Supabase remoto desde este flujo. No habilitar lectura directa del ledger, transferencias de fondos, publicación de videos ni acciones que alteren relaciones B2B. Mantener los dos tipos de cuenta Usuario y Administrador de la plataforma.
+
+CI automática del SHA funcional `b8e672b2d5edfa3890885f24d0f695805f32c6b1`: 9/9 workflows SUCCESS (7 pull_request, 2 push). Sin pruebas locales ni workflows manuales. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias o costos.
+
+Progreso global estimado: 91% → **92%**.

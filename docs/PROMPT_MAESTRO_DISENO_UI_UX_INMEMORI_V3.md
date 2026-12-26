@@ -774,3 +774,15 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Mantener la vista solo para alcance administrativo global, private/no-store y los datos operativos mínimos existentes. No exponer campos nuevos del titular ni del worker.
 - No introducir acciones de eliminación manual, finalización, liberación automática de retenciones ni controles para abrir la compuerta del procesador. La aprobación continúa sin equivaler a eliminación.
 - Mantener la supervisión del worker y el mensaje explícito cuando el tratamiento está deshabilitado. Diseño responsive, mobile-first, accesible y consistente con la consola actual.
+
+
+## Aplicación UI/UX — HITO 174 — liquidación B2B sin historiales truncados
+
+- Presentar por separado el directorio de aliados, las comisiones elegibles del aliado seleccionado y el historial global de liquidaciones.
+- Cada colección carga 50 registros por página y muestra su propio control «Cargar más» solo cuando el servidor devuelve `hasMore`. El contador debe distinguir registros cargados de totales globales.
+- Al cambiar de aliado, limpiar la selección de órdenes y reemplazar la colección elegible con la respuesta del nuevo aliado; nunca mostrar temporalmente comisiones del aliado anterior.
+- Permitir mantener una selección de hasta 200 órdenes entre páginas. El total se calcula solo con órdenes visibles/cargadas y seleccionadas; el servidor vuelve a validar pago, pertenencia, comisión y estado antes de registrar.
+- Anexar páginas sin duplicados, descartar respuestas obsoletas y conservar los registros ya visibles si falla una carga incremental. Diferenciar carga inicial, carga incremental, error y estado vacío.
+- Mantener el mensaje explícito de que registrar una liquidación documenta un pago externo ya realizado: no inicia una transferencia ni mueve fondos. Mantener el comprobante, la nota interna, la auditoría y la inmutabilidad existentes.
+- El historial no debe quedar limitado a 100 registros; el selector de aliados ni las órdenes elegibles deben depender de límites fijos de 1.000/2.000. No exponer IDs liquidados como una lista masiva al cliente.
+- Conservar acceso administrativo vigente, respuestas privadas/no-store, diseño Editorial Craft + Modern Spatial Web, responsive y mobile-first.

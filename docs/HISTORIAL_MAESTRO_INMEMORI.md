@@ -8633,3 +8633,30 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - PR #1 permanece abierta Draft y sin merge; main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. El HEAD documental posterior será un commit exclusivamente documental; la CI se atribuye al SHA funcional indicado arriba.
 - Prompt Maestro de Mejoras Futuras permanece sin modificaciones.
 - Progreso global estimado: 90% → 91%. Es una estimación de cobertura funcional, no una métrica automática.
+
+
+## HITO 174 — paginación integral del libro de comisiones B2B — 25/12/2026
+
+### Punto de partida, rectores e inventario
+- HEAD documental de partida: `a88f35504abb0de66f1bf303194fe79b4a48bf52`. CI automática consultada antes de construir: 7/7 ejecuciones pull_request y 2/2 push, todas SUCCESS; no se iniciaron ni reintentaron workflows.
+- Se consultaron los cuatro documentos rectores: `INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`, `HISTORIAL_MAESTRO_INMEMORI.md`, `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` y `PROMPT_MAESTRO_DISENO_UI_UX_INMEMORI_V3.md`. El Prompt Maestro de Mejoras Futuras no se modificó.
+- Los módulos de autenticación, biblioteca/homenajes, publicación y vista pública, checkout/pedidos, seguimiento, relaciones comerciales B2B, soporte, notificaciones, auditoría, exportación y solicitudes de privacidad ya estaban implementados. Se conservaron sin repetirlos.
+- Gap de mayor impacto detectado: `GET /api/admin/commissions` limitaba aliados activos a 1.000, comisiones elegibles a 2.000, IDs liquidados a 10.000 y el historial de liquidaciones a 100. Al crecer el ledger, podía ocultar órdenes pendientes o volver a ofrecer como elegible una orden liquidada que quedara fuera de la lista truncada. La RPC transaccional existente seguía impidiendo el doble registro, pero la consulta y la operación administrativa quedaban incompletas.
+
+### Implementación
+- Nueva migración versionada `069_paginate_partner_commission_dashboard.sql`, con RPC de lectura `admin_list_partner_commission_dashboard`. Devuelve páginas independientes de 50 aliados, órdenes elegibles e historial de liquidaciones; offsets validados hasta 100.000, orden estable y lectura de una fila adicional para `hasMore`.
+- Las órdenes liquidadas se excluyen mediante `NOT EXISTS` directamente contra el ledger completo, sin descargar ni truncar una lista de IDs. Solo se consideran pagos aprobados y verificados, con comisión positiva y snapshot de tasa existente.
+- La RPC verifica el grant administrativo vigente y queda revocada para `public`, `anon` y `authenticated`; solo `service_role` puede ejecutarla. No se agregan permisos de lectura directa, roles ni tipos de cuenta.
+- La API valida sección, UUID y offsets; responde `private, no-store` y `Vary: Cookie` en lecturas y mutaciones. La escritura continúa usando sin cambios la RPC transaccional `admin_record_partner_commission_settlement`.
+- El panel incorpora «Cargar más aliados», «Cargar más comisiones» y «Cargar más liquidaciones» de forma independiente, conserva selecciones entre páginas, deduplica por ID y descarta respuestas obsoletas al cambiar de aliado.
+- Se amplían los contratos de aplicación y las pruebas PostgreSQL desechables para paginación, exclusión de órdenes liquidadas, grants server-only y continuidad de aliados e historial.
+
+### Verificación
+- SHA funcional final: `b8e672b2d5edfa3890885f24d0f695805f32c6b1`.
+- CI automática exacta del SHA funcional: 7/7 workflows pull_request + 2/2 push, **9/9 SUCCESS**. Incluye TypeScript estricto, suite de aplicación/comercial, ESLint, cadena de migraciones hasta 069, pruebas PostgreSQL B2B, cola/render, supervisor, audio privado, inventario de video read-only y contrato Docker sin ejecución de contenedores.
+- La CI detectó durante el desarrollo dos contratos de prueba desactualizados (consulta directa antigua de `partner_accounts` y expectativa relativa de `nextOffset)); se corrigieron y la CI automática posterior quedó completamente SUCCESS. No se ocultaron ni se reintentaron ejecuciones fallidas.
+- No se ejecutaron pruebas locales ni workflows manuales. Las migraciones solo se validaron en PostgreSQL desechable de CI; no se aplicaron en Supabase remoto. Sin escrituras remotas Supabase/Storage, cambios Render, despliegues, dependencias, recursos o costos nuevos.
+- PR #1 continúa abierta, Draft y sin merge. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. El HEAD posterior será un commit exclusivamente documental.
+- El inventario deja como siguiente gap visible la consulta de trabajos de video del panel administrativo, actualmente acotada a los últimos 100; deberá resolverse sin modificar la privacidad de YouTube ni activar reintentos automáticos.
+- La verificación integral productiva de proveedores externos y cualquier despliegue siguen fuera de este hito por las restricciones operativas vigentes.
+- Progreso global estimado: **91% → 92%**. Es una estimación de cobertura funcional, no una métrica automática.
