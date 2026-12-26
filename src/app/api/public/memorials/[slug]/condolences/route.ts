@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     return json({ error: "Homenaje no disponible." }, 404);
   }
   const rawOffset = new URL(request.url).searchParams.get("offset") ?? "0";
-  if (!/^\\d+$/.test(rawOffset) || !Number.isSafeInteger(Number(rawOffset)) || Number(rawOffset) > MAX_OFFSET) {
+  if (!/^[0-9]+$/.test(rawOffset) || !Number.isSafeInteger(Number(rawOffset)) || Number(rawOffset) > MAX_OFFSET) {
     return json({ error: "Paginación inválida." }, 400);
   }
   const offset = Number(rawOffset);
