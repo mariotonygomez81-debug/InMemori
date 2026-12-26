@@ -2,6 +2,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { planIncludesVideo } from "../src/lib/commercial";
+import { getCommercialCatalogPlan, mergeCommercialCatalogPrices } from "../src/lib/commercial-catalog";
 import {
   buildPreviewRegistrationUrl, calculateCommission, commercialPlans,
   getCommercialPlan, normalizePartnerCode
@@ -21,6 +22,22 @@ test("commercial plans match the v6 prices and defined inclusions", () => {
   assert.equal(getCommercialPlan("homenaje")?.features.some((feature) => feature.includes("GPS")), true);
   assert.equal(getCommercialPlan("legado")?.plaques, 2);
   assert.equal(getCommercialPlan("missing"), null);
+});
+
+test("database catalog prices override seed prices and incomplete catalogs fail closed", () => {
+  const rows = [
+    { slug: "esencial", price_ars: 41000 },
+    { slug: "homenaje", price_ars: "62000" },
+    { slug: "legado", price_ars: 85000 }
+  ];
+  const merged = mergeCommercialCatalogPrices(rows);
+  assert.deepEqual(merged?.map(plan => [plan.slug, plan.priceArs]), [
+    ["esencial", 41000], ["homenaje", 62000], ["legado", 85000]
+  ]);
+  assert.equal(mergeCommercialCatalogPrices(rows.slice(0, 2)), null);
+  assert.equal(mergeCommercialCatalogPrices(rows.map(row => row.slug === "homenaje" ? { ...row, price_ars: 0 } : row)), null);
+  assert.equal(getCommercialCatalogPlan("homenaje", 62000)?.priceArs, 62000);
+  assert.equal(getCommercialCatalogPlan("homenaje", Number.NaN), null);
 });
 
 test("partner codes are normalized and strictly constrained", () => {
@@ -68,4 +85,14 @@ test("landing plan CTAs open the real checkout instead of remaining disabled", (
   assert.match(landing, /Elegir plan/);
   assert.doesNotMatch(landing, /Contratación próximamente/);
   assert.doesNotMatch(landing, /disabled aria-disabled="true"/);
+});
+
+test("landing and checkout read current catalog prices instead of presenting seed prices", () => {
+  const landing = readFileSync(new URL("../src/app/page.tsx", import.meta.url), "utf8");
+  const checkout = readFileSync(new URL("../src/app/checkout/[plan]/page.tsx", import.meta.url), "utf8");
+  const landingUi = readFileSync(new URL("../src/components/marketing/ModernLandingShell.tsx", import.meta.url), "utf8");
+  assert.match(landing, /from\("plans"\)\.select\("slug,price_ars"\)/);
+  assert.match(checkout, /from\("plans"\)\.select\("slug,price_ars"\)/);
+  assert.match(landingUi, /precio vigente del catálogo/);
+  assert.doesNotMatch(landingUi, /from "@\/lib\/commercial"/);
 });
