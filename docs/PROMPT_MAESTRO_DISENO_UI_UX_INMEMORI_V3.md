@@ -694,3 +694,13 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - El estado del worker no modifica solicitudes ni habilita acciones. Un worker disponible no implica que exista una solicitud aprobada; un heartbeat saludable no implica borrado. La finalización sigue dependiendo de las ocho verificaciones confiables.
 - Para latch cerrado, usar lenguaje inequívoco: el proceso está vivo pero no ejecuta eliminaciones. No ofrecer un control para abrir la compuerta desde esta pantalla.
 - Mantener panel responsive, accesible y no-store, con errores recuperables y sin exponer información personal adicional.
+
+## Aplicación UI/UX — HITO 168 — búsqueda y directorios administrativos paginados — 25/12/2026
+
+- Órdenes y homenajes dejan de presentarse como listados limitados a los registros más recientes. Ambos directorios muestran páginas incrementales de 50 elementos, con acción visible para cargar la siguiente página cuando existe.
+- La búsqueda se confirma mediante botón «Buscar» o Enter y se ejecuta en servidor; no se presenta como búsqueda global si solo opera sobre la página actual. Órdenes incorporan filtros de estado consultados en servidor.
+- Los estados de carga y error siguen siendo explícitos; las páginas anexadas se deduplican para evitar repetir filas.
+- Se conserva la jerarquía visual del panel app-like, navegación lateral en escritorio y desplazamiento horizontal en móvil. Las tablas siguen dentro de contenedores con scroll horizontal.
+- Se mantienen los límites de privacidad: solo metadatos operativos, sin contenido narrativo ni ubicación de homenajes; la API de órdenes no expone IDs de pago ni IDs internos de titular.
+- La UI no altera pagos, publicación, consentimiento, elegibilidad QR ni transiciones logísticas. Las acciones existentes siguen dependiendo de autorización y validación del servidor.
+- La CI automática del cambio queda pendiente de verificación; no se declara disponible en producción.
