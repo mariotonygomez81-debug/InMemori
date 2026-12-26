@@ -1,7 +1,14 @@
-import { commercialPlans, getCommercialPlan } from "./commercial";
+import { commercialPlans, getCommercialPlan, type CommercialPlanSlug } from "./commercial";
 
 export type CommercialCatalogPrice = { slug: string; price_ars: number | string };
-export type CommercialCatalogPlan = Omit<(typeof commercialPlans)[number], "priceArs"> & { priceArs: number };
+export type CommercialCatalogPlan = {
+  slug: CommercialPlanSlug;
+  name: string;
+  priceArs: number;
+  plaques: number;
+  maxPhotos: number;
+  features: readonly string[];
+};
 
 function validPrice(value: unknown): number | null {
   const price = typeof value === "number" ? value : Number(value);
@@ -18,11 +25,13 @@ export function mergeCommercialCatalogPrices(rows: readonly CommercialCatalogPri
     const price = validPrice(row.price_ars);
     if (price !== null) prices.set(row.slug, price);
   }
-  const merged = commercialPlans.map(plan => {
+  const merged: CommercialCatalogPlan[] = [];
+  for (const plan of commercialPlans) {
     const priceArs = prices.get(plan.slug);
-    return priceArs === undefined ? null : { ...plan, priceArs };
-  });
-  return merged.every((plan): plan is CommercialCatalogPlan => plan !== null) ? merged : null;
+    if (priceArs === undefined) return null;
+    merged.push({ ...plan, priceArs });
+  }
+  return merged;
 }
 
 export function getCommercialCatalogPlan(slug: string, priceArs: unknown): CommercialCatalogPlan | null {
