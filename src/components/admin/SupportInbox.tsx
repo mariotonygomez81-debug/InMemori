@@ -64,6 +64,23 @@ export function SupportInbox(){
 
   useEffect(()=>{void load();return()=>{requestId.current+=1;};},[load]);
 
+  async function loadMore(){
+    if(loadingMore||loading||!hasMore)return;
+    const id=requestId.current,offset=nextOffset;
+    setLoadingMore(true);setError("");
+    try{
+      const url=`/api/admin/support/tickets?status=${encodeURIComponent(filter)}&offset=${offset}`;
+      const response=await fetch(url,{cache:"no-store"});
+      const data=await response.json();
+      if(id!==requestId.current)return;
+      if(!response.ok)throw new Error(data.error||"No se pudieron cargar más conversaciones.");
+      const page=(data.tickets??[]) as Ticket[];
+      setTickets(current=>{const known=new Set(current.map(ticket=>ticket.id));return [...current,...page.filter(ticket=>!known.has(ticket.id))];});
+      setHasMore(Boolean(data.hasMore));setNextOffset(Number(data.nextOffset??offset+page.length));
+    }catch(cause){if(id===requestId.current)setError(cause instanceof Error?cause.message:"No se pudieron cargar más conversaciones.");}
+    finally{if(id===requestId.current)setLoadingMore(false);}
+  }
+
   useEffect(()=>{
     const ticketId=selectedId;
     const id=++messageRequestId.current;
