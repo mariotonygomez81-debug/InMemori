@@ -114,6 +114,7 @@ export async function GET() {
       }))
     ]);
     const safeMediaMetadata = media.map(({ storage_path: _storagePath, ...item }: any) => item);
+    const safeRenderJobs = renderJobs.map(({ generated_video_storage_path: _videoPath, ...item }: any) => item);
     const safeQrPlates = qrPlates.map(({ storage_bucket: _bucket, stl_path: _stlPath, svg_path: _svgPath, ...item }: any) => item);
 
     const uniqueById = (rows: any[]) => Array.from(new Map(rows.map(row => [row.id, row])).values());
@@ -138,7 +139,7 @@ export async function GET() {
       mediaMetadata: safeMediaMetadata,
       mediaDownloads,
       mediaDownloadExpiresInSeconds: MEDIA_DOWNLOAD_TTL_SECONDS,
-      renderJobs,
+      renderJobs: safeRenderJobs,
       timeCapsules: capsules,
       timeCapsuleHistory: capsuleEvents,
       familyRelationships: uniqueById([...familyOut, ...familyIn]),
