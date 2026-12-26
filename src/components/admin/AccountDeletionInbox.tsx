@@ -23,7 +23,7 @@ function AccountDeletionDetails({requestId,refreshKey,onRelease}:{requestId:stri
   useEffect(()=>{
     let active=true;
     setLoading(true);setError("");
-    fetch(`/api/admin/account-deletions/${requestId}`,{cache:"no-store"})
+    fetch(`/api/admin/account-deletions?requestId=${encodeURIComponent(requestId)}`,{cache:"no-store"})
       .then(async response=>{
         const data=await response.json();
         if(!response.ok)throw new Error(data.error||"No se pudo cargar la trazabilidad.");

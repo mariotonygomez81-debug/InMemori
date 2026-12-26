@@ -20,7 +20,7 @@ test("account deletion requests require an authenticated owner, explicit consent
 
 test("admin deletion review is restricted to global scope and never exposes a direct completion action", () => {
   const route = read("src/app/api/admin/account-deletions/route.ts");
-  const details = read("src/app/api/admin/account-deletions/[requestId]/route.ts");
+  const details = read("src/app/api/admin/account-deletions/route.ts");
   const ui = read("src/components/admin/AccountDeletionInbox.tsx");
   assert.match(route, /context\.access\.scope !== "global"/);
   assert.match(route, /admin_review_account_deletion_request/);
@@ -193,11 +193,13 @@ test("account deletion consent remains revocable until a durable processor run e
 
 test("privacy inbox fetches request history only when a global administrator opens one request", () => {
   const listRoute = read("src/app/api/admin/account-deletions/route.ts");
-  const detailRoute = read("src/app/api/admin/account-deletions/[requestId]/route.ts");
+  const detailRoute = read("src/app/api/admin/account-deletions/route.ts");
   const ui = read("src/components/admin/AccountDeletionInbox.tsx");
   assert.match(listRoute, /context\.access\.scope !== "global"/);
   assert.match(listRoute, /return NextResponse\.json\(\{ requests, hasMore:/);
-  assert.doesNotMatch(listRoute, /from\("account_deletion_request_events"\)|from\("account_deletion_verifications"\)|from\("account_deletion_retention_holds"\)|from\("account_deletion_processing_runs"\)/);
+  const listHandler = listRoute.slice(listRoute.indexOf("export async function GET"), listRoute.indexOf("export async function PATCH"));
+  const listOnly = listHandler.slice(listHandler.indexOf('const rawOffset'));
+  assert.doesNotMatch(listOnly, /from\("account_deletion_request_events"\)|from\("account_deletion_verifications"\)|from\("account_deletion_retention_holds"\)|from\("account_deletion_processing_runs"\)/);
   assert.match(detailRoute, /context\.access\.scope !== "global"/);
   assert.match(detailRoute, /\.eq\("id", requestId\)/);
   assert.match(detailRoute, /\.eq\("request_id", requestId\)/);
