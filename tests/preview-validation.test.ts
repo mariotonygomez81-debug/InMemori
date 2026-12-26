@@ -145,7 +145,9 @@ test("free preview keeps the saved draft locked after a failed recovery and retr
   assert.match(component, /Reintentar recuperación del borrador guardado/);
   assert.match(component, /disabled=\{busy \|\| recovering \|\| recoveryFailed \|\| name\.trim\(\)\.length < 2\}/);
   const lockedFields = component.split("disabled={draftStarted || recovering || recoveryFailed}").length - 1;
-  assert.equal(lockedFields, 6);
+  assert.equal(lockedFields, 7);
+  assert.match(component, /value=\{storyPurpose\}/);
+  assert.match(component, /value=\{lifeStatus\}/);
   const catchStart = component.indexOf(".catch(cause => {");
   const finallyStart = component.indexOf(".finally", catchStart);
   const recoveryCatch = component.slice(catchStart, finallyStart);
