@@ -717,6 +717,6 @@ test("Hito 180 preserves paid and Legado entitlements when later story pages are
   assert.match(storiesRoute, /capsuleEligibleOrderIds/);
   assert.match(storyCollection, /setVerifiedPaidOrderIds/);
   assert.match(storyCollection, /setCapsuleEligibleOrderIds/);
-  assert.match(storyCollection, /verifiedPaidOrderIds.includes(story.order_id)/);
-  assert.match(storyCollection, /capsuleEligibleOrderIds.includes(story.order_id)/);
+  assert.match(storyCollection, /verifiedPaidOrderIds\.includes\(story\.order_id\)/);
+  assert.match(storyCollection, /capsuleEligibleOrderIds\.includes\(story\.order_id\)/);
 });
