@@ -987,11 +987,11 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 (str(order_id),)
             )
             row = cur.fetchone()
-            self.assertEqual(row["status"], "paid")
-            self.assertEqual(row["commission_ars"], 10000)
-            self.assertEqual(row["mp_payment_id"], "payment-refund-test")
-            self.assertEqual(row["mp_provider_status"], "refunded")
-            self.assertIsNotNone(row["paid_at"])
+            self.assertEqual(row[0], "paid")
+            self.assertEqual(row[1], 10000)
+            self.assertEqual(row[2], "payment-refund-test")
+            self.assertEqual(row[3], "refunded")
+            self.assertIsNotNone(row[4])
             cur.execute(
                 "SELECT processing_result FROM public.payment_webhook_events WHERE provider_event_id='event-refunded-test'"
             )
@@ -1015,8 +1015,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         with self.db.cursor() as cur:
             cur.execute("SELECT status,mp_provider_status FROM public.orders WHERE id=%s", (str(order_id),))
             row = cur.fetchone()
-            self.assertEqual(row["status"], "shipped")
-            self.assertEqual(row["mp_provider_status"], "charged_back")
+            self.assertEqual(row[0], "shipped")
+            self.assertEqual(row[1], "charged_back")
 
     def test_order_status_trigger_blocks_skipped_and_reversed_transitions(self):
         order_id = self._new_checkout_order()

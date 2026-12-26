@@ -117,5 +117,5 @@ test("Hito 160 exposes provider rejection and cancellation to the owner and admi
   assert.match(admin, /Reembolsado · revisión/);
   assert.match(admin, /Reembolso parcial · revisión/);
   assert.match(admin, /Contracargo · revisión/);
-  assert.match(admin, /order\.mp_provider_status==="rejected"\?"Rechazado"/);
+  assert.match(admin, /paymentStatusLabel\(order\)/);
 });

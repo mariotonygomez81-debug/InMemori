@@ -399,9 +399,11 @@ test("admin order list provides human-readable states and server-side status fil
   assert.match(ui,/ready_to_print:"Lista para imprimir"/);
   assert.match(ui,/orderStatusFilter/);
   assert.match(ui,/Todos los estados/);
-  assert.match(ui,/order\.paymentVerified\?"Verificado":order\.mp_provider_status==="rejected"\?"Rechazado"/);
-  assert.match(api,/const allowedStatuses = \["all","draft","pending_payment","paid","queued_render","ready_to_print","printed","shipped","payment_rejected","payment_cancelled"\]/);
+  assert.match(ui,/const paymentStatusLabel=/);
+  assert.match(ui,/paymentStatusLabel\(order\)/);
+  assert.match(api,/const allowedStatuses = \["all","draft","pending_payment","paid","queued_render","ready_to_print","printed","shipped","payment_rejected","payment_cancelled","payment_exception"\]/);
   assert.match(api,/\.eq\("mp_provider_status", "rejected"\)/);
+  assert.match(api,/\.in\("mp_provider_status", \["refunded", "partially_refunded", "charged_back"\]\)/);
 });
 
 test("admin orders and memorials directories search and paginate on the server without fixed recent-record caps",()=>{
