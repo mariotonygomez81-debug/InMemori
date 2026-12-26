@@ -105,6 +105,8 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
     const currentAuditRequest=++auditRequestId.current;
     setAuditLoadingMore(false);
     setAuditSearching(false);
+    setUsersLoadingMore(false);
+    setUsersSearching(false);
     setLoading(true);
     setError("");
     try{
