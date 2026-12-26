@@ -8471,3 +8471,24 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - Prompt Maestro de Mejoras Futuras sin cambios; SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
 - Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues.
 - Progreso global estimado: **84% → 85%** por completar la observabilidad operativa del trabajador de privacidad y alinear el contrato de los tres procesos supervisados.
+
+## Hito 168 — búsqueda y paginación server-side de órdenes y homenajes — 25/12/2026
+
+### Punto de partida e inventario
+- HEAD documental de partida: `3c2e5846387cd6b0b3825e59d7f6ab9044d8c736`. CI automática consultada primero: 7/7 ejecuciones `pull_request` y 2/2 `push`, todas `completed/success` (9/9). No se inició ni reintentó ningún workflow.
+- Se leyeron los cuatro documentos rectores en el HEAD de partida. El inventario confirmó la existencia de los flujos de identidad, creación/edición, vista previa privada, publicación consentida, pagos, planes, B2B, QR, soporte, moderación, avisos, exportación, eliminación y paneles administrativos. No se duplicaron.
+- Gap seleccionado: `GET /api/admin/orders` recortaba a 100 registros y `GET /api/admin/memorials` a 150; la búsqueda se aplicaba después de ese recorte. Los registros más antiguos podían quedar fuera de la experiencia administrativa.
+
+### Implementación
+- Ambas APIs incorporan páginas de 50 filas, offset acotado y validado, orden determinista por `created_at` e ID, y metadatos `hasMore` / `nextOffset`.
+- Órdenes: búsqueda server-side por nombre/correo del comprador, ID exacto y seguimiento; filtro server-side por estado de orden y estados de pago rechazado/cancelado. La respuesta conserva la omisión de `mp_payment_id` y `user_id`.
+- Homenajes: búsqueda server-side por slug, nombre e identidad nominal del titular. La respuesta contiene únicamente datos de directorio y elegibilidad QR; no expone contenido narrativo, coordenadas, galerías ni datos de acceso.
+- `AdminConsole`: búsqueda explícita por botón o Enter, filtro de estado remoto, carga incremental y deduplicación por ID. Se conserva el comportamiento de las acciones existentes y sus verificaciones de pago/propiedad.
+- `tests/admin-console.test.ts`: contratos de paginación, búsqueda, offsets, límites, respuestas no-cache y controles de carga incremental.
+- Archivos principales: `src/app/api/admin/orders/route.ts`, `src/app/api/admin/memorials/route.ts`, `src/components/admin/AdminConsole.tsx`, `tests/admin-console.test.ts`.
+
+### Restricciones y verificación
+- CI de partida: 9/9 SUCCESS. La CI automática de los cambios del Hito 168 debe verificarse después de los commits; no se ejecutaron pruebas locales ni workflows manuales.
+- Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias o recursos nuevos. No se abrió ninguna compuerta de tratamiento.
+- PR #1 debe permanecer abierta Draft y sin merge; `main` no debe modificarse. Estado final y CI se registrarán en el cierre de este hito con SHA exactos.
+- Progreso global estimado: **86%** (desde 85%).
