@@ -29,7 +29,26 @@ export async function GET(request: Request) {
     if (error || !data) return NextResponse.json({ error: "No se pudo cargar la biblioteca." }, { status: 503, headers });
     const hasMore = data.length > PAGE_SIZE;
     const stories = data.slice(0, PAGE_SIZE);
-    return NextResponse.json({ stories, page: { offset, limit: PAGE_SIZE, hasMore, nextOffset: hasMore ? offset + PAGE_SIZE : null } }, { headers });
+    const orderIds = Array.from(new Set(stories.map(story => story.order_id).filter((id): id is string => Boolean(id))));
+    const { data: orders, error: ordersError } = orderIds.length
+      ? await supabase.from("orders")
+        .select("id,status,paid_at,mp_payment_id,mp_provider_status,plans(slug)")
+        .eq("user_id", user.id)
+        .in("id", orderIds)
+      : { data: [], error: null };
+    if (ordersError || !orders) return NextResponse.json({ error: "No se pudo verificar la elegibilidad de las historias." }, { status: 503, headers });
+    const isVerifiedPaid = (order: typeof orders[number]) =>
+      ["paid", "queued_render", "ready_to_print", "printed", "shipped"].includes(order.status)
+      && Boolean(order.paid_at && order.mp_payment_id && order.mp_provider_status === "approved");
+    const verifiedPaidOrderIds = orders.filter(isVerifiedPaid).map(order => order.id);
+    const capsuleEligibleOrderIds = orders.filter(order => {
+      const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
+      return isVerifiedPaid(order) && plan?.slug === "legado";
+    }).map(order => order.id);
+    return NextResponse.json({
+      stories, verifiedPaidOrderIds, capsuleEligibleOrderIds,
+      page: { offset, limit: PAGE_SIZE, hasMore, nextOffset: hasMore ? offset + PAGE_SIZE : null }
+    }, { headers });
   } catch {
     return NextResponse.json({ error: "La biblioteca no está disponible." }, { status: 503, headers });
   }

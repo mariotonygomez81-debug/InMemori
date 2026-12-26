@@ -707,3 +707,16 @@ test("Hito 180 paginates the owner's order history and scopes status events to e
   assert.match(orderCollection, /loadMoreError/);
   assert.match(dashboard, /const entitlementOrders = \[\.\.\.initialOrders, \.\.\.\(storyOrders \?\? \[\]\)\]/);
 });
+
+
+test("Hito 180 preserves paid and Legado entitlements when later story pages are loaded", () => {
+  const storiesRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/stories/route.ts"), "utf8");
+  assert.match(storiesRoute, /\.eq\("user_id", user\.id\)/);
+  assert.match(storiesRoute, /\.in\("id", orderIds\)/);
+  assert.match(storiesRoute, /verifiedPaidOrderIds/);
+  assert.match(storiesRoute, /capsuleEligibleOrderIds/);
+  assert.match(storyCollection, /setPaidOrderIds\(current => Array\.from\(new Set/);
+  assert.match(storyCollection, /setCapsuleOrderIds\(current => Array\.from\(new Set/);
+  assert.match(storyCollection, /paidOrderIds\.includes\(story\.order_id\)/);
+  assert.match(storyCollection, /capsuleOrderIds\.includes\(story\.order_id\)/);
+});
