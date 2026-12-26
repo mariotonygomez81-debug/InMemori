@@ -935,7 +935,7 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
             status, snapshot = container_snapshot(path)
             self.assertEqual(status, 200, snapshot)
             self.assertEqual(snapshot["status"], "ok")
-            self.assertEqual(set(snapshot["workers"]), {"render", "youtube"})
+            self.assertEqual(set(snapshot["workers"]), {"render", "youtube", "account-deletion"})
             self.assertTrue(all(worker["processAlive"] for worker in snapshot["workers"].values()))
 
     def test_container_runs_entrypoint_web_supervisor_and_both_workers(self) -> None:
@@ -948,7 +948,7 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
         commands = json.loads(docker_exec(code))
         combined = "\n".join(commands)
         for marker in ("/app/start.sh", "workers.worker_supervisor", "workers.queue_worker",
-                       "workers.youtube_upload_worker"):
+                       "workers.youtube_upload_worker", "workers.account_deletion_worker"):
             with self.subTest(process=marker):
                 self.assertIn(marker, combined)
         self.assertTrue(
@@ -965,6 +965,7 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
         self.assertEqual(before_status, 200, before)
         render_restarts = before["workers"]["render"]["restartCount"]
         youtube_restarts = before["workers"]["youtube"]["restartCount"]
+        deletion_restarts = before["workers"]["account-deletion"]["restartCount"]
 
         kill_code = "\n".join([
             "import os, pathlib, signal",
@@ -996,6 +997,8 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
         _, snapshot = recovered
         self.assertEqual(snapshot["workers"]["youtube"]["restartCount"], youtube_restarts)
         self.assertTrue(snapshot["workers"]["youtube"]["processAlive"])
+        self.assertEqual(snapshot["workers"]["account-deletion"]["restartCount"], deletion_restarts)
+        self.assertTrue(snapshot["workers"]["account-deletion"]["processAlive"])
 
 
 
