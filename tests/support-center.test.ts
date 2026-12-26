@@ -34,6 +34,6 @@ test("support inbox interfaces preserve conversations while loading additional p
     assert.match(source,/setHasMore\(Boolean\(data\.hasMore\)\)/);
     assert.match(source,/role="alert"/);
   }
-  assert.match(admin,/status=\\$\{encodeURIComponent\(filter\)\}/);
+  assert.ok(admin.includes("status=${encodeURIComponent(filter)}"));
   assert.match(owner,/api\/support\/tickets\?offset=/);
 });
