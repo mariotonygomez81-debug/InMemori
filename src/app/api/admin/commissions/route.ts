@@ -7,6 +7,7 @@ import { partnerCommissionSettlementSchema } from "@/lib/partner-commissions";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+const privateHeaders = { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" };
 const PAGE_SECTIONS = new Set(["all", "partners", "orders", "settlements"]);
 const offsetSchema = z.string().regex(/^(0|[1-9][0-9]{0,5})$/).transform(Number)
   .refine(value => Number.isSafeInteger(value) && value <= 100_000);
@@ -56,13 +57,12 @@ export async function GET(request: Request) {
       status: 503, headers: { "Cache-Control": "no-store" }
     });
 
-    const headers = { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" };
-    if (section === "partners") return NextResponse.json({ partners: data.partners }, { headers });
+    if (section === "partners") return NextResponse.json({ partners: data.partners }, { headers: privateHeaders });
     if (section === "orders") return NextResponse.json({
       selectedPartnerId: data.selectedPartnerId, eligibleOrders: data.eligibleOrders
-    }, { headers });
-    if (section === "settlements") return NextResponse.json({ settlements: data.settlements }, { headers });
-    return NextResponse.json(data, { headers });
+    }, { headers: privateHeaders });
+    if (section === "settlements") return NextResponse.json({ settlements: data.settlements }, { headers: privateHeaders });
+    return NextResponse.json(data, { headers: privateHeaders });
   } catch {
     return NextResponse.json({ error: "No se pudo consultar el estado de comisiones." }, {
       status: 503, headers: { "Cache-Control": "no-store" }
@@ -72,18 +72,18 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const context = await getAdminContext();
-  if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, { status: 403 });
+  if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, { status: 403, headers: privateHeaders });
   let raw: unknown;
   try {
     raw = await readJsonBodyLimited(request, 16384);
   } catch (error) {
-    return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Solicitud inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Solicitud inválida." }, { status: 400, headers: privateHeaders });
   }
   const parsed = partnerCommissionSettlementSchema.safeParse(raw);
   if (!parsed.success) return NextResponse.json({
     error: "Revisá el aliado, las órdenes y la referencia de liquidación.",
     fields: parsed.error.flatten().fieldErrors
-  }, { status: 400 });
+  }, { status: 400, headers: privateHeaders });
   const { data, error } = await context.admin.rpc("admin_record_partner_commission_settlement", {
     p_actor_id: context.user.id,
     p_partner_id: parsed.data.partnerId,
@@ -93,15 +93,15 @@ export async function POST(request: Request) {
   });
   if (error) {
     const message = error.message ?? "";
-    if (message.includes("ACTOR_FORBIDDEN")) return NextResponse.json({ error: "Tu acceso administrativo ya no está habilitado." }, { status: 403 });
-    if (message.includes("PARTNER_INVALID")) return NextResponse.json({ error: "El aliado seleccionado no está habilitado." }, { status: 409 });
-    if (message.includes("ORDER_NOT_FOUND")) return NextResponse.json({ error: "Una o más órdenes ya no están disponibles." }, { status: 404 });
-    if (message.includes("ORDER_ALREADY_SETTLED")) return NextResponse.json({ error: "Una o más órdenes ya fueron liquidadas. Actualizá la lista." }, { status: 409 });
-    if (message.includes("PAYMENT_NOT_VERIFIED")) return NextResponse.json({ error: "Solo se liquidan órdenes con pago aprobado y verificado." }, { status: 409 });
-    if (message.includes("ORDER_PARTNER_MISMATCH")) return NextResponse.json({ error: "Todas las órdenes deben pertenecer al mismo aliado." }, { status: 409 });
-    if (message.includes("NO_COMMISSION")) return NextResponse.json({ error: "Las órdenes seleccionadas no tienen comisión liquidable." }, { status: 409 });
-    if (message.includes("INPUT_INVALID")) return NextResponse.json({ error: "Los datos de liquidación no son válidos." }, { status: 400 });
-    return NextResponse.json({ error: "No se pudo registrar la liquidación. Actualizá la lista y verificá si ya existe." }, { status: 409 });
+    if (message.includes("ACTOR_FORBIDDEN")) return NextResponse.json({ error: "Tu acceso administrativo ya no está habilitado." }, { status: 403, headers: privateHeaders });
+    if (message.includes("PARTNER_INVALID")) return NextResponse.json({ error: "El aliado seleccionado no está habilitado." }, { status: 409, headers: privateHeaders });
+    if (message.includes("ORDER_NOT_FOUND")) return NextResponse.json({ error: "Una o más órdenes ya no están disponibles." }, { status: 404, headers: privateHeaders });
+    if (message.includes("ORDER_ALREADY_SETTLED")) return NextResponse.json({ error: "Una o más órdenes ya fueron liquidadas. Actualizá la lista." }, { status: 409, headers: privateHeaders });
+    if (message.includes("PAYMENT_NOT_VERIFIED")) return NextResponse.json({ error: "Solo se liquidan órdenes con pago aprobado y verificado." }, { status: 409, headers: privateHeaders });
+    if (message.includes("ORDER_PARTNER_MISMATCH")) return NextResponse.json({ error: "Todas las órdenes deben pertenecer al mismo aliado." }, { status: 409, headers: privateHeaders });
+    if (message.includes("NO_COMMISSION")) return NextResponse.json({ error: "Las órdenes seleccionadas no tienen comisión liquidable." }, { status: 409, headers: privateHeaders });
+    if (message.includes("INPUT_INVALID")) return NextResponse.json({ error: "Los datos de liquidación no son válidos." }, { status: 400, headers: privateHeaders });
+    return NextResponse.json({ error: "No se pudo registrar la liquidación. Actualizá la lista y verificá si ya existe." }, { status: 409, headers: privateHeaders });
   }
-  return NextResponse.json({ settlement: data }, { status: 201, headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ settlement: data }, { status: 201, headers: privateHeaders });
 }

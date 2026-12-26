@@ -36,6 +36,7 @@ test("commission dashboard uses bounded server-side pages and excludes settled o
   assert.match(api, /settlementOffset/);
   assert.match(api, /section === "orders"/);
   assert.match(api, /Cache-Control.*no-store/);
+  assert.match(api.slice(api.indexOf("export async function POST")), /headers: privateHeaders/);
   assert.doesNotMatch(api, /\.limit\(1000\)|\.limit\(2000\)|\.limit\(10000\)/);
   assert.match(ui, /Cargar más aliados/);
   assert.match(ui, /Cargar más comisiones/);
