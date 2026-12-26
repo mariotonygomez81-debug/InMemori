@@ -51,15 +51,21 @@ export async function GET(request: Request) {
     if (category !== "all") storiesQuery = storiesQuery.eq("category", category);
     if (q) {
       const normalized = q.toLocaleLowerCase("es-AR");
-      const categoryAliases: Record<string, string> = { persona: "person", mascota: "pet", "figura historica": "historical" };
+      const categoryAliases: Record<string, string> = { persona: "person", mascota: "pet", "figura historica": "historical", "figura histórica": "historical" };
       const purposeAliases: Record<string, string> = {
         homenaje: "memorial",
         "historia personal": "personal_story",
         "perfil de mascota": "pet_profile",
         "album familiar": "family_album",
+        "álbum familiar": "family_album",
         "celebracion": "celebration",
+        "celebración": "celebration",
         legado: "legacy"
       };
+      const dateMatch = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(q);
+      const exactDate = dateMatch ? new Date(q + "T00:00:00.000Z") : null;
+      const validExactDate = exactDate && !Number.isNaN(exactDate.getTime()) && exactDate.toISOString().slice(0, 10) === q;
+      const nextDate = validExactDate ? new Date(exactDate.getTime() + 86400000) : null;
       const filters = [
         `full_name.ilike.%${q}%`,
         `slug.ilike.%${q}%`,
@@ -68,7 +74,13 @@ export async function GET(request: Request) {
         `category.ilike.%${q}%`,
         ...(categoryAliases[normalized] ? [`category.eq.${categoryAliases[normalized]}`] : []),
         ...(purposeAliases[normalized] ? [`story_purpose.eq.${purposeAliases[normalized]}`] : []),
-        ...(UUID_PATTERN.test(q) ? [`id.eq.${q}`] : [])
+        ...(UUID_PATTERN.test(q) ? [`id.eq.${q}`] : []),
+        ...(validExactDate && nextDate ? [
+          `birth_date.eq.${q}`,
+          `death_date.eq.${q}`,
+          `created_at.gte.${exactDate.toISOString()}`,
+          `created_at.lt.${nextDate.toISOString()}`
+        ] : [])
       ];
       storiesQuery = storiesQuery.or(filters.join(","));
     }
