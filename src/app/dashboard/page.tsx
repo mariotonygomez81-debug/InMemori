@@ -56,7 +56,7 @@ export default async function DashboardPage() {
       .select("id,status,paid_at,mp_payment_id,mp_provider_status,plans(name,slug)")
       .eq("user_id", user.id)
       .in("id", storyOrderIds)
-    : { data: [], error: null };
+    : { data: [] };
   const entitlementOrders = [...initialOrders, ...(storyOrders ?? [])];
   const orderIds = initialOrders.map(order => order.id);
   const { data: orderStatusEvents, error: orderStatusEventsError } = orderIds.length
