@@ -148,3 +148,8 @@ Las rutas GET de la bandeja del titular y de la bandeja administrativa aceptan o
 - La ruta `GET /api/public/memorials/[slug]/status` consulta exclusivamente la vista pública `public_memorial_profiles`; incorpora `story_purpose` y el `life_status` filtrado por consentimiento en la migración 058.
 - Ambos valores forman parte de `contentRevision`; la copia local se invalida al reconectar si cambia el propósito o se otorga/revoca el consentimiento de estado vital. La consulta sigue siendo una allowlist de datos públicos.
 - No se modifica RLS, grants, roles, publicación ni Storage. La CI automática del Hito 197 valida el contrato; no hubo operaciones remotas.
+
+ 
+### Hito 198 — contrato de orquestación del procesador de privacidad (2026-12-26)
+- Se verifican por CI el orden de tratamiento de datos y eliminación Auth, y la salida inmediata de las solicitudes que requieren revisión manual.
+- Sin cambios de autorización, grants, RLS, datos remotos o Storage. La compuerta de tratamiento sigue cerrada.

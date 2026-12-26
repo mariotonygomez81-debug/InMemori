@@ -3270,3 +3270,18 @@ Los paths de Storage no se incluyen como campos de los metadatos exportados. Los
 - CI del commit correctivo final `0d62d78718ebe2b7b666177f8125d5afbb83b64b`: 2/2 `push` + 7/7 `pull_request` SUCCESS. TypeScript estricto SUCCESS; 414/414 pruebas PASS, 0 fallos; ESLint 0 errores y 5 advertencias no bloqueantes. PostgreSQL/migraciones, audio privado, vídeo read-only, cola/supervisor y Docker runtime contract SUCCESS.
 - No se realizaron pruebas con usuarios: quedan expresamente aplazadas hasta que la plataforma esté funcionando. No hubo pruebas locales, escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, workflows manuales, recursos nuevos ni costos.
 - Progreso global estimado: 94% → 95% (manual y provisional; se cierra una discontinuidad de coherencia e invalidación PWA, sin certificar despliegue ni operación E2E productiva).
+
+ 
+## HITO 198 — contrato automatizado de secuencia del procesador de eliminación (2026-12-26)
+
+- La revisión P0 de privacidad confirmó que el procesador real ya está implementado en `workers/account_deletion_processor.py` y supervisado por `workers/account_deletion_worker.py`; su ejecución permanece deshabilitada salvo apertura literal de `ACCOUNT_DELETION_PROCESSOR_RELEASED=true`. No se abrió esa compuerta.
+- Se identificó una brecha de verificación: existían pruebas unitarias de inventario, ownership de Storage, fallos cerrados y compuerta, además de pruebas PostgreSQL de las RPC/transacciones; faltaba un contrato que ejercitara la orquestación completa del procesador Python.
+- Se agregan pruebas con dependencias simuladas que recorren el orden obligatorio: adquirir ejecución/lease, registrar y sellar manifiesto, confirmar limpieza Storage, aplicar tratamiento de datos, retirar identidad Auth y emitir las ocho verificaciones. Se comprueba que Auth se elimina solo después del tratamiento de datos y que la verificación ocurre al final.
+- Una segunda prueba confirma que `manual_review_required` termina inmediatamente: no se inventaría Storage, no se trata la cuenta y no se llama a Auth.
+- No se alteran las operaciones del procesador ni el modelo de privacidad; las pruebas no llaman a Supabase/Auth/Storage reales. Se conserva la prueba de compuerta cerrada con cero I/O.
+- CI final del HEAD funcional `e424ecb1755af86ebb1c77723364ca494cce7365`: **3/3 push + 7/7 pull_request = 10/10 SUCCESS**. TypeScript estricto SUCCESS; **414/414 pruebas de aplicación PASS, 0 fallos**; ESLint 0 errores y 5 advertencias no bloqueantes. Suite de trabajadores: 114 pruebas PASS; suite PostgreSQL de migraciones y contratos: 34 pruebas PASS. Los dos nuevos contratos del procesador aparecen PASS en CI.
+- Una primera ejecución detectó errores en las firmas y el doble de consulta simulada del test; se corrigieron los mocks en commits sucesivos. La CI del HEAD final pasó sin deshabilitar pruebas ni reducir controles.
+- No se ejecutaron pruebas locales ni pruebas con usuarios. No se abrió la compuerta de eliminación, no se procesaron cuentas reales, no hubo escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, workflows manuales, recursos nuevos ni costos.
+- La eliminación efectiva en un entorno operativo y su evidencia real siguen pendientes deliberadamente hasta disponer de plataforma funcionando y autorización operativa; la aprobación administrativa nunca equivale a borrado completado.
+- PR #1 sigue abierta en Draft y sin merge; `main` permanece intacta. Prompt Maestro de Mejoras Futuras sin cambios.
+- Progreso global estimado: **95% → 95%** (manual y provisional; mejora la cobertura del contrato de ejecución, pero no certifica tratamiento real ni operación productiva).

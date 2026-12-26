@@ -1099,3 +1099,13 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - El endpoint de estado añade propósito y estado vital público a la huella de contenido. El estado vital solo se recibe cuando el titular otorgó consentimiento explícito y vigente; su revocación invalida la copia al reconectar.
 - No se amplía el contenido offline ni se guardan datos privados. Se conservan la caducidad de siete días, las fotos públicas autorizadas y la eliminación de copias tras comprobar cambios/revocaciones.
 - CI del HEAD funcional final `0d62d78718ebe2b7b666177f8125d5afbb83b64b`: 9/9 workflows SUCCESS; TypeScript estricto y 414/414 pruebas PASS; ESLint 0 errores y 5 advertencias no bloqueantes.
+
+ 
+## Aplicación UI/UX — HITO 198 — protección verificable del ciclo de eliminación (2026-12-26)
+
+- No se agrega un botón «Eliminar ahora» ni una acción visual de tratamiento. El titular sigue viendo que solicitar o aprobar tratamiento no significa que su cuenta ya haya sido eliminada.
+- La prueba de contrato cubre la secuencia del worker: manifiesto, limpieza Storage, tratamiento de datos, eliminación Auth y verificación final.
+- La ruta de revisión manual queda expresamente fuera de las fases destructivas. Si el servidor devuelve `manual_review_required`, el procesador termina sin tocar Storage ni Auth.
+- La compuerta `ACCOUNT_DELETION_PROCESSOR_RELEASED` continúa cerrada por defecto y el test de cero I/O se mantiene.
+- La CI final del HEAD funcional `e424ecb1755af86ebb1c77723364ca494cce7365` aprobó 10/10 workflows; 414/414 pruebas de aplicación y los contratos Python/PostgreSQL correspondientes.
+- No se hicieron pruebas con usuarios ni tratamiento real. La finalización visible sigue dependiendo de las ocho verificaciones reales y de la evidencia de operación.

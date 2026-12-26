@@ -848,3 +848,10 @@ Las rutas GET de la bandeja del titular y de la bandeja administrativa aceptan o
 - Ambos valores forman parte de `contentRevision`, por lo que una modificación del propósito o el consentimiento de estado vital invalida las copias offline al reconectar. El endpoint valida los enums y no lee tablas privadas ni amplía el conjunto de campos sensibles.
 - No se modifica RLS, grants, roles, publicación ni almacenamiento; el cache continúa limitado a perfiles públicos y recursos expresamente autorizados.
 - Contratos de seguridad/CI del Hito 197: consulta pública allowlisted actualizada y verificada por los workflows automáticos; no hubo escrituras remotas.
+
+ 
+### Hito 198 — contrato de orquestación del procesador de privacidad (2026-12-26)
+- Se agregan contratos automatizados para la secuencia de ejecución del worker: manifiesto, limpieza de Storage, tratamiento de datos, eliminación Auth y verificación final.
+- La prueba de revisión manual confirma que `manual_review_required` no continúa hacia las fases destructivas.
+- No se amplían permisos, grants, RPC, RLS, buckets ni acceso a datos. No se habilita la compuerta operativa; los tests usan dependencias simuladas.
+- CI final: 10/10 workflows SUCCESS; TypeScript estricto; 414/414 pruebas de aplicación PASS; 114 pruebas de workers PASS; 34 pruebas PostgreSQL PASS.

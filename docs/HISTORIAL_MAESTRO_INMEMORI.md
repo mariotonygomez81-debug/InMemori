@@ -9242,3 +9242,27 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - No se ejecutaron pruebas con usuarios, pruebas locales ni workflows manuales. No se realizaron escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, recursos nuevos ni costos. Las pruebas con usuarios se realizarán cuando la plataforma esté funcionando.
 - PR #1 sigue abierta en Draft y sin merge; `main` permanece intacta. Prompt Maestro de Mejoras Futuras sin cambios.
 - **Hito 197 cerrado. Progreso global estimado: 95%**, manual y provisional; la coherencia PWA está implementada y validada por CI, pero no certifica la operación productiva.
+
+ 
+## HITO 198 — contrato de orquestación del procesador de eliminación (2026-12-26)
+
+### Prioridad P0 y punto de partida
+- HEAD documental: `a2c118f555c196a05456f3c9ba46bc0d7f35baae`. Se leyeron los cuatro documentos rectores y el Historial Maestro antes de seleccionar el trabajo.
+- La documentación histórica señalaba como pendiente la ejecución real del procesador de eliminación. La inspección del código actual confirmó que el procesador y el worker supervisado ya existen; el worker se mantiene fail-closed y no accede a Supabase/Auth/Storage mientras `ACCOUNT_DELETION_PROCESSOR_RELEASED` no sea literalmente `true`.
+- El gap abordable sin desplegar ni tocar servicios remotos era de verificación: no había una prueba de contrato que recorriera la secuencia de orquestación Python completa. Las pruebas PostgreSQL existentes cubrían las RPC, la preservación financiera, los registros de soporte y los ocho recibos, pero no el orden de llamadas del procesador.
+
+### Implementación
+- Se amplía `workers/tests/test_account_deletion_processor.py` con una prueba de secuencia que usa un cliente y respuestas simuladas. Comprueba manifiesto/lease, limpieza Storage, tratamiento de datos, eliminación Auth y verificación final en ese orden.
+- Se verifica explícitamente que la identidad Auth no se elimina antes de aplicar el tratamiento de datos y que la emisión de recibos ocurre después de marcar la identidad como retirada.
+- Se añade una prueba de `manual_review_required` que exige retorno inmediato sin entrar a las fases destructivas.
+- Se mantienen los contratos de inventario owner-scoped, seis buckets, ausencia exacta de objetos, bloqueo ante cargas/transfers ambiguos y compuerta cerrada con cero acceso a DB.
+- No se cambia el código operativo del procesador, las migraciones ni las políticas. Las dependencias simuladas no realizan llamadas reales ni eliminaciones.
+
+### Verificación y restricciones
+- Commits de pruebas: `ee2921930978a483fc6a9fe49476080d53b6e43b`, corrección de firmas `de0d26d72bbd34d5f77333ef2277bc190403f45b` y corrección del cliente de consulta `e424ecb1755af86ebb1c77723364ca494cce7365`.
+- CI final: **3/3 push + 7/7 pull_request = 10/10 SUCCESS**. TypeScript estricto SUCCESS; **414/414 pruebas de aplicación PASS, 0 fallos**; ESLint 0 errores y 5 advertencias no bloqueantes. Los contratos Python de trabajadores ejecutaron **114 pruebas PASS**; el job PostgreSQL/migraciones ejecutó **34 pruebas PASS**. Ambos tests nuevos del procesador aparecen como PASS en la salida de CI.
+- La primera CI encontró fallos en el doble simulado `_rpc` y la ausencia del query builder de prueba. Se corrigieron las firmas y se agregó el mock mínimo del query builder. La CI final aprobó todos los workflows.
+- No se ejecutaron pruebas locales ni pruebas con usuarios. No se abrió `ACCOUNT_DELETION_PROCESSOR_RELEASED`; no se procesaron cuentas reales. Sin escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, workflows manuales, nuevos recursos ni costos.
+- La ejecución real de tratamiento y la verificación productiva permanecen pendientes hasta que la plataforma esté funcionando y exista una autorización operativa explícita. No se declara que una cuenta real haya sido borrada.
+- PR #1 continúa abierta en Draft, sin merge; `main` intacta. Prompt Maestro de Mejoras Futuras permanece sin cambios.
+- **Hito 198 cerrado. Progreso global estimado: 95%**, manual y provisional. Se cerró una brecha de cobertura de la secuencia, no la validación operativa productiva.
