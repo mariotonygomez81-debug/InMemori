@@ -245,6 +245,42 @@ test("global-scope user directory paginates beyond the first 200 users with stab
 });
 
 
+test("global user directory searches by name, email or exact UUID on the server and preserves pagination",()=>{
+  const api=read("src/app/api/admin/users/route.ts");
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(api,/searchParams\.get\("q"\)/);
+  assert.match(api,/searchQuery\.length > 120/);
+  assert.match(api,/criterio de búsqueda no es válido/);
+  assert.match(api,/full_name\.ilike\.%\$\{searchQuery\}%/);
+  assert.match(api,/email\.ilike\.%\$\{searchQuery\}%/);
+  assert.match(api,/id\.eq\.\$\{searchQuery\}/);
+  assert.match(api,/usersQuery\.or\(filters\)/);
+  assert.match(api,/\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(ui,/async function searchUsers\(search=usersQuery\)/);
+  assert.match(ui,/params\.set\("q",normalized\)/);
+  assert.match(ui,/usersAppliedQuery\)params\.set\("q",usersAppliedQuery\)/);
+  assert.match(ui,/Buscar nombre, correo o UUID/);
+  assert.match(ui,/La búsqueda se aplica en el servidor/);
+  assert.doesNotMatch(ui,/users\.filter\(u=>!query/);
+});
+
+test("a newer user search invalidates an older user-page response",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/const usersRequestId=useRef\(0\)/);
+  const searchStart=ui.indexOf("async function searchUsers");
+  const searchEnd=ui.indexOf("async function loadMoreUsers",searchStart);
+  const moreStart=searchEnd;
+  const moreEnd=ui.indexOf("async function searchDirectory",moreStart);
+  assert.ok(searchStart>=0&&searchEnd>searchStart&&moreEnd>moreStart);
+  const search=ui.slice(searchStart,searchEnd);
+  const more=ui.slice(moreStart,moreEnd);
+  assert.match(search,/const requestId=\+\+usersRequestId\.current/);
+  assert.match(search,/if\(requestId!==usersRequestId\.current\)return/);
+  assert.match(more,/const requestId=usersRequestId\.current/);
+  assert.match(more,/if\(requestId!==usersRequestId\.current\)return/);
+  assert.match(ui,/currentUsersRequest===usersRequestId\.current/);
+});
+
 test("admin user pagination discards responses from an older directory refresh",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   const start=ui.indexOf("async function loadMoreUsers()");
