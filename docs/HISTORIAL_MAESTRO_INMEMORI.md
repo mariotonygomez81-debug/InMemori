@@ -8866,3 +8866,31 @@ Progreso global estimado: **97% → 98%**. Estimación manual de cobertura funci
 - El Prompt Maestro de Mejoras Futuras permanece sin cambios (blob SHA bde231dd62e0f01800505d6312268b2b30caa014).
 - Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias, recursos o costos.
 - Progreso global estimado: **98% → 98%** (estimación manual, no métrica automática).
+
+## HITO 183 — búsqueda server-side de toda la biblioteca personal — 26/12/2026
+
+### Punto de partida y revisión rectora
+- HEAD documental de partida: `2b851dc4c847aed455a8958346a3b774896b4019`. CI automática inicial consultada antes de construir: 2/2 workflows `push` y 7/7 `pull_request`, todos SUCCESS.
+- Se consultaron los cuatro documentos rectores: Prompt Maestro V6, Historial Maestro, Prompt Maestro de Mejoras Futuras y Prompt de Diseño UI/UX. El documento de Mejoras Futuras conserva su blob SHA `bde231dd62e0f01800505d6312268b2b30caa014` y no se modificó.
+- Se revisaron los Hitos 174–182 y los módulos de liquidaciones B2B, inventario multimedia, biblioteca, condolencias, órdenes, filtros de render y directorio administrativo. No se repitió ninguna de esas implementaciones.
+- Gap de mayor impacto: la biblioteca personal cargaba páginas de 50 historias, pero búsqueda, estado, categoría y orden se aplicaban solo en memoria a las páginas descargadas. Una historia antigua podía existir y no aparecer en los resultados hasta recorrer páginas manualmente. El resumen de estados de revisión también reflejaba solo el bloque cargado.
+
+### Implementación
+- La ruta existente `GET /api/dashboard/stories` acepta `q` (máximo 120 caracteres y allowlist), `status`, `category`, `sort` y `offset`. Los enums limitan los filtros; el servidor busca nombre, slug, epitafio, propósito y categoría, además de UUID exacto y fecha ISO exacta.
+- Los alias localizados incluyen categorías Persona(s), Mascota(s), Figura(s) histórica(s) y propósitos como Homenaje, Historia personal, Perfil de mascota, Álbum familiar, Celebración y Legado.
+- Los filtros de estado distinguen activas, archivadas, borradores privados, publicadas, privadas y registros inconsistentes que requieren revisión. No se repara ni muta automáticamente ningún estado.
+- La consulta siempre usa la sesión Auth y `user_id = user.id`. Mantiene bloques de 50, orden estable y conteo exacto de coincidencias. La cuenta de historias que requieren revisión se calcula con consulta separada, owner-scoped y excluyendo archivadas.
+- La carga inicial del dashboard obtiene total exacto y conteo owner-scoped de revisión. La UI aplica filtros mediante formulario, anuncia búsqueda, conserva el último resultado ante errores, muestra el total real y mantiene los criterios al cargar más páginas. Los cambios sin aplicar bloquean «Cargar más»; los request IDs descartan respuestas antiguas.
+- La elegibilidad de pago y cápsulas Legado se calcula para los IDs de órdenes de la página actual, con filtro adicional por titular. Una nueva búsqueda reemplaza los conjuntos de elegibilidad; las páginas siguientes los acumulan de forma deduplicada.
+- Ambas matrices API documentan los parámetros nuevos. No se crean rutas, tablas, migraciones, permisos, roles, dependencias o proveedores. No se exponen datos de otras cuentas ni se reciben IDs de titular desde el cliente.
+
+### Seguridad y límites
+- Se conserva `private, no-store`, `Vary: Cookie`, validación de parámetros, errores genéricos y ausencia de caché compartida.
+- No se modifican consentimiento, publicación, contenido, fotos, archivos, órdenes, pagos, permisos ni acciones administrativas. No se realizan escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues o pruebas locales.
+- No se iniciaron ni reintentaron workflows manuales. La CI automática del SHA funcional y del cierre documental se registra solo después de su resultado final.
+
+### Verificación provisional
+- SHA funcional/contractual de la implementación: `936a51fc2d2bd4fe1db6cf0f9260355c8fb5b4cc` (commits funcionales sucesivos de corrección se validarán contra el HEAD final).
+- CI automática del HEAD funcional en curso al registrar esta sección: workflows `push` 0 completados y 2 pendientes; `pull_request` 2 SUCCESS y 5 pendientes. No se ha declarado el hito validado.
+- PR #1 sigue abierta Draft y sin merge. `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; la comparación al cierre se actualizará después de documentar.
+- Progreso global estimado: **98% → 98%** (estimación manual, no métrica automática).
