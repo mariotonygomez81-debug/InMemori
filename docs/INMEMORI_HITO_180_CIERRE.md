@@ -33,3 +33,11 @@ El dashboard consultaba todas las órdenes del titular y recuperaba todos sus ev
 - El Prompt Maestro de Mejoras Futuras no se modifica.
 
 Progreso global estimado: **97%**. Estimación manual de cobertura funcional, no métrica automática.
+
+
+### Aclaración de continuidad — elegibilidad al paginar la biblioteca (Hito 180)
+
+- La paginación de `GET /api/dashboard/stories` también devuelve, para los IDs de orden vinculados a esa página y verificados bajo el mismo titular autenticado, los conjuntos `verifiedPaidOrderIds` y `capsuleEligibleOrderIds`.
+- `StoryCollection` incorpora esos conjuntos de forma acumulativa y deduplicada al anexar cada página. Así, las capacidades ya existentes de placas QR y cápsulas Legado no se pierden al cargar historias antiguas que no pertenecen a las órdenes recientes.
+- La consulta de elegibilidad permanece acotada a los IDs de órdenes de las historias de la página, con filtro adicional por `user_id`; no se restaura la consulta ilimitada del historial de órdenes.
+- Esta precisión conserva el comportamiento previo de Hito 177 y no amplía permisos ni cambia las reglas de pago.
