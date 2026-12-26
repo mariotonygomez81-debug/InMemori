@@ -22,6 +22,10 @@ on:
       - "supabase/migrations/053_render_storage_upload_review_history.sql"
       - "supabase/migrations/054_unified_account_types_and_partner_relationships.sql"
       - "supabase/migrations/073_owner_qr_plate_authorization.sql"
+      - "supabase/migrations/074_fence_youtube_upload_attempts.sql"
+      - "workers/youtube_upload_worker.py"
+      - "workers/tests/test_youtube_upload_worker.py"
+      - "workers/tests/test_postgres_queue_integration.py"
       - "workers/render_upload_reconciliation.py"
       - "workers/tests/test_render_upload_reconciliation.py"
       - ".github/workflows/render-queue-tests.yml"
@@ -91,6 +95,8 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/054_unified_account_types_and_partner_relationships.sql
           echo "Applying supabase/migrations/073_owner_qr_plate_authorization.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/073_owner_qr_plate_authorization.sql
+          echo "Applying supabase/migrations/074_fence_youtube_upload_attempts.sql"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/074_fence_youtube_upload_attempts.sql
       - name: Run full-schema RLS, storage, biography AI, render enqueue and public profile integration tests
         env:
           INMEMORI_PG_MIGRATIONS_APPLIED: "1"
