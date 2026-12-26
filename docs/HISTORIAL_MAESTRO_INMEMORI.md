@@ -8954,3 +8954,29 @@ Progreso global estimado: **97% → 98%**. Estimación manual de cobertura funci
 - Prompt Maestro de Mejoras Futuras intacto (blob SHA bde231dd62e0f01800505d6312268b2b30caa014).
 - Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues.
 - Progreso global estimado: **98% → 98%** (estimación manual, no métrica automática).
+
+
+## HITO 186 — exportación recuperable de archivos originales del titular (2026-12-26)
+
+### Brecha identificada
+La exportación JSON de cuenta ya reunía perfil, historias, pedidos, soporte, relaciones familiares, consentimientos y metadatos multimedia, pero no daba al titular una forma directa de recuperar las fotografías, audios, videos y artefactos QR originales. La interfaz informaba esta limitación.
+
+### Implementación
+- GET /api/account/export ahora genera enlaces firmados con expiración de 600 segundos para fotografías listas de memorial-uploads, pistas listas de memorial-audio, videos completados de memorial-videos y archivos STL/SVG del bucket privado registrado por cada placa QR.
+- Las consultas parten de la sesión autenticada y limitan cada recurso a homenajes del user_id autenticado. Las fotos y pistas de audio exigen además owner_id igual al titular. Los videos se limitan a render_jobs de esos homenajes en estado completed; las placas QR, a las filas vinculadas a esos homenajes.
+- El JSON añade mediaDownloads y mediaDownloadExpiresInSeconds. La interfaz valida los enlaces HTTPS recibidos, descarga la copia JSON y presenta una lista de archivos con nombre descriptivo y enlaces de descarga separados.
+- Los enlaces incluyen nombre de descarga y caducan a los diez minutos. Una nueva exportación permite obtener enlaces nuevos.
+- La generación de enlaces es read-only respecto de Storage: no sube, mueve, elimina ni cambia visibilidad de objetos.
+- Los paths internos se recuperan solo en servidor y se eliminan de mediaMetadata, renderJobs y qrPlateArtifacts antes de generar el JSON. El payload no expone buckets ni paths internos, PIN, secretos o credenciales.
+- El endpoint falla cerrado si alguna lectura o firma requerida falla; no devuelve un paquete parcialmente preparado como si fuera completo.
+- Archivos modificados: src/app/api/account/export/route.ts; src/components/auth/AccountDataExport.tsx; tests/account-data-export.test.ts.
+
+### Límites y seguridad
+- No se añadieron rutas API ni se alteraron las matrices de autorización existentes; se amplió la exportación autenticada ya documentada.
+- Sin migraciones, cambios de esquema, dependencias, proveedores, escrituras remotas Supabase/Storage, despliegues ni cambios Render.
+- No se ejecutaron pruebas locales ni workflows manuales. La validación se atribuye únicamente a los resultados de CI automática observados sobre el SHA correspondiente.
+- El Prompt Maestro de Mejoras Futuras permanece intacto.
+
+### Verificación y cierre
+- El cierre final se completará después de observar la CI automática del HEAD funcional y del HEAD documental.
+- Progreso global estimado: **98% → 98%** (estimación manual, no métrica automática).
