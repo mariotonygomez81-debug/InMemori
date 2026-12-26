@@ -622,7 +622,7 @@ test("Hito 145 shows accurate owner-library counts in status and category filter
   assert.match(storyCollection, /Requieren revisión \(\{libraryCounts\.status\.review\}\)/);
   assert.match(storyCollection, /Personas \(\{libraryCounts\.category\.person\}\)/);
   assert.match(storyCollection, /Mascotas \(\{libraryCounts\.category\.pet\}\)/);
-  assert.match(storyCollection, /\}\), \[stories\]\)/);
+  assert.match(storyCollection, /\}\), \[loadedStories\]\)/);
 });
 
 
