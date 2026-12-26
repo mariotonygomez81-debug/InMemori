@@ -86,21 +86,21 @@ function statusDescription(story: Story) {
   return "Esta historia no está disponible públicamente. Su contenido permanece fuera de la página pública.";
 }
 
-export function StoryCollection({ stories, initialHasMore, verifiedPaidOrderIds, capsuleEligibleOrderIds }: StoryCollectionProps) {
+export function StoryCollection({ stories, initialHasMore, verifiedPaidOrderIds: initialVerifiedPaidOrderIds, capsuleEligibleOrderIds: initialCapsuleEligibleOrderIds }: StoryCollectionProps) {
   const [loadedStories, setLoadedStories] = useState(stories);
-  const [paidOrderIds, setPaidOrderIds] = useState(verifiedPaidOrderIds);
-  const [capsuleOrderIds, setCapsuleOrderIds] = useState(capsuleEligibleOrderIds);
+  const [verifiedPaidOrderIds, setVerifiedPaidOrderIds] = useState(initialVerifiedPaidOrderIds);
+  const [capsuleEligibleOrderIds, setCapsuleEligibleOrderIds] = useState(initialCapsuleEligibleOrderIds);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [nextOffset, setNextOffset] = useState(stories.length);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState("");
   useEffect(() => {
     setLoadedStories(stories);
-    setPaidOrderIds(verifiedPaidOrderIds);
-    setCapsuleOrderIds(capsuleEligibleOrderIds);
+    setVerifiedPaidOrderIds(initialVerifiedPaidOrderIds);
+    setCapsuleEligibleOrderIds(initialCapsuleEligibleOrderIds);
     setHasMore(initialHasMore);
     setNextOffset(stories.length);
-  }, [stories, initialHasMore, verifiedPaidOrderIds, capsuleEligibleOrderIds]);
+  }, [stories, initialHasMore, initialVerifiedPaidOrderIds, initialCapsuleEligibleOrderIds]);
   const router = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
   const [query, setQuery] = useState("");
@@ -118,8 +118,8 @@ export function StoryCollection({ stories, initialHasMore, verifiedPaidOrderIds,
       const payload = await response.json().catch(() => null) as { stories?: Story[]; verifiedPaidOrderIds?: string[]; capsuleEligibleOrderIds?: string[]; page?: { hasMore?: boolean; nextOffset?: number | null }; error?: string } | null;
       if (!response.ok || !payload || !Array.isArray(payload.stories) || !Array.isArray(payload.verifiedPaidOrderIds) || !Array.isArray(payload.capsuleEligibleOrderIds) || !payload.page) throw new Error(payload?.error || "No se pudo cargar la siguiente página.");
       setLoadedStories(current => { const ids = new Set(current.map(story => story.id)); return [...current, ...payload.stories!.filter(story => !ids.has(story.id))]; });
-      setPaidOrderIds(current => Array.from(new Set([...current, ...payload.verifiedPaidOrderIds!])));
-      setCapsuleOrderIds(current => Array.from(new Set([...current, ...payload.capsuleEligibleOrderIds!])));
+      setVerifiedPaidOrderIds(current => Array.from(new Set([...current, ...payload.verifiedPaidOrderIds!])));
+      setCapsuleEligibleOrderIds(current => Array.from(new Set([...current, ...payload.capsuleEligibleOrderIds!])));
       setHasMore(payload.page.hasMore === true);
       setNextOffset(typeof payload.page.nextOffset === "number" ? payload.page.nextOffset : nextOffset + payload.stories.length);
     } catch (error) { setLoadMoreError(error instanceof Error ? error.message : "No se pudo cargar la siguiente página."); }
@@ -308,15 +308,15 @@ export function StoryCollection({ stories, initialHasMore, verifiedPaidOrderIds,
                   </Link>
                 </div>
               )}
-              {story.order_id && paidOrderIds.includes(story.order_id) && !story.is_preview_draft && (
+              {story.order_id && verifiedPaidOrderIds.includes(story.order_id) && !story.is_preview_draft && (
                 <div className="mt-2">
                   <Link href={`/dashboard/create/${story.order_id}`} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">Administrar historia</Link>
                 </div>
               )}
-              {story.order_id && paidOrderIds.includes(story.order_id) && !story.is_preview_draft && <OwnerQrPlatePanel memorialId={story.id} />}
+              {story.order_id && verifiedPaidOrderIds.includes(story.order_id) && !story.is_preview_draft && <OwnerQrPlatePanel memorialId={story.id} />}
               {story.epitaph && <p className="mt-5 border-l-2 border-[#A66B4B] pl-4 font-display text-base italic leading-7 text-[#58636A]">{story.epitaph}</p>}
               {story.is_public && !story.is_preview_draft && <MemorialFamilyManager memorialId={story.id} />}
-              {story.order_id && capsuleOrderIds.includes(story.order_id) && <MemorialTimeCapsulesManager memorialId={story.id} published={Boolean(story.is_public && !story.is_preview_draft && story.published_at)} />}
+              {story.order_id && capsuleEligibleOrderIds.includes(story.order_id) && <MemorialTimeCapsulesManager memorialId={story.id} published={Boolean(story.is_public && !story.is_preview_draft && story.published_at)} />}
               <MemorialCondolencesManager memorialId={story.id} published={Boolean(story.is_public && !story.is_preview_draft && story.published_at)} />
             </li>
           ))}
