@@ -39,7 +39,7 @@ export function CheckoutStart({ plan, name, priceArs, memorialId }: {
         return;
       }
       if (!response.ok || typeof result.checkout_url !== "string") {
-        if (response.status === 409 && String(result.error ?? "").includes("ya fue pagada")) {
+        if (response.status === 409 && (String(result.error ?? "").includes("ya fue pagada") || String(result.error ?? "").includes("precio cambió"))) {
           try { clearCheckoutIdempotencyKey(plan, window.sessionStorage, memorialId); } catch { /* storage may be unavailable */ }
           setIdempotencyKey(null);
         }
