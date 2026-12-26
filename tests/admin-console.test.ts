@@ -418,3 +418,19 @@ test("global audit history is paginated and filtered on the server with stable o
   assert.match(ui,/auditAppliedFilters/);
   assert.match(ui,/Los filtros se aplican en el servidor/);
 });
+
+
+test("global access management can page through all users before granting or revoking access",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const start=ui.indexOf('{tab==="access"&&accessScope==="global"');
+  const end=ui.indexOf('{tab==="render-review"',start);
+  assert.ok(start>=0&&end>start);
+  const accessPanel=ui.slice(start,end);
+  assert.match(accessPanel,/\{users\.length\} usuarios cargados/);
+  assert.match(accessPanel,/usersHasMore\?/);
+  assert.match(accessPanel,/loadMoreUsers\(\)/);
+  assert.match(accessPanel,/Cargar más usuarios para gestionar permisos/);
+  assert.match(accessPanel,/usersLoadingMore\|\|loading/);
+  assert.match(accessPanel,/usuarios cargados/);
+  assert.match(accessPanel,/usuarios cargados\)\}\.map/);
+});
