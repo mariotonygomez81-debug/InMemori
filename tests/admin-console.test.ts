@@ -229,7 +229,7 @@ test("global-scope user directory paginates beyond the first 200 users with stab
   const api=read("src/app/api/admin/users/route.ts");
   const ui=read("src/components/admin/AdminConsole.tsx");
   assert.match(api,/const PAGE_SIZE = 200/);
-  assert.match(api,/params\.get\("offset"\)/);
+  assert.match(api,/searchParams\.get\("offset"\)/);
   assert.match(api,/Number\.isSafeInteger\(offset\)/);
   assert.match(api,/\.order\("created_at", \{ ascending: false \}\)/);
   assert.match(api,/\.order\("id", \{ ascending: false \}\)/);
