@@ -30,6 +30,7 @@ CHECK_INTERVAL = positive_float("WORKER_SUPERVISOR_INTERVAL", 5)
 STARTUP_GRACE = non_negative_int("WORKER_STARTUP_GRACE_SECONDS", 180)
 RENDER_STALE = positive_int("RENDER_HEARTBEAT_STALE_SECONDS", 2700)
 YOUTUBE_STALE = positive_int("YOUTUBE_HEARTBEAT_STALE_SECONDS", 900)
+ACCOUNT_DELETION_STALE = positive_int("ACCOUNT_DELETION_HEARTBEAT_STALE_SECONDS", 120)
 RESTART_BASE = positive_float("WORKER_RESTART_BASE_SECONDS", 2)
 RESTART_MAX = positive_float("WORKER_RESTART_MAX_SECONDS", 60)
 RESTART_STORM_LIMIT = positive_int("WORKER_RESTART_STORM_LIMIT", 10)
@@ -41,8 +42,9 @@ if RESTART_MAX < RESTART_BASE:
 WORKERS = {
     "render": ["-u", "-m", "workers.queue_worker"],
     "youtube": ["-u", "-m", "workers.youtube_upload_worker"],
+    "account-deletion": ["-u", "-m", "workers.account_deletion_worker"],
 }
-STALE_LIMITS = {"render": RENDER_STALE, "youtube": YOUTUBE_STALE}
+STALE_LIMITS = {"render": RENDER_STALE, "youtube": YOUTUBE_STALE, "account-deletion": ACCOUNT_DELETION_STALE}
 LOG = logging.getLogger("inmemori.supervisor")
 
 
