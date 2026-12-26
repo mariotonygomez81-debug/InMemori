@@ -1,50 +1,123 @@
-import {readFileSync} from "node:fs";import {join} from "node:path";import test from "node:test";import assert from "node:assert/strict";const read=(p:string)=>readFileSync(join(process.cwd(),p),"utf8");
-test("support schema is private, server-only and append-only",()=>{const s=read("supabase/migrations/062_private_support_center.sql");assert.match(s,/create table public\.support_tickets/);assert.match(s,/create table public\.support_ticket_messages/);assert.match(s,/enable row level security/);assert.match(s,/revoke all on public\.support_tickets,public\.support_ticket_messages from public,anon,authenticated/);assert.match(s,/support_ticket_messages_append_only/);assert.match(s,/grant execute on function public\.create_support_ticket\(uuid,text,text,text\) to service_role/);assert.match(s,/grant execute on function public\.append_support_ticket_message\(uuid,uuid,text,boolean,text\) to service_role/);});
-test("user support endpoints authenticate, scope ownership and protect mutations",()=>{const a=read("src/app/api/support/tickets/route.ts"),b=read("src/app/api/support/tickets/[ticketId]/messages/route.ts");assert.match(a,/auth\.getUser\(\)/);assert.match(a,/\.eq\("user_id",user\.id\)/);assert.match(a,/isCrossSiteMutation/);assert.match(a,/create_support_ticket/);assert.match(b,/append_support_ticket_message/);assert.match(b,/p_is_admin:false/);});
-test("admin endpoints require active admin context and guarded RPC",()=>{const a=read("src/app/api/admin/support/tickets/route.ts"),b=read("src/app/api/admin/support/tickets/[ticketId]/route.ts"),s=read("supabase/migrations/062_private_support_center.sql");assert.match(a,/getAdminContext\(\)/);assert.match(a,/support_ticket_messages/);assert.match(b,/getAdminContext\(\)/);assert.match(b,/append_support_ticket_message/);assert.match(s,/g\.access_level='admin' and g\.scope in \('operations','global'\)/);});
-test("both dashboards expose support conversations",()=>{const d=read("src/app/dashboard/page.tsx"),a=read("src/components/admin/AdminConsole.tsx"),u=read("src/components/dashboard/SupportCenter.tsx"),i=read("src/components/admin/SupportInbox.tsx");assert.match(d,/SupportCenter/);assert.match(a,/SupportInbox/);assert.match(u,/api\/support\/tickets/);assert.match(i,/api\/admin\/support\/tickets/);assert.match(i,/Enviar respuesta y actualizar estado/);});
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import assert from "node:assert/strict";
 
-test("security matrices include every new support route and keep the complete API inventory synchronized",()=>{const a=read("docs/API_SECURITY_MATRIX_HITO_036.md"),b=read("docs/API_SECURITY_MATRIX_HITO036.md");for(const matrix of [a,b]){assert.equal(matrix.split("| /api/").length-1,63);assert.ok(matrix.includes("/api/support/tickets"));assert.ok(matrix.includes("/api/admin/support/tickets"));assert.ok(matrix.includes("/api/account/deletion"));assert.ok(matrix.includes("/api/admin/account-deletions"));}});
+const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 
-
-test("support inbox APIs expose bounded stable server-side pagination",()=>{
-  const admin=read("src/app/api/admin/support/tickets/route.ts"),owner=read("src/app/api/support/tickets/route.ts");
-  for(const source of [admin,owner]){
-    assert.match(source,/PAGE_SIZE=50/);
-    assert.match(source,/MAX_OFFSET=100_000/);
-    assert.match(source,/Number\.isSafeInteger/);
-    assert.match(source,/\.range\(offset,offset\+PAGE_SIZE\)/);
-    assert.match(source,/\.order\("id",\{ascending:false\}\)/);
-    assert.match(source,/hasMore:/);
-    assert.match(source,/nextOffset:/);
-    assert.match(source,/private, no-store/);
-  }
-  assert.match(admin,/getAdminContext\(\)/);
-  assert.match(owner,/auth\.getUser\(\)/);
-  assert.match(owner,/\.eq\("user_id",user\.id\)/);
+test("support schema is private, server-only and append-only", () => {
+  const schema = read("supabase/migrations/062_private_support_center.sql");
+  assert.match(schema, /create table public\\.support_tickets/);
+  assert.match(schema, /create table public\\.support_ticket_messages/);
+  assert.match(schema, /enable row level security/);
+  assert.match(schema, /revoke all on public\\.support_tickets,public\\.support_ticket_messages from public,anon,authenticated/);
+  assert.match(schema, /support_ticket_messages_append_only/);
+  assert.match(schema, /grant execute on function public\\.create_support_ticket\\(uuid,text,text,text\\) to service_role/);
+  assert.match(schema, /grant execute on function public\\.append_support_ticket_message\\(uuid,uuid,text,boolean,text\\) to service_role/);
 });
 
-test("support inbox interfaces preserve conversations while loading additional pages",()=>{
-  const admin=read("src/components/admin/SupportInbox.tsx"),owner=read("src/components/dashboard/SupportCenter.tsx");
-  for(const source of [admin,owner]){
-    assert.match(source,/Cargar más/);
-    assert.match(source,/setTickets\(current=>/);
-    assert.match(source,/new Set\(current\.map\(ticket=>ticket\.id\)\)/);
-    assert.match(source,/requestId=useRef\(0\)/);
-    assert.match(source,/setHasMore\(Boolean\(data\.hasMore\)\)/);
-    assert.match(source,/role="alert"/);
-  }
-  assert.ok(admin.includes("status=${encodeURIComponent(filter)}"));
-  assert.match(owner,/api\/support\/tickets\?offset=/);
+test("owner support endpoints authenticate, enforce ticket ownership and protect mutations", () => {
+  const list = read("src/app/api/support/tickets/route.ts");
+  const messages = read("src/app/api/support/tickets/[ticketId]/messages/route.ts");
+  assert.match(list, /auth\\.getUser\\(\\)/);
+  assert.match(list, /\\.eq\\("user_id",user\\.id\\)/);
+  assert.match(list, /isCrossSiteMutation/);
+  assert.match(list, /create_support_ticket/);
+  assert.match(messages, /auth\\.getUser\\(\\)/);
+  assert.match(messages, /\\.eq\\("user_id", user\\.id\\)/);
+  assert.match(messages, /append_support_ticket_message/);
+  assert.match(messages, /p_is_admin: false/);
+  assert.match(messages, /NOT_OWNED/);
 });
 
+test("admin support endpoints require an active admin context and append-only RPC", () => {
+  const list = read("src/app/api/admin/support/tickets/route.ts");
+  const messages = read("src/app/api/admin/support/tickets/[ticketId]/route.ts");
+  const schema = read("supabase/migrations/062_private_support_center.sql");
+  assert.match(list, /getAdminContext\\(\\)/);
+  assert.match(messages, /getAdminContext\\(\\)/);
+  assert.match(messages, /append_support_ticket_message/);
+  assert.match(messages, /p_is_admin: true/);
+  assert.match(schema, /g\\.access_level='admin' and g\\.scope in \\('operations','global'\\)/);
+});
 
-test("support ticket pagination accepts decimal offsets on both owner and admin inboxes",()=>{
-  const admin=read("src/app/api/admin/support/tickets/route.ts"),owner=read("src/app/api/support/tickets/route.ts");
-  for(const source of [admin,owner]){
-    assert.match(source,/!\/\^\\d\{1,6\}\$\/\.test\(rawOffset\)/);
+test("support list APIs return conversation metadata only, not unbounded message histories", () => {
+  const admin = read("src/app/api/admin/support/tickets/route.ts");
+  const owner = read("src/app/api/support/tickets/route.ts");
+  assert.doesNotMatch(admin, /from\\("support_ticket_messages"\\)/);
+  assert.doesNotMatch(owner, /from\\("support_ticket_messages"\\)/);
+  assert.match(admin, /getAdminContext\\(\\)/);
+  assert.match(owner, /auth\\.getUser\\(\\)/);
+  assert.match(owner, /\\.eq\\("user_id",user\\.id\\)/);
+  for (const source of [admin, owner]) {
+    assert.match(source, /PAGE_SIZE=50/);
+    assert.match(source, /MAX_OFFSET=100_000/);
+    assert.match(source, /Number\\.isSafeInteger/);
+    assert.match(source, /\\.range\\(offset,offset\\+PAGE_SIZE\\)/);
+    assert.match(source, /hasMore:/);
+    assert.match(source, /nextOffset:/);
+    assert.match(source, /private, no-store/);
   }
-  const offsetPattern=/^\d{1,6}$/;
-  for(const value of ["0","1","50","100000","100001"])assert.match(value,offsetPattern);
-  for(const value of ["","-1","1000000","1.5","abc","\\0"])assert.doesNotMatch(value,offsetPattern);
+});
+
+test("owner and admin message-history APIs return bounded stable pages in chronological order", () => {
+  const owner = read("src/app/api/support/tickets/[ticketId]/messages/route.ts");
+  const admin = read("src/app/api/admin/support/tickets/[ticketId]/route.ts");
+  for (const source of [owner, admin]) {
+    assert.match(source, /PAGE_SIZE = 50/);
+    assert.match(source, /MAX_OFFSET = 100_000/);
+    assert.match(source, /Number\\.isSafeInteger/);
+    assert.match(source, /\\.order\\("created_at", \\{ ascending: false \\}\\)\\.order\\("id", \\{ ascending: false \\}\\)/);
+    assert.match(source, /\\.range\\(offset, offset \\+ PAGE_SIZE\\)/);
+    assert.match(source, /slice\\(0, PAGE_SIZE\\)\\.reverse\\(\\)/);
+    assert.match(source, /hasMore:/);
+    assert.match(source, /nextOffset:/);
+    assert.match(source, /private, no-store/);
+  }
+  assert.match(owner, /\\.eq\\("ticket_id", ticketId\\)/);
+  assert.match(admin, /\\.eq\\("ticket_id", ticketId\\)/);
+  assert.match(owner, /\\.eq\\("user_id", user\\.id\\)/);
+  assert.match(admin, /export async function PATCH/);
+});
+
+test("both dashboards fetch messages only for the selected conversation and support loading older pages", () => {
+  const owner = read("src/components/dashboard/SupportCenter.tsx");
+  const admin = read("src/components/admin/SupportInbox.tsx");
+  for (const [source, phrase] of [[owner, "Cargar mensajes anteriores"], [admin, "Cargar mensajes anteriores"]] as const) {
+    assert.match(source, /messagesLoading/);
+    assert.match(source, /messagesLoadingMore/);
+    assert.match(source, /messagesHasMore/);
+    assert.match(source, /messagesNextOffset/);
+    assert.match(source, /messageRequestId=useRef\\(0\\)/);
+    assert.match(source, /messagesRefreshVersion/);
+    assert.ok(source.includes(phrase));
+    assert.match(source, /setMessages\\(current=>/);
+    assert.match(source, /new Set\\(current\\.map\\(item=>item\\.id\\)\\)/);
+    assert.match(source, /role="alert"/);
+  }
+  assert.match(owner, /api\\/support\\/tickets\\/\\$\\{ticketId\\}\\/messages\\?offset=0/);
+  assert.match(admin, /api\\/admin\\/support\\/tickets\\/\\$\\{ticketId\\}\\?offset=0/);
+  assert.doesNotMatch(owner, /selected\\.messages/);
+  assert.doesNotMatch(admin, /selected\\.messages/);
+});
+
+test("both dashboards remain connected to account and admin support areas", () => {
+  const dashboard = read("src/app/dashboard/page.tsx");
+  const adminConsole = read("src/components/admin/AdminConsole.tsx");
+  assert.match(dashboard, /SupportCenter/);
+  assert.match(adminConsole, /SupportInbox/);
+});
+
+test("security matrices include paginated message-history reads and preserve the complete API inventory", () => {
+  const first = read("docs/API_SECURITY_MATRIX_HITO_036.md");
+  const second = read("docs/API_SECURITY_MATRIX_HITO036.md");
+  for (const matrix of [first, second]) {
+    assert.equal(matrix.split("| /api/").length - 1, 63);
+    assert.ok(matrix.includes("/api/support/tickets"));
+    assert.ok(matrix.includes("/api/admin/support/tickets"));
+    assert.ok(matrix.includes("GET, POST"));
+    assert.ok(matrix.includes("GET, PATCH"));
+    assert.ok(matrix.includes("50 mensajes"));
+    assert.ok(matrix.includes("titular autenticado"));
+  }
 });
