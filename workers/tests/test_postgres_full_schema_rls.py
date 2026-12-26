@@ -1701,9 +1701,10 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             )
             cur.execute("SELECT public.complete_render_job(%s,%s,%s)",
                         (str(job_id), str(claim_token), storage_path))
-            youtube_claim = self.call_one("SELECT id,youtube_upload_claim_token FROM public.claim_next_youtube_upload(5)")
-            self.assertEqual(str(youtube_claim["id"]),str(job_id))
-            cur.execute("SELECT public.complete_youtube_upload(%s,'private-video-id',%s)", (str(job_id),str(youtube_claim["youtube_upload_claim_token"])))
+            cur.execute("SELECT id,youtube_upload_claim_token FROM public.claim_next_youtube_upload(5)")
+            youtube_claim = cur.fetchone()
+            self.assertEqual(str(youtube_claim[0]),str(job_id))
+            cur.execute("SELECT public.complete_youtube_upload(%s,'private-video-id',%s)", (str(job_id),str(youtube_claim[1])))
             cur.execute("SELECT youtube_video_privacy,youtube_video_id FROM public.memorials WHERE id=%s",
                         (str(memorial_id),))
             self.assertEqual(cur.fetchone(), ("private", "private-video-id"))
