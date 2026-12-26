@@ -66,3 +66,15 @@ test("counter-order server rejects idempotency-key reuse when any intake content
   }
   assert.ok(route.includes("status: 409"));
 });
+
+test("partner counter orders use current database prices and display the same catalog", () => {
+  const route = readFileSync("src/app/api/partner/counter-orders/route.ts", "utf8");
+  const page = readFileSync("src/app/partner/page.tsx", "utf8");
+  const form = readFileSync("src/components/partners/CounterOrderForm.tsx", "utf8");
+  assert.match(route, /const catalogPrice = Number\(dbPlan\.price_ars\)/);
+  assert.match(route, /amount_ars: catalogPrice/);
+  assert.match(page, /mergeCommercialCatalogPrices\(catalogRows/);
+  assert.match(page, /CounterOrderForm plans=\{catalogPlans\}/);
+  assert.match(form, /money\(item\.priceArs\)/);
+  assert.doesNotMatch(form, /\$35\.000|\$50\.000|\$70\.000/);
+});
