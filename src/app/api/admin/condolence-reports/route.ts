@@ -8,6 +8,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const noStore = { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" };
+const PAGE_SIZE = 50;
+const MAX_OFFSET = 100000;
 const resolveSchema = z.object({
   reportId: z.string().uuid(),
   expectedVersion: z.number().int().min(0).max(2_147_483_646),
@@ -16,15 +18,32 @@ const resolveSchema = z.object({
   reasonCode: z.enum(["reviewed","no_action","duplicate","insufficient_information"])
 }).strict();
 
-export async function GET() {
+export async function GET(request: Request) {
   const context = await getAdminContext();
   if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, { status: 403, headers: noStore });
+
+  const rawOffset = new URL(request.url).searchParams.get("offset") ?? "0";
+  if (!/^\\d{1,6}$/.test(rawOffset)) {
+    return NextResponse.json({ error: "La página solicitada no es válida." }, { status: 400, headers: noStore });
+  }
+  const offset = Number(rawOffset);
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > MAX_OFFSET) {
+    return NextResponse.json({ error: "La página solicitada está fuera del límite permitido." }, { status: 400, headers: noStore });
+  }
+
   try {
     const { data, error } = await context.admin.rpc("list_public_condolence_reports", {
-      p_actor_id: context.user.id, p_limit: 50
+      p_actor_id: context.user.id,
+      p_limit: PAGE_SIZE + 1,
+      p_offset: offset
     });
     if (error || !Array.isArray(data)) return NextResponse.json({ error: "No se pudo consultar la bandeja de denuncias." }, { status: 503, headers: noStore });
-    return NextResponse.json({ reports: data }, { headers: noStore });
+    const hasMore = data.length > PAGE_SIZE;
+    return NextResponse.json({
+      reports: data.slice(0, PAGE_SIZE),
+      nextOffset: hasMore ? offset + PAGE_SIZE : null,
+      hasMore
+    }, { headers: noStore });
   } catch {
     return NextResponse.json({ error: "No se pudo consultar la bandeja de denuncias." }, { status: 503, headers: noStore });
   }
