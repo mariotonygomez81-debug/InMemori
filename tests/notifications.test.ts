@@ -24,7 +24,7 @@ test("notifications are created only from persisted order transitions and admin 
   assert.match(sql, /grant select,insert,update,delete on public\.user_notifications to service_role/);
   assert.match(sql, /auth\.role\(\),''\)='service_role'/);
   const erasureWorker = read("workers/account_deletion_processor.py");
-  assert.match(erasureWorker, /data\\["user_notifications"\\]/);
+  assert.match(erasureWorker, /data\["user_notifications"\]/);
   assert.match(erasureWorker, /notifications_removed/);
   assert.match(erasureWorker, /remove_account_deletion_notifications/);
   assert.match(sql, /ACCOUNT_DELETION_NOTIFICATION_MANIFEST_INCOMPLETE/);
