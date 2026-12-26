@@ -23,6 +23,7 @@ type PublicMemorial = {
   birth_date: string | null; death_date: string | null; epitaph: string | null; biography: string | null;
   cemetery_name: string | null; grave_lat: number | null; grave_lng: number | null;
   grave_sector_notes: string | null; photos: PublicPhoto[]; family_links: PublicFamilyLink[]; published_at: string; has_private_video: boolean; time_capsules: PublicTimeCapsule[]; condolences: PublicCondolence[]; accepting_condolences: boolean;
+  condolence_has_more: boolean; condolence_next_offset: number;
 };
 
 async function loadMemorial(slug: string): Promise<PublicMemorial | null> {
@@ -42,19 +43,25 @@ async function loadMemorial(slug: string): Promise<PublicMemorial | null> {
   const acceptingCondolences = condolenceSettings?.accepting_messages === true;
 
   let condolences: PublicCondolence[] = [];
+  let condolenceHasMore = false;
   if (acceptingCondolences) {
     const result = await supabase.from("public_memorial_condolences")
       .select("id,author_name,message,created_at,candle_lit").eq("slug",slug)
-      .order("created_at",{ascending:false}).limit(100);
+      .order("created_at",{ascending:false}).order("id",{ascending:false})
+      .range(0, PUBLIC_CONDOLENCE_PAGE_SIZE);
     if (result.error || !Array.isArray(result.data)) throw new Error("PUBLIC_MEMORIAL_CONDOLENCES_READ_FAILED");
-    condolences = result.data as PublicCondolence[];
+    const rows = result.data as PublicCondolence[];
+    condolences = rows.slice(0, PUBLIC_CONDOLENCE_PAGE_SIZE);
+    condolenceHasMore = rows.length > PUBLIC_CONDOLENCE_PAGE_SIZE;
   }
 
   return {
-    ...(data as unknown as Omit<PublicMemorial, "time_capsules"|"condolences"|"accepting_condolences">),
+    ...(data as unknown as Omit<PublicMemorial, "time_capsules"|"condolences"|"accepting_condolences"|"condolence_has_more"|"condolence_next_offset">),
     time_capsules: capsules as PublicTimeCapsule[],
     condolences,
-    accepting_condolences: acceptingCondolences
+    accepting_condolences: acceptingCondolences,
+    condolence_has_more: condolenceHasMore,
+    condolence_next_offset: condolences.length
   };
 }
 
@@ -164,7 +171,8 @@ export default async function PublicMemorialPage({ params }: { params: Promise<{
         </div>
       </section>}
 
-      {memorial.story_purpose === "memorial" && <PublicCondolenceBook slug={memorial.slug} messages={memorial.condolences} acceptingMessages={memorial.accepting_condolences} />}
+      {memorial.story_purpose === "memorial" && <PublicCondolenceBook slug={memorial.slug} messages={memorial.condolences} acceptingMessages={memorial.accepting_condolences}
+        initialHasMore={memorial.condolence_has_more} initialNextOffset={memorial.condolence_next_offset} />}
 
       {memorial.story_purpose === "legacy" && memorial.time_capsules.length > 0 && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="time-capsules-title">
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">Mensajes que esperaron su momento</p>
