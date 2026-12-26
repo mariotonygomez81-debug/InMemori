@@ -52,10 +52,13 @@ export async function GET(request: Request) {
     if (q) {
       const normalized = q.toLocaleLowerCase("es-AR");
       const categoryAliases: Record<string, string> = {
-        persona: "person", mascota: "pet", "figura historica": "historical", "figura histórica": "historical"
+        persona: "person", personas: "person", mascota: "pet", mascotas: "pet",
+        "figura historica": "historical", "figura histórica": "historical",
+        "figuras historicas": "historical", "figuras históricas": "historical"
       };
       const purposeAliases: Record<string, string[]> = {
         homenaje: ["memorial", "tribute"],
+        homenajes: ["memorial", "tribute"],
         "historia personal": ["personal_story"],
         "perfil de mascota": ["pet_profile"],
         "album familiar": ["family_album"],
