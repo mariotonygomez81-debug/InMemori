@@ -841,3 +841,10 @@ La entrada histórica de `/api/dashboard/stories` queda preservada. La implement
 ## Hito 184 — corrección de paginación del Centro de soporte
 
 Las rutas GET de la bandeja del titular y de la bandeja administrativa aceptan offsets decimales de 1 a 6 dígitos, validados además como enteros seguros y limitados a 100.000. El tamaño efectivo de página es 50, con fila anticipada, orden estable, hasMore y nextOffset. La validación no depende de identidad aportada por el cliente; se mantienen sesión/ownership para titulares, contexto administrativo para el panel, respuestas private, no-store y Vary: Cookie. Esta nota aclara el contrato vigente frente a descripciones históricas de límites anteriores.
+
+ 
+### Hito 197 — verificación pública para caché PWA (2026-12-26)
+- La ruta `GET /api/public/memorials/[slug]/status` consulta exclusivamente la vista pública `public_memorial_profiles`; incorpora `story_purpose` y el `life_status` ya filtrado por consentimiento en la migración 058.
+- Ambos valores forman parte de `contentRevision`, por lo que una modificación del propósito o el consentimiento de estado vital invalida las copias offline al reconectar. El endpoint valida los enums y no lee tablas privadas ni amplía el conjunto de campos sensibles.
+- No se modifica RLS, grants, roles, publicación ni almacenamiento; el cache continúa limitado a perfiles públicos y recursos expresamente autorizados.
+- Contratos de seguridad/CI del Hito 197: consulta pública allowlisted actualizada y verificada por los workflows automáticos; no hubo escrituras remotas.

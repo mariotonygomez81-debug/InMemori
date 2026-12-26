@@ -1090,3 +1090,12 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - No se alteran controles de publicación, consentimiento, privacidad ni contenido persistido. No se incorporan nuevas rutas ni consultas.
 - CI del HEAD final 70ed385b739732118f34dd7640dd37443ae6bdc1: 9/9 SUCCESS; TypeScript estricto y 412/412 pruebas PASS; ESLint 0 errores y 5 advertencias no bloqueantes.
 - Hito 196 cerrado documentalmente. Progreso global estimado: 94% (manual y provisional).
+ 
+## Aplicación UI/UX — HITO 197 — biblioteca sin conexión para todas las historias (2026-12-26)
+
+- El acceso «Guardar para ver sin señal» y la biblioteca offline dejan de asumir que el contenido es exclusivamente un homenaje póstumo; utilizan «historia» en botones, mensajes, biblioteca, confirmaciones y fallback del service worker.
+- El título guardado conserva el nombre de la historia aunque el título público cambie según propósito.
+- La experiencia mantiene la indicación de que instalar la PWA no guarda contenido automáticamente; la copia sigue siendo voluntaria y local al dispositivo.
+- El endpoint de estado añade propósito y estado vital público a la huella de contenido. El estado vital solo se recibe cuando el titular otorgó consentimiento explícito y vigente; su revocación invalida la copia al reconectar.
+- No se amplía el contenido offline ni se guardan datos privados. Se conservan la caducidad de siete días, las fotos públicas autorizadas y la eliminación de copias tras comprobar cambios/revocaciones.
+- CI del HEAD funcional final `0d62d78718ebe2b7b666177f8125d5afbb83b64b`: 9/9 workflows SUCCESS; TypeScript estricto y 414/414 pruebas PASS; ESLint 0 errores y 5 advertencias no bloqueantes.

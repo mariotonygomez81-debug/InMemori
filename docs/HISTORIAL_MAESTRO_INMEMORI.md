@@ -9221,3 +9221,24 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - PR #1 permanece abierta en Draft, sin merge. main intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; la rama está 2237 commits adelante y 2 detrás, divergencia que no se intenta reconciliar por la restricción expresa de no rebase/merge.
 - Prompt Maestro de Mejoras Futuras no se modificó; blob SHA conservado bde231dd62e0f01800505d6312268b2b30caa014.
 - Hito 196 cerrado. Progreso global estimado: 94%, manual y provisional; el ajuste mejora la coherencia del recorrido público, pero CI no acredita despliegue ni E2E productivo.
+ 
+## HITO 197 — PWA sin conexión coherente con historias de vida (2026-12-26)
+
+### Prioridad
+- La revisión del Hito 196 encontró que el modo sin conexión seguía hablando exclusivamente de «homenajes», aunque el perfil público ya admite historias personales, perfiles de mascotas, álbumes, celebraciones y legados.
+- Además, el endpoint de vigencia no incluía `story_purpose` ni `life_status` en `contentRevision`. Si el titular cambiaba el propósito o revocaba el consentimiento de estado vital, la copia offline podía conservar una presentación anterior hasta que venciera.
+
+### Implementación
+- `src/app/api/public/memorials/[slug]/status/route.ts` obtiene ambos campos desde la vista pública, valida enums cerrados y agrega los valores a `contentManifest`.
+- La vista `public_memorial_profiles` expone `life_status` solo cuando existe consentimiento explícito vigente; sin consentimiento, el valor es `null`. La ruta de estado conserva esa frontera y no consulta datos privados.
+- El service worker compara la nueva huella al guardar y al reconectar. Cambios de propósito/estado vital invalidan la copia existente. Se conserva la estrategia transaccional de generación, el rollback a la copia previa ante fallos y la eliminación solo tras verificar revocación/cambio.
+- Se adapta a «historia» el texto del botón, estados de guardado, biblioteca React y fallback HTML offline. El título guardado se extrae de forma compatible con etiquetas públicas dinámicas.
+- Se amplía `tests/pwa-offline.test.ts` para huella de propósito/estado vital, consentimiento y lenguaje neutral; se actualiza el contrato PostgreSQL estático de la ruta pública.
+
+### Verificación y límites
+- Commit funcional inicial: `e8f9281f1af56b993225133fbe190f6e6feec0a4`; se corrigieron contratos heredados en commits sucesivos, sin desactivar pruebas. HEAD funcional final: `0d62d78718ebe2b7b666177f8125d5afbb83b64b`.
+- CI final: **2/2 push + 7/7 pull_request = 9/9 SUCCESS**. TypeScript estricto SUCCESS; **414/414 pruebas PASS, 0 fallos**; ESLint SUCCESS, 0 errores y 5 advertencias no bloqueantes. Migraciones PostgreSQL/cola, audio privado, vídeo read-only, supervisor y Docker runtime contract SUCCESS.
+- Las primeras ejecuciones detectaron dos contratos estáticos que todavía esperaban el nombre de consulta anterior; se actualizaron a la nueva allowlist sin relajar controles. La última ejecución aprobó los siete workflows de PR.
+- No se ejecutaron pruebas con usuarios, pruebas locales ni workflows manuales. No se realizaron escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, recursos nuevos ni costos. Las pruebas con usuarios se realizarán cuando la plataforma esté funcionando.
+- PR #1 sigue abierta en Draft y sin merge; `main` permanece intacta. Prompt Maestro de Mejoras Futuras sin cambios.
+- **Hito 197 cerrado. Progreso global estimado: 95%**, manual y provisional; la coherencia PWA está implementada y validada por CI, pero no certifica la operación productiva.
