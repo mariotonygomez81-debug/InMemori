@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type RequestItem = { id:string; user_id:string; status:string; consent_version:string; requested_at:string; updated_at:string; completed_at:string|null };
 type Hold = { id:string; request_id:string; category:string; basis:string; reason:string; review_at:string; hold_until:string|null; created_at:string; released_at:string|null; release_reason:string|null };
@@ -21,18 +21,55 @@ export function AccountDeletionInbox() {
   const [runs,setRuns]=useState<ProcessingRun[]>([]);
   const [worker,setWorker]=useState<WorkerStatus>({status:"unknown",processAlive:false,heartbeatAgeSeconds:null,restartCount:0});
   const [loading,setLoading]=useState(true);
+  const [loadingMore,setLoadingMore]=useState(false);
+  const [hasMore,setHasMore]=useState(false);
+  const [nextOffset,setNextOffset]=useState(0);
+  const [loadedCount,setLoadedCount]=useState(0);
+  const requestId=useRef(0);
   const [busy,setBusy]=useState("");
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const [holdDraft,setHoldDraft]=useState<{requestId:string;category:string;basis:string;reason:string;reviewAt:string;holdUntil:string}>({requestId:"",category:"paid_orders",basis:"statutory",reason:"",reviewAt:"",holdUntil:""});
 
   const refresh=useCallback(async()=>{
-    setLoading(true);setError("");
-    try{const response=await fetch("/api/admin/account-deletions",{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"No se pudo cargar la bandeja.");setRequests(data.requests??[]);setHolds(data.holds??[]);setEvents(data.events??[]);setVerifications(data.verifications??[]);setRuns(data.runs??[]);setWorker(data.worker??{status:"unknown",processAlive:false,heartbeatAgeSeconds:null,restartCount:0});}
-    catch(cause){setRequests([]);setHolds([]);setEvents([]);setVerifications([]);setRuns([]);setWorker({status:"unknown",processAlive:false,heartbeatAgeSeconds:null,restartCount:0});setError(cause instanceof Error?cause.message:"No se pudo cargar la bandeja.");}
-    finally{setLoading(false);}
+    const id=++requestId.current;
+    setLoading(true);setLoadingMore(false);setError("");
+    try{
+      const response=await fetch("/api/admin/account-deletions?offset=0",{cache:"no-store"});
+      const data=await response.json();
+      if(id!==requestId.current)return;
+      if(!response.ok)throw new Error(data.error||"No se pudo cargar la bandeja.");
+      setRequests(data.requests??[]);setHolds(data.holds??[]);setEvents(data.events??[]);setVerifications(data.verifications??[]);setRuns(data.runs??[]);
+      setHasMore(Boolean(data.hasMore));setNextOffset(Number(data.nextOffset??(data.requests??[]).length));setLoadedCount((data.requests??[]).length);
+      setWorker(data.worker??{status:"unknown",processAlive:false,heartbeatAgeSeconds:null,restartCount:0});
+    }catch(cause){if(id===requestId.current)setError(cause instanceof Error?cause.message:"No se pudo cargar la bandeja.");}
+    finally{if(id===requestId.current)setLoading(false);}
   },[]);
   useEffect(()=>{void refresh();},[refresh]);
+
+  async function loadMore(){
+    if(loadingMore||!hasMore)return;
+    const id=++requestId.current;
+    setLoadingMore(true);setError("");
+    try{
+      const response=await fetch(`/api/admin/account-deletions?offset=${nextOffset}`,{cache:"no-store"});
+      const data=await response.json();
+      if(id!==requestId.current)return;
+      if(!response.ok)throw new Error(data.error||"No se pudo cargar el historial de privacidad.");
+      const merge=<T extends {id:string}>(current:T[],incoming:T[])=>{const known=new Set(current.map(item=>item.id));return [...current,...incoming.filter(item=>!known.has(item.id))];};
+      const incomingRequests=(data.requests??[]) as RequestItem[];
+      setRequests(current=>merge(current,incomingRequests));
+      setHolds(current=>merge(current,(data.holds??[]) as Hold[]));
+      setEvents(current=>merge(current,(data.events??[]) as EventItem[]));
+      setVerifications(current=>merge(current,(data.verifications??[]) as Verification[]));
+      setRuns(current=>merge(current,(data.runs??[]) as ProcessingRun[]));
+      setHasMore(Boolean(data.hasMore));setNextOffset(Number(data.nextOffset??nextOffset+incomingRequests.length));
+      setLoadedCount(current=>current+incomingRequests.length);
+      setWorker(data.worker??{status:"unknown",processAlive:false,heartbeatAgeSeconds:null,restartCount:0});
+    }catch(cause){if(id===requestId.current)setError(cause instanceof Error?cause.message:"No se pudo cargar el historial de privacidad.");}
+    finally{if(id===requestId.current)setLoadingMore(false);}
+  }
+
 
   async function mutate(key:string,body:Record<string,unknown>){
     setBusy(key);setError("");setNotice("");
@@ -59,6 +96,7 @@ export function AccountDeletionInbox() {
     <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">Aprobar una solicitud no elimina datos. El estado «Completada» está reservado al procesador de confianza y requiere ocho verificaciones recientes: identidad Auth, perfil, historias, pedidos, soporte, Storage, journal de transferencias y auditoría. Las retenciones activas bloquean el cierre.</div>
     {error&&<p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}{notice&&<p role="status" className="mt-3 text-sm text-emerald-800">{notice}</p>}
     <div className="mt-5 space-y-4">
+      <p className="text-xs text-slate-500" aria-live="polite">{loadedCount} solicitudes cargadas</p>
       {requests.map(item=><article key={item.id} className="rounded-xl border border-[#17232B]/10 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-semibold text-[#17232B]">Solicitud {item.id.slice(0,8)}</p><p className="mt-1 text-xs text-slate-500">Titular ID: {item.user_id} · {new Date(item.requested_at).toLocaleString("es-AR")}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{statusLabel[item.status]??item.status}</span></div>
         {runs.filter(run=>run.request_id===item.id).map(run=><div key={run.id} className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3"><div className="flex flex-wrap justify-between gap-2 text-xs"><strong>Procesador: {runLabel[run.status]??run.status}</strong><span>{run.manifest_item_count} elementos inventariados</span></div><p className="mt-1 text-[11px] text-slate-500">Última actualización: {new Date(run.updated_at).toLocaleString("es-AR")}</p></div>)}
@@ -79,7 +117,8 @@ export function AccountDeletionInbox() {
         </div>}
         {holds.filter(h=>h.request_id===item.id).length>0&&<div className="mt-4 space-y-2 border-t border-slate-100 pt-3"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Retenciones</p>{holds.filter(h=>h.request_id===item.id).map(h=><div key={h.id} className="rounded-lg bg-slate-50 p-3 text-xs"><div className="flex flex-wrap justify-between gap-2"><strong>{categoryLabel[h.category]??h.category} · {basisLabel[h.basis]??h.basis}</strong><span>{h.released_at?"Liberada":"Activa"}</span></div><p className="mt-1 text-slate-600">{h.reason}</p><p className="mt-1 text-slate-500">Revisión: {new Date(h.review_at).toLocaleDateString("es-AR")}{h.hold_until?" · Hasta: "+new Date(h.hold_until).toLocaleDateString("es-AR"):" · Sin fecha de vencimiento automática"}</p>{!h.released_at&&<button type="button" disabled={!!busy} onClick={()=>{const reason=window.prompt("Motivo para liberar esta retención (3 a 500 caracteres).");if(reason && reason.trim().length>=3)void mutate(h.id,{action:"release",holdId:h.id,reason:reason.trim()});}} className="mt-2 rounded-lg border border-slate-300 px-2 py-1.5 font-semibold">Liberar retención</button>}</div>)}</div>}
       </article>)}
-      {!loading&&!requests.length&&<p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">No hay solicitudes registradas.</p>}
+      {!loading&&!requests.length&&!error&&<p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">No hay solicitudes registradas.</p>}
+      {hasMore&&<button type="button" onClick={()=>void loadMore()} disabled={loading||loadingMore||!!busy} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-[#17232B] disabled:opacity-50">{loadingMore?"Cargando solicitudes…":"Cargar más solicitudes"}</button>}
     </div>
   </section>;
 }

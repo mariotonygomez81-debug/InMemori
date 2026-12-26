@@ -145,3 +145,33 @@ test("admin privacy inbox exposes only sanitized deletion worker readiness", () 
   assert.match(ui, /No se ejecutan eliminaciones/);
   assert.match(ui, /Estado desconocido/);
 });
+
+
+test("admin account deletion inbox is paginated without weakening global authorization or exposing treatment controls",()=>{
+  const route=read("src/app/api/admin/account-deletions/route.ts");
+  const ui=read("src/components/admin/AccountDeletionInbox.tsx");
+  assert.match(route,/context\.access\.scope !== "global"/);
+  assert.match(route,/PAGE_SIZE = 50/);
+  assert.match(route,/MAX_OFFSET = 100_000/);
+  assert.match(route,/Number\.isSafeInteger/);
+  assert.match(route,/\.order\("requested_at", \{ ascending: false \}\)/);
+  assert.match(route,/\.order\("id", \{ ascending: false \}\)/);
+  assert.match(route,/\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(route,/hasMore:/);
+  assert.match(route,/nextOffset:/);
+  assert.match(route,/private, no-store/);
+  assert.match(ui,/account-deletions\?offset=0/);
+  assert.match(ui,/Cargar más solicitudes/);
+  assert.match(ui,/loadedCount/);
+  assert.match(ui,/requestId=useRef\(0\)/);
+  assert.match(ui,/incoming\.filter\(item=>!known\.has\(item\.id\)\)/);
+  assert.match(ui,/No hay solicitudes registradas/);
+  assert.match(ui,/Tratamiento deshabilitado/);
+  assert.match(ui,/No se ejecutan eliminaciones/);
+  assert.doesNotMatch(ui,/Eliminar ahora|Marcar como eliminada/);
+});
+
+test("admin privacy worker health port accepts only decimal TCP ports",()=>{
+  const route=read("src/app/api/admin/account-deletions/route.ts");
+  assert.match(route,/!\/\^\\\\d\{1,5\}\$\/\.test\(rawPort\)/);
+});

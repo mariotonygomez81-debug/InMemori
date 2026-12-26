@@ -8,6 +8,8 @@ import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/re
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 const noStore = { "Cache-Control": "private, no-store, max-age=0, must-revalidate", Vary: "Cookie" };
+const PAGE_SIZE = 50;
+const MAX_OFFSET = 100_000;
 const holdSchema = z.object({
   action: z.literal("hold"), requestId: z.string().uuid(),
   category: z.enum(["financial_records","paid_orders","support_records","public_content","storage_reconciliation","transfer_journal","legal_dispute","security_audit","other"]),
@@ -30,7 +32,7 @@ async function getDeletionWorkerStatus(): Promise<DeletionWorkerStatus> {
     status: "unknown", processAlive: false, heartbeatAgeSeconds: null, restartCount: 0
   };
   const rawPort = getRuntimeEnv("WORKER_HEALTH_PORT") ?? "8765";
-  if (!/^\\d{1,5}$/.test(rawPort)) return unknown;
+  if (!/^\d{1,5}$/.test(rawPort)) return unknown;
   const port = Number(rawPort);
   if (port < 1 || port > 65535) return unknown;
 
@@ -66,13 +68,20 @@ async function getDeletionWorkerStatus(): Promise<DeletionWorkerStatus> {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const context = await getAdminContext();
   if (!context || context.access.scope !== "global") return NextResponse.json({ error: "Se requiere alcance administrativo global." }, { status: 403, headers: noStore });
+  const rawOffset = new URL(request.url).searchParams.get("offset") ?? "0";
+  if (!/^\\d+$/.test(rawOffset) || !Number.isSafeInteger(Number(rawOffset)) || Number(rawOffset) > MAX_OFFSET) {
+    return NextResponse.json({ error: "Paginación inválida." }, { status: 400, headers: noStore });
+  }
+  const offset = Number(rawOffset);
   try {
-    const { data: requests, error } = await context.admin.from("account_deletion_requests")
+    const { data: requestRows, error } = await context.admin.from("account_deletion_requests")
       .select("id,user_id,status,consent_version,requested_at,updated_at,completed_at")
-      .order("requested_at", { ascending: false }).limit(100);
+      .order("requested_at", { ascending: false }).order("id", { ascending: false })
+      .range(offset, offset + PAGE_SIZE);
+    const requests = (requestRows ?? []).slice(0, PAGE_SIZE);
     if (error) return NextResponse.json({ error: "No se pudo consultar la bandeja de privacidad." }, { status: 503, headers: noStore });
     const ids = (requests ?? []).map(item => item.id);
     const { data: holds, error: holdError } = ids.length
@@ -90,7 +99,7 @@ export async function GET() {
       : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
     if (eventError || verificationError || runError) return NextResponse.json({ error: "No se pudo consultar la trazabilidad de privacidad." }, { status: 503, headers: noStore });
     const worker = await getDeletionWorkerStatus();
-    return NextResponse.json({ requests: requests ?? [], holds: holds ?? [], events: events ?? [], verifications: verifications ?? [], runs: runs ?? [], worker }, { headers: noStore });
+    return NextResponse.json({ requests, holds: holds ?? [], events: events ?? [], verifications: verifications ?? [], runs: runs ?? [], hasMore: (requestRows ?? []).length > PAGE_SIZE, nextOffset: offset + requests.length, worker }, { headers: noStore });
   } catch {
     return NextResponse.json({ error: "No se pudo consultar la bandeja de privacidad." }, { status: 503, headers: noStore });
   }
