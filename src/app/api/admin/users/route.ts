@@ -12,7 +12,12 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Esta operación requiere alcance administrativo global." }, { status: 403 });
   }
 
-  const rawOffset = new URL(request.url).searchParams.get("offset") ?? "0";
+  const searchParams = new URL(request.url).searchParams;
+  const rawOffset = searchParams.get("offset") ?? "0";
+  const searchQuery = (searchParams.get("q") ?? "").trim();
+  if (searchQuery.length > 120 || (searchQuery && !/^[\\p{L}\\p{N}@.+'\\-\\s]+$/u.test(searchQuery))) {
+    return NextResponse.json({ error: "El criterio de búsqueda no es válido." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+  }
   if (!/^(0|[1-9][0-9]{0,5})$/.test(rawOffset)) {
     return NextResponse.json({ error: "El desplazamiento solicitado no es válido." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
@@ -21,8 +26,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "El desplazamiento solicitado está fuera del límite permitido." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
 
-  const { data, error } = await context.admin.from("profiles")
-    .select("id,full_name,email,role,created_at")
+  let usersQuery = context.admin.from("profiles")
+    .select("id,full_name,email,role,created_at");
+  if (searchQuery) {
+    const exactId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(searchQuery);
+    const filters = `full_name.ilike.%${searchQuery}%,email.ilike.%${searchQuery}%${exactId ? `,id.eq.${searchQuery}` : ""}`;
+    usersQuery = usersQuery.or(filters);
+  }
+  const { data, error } = await usersQuery
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range(offset, offset + PAGE_SIZE);
