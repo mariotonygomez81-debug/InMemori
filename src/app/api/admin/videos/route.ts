@@ -48,7 +48,7 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const status = params.get("status");
   const rawOffset = params.get("offset") ?? "0";
-  const offset = /^\\d{1,6}$/.test(rawOffset) ? Number(rawOffset) : Number.NaN;
+  const offset = /^\d{1,6}$/.test(rawOffset) ? Number(rawOffset) : Number.NaN;
   if (status && !allowedStatuses.includes(status as typeof allowedStatuses[number])) {
     return NextResponse.json({ error: "Estado de YouTube inválido." }, { status: 400, headers: privateHeaders });
   }
