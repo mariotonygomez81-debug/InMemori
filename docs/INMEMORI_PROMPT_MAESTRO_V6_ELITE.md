@@ -3122,3 +3122,17 @@ Los paths de Storage no se incluyen como campos de los metadatos exportados. Los
 - Archivos: src/app/api/memorials/[id]/condolences/route.ts, src/components/memorials/MemorialCondolencesManager.tsx, tests/condolences.test.ts, docs/API_SECURITY_MATRIX_HITO_036.md, docs/API_SECURITY_MATRIX_HITO036.md.
 - No se añaden rutas, tablas, migraciones, índices, dependencias, proveedores, permisos ni recursos. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, pruebas locales ni workflows manuales.
 - Progreso global estimado: 98% → 98% (estimación manual; mejora la cobertura de moderación histórica, pero no certifica E2E productiva ni activación operativa).
+
+
+
+## HITO 188 — historial incremental del Centro de soporte (2026-12-26)
+
+- Brecha: las bandejas de soporte del titular y administración cargaban mensajes de todas las conversaciones al listar tickets. Aunque la lista de tickets ya tenía páginas de 50, una sola conversación podía hacer crecer sin límite práctico el payload conjunto.
+- Las APIs de listado GET /api/support/tickets y GET /api/admin/support/tickets ahora devuelven solo metadatos de las conversaciones paginadas; no consultan support_ticket_messages.
+- Se incorporó GET /api/admin/support/tickets/[ticketId] para el historial privado administrativo y se amplió GET /api/support/tickets/[ticketId]/messages para el titular. Ambos devuelven hasta 50 mensajes, con fila anticipada, offset entero validado (máximo 100.000), hasMore y nextOffset.
+- Las consultas de historial filtran por ticket_id y usan orden estable created_at DESC, id DESC; cada página se invierte para presentarse cronológicamente. El titular debe estar autenticado y ser propietario del ticket; la ruta administrativa exige getAdminContext. Todas las respuestas son private/no-store y Vary: Cookie.
+- SupportCenter y SupportInbox cargan mensajes únicamente al seleccionar una conversación. Se pueden solicitar mensajes anteriores incrementalmente; se deduplican por ID y se descartan respuestas obsoletas al cambiar de conversación. Se conservan las páginas de conversaciones, envío de respuestas, estados y mutaciones append-only.
+- Las matrices API duplicadas y tests/support-center.test.ts documentan los contratos de acceso, paginación, privacidad y UI.
+- Archivos funcionales: src/app/api/support/tickets/route.ts, src/app/api/admin/support/tickets/route.ts, src/app/api/support/tickets/[ticketId]/messages/route.ts, src/app/api/admin/support/tickets/[ticketId]/route.ts, src/components/dashboard/SupportCenter.tsx, src/components/admin/SupportInbox.tsx, tests/support-center.test.ts y ambas matrices API.
+- No se agregaron tablas, migraciones, dependencias, proveedores ni recursos. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues ni pruebas locales. No se iniciaron ni reintentaron workflows manualmente.
+- Progreso global estimado: 98% → 98% (estimación manual; reduce carga y mejora acceso al historial, pero no certifica E2E productiva ni activación operativa).
