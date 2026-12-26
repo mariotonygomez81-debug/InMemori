@@ -665,3 +665,14 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Sin migraciones, servicios ni dependencias nuevos. Tests de catálogo, checkout y portal B2B cubren la consistencia y el comportamiento fail-closed.
 - CI del SHA funcional `83021e4076a18835e4dc4175a6355b8a610c1fd6`: 6/6 PR y 2/2 push SUCCESS; TypeScript PASS; 380/380 pruebas PASS; ESLint 0 errores y 5 warnings.
 
+
+
+### Cierre de verificación Hito 165
+
+- SHA funcional de implementación: `83021e4076a18835e4dc4175a6355b8a610c1fd6`.
+- HEAD documental previo a este cierre append-only: `7850b0a3105da748477b691cdb00583f2b410fb8`. CI automática de ese HEAD: 6/6 workflows pull_request SUCCESS + 2/2 push SUCCESS (8/8).
+- App checks: TypeScript estricto PASS; **380/380 pruebas PASS, 0 fallos**; ESLint 0 errores y 5 warnings no bloqueantes. Migración chain, PostgreSQL worker integration, audio privado, vídeo read-only y Docker contract SUCCESS.
+- PR #1 abierta Draft, sin merge; main intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
+- `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no se modificó y conserva SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
+- No pruebas locales ni workflows manuales; no escrituras remotas Supabase/Storage, migraciones remotas, Render ni despliegues. Sin costos ni recursos nuevos.
+- Progreso global estimado: **83%**.
