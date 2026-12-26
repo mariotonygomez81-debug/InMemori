@@ -8827,3 +8827,31 @@ Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funci
 - CI automática del SHA funcional y del cierre documental: pendiente de completar al momento de este registro; no se inició ni reintentó ningún workflow manualmente.
 
 Progreso global estimado: **97% → 98%**. Estimación manual de cobertura funcional, no métrica automática.
+
+
+## HITO 182 — búsqueda server-side del directorio global de usuarios — 26/12/2026
+
+### Punto de partida e inventario
+- HEAD documental de partida: 649856b8d86ceb4ca52869230a5bc4c35290e300. Antes de construir, se consultó CI automática: 2/2 workflows push y 7/7 pull_request, todos SUCCESS, correspondientes al cierre del Hito 181.
+- Se consultaron los cuatro documentos rectores. El Prompt Maestro de Mejoras Futuras conserva su blob SHA bde231dd62e0f01800505d6312268b2b30caa014 y no se modificó.
+- Se revisaron los Hitos 174–181 y los módulos de liquidaciones B2B, historial multimedia, biblioteca, órdenes, condolencias, soporte, notificaciones y privacidad para evitar duplicaciones.
+- El directorio global de usuarios ya tenía paginación server-side de 200 filas y permisos cargados por página. Sin embargo, su campo «Buscar entre usuarios cargados» solo filtraba el subconjunto en memoria; no podía localizar cuentas fuera de las páginas consultadas. La sección Permisos también dependía de usuarios cargados manualmente.
+
+### Implementación
+- GET /api/admin/users acepta q opcional, con máximo de 120 caracteres y allowlist de caracteres para evitar que el criterio altere la gramática de filtros PostgREST.
+- El servidor busca parcialmente por full_name y email; un UUID válido también se compara exactamente con id. La consulta sigue limitada a páginas de 200 y conserva el orden estable created_at DESC, id DESC.
+- Los grants se consultan solo para los IDs de la página devuelta. La respuesta mantiene users, hasMore, nextOffset, private/no-store y Vary: Cookie.
+- El panel administrativo global incluye búsqueda explícita por nombre, correo o UUID. La paginación incremental conserva el término aplicado; los estados de búsqueda y carga se separan y los request IDs impiden que respuestas obsoletas reemplacen una búsqueda más reciente.
+- La selección de usuario para gestionar permisos solo se conserva si el usuario continúa entre los resultados; si no, se selecciona un resultado elegible distinto del administrador actual. No se cambian roles, grants ni autorizaciones.
+
+### Seguridad y límites
+- La ruta sigue exigiendo getAdminContext() con alcance global. No se exponen columnas nuevas ni contenido privado de homenajes.
+- No se agregan mutaciones, migraciones, tablas, permisos, dependencias ni servicios. No se habilitan suplantación, edición de perfiles ni cambios de contraseñas.
+- Se actualizan ambas matrices de seguridad para describir el filtro opcional y su límite. Contratos en tests/admin-console.test.ts; no se ejecutaron pruebas locales.
+- Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, recursos ni costos. No iniciar ni reintentar workflows manuales.
+
+### Verificación
+- SHA funcional/contractual: e9a569389391d30001cf2ecf1f372b0ef3df59f5.
+- CI automática del SHA funcional y de los commits documentales: pendiente de consulta; no se inició ni reintentó ningún workflow manual.
+- PR #1 continúa abierta Draft y sin merge. main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; la comparación final de ramas se verificará al cierre.
+- Progreso global estimado: **98% → 98%** (estimación manual, no métrica automática).
