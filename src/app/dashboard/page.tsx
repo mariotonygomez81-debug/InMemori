@@ -30,14 +30,17 @@ export default async function DashboardPage() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  const [{ data: profile }, { data: memorials, error: memorialsError }, { data: orders, error: ordersError }] = await Promise.all([
+  const [{ data: profile }, { data: memorials, error: memorialsError, count: memorialsCount }, { data: orders, error: ordersError }, { count: initialReviewCount }] = await Promise.all([
     supabase.from("profiles").select("full_name,email,phone,role,created_at").eq("id", user.id).maybeSingle(),
     supabase.from("memorials")
-      .select("id,order_id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,created_at,archived_at,is_preview_draft,is_public,published_at")
+      .select("id,order_id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,created_at,archived_at,is_preview_draft,is_public,published_at", { count: "exact" })
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(0, 50),
+    supabase.from("memorials").select("id", { count: "exact", head: true })
+      .eq("user_id", user.id).is("archived_at", null)
+      .eq("is_preview_draft", true).eq("is_public", true),
     supabase.from("orders")
       .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,tracking_carrier,tracking_url,created_at,plans(name,slug)")
       .eq("user_id", user.id)
@@ -176,7 +179,7 @@ export default async function DashboardPage() {
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{memorialsError ? "No disponible" : `${memorials?.length ?? 0} historias`}</span>
             </div>
             {memorialsError ? <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">No se pudieron cargar tus historias. Volvé a intentar más tarde.</p> : (
-              <StoryCollection stories={initialStories} initialHasMore={storiesHasMore} verifiedPaidOrderIds={Array.from(verifiedPaidOrderIds)} capsuleEligibleOrderIds={Array.from(capsuleEligibleOrderIds)} />
+              <StoryCollection stories={initialStories} initialHasMore={storiesHasMore} initialTotalCount={memorialsCount ?? null} initialReviewCount={initialReviewCount ?? null} verifiedPaidOrderIds={Array.from(verifiedPaidOrderIds)} capsuleEligibleOrderIds={Array.from(capsuleEligibleOrderIds)} />
             )}
           </section>
 
