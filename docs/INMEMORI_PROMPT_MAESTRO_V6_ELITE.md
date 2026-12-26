@@ -3242,3 +3242,19 @@ Los paths de Storage no se incluyen como campos de los metadatos exportados. Los
 - No se ejecutaron pruebas locales ni workflows manuales. Sin migraciones/escrituras remotas Supabase/Storage, cambios Render, despliegues, nuevos recursos ni costos.
 - PR #1 continúa abierta en Draft y sin merge; `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. Prompt Maestro de Mejoras Futuras intacto (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
 - Progreso global estimado: **93% → 94%** (manual y provisional; se completa la visibilidad del estado vital en la biblioteca del titular, pero no acredita despliegue ni operación E2E productiva).
+
+
+## HITO 196 — lenguaje público coherente con el propósito de cada historia (2026-12-26)
+
+- Se corrige una discontinuidad del recorrido público: historias personales, perfiles de mascotas, álbumes y celebraciones ya se presentaban con propósito propio, pero algunos controles de compartir, etiquetas accesibles y mensajes de contingencia aún usaban lenguaje exclusivo de homenaje póstumo.
+- La página pública utiliza una presentación general de historias digitales y mensajes de error neutrales. El árbol familiar identifica «Este homenaje» solo para purpose=memorial y «Esta historia» para otros propósitos. Los textos del video privado también dejan de asumir que toda página es un homenaje.
+- MemorialShareActions recibe una etiqueta explícita derivada del propósito público: homenaje para memorial y historia para los demás propósitos. El botón, el nombre accesible y el campo de enlace manual siguen esa misma elección.
+- shareMemorialLink adapta el título y texto de la hoja nativa: conserva «Homenaje a [nombre]» para homenajes y usa «Historia de [nombre]» para historias no memoriales. Se conserva el comportamiento de cancelación, copia al portapapeles y fallback manual.
+- Se actualizan contratos de tests/public-memorial-share.test.ts y tests/memorial-publication.test.ts para comprobar lenguaje dinámico y los mensajes neutrales. La prueba de publicación continúa verificando el cierre seguro ante lecturas secundarias incompletas.
+- No se modifican publicación, consentimiento, privacidad, APIs, SQL, RLS, roles, Storage, pagos ni proveedores. No se crea endpoint ni migración.
+- Commit funcional y correctivo final: 70ed385b739732118f34dd7640dd37443ae6bdc1 (descendiente directo, sin rebase ni merge).
+- CI automática final: 2/2 push + 7/7 pull_request = 9/9 SUCCESS. TypeScript estricto SUCCESS; 412/412 pruebas de aplicación PASS, 0 fallos; ESLint SUCCESS, 0 errores y 5 advertencias no bloqueantes. PostgreSQL/cola, cadena de migraciones, audio privado, vídeo read-only, supervisor y Docker runtime contract SUCCESS.
+- La primera CI del cambio detectó dos contratos obsoletos: texto de error público y título nativo del homenaje. Se corrigieron ambos en el commit final; no se omitieron ni deshabilitaron pruebas.
+- Sin pruebas locales, workflows manuales, escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, recursos nuevos ni costos. Las validaciones PostgreSQL se ejecutaron únicamente en entornos desechables de CI.
+- PR #1 continúa abierta en Draft y sin merge; main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. Prompt Maestro de Mejoras Futuras permanece intacto (blob SHA bde231dd62e0f01800505d6312268b2b30caa014).
+- Progreso global estimado: 94% → 94% (manual y provisional; se cierra una discontinuidad de presentación pública, sin que ello certifique despliegue ni operación E2E productiva).

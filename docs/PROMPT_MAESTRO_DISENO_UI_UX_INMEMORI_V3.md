@@ -1079,3 +1079,14 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - Se mantienen intactos los controles de búsqueda/filtros, carga incremental, fechas, acciones de edición, vista previa privada, apertura pública, archivo y herramientas vinculadas.
 - El dato procede del campo `life_status` ya recibido por la biblioteca del titular; no se añade una lectura ni se modifica el contrato de datos.
 - CI del commit `02d70af2aee7d6ef086255da88635f437359d5a3`: 9/9 SUCCESS; TypeScript estricto; 411/411 pruebas PASS; ESLint 0 errores y 5 advertencias no bloqueantes.
+
+
+## Aplicación UI/UX — HITO 196 — lenguaje adaptable en perfiles públicos (2026-12-26)
+
+- El encabezado público usa «Historias digitales» como marco general, en lugar de encasillar todas las páginas como homenajes.
+- El árbol familiar adapta su referencia principal a «Este homenaje» o «Esta historia» según el propósito guardado. Los mensajes de contingencia y el texto del video privado son neutrales y no presuponen un fallecimiento.
+- Las acciones de compartir cambian el nombre accesible y el texto visible entre «Compartir homenaje» y «Compartir historia». El enlace manual también recibe una etiqueta accesible acorde.
+- La hoja nativa mantiene «Homenaje a [nombre]» en memoriales y usa «Historia de [nombre]» en otras historias; se conservan copia, cancelación y fallback manual.
+- No se alteran controles de publicación, consentimiento, privacidad ni contenido persistido. No se incorporan nuevas rutas ni consultas.
+- CI del HEAD final 70ed385b739732118f34dd7640dd37443ae6bdc1: 9/9 SUCCESS; TypeScript estricto y 412/412 pruebas PASS; ESLint 0 errores y 5 advertencias no bloqueantes.
+- Hito 196 cerrado documentalmente. Progreso global estimado: 94% (manual y provisional).

@@ -9197,3 +9197,27 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - Las validaciones PostgreSQL se ejecutaron solo en entorno desechable de CI; el contrato Docker no ejecutó contenedores. No se ejecutaron pruebas locales ni workflows manuales. Sin escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, recursos ni costos.
 - PR #1 abierta en Draft y sin merge; main intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. Prompt Maestro de Mejoras Futuras sin cambios (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
 - **Hito 195 cerrado. Progreso global estimado: 94%**, manual y provisional. La biblioteca autenticada presenta ahora el estado vital explícito, pero la CI no certifica operación productiva ni E2E real.
+
+
+## HITO 196 — coherencia de lenguaje en historias públicas y compartir (2026-12-26)
+
+### Prioridad y evidencia
+- Punto de partida documental solicitado: HEAD 882094a37b9bf3cc5c7f3116523e4bf6be6837d9; se revisaron los cuatro documentos rectores y el Historial Maestro. La rama ya contenía el Hito 195 como descendiente, por lo que no se repitió ese trabajo.
+- HEAD de rama al iniciar la implementación: 54c9c11a05c7708dd91f7ba33f01558eb2682eee; CI inicial 2/2 push + 7/7 pull_request SUCCESS. Se identificó que la página pública ya diferenciaba propósitos, pero los controles de compartir, nombres accesibles y mensajes de contingencia seguían etiquetando genéricamente todas las historias como homenajes.
+- El alcance se limitó a coherencia de presentación y accesibilidad; no se alteraron publicación, privacidad, consentimiento ni persistencia.
+
+### Implementación
+- src/app/m/[slug]/page.tsx utiliza el encabezado general «Historias digitales», mensajes de error neutrales y «Este homenaje»/«Esta historia» según story_purpose. El texto del video privado deja de asumir que toda página pública es un homenaje.
+- MemorialShareActions recibe shareLabel explícito derivado de story_purpose, y adapta texto visible, aria-label y etiqueta del enlace manual.
+- shareMemorialLink conserva «Homenaje a [nombre]» y «Compartí este homenaje…» para el caso memorial; para otros propósitos usa «Historia de [nombre]» y «Compartí esta historia…». Se mantienen cancelación de Web Share, copia de URL y fallback manual.
+- Se actualizan contratos de tests/public-memorial-share.test.ts y tests/memorial-publication.test.ts, cubriendo la etiqueta de historia y los textos neutrales sin debilitar las pruebas de cierre seguro.
+- No se añaden endpoints, migraciones, cambios de esquema, permisos, RLS, Storage, roles ni dependencias.
+
+### Verificación y correcciones
+- Primer commit de implementación 50dc2242e6df9569131660282065b2565919b31f; iteraciones posteriores detectaron en CI errores de escape/sintaxis en el contrato, y después dos expectativas obsoletas: el texto de contingencia del perfil público y el título «Homenaje a [nombre]». Se corrigieron en commits sucesivos sin rebase ni merge.
+- HEAD funcional/correctivo final: 70ed385b739732118f34dd7640dd37443ae6bdc1.
+- CI automática final: 2/2 push + 7/7 pull_request = 9/9 SUCCESS. TypeScript estricto SUCCESS; 412/412 pruebas de aplicación PASS, 0 fallos; ESLint SUCCESS, 0 errores y 5 advertencias no bloqueantes. PostgreSQL/cola, migraciones 001–072 (con exclusiones documentadas de migraciones históricas), audio privado, vídeo read-only, supervisor y Docker runtime contract SUCCESS.
+- No se ejecutaron pruebas locales ni workflows manuales. Sin operaciones remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, recursos nuevos ni costos. Las pruebas de PostgreSQL se ejecutaron en entornos desechables de CI.
+- PR #1 permanece abierta en Draft, sin merge. main intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; la rama está 2237 commits adelante y 2 detrás, divergencia que no se intenta reconciliar por la restricción expresa de no rebase/merge.
+- Prompt Maestro de Mejoras Futuras no se modificó; blob SHA conservado bde231dd62e0f01800505d6312268b2b30caa014.
+- Hito 196 cerrado. Progreso global estimado: 94%, manual y provisional; el ajuste mejora la coherencia del recorrido público, pero CI no acredita despliegue ni E2E productivo.
