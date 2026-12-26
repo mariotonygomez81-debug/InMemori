@@ -880,3 +880,13 @@ Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funci
 - `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no fue modificado (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
 - Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias o costos nuevos.
 
+
+
+## Aplicación UI/UX — HITO 181 — filtros combinados de producción multimedia
+
+- El selector de estado de render debe consultar el servidor, no filtrar solo las filas cargadas en el navegador.
+- Combinar el filtro de render (Pendiente, En proceso, Render completado, Render fallido) con el filtro de sincronización YouTube existente. «Todos» omite el filtro correspondiente.
+- Al cambiar cualquiera de los dos filtros, ocultar la página anterior durante la carga y comenzar desde offset cero; nunca mezclar filas de filtros diferentes.
+- «Cargar más trabajos» debe conservar ambos filtros y anexar páginas sin duplicados. Mantener el bloqueo de solicitudes concurrentes y descartar respuestas obsoletas.
+- El contador y los indicadores describen solo las filas cargadas para los filtros activos; no presentarlos como totales globales.
+- Mantener diseño responsive/mobile-first, estados de carga/error/vacío, metadatos privados, y la aclaración de que YouTube conserva privacidad `private`. No incorporar reintentos automáticos ni controles de publicación.
