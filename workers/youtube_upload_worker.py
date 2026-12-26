@@ -225,8 +225,6 @@ def mark_retry_or_error(db: Client, job: dict[str, Any], error: Exception) -> No
         "p_status": "error" if terminal else "retry",
         "p_error": str(error)[:4000], "p_next_attempt_at": next_attempt_at,
     }).execute()
-    db.updates.append({"youtube_upload_status": "error" if terminal else "retry",
-        "youtube_upload_error": str(error)[:4000], "youtube_next_attempt_at": next_attempt_at})
     LOG.exception("YouTube upload failed for render job %s", job["id"])
 
 
