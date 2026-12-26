@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { clearPartnerCounterOrderIdempotencyKey, getPartnerCounterOrderIdempotencyKey } from "@/lib/partners";
 import type { CommercialCatalogPlan } from "@/lib/commercial-catalog";
 import type { CommercialPlanSlug } from "@/lib/commercial";
@@ -8,6 +9,7 @@ import type { CommercialPlanSlug } from "@/lib/commercial";
 const money = (value: number) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(value);
 
 export function CounterOrderForm({ plans }: { plans: CommercialCatalogPlan[] }) {
+  const router = useRouter();
   const [plan, setPlan] = useState<CommercialPlanSlug>(plans[0]?.slug ?? "esencial");
   const [customerName, setCustomerName] = useState("");
   const [customerContact, setCustomerContact] = useState("");
@@ -30,7 +32,7 @@ export function CounterOrderForm({ plans }: { plans: CommercialCatalogPlan[] }) 
       const response = await fetch("/api/partner/counter-orders", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          plan, idempotencyKey, customerName, customerContact,
+          plan, idempotencyKey, expectedPriceArs: plans.find(item => item.slug === plan)?.priceArs, customerName, customerContact,
           contactConsent, customerNote
         })
       });
@@ -42,6 +44,7 @@ export function CounterOrderForm({ plans }: { plans: CommercialCatalogPlan[] }) 
           try { clearPartnerCounterOrderIdempotencyKey(plan, window.sessionStorage); } catch { /* storage may be unavailable */ }
           setFallbackKeys((current) => { const next = { ...current }; delete next[plan]; return next; });
         }
+        if (response.status === 409 && String(result.error ?? "").includes("precio cambió")) router.refresh();
         throw new Error(result.error || "No se pudo guardar el pedido.");
       }
       if (!result.intake?.id) throw new Error("No pudimos confirmar el pedido. Reintentá sin cambiar los datos.");
