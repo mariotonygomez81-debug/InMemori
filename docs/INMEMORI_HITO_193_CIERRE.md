@@ -3,7 +3,7 @@
 Fecha: 2026-12-26
 HEAD documental de partida: 5d596140cae7f90ee3ef818b37ddb1a4162e902f
 HEAD funcional verificado: 83f18a19ac50a1ccec99f9aab06093418a10faac
-Estado: implementación funcional y CI aprobada; cierre documental sujeto a CI del commit documental.
+Estado: **cerrado**. CI funcional y documental final aprobadas.
 
 ## Prioridad P0 seleccionada
 Tras completar en el Hito 192 los historiales completos del aliado, seguía faltando la administración del ciclo de vida de las relaciones comerciales B2B. Sin esta capacidad, el administrador global no podía vincular de forma controlada una cuenta Usuario como aliado, ajustar su comisión ni suspender/reactivar el vínculo con trazabilidad.
@@ -20,13 +20,17 @@ Tras completar en el Hito 192 los historiales completos del aliado, seguía falt
 ## Correcciones incorporadas
 - El test de conciliación cubre que una relación suspendida conserva la posibilidad de liquidar órdenes verificadas y prepara el registro respetando el orden de la primera página.
 - La respuesta privada de la API de comisiones incluye explícitamente private, no-store y Vary: Cookie.
-- El workflow de PostgreSQL desechable aplica y verifica la migración 071; su etiqueta se actualizará a 054–071 en el commit documental final.
+- El workflow de PostgreSQL desechable aplica y verifica la migración 071; su etiqueta quedó actualizada a 054–071 en el commit documental.
 
 ## Verificación del HEAD funcional
 - CI automática: 3/3 push + 7/7 pull_request = 10/10 SUCCESS.
 - TypeScript estricto SUCCESS; suite de aplicación 408/408 PASS, 0 fallos; ESLint SUCCESS, 0 errores y 5 advertencias no bloqueantes.
 - La cadena de migraciones PostgreSQL desechable aplicó 071 y aprobó los tests de autorización, auditoría, unicidad, tasas, grants server-only y liquidación con relación suspendida.
 - Sin pruebas locales, workflows manuales, escrituras/migraciones remotas Supabase/Storage, cambios Render ni despliegues.
+
+## Verificación documental final
+- HEAD documental: 182411a620d77601ca4a70113793d0e77de33b8d.
+- CI automática del commit documental: 3/3 push + 7/7 pull_request = 10/10 SUCCESS; el workflow de cadena migratoria ya identifica la migración 071.
 
 ## Estado del repositorio
 - Rama de construcción: chore/reproducible-npm-lock.
