@@ -7,7 +7,8 @@ export const checkoutRequestSchema = z.object({
   memorialId: z.string().uuid().optional()
 }).strict();
 
-export function getCheckoutPricing(slug: string) {
+export function getCheckoutPricing(slug: string, catalogPriceArs: number) {
   const plan = getCommercialPlan(slug);
-  return plan ? { plan, amountArs: plan.priceArs } : null;
+  if (!plan || !Number.isSafeInteger(catalogPriceArs) || catalogPriceArs < 1 || catalogPriceArs > 100_000_000) return null;
+  return { plan, amountArs: catalogPriceArs };
 }
