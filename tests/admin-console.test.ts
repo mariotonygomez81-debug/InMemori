@@ -381,7 +381,7 @@ test("admin orders and memorials directories search and paginate on the server w
     assert.match(api,/nextOffset:/);
     assert.match(api,/Cache-Control.*no-store/);
   }
-  assert.match(orders,/profiles.*select\("id"\)/s);
+  assert.match(orders,/profiles[\\s\\S]*?select\("id"\)/);
   assert.match(orders,/tracking_code\.ilike/);
   assert.match(memorials,/slug\.ilike/);
   assert.match(memorials,/full_name\.ilike/);
