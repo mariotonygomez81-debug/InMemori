@@ -35,7 +35,7 @@ export async function GET(request: Request) {
       status: 400, headers: { "Cache-Control": "no-store" }
     });
   }
-  const targetType = params.get("targetType") ?? "all";
+  const targetType = (params.get("targetType") ?? "all") as "all" | "order" | "user_access" | "platform";
   if (!TARGET_TYPES.has(targetType)) {
     return NextResponse.json({ error: "El tipo de evento solicitado no es válido." }, {
       status: 400, headers: { "Cache-Control": "no-store" }
