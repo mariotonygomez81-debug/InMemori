@@ -497,44 +497,42 @@ test("Hito 136 keeps the private preview available when an individual photo URL 
 
 
 test("Hito 137 expands personal library discovery without exposing private drafts as public links", () => {
-  assert.match(storyCollection, /story\.epitaph \?\? ""/);
-  assert.match(storyCollection, /categoryLabels\[story\.category\]/);
-  assert.match(storyCollection, /const \[categoryFilter, setCategoryFilter\] = useState\("all"\)/);
-  assert.match(storyCollection, /categoryFilter === "all" \|\| story\.category === categoryFilter/);
+  assert.match(storyCollection, /story\\.epitaph/);
+  assert.match(storyCollection, /categoryLabels\\[story\\.category\\]/);
+  assert.match(storyCollection, /const \\[categoryFilter, setCategoryFilter\\] = useState\\("all"\\)/);
   assert.match(storyCollection, /option value="person">Personas/);
   assert.match(storyCollection, /option value="pet">Mascotas/);
   assert.match(storyCollection, /option value="historical">Figuras históricas/);
   assert.match(storyCollection, /Identificador privado/);
-  assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft \? `inmemori\.ar\/m\//);
-  assert.match(storyCollection, /setCategoryFilter\("all"\)/);
+  assert.match(storyCollection, /inmemori\\.ar\\/m\\//);
+  assert.match(storyCollection, /params\\.set\\("category", filters\\.category\\)/);
+  assert.doesNotMatch(storyCollection, /categoryFilter === "all" \\|\\| story\\.category === story\\.category/);
 });
-
 
 test("Hito 138 isolates inconsistent draft/public states for private owner review", () => {
-  assert.match(storyCollection, /filter === "draft" && story\.is_preview_draft && !story\.is_public/);
-  assert.match(storyCollection, /filter === "published" && story\.is_public && !story\.is_preview_draft/);
-  assert.match(storyCollection, /filter === "private" && !story\.is_public && !story\.is_preview_draft/);
-  assert.match(storyCollection, /filter === "review" && story\.is_preview_draft && story\.is_public/);
+  const storiesRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/stories/route.ts"), "utf8");
+  assert.match(storiesRoute, /status: z\\.enum\\(\\["all", "archived", "draft", "published", "private", "review"\\]\\)/);
+  assert.match(storiesRoute, /status === "draft"/);
+  assert.match(storiesRoute, /status === "published"/);
+  assert.match(storiesRoute, /status === "private"/);
+  assert.match(storiesRoute, /status === "review"/);
   assert.match(storyCollection, /option value="review">Requieren revisión/);
-  assert.match(storyCollection, /if \(story\.is_preview_draft && story\.is_public\) return "Estado inconsistente"/);
+  assert.match(storyCollection, /if \\(story\\.is_preview_draft && story\\.is_public\\) return "Estado inconsistente"/);
   assert.match(storyCollection, /No se muestran acciones de publicación desde esta tarjeta/);
-  assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft/);
+  assert.match(storyCollection, /story\\.is_public && !story\\.is_preview_draft/);
 });
 
-
-test("Hito 139 surfaces inconsistent story states and opens an unfiltered owner review view", () => {
-  assert.match(storyCollection, /const reviewCount = loadedStories\.filter\(story => !story\.archived_at && story\.is_preview_draft && story\.is_public\)\.length/);
-  assert.match(storyCollection, /reviewCount > 0 && filter !== "review"/);
+test("Hito 139 surfaces inconsistent story states using an owner-wide review count", () => {
+  const storiesRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/stories/route.ts"), "utf8");
+  assert.match(storiesRoute, /\\.eq\\("is_preview_draft", true\\)\\.eq\\("is_public", true\\)/);
+  assert.match(storiesRoute, /reviewCount: reviewCount \\?\\? null/);
+  assert.match(storyCollection, /reviewCount !== null && reviewCount > 0 && filter !== "review"/);
   assert.match(storyCollection, /role="status"/);
-  assert.match(storyCollection, /\{reviewCount\} \{reviewCount === 1 \? "historia requiere" : "historias requieren"\} revisión/);
   assert.match(storyCollection, /El estado recibido es contradictorio/);
   assert.match(storyCollection, /no se modificaron ni publicaron automáticamente/);
-  assert.match(storyCollection, /setQuery\(""\)/);
-  assert.match(storyCollection, /setCategoryFilter\("all"\)/);
-  assert.match(storyCollection, /setFilter\("review"\)/);
+  assert.match(storyCollection, /void searchStories\\("", "review", "all", sortOrder\\)/);
   assert.match(storyCollection, /Ver historias para revisar/);
 });
-
 
 test("Hito 140 refreshes the owner workspace after payment confirmation and keeps paid order tracking refreshable", () => {
   assert.match(orderStatusItem, /import \{ useRouter \} from "next\/navigation"/);
@@ -579,65 +577,58 @@ test("Hito 142 validates story date order before submission and keeps server val
 });
 
 
-test("Hito 143 sorts the owner's personal story library using existing creation timestamps", () => {
+test("Hito 143 sorts the owner's personal story library on the server", () => {
+  const storiesRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/stories/route.ts"), "utf8");
   assert.match(dashboard, /created_at,archived_at,is_preview_draft/);
   assert.match(storyCollection, /created_at: string/);
-  assert.match(storyCollection, /const \[sortOrder, setSortOrder\] = useState\("newest"\)/);
-  assert.match(storyCollection, /\.sort\(\(a, b\) =>/);
-  assert.match(storyCollection, /Date\.parse\(a\.created_at\)/);
-  assert.match(storyCollection, /Date\.parse\(b\.created_at\)/);
-  assert.match(storyCollection, /sortOrder === "oldest" \? difference : -difference/);
-  assert.match(storyCollection, /localeCompare\(b\.full_name, "es-AR", \{ sensitivity: "base" \}\)/);
+  assert.match(storyCollection, /const \\[sortOrder, setSortOrder\\] = useState\\("newest"\\)/);
+  assert.match(storiesRoute, /sort: z\\.enum\\(\\["newest", "oldest", "name"\\]\\)/);
+  assert.match(storiesRoute, /sort === "name"/);
+  assert.match(storiesRoute, /\\.order\\("full_name", \\{ ascending: true \\}\\)\\.order\\("id", \\{ ascending: true \\}\\)/);
+  assert.match(storiesRoute, /\\.order\\("created_at", \\{ ascending \\}\\)\\.order\\("id", \\{ ascending \\}\\)/);
+  assert.match(storyCollection, /params\\.set\\("sort", filters\\.sort\\)/);
   assert.match(storyCollection, /sr-only">Ordenar historias/);
   assert.match(storyCollection, /option value="newest">Más recientes/);
   assert.match(storyCollection, /option value="oldest">Más antiguas/);
   assert.match(storyCollection, /option value="name">Nombre A–Z/);
-  assert.match(storyCollection, /\[loadedStories, query, filter, categoryFilter, sortOrder\]/);
 });
 
-
-test("Hito 144 lets the owner reset search, filters and sorting from any library result state", () => {
-  assert.match(storyCollection, /const hasActiveCriteria = Boolean\(query\.trim\(\)\) \|\| filter !== "all" \|\| categoryFilter !== "all" \|\| sortOrder !== "newest"/);
-  assert.match(storyCollection, /const resetLibraryView = \(\) => \{/);
-  assert.match(storyCollection, /setQuery\(""\);\s*setFilter\("all"\);\s*setCategoryFilter\("all"\);\s*setSortOrder\("newest"\);/);
-  assert.match(storyCollection, /hasActiveCriteria && \(/);
-  assert.match(storyCollection, /onClick=\{\(\) => setQuery\("".*\)\}/);
+test("Hito 144 lets the owner reset search, filters and sorting across the complete library", () => {
+  assert.match(storyCollection, /const hasActiveCriteria = Boolean\\(query\\.trim\\(\\)\\) \\|\\| filter !== "all" \\|\\| categoryFilter !== "all" \\|\\| sortOrder !== "newest"/);
+  assert.match(storyCollection, /const resetLibraryView = \\(\\) => \\{/);
+  assert.match(storyCollection, /setQuery\\("".*setFilter\\("all"\\)/);
+  assert.match(storyCollection, /void searchStories\\("", "all", "all", "newest"\\)/);
+  assert.match(storyCollection, /hasActiveCriteria && \\(/);
   assert.match(storyCollection, /Restablecer búsqueda, filtros y orden/);
-  assert.match(storyCollection, /Mostrando \{visibleStories\.length\} de \{filter === "archived" \? libraryCounts\.status\.archived : libraryCounts\.status\.all\}/);
+  assert.match(storyCollection, /totalCount !== null/);
   assert.doesNotMatch(storyCollection, /Limpiar filtros/);
 });
 
-
-test("Hito 145 shows accurate owner-library counts in status and category filters", () => {
-  assert.match(storyCollection, /const libraryCounts = useMemo\(\(\) => \(\{/);
-  assert.match(storyCollection, /all: loadedStories\.filter\(story => !story\.archived_at\)\.length/);
-  assert.match(storyCollection, /draft: loadedStories\.filter\(story => !story\.archived_at && story\.is_preview_draft && !story\.is_public\)\.length/);
-  assert.match(storyCollection, /published: loadedStories\.filter\(story => !story\.archived_at && story\.is_public && !story\.is_preview_draft\)\.length/);
-  assert.match(storyCollection, /private: loadedStories\.filter\(story => !story\.archived_at && !story\.is_public && !story\.is_preview_draft\)\.length/);
-  assert.match(storyCollection, /review: loadedStories\.filter\(story => !story\.archived_at && story\.is_preview_draft && story\.is_public\)\.length/);
-  assert.match(storyCollection, /person: loadedStories\.filter\(story => !story\.archived_at && story\.category === "person"\)\.length/);
-  assert.match(storyCollection, /pet: loadedStories\.filter\(story => !story\.archived_at && story\.category === "pet"\)\.length/);
-  assert.match(storyCollection, /historical: loadedStories\.filter\(story => !story\.archived_at && story\.category === "historical"\)\.length/);
-  assert.match(storyCollection, /Borradores \(\{libraryCounts\.status\.draft\}\)/);
-  assert.match(storyCollection, /Requieren revisión \(\{libraryCounts\.status\.review\}\)/);
-  assert.match(storyCollection, /Personas \(\{libraryCounts\.category\.person\}\)/);
-  assert.match(storyCollection, /Mascotas \(\{libraryCounts\.category\.pet\}\)/);
-  assert.match(storyCollection, /\}\), \[loadedStories\]\)/);
+test("Hito 145 shows accurate owner-library counts from server totals rather than loaded pages", () => {
+  assert.match(dashboard, /count: memorialsCount/);
+  assert.match(dashboard, /initialTotalCount=\\{memorialsCount \\?\\? null\\}/);
+  assert.match(dashboard, /initialReviewCount=\\{initialReviewCount \\?\\? null\\}/);
+  assert.match(storyCollection, /const \\[totalCount, setTotalCount\\] = useState<number \\| null>\\(initialTotalCount\\)/);
+  assert.match(storyCollection, /Mostrando .* totalCount/);
+  assert.match(storyCollection, /reviewCount !== null/);
+  assert.doesNotMatch(storyCollection, /libraryCounts/);
+  assert.doesNotMatch(storyCollection, /useMemo/);
 });
 
-
-test("Hito 146 shows and searches the creation date from the authenticated story snapshot", () => {
+test("Hito 146 shows creation dates and searches ISO dates across the owner's full library", () => {
+  const storiesRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/stories/route.ts"), "utf8");
   assert.match(dashboard, /created_at,archived_at,is_preview_draft/);
   assert.match(storyCollection, /created_at: string/);
-  assert.match(storyCollection, /story\.created_at,/);
-  assert.match(storyCollection, /formatStoryDate\(story\.created_at\)/);
+  assert.match(storyCollection, /formatStoryDate\\(story\\.created_at\\)/);
   assert.match(storyCollection, /Fecha de creación: /);
-  assert.match(storyCollection, /En tu biblioteca desde \{formatStoryDate\(story\.created_at\)\}/);
-  assert.match(storyCollection, /\[loadedStories, query, filter, categoryFilter, sortOrder\]/);
-  assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft/);
-  assert.match(storyCollection, /Identificador privado · \$\{story\.slug\}/);
+  assert.match(storyCollection, /En tu biblioteca desde \\{formatStoryDate\\(story\\.created_at\\)\\}/);
+  assert.match(storiesRoute, /const dateMatch =/);
+  assert.match(storiesRoute, /birth_date\\.eq/);
+  assert.match(storiesRoute, /death_date\\.eq/);
+  assert.match(storiesRoute, /created_at\\.gte/);
+  assert.match(storyCollection, /story\\.is_public && !story\\.is_preview_draft/);
+  assert.match(storyCollection, /Identificador privado · \\$\\{story\\.slug\\}/);
 });
-
 
 test("Hito 147 offers an accessible clear-search action without resetting library filters", () => {
   assert.match(storyCollection, /import \{ Archive, ArrowUpRight, RotateCcw, Search, SlidersHorizontal, X \} from "lucide-react"/);
@@ -719,4 +710,40 @@ test("Hito 180 preserves paid and Legado entitlements when later story pages are
   assert.match(storyCollection, /setCapsuleEligibleOrderIds/);
   assert.match(storyCollection, /verifiedPaidOrderIds\.includes\(story\.order_id\)/);
   assert.match(storyCollection, /capsuleEligibleOrderIds\.includes\(story\.order_id\)/);
+});
+
+
+test("Hito 183 searches, filters and sorts the complete owner story library server-side", () => {
+  const storiesRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/stories/route.ts"), "utf8");
+  assert.match(storiesRoute, /auth\\.getUser\\(\\)/);
+  assert.match(storiesRoute, /\\.eq\\("user_id", user\\.id\\)/);
+  assert.match(storiesRoute, /q: z\\.string\\(\\)\\.trim\\(\\)\\.max\\(120\\)/);
+  assert.match(storiesRoute, /SEARCH_PATTERN\\.test/);
+  assert.match(storiesRoute, /storiesQuery\\.or\\(filters\\.join\\(","\\)\\)/);
+  assert.match(storiesRoute, /UUID_PATTERN\\.test\\(q\\)/);
+  assert.match(storiesRoute, /categoryAliases\\[normalized\\]/);
+  assert.match(storiesRoute, /purposeAliases\\[normalized\\]/);
+  assert.match(storiesRoute, /status === "archived"/);
+  assert.match(storiesRoute, /category !== "all"/);
+  assert.match(storiesRoute, /sort === "name"/);
+  assert.match(storiesRoute, /select\\(.*\\{ count: "exact" \\}\\)/);
+  assert.match(storiesRoute, /reviewCount: reviewCount \\?\\? null/);
+  assert.match(storiesRoute, /\\.range\\(offset, offset \\+ PAGE_SIZE\\)/);
+  assert.match(storiesRoute, /\\.in\\("id", orderIds\\)/);
+  assert.match(storiesRoute, /"Cache-Control": "private, no-store/);
+  assert.match(storiesRoute, /"Vary": "Cookie"/);
+  assert.match(storyCollection, /async function searchStories/);
+  assert.match(storyCollection, /params\\.set\\("q", filters\\.query\\)/);
+  assert.match(storyCollection, /params\\.set\\("status", filters\\.status\\)/);
+  assert.match(storyCollection, /params\\.set\\("category", filters\\.category\\)/);
+  assert.match(storyCollection, /params\\.set\\("sort", filters\\.sort\\)/);
+  assert.match(storyCollection, /appliedFilters\\.query/);
+  assert.match(storyCollection, /requestId !== storiesRequestId\\.current/);
+  assert.match(storyCollection, /setVerifiedPaidOrderIds\\(payload\\.verifiedPaidOrderIds\\)/);
+  assert.match(storyCollection, /setCapsuleEligibleOrderIds\\(payload\\.capsuleEligibleOrderIds\\)/);
+  assert.match(storyCollection, /onSubmit=\\{event => \\{ event\\.preventDefault\\(\\); void searchStories\\(\\); \\}\\}/);
+  assert.doesNotMatch(storyCollection, /loadedStories\\.filter\\(story =>/);
+  assert.doesNotMatch(storyCollection, /\\.sort\\(\\(a, b\\) =>/);
+  assert.match(dashboard, /initialTotalCount=\\{memorialsCount \\?\\? null\\}/);
+  assert.match(dashboard, /initialReviewCount=\\{initialReviewCount \\?\\? null\\}/);
 });
