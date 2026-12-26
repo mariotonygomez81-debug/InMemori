@@ -35,8 +35,8 @@ test("account export contains the linked structured data and fails closed on inc
 
 test("account export never serializes storage paths, access pins, secrets or provider credentials", () => {
   const route = read("src/app/api/account/export/route.ts");
-  assert.match(route, /safeMediaMetadata = media\\.map\\(\\(\\{ storage_path: _storagePath/);
-  assert.match(route, /safeQrPlates = qrPlates\\.map\\(\\(\\{ storage_bucket: _bucket, stl_path: _stlPath, svg_path: _svgPath/);
+  assert.match(route, /safeMediaMetadata = media\.map\\(\\(\\{ storage_path: _storagePath/);
+  assert.match(route, /safeQrPlates = qrPlates\.map\\(\\(\\{ storage_bucket: _bucket, stl_path: _stlPath, svg_path: _svgPath/);
   assert.match(route, /mediaFilesIncluded: false/);
   assert.match(route, /mediaDownloadLinksIncluded: true/);
   assert.match(route, /rutas internas de almacenamiento/);
@@ -46,15 +46,15 @@ test("account export never serializes storage paths, access pins, secrets or pro
 test("account export creates expiring owner-scoped download links for private original media and QR artifacts", () => {
   const route = read("src/app/api/account/export/route.ts");
   assert.match(route, /MEDIA_DOWNLOAD_TTL_SECONDS = 600/);
-  assert.match(route, /\\.eq\\("owner_id", user\\.id\\)/);
-  assert.match(route, /\\.eq\\("status", "ready"\\)/);
+  assert.match(route, /\.eq\\("owner_id", user\.id\\)/);
+  assert.match(route, /\.eq\\("status", "ready"\\)/);
   assert.match(route, /signedDownload\\("memorial-uploads"/);
   assert.match(route, /signedDownload\\("memorial-audio"/);
   assert.match(route, /signedDownload\\("memorial-videos"/);
-  assert.match(route, /item\\.storage_bucket/);
+  assert.match(route, /item\.storage_bucket/);
   assert.match(route, /createSignedUrl\\(/);
   assert.match(route, /mediaDownloads,/);
-  assert.doesNotMatch(route, /mediaDownloads:[\\s\\S]{0,500}storage_path/);
+  assert.doesNotMatch(route, /mediaDownloads:[\s\S]{0,500}storage_path/);
 });
 
 test("account settings offer a user-initiated JSON download with accessible progress and errors", () => {
