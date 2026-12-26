@@ -8980,3 +8980,7 @@ La exportación JSON de cuenta ya reunía perfil, historias, pedidos, soporte, r
 ### Verificación y cierre
 - El cierre final se completará después de observar la CI automática del HEAD funcional y del HEAD documental.
 - Progreso global estimado: **98% → 98%** (estimación manual, no métrica automática).
+
+
+### Aclaración de seguridad de enlaces — Hito 186
+Los enlaces firmados temporales incluyen en su URL la referencia al objeto de Storage y una firma bearer con vigencia de 600 segundos. Los paths no se exponen como campos separados de mediaMetadata, renderJobs ni qrPlateArtifacts; el enlace completo debe tratarse como credencial temporal, no compartirse públicamente ni registrarse en logs. La exclusión de tokens se refiere a credenciales de sesión/proveedor y secretos persistentes.
