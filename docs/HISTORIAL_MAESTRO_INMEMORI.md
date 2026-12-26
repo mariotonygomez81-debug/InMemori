@@ -8439,3 +8439,24 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 **Restricciones y verificación:** no se ejecutaron pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios de Render ni despliegues. La CI automática del HEAD final debe consultarse antes de declarar verificado el hito. El código sigue en PR #1 Draft, no desplegado ni disponible en producción.
 
 **Riesgo residual:** la operación real permanece deliberadamente inactiva hasta autorización operativa posterior, aplicación autorizada de la cadena de migraciones y apertura explícita de la compuerta; no se debe declarar disponible la eliminación real por el mero hecho de que el worker esté versionado.
+
+### 2026-12-26 — Hito 167: visibilidad segura del trabajador de privacidad
+
+**CI de partida:** HEAD `1f036411a6d66b52d8898724a6f10909022840c1`: 9/9 workflows automáticos SUCCESS (7 pull_request y 2 push), consultados antes de leer los documentos rectores y comenzar la construcción. Ningún workflow se inició ni reintentó manualmente.
+
+**Documentación rectora:** se leyeron Prompt Maestro V6, Historial Maestro, Prompt Maestro de Mejoras Futuras y Diseño UI/UX. El documento de Mejoras Futuras conserva su SHA y no fue modificado.
+
+**Inventario y gap:** los recorridos de usuario, memorial, publicación, comercial, pedidos, soporte, notificaciones, exportación y el procesador de eliminación ya estaban implementados. El Hito 166 añadió el worker independiente, pero la bandeja administrativa no mostraba si ese proceso estaba disponible, ejecutando, deshabilitado por la compuerta o degradado. El estado de cada solicitud y el estado del worker son dimensiones distintas.
+
+**Implementación:**
+- `src/app/api/admin/account-deletions/route.ts`: el GET global protegido consulta el health endpoint local del supervisor con timeout de 1,5 s y normaliza solo el worker `account-deletion`. El fallback es `unknown`; la API no bloquea la bandeja si el supervisor no responde. Se exponen solo estado, proceso vivo, antigüedad del heartbeat y reinicios.
+- `src/components/admin/AccountDeletionInbox.tsx`: tarjeta de supervisión con Disponible, Procesando, Tratamiento deshabilitado, Degradado y Estado desconocido. Se explica que latch cerrado no ejecuta eliminaciones.
+- `tests/account-deletion.test.ts`: contrato estático para acceso acotado y ausencia de PID/errores/secretos en el payload.
+- `workers/tests/test_container_runtime.py`: la integración viva ahora espera tres procesos, incluye el worker de privacidad y verifica que un reinicio de render no reinicie los otros dos. Continúa opt-in; no se ejecutó.
+- `start.sh` y `workers/worker_supervisor.py`: mensajes y descripción alineados con los procesos supervisados.
+
+**Privacidad y límites:** no se expone el PID, el último error interno, variables, credenciales, rutas ni estados de otros workers. El health endpoint solo se consulta desde servidor después de autenticar y comprobar alcance global. No se habilitó el latch ni se ejecutaron tratamientos reales. La salud del proceso no se interpreta como finalización de una solicitud.
+
+**Restricciones:** sin pruebas locales, sin workflows manuales, sin escrituras remotas Supabase/Storage, sin migraciones remotas, sin cambios Render ni despliegues. No se añadieron dependencias ni recursos.
+
+**Verificación final:** la CI automática del HEAD resultante debe consultarse antes del cierre; el estado PR/main debe volver a verificarse. La integración viva del contenedor permanece no ejecutada por su condición opt-in.
