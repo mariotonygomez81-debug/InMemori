@@ -1854,9 +1854,6 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.reset_role(cur)
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
-
     def test_qr_plate_metadata_is_private_and_bucket_is_private(self):
         order_id, memorial_id, _ = self._create_paid_gallery_fixture("esencial")
         plate_id = uuid.uuid4()
@@ -1903,7 +1900,7 @@ if __name__ == "__main__":
             with self.assertRaises(psycopg2.Error):
                 cur.execute(insert_sql,(str(unpaid_memorial),str(self._paid_order_for_memorial(unpaid_memorial)),str(self.owner_a),"unpaid/stl","unpaid/svg",*values))
             other_order, _, _ = self._create_paid_gallery_fixture("esencial")
-            other_memorial_order = self._paid_order_for_memorial(other_order) if False else other_order
+            other_memorial_order = other_order
             with self.assertRaises(psycopg2.Error):
                 cur.execute(insert_sql,(str(memorial_id),str(other_memorial_order),str(self.admin_id),"cross-order/stl","cross-order/svg",*values))
 
@@ -1920,3 +1917,6 @@ if __name__ == "__main__":
             with self.assertRaises(psycopg2.Error):
                 cur.execute("INSERT INTO public.memorial_qr_plates(memorial_id,order_id,generated_by,stl_path,svg_path,payload_sha256,stl_sha256,svg_sha256,triangle_count,volume_mm3,qr_matrix_modules,geometry) VALUES (%s,%s,%s,'plate2/stl','plate2/svg','bad','bad','bad',0,-1,10,'[]')",
                     (str(memorial_id),str(order_id),str(self.admin_id)))
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
