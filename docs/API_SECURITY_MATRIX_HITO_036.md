@@ -829,5 +829,15 @@ El release latch de código MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED permanece en 
 - Las notificaciones se generan exclusivamente desde eventos persistidos: cambios de estado de pedidos y respuestas de administradores en conversaciones de soporte. El contenido de mensajes de soporte no se copia al aviso.
 - source_key único hace idempotente la generación. La tabla no es accesible a roles browser; las funciones trigger no son invocables desde API. El titular solo puede leer y marcar como leído desde el endpoint autenticado.
 - Los campos de contenido, destino, titular y fecha son inmutables; el estado de lectura solo puede pasar de no leído a leído. No hay notificaciones para terceros ni canales externos.
-| /api/dashboard/stories | GET | Sesión Supabase Auth; el titular se deriva exclusivamente de la sesión y la consulta filtra por `user_id` autenticado; búsqueda q validada (máx. 120), filtros allowlisted de estado/categoría/orden, conteo owner-scoped y páginas de 50 con orden estable | Sin mutación; lectura de sesión y elegibilidad de órdenes vinculadas a IDs de la página | Query offset, q, status, category, sort; sin identidad aportada por cliente | private/no-store; Vary: Cookie |
+| /api/dashboard/stories | GET | Sesión Supabase Auth; el titular se deriva exclusivamente de la sesión y la consulta filtra por `user_id` autenticado; offset entero no negativo y acotado; páginas de 50 con orden estable por `created_at, id` | Sin mutación; lectura de sesión | Query offset; sin identidad aportada por cliente | private/no-store; Vary: Cookie |
 | /api/dashboard/orders | GET | Sesión Supabase Auth; titular derivado exclusivamente de la sesión; consulta de órdenes filtrada por `user_id` autenticado; offset entero no negativo y acotado; páginas de 50 con orden estable por `created_at, id`; eventos limitados a los IDs de órdenes de la página | Sin mutación; lectura de sesión | Query offset; sin identidad aportada por cliente | private/no-store; Vary: Cookie |
+
+ 
+## Hito 183 — revisión del contrato GET de biblioteca personal
+
+La entrada histórica de `/api/dashboard/stories` anterior a Hito 183 queda preservada. Esta ampliación documenta el contrato vigente:
+
+| Ruta | Métodos | Autenticación y autorización por recurso | CSRF | Content-Type / límite de cuerpo | Cache-Control |
+|---|---|---|---|---|---|
+| /api/dashboard/stories | GET | Sesión Supabase Auth; titular derivado exclusivamente de la sesión y filtrado obligatorio por `user_id = user.id`; q de hasta 120 caracteres validado; status, category y sort con enums allowlisted; conteo exacto owner-scoped; páginas de 50 con orden estable y elegibilidad de órdenes restringida a IDs de la página | Sin mutación; lectura de sesión | Query offset, q, status, category, sort; no acepta identidad del titular | private, no-store; Vary: Cookie |
+
