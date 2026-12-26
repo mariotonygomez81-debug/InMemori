@@ -2927,3 +2927,21 @@ Progreso global estimado: 92% → **93%**.
 - PR #1 abierta Draft, sin merge. `main` intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. El HEAD documental final se registra en el commit de cierre.
 - El archivo `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece sin cambios (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
 - Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, costos o recursos nuevos.
+
+
+## HITO 178 — revocación del consentimiento de eliminación antes del inicio del tratamiento (2026-12-26)
+
+La solicitud de eliminación de cuenta debe seguir siendo revocable después de su aprobación administrativa, siempre que el procesador todavía no haya iniciado ninguna ejecución durable. La aprobación no sustituye el consentimiento vigente del titular.
+
+- La migración versionada `070_revoke_deletion_consent_before_processing.sql` reemplaza `withdraw_account_deletion_request`. La RPC bloquea primero la fila de solicitud (`FOR UPDATE`), valida que el estado sea `requested`, `reviewing`, `on_hold` o `approved`, y comprueba que no exista ninguna fila en `account_deletion_processing_runs`.
+- La cancelación se registra como evento append-only con el estado desde el que se retiró el consentimiento y `processing_started=false`. La función continúa siendo ejecutable exclusivamente por `service_role`.
+- El bloqueo de la fila de solicitud respeta el mismo orden de locks que `begin_account_deletion_run`. Si la revocación obtiene el lock primero, la solicitud pasa a `withdrawn` y el worker ya no puede iniciar. Si el worker crea primero la ejecución y cambia la solicitud a `processing`, la revocación se rechaza.
+- La existencia de cualquier ejecución durable impide cancelar, incluso si el run está bloqueado, fallido o su lease venció: pudo existir tratamiento parcial y no es seguro presentar esa solicitud como cancelada antes del inicio.
+- `GET /api/account/deletion` consulta la existencia del run y devuelve `canWithdraw` calculado en servidor. Si esa consulta falla, la API responde error privado/no-store y no habilita la cancelación por inferencia.
+- `AccountDeletionRequest` muestra «Cancelar solicitud» únicamente cuando el servidor confirma que todavía no existe ejecución. La UI explica la ventana de revocación tras la aprobación y por qué una retención posterior al inicio no equivale a cancelar.
+- Pruebas de contrato y PostgreSQL verifican cancelación aprobada antes de crear el run, rechazo del inicio posterior y rechazo de revocación una vez creado el run.
+- No se abrió `ACCOUNT_DELETION_PROCESSOR_RELEASED`, no se ejecutó el worker ni se eliminó o modificó ningún dato real. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, costos ni recursos nuevos.
+- CI automática del SHA funcional `131c582771c0b4503b0799648aae706e6ab49085`: **10/10 SUCCESS** (7 `pull_request` + 3 `push`). TypeScript estricto, suite de aplicación, ESLint, migración 070 y pruebas PostgreSQL desechables finalizaron correctamente. No se iniciaron ni reintentaron workflows manualmente.
+- PR #1 continúa abierta Draft y sin merge; `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. La comparación de ramas al cierre documental se registra en el cierre del hito.
+- El Prompt Maestro de Mejoras Futuras no se modificó.
+- Progreso global estimado: **94% → 95%**. Estimación manual de cobertura funcional; no es una métrica automática.
