@@ -8421,3 +8421,21 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no se modificó y conserva SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
 - No pruebas locales ni workflows manuales; no escrituras remotas Supabase/Storage, migraciones remotas, Render ni despliegues. Sin costos ni recursos nuevos.
 - Progreso global estimado: **83%**.
+
+### 2026-12-25 — Hito 166: aislamiento y supervisión del procesador de eliminación de cuentas
+
+**Objetivo y gap:** el procesador de eliminación y su migración 066 ya existían, pero su scheduler estaba embebido en el worker de render y no tenía supervisión de proceso independiente. El Hito 166 completa el recorrido operativo sin repetir el motor de tratamiento.
+
+**Cambios versionados en la rama `chore/reproducible-npm-lock`:**
+- Nuevo `workers/account_deletion_worker.py`: consumidor independiente, una solicitud por ciclo, conexión Supabase diferida hasta abrir la compuerta, latch literal `ACCOUNT_DELETION_PROCESSOR_RELEASED=true`, heartbeat concurrente para procesos largos y reintento sobre el lease/manifiesto durable.
+- `workers/worker_supervisor.py`: tercer proceso supervisado `account-deletion`, heartbeat propio y reinicio independiente.
+- `workers/queue_worker.py`: se retira el scheduler de eliminación embebido para impedir doble consumo y desacoplarlo de FFmpeg/render.
+- Nuevo `workers/tests/test_account_deletion_worker.py`; se amplía `workers/tests/test_container_runtime.py` para verificar integración y compuerta.
+- `.github/workflows/docker-runtime-contract.yml` incorpora los nuevos contratos en el trigger de PR y ejecuta pruebas unitarias de supervisor, worker y procesador en CI automática. `.github/workflows/worker-supervisor-tests.yml` añade trigger de PR.
+- Se actualizan este historial, Prompt Maestro V6 y Diseño UI/UX de forma append-only. El Prompt Maestro de Mejoras Futuras no se modifica.
+
+**Privacidad y seguridad:** compuerta no abierta ni configurada; con latch cerrado el nuevo proceso no crea cliente Supabase ni accede a DB/Auth/Storage. El procesador existente sigue exigiendo aprobación, ausencia de retenciones y operaciones en curso, revisión manual cuando corresponde, manifiesto inmutable, confirmación Storage y ocho verificaciones. No se elimina ni anonimiza ninguna cuenta en este hito.
+
+**Restricciones y verificación:** no se ejecutaron pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios de Render ni despliegues. La CI automática del HEAD final debe consultarse antes de declarar verificado el hito. El código sigue en PR #1 Draft, no desplegado ni disponible en producción.
+
+**Riesgo residual:** la operación real permanece deliberadamente inactiva hasta autorización operativa posterior, aplicación autorizada de la cadena de migraciones y apertura explícita de la compuerta; no se debe declarar disponible la eliminación real por el mero hecho de que el worker esté versionado.
