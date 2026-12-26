@@ -23,10 +23,16 @@ export async function POST(request: Request) {
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Iniciá sesión para continuar con el pago." }, { status: 401 });
 
-    const pricing = getCheckoutPricing(parsed.data.plan);
-    if (!pricing) return NextResponse.json({ error: "El plan seleccionado no existe." }, { status: 400 });
-    const { plan, amountArs } = pricing;
     const admin = createAdminClient();
+    const { data: dbPlan, error: planError } = await admin.from("plans")
+      .select("id,slug,price_ars").eq("slug", parsed.data.plan).maybeSingle();
+    if (planError) return NextResponse.json({ error: "No se pudo consultar el catálogo de planes." }, { status: 503 });
+    if (!dbPlan) return NextResponse.json({ error: "El plan seleccionado no existe." }, { status: 400 });
+    const catalogPrice = Number(dbPlan.price_ars);
+    const pricing = getCheckoutPricing(parsed.data.plan, catalogPrice);
+    if (!pricing) return NextResponse.json({ error: "El precio del plan no está disponible para contratar." }, { status: 503 });
+    const { plan } = pricing;
+    let amountArs = pricing.amountArs;
     let selectedMemorial: { id: string; order_id: string | null } | null = null;
     if (parsed.data.memorialId) {
       const { data: draft, error: draftError } = await admin.from("memorials")
@@ -38,13 +44,6 @@ export async function POST(request: Request) {
       }
       selectedMemorial = { id: draft.id, order_id: draft.order_id };
     }
-    const { data: dbPlan, error: planError } = await admin.from("plans")
-      .select("id,slug,price_ars").eq("slug", plan.slug).maybeSingle();
-    if (planError || !dbPlan) return NextResponse.json({ error: "El plan no está disponible para contratar." }, { status: 503 });
-    if (Number(dbPlan.price_ars) !== amountArs) {
-      return NextResponse.json({ error: "El precio del catálogo y la base de datos no coinciden. El checkout quedó bloqueado por seguridad." }, { status: 409 });
-    }
-
     const { data: existing, error: existingError } = await admin.from("orders")
       .select("id,plan_id,status,mp_preference_id,mp_init_point,amount_ars,memorial_id")
       .eq("user_id", user.id).eq("checkout_idempotency_key", parsed.data.idempotencyKey).maybeSingle();
@@ -52,8 +51,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "No se pudo recuperar la orden existente. Reintentá con la misma clave de checkout." }, { status: 503 });
     }
     let order = existing;
-    if (order && (order.plan_id !== dbPlan.id || Number(order.amount_ars) !== amountArs)) {
+    if (order && order.plan_id !== dbPlan.id) {
       return NextResponse.json({ error: "La clave de idempotencia ya fue utilizada para otro plan." }, { status: 409 });
+    }
+    if (order && Number(order.amount_ars) !== amountArs) {
+      return NextResponse.json({ error: "El precio cambió desde que se creó esta orden. Iniciá nuevamente el checkout para confirmar el precio vigente." }, { status: 409 });
     }
 
     if (!order) {
@@ -88,7 +90,7 @@ export async function POST(request: Request) {
           .select("id,plan_id,status,mp_preference_id,mp_init_point,amount_ars,memorial_id")
           .eq("user_id", user.id).eq("checkout_idempotency_key", parsed.data.idempotencyKey).maybeSingle();
         if (!raced) return NextResponse.json({ error: "No se pudo reservar la orden." }, { status: 503 });
-        if (raced.plan_id !== dbPlan.id || Number(raced.amount_ars) !== plan.priceArs) {
+        if (raced.plan_id !== dbPlan.id || Number(raced.amount_ars) !== amountArs) {
           return NextResponse.json({ error: "La clave de idempotencia ya fue utilizada para otro plan." }, { status: 409 });
         }
         order = raced;
