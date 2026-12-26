@@ -1865,9 +1865,9 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.execute("INSERT INTO public.memorial_qr_plates(id,memorial_id,order_id,generated_by,stl_path,svg_path,payload_sha256,stl_sha256,svg_sha256,triangle_count,volume_mm3,qr_matrix_modules,geometry) VALUES (%s,%s,%s,%s,'private/stl','private/svg',%s,%s,%s,12,12000,29,'{}')",
                 (str(plate_id),str(memorial_id),str(order_id),str(self.admin_id),hashlib.sha256(b'p').hexdigest(),hashlib.sha256(b's').hexdigest(),hashlib.sha256(b'v').hexdigest()))
             cur.execute("SELECT memorial_id,order_id,storage_bucket FROM public.memorial_qr_plates WHERE id=%s",(str(plate_id),))
-            self.assertEqual(cur.fetchone(),(memorial_id,order_id,"memorial-plates"))
+            self.assertEqual(cur.fetchone(),(str(memorial_id),str(order_id),"memorial-plates"))
             cur.execute("SELECT action,target_type,target_id FROM public.admin_audit_events WHERE action=%s AND target_id=%s",("memorial.qr_plate.generated",str(order_id)))
-            self.assertEqual(cur.fetchone(),("memorial.qr_plate.generated","order",order_id))
+            self.assertEqual(cur.fetchone(),("memorial.qr_plate.generated","order",str(order_id)))
             cur.execute("SELECT count(*) FROM storage.objects WHERE bucket_id='memorial-plates'")
             before=cur.fetchone()[0]
         cur=self.as_role("authenticated",self.admin_id)
@@ -1896,7 +1896,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 cur.execute(insert_sql,(str(memorial_id),str(order_id),str(self.owner_b),"cross-owner/stl","cross-owner/svg",*values))
             cur.execute(insert_sql,(str(memorial_id),str(order_id),str(self.owner_a),"owner/stl","owner/svg",*values))
             cur.execute("SELECT generated_by,order_id FROM public.memorial_qr_plates WHERE memorial_id=%s",(str(memorial_id),))
-            self.assertEqual(cur.fetchone(),(self.owner_a,order_id))
+            self.assertEqual(cur.fetchone(),(str(self.owner_a),str(order_id)))
             with self.assertRaises(psycopg2.Error):
                 cur.execute(insert_sql,(str(unpaid_memorial),str(self._paid_order_for_memorial(unpaid_memorial)),str(self.owner_a),"unpaid/stl","unpaid/svg",*values))
             other_order, _, _ = self._create_paid_gallery_fixture("esencial")
