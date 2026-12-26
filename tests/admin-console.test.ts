@@ -354,7 +354,7 @@ test("admin overview counts private drafts separately from public-draft anomalie
   assert.match(ui,/\["Estados públicos inconsistentes",metrics\?\.inconsistentMemorialStates\]/);
 });
 
-test("admin order list provides human-readable operational states and an explicit local filter",()=>{
+test("admin order list provides human-readable states and server-side status filters",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   const api=read("src/app/api/admin/orders/route.ts");
   assert.match(ui,/const orderStatusLabel=/);
@@ -363,7 +363,32 @@ test("admin order list provides human-readable operational states and an explici
   assert.match(ui,/ready_to_print:"Lista para imprimir"/);
   assert.match(ui,/orderStatusFilter/);
   assert.match(ui,/Todos los estados/);
-  assert.match(ui,/Últimas 100 órdenes disponibles/);
-  assert.match(ui,/order\.paymentVerified\?"Verificado":order\.mp_provider_status==="rejected"\?"Rechazado"/);
-  assert.match(api,/const allowedStatuses = \["draft","pending_payment","paid","queued_render","ready_to_print","printed","shipped"\]/);
+  assert.match(ui,/order\\.paymentVerified\\?"Verificado":order\\.mp_provider_status==="rejected"\\?"Rechazado"/);
+  assert.match(api,/const allowedStatuses = \\["all","draft","pending_payment","paid","queued_render","ready_to_print","printed","shipped","payment_rejected","payment_cancelled"\\]/);
+  assert.match(api,/\.eq\\("mp_provider_status", "rejected"\\)/);
+});
+
+test("admin orders and memorials directories search and paginate on the server without fixed recent-record caps",()=>{
+  const orders=read("src/app/api/admin/orders/route.ts");
+  const memorials=read("src/app/api/admin/memorials/route.ts");
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  for(const api of [orders,memorials]){
+    assert.match(api,/const PAGE_SIZE = 50/);
+    assert.match(api,/searchParams\\.get\\("offset"\\)/);
+    assert.match(api,/Number\\.isSafeInteger\\(Number\\(rawOffset\\)\\)/);
+    assert.match(api,/\\.range\\(offset, offset \\+ PAGE_SIZE\\)/);
+    assert.match(api,/hasMore:/);
+    assert.match(api,/nextOffset:/);
+    assert.match(api,/Cache-Control.*no-store/);
+  }
+  assert.match(orders,/profiles.*select\\("id"\\)/s);
+  assert.match(orders,/tracking_code\\.ilike/);
+  assert.match(memorials,/slug\\.ilike/);
+  assert.match(memorials,/full_name\\.ilike/);
+  assert.match(ui,/searchDirectory/);
+  assert.match(ui,/loadMoreOrders/);
+  assert.match(ui,/loadMoreMemorials/);
+  assert.match(ui,/Cargar más órdenes/);
+  assert.match(ui,/Cargar más homenajes/);
+  assert.match(ui,/Búsqueda y filtros aplicados en servidor/);
 });
