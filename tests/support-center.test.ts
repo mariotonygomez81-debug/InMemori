@@ -37,3 +37,14 @@ test("support inbox interfaces preserve conversations while loading additional p
   assert.ok(admin.includes("status=${encodeURIComponent(filter)}"));
   assert.match(owner,/api\/support\/tickets\?offset=/);
 });
+
+
+test("support ticket pagination accepts decimal offsets on both owner and admin inboxes",()=>{
+  const admin=read("src/app/api/admin/support/tickets/route.ts"),owner=read("src/app/api/support/tickets/route.ts");
+  for(const source of [admin,owner]){
+    assert.match(source,/!\/\^\d\{1,6\}\$\/\.test\(rawOffset\)/);
+  }
+  const offsetPattern=/^\d{1,6}$/;
+  for(const value of ["0","1","50","100000"])assert.match(value,offsetPattern);
+  for(const value of ["","-1","100001","1.5","abc","\\0"])assert.doesNotMatch(value,offsetPattern);
+});

@@ -929,3 +929,11 @@ Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funci
 - CI automática: **9/9 SUCCESS**, 399/399 pruebas PASS, TypeScript estricto y ESLint SUCCESS. npm audit: 0 vulnerabilidades.
 - Los filtros y el orden se aplican a toda la biblioteca en servidor. Los conteos mostrados no se infieren de las páginas cargadas y el aviso de revisión utiliza el total del titular.
 - No se ejecutaron pruebas locales ni workflows manuales.
+
+
+## Aplicación UI/UX — HITO 184 — continuidad de las conversaciones de soporte
+
+- La bandeja personal y la bandeja administrativa deben poder cargar desde offset cero y recorrer páginas incrementales sin errores de validación del servidor.
+- Mantener 50 conversaciones por página, orden estable, estados de carga/error, deduplicación y conservación de conversaciones existentes al cargar más.
+- El panel administrativo conserva su filtro de estado; el panel personal conserva el aislamiento por titular autenticado. No exponer mensajes de otras cuentas ni convertir la interfaz en un canal externo.
+- No cambiar la creación de solicitudes, respuestas append-only, estados, notificaciones ni reglas de cierre. Mantener respuestas privadas/no-store, autorización server-side, foco visible, controles accesibles y diseño mobile-first.

@@ -14,7 +14,7 @@ export async function GET(request:Request){
   const status=params.get("status")??"all";
   const rawOffset=params.get("offset")??"0";
   if(!["all","open","in_progress","waiting_user","resolved","closed"].includes(status))return NextResponse.json({error:"Filtro de estado inválido."},{status:400,headers:noStore});
-  if(!/^\\d+$/.test(rawOffset)||!Number.isSafeInteger(Number(rawOffset))||Number(rawOffset)>MAX_OFFSET)return NextResponse.json({error:"Paginación inválida."},{status:400,headers:noStore});
+  if(!/^\d{1,6}$/.test(rawOffset)||!Number.isSafeInteger(Number(rawOffset))||Number(rawOffset)>MAX_OFFSET)return NextResponse.json({error:"Paginación inválida."},{status:400,headers:noStore});
   const offset=Number(rawOffset);
   try{
     let query=context.admin.from("support_tickets").select("id,user_id,subject,category,status,created_at,updated_at,last_activity_at,profiles(full_name,email)").order("last_activity_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+PAGE_SIZE);

@@ -137,3 +137,8 @@ No ejecutado: pgbench, migración 023, migraciones remotas, Docker build, conten
 ## Hito 183 — revisión del contrato GET de biblioteca personal
 
 La entrada histórica de `/api/dashboard/stories` queda preservada. La implementación vigente amplía el contrato sin cambiar la identidad del titular: `GET` admite `q` de hasta 120 caracteres validados, filtros allowlisted `status`, `category` y `sort`, conteo exacto owner-scoped y paginación de 50. La sesión Supabase Auth determina siempre el titular y la consulta mantiene `user_id = user.id`; la elegibilidad de órdenes se limita a los IDs de la página. Se conservan `private, no-store` y `Vary: Cookie`. No acepta identidad del titular desde el cliente.
+
+
+## Hito 184 — corrección de paginación del Centro de soporte
+
+Las rutas GET de la bandeja del titular y de la bandeja administrativa aceptan offsets decimales de 1 a 6 dígitos, validados además como enteros seguros y limitados a 100.000. El tamaño efectivo de página es 50, con fila anticipada, orden estable, hasMore y nextOffset. La validación no depende de identidad aportada por el cliente; se mantienen sesión/ownership para titulares, contexto administrativo para el panel, respuestas private, no-store y Vary: Cookie. Esta nota aclara el contrato vigente frente a descripciones históricas de límites anteriores.

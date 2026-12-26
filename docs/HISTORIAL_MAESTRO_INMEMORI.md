@@ -8905,3 +8905,19 @@ Progreso global estimado: **97% → 98%**. Estimación manual de cobertura funci
 - El Prompt Maestro de Mejoras Futuras permanece sin cambios (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
 - Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias, recursos o costos.
 - Progreso global estimado: **98% → 98%** (estimación manual, no métrica automática).
+
+
+## HITO 184 — recuperación de las bandejas de soporte (26/12/2026)
+
+### Inventario y gap seleccionado
+- Se revisaron las áreas existentes de autenticación, biblioteca personal, órdenes, avisos, soporte, administración, homenajes públicos, multimedia, B2B, privacidad y operaciones. Los Hitos 174–183 ya cubren paginación y búsqueda de varios directorios; no se repitieron.
+- El Centro de soporte era un corte vertical importante ya implementado (crear solicitud, responder, recibir respuesta administrativa, estados, notificaciones y dos bandejas paginadas), pero ambas rutas GET de listado rechazaban el offset normal por una expresión regular sobreescapada. El fallo afectaba tanto a titulares como a administradores.
+### Implementación
+- GET /api/support/tickets y GET /api/admin/support/tickets validan offsets decimales de 1–6 dígitos, enteros seguros y máximo 100.000.
+- Se conserva la página de 50 más una fila anticipada, orden estable, hasMore/nextOffset, filtro de estado administrativo, mensajes acotados a tickets de la página, ownership del titular y autorización administrativa vigente.
+- Se agregó regresión automatizada en tests/support-center.test.ts para comprobar el contrato de las dos rutas y los valores válidos/inválidos.
+- Se actualizaron de forma append-only ambas matrices API, este Historial, Prompt Maestro V6 y Prompt de Diseño UI/UX. El Prompt Maestro de Mejoras Futuras no se modificó.
+### Límites
+- Sin migraciones, escrituras remotas Supabase/Storage, cambios Render, despliegues, pruebas locales, workflows manuales, costos ni recursos nuevos.
+- La CI automática del commit de implementación/documentación se consultará después del push; no se inicia ni reintenta ningún workflow.
+- Progreso global estimado: **98% → 98%** (estimación manual; se elimina un bloqueo real del soporte, pero no acredita por sí solo la operatividad E2E de toda la plataforma).

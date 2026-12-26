@@ -17,7 +17,7 @@ export async function GET(request:Request){
   const {data:{user},error}=await session.auth.getUser();
   if(error||!user)return NextResponse.json({error:"Iniciá sesión para consultar tus solicitudes."},{status:401,headers:noStore});
   const rawOffset=new URL(request.url).searchParams.get("offset")??"0";
-  if(!/^\\d+$/.test(rawOffset)||!Number.isSafeInteger(Number(rawOffset))||Number(rawOffset)>MAX_OFFSET)return NextResponse.json({error:"Paginación inválida."},{status:400,headers:noStore});
+  if(!/^\d{1,6}$/.test(rawOffset)||!Number.isSafeInteger(Number(rawOffset))||Number(rawOffset)>MAX_OFFSET)return NextResponse.json({error:"Paginación inválida."},{status:400,headers:noStore});
   const offset=Number(rawOffset);
   try{
     const admin=createAdminClient();

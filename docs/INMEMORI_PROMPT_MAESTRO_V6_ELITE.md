@@ -3045,3 +3045,8 @@ Progreso global estimado: **98% → 98%** (estimación manual; esta mejora elimi
 - CI automática final: **9/9 SUCCESS** (2 workflows `push` y 7 `pull_request`). TypeScript estricto SUCCESS; **399/399 pruebas PASS, 0 fallos**; ESLint SUCCESS; npm audit: 0 vulnerabilidades.
 - La primera ejecución funcional detectó desalineación del orden de resultados `Promise.all` en el dashboard y contratos estáticos antiguos que todavía esperaban filtros locales. Se corrigió el destructuring, se actualizaron los contratos de archivo, categoría y orden para la consulta server-side y se limitó el input a 120 caracteres. La ejecución final del SHA indicado terminó 9/9 SUCCESS.
 - No se ejecutaron pruebas locales ni workflows manuales. El HEAD documental posterior tendrá su propia CI automática pendiente de consulta.
+
+
+## HITO 184 — continuidad funcional del Centro de soporte
+
+Se corrigió el parseo del offset en GET /api/support/tickets y GET /api/admin/support/tickets: ambas rutas validan ahora exclusivamente dígitos decimales (1–6), enteros seguros y límite máximo 100.000. Se conserva el tamaño de página de 50, la fila anticipada, el orden estable, hasMore/nextOffset, la titularidad derivada de Supabase Auth y el contexto administrativo vigente. La UI de titular y administración ya dispone de carga incremental y deduplicación; el defecto impedía alcanzar ese flujo desde una petición normal con offset 0. Se añadió una regresión de contrato para offsets válidos e inválidos. Sin cambios de esquema, permisos, datos, proveedores ni infraestructura.
