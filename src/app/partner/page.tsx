@@ -8,6 +8,7 @@ import { PartnerClaimLink } from "@/components/partners/PartnerClaimLink";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRuntimeEnv } from "@/lib/runtime-env";
+import { mergeCommercialCatalogPrices } from "@/lib/commercial-catalog";
 
 const money = (value: number) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(value);
 
@@ -22,16 +23,19 @@ export default async function PartnerPage() {
   if (!profile || !partnerAccount?.partner_code) redirect("/dashboard");
 
   const admin = createAdminClient();
-  const [{ data: orders, error: ordersError }, { data: intakes, error: intakesError }, { data: summaryData, error: summaryError }, { data: settlements, error: settlementsError }] = await Promise.all([
+  const [{ data: orders, error: ordersError }, { data: intakes, error: intakesError }, { data: summaryData, error: summaryError }, { data: settlements, error: settlementsError }, { data: catalogRows, error: catalogError }] = await Promise.all([
     admin.from("orders").select("id,status,amount_ars,commission_ars,created_at,plans(name)")
       .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100),
     admin.from("partner_counter_intakes").select("id,status,amount_ars,customer_name,created_at,plans(name)")
       .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100),
     admin.rpc("get_partner_commission_summary", { p_partner_id: user.id }),
     admin.from("partner_commission_settlements").select("id,reference,total_ars,item_count,created_at")
-      .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100)
+      .eq("partner_id", user.id).order("created_at", { ascending: false }).limit(100),
+    admin.from("plans").select("slug,price_ars")
   ]);
-  if (ordersError || intakesError || summaryError || settlementsError) throw new Error("No se pudo consultar la actividad y las comisiones del aliado.");
+  if (ordersError || intakesError || summaryError || settlementsError || catalogError) throw new Error("No se pudo consultar la actividad, las comisiones o el catálogo del aliado.");
+  const catalogPlans = mergeCommercialCatalogPrices(catalogRows ?? []);
+  if (!catalogPlans) throw new Error("El catálogo comercial está incompleto o tiene precios inválidos.");
   const allOrders = orders ?? [];
   const paidSales = Number(summaryData?.paid_sales_ars ?? 0);
   const paidOrderCount = Number(summaryData?.paid_order_count ?? 0);
@@ -62,7 +66,7 @@ export default async function PartnerPage() {
           <article className="rounded-2xl border border-slate/10 bg-white p-6">
             <h2 className="font-display text-2xl font-semibold">Pedido atendido en mostrador</h2>
             <p className="mt-2 text-sm text-slate/60">Registrá el plan y los datos mínimos autorizados. El registro no crea una cuenta, no cobra ni se considera una venta hasta que el cliente complete el checkout.</p>
-            <CounterOrderForm />
+            <CounterOrderForm plans={catalogPlans} />
           </article>
         </div>
         <article className="mt-6 rounded-2xl border border-slate/10 bg-white p-6">
