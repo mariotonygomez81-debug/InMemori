@@ -3050,3 +3050,13 @@ Progreso global estimado: **98% → 98%** (estimación manual; esta mejora elimi
 ## HITO 184 — continuidad funcional del Centro de soporte
 
 Se corrigió el parseo del offset en GET /api/support/tickets y GET /api/admin/support/tickets: ambas rutas validan ahora exclusivamente dígitos decimales (1–6), enteros seguros y límite máximo 100.000. Se conserva el tamaño de página de 50, la fila anticipada, el orden estable, hasMore/nextOffset, la titularidad derivada de Supabase Auth y el contexto administrativo vigente. La UI de titular y administración ya dispone de carga incremental y deduplicación; el defecto impedía alcanzar ese flujo desde una petición normal con offset 0. Se añadió una regresión de contrato para offsets válidos e inválidos. Sin cambios de esquema, permisos, datos, proveedores ni infraestructura.
+
+
+### Verificación final — Hito 184
+- SHA funcional validado: cc7c23892b33d602a2311b1e4c6926f004e60a5c.
+- CI automática: **10/10 SUCCESS** (3 workflows push y 7 pull_request), sin fallos ni pendientes. TypeScript estricto SUCCESS; **400/400 pruebas PASS, 0 fallos**; ESLint SUCCESS (cinco advertencias preexistentes en componentes ajenos al cambio); npm audit: 0 vulnerabilidades.
+- La suite de aplicación ejecutó y aprobó la regresión de paginación del Centro de soporte. Los contratos de migraciones/security validation, worker supervisor, audio privado, cola/PostgreSQL, inventario de vídeo read-only, Docker estático, landing/preview/portal B2B y lockfile reproducible finalizaron SUCCESS.
+- PR #1 continúa abierta Draft y sin merge. main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. La rama de trabajo quedó adelantada respecto de main; no se realizó merge ni rebase.
+- El Prompt Maestro de Mejoras Futuras permanece sin cambios (blob SHA bde231dd62e0f01800505d6312268b2b30caa014).
+- Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues.
+- Progreso global estimado: **98% → 98%** (estimación manual, no métrica automática).
