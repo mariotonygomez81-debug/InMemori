@@ -37,7 +37,9 @@ test("Hito 153 archives only the owner's free private draft and restores it tran
 test("Hito 153 exposes archive and restore only for free private drafts in the owner library", () => {
  assert.match(dashboard,/archived_at/);
  assert.match(collection,/archived_at: string \| null/);
- assert.match(collection,/filter === "archived"/);
+ const storiesRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/stories/route.ts"), "utf8");
+ assert.match(storiesRoute,/status === "archived"/);
+ assert.match(collection,/option value="archived">Archivadas/);
  assert.match(collection,/Recuperar borrador/);
  assert.match(collection,/Archivar borrador/);
  assert.match(collection,/!story\.order_id/);
