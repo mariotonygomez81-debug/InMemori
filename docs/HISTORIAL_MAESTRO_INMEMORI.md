@@ -8801,3 +8801,29 @@ Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funci
 - `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no fue modificado (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
 - Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias o costos nuevos.
 
+
+
+## HITO 181 — filtros de render aplicados en servidor al historial multimedia — 26/12/2026
+
+### Punto de partida e inventario
+- HEAD documental de partida: `84b85e0b72e2d88e993c2f2a488d5a9c98245d40`. CI automática consultada antes de construir: 7/7 workflows `pull_request` y 2/2 `push`, todos SUCCESS; no se iniciaron ni reintentaron workflows.
+- Se consultaron los cuatro documentos rectores. El Prompt Maestro de Mejoras Futuras permanece intacto.
+- Se revisaron los Hitos 174–180 y se descartó repetir la paginación de liquidaciones B2B, condolencias públicas, historial de órdenes o la paginación básica de multimedia.
+- El panel multimedia ya paginaba 100 trabajos por solicitud, con orden estable, respuestas privadas/no-store, deduplicación y protección frente a respuestas obsoletas. Sin embargo, el selector «Estado de render» filtraba únicamente las páginas ya descargadas en el navegador. Con un historial largo, trabajos fallidos o pendientes antiguos podían no aparecer hasta cargar manualmente todas las páginas; la consulta tampoco ofrecía una página completa de ese estado.
+
+### Implementación
+- `GET /api/admin/videos` admite ahora `renderStatus` con allowlist estricta: `pending`, `processing`, `completed`, `failed`. Los valores inválidos devuelven 400 sin consultar datos.
+- El filtro se aplica directamente sobre `render_jobs.status` en la consulta administrativa, combinable con el filtro existente de estado YouTube (`youtube_upload_status`) y el offset. Se conserva la ordenación estable `updated_at DESC, id DESC`, páginas de 100 y cálculo `hasMore/nextOffset`.
+- `YoutubeVideoManagementPanel` envía ambos filtros tanto en la carga inicial como en «Cargar más». Cambiar cualquiera de ellos reinicia la consulta desde offset cero; el filtro de render deja de operar sobre un subconjunto local de páginas.
+- Los indicadores y el contador se calculan sobre los trabajos realmente devueltos por los filtros actuales y las páginas cargadas.
+- Se amplía `tests/admin-youtube.test.ts` para exigir allowlist, validación, aplicación server-side del filtro y continuidad de los filtros al paginar.
+- No se modifica el retry auditado, la cola de workers, el MP4 privado, la política YouTube `private`, los consentimientos ni las autorizaciones.
+
+### Límites y seguridad
+- Sin tablas, migraciones, permisos, roles, dependencias, proveedores ni recursos nuevos.
+- La API continúa requiriendo `getAdminContext()`, devuelve `private, no-store` y `Vary: Cookie`, y expone solo metadatos seguros; no se exponen rutas Storage ni credenciales.
+- No se habilitan reintentos automáticos ni llamadas a YouTube. No se ejecutan pruebas locales.
+- Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues.
+- CI automática del SHA funcional y del cierre documental: pendiente de completar al momento de este registro; no se inició ni reintentó ningún workflow manualmente.
+
+Progreso global estimado: **97% → 98%**. Estimación manual de cobertura funcional, no métrica automática.
