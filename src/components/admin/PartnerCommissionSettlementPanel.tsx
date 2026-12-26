@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { summarizeCommissionSelection } from "@/lib/partner-commissions";
 
-type Partner = { id: string; full_name: string | null; email: string | null; partner_code: string };
+type Partner = { id: string; full_name: string | null; email: string | null; partner_code: string; active: boolean };
 type EligibleOrder = {
   id: string; partner_id: string; amount_ars: number; commission_ars: number;
   paid_at: string; created_at: string; plans: { name?: string; slug?: string } | null;
 };
+type PartnerAccount = { id: string; full_name: string | null; email: string | null; role: "user"; partnerAccount: { user_id: string; partner_code: string; commission_rate: number; active: boolean } | null };
 type Settlement = {
   id: string; partner_id: string; partner_name: string; reference: string;
   total_ars: number; item_count: number; created_at: string;
@@ -32,7 +33,7 @@ function appendUnique<T extends { id: string }>(current: T[], incoming: T[]) {
   return [...current, ...incoming.filter(item => !known.has(item.id))];
 }
 
-export function PartnerCommissionSettlementPanel() {
+export function PartnerCommissionSettlementPanel({ canManagePartners = false }: { canManagePartners?: boolean }) {
   const [payload, setPayload] = useState<Payload>(emptyPayload);
   const [partnerId, setPartnerId] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -44,6 +45,20 @@ export function PartnerCommissionSettlementPanel() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const partnerRequestVersion = useRef(0);
+  const accountRequestVersion = useRef(0);
+  const [accounts, setAccounts] = useState<PartnerAccount[]>([]);
+  const [accountsQuery, setAccountsQuery] = useState("");
+  const [accountsAppliedQuery, setAccountsAppliedQuery] = useState("");
+  const [accountsHasMore, setAccountsHasMore] = useState(false);
+  const [accountsNextOffset, setAccountsNextOffset] = useState(0);
+  const [accountsLoading, setAccountsLoading] = useState(false);
+  const [accountsError, setAccountsError] = useState("");
+  const [selectedAccountId, setSelectedAccountId] = useState("");
+  const [partnerCode, setPartnerCode] = useState("");
+  const [commissionPercent, setCommissionPercent] = useState("20");
+  const [partnerActive, setPartnerActive] = useState(true);
+  const [accountSaving, setAccountSaving] = useState(false);
+  const [accountNotice, setAccountNotice] = useState("");
 
   const request = useCallback(async (params: URLSearchParams) => {
     const suffix = params.size ? `?${params.toString()}` : "";
@@ -52,6 +67,79 @@ export function PartnerCommissionSettlementPanel() {
     if (!response.ok) throw new Error(data.error || "No se pudo cargar el estado de comisiones.");
     return data;
   }, []);
+
+  const loadAccounts = useCallback(async (query = "", offset = 0, append = false) => {
+    if (!canManagePartners) return;
+    const version = ++accountRequestVersion.current;
+    setAccountsLoading(true);
+    setAccountsError("");
+    try {
+      const params = new URLSearchParams({ section: "accounts", accountOffset: String(offset) });
+      if (query) params.set("q", query);
+      const response = await fetch("/api/admin/commissions?" + params.toString(), { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudo consultar el directorio de usuarios.");
+      if (version !== accountRequestVersion.current) return;
+      const incoming = Array.isArray(data.accounts) ? data.accounts as PartnerAccount[] : [];
+      setAccounts(current => append ? appendUnique(current, incoming) : incoming);
+      setAccountsAppliedQuery(query);
+      setAccountsHasMore(data.page?.hasMore === true);
+      setAccountsNextOffset(typeof data.page?.nextOffset === "number" ? data.page.nextOffset : offset + incoming.length);
+    } catch (cause) {
+      if (version === accountRequestVersion.current) setAccountsError(cause instanceof Error ? cause.message : "No se pudo consultar el directorio de usuarios.");
+    } finally {
+      if (version === accountRequestVersion.current) setAccountsLoading(false);
+    }
+  }, [canManagePartners]);
+
+  function selectAccount(account: PartnerAccount) {
+    setSelectedAccountId(account.id);
+    setPartnerCode(account.partnerAccount?.partner_code ?? "");
+    setCommissionPercent(account.partnerAccount ? String(Number(account.partnerAccount.commission_rate) * 100) : "20");
+    setPartnerActive(account.partnerAccount?.active ?? true);
+    setAccountNotice("");
+    setAccountsError("");
+  }
+
+  async function savePartnerAccount() {
+    const selectedAccount = accounts.find(item => item.id === selectedAccountId);
+    const normalizedCode = partnerCode.trim().toUpperCase();
+    const percent = Number(commissionPercent);
+    if (!selectedAccount || !/^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(normalizedCode)
+      || !Number.isFinite(percent) || percent < 0 || percent > 100 || Math.round(percent * 100) !== percent * 100) {
+      setAccountsError("Revisá el código (2–40 caracteres) y la comisión (0–100%, hasta dos decimales).");
+      return;
+    }
+    setAccountSaving(true);
+    setAccountsError("");
+    setAccountNotice("");
+    try {
+      const response = await fetch("/api/admin/commissions", {
+        method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
+        body: JSON.stringify({
+          action: "manage_partner_account", partnerId: selectedAccount.id,
+          partnerCode: normalizedCode, commissionRate: percent / 100, active: partnerActive
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se pudo guardar la relación comercial.");
+      setAccountNotice(result.partnerAccount?.created
+        ? "Relación comercial creada y auditada."
+        : result.partnerAccount?.changed ? "Relación comercial actualizada y auditada." : "No hubo cambios; la relación ya tenía esos datos.");
+      await loadAccounts(accountsAppliedQuery, 0, false);
+      await load();
+    } catch (cause) {
+      setAccountsError(cause instanceof Error ? cause.message : "No se pudo guardar la relación comercial.");
+    } finally {
+      setAccountSaving(false);
+    }
+  }
+
+  const searchAccounts = () => {
+    setSelectedAccountId("");
+    void loadAccounts(accountsQuery.trim(), 0, false);
+  };
+  const loadMoreAccounts = () => void loadAccounts(accountsAppliedQuery, accountsNextOffset, true);
 
   const load = useCallback(async () => {
     const version = ++partnerRequestVersion.current;
@@ -75,6 +163,7 @@ export function PartnerCommissionSettlementPanel() {
   }, [partnerId, request]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (canManagePartners) void loadAccounts("", 0, false); }, [canManagePartners, loadAccounts]);
 
   const eligible = payload.eligibleOrders.items;
   const selected = useMemo(
@@ -171,6 +260,14 @@ export function PartnerCommissionSettlementPanel() {
   }
 
   return <section className="mt-6 space-y-5">
+    {canManagePartners && <article className="rounded-2xl border border-slate/10 bg-white p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display text-2xl font-semibold">Administrar relaciones comerciales</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-slate/60">Vinculá usuarios existentes como aliados, actualizá su código y comisión o suspendé/reactivá la relación. Esto no cambia el tipo de cuenta ni concede permisos administrativos. La nueva comisión se aplica a futuras órdenes; las anteriores conservan su porcentaje original.</p></div><button type="button" onClick={() => void loadAccounts(accountsAppliedQuery, 0, false)} disabled={accountsLoading || accountSaving} className="rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">{accountsLoading ? "Actualizando…" : "Actualizar usuarios"}</button></div>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row"><input value={accountsQuery} onChange={event => setAccountsQuery(event.target.value)} onKeyDown={event => { if (event.key === "Enter") searchAccounts(); }} maxLength={120} placeholder="Buscar usuario por nombre, correo o UUID" aria-label="Buscar usuario para administrar su relación comercial" className="min-w-0 flex-1 rounded-xl border border-slate/15 px-3 py-2 text-sm" /><button type="button" onClick={searchAccounts} disabled={accountsLoading || accountSaving} className="min-h-10 rounded-xl bg-[#17232B] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{accountsLoading ? "Buscando…" : "Buscar usuarios"}</button></div>
+      {accountsError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">{accountsError}</p>}{accountNotice && <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{accountNotice}</p>}
+      <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead><tr className="border-b border-slate/10 text-xs text-slate/55"><th className="p-3">Usuario</th><th className="p-3">Relación</th><th className="p-3">Código</th><th className="p-3">Comisión</th><th className="p-3">Acción</th></tr></thead><tbody>{accounts.map(account => <tr key={account.id} className="border-b border-slate/5"><td className="p-3"><p className="font-semibold">{account.full_name || "Usuario"}</p><p className="text-xs text-slate/55">{account.email || account.id}</p></td><td className="p-3">{!account.partnerAccount ? "Sin relación" : account.partnerAccount.active ? "Activa" : "Suspendida"}</td><td className="p-3">{account.partnerAccount?.partner_code ?? "—"}</td><td className="p-3">{account.partnerAccount ? `${(Number(account.partnerAccount.commission_rate) * 100).toLocaleString("es-AR")}%` : "—"}</td><td className="p-3"><button type="button" onClick={() => selectAccount(account)} className="rounded-full border border-slate/20 px-3 py-2 text-xs font-semibold">{selectedAccountId === account.id ? "Seleccionado" : account.partnerAccount ? "Editar" : "Vincular"}</button></td></tr>)}</tbody></table>{!accounts.length && <p className="py-5 text-sm text-slate/55">{accountsLoading ? "Consultando usuarios…" : "No hay usuarios para este criterio."}</p>}</div>
+      {accountsHasMore && <button type="button" onClick={loadMoreAccounts} disabled={accountsLoading || accountSaving} className="mt-3 rounded-full border border-slate/20 px-4 py-2 text-xs font-semibold disabled:opacity-50">{accountsLoading ? "Cargando…" : "Cargar más usuarios"}</button>}
+      {selectedAccountId && <div className="mt-5 rounded-xl border border-amber-200 bg-[#FAF9F6] p-4"><h3 className="font-semibold">Configuración de la relación comercial</h3><p className="mt-1 text-xs text-slate/55">{accounts.find(item => item.id === selectedAccountId)?.full_name || accounts.find(item => item.id === selectedAccountId)?.email || selectedAccountId}</p><div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="block text-sm font-medium">Código de aliado<input value={partnerCode} onChange={event => setPartnerCode(event.target.value.toUpperCase())} maxLength={40} autoComplete="off" placeholder="MARMOLERIA_X" className="mt-2 w-full rounded-xl border border-slate/15 bg-white p-3" /></label><label className="block text-sm font-medium">Comisión (%)<input type="number" min="0" max="100" step="0.01" value={commissionPercent} onChange={event => setCommissionPercent(event.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 bg-white p-3" /></label></div><label className="mt-4 flex items-center gap-3 text-sm font-medium"><input type="checkbox" checked={partnerActive} onChange={event => setPartnerActive(event.target.checked)} /> Relación comercial activa</label><div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => void savePartnerAccount()} disabled={accountSaving || accountsLoading} className="min-h-10 rounded-full bg-[#17232B] px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">{accountSaving ? "Guardando…" : "Guardar relación"}</button><button type="button" onClick={() => { setSelectedAccountId(""); setPartnerCode(""); setCommissionPercent("20"); setPartnerActive(true); setAccountNotice(""); setAccountsError(""); }} disabled={accountSaving} className="min-h-10 rounded-full border border-slate/20 px-5 py-2 text-sm font-semibold disabled:opacity-50">Cancelar selección</button></div></div>}
+    </article>}
     <article className="rounded-2xl border border-slate/10 bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><h2 className="font-display text-2xl font-semibold">Liquidación de comisiones B2B</h2>
@@ -185,7 +282,7 @@ export function PartnerCommissionSettlementPanel() {
       <div className="mt-5 grid gap-4 md:grid-cols-2">
         <label className="block text-sm font-medium">Aliado
           <select value={partnerId} onChange={event => void selectPartner(event.target.value)} disabled={loading || busy || Boolean(loadingSection) || !payload.partners.items.length} className="mt-2 w-full rounded-xl border border-slate/15 bg-white p-3">
-            {payload.partners.items.map(item => <option key={item.id} value={item.id}>{item.full_name || item.email || item.partner_code} · {item.partner_code}</option>)}
+            {payload.partners.items.map(item => <option key={item.id} value={item.id}>{item.full_name || item.email || item.partner_code} · {item.partner_code} · {item.active ? "Activa" : "Suspendida"}</option>)}
           </select>
         </label>
         <div className="rounded-xl bg-alabaster p-3 text-sm">

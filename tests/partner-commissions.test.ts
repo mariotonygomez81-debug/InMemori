@@ -46,3 +46,25 @@ test("commission dashboard uses bounded server-side pages and excludes settled o
   assert.match(migration, /admin_list_partner_commission_dashboard/);
   assert.match(migration, /grant execute[\s\S]*service_role/i);
 });
+
+test("partner account management is global-admin-only, audited and separate from account roles", () => {
+  const api = readFileSync("src/app/api/admin/commissions/route.ts", "utf8");
+  const ui = readFileSync("src/components/admin/PartnerCommissionSettlementPanel.tsx", "utf8");
+  const admin = readFileSync("src/components/admin/AdminConsole.tsx", "utf8");
+  const migration = readFileSync("supabase/migrations/071_admin_partner_account_management.sql", "utf8");
+  assert.ok(api.includes('section === "accounts"'));
+  assert.ok(api.includes('context.access.scope !== "global"'));
+  assert.ok(api.includes("admin_manage_partner_account"));
+  assert.ok(api.includes('commissionRate: z.number().min(0).max(1).multipleOf(0.0001)'));
+  assert.ok(ui.includes("Administrar relaciones comerciales"));
+  assert.ok(ui.includes("canManagePartners"));
+  assert.ok(ui.includes("Esto no cambia el tipo de cuenta ni concede permisos administrativos."));
+  assert.ok(admin.includes('canManagePartners={accessScope==="global"}'));
+  assert.ok(migration.includes("g.access_level='admin' and g.scope='global'"));
+  assert.ok(migration.includes("v_profile_role <> 'user'"));
+  assert.ok(migration.includes("admin_audit_events"));
+  assert.ok(migration.includes("from public,anon,authenticated"));
+  assert.ok(migration.includes("to service_role"));
+  assert.ok(migration.includes("partner_accounts pa where pa.user_id=p_partner_id"));
+  assert.ok(migration.includes("'active',active"));
+});
