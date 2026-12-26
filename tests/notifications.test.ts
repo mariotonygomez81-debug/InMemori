@@ -77,3 +77,16 @@ test("both API security matrices include the owner-scoped notification route", (
     assert.match(matrix, /GET, PATCH/);
   }
 });
+
+
+test("a confirmed read-state mutation invalidates older in-flight notification queries", () => {
+  const ui = read("src/components/dashboard/NotificationCenter.tsx");
+  const mutation = ui.slice(ui.indexOf("async function markRead"));
+  const confirmed = mutation.indexOf("if (!response.ok)");
+  const invalidate = mutation.indexOf("requestSequence.current += 1;");
+  const localUpdate = mutation.indexOf("setItems(current => current.map");
+  assert.ok(confirmed >= 0, "the server mutation must be confirmed first");
+  assert.ok(invalidate > confirmed, "only a confirmed mutation invalidates pending reads");
+  assert.ok(localUpdate > invalidate, "stale reads are invalidated before local state changes");
+  assert.match(mutation, /requestSequence\.current \+= 1;/);
+});

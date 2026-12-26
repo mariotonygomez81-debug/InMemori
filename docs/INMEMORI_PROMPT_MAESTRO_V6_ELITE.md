@@ -3136,3 +3136,13 @@ Los paths de Storage no se incluyen como campos de los metadatos exportados. Los
 - Archivos funcionales: src/app/api/support/tickets/route.ts, src/app/api/admin/support/tickets/route.ts, src/app/api/support/tickets/[ticketId]/messages/route.ts, src/app/api/admin/support/tickets/[ticketId]/route.ts, src/components/dashboard/SupportCenter.tsx, src/components/admin/SupportInbox.tsx, tests/support-center.test.ts y ambas matrices API.
 - No se agregaron tablas, migraciones, dependencias, proveedores ni recursos. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues ni pruebas locales. No se iniciaron ni reintentaron workflows manualmente.
 - Progreso global estimado: 98% → 98% (estimación manual; reduce carga y mejora acceso al historial, pero no certifica E2E productiva ni activación operativa).
+
+
+## HITO 189 — consistencia de lectura en notificaciones ( 2026-12-26 )
+
+- Brecha: una consulta GET iniciada antes de marcar un aviso como leído podía completarse después de la mutación PATCH y reemplazar el estado actualizado con una instantánea anterior.
+- Tras confirmar el PATCH, NotificationCenter incrementa requestSequence antes de aplicar la actualización local. Cualquier GET anterior (carga inicial, refresco o página incremental) queda invalidado y no puede sobrescribir el estado de lectura confirmado.
+- No se cambia la API, el esquema, la titularidad, la política de lectura monotónica ni la autorización server-side. Las notificaciones siguen siendo privadas y owner-scoped.
+- Se añadió un contrato que verifica que la invalidación ocurre después de confirmar la mutación y antes de modificar el estado local.
+- Sin migraciones, dependencias, escrituras remotas Supabase/Storage, cambios Render, despliegues ni pruebas locales. El Prompt Maestro de Mejoras Futuras permanece intacto.
+- Progreso global estimado: **98% → 98%** (estimación manual; corrige una condición de carrera de interfaz, pero no certifica E2E productiva).

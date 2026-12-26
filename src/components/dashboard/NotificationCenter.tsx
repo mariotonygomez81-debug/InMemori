@@ -85,6 +85,8 @@ export function NotificationCenter() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo actualizar la bandeja.");
+      // A read request started before this confirmed mutation must not restore stale read state.
+      requestSequence.current += 1;
       const now = new Date().toISOString();
       setItems(current => current.map(item => !id || item.id === id
         ? { ...item, read_at: item.read_at ?? now } : item));

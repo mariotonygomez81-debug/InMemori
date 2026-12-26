@@ -997,3 +997,11 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - Se conserva el formulario de respuesta, los estados del ticket y el aviso de conversación cerrada. El panel administrativo y el Centro de soporte del titular comparten el mismo patrón de consulta incremental.
 - La bandeja mantiene también su paginación de conversaciones, filtros administrativos y acciones existentes.
 - La UI no muestra rutas internas, identificadores de otros titulares ni datos de mensajes de conversaciones no seleccionadas.
+
+
+## Aplicación UI/UX — HITO 189 — consistencia de lectura de notificaciones (2026-12-26)
+
+- Al marcar una notificación como leída o leer todas, la interfaz invalida las consultas GET iniciadas antes de la confirmación del servidor.
+- La actualización local se aplica después de invalidar las respuestas antiguas, evitando que un refresco tardío restaure el estado sin leer.
+- Los errores de mutación no alteran el estado presentado. No se cambia la navegación, el diseño de la bandeja ni las reglas de autorización.
+- Contrato automatizado incorporado en tests/notifications.test.ts.

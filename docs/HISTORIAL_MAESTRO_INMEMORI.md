@@ -9043,3 +9043,27 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - PR #1 permanece abierta Draft y sin merge; main no se modifica.
 - Prompt Maestro de Mejoras Futuras permanece intacto.
 - Progreso global estimado: 98% → 98% (estimación manual, no métrica automática).
+
+
+## HITO 189 — consistencia de lectura en notificaciones (2026-12-26)
+
+### Punto de partida e inventario
+- HEAD documental de partida: c379ac2766044373cac65da7fabaf3c880017b54. CI automática consultada primero: 2/2 ejecuciones push y 7/7 pull_request, todas SUCCESS.
+- Se leyeron los cuatro documentos rectores. Se confirmó que el Prompt Maestro de Mejoras Futuras permanece intacto y no se ejecuta durante la construcción de 1.0.
+- Se revisaron módulos y contratos de cuenta/exportación, órdenes, soporte, notificaciones, condolencias, familia, administración y pagos. Se descartaron los trabajos de Hitos 174–188.
+- Gap seleccionado: una lectura GET de notificaciones iniciada antes de una mutación PATCH podía terminar después de que el servidor confirmara marcar como leído y restaurar una instantánea antigua de read_at/unreadCount en la UI.
+
+### Implementación
+- En src/components/dashboard/NotificationCenter.tsx, tras recibir una respuesta PATCH exitosa, se incrementa requestSequence antes de actualizar el estado local.
+- Las respuestas GET anteriores quedan obsoletas por la guarda de secuencia existente; no pueden reemplazar la mutación confirmada.
+- Los errores de PATCH no invalidan ni alteran el estado actual. No se introducen actualizaciones optimistas ni se cambia la semántica del backend.
+- Se añadió un contrato en tests/notifications.test.ts que verifica el orden: confirmación del servidor, invalidación de lecturas antiguas y actualización local.
+
+### Límites y seguridad
+- Sin cambios de API, SQL, RLS, roles, titularidad, esquema o persistencia.
+- Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, pruebas locales ni workflows manuales.
+- Prompt Maestro de Mejoras Futuras intacto.
+- Progreso estimado: 98% → 98% (manual, no métrica automática).
+
+### Verificación
+- La CI automática del commit funcional y del HEAD documental se consultará después del push. No se iniciarán ni reintentarán workflows.
