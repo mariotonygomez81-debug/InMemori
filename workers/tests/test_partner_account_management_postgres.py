@@ -115,7 +115,7 @@ class PartnerAccountManagementPostgresTests(unittest.TestCase):
     def test_suspended_partner_remains_available_for_admin_commission_settlement(self):
         self.manage(self.user_two, "000-PARTNER-193-SUSPENDED", active=True)
         order_id = self.create_order(self.user_two)
-        self.manage(self.user_two, "PARTNER-193-SUSPENDED", active=False)
+        self.manage(self.user_two, "000-PARTNER-193-SUSPENDED", active=False)
         with self.db.cursor() as cur:
             cur.execute("SELECT public.admin_list_partner_commission_dashboard(%s,0,0,0,%s)",
                         (str(self.global_admin), str(self.user_two)))
