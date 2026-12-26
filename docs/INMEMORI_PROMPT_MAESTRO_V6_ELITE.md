@@ -2771,3 +2771,14 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - SHA funcional validado: `83021e4076a18835e4dc4175a6355b8a610c1fd6`. CI automática: 6/6 workflows pull_request SUCCESS + 2/2 push SUCCESS (8/8). TypeScript estricto PASS; 380/380 pruebas PASS; ESLint 0 errores y 5 warnings no bloqueantes. PostgreSQL/worker integration, migraciones hasta 067, audio privado, vídeo read-only, Docker contract y npm/lockfile SUCCESS.
 - No se ejecutaron pruebas locales ni workflows manuales. No hubo escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues ni nuevos recursos. PR #1 continúa abierta Draft y sin merge; `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
 - Progreso global estimado: 82% → **83%**. El punto refleja la coherencia de precios entre administración, presentación B2C, checkout y canal B2B, no el número de commits ni de pruebas.
+
+
+### Cierre de verificación Hito 165
+
+- SHA funcional de implementación: `83021e4076a18835e4dc4175a6355b8a610c1fd6`.
+- HEAD documental previo a este cierre append-only: `7850b0a3105da748477b691cdb00583f2b410fb8`. CI automática de ese HEAD: 6/6 workflows pull_request SUCCESS + 2/2 push SUCCESS (8/8).
+- App checks: TypeScript estricto PASS; **380/380 pruebas PASS, 0 fallos**; ESLint 0 errores y 5 warnings no bloqueantes. Migración chain, PostgreSQL worker integration, audio privado, vídeo read-only y Docker contract SUCCESS.
+- PR #1 abierta Draft, sin merge; main intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
+- `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no se modificó y conserva SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
+- No pruebas locales ni workflows manuales; no escrituras remotas Supabase/Storage, migraciones remotas, Render ni despliegues. Sin costos ni recursos nuevos.
+- Progreso global estimado: **83%**.
