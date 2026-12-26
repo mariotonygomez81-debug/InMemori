@@ -35,7 +35,7 @@
 | /api/health | GET | Público; solo estado de salud no secreto | No aplica | Sin cuerpo | No-store global |
 | /api/internal/time-capsules/release | POST | Bearer secreto interno; RPC libera solo cápsulas vencidas; secreto comparado en tiempo constante | Bearer server-to-server admitido; secreto obligatorio en ruta | Sin cuerpo | No-store global |
 | /api/memorials/[id]/biography-ai | POST, PATCH | Sesión propietaria; consentimiento, cuota y memorial propio | Same-origin | JSON 32 KiB | No-store global |
-| /api/memorials/[id]/condolences | GET, PATCH, DELETE | Sesión propietaria; operaciones sobre condolencias del memorial propio | Mutaciones same-origin | JSON 16 KiB para mutaciones | No-store global |
+| /api/memorials/[id]/condolences | GET, PATCH, DELETE | Sesión propietaria; GET con offset entero validado, páginas de 50 y orden estable created_at/id; consultas y mutaciones limitadas al memorial propio | Mutaciones same-origin | JSON 16 KiB para mutaciones; offset acotado a 100.000 | private/no-store; Vary: Cookie |
 | /api/memorials/[id]/family | GET, POST, PATCH, DELETE | Sesión propietaria; relación familiar validada bilateralmente y por memorial | Mutaciones same-origin | JSON 16 KiB | No-store global |
 | /api/memorials/[id]/photos | GET, POST, PATCH, DELETE | Sesión propietaria; borrador propio, plan/pago/cupo; IDs y Storage path cotejados con memorial y propietario | Mutaciones same-origin | POST multipart 6 MiB total / 5 MiB por archivo; PATCH/DELETE JSON 8 KiB | No-store global |
 | /api/memorials/[id]/publication | GET, POST, DELETE | Sesión propietaria; pago aprobado y plan verificados; consentimiento explícito; revocación limitada al propietario | POST/DELETE same-origin | POST JSON 32 KiB; GET/DELETE sin cuerpo | No-store global |
