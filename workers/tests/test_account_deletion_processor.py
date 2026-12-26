@@ -163,7 +163,7 @@ class AccountDeletionProcessorTests(unittest.TestCase):
         db.auth.admin.delete_user = Mock(side_effect=lambda user_id: events.append("auth.delete_user") or Response())
         run_id = "66666666-6666-4666-8666-666666666666"
 
-        def rpc(name, _args):
+        def rpc(_db, name, _args):
             events.append(name)
             if name == "begin_account_deletion_run":
                 return [{"run_id": run_id, "user_id": USER, "status": "inventorying"}]
@@ -195,7 +195,7 @@ class AccountDeletionProcessorTests(unittest.TestCase):
         db = Database()
         calls = []
 
-        def rpc(name, _args):
+        def rpc(_db, name, _args):
             calls.append(name)
             return [{"run_id": None, "user_id": USER, "status": "manual_review_required"}]
 
