@@ -684,3 +684,13 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - El titular y el administrador no deben ver una promesa de borrado al aprobar una solicitud. El estado final continúa condicionado al manifiesto sin pendientes, confirmación de ausencia de objetos Storage y las ocho verificaciones recientes PASS.
 - Los errores se presentan con mensajes seguros y recuperables; no exponer paths, identificadores internos de objetos, tokens, payloads ni trazas. Las solicitudes bloqueadas permanecen visibles para revisión humana.
 - Se mantiene el diseño Editorial Craft + Modern Spatial Web, panel app-like, responsive y accesible. Este registro define el contrato visual y no agrega botones, permisos ni cambios de UI sin respaldo del servidor.
+
+## Aplicación UI/UX — HITO 167 — supervisión del trabajador de privacidad — 26/12/2026
+
+- En la bandeja administrativa de Privacidad, incorporar una tarjeta de supervisión del worker de eliminación separada de los estados individuales de solicitud.
+- Estados comprensibles: «Disponible» (proceso vivo, heartbeat fresco e idle), «Procesando» (proceso vivo y heartbeat processing), «Tratamiento deshabilitado» (heartbeat disabled, latch cerrado), «Degradado» y «Estado desconocido».
+- Si la telemetría no responde, no inferir que el worker está deshabilitado ni que está saludable. Mostrar indisponibilidad/estado desconocido y no prometer tratamiento.
+- Mostrar solo proceso activo/no confirmado, antigüedad del heartbeat y cantidad de reinicios. No mostrar PID, errores internos, rutas, credenciales, variables ni detalles de otros procesos.
+- El estado del worker no modifica solicitudes ni habilita acciones. Un worker disponible no implica que exista una solicitud aprobada; un heartbeat saludable no implica borrado. La finalización sigue dependiendo de las ocho verificaciones confiables.
+- Para latch cerrado, usar lenguaje inequívoco: el proceso está vivo pero no ejecuta eliminaciones. No ofrecer un control para abrir la compuerta desde esta pantalla.
+- Mantener panel responsive, accesible y no-store, con errores recuperables y sin exponer información personal adicional.
