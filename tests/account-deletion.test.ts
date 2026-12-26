@@ -170,3 +170,21 @@ test("admin account deletion inbox is paginated without weakening global authori
   assert.match(ui,/No se ejecutan eliminaciones/);
   assert.doesNotMatch(ui,/Eliminar ahora|Marcar como eliminada/);
 });
+
+
+test("account deletion consent remains revocable until a durable processor run exists", () => {
+  const migration = read("supabase/migrations/070_revoke_deletion_consent_before_processing.sql");
+  const route = read("src/app/api/account/deletion/route.ts");
+  const ui = read("src/components/auth/AccountDeletionRequest.tsx");
+  assert.match(migration, /for update/i);
+  assert.match(migration, /account_deletion_processing_runs/);
+  assert.match(migration, /ACCOUNT_DELETION_PROCESSING_ALREADY_STARTED/);
+  assert.match(migration, /withdrawal_stage/);
+  assert.match(migration, /to service_role/);
+  assert.match(route, /account_deletion_processing_runs/);
+  assert.match(route, /canWithdraw/);
+  assert.match(route, /private, no-store/);
+  assert.match(ui, /canWithdraw/);
+  assert.match(ui, /retirar tu consentimiento hasta que el worker inicie el procesamiento/);
+  assert.doesNotMatch(ui, /active\.has\(request\.status\)/);
+});
