@@ -2905,3 +2905,14 @@ La paginación es de solo lectura. No altera el worker, la cola, las políticas 
 CI automática del SHA funcional `ea7e6f016739dd4fced76acbb0a1ee40b9072443`: **9/9 SUCCESS** (7 pull_request, 2 push). Incluye TypeScript estricto, suite de aplicación, ESLint, pruebas PostgreSQL aisladas, cadena de migraciones, inventario de video read-only, supervisor, audio privado y contratos Docker sin ejecución de contenedores. No se iniciaron ni reintentaron workflows manualmente y no se ejecutaron pruebas locales.
 
 Progreso global estimado: 92% → **93%**.
+
+
+## HITO 177 — biblioteca personal de historias paginada (2026-12-26)
+
+- La biblioteca del dashboard deja de depender de una consulta sin rango explícito. La primera carga trae hasta 50 historias del titular; la API privada `GET /api/dashboard/stories?offset=N` devuelve páginas incrementales de 50 con desempate estable por ID y metadatos `hasMore/nextOffset`.
+- La ruta verifica la sesión con Supabase Auth, filtra obligatoriamente por `user_id` del titular y responde `private, no-store` con `Vary: Cookie`. No recibe ni confía en un user_id del navegador.
+- La interfaz anexa páginas sin duplicar IDs, bloquea cargas concurrentes, conserva los registros visibles ante errores incrementales y anuncia estados de carga/error. La búsqueda y los filtros son locales a las páginas ya cargadas; el texto lo aclara y el usuario puede cargar más para ampliar el conjunto.
+- Los contadores del dashboard identifican el alcance cargado y no presentan el primer bloque como total global. No se agregaron datos personales, permisos, roles, migraciones, dependencias, servicios ni operaciones de publicación.
+- No se modificaron el contenido de historias, fotos, consentimientos, publicación, familiares ni cápsulas del tiempo. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, pruebas locales ni workflows manuales.
+- La CI automática del SHA funcional y la validación de TypeScript/ESLint/tests se consignan únicamente después de su finalización; los commits documentales posteriores no se atribuyen validaciones que no ejecutaron.
+- Progreso global estimado: 93% → 94%, por resolver el acceso incremental a bibliotecas extensas del titular sin debilitar aislamiento ni privacidad.
