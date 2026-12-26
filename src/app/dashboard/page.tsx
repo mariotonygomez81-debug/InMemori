@@ -30,7 +30,7 @@ export default async function DashboardPage() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  const [{ data: profile }, { data: memorials, error: memorialsError, count: memorialsCount }, { data: orders, error: ordersError }, { count: initialReviewCount }] = await Promise.all([
+  const [{ data: profile }, { data: memorials, error: memorialsError, count: memorialsCount }, { count: initialReviewCount }, { data: orders, error: ordersError }] = await Promise.all([
     supabase.from("profiles").select("full_name,email,phone,role,created_at").eq("id", user.id).maybeSingle(),
     supabase.from("memorials")
       .select("id,order_id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,created_at,archived_at,is_preview_draft,is_public,published_at", { count: "exact" })
