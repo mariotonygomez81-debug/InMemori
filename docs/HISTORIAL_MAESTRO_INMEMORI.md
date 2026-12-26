@@ -8530,3 +8530,29 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - Los cuatro documentos rectores fueron consultados al inicio. Prompt Maestro V6, Historial Maestro y Diseño UI/UX se actualizaron append-only. Prompt Maestro de Mejoras Futuras permanece sin cambios.
 - No hubo pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, costos, recursos nuevos ni workflows manuales.
 - Progreso global estimado: **87%** (desde 86%).
+
+
+## HITO 170 — paginación completa de la cola de denuncias de condolencias — 25/12/2026
+
+### Punto de partida e inventario
+- HEAD documental inicial: a230877c56b747cf7d77ac53d49f72f1551b9089. CI automática de partida consultada antes de los cambios: 7/7 workflows pull_request + 2/2 push, todos SUCCESS.
+- Se consultaron los cuatro documentos rectores: Prompt Maestro V6, Historial Maestro, Prompt Maestro de Mejoras Futuras y Diseño UI/UX.
+- El inventario confirmó que la denuncia pública, el registro privado, la revisión administrativa versionada/auditada y la decisión de publicación del titular ya existían. No se repitieron.
+- Gap: la RPC administrativa de denuncias devolvía solo los 50 reportes abiertos más antiguos, sin offset ni acceso incremental. La cola restante no era alcanzable desde la interfaz.
+
+### Implementación funcional
+- Nueva migración local/versionada 068_paginate_public_condolence_reports.sql: agrega una firma de tres argumentos para list_public_condolence_reports con p_limit y p_offset; conserva la firma anterior; valida límite (1–51), offset (0–100.000), rol de servicio y alcance administrativo activo; mantiene el orden determinista created_at ASC, id ASC; concede ejecución únicamente a service_role.
+- GET /api/admin/condolence-reports: valida el parámetro offset, consulta 51 filas, devuelve 50 y los indicadores hasMore / nextOffset; mantiene respuesta privada no-store y los mismos permisos.
+- CondolenceReportPanel: carga incremental, deduplicación, protección contra respuestas obsoletas, estados de carga/error y reintento de carga. No se agregaron acciones de ocultar, borrar ni cambiar publicación.
+- tests/condolence-reports.test.ts: contratos de autorización, límite, orden, offset, privacidad, paginación y comportamiento de interfaz.
+- .github/workflows/migration-chain-postgres.yml: incorpora la migración 068 y comprueba firma, privilegios y orden en PostgreSQL desechable.
+
+### Verificación
+- SHA funcional final: 675aacca8e3770d17fcb494cc893291f7e11391c.
+- CI automática exacta en ese SHA: 9/9 SUCCESS (7 pull_request + 2 push). Incluye aplicación, migraciones 001–068 según la matriz aprobada (043 y 050–053 excluidas), worker supervisor, cola/PostgreSQL, vídeo read-only, audio privado, Docker runtime contract sin ejecución de contenedor y contratos npm/lockfile.
+- TypeScript estricto SUCCESS; test:preview 384/384 PASS, 0 fallos; ESLint SUCCESS, 0 errores y 5 warnings no bloqueantes.
+- La primera ejecución de CI sobre un SHA intermedio detectó que una aserción de prueba utilizaba el flag RegExp s, no compatible con el target TypeScript del proyecto. Se reemplazó por aserciones simples sin alterar lógica de producto; la CI final en el SHA funcional indicado arriba pasó completa.
+- No se ejecutaron pruebas locales ni workflows manuales. La migración se validó solo en PostgreSQL desechable de CI; no se aplicó en Supabase remoto. Sin escrituras remotas Supabase/Storage, cambios Render, despliegues, costos, dependencias ni recursos nuevos.
+- PR #1 continúa abierta Draft y sin merge; main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc.
+- El Prompt Maestro de Mejoras Futuras no se modificó.
+- Progreso global estimado: 87% → 88%. Es una estimación de cobertura funcional, no una métrica automática.
