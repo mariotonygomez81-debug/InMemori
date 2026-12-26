@@ -955,3 +955,12 @@ Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funci
 - SHA funcional/contractual final: 588c62ea08068b01f3682497a1a00886dea3e8bd.
 - CI automática: 9/9 SUCCESS; 401/401 pruebas PASS; TypeScript estricto y ESLint SUCCESS (cinco advertencias no bloqueantes); npm audit 0 vulnerabilidades.
 - Las búsquedas y páginas obsoletas de órdenes/homenajes ya no pueden reemplazar el resultado vigente ni alterar el estado de carga actual.
+
+
+## Aplicación UI/UX — HITO 186 — recuperación de archivos desde la exportación de cuenta (2026-12-26)
+
+- La sección «Una copia de tus datos» explica que el JSON estructurado se acompaña de enlaces privados temporales para fotografías, pistas de audio, videos MP4 y artefactos QR STL/SVG disponibles.
+- Después de descargar el JSON, la pantalla muestra una lista de archivos disponibles con tipo, nombre de descarga y acción individual. No muestra paths, nombres internos de buckets ni identificadores sensibles.
+- Cada enlace se crea en servidor para recursos del titular y vence a los 10 minutos. La interfaz informa el vencimiento y permite preparar una exportación nueva si el enlace ya caducó.
+- Se mantienen estados de preparación, éxito y error accesibles; no se anuncia que un archivo esté disponible si la exportación o la firma de los enlaces falla.
+- La lista es responsive y permite descargar cada archivo por separado; no se simula un ZIP ni se afirma que los binarios estén incrustados en el JSON.
