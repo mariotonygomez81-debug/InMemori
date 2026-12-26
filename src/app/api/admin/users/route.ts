@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   const searchParams = new URL(request.url).searchParams;
   const rawOffset = searchParams.get("offset") ?? "0";
   const searchQuery = (searchParams.get("q") ?? "").trim();
-  if (searchQuery.length > 120 || (searchQuery && !/^[\\p{L}\\p{N}@.+'\\-\\s]+$/u.test(searchQuery))) {
+  if (searchQuery.length > 120 || (searchQuery && !/^[\p{L}\p{N}@.+'\-\s]+$/u.test(searchQuery))) {
     return NextResponse.json({ error: "El criterio de búsqueda no es válido." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
   if (!/^(0|[1-9][0-9]{0,5})$/.test(rawOffset)) {
