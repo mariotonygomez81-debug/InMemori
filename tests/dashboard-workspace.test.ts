@@ -505,7 +505,7 @@ test("Hito 137 expands personal library discovery without exposing private draft
   assert.match(storyCollection, /option value="historical">Figuras históricas/);
   assert.match(storyCollection, /Identificador privado/);
   assert.match(storyCollection, /inmemori\.ar\/m\//);
-  assert.match(storyCollection, /params\.set\("category", filters\.category\)/);
+  assert.match(storyCollection, /category: filters\.category/);
   assert.doesNotMatch(storyCollection, /categoryFilter === "all" \|\| story\.category === categoryFilter/);
 });
 
@@ -586,7 +586,7 @@ test("Hito 143 sorts the owner's personal story library on the server", () => {
   assert.match(storiesRoute, /sort === "name"/);
   assert.match(storiesRoute, /\.order\("full_name", \{ ascending: true \}\)\.order\("id", \{ ascending: true \}\)/);
   assert.match(storiesRoute, /\.order\("created_at", \{ ascending \}\)\.order\("id", \{ ascending \}\)/);
-  assert.match(storyCollection, /params\.set\("sort", filters\.sort\)/);
+  assert.match(storyCollection, /sort: filters\.sort/);
   assert.match(storyCollection, /sr-only">Ordenar historias/);
   assert.match(storyCollection, /option value="newest">Más recientes/);
   assert.match(storyCollection, /option value="oldest">Más antiguas/);
@@ -734,9 +734,9 @@ test("Hito 183 searches, filters and sorts the complete owner story library serv
   assert.match(storiesRoute, /"Vary": "Cookie"/);
   assert.match(storyCollection, /async function searchStories/);
   assert.match(storyCollection, /params\.set\("q", filters\.query\)/);
-  assert.match(storyCollection, /params\.set\("status", filters\.status\)/);
-  assert.match(storyCollection, /params\.set\("category", filters\.category\)/);
-  assert.match(storyCollection, /params\.set\("sort", filters\.sort\)/);
+  assert.match(storyCollection, /status: filters\.status/);
+  assert.match(storyCollection, /category: filters\.category/);
+  assert.match(storyCollection, /sort: filters\.sort/);
   assert.match(storyCollection, /appliedFilters\.query/);
   assert.match(storyCollection, /requestId !== storiesRequestId\.current/);
   assert.match(storyCollection, /setVerifiedPaidOrderIds\(payload\.verifiedPaidOrderIds\)/);
