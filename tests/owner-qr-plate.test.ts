@@ -7,6 +7,7 @@ const route = readFileSync(join(process.cwd(), "src/app/api/memorials/[id]/qr-pl
 const panel = readFileSync(join(process.cwd(), "src/components/memorials/OwnerQrPlatePanel.tsx"), "utf8");
 const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
 const storyCollection = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");
+const ownerAuthorizationMigration = readFileSync(join(process.cwd(), "supabase/migrations/073_owner_qr_plate_authorization.sql"), "utf8");
 
 test("owner QR plate API authenticates the session and scopes memorial and order to the same owner", () => {
   assert.match(route, /userClient\.auth\.getUser\(\)/);
@@ -43,4 +44,12 @@ test("owner UI is present only for verified paid, non-draft memorials and offers
   assert.match(panel, /cache: "no-store"/);
   assert.match(panel, /window\.setTimeout/);
   assert.match(panel, /window\.clearTimeout/);
+});
+
+
+test("database authorization permits only the paid memorial owner or an authorized platform administrator", () => {
+  assert.match(ownerAuthorizationMigration, /new\.generated_by is distinct from memorial_owner/);
+  assert.match(ownerAuthorizationMigration, /g\.access_level='admin' and g\.scope in \('operations','global'\)/);
+  assert.match(ownerAuthorizationMigration, /provider_status is distinct from 'approved'/);
+  assert.match(ownerAuthorizationMigration, /memorial_order is distinct from new\.order_id/);
 });

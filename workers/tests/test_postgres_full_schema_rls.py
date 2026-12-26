@@ -29,6 +29,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 for prefix in prefixes:
                     for path in sorted(migrations.glob(f"{prefix}*.sql")):
                         cur.execute(path.read_text())
+                cur.execute((migrations / "073_owner_qr_plate_authorization.sql").read_text())
         cls.owner_a = uuid.uuid4()
         cls.owner_b = uuid.uuid4()
         cls.admin_id = uuid.uuid4()
@@ -1886,22 +1887,25 @@ if __name__ == "__main__":
             cur.execute("SELECT count(*) FROM storage.objects WHERE bucket_id='memorial-plates'")
             self.assertEqual(cur.fetchone()[0],before)
 
-    def test_qr_plate_database_rechecks_admin_grant_payment_and_memorial_order_binding(self):
+    def test_qr_plate_database_allows_paid_owner_or_admin_and_rejects_cross_owner_or_unpaid(self):
         order_id, memorial_id, _ = self._create_paid_gallery_fixture("esencial")
         _, unpaid_memorial, _ = self._create_paid_gallery_fixture("esencial",paid=False)
-        values = (str(memorial_id),str(order_id),str(self.admin_id),
-                  hashlib.sha256(b'p').hexdigest(),hashlib.sha256(b's').hexdigest(),
+        values = (hashlib.sha256(b'p').hexdigest(),hashlib.sha256(b's').hexdigest(),
                   hashlib.sha256(b'v').hexdigest())
         insert_sql = """INSERT INTO public.memorial_qr_plates(memorial_id,order_id,generated_by,stl_path,svg_path,payload_sha256,stl_sha256,svg_sha256,triangle_count,volume_mm3,qr_matrix_modules,geometry)
           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,12,12000,29,'{}')"""
         with self.db.cursor() as cur:
             with self.assertRaises(psycopg2.Error):
-                cur.execute(insert_sql,(str(memorial_id),str(order_id),str(self.owner_a),"not-admin/stl","not-admin/svg",*values[3:]))
+                cur.execute(insert_sql,(str(memorial_id),str(order_id),str(self.owner_b),"cross-owner/stl","cross-owner/svg",*values))
+            cur.execute(insert_sql,(str(memorial_id),str(order_id),str(self.owner_a),"owner/stl","owner/svg",*values))
+            cur.execute("SELECT generated_by,order_id FROM public.memorial_qr_plates WHERE memorial_id=%s",(str(memorial_id),))
+            self.assertEqual(cur.fetchone(),(self.owner_a,order_id))
             with self.assertRaises(psycopg2.Error):
-                cur.execute(insert_sql,(str(unpaid_memorial),str(self._paid_order_for_memorial(unpaid_memorial)),str(self.admin_id),"unpaid/stl","unpaid/svg",*values[3:]))
+                cur.execute(insert_sql,(str(unpaid_memorial),str(self._paid_order_for_memorial(unpaid_memorial)),str(self.owner_a),"unpaid/stl","unpaid/svg",*values))
             other_order, _, _ = self._create_paid_gallery_fixture("esencial")
+            other_memorial_order = self._paid_order_for_memorial(other_order) if False else other_order
             with self.assertRaises(psycopg2.Error):
-                cur.execute(insert_sql,(str(memorial_id),str(other_order),str(self.admin_id),"cross/stl","cross/svg",*values[3:]))
+                cur.execute(insert_sql,(str(memorial_id),str(other_memorial_order),str(self.admin_id),"cross-order/stl","cross-order/svg",*values))
 
     def _paid_order_for_memorial(self, memorial_id):
         with self.db.cursor() as cur:

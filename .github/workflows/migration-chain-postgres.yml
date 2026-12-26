@@ -1,4 +1,4 @@
-name: InMemori migrations 001-042 + 044-049 + 054-072 security validation (043, 050-053 excluded)
+name: InMemori migrations 001-042 + 044-049 + 054-073 security validation (043, 050-053 excluded)
 
 on:
   push:
@@ -808,6 +808,23 @@ jobs:
               raise exception 'PUBLIC_LIFE_STATUS_CONSENT_GATE_MISSING';
             end if;
           end $previewlifecheck$;
+          SQL
+
+      - name: Apply Hito 199 owner QR plate authorization correction
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/073_owner_qr_plate_authorization.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          do $qrplateownercheck$
+          declare definition text;
+          begin
+            select pg_get_functiondef('public.enforce_paid_qr_plate_authorization()'::regprocedure) into definition;
+            if position('NEW.GENERATED_BY IS DISTINCT FROM MEMORIAL_OWNER' in upper(definition))=0
+              or position('QR_PLATE_ADMIN_ACCESS_REQUIRED' in definition)=0
+              or position('QR_PLATE_PAYMENT_NOT_VERIFIED' in definition)=0
+              or position('QR_PLATE_MEMORIAL_ORDER_MISMATCH' in definition)=0 then
+              raise exception 'QR_PLATE_OWNER_OR_ADMIN_AUTHORIZATION_MISMATCH';
+            end if;
+          end $qrplateownercheck$;
           SQL
 
       - name: Run owner-scoped account erasure processor unit tests
