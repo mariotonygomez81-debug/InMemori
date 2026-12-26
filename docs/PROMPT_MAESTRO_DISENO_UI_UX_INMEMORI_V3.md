@@ -901,3 +901,10 @@ Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funci
 - La búsqueda no altera roles ni permisos. La selección para la sección «Permisos» solo puede apuntar a un usuario de los resultados vigentes y nunca al administrador actual.
 - Mantener el panel Editorial Craft + Modern Spatial Web, controles táctiles, foco visible, etiquetas accesibles, responsive y mobile-first. No incorporar suplantación ni edición de perfiles.
 
+
+
+### Verificación de UI — Hito 182
+- SHA funcional/contractual final: f33062685c2cfd57e0308e840e69bb70a0c73dce.
+- CI automática: 9/9 SUCCESS; 398/398 pruebas de aplicación, TypeScript estricto y ESLint SUCCESS. No se ejecutaron pruebas locales.
+- La búsqueda se mantiene dentro del directorio administrativo global; no se amplían permisos ni se exponen nuevos datos.
+
