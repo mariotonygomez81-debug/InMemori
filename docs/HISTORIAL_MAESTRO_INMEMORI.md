@@ -8992,3 +8992,29 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - App-checks: **402/402 pruebas PASS, 0 fallos**; TypeScript estricto SUCCESS; ESLint SUCCESS (cinco advertencias no bloqueantes); npm audit: 0 vulnerabilidades.
 - La primera ejecución automática detectó que el contrato estático Docker rechazaba cualquier mención de storage_path en el endpoint. Se corrigió el contrato para comprobar que los paths solo se usan en servidor para firmar enlaces y se eliminan de los campos serializados. La ejecución automática final aprobó los nueve checks.
 - PR #1 abierta Draft, sin merge. main permanece intacta. El Prompt Maestro de Mejoras Futuras continúa sin cambios.
+
+
+
+## HITO 187 — paginación de moderación privada del libro de condolencias (2026-12-26)
+
+### Punto de partida e inventario
+- HEAD documental de partida: a22af1af4d7864879fd0748e9dc64e5ea43bafc6. CI inicial consultada antes de construir: 2/2 workflows push y 7/7 pull_request, todos SUCCESS. Se leyeron los cuatro documentos rectores; el Prompt Maestro de Mejoras Futuras se dejó intacto.
+- Se revisaron los módulos de cuenta, privacidad, biblioteca, órdenes, soporte, notificaciones, auditoría, administración, publicaciones, familia, cápsulas, audio, video y condolencias. Se descartaron trabajos ya cerrados en Hitos 174–186.
+- Gap demostrado: el GET privado del libro de condolencias usaba .limit(150) y la UI recibía solo ese conjunto. En cambio, el libro público ya disponía de páginas de 50. El titular podía perder acceso práctico a mensajes antiguos para aprobar, rechazar o eliminar.
+
+### Implementación
+- La ruta existente GET /api/memorials/[id]/condolences ahora acepta offset como entero decimal no negativo, validado hasta 100.000. Devuelve 50 filas y una fila adicional para derivar hasMore y nextOffset.
+- La consulta aplica orden estable created_at DESC, id DESC y .range(offset, offset + PAGE_SIZE). Se eliminó el límite fijo de 150.
+- Se conserva la verificación de sesión mediante auth.getUser() y el filtro memorials.id = id AND memorials.user_id = user.id. No se confía en identificadores de titular enviados por el cliente. Respuestas privadas no-store y Vary: Cookie.
+- La UI incorpora carga incremental, deduplicación por ID, errores/reintento, invalidación de respuestas al cambiar de memorial y protección frente a lecturas antiguas al iniciar mutaciones. Los contadores se describen como parciales sobre mensajes cargados.
+- PATCH/DELETE y consentimiento permanecen sin cambios y continúan delegando en RPC server-side existentes. No se expone el contenido privado a visitantes ni se cambia el consentimiento de publicación.
+- Se actualizaron docs/API_SECURITY_MATRIX_HITO_036.md y docs/API_SECURITY_MATRIX_HITO036.md, junto con pruebas de contrato en tests/condolences.test.ts.
+
+### Verificación y correcciones de CI
+- SHA funcional final: 01c2cfb64b4446779d3eb1276a22d615d33d0fb3.
+- Una primera CI automática del cambio señaló dos aserciones estáticas desactualizadas en pruebas de la UI; se corrigieron las expectativas para reflejar el estado por memorial y la consulta paginada. No se modificó la lógica de producción por ese hallazgo.
+- CI automática final: 9/9 SUCCESS (7 pull_request + 2 push), sin workflows manuales.
+- App checks: TypeScript estricto SUCCESS; 403/403 pruebas PASS, 0 fallos; ESLint SUCCESS con cinco advertencias no bloqueantes; npm audit: 0 vulnerabilidades.
+- No se ejecutaron pruebas locales. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues ni apertura de compuertas.
+- PR #1 permanece abierta Draft y sin merge. main permanece intacta. El Prompt Maestro de Mejoras Futuras no se modificó.
+- Progreso global estimado: 98% → 98% (estimación manual, no métrica automática).
