@@ -432,5 +432,5 @@ test("global access management can page through all users before granting or rev
   assert.match(accessPanel,/Cargar más usuarios para gestionar permisos/);
   assert.match(accessPanel,/usersLoadingMore\|\|loading/);
   assert.match(accessPanel,/usuarios cargados/);
-  assert.match(accessPanel,/usuarios cargados\)\}\.map/);
+  assert.match(accessPanel,/users\.filter\(u=>u\.adminAccess/);
 });
