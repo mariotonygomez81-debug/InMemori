@@ -25,7 +25,7 @@
 | /api/admin/plans | GET, PATCH | Sesión + contexto admin global; PATCH valida precio y ejecuta RPC transaccional que vuelve a validar grant activo y registra auditoría | M en PATCH | PATCH JSON 8 KiB; GET sin cuerpo | no-store |
 | /api/admin/orders | GET | Contexto admin; listado limitado al alcance permitido | No aplica | Sin cuerpo | No-store global |
 | /api/admin/overview | GET | Contexto admin; métricas de alcance permitido | No aplica | Sin cuerpo | No-store global |
-| /api/admin/users | GET | Sesión de administrador con alcance global; directorio limitado a 200 perfiles y grants | No aplica | Sin cuerpo | No-store global |
+| /api/admin/users | GET | Sesión de administrador con alcance global; directorio paginado de 200 perfiles y grants, offset validado y búsqueda opcional por nombre/correo o UUID exacto | No aplica | Sin cuerpo; query q hasta 120 caracteres y offset acotado | private/no-store; Vary: Cookie |
 | /api/admin/support/tickets | GET | Sesión + contexto administrativo activo (operations/global); lista limitada a 100 tickets, titular y mensajes de cada conversación | No aplica | Sin cuerpo; filtro de estado acotado | private/no-store; Vary: Cookie |
 | /api/admin/support/tickets/[ticketId] | PATCH | Sesión + contexto administrativo; RPC vuelve a validar grant admin activo, registra respuesta append-only y estado permitido | Same-origin | JSON 8 KiB | private/no-store; Vary: Cookie |
 | /api/support/tickets | GET, POST | Sesión Supabase; GET filtra estrictamente por user_id de sesión; POST crea ticket y primer mensaje atómicamente mediante RPC | POST same-origin | POST JSON 8 KiB; GET sin cuerpo | private/no-store; Vary: Cookie |
