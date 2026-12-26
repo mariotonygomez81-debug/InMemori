@@ -23,14 +23,8 @@ export async function GET(request:Request){
     if(error)return NextResponse.json({error:"No se pudo consultar la bandeja de soporte."},{status:503,headers:noStore});
     const page=(tickets??[]).slice(0,PAGE_SIZE);
     const ids=page.map(ticket=>ticket.id);
-    const {data:messages,error:messageError}=ids.length
-      ?await context.admin.from("support_ticket_messages").select("id,ticket_id,sender_role,body,created_at").in("ticket_id",ids).order("created_at",{ascending:true}).order("id",{ascending:true})
-      :{data:[],error:null};
-    if(messageError)return NextResponse.json({error:"No se pudo consultar el historial de soporte."},{status:503,headers:noStore});
-    const grouped=new Map<string,NonNullable<typeof messages>>();
-    for(const message of messages??[])grouped.set(message.ticket_id,[...(grouped.get(message.ticket_id)??[]),message]);
     return NextResponse.json({
-      tickets:page.map(ticket=>({...ticket,messages:grouped.get(ticket.id)??[]})),
+      tickets:page,
       hasMore:(tickets??[]).length>PAGE_SIZE,
       nextOffset:offset+page.length
     },{headers:noStore});
