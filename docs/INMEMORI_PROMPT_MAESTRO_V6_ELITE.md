@@ -3096,3 +3096,7 @@ Se corrigió el parseo del offset en GET /api/support/tickets y GET /api/admin/s
 - Se añadieron contratos estáticos para comprobar el alcance por titular, la expiración, los buckets, la disponibilidad de archivos y la sanitización de paths.
 - No se agregaron migraciones, tablas, dependencias, proveedores ni servicios. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, pruebas locales ni workflows manuales.
 - Progreso global estimado: **98% → 98%** (estimación manual; mejora la portabilidad de datos, pero no sustituye la validación E2E productiva ni la activación operativa autorizada).
+
+
+### Precisión de privacidad — Hito 186
+Los paths de Storage no se incluyen como campos de los metadatos exportados. Los enlaces de descarga son URLs firmadas temporales de Storage y, como tales, contienen la referencia al objeto junto con su firma de acceso de 10 minutos. Deben tratarse como credenciales bearer temporales: no registrarlos en logs, no compartirlos públicamente y regenerarlos mediante una nueva exportación cuando expiren. La exclusión de tokens en el JSON se refiere a tokens de sesión/proveedor y secretos persistentes, no a la firma temporal necesaria para descargar.
