@@ -3006,3 +3006,16 @@ El panel administrativo multimedia ya pagina los trabajos de render y sincroniza
 Sin migraciones, permisos, dependencias o recursos nuevos; sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues. No iniciar ni reintentar workflows manuales. El Prompt Maestro de Mejoras Futuras permanece intacto.
 
 Progreso global estimado: **97% → 98%** (estimación manual).
+
+
+## HITO 182 — búsqueda server-side del directorio global de usuarios (2026-12-26)
+
+- El directorio global ya permitía recorrer páginas de 200 usuarios, pero el campo de búsqueda filtraba únicamente las páginas descargadas en el navegador. Esto podía ocultar una cuenta existente y obligar a recorrer manualmente el directorio.
+- GET /api/admin/users admite ahora el parámetro opcional q, validado hasta 120 caracteres y con caracteres permitidos acotados. La consulta aplica búsqueda server-side por nombre y correo; cuando el criterio es un UUID válido, también permite coincidencia exacta por ID.
+- La búsqueda conserva la paginación existente de 200 filas, el orden estable por created_at DESC, id DESC, hasMore/nextOffset y la consulta de permisos limitada a los IDs de la página actual.
+- El panel global reemplaza el filtro local por un formulario explícito de búsqueda. «Cargar más» conserva el criterio aplicado, y las respuestas antiguas de búsqueda/paginación no pueden sobrescribir resultados más recientes. La selección de usuario objetivo se conserva solo si sigue perteneciendo a los resultados y nunca selecciona al administrador actual.
+- El endpoint mantiene getAdminContext() con alcance global, no agrega datos de perfil ni modifica grants. No se habilitan suplantación, edición de perfiles ni cambios de contraseñas.
+- Contratos añadidos a tests/admin-console.test.ts para validación, búsqueda por nombre/correo/UUID, continuidad del filtro en páginas y descarte de respuestas obsoletas. Sin pruebas locales.
+- Sin migraciones, escrituras remotas Supabase/Storage, cambios Render, despliegues, dependencias, recursos o costos. No se iniciaron ni reintentaron workflows manuales. El Prompt Maestro de Mejoras Futuras permanece intacto.
+
+Progreso global estimado: **98% → 98%** (estimación manual; la mejora completa una operación administrativa de localización, pero no demuestra por sí sola que la plataforma esté operativa en producción).
