@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell, Check, CheckCheck, MessageCircle, Package } from "lucide-react";
 
@@ -13,6 +13,14 @@ type Notification = {
   created_at: string;
   read_at: string | null;
 };
+type NotificationPage = {
+  notifications?: Notification[];
+  unreadCount?: number;
+  nextOffset?: number | null;
+  hasMore?: boolean;
+  error?: string;
+};
+const PAGE_SIZE = 50;
 
 const formatDate = (value: string) => new Intl.DateTimeFormat("es-AR", {
   dateStyle: "medium", timeStyle: "short"
@@ -22,22 +30,43 @@ export function NotificationCenter() {
   const [items, setItems] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
+  const requestSequence = useRef(0);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (offset = 0, append = false) => {
+    const sequence = ++requestSequence.current;
+    if (append) setLoadingMore(true);
+    else setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/notifications", { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "No se pudieron cargar tus avisos.");
-      setItems((data.notifications ?? []) as Notification[]);
+      const response = await fetch(`/api/notifications?offset=${offset}`, { cache: "no-store" });
+      const data: NotificationPage = await response.json();
+      if (!response.ok || !Array.isArray(data.notifications)) {
+        throw new Error(data.error || "No se pudieron cargar tus avisos.");
+      }
+      if (sequence !== requestSequence.current) return;
+      if (append) {
+        setItems(current => {
+          const seen = new Set(current.map(item => item.id));
+          return [...current, ...data.notifications!.filter(item => !seen.has(item.id))];
+        });
+      } else {
+        setItems(data.notifications);
+      }
       setUnreadCount(Number(data.unreadCount ?? 0));
+      setNextOffset(data.hasMore === true && typeof data.nextOffset === "number" ? data.nextOffset : null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "La bandeja no está disponible.");
+      if (sequence === requestSequence.current) {
+        setError(cause instanceof Error ? cause.message : "La bandeja no está disponible.");
+      }
     } finally {
-      setLoading(false);
+      if (sequence === requestSequence.current) {
+        setLoading(false);
+        setLoadingMore(false);
+      }
     }
   }, []);
 
@@ -68,7 +97,7 @@ export function NotificationCenter() {
   }
 
   return (
-    <section id="avisos" aria-busy={loading} className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
+    <section id="avisos" aria-busy={loading || loadingMore} className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Novedades de tu espacio</p>
@@ -78,10 +107,11 @@ export function NotificationCenter() {
             {unreadCount > 0 && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">{unreadCount} sin leer</span>}
           </div>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Avisos privados sobre cambios en tus pedidos y respuestas del equipo de soporte.</p>
+          <p className="mt-1 text-xs text-slate-400">{items.length} avisos cargados · páginas de {PAGE_SIZE}</p>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => void load()} disabled={loading || Boolean(busy)} className="min-h-10 rounded-full border border-slate-200 px-4 text-xs font-semibold text-slate-700 disabled:opacity-50">Actualizar</button>
-          {unreadCount > 0 && <button type="button" onClick={() => void markRead()} disabled={loading || Boolean(busy)} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white disabled:opacity-50"><CheckCheck size={14}/>Leer todas</button>}
+          <button type="button" onClick={() => void load()} disabled={loading || loadingMore || Boolean(busy)} className="min-h-10 rounded-full border border-slate-200 px-4 text-xs font-semibold text-slate-700 disabled:opacity-50">{loading ? "Actualizando…" : "Actualizar"}</button>
+          {unreadCount > 0 && <button type="button" onClick={() => void markRead()} disabled={loading || loadingMore || Boolean(busy)} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white disabled:opacity-50"><CheckCheck size={14}/>Leer todas</button>}
         </div>
       </div>
 
@@ -100,13 +130,14 @@ export function NotificationCenter() {
                   <p className="mt-2 text-xs text-slate-400">{formatDate(item.created_at)}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <Link href={item.href} className="text-xs font-bold text-amber-800 underline-offset-4 hover:underline">{item.notification_type === "support_reply" ? "Ver conversación" : "Ver pedido"}</Link>
-                    {!item.read_at && <button type="button" onClick={() => void markRead(item.id)} disabled={Boolean(busy)} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 underline-offset-4 hover:underline disabled:opacity-50">{busy === item.id ? "Actualizando…" : <><Check size={13}/>Marcar como leída</>}</button>}
+                    {!item.read_at && <button type="button" onClick={() => void markRead(item.id)} disabled={Boolean(busy) || loadingMore} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 underline-offset-4 hover:underline disabled:opacity-50">{busy === item.id ? "Actualizando…" : <><Check size={13}/>Marcar como leída</>}</button>}
                   </div>
                 </div>
               </div>
             </li>;
           })}
         </ul>}
+      {nextOffset !== null && <div className="mt-5 flex justify-center"><button type="button" onClick={() => void load(nextOffset, true)} disabled={loading || loadingMore || Boolean(busy)} className="min-h-11 rounded-full border border-[#17232B]/20 bg-white px-5 text-sm font-semibold text-[#17232B] disabled:opacity-50">{loadingMore ? "Cargando…" : "Cargar más avisos"}</button></div>}
     </section>
   );
 }
