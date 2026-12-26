@@ -4,6 +4,7 @@ import { commercialPlanSchema } from "./commercial";
 export const partnerCounterIntakeSchema = z.object({
   plan: commercialPlanSchema,
   idempotencyKey: z.string().uuid(),
+  expectedPriceArs: z.number().int().min(1).max(100000000),
   customerName: z.string().trim().min(2).max(100).optional().or(z.literal("")),
   customerContact: z.string().trim().min(5).max(160).optional().or(z.literal("")),
   contactConsent: z.boolean().default(false),
