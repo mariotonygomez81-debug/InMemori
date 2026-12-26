@@ -8894,3 +8894,14 @@ Progreso global estimado: **97% → 98%**. Estimación manual de cobertura funci
 - CI automática del HEAD funcional en curso al registrar esta sección: workflows `push` 0 completados y 2 pendientes; `pull_request` 2 SUCCESS y 5 pendientes. No se ha declarado el hito validado.
 - PR #1 sigue abierta Draft y sin merge. `main` permanece en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; la comparación al cierre se actualizará después de documentar.
 - Progreso global estimado: **98% → 98%** (estimación manual, no métrica automática).
+
+### Cierre de verificación — Hito 183
+- SHA funcional/contractual final: `5bc6d4e329ccf0fe9bf930678fb8bbe10e4f9ca9`.
+- CI automática final: **9/9 SUCCESS**: 2/2 `push` y 7/7 `pull_request`, sin pendientes ni fallos.
+- TypeScript estricto SUCCESS; **399/399 pruebas PASS, 0 fallos**; ESLint SUCCESS; npm audit: 0 vulnerabilidades.
+- Los contratos de supervisor, PostgreSQL/cola, cadena de migraciones y seguridad según matriz, audio privado, inventario de vídeo read-only y Docker estático finalizaron SUCCESS.
+- La primera ejecución funcional detectó el orden incorrecto de la nueva consulta de conteo en el `Promise.all` del dashboard y cinco aserciones que seguían describiendo el filtro local anterior. Se corrigió el orden del destructuring y se alinearon los contratos de archivo, categoría, orden y búsqueda global con la consulta server-side. El input quedó limitado a 120 caracteres. La CI final aprobó todos los controles.
+- PR #1 continúa abierta Draft, sin merge. `main` permanece intacta; el SHA exacto y la comparación final se confirman al cierre documental.
+- El Prompt Maestro de Mejoras Futuras permanece sin cambios (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
+- Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias, recursos o costos.
+- Progreso global estimado: **98% → 98%** (estimación manual, no métrica automática).
