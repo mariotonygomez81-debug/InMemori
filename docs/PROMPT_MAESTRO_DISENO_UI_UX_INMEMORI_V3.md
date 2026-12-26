@@ -635,3 +635,14 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Las razones de derivación incluyen grant administrativo, relación B2B activa/actor de liquidación, fulfillment QR, reserva de publicación y restauración IA en curso. El administrador debe resolver el motivo y aprobar nuevamente; no se infieren plazos legales ni se libera un hold automáticamente.
 - La compuerta productiva del procesador permanece cerrada por defecto. El diseño no debe sugerir que la eliminación real ya se ejecutó mientras no haya evidencia de tratamiento real.
 - SHA funcional validado: `59e8e9e701d45aa2e8a043cba6ca9ca5f4780d46`; CI pull_request 6/6 y push 4/4 SUCCESS; 373/373 pruebas y TypeScript PASS; ESLint 0 errores, 5 warnings no bloqueantes.
+
+
+## Hito 164 — bandeja «Avisos» en Mi espacio
+
+- Se agrega una sección «Notificaciones» al dashboard del titular y una entrada «Avisos» en la navegación horizontal y lateral.
+- El panel muestra cantidad sin leer, tarjetas diferenciadas por lectura, icono de pedido o soporte, título, resumen breve, fecha y enlace contextual. Permite actualizar, marcar individualmente y marcar todas como leídas.
+- Estado vacío explica que los avisos aparecen al cambiar un pedido o al responder soporte. Errores de red se anuncian con `role=alert`; botones bloquean acciones concurrentes y muestran estado ocupado.
+- El diseño evita notificaciones de marketing, contenido de mensajes privados o datos de terceros. No promete correo ni push; la bandeja es interna y accesible desde la sesión autenticada.
+- Los estados de lectura no pueden revertirse. Una lectura confirmada actualiza el contador y la tarjeta sin recargar toda la página.
+- Durante eliminación de cuenta, los nuevos avisos se suspenden y los existentes se eliminan únicamente después de incluirlos en el manifiesto y verificar la etapa de limpieza Storage.
+- CI del SHA funcional `392e9d0c312b9dd0bdd3784af8d7b0f68cb8b80a`: 6/6 PR y 3/3 push SUCCESS; TypeScript PASS; 377/377 pruebas PASS; ESLint 0 errores y 5 warnings.
