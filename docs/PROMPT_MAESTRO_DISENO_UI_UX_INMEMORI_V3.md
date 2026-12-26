@@ -974,3 +974,14 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - SHA funcional: 3a9f32956079f0bbc8b2faba6bc1dca30acc2d14.
 - CI automática final: 9/9 SUCCESS; 402/402 pruebas de aplicación PASS; TypeScript estricto y ESLint SUCCESS (cinco advertencias no bloqueantes); npm audit sin vulnerabilidades.
 - La pantalla ofrece descargas individuales de recursos del titular después de preparar la exportación. No presenta un ZIP inexistente ni incluye los binarios dentro del JSON.
+
+
+
+## Aplicación UI/UX — HITO 187 — moderación paginada del libro de condolencias (2026-12-26)
+
+- El panel privado del titular presenta los mensajes en páginas de 50 y añade «Cargar más mensajes» cuando el servidor confirma que hay otra página.
+- La carga incremental muestra estado ocupado y permite reintentar ante error sin borrar los mensajes ya visibles.
+- La deduplicación evita repetir mensajes al anexar páginas; al cambiar de homenaje se descarta el snapshot anterior y las respuestas obsoletas.
+- El indicador de pendientes aclara que cuenta solo los mensajes cargados. El resumen de aprobados/rechazados también identifica el alcance parcial.
+- Las acciones de aprobar, rechazar, eliminar y administrar consentimiento conservan sus rutas y autorizaciones actuales.
+- CI del SHA funcional 01c2cfb64b4446779d3eb1276a22d615d33d0fb3: 9/9 SUCCESS; 403/403 pruebas PASS; TypeScript estricto SUCCESS; ESLint SUCCESS (cinco advertencias no bloqueantes); npm audit 0 vulnerabilidades.
