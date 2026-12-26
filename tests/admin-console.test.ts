@@ -415,5 +415,5 @@ test("global audit history is paginated and filtered on the server with stable o
   assert.match(ui,/Aplicar filtros/);
   assert.match(ui,/Cargar más eventos/);
   assert.match(ui,/auditAppliedFilters/);
-  assert.match(ui,/filter.*server/i);
+  assert.match(ui,/Los filtros se aplican en el servidor/);
 });
