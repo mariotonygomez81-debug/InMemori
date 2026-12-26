@@ -29,3 +29,7 @@ Sin pruebas locales, Docker, despliegues, cambios Render, migraciones remotas, e
 
 ## Verificación
 La CI automática del SHA funcional se consultará por sus eventos push y pull_request. El resultado se consignará solo después de observar su conclusión. No se atribuye aprobación a workflows pendientes.
+
+
+## Aclaración de seguridad
+Los enlaces temporales de Storage incluyen la referencia del objeto y una firma bearer válida durante 600 segundos. Los paths no aparecen como campos separados en los metadatos exportados, pero la URL completa debe protegerse como credencial temporal: no compartirla públicamente ni registrarla en logs. Los tokens excluidos del JSON son los de sesión/proveedor y secretos persistentes.
