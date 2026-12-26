@@ -205,7 +205,7 @@ test("privacy inbox fetches request history only when a global administrator ope
   assert.match(detailRoute, /\.eq\("request_id", requestId\)/);
   assert.match(detailRoute, /private, no-store/);
   assert.match(ui, /Ver trazabilidad y retenciones/);
-  assert.match(ui, /\/api\/admin\/account-deletions\/\$\{requestId\}/);
+  assert.match(ui, /account-deletions\\?requestId=/);
   assert.match(ui, /refreshKey/);
   assert.match(ui, /Trazabilidad/);
   assert.match(ui, /Verificaciones del procesador/);
