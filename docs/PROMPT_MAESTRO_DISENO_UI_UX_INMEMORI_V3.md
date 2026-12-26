@@ -821,3 +821,15 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - PR #1 abierta Draft, sin merge. `main` intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. El HEAD documental final se registra en el commit de cierre.
 - El archivo `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece sin cambios (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
 - Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, costos o recursos nuevos.
+
+
+## Aplicación UI/UX — HITO 178 — revocación del consentimiento de eliminación
+
+- Mostrar «Cancelar solicitud» mientras el servidor confirme que el titular conserva el derecho a retirar su consentimiento. La acción se ofrece también después de la aprobación administrativa, pero solo antes de que exista una ejecución durable del procesador.
+- El estado de revocabilidad se deriva en servidor consultando `account_deletion_processing_runs`; no se infiere únicamente del estado visible de la solicitud ni del historial de eventos.
+- Si la solicitud está aprobada y todavía no existe run, explicar que el tratamiento no comenzó y que el titular puede retirar el consentimiento.
+- Si existe un run, ocultar el control aunque la solicitud esté en retención: una retención puede pausar un tratamiento ya iniciado, no convertirlo en una solicitud previa al procesamiento.
+- La API debe fallar cerrada: si no puede consultar el ledger de ejecuciones, no devolver una autorización afirmativa para cancelar. Mantener `private, no-store`, `Vary: Cookie`, sesión autenticada y ownership por usuario.
+- La confirmación final depende de la RPC transaccional que bloquea la misma fila que el worker. Ante una carrera, mostrar el error del servidor y refrescar el estado; nunca anunciar éxito antes de la respuesta confirmada.
+- Mantener el historial de solicitud visible y el registro append-only de retiro. No mostrar identificadores internos, tokens, paths ni detalles del worker.
+- No agregar un control para ejecutar, liberar o reintentar el worker. La compuerta permanece cerrada hasta autorización operativa separada.
