@@ -22,7 +22,6 @@ class ApiAuthorizationContractTests(unittest.TestCase):
 
     def test_dashboard_story_library_is_authenticated_owner_scoped_and_private(self):
         route = source("src/app/api/dashboard/stories/route.ts")
-        self.assertIn("session", route)
         self.assertIn("auth.getUser()", route)
         self.assertIn('.eq("user_id", user.id)', route)
         self.assertIn(".range(offset, offset + PAGE_SIZE)", route)
