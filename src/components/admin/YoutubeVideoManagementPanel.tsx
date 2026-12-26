@@ -76,6 +76,7 @@ export function YoutubeVideoManagementPanel() {
     try {
       const params = new URLSearchParams({ offset: "0" });
       if (youtubeFilter !== "all") params.set("status", youtubeFilter);
+      if (renderFilter !== "all") params.set("renderStatus", renderFilter);
       const response = await fetch(`/api/admin/videos?${params.toString()}`, { cache: "no-store" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo consultar el estado de YouTube.");
@@ -91,7 +92,7 @@ export function YoutubeVideoManagementPanel() {
     } finally {
       if (version === loadVersion.current) setLoading(false);
     }
-  }, [youtubeFilter]);
+  }, [renderFilter, youtubeFilter]);
 
   const loadMore = useCallback(async () => {
     if (!hasMore || loading || loadingMore || loadMoreInFlight.current) return;
@@ -103,6 +104,7 @@ export function YoutubeVideoManagementPanel() {
     try {
       const params = new URLSearchParams({ offset: String(offset) });
       if (youtubeFilter !== "all") params.set("status", youtubeFilter);
+      if (renderFilter !== "all") params.set("renderStatus", renderFilter);
       const response = await fetch(`/api/admin/videos?${params.toString()}`, { cache: "no-store" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudieron cargar más trabajos.");
@@ -120,7 +122,7 @@ export function YoutubeVideoManagementPanel() {
       loadMoreInFlight.current = false;
       if (version === loadVersion.current) setLoadingMore(false);
     }
-  }, [hasMore, loading, loadingMore, nextOffset, youtubeFilter]);
+  }, [hasMore, loading, loadingMore, nextOffset, renderFilter, youtubeFilter]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -149,7 +151,7 @@ export function YoutubeVideoManagementPanel() {
     }
   }
 
-  const visibleJobs = jobs.filter(job => renderFilter === "all" || job.render_status === renderFilter);
+  const visibleJobs = jobs;
   const counts = {
     rendering: jobs.filter(job => job.render_status === "processing").length,
     failedRender: jobs.filter(job => job.render_status === "failed").length,
@@ -163,7 +165,7 @@ export function YoutubeVideoManagementPanel() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-semibold">Producción multimedia y videos privados</h2>
-          <p className="mt-1 text-sm text-slate/60">Seguimiento paginado de renders y sincronización de MP4, incluidos los trabajos que todavía no tienen MP4 privado. Los indicadores resumen los trabajos cargados y se amplían al avanzar por el historial.</p>
+          <p className="mt-1 text-sm text-slate/60">Seguimiento paginado y filtrado en servidor de renders y sincronización de MP4, incluidos los trabajos que todavía no tienen MP4 privado. Los indicadores resumen los trabajos cargados con los filtros actuales.</p>
         </div>
         <button type="button" onClick={() => void load()} disabled={loading || Boolean(busyId)} aria-busy={loading} className="rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">
           {loading ? "Actualizando…" : "Actualizar estados"}
@@ -216,7 +218,7 @@ export function YoutubeVideoManagementPanel() {
 
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-      {!loading && !error && <p className="text-xs text-slate/50">{visibleJobs.length} de {jobs.length} trabajos cargados visibles con los filtros actuales. Los indicadores resumen únicamente los trabajos cargados.</p>}
+      {!loading && !error && <p className="text-xs text-slate/50">{jobs.length} trabajos cargados con los filtros actuales. Los indicadores resumen únicamente esta página y las páginas ya cargadas.</p>}
       {loadMoreError && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{loadMoreError} Los trabajos ya cargados se conservaron.</p>}
       {loading ? <p className="py-5 text-sm text-slate-500">Consultando trabajos de video…</p> :
         error ? <p className="py-5 text-sm text-slate-500">Los datos anteriores se ocultaron porque no se pudo confirmar la consulta actual.</p> :
