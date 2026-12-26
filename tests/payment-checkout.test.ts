@@ -35,7 +35,7 @@ test("checkout accepts only a plan and idempotency key; client amounts are rejec
   assert.equal(checkoutRequestSchema.safeParse({ ...valid, plan: "homenaje;amount=1" }).success, false);
   assert.equal(getCheckoutPricing("homenaje", 62000)?.amountArs, 62000);
   assert.equal(getCheckoutPricing("homenaje", 0), null);
-  assert.equal(getCheckoutPricing("unknown"), null);
+  assert.equal(getCheckoutPricing("unknown", 62000), null);
 });
 
 test("invalid or expired referral signatures are never accepted for checkout attribution", () => {
