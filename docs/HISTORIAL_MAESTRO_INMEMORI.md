@@ -8738,3 +8738,29 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - El documento `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece sin cambios (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
 - No se abrió la compuerta del procesador. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, operaciones manuales de CI, dependencias, recursos ni costos.
 - Progreso global estimado: **94% → 95%**. Es una estimación manual de cobertura funcional, no una métrica automática.
+
+
+## HITO 179 — paginación del libro público de condolencias — 26/12/2026
+
+### Revisión inicial e inventario
+- HEAD documental de partida: `ab44b8c237d97b856995732603947516c9d00fa3`.
+- Se consultaron primero CI automática y los cuatro documentos rectores. Las dos verificaciones push pendientes del cierre anterior finalizaron SUCCESS; los siete workflows pull_request del HEAD inicial también estaban SUCCESS. No se inició ni reintentó ningún workflow.
+- Se contrastaron las funciones ya terminadas: la restauración facial IA sí está conectada en `PaidMemorialPhotoGallery`, con consentimiento versionado, validación de titularidad y pago, cuota, auditoría y reemplazo opcional. Se descartó duplicarla.
+- Gap comprobado: `src/app/m/[slug]/page.tsx` consultaba como máximo 100 mensajes aprobados mediante `.limit(100)`; `PublicCondolenceBook` no ofrecía navegación al historial anterior. Un homenaje longevo podía conservar más mensajes aprobados de los que el visitante podía consultar.
+
+### Implementación
+- La página pública carga los primeros 50 mensajes y una fila de anticipación para derivar `condolence_has_more` y `condolence_next_offset`.
+- Se agregó `GET` a la ruta existente `src/app/api/public/memorials/[slug]/condolences/route.ts`. Valida slug y offset entero no negativo con tope 100.000; pagina en bloques de 50 con orden estable `created_at DESC, id DESC`; devuelve `messages`, `hasMore` y `nextOffset`.
+- La lectura utiliza exclusivamente `createPublicClient()` y la vista `public_memorial_condolences`. Esa vista, ya versionada, solo proyecta mensajes aprobados y exige homenaje publicado y consentimiento público de condolencias vigente. La ruta no consulta la tabla privada `condolences`.
+- `PublicCondolenceBook` incorpora «Cargar más mensajes», valida la forma de cada página, deduplica por ID, conserva el contenido ya visible ante errores y no altera el envío idempotente, la moderación familiar, las denuncias ni las velas.
+- Se actualizan las dos matrices de seguridad API para reflejar GET/POST en la ruta existente. No se agrega endpoint nuevo ni se requiere migración o cambio de RLS/vistas.
+- Archivos: `src/app/m/[slug]/page.tsx`, `src/app/api/public/memorials/[slug]/condolences/route.ts`, `src/components/memorials/PublicCondolenceBook.tsx`, `tests/condolences.test.ts`, `docs/API_SECURITY_MATRIX_HITO_036.md`, `docs/API_SECURITY_MATRIX_HITO036.md`.
+
+### Verificación y límites
+- SHA funcional final: `9c950c339b9bbda76f5d6da5d273cce783bede69`.
+- CI automática: **9/9 SUCCESS** (7 workflows `pull_request` + 2 `push`). TypeScript estricto, suite de aplicación, ESLint, cadena de migraciones 001–042 + 044–049 + 054–070 en PostgreSQL desechable, cola/supervisor/PostgreSQL, pruebas de worker, audio privado, inventario de video read-only, Docker runtime contract sin ejecución de contenedores y contratos npm/lockfile finalizaron SUCCESS.
+- La migración no cambió; la validación PostgreSQL fue la cadena ya existente en CI, no una operación remota. No se ejecutaron pruebas locales ni workflows manuales.
+- PR #1 permanece abierta Draft y sin merge. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
+- Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, nuevas dependencias, recursos ni costos.
+- El Prompt Maestro de Mejoras Futuras no fue modificado.
+- Progreso global estimado: **95% → 96%**, estimación manual de cobertura funcional, no métrica automática.
