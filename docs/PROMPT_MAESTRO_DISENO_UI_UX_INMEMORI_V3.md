@@ -890,3 +890,14 @@ Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funci
 - «Cargar más trabajos» debe conservar ambos filtros y anexar páginas sin duplicados. Mantener el bloqueo de solicitudes concurrentes y descartar respuestas obsoletas.
 - El contador y los indicadores describen solo las filas cargadas para los filtros activos; no presentarlos como totales globales.
 - Mantener diseño responsive/mobile-first, estados de carga/error/vacío, metadatos privados, y la aclaración de que YouTube conserva privacidad `private`. No incorporar reintentos automáticos ni controles de publicación.
+
+
+## Aplicación UI/UX — HITO 182 — búsqueda del directorio global de usuarios — 26/12/2026
+
+- En la sección global «Directorio de usuarios», el campo permite buscar por nombre, correo o UUID y aplica el criterio en servidor; no debe presentarse como búsqueda global un filtro limitado a las filas cargadas.
+- La acción «Buscar» y la tecla Enter comienzan desde offset cero. El botón muestra «Buscando…» y se bloquea mientras se procesa la consulta.
+- El resumen distingue usuarios cargados y páginas restantes. «Cargar más usuarios» conserva el criterio de búsqueda activo, anexa sin duplicados y mantiene el bloqueo durante la solicitud.
+- Diferenciar resultados vacíos, carga inicial y búsqueda en curso. Ante errores, conservar el último conjunto visible y anunciar el error mediante el estado global accesible.
+- La búsqueda no altera roles ni permisos. La selección para la sección «Permisos» solo puede apuntar a un usuario de los resultados vigentes y nunca al administrador actual.
+- Mantener el panel Editorial Craft + Modern Spatial Web, controles táctiles, foco visible, etiquetas accesibles, responsive y mobile-first. No incorporar suplantación ni edición de perfiles.
+
