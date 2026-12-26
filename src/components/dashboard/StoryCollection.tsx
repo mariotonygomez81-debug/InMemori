@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Archive, ArrowUpRight, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
@@ -29,6 +29,7 @@ type Story = {
 
 type StoryCollectionProps = {
   stories: Story[];
+  initialHasMore: boolean;
   verifiedPaidOrderIds: string[];
   capsuleEligibleOrderIds: string[];
 };
@@ -85,7 +86,13 @@ function statusDescription(story: Story) {
   return "Esta historia no está disponible públicamente. Su contenido permanece fuera de la página pública.";
 }
 
-export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligibleOrderIds }: StoryCollectionProps) {
+export function StoryCollection({ stories, initialHasMore, verifiedPaidOrderIds, capsuleEligibleOrderIds }: StoryCollectionProps) {
+  const [loadedStories, setLoadedStories] = useState(stories);
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const [nextOffset, setNextOffset] = useState(stories.length);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState("");
+  useEffect(() => { setLoadedStories(stories); setHasMore(initialHasMore); setNextOffset(stories.length); }, [stories, initialHasMore]);
   const router = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
   const [query, setQuery] = useState("");
@@ -95,6 +102,19 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
   const [archiveBusyId, setArchiveBusyId] = useState<string | null>(null);
   const [archiveError, setArchiveError] = useState("");
   const [archiveNotice, setArchiveNotice] = useState("");
+  async function loadMoreStories() {
+    if (isLoadingMore || !hasMore) return;
+    setIsLoadingMore(true); setLoadMoreError("");
+    try {
+      const response = await fetch(`/api/dashboard/stories?offset=${nextOffset}`, { cache: "no-store" });
+      const payload = await response.json().catch(() => null) as { stories?: Story[]; page?: { hasMore?: boolean; nextOffset?: number | null }; error?: string } | null;
+      if (!response.ok || !payload || !Array.isArray(payload.stories) || !payload.page) throw new Error(payload?.error || "No se pudo cargar la siguiente página.");
+      setLoadedStories(current => { const ids = new Set(current.map(story => story.id)); return [...current, ...payload.stories!.filter(story => !ids.has(story.id))]; });
+      setHasMore(payload.page.hasMore === true);
+      setNextOffset(typeof payload.page.nextOffset === "number" ? payload.page.nextOffset : nextOffset + payload.stories.length);
+    } catch (error) { setLoadMoreError(error instanceof Error ? error.message : "No se pudo cargar la siguiente página."); }
+    finally { setIsLoadingMore(false); }
+  }
   async function changeArchiveState(story: Story, action: "archive" | "restore") {
     if (action === "archive" && !window.confirm("¿Archivar este borrador privado? No se eliminará la historia ni sus fotografías.")) return;
     setArchiveBusyId(story.id); setArchiveError(""); setArchiveNotice("");
@@ -109,7 +129,7 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
   }
   const visibleStories = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("es-AR");
-    return stories.filter(story => {
+    return loadedStories.filter(story => {
       const searchableValues = [
         story.full_name,
         story.slug,
@@ -137,24 +157,24 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
       }
       return a.full_name.localeCompare(b.full_name, "es-AR", { sensitivity: "base" });
     });
-  }, [stories, query, filter, categoryFilter, sortOrder]);
+  }, [loadedStories, query, filter, categoryFilter, sortOrder]);
   const libraryCounts = useMemo(() => ({
     status: {
-      all: stories.filter(story => !story.archived_at).length,
-      archived: stories.filter(story => Boolean(story.archived_at)).length,
-      draft: stories.filter(story => !story.archived_at && story.is_preview_draft && !story.is_public).length,
-      published: stories.filter(story => !story.archived_at && story.is_public && !story.is_preview_draft).length,
-      private: stories.filter(story => !story.archived_at && !story.is_public && !story.is_preview_draft).length,
-      review: stories.filter(story => !story.archived_at && story.is_preview_draft && story.is_public).length
+      all: loadedStories.filter(story => !story.archived_at).length,
+      archived: loadedStories.filter(story => Boolean(story.archived_at)).length,
+      draft: loadedStories.filter(story => !story.archived_at && story.is_preview_draft && !story.is_public).length,
+      published: loadedStories.filter(story => !story.archived_at && story.is_public && !story.is_preview_draft).length,
+      private: loadedStories.filter(story => !story.archived_at && !story.is_public && !story.is_preview_draft).length,
+      review: loadedStories.filter(story => !story.archived_at && story.is_preview_draft && story.is_public).length
     },
     category: {
-      all: stories.filter(story => !story.archived_at).length,
-      person: stories.filter(story => !story.archived_at && story.category === "person").length,
-      pet: stories.filter(story => !story.archived_at && story.category === "pet").length,
-      historical: stories.filter(story => !story.archived_at && story.category === "historical").length
+      all: loadedStories.filter(story => !story.archived_at).length,
+      person: loadedStories.filter(story => !story.archived_at && story.category === "person").length,
+      pet: loadedStories.filter(story => !story.archived_at && story.category === "pet").length,
+      historical: loadedStories.filter(story => !story.archived_at && story.category === "historical").length
     }
   }), [stories]);
-  const reviewCount = stories.filter(story => !story.archived_at && story.is_preview_draft && story.is_public).length;
+  const reviewCount = loadedStories.filter(story => !story.archived_at && story.is_preview_draft && story.is_public).length;
   const hasActiveCriteria = Boolean(query.trim()) || filter !== "all" || categoryFilter !== "all" || sortOrder !== "newest";
   const resetLibraryView = () => {
     setQuery("");
@@ -293,10 +313,16 @@ export function StoryCollection({ stories, verifiedPaidOrderIds, capsuleEligible
         </ul>
       ) : (
         <div className="inmemori-story-empty mt-4 rounded-xl border border-dashed border-slate-300 bg-[#F7F3EB] p-6 text-center">
-          <p className="text-sm font-semibold text-slate-800">{stories.length ? "No encontramos historias con esos filtros." : "Todavía no creaste historias."}</p>
-          <p className="mt-1 text-xs text-slate-500">{stories.length ? "Probá con otro nombre o cambiá el estado seleccionado." : "Tus borradores privados y las historias publicadas aparecerán acá."}</p>
+          <p className="text-sm font-semibold text-slate-800">{loadedStories.length ? "No encontramos historias con esos filtros." : "Todavía no creaste historias."}</p>
+          <p className="mt-1 text-xs text-slate-500">{loadedStories.length ? "Probá con otro nombre o cambiá el estado seleccionado." : "Tus borradores privados y las historias publicadas aparecerán acá."}</p>
         </div>
       )}
+      {hasMore && <div className="mt-6 flex flex-col items-center gap-2">
+        <p className="text-xs text-slate-500" aria-live="polite">Mostrando {loadedStories.length} historias cargadas. Puede haber más en tu biblioteca.</p>
+        <button type="button" onClick={loadMoreStories} disabled={isLoadingMore} aria-busy={isLoadingMore} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#17232B]/20 bg-white px-5 py-3 text-sm font-semibold text-[#17232B] transition hover:bg-[#F7F3EB] disabled:cursor-wait disabled:opacity-60">{isLoadingMore ? "Cargando historias…" : "Cargar más historias"}</button>
+        {loadMoreError && <p role="alert" className="text-sm text-red-700">{loadMoreError}</p>}
+      </div>}
+      {!hasMore && loadedStories.length > 0 && <p className="mt-5 text-center text-xs text-slate-500" aria-live="polite">Se cargaron todas las historias de tu biblioteca.</p>}
     </div>
   );
 }
