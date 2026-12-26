@@ -8379,3 +8379,34 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - El SHA funcional de código es `392e9d0c312b9dd0bdd3784af8d7b0f68cb8b80a`; en él la CI fue 6/6 PR + 3/3 push SUCCESS y 377/377 pruebas.
 - El HEAD documental resultante de los tres anexos append-only es `6b6c23ab1f041ffa5ebd0e7e4d9d69b14df69d24`; su CI automática final fue 6/6 pull_request SUCCESS + 2/2 push SUCCESS (8/8).
 - PR #1 permanece abierta Draft y sin merge. `main` verificada en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. El Prompt Maestro de Mejoras Futuras conserva SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
+
+
+## Hito 165 — catálogo comercial y precios coherentes de extremo a extremo
+
+### Punto de partida e inventario
+
+- HEAD documental de partida: `3a6995ca3dc54b58466ca7569f2db7ef7d04104b`. Se leyeron los cuatro documentos rectores antes de modificar código.
+- CI del HEAD de partida: 6/6 pull_request y 2/2 push SUCCESS. PR #1 abierta Draft, no fusionada; main intacta.
+- Inventario: planes y edición de precio administrativa, checkout y webhook de Mercado Pago, atribución/comisiones, pedidos de mostrador, portal de aliados, biblioteca/historias, publicación consentida, familia, cápsulas, condolencias, QR, soporte, notificaciones, exportación y eliminación ya tenían implementación. No se repitieron.
+- Gap: el precio administrativo se guardaba en `plans.price_ars`, pero portada, checkout y formulario de mostrador usaban importes hardcodeados en TypeScript. El endpoint de checkout y el B2B comparaban esos valores fijos con DB y bloqueaban cuando el administrador modificaba el precio.
+
+### Implementación del módulo
+
+- `src/lib/commercial-catalog.ts`: validación y unión de inclusiones estáticas con precios actuales de DB; el catálogo completo es requerido y falla cerrado si hay valores inválidos o faltantes.
+- `src/app/page.tsx` carga precios de servidor sin caché y los pasa a `ModernLandingShell`; la UI ya no importa el arreglo de precios estáticos y comunica indisponibilidad en vez de mostrar datos antiguos.
+- `src/app/checkout/[plan]/page.tsx` y `src/app/api/checkout/route.ts`: precio de checkout cargado de DB. El cliente envía `expectedPriceArs` como confirmación del importe que vio; el servidor compara esa expectativa con DB y calcula el cargo exclusivamente con el precio autoritativo. La clave de idempotencia se limpia y la página se refresca ante una cotización desactualizada.
+- Una orden preexistente con importe distinto no se reutiliza bajo una nueva cotización. Los importes históricos y snapshots de comisión no se recalculan.
+- `src/app/partner/page.tsx` y `src/components/partners/CounterOrderForm.tsx`: el aliado ve los mismos precios que B2C. El formulario envía el importe visto como expectativa, no como autoridad; el servidor vuelve a consultar DB y almacena el precio actual. Se conserva consentimiento para datos de contacto y clave idempotente.
+- `src/app/api/partner/counter-orders/route.ts`: rechaza cotizaciones antiguas y valida que la clave no se reutilice con otro plan/importe/contenido.
+- Sin migración: la tabla y RPC administrativa de precios ya existían. Sin nuevas dependencias o servicios.
+
+### Verificación
+
+- Tests actualizados: `tests/commercial.test.ts`, `tests/payment-checkout.test.ts`, `tests/partner-portal.test.ts`.
+- SHA funcional: `83021e4076a18835e4dc4175a6355b8a610c1fd6`.
+- CI automática: 6/6 PR + 2/2 push SUCCESS. App checks: TypeScript estricto PASS, 380/380 pruebas PASS, ESLint 0 errores y 5 warnings no bloqueantes. Migración chain, PostgreSQL worker integration, audio privado, inventario de vídeo read-only y Docker runtime contract SUCCESS.
+- Restricciones respetadas: no pruebas locales, no workflows manuales, no escrituras remotas Supabase/Storage, no migraciones remotas, no Render ni despliegue, sin costo ni recursos nuevos.
+- PR #1 abierta Draft, no mergeada. `main`: `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
+- HEAD documental final se consigna en el cierre append-only posterior a este bloque. Prompt Maestro de Mejoras Futuras no se modificó.
+- Progreso global estimado: 82% → **83%** por completar el circuito comercial dinámico y coherente.
+
