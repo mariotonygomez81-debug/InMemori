@@ -938,7 +938,7 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
             self.assertEqual(set(snapshot["workers"]), {"render", "youtube", "account-deletion"})
             self.assertTrue(all(worker["processAlive"] for worker in snapshot["workers"].values()))
 
-    def test_container_runs_entrypoint_web_supervisor_and_both_workers(self) -> None:
+    def test_container_runs_entrypoint_web_supervisor_and_all_workers(self) -> None:
         code = (
             "import json,pathlib; "
             "items=[(p/'cmdline').read_bytes().replace(bytes([0]),b' ').decode(errors='replace') "
