@@ -1005,3 +1005,10 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - La actualización local se aplica después de invalidar las respuestas antiguas, evitando que un refresco tardío restaure el estado sin leer.
 - Los errores de mutación no alteran el estado presentado. No se cambia la navegación, el diseño de la bandeja ni las reglas de autorización.
 - Contrato automatizado incorporado en tests/notifications.test.ts.
+
+
+### Cierre de verificación — Hito 189 (2026-12-26)
+- CI automática del HEAD funcional `45638d041809f24eee8149a4c41e2bee178dd1b2`: **3/3 push + 7/7 pull_request = 10/10 SUCCESS**.
+- PR #1 sigue abierta en Draft y sin merge; `main` permanece intacta. Prompt Maestro de Mejoras Futuras sin cambios.
+- Sin pruebas locales, operaciones remotas Supabase/Storage, migraciones, cambios Render ni despliegues.
+- Hito 189 cerrado documentalmente; la validación CI no sustituye pruebas E2E en producción.
