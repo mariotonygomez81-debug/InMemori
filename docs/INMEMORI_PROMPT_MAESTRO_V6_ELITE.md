@@ -3183,3 +3183,17 @@ Los paths de Storage no se incluyen como campos de los metadatos exportados. Los
 - HEAD funcional `4e8153783a16256a9c6ae9f0cddd25a1872fed2c`: CI automática **9/9 SUCCESS** (2 ejecuciones `push` y 7 `pull_request`). El commit incluye el tipado corregido y contratos actualizados para el historial bajo demanda.
 - La CI confirma los checks configurados en GitHub; no representa prueba E2E productiva ni despliegue. Sin pruebas locales, operaciones remotas Supabase/Storage, migraciones remotas, cambios Render o workflows manuales.
 - PR #1 permanece abierta en Draft y sin merge; `main` permanece intacta. Prompt Maestro de Mejoras Futuras sin cambios (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`). Progreso global estimado: **90%** (manual y provisional).
+
+
+## HITO 192 — historiales B2B completos y conciliación visible para aliados (2026-12-26)
+
+- Se cierra el truncamiento del portal de aliados: órdenes atribuidas, pedidos de mostrador y liquidaciones dejan de limitarse a los últimos 100 registros. La carga inicial presenta 50 filas y una fila de anticipación; la interfaz permite recorrer el historial completo.
+- GET /api/partner/overview admite section=orders|counterIntakes|settlements y offset decimal entero entre 0 y 100.000. Devuelve páginas de 50, hasMore, nextOffset y total exacto; usa orden estable created_at DESC, id DESC.
+- Cada consulta requiere sesión autenticada y relación comercial activa en partner_accounts; las tres colecciones se filtran por partner_id = auth.uid(). Las respuestas son private, no-store y Vary: Cookie. No se agrega un endpoint ni una migración.
+- PartnerOrderHistory y los nuevos componentes PartnerCounterIntakeHistory y PartnerSettlementHistory incorporan carga incremental, deduplicación, estados de carga/error y conteos exactos. La búsqueda/filtro de órdenes aclara que opera sobre las páginas ya cargadas. El portal muestra ahora las liquidaciones registradas (referencia, cantidad de órdenes, importe y fecha), que antes se consultaban pero no se presentaban.
+- La comisión sigue siendo informativa: el portal no liquida, transfiere dinero, cambia pagos ni crea ventas. Los pedidos de mostrador no se cuentan como venta hasta el checkout del cliente.
+- Contrato agregado en tests/partner-portal.test.ts; ambas matrices de seguridad actualizan el contrato de la ruta existente. Sin cambios de roles, RLS, esquema, RPC, Storage, pagos, workers o proveedores.
+- Sin pruebas locales, Docker local, escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues, workflows manuales, recursos nuevos ni costos. El Prompt Maestro de Mejoras Futuras permanece intacto.
+- CI automática del commit funcional 9dcdae4044b1e3b22d52155aed7340d007fbea4e: **2/2 push + 7/7 pull_request = 9/9 SUCCESS**. TypeScript estricto SUCCESS; **407/407 pruebas de aplicación PASS, 0 fallos**; ESLint SUCCESS, 0 errores y 5 advertencias no bloqueantes. Las validaciones de PostgreSQL/cola, cadena de migraciones, audio privado, vídeo read-only, supervisor y Docker runtime contract también finalizaron SUCCESS.
+- PR #1 permanece abierta en Draft, sin merge; main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. Prompt Maestro de Mejoras Futuras sin cambios, blob SHA bde231dd62e0f01800505d6312268b2b30caa014.
+- Progreso global estimado: **90% → 91%** (estimación manual y provisional; mejora la continuidad del portal B2B, pero no certifica el recorrido operativo con proveedores reales).

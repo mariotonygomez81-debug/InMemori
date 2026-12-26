@@ -1037,3 +1037,15 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - CI automática del commit funcional `4e8153783a16256a9c6ae9f0cddd25a1872fed2c`: **9/9 SUCCESS** (2 `push` y 7 `pull_request`). TypeScript estricto, suite de aplicación y ESLint completados correctamente.
 - PR #1 continúa en Draft y sin merge; `main` intacta. Sin pruebas locales, escrituras remotas, migraciones, cambios Render ni despliegues.
 - Hito 191 cerrado documentalmente. Progreso global estimado: **90%** (manual, provisional).
+
+
+## Aplicación UI/UX — HITO 192 — historiales completos del portal de aliados (2026-12-26)
+
+- El portal B2B deja de mostrar únicamente los primeros 100 registros. Órdenes atribuidas, pedidos de mostrador y liquidaciones presentan 50 filas iniciales y un control «Cargar más» para recorrer el historial.
+- Cada sección muestra cuántos registros están visibles frente al total exacto. Las órdenes conservan búsqueda y filtro de estado, aclarando que se aplican al conjunto cargado.
+- El historial de pedidos de mostrador mantiene la acción de generar enlace de reclamación solo para estados reclamables; la paginación no altera la conversión ni el checkout.
+- Se incorpora el historial de liquidaciones que faltaba en la interfaz: referencia, cantidad de órdenes, importe y fecha. Es una vista informativa; no ofrece acciones para transferir o liquidar fondos.
+- Los estados de carga y error son independientes por sección; los registros ya visibles se conservan si falla una página adicional. Se deduplican filas por ID.
+- El acceso sigue limitado al aliado autenticado y habilitado. No se exponen datos de otros aliados ni se modifican las reglas de comisión, pagos o permisos.
+- CI del commit funcional 9dcdae4044b1e3b22d52155aed7340d007fbea4e: **9/9 SUCCESS**, TypeScript estricto y 407/407 pruebas PASS; ESLint sin errores (5 advertencias no bloqueantes).
+

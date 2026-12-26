@@ -9106,3 +9106,28 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - PR #1 abierta en Draft, sin merge; `main` intacta. Prompt Maestro de Mejoras Futuras intacto, SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
 - Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues ni workflows manuales. La CI no certifica E2E productiva.
 - **Hito 191 cerrado.** Progreso global estimado de referencia: **90%** (manual, provisional).
+
+
+## HITO 192 — historial B2B paginado y conciliación visible (2026-12-26)
+
+### Punto de partida y prioridad
+- HEAD documental inicial: d2cddd65da521c2654726529d730b5ff1db44891. CI inicial consultada antes de construir: **2/2 push + 7/7 pull_request = 9/9 SUCCESS**.
+- Se leyeron los cuatro documentos rectores actualizados. El Prompt Maestro de Mejoras Futuras se mantuvo fuera de ejecución y sin cambios.
+- El protocolo P0 exige priorizar recorridos comerciales y atribución B2B antes de optimizaciones secundarias. El inventario de /partner encontró tres cortes reales: las órdenes, los pedidos de mostrador y las liquidaciones estaban limitados a 100 filas; además, las liquidaciones se consultaban en servidor pero no se mostraban al aliado.
+
+### Implementación
+- El portal SSR consulta 50 filas más una fila de anticipación para cada historial, con conteo exacto y orden determinista created_at DESC, id DESC.
+- La ruta existente GET /api/partner/overview se amplió con secciones orders, counterIntakes y settlements, offset entero validado (0–100.000), páginas de 50 y metadatos hasMore/nextOffset/totalCount.
+- La sesión se verifica mediante auth.getUser(); el acceso exige relación partner_accounts.active = true. Cada lectura administrativa se filtra por partner_id = user.id; no se acepta un identificador de aliado desde el navegador. Respuestas private, no-store y Vary: Cookie.
+- Se completaron PartnerOrderHistory, PartnerCounterIntakeHistory y PartnerSettlementHistory con carga incremental, deduplicación y estados de carga/error. Se exponen los datos mínimos del ledger de liquidaciones, sin habilitar mutaciones ni transferencias.
+- Se corrigió el indicador «Órdenes atribuidas» para usar el conteo exacto del servidor y no el tamaño de la primera página. Las búsquedas/filtros locales informan que abarcan solo las filas ya cargadas.
+- Contrato añadido a tests/partner-portal.test.ts; se actualizaron las dos matrices API existentes. No se añadió endpoint, migración, permiso, rol, dependencia ni recurso.
+
+### Verificación
+- Commit funcional: 9dcdae4044b1e3b22d52155aed7340d007fbea4e.
+- CI automática del SHA funcional: **9/9 SUCCESS** — 2 workflows push y 7 pull_request. TypeScript estricto SUCCESS; **407/407 pruebas de aplicación PASS, 0 fallos**; ESLint SUCCESS, 0 errores y 5 warnings no bloqueantes.
+- PostgreSQL desechable, cola/worker, cadena de migraciones, audio privado, inventario de vídeo read-only, supervisor y Docker runtime contract sin ejecución de contenedores: SUCCESS.
+- No se ejecutaron pruebas locales, Docker local ni workflows manuales. No hubo escrituras/migraciones remotas Supabase/Storage, cambios Render, despliegues ni costos.
+- PR #1 abierta en Draft, sin merge. main intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. Prompt Maestro de Mejoras Futuras intacto, SHA bde231dd62e0f01800505d6312268b2b30caa014.
+- **Hito 192 cerrado. Progreso global estimado: 91%** (manual y provisional).
+
