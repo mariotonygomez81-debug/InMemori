@@ -139,7 +139,7 @@ export default async function DashboardPage() {
               <article className="rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis historias</span><Heart size={18} className="text-amber-700" /></div>
                 <p className="mt-3 text-3xl font-semibold tabular-nums">{memorialsError ? "—" : storiesHasMore ? `${initialStories.length}+` : initialStories.length}</p>
-                <p className="mt-1 text-xs text-slate-500">{memorialsError ? "Estado no disponible; actualizá para volver a consultar" : `${draftCount} ${draftCount === 1 ? "borrador privado" : "borradores privados"} · ${publishedStoryCount} publicadas`}</p>
+                <p className="mt-1 text-xs text-slate-500">{memorialsError ? "Estado no disponible; actualizá para volver a consultar" : `${draftCount} borradores y ${publishedStoryCount} publicaciones en las primeras historias cargadas`}</p>
               </article>
               <article className="rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis órdenes</span><ShoppingBag size={18} className="text-amber-700" /></div>
