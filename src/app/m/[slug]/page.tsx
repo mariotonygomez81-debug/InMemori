@@ -101,8 +101,8 @@ export default async function PublicMemorialPage({ params }: { params: Promise<{
   } catch {
     return <main className="grid min-h-screen place-items-center bg-[#FAF9F6] px-5 text-center text-[#0F172A]">
       <section className="max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="font-display text-3xl font-semibold">No pudimos cargar el homenaje</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-600">No mostramos una versión incompleta de esta memoria. Volvé a intentar en unos instantes.</p>
+        <h1 className="font-display text-3xl font-semibold">No pudimos cargar la historia</h1>
+        <p className="mt-3 text-sm leading-6 text-slate-600">No mostramos una versión incompleta de esta historia. Volvé a intentar en unos instantes.</p>
         <Link href={`/m/${slug}`} className="mt-6 inline-flex rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white">Reintentar</Link>
       </section>
     </main>;
@@ -124,7 +124,7 @@ export default async function PublicMemorialPage({ params }: { params: Promise<{
     <header className="border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
         <Link href="/" aria-label="InMemori, inicio"><InMemoriLogo /></Link>
-        <span className="text-right text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-700">Homenajes digitales<br/>Memorias que trascienden</span>
+        <span className="text-right text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-700">Historias digitales<br/>Memorias que trascienden</span>
       </div>
     </header>
     <article className="mx-auto max-w-6xl px-5 py-10 sm:py-16">
@@ -138,7 +138,7 @@ export default async function PublicMemorialPage({ params }: { params: Promise<{
           {formatDate(memorial.birth_date)}{memorial.birth_date && memorial.death_date ? " — " : ""}{formatDate(memorial.death_date)}
         </p>}
         {memorial.epitaph && <blockquote className="mx-auto mt-8 max-w-2xl font-display text-2xl italic leading-relaxed text-[#F1DCC0] sm:text-3xl">“{memorial.epitaph}”</blockquote>}
-        <MemorialShareActions title={memorial.full_name} />
+        <MemorialShareActions title={memorial.full_name} shareLabel={memorial.story_purpose === "memorial" ? "homenaje" : "historia"} />
       </div>
 
       <PublicMemorialGallery photos={photos} memorialName={memorial.full_name} isPet={memorial.category === "pet"} />
@@ -189,7 +189,7 @@ export default async function PublicMemorialPage({ params }: { params: Promise<{
 
       {memorial.has_private_video && <>
         <aside className="mx-auto mt-10 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-          El video homenaje se conserva en modo privado. Por respeto a la privacidad configurada en YouTube, no está disponible para reproducción pública desde esta página.
+          El video de esta historia se conserva en modo privado. Por respeto a la privacidad configurada en YouTube, no está disponible para reproducción pública desde esta página.
         </aside>
         <PrivateMemorialVideoPlayback slug={memorial.slug} />
       </>}
