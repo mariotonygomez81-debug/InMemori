@@ -284,12 +284,12 @@ test("a newer user search invalidates an older user-page response",()=>{
 test("admin user pagination discards responses from an older directory refresh",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   const start=ui.indexOf("async function loadMoreUsers()");
-  const end=ui.indexOf("\n  async function runAction",start);
+  const end=ui.indexOf("\n  async function searchDirectory",start);
   assert.ok(start>=0&&end>start);
   const loadMore=ui.slice(start,end);
-  assert.match(loadMore,/const requestId=loadRequestId\.current/);
-  assert.match(loadMore,/if\(requestId!==loadRequestId\.current\)return/);
-  assert.ok(loadMore.indexOf("if(requestId!==loadRequestId.current)return;")<loadMore.indexOf("setUsers(current=>"));
+  assert.match(loadMore,/const requestId=usersRequestId\.current/);
+  assert.match(loadMore,/if\(requestId!==usersRequestId\.current\)return/);
+  assert.ok(loadMore.indexOf("if(requestId!==usersRequestId.current)return;")<loadMore.indexOf("setUsers(current=>"));
 });
 
 
