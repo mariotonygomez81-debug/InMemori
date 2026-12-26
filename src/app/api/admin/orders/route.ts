@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   }
   const offset = Number(rawOffset);
   const status = params.get("status");
-  const allowedStatuses = ["all","draft","pending_payment","paid","queued_render","ready_to_print","printed","shipped","payment_rejected","payment_cancelled"];
+  const allowedStatuses = ["all","draft","pending_payment","paid","queued_render","ready_to_print","printed","shipped","payment_rejected","payment_cancelled","payment_exception"];
   if (status && !allowedStatuses.includes(status)) return NextResponse.json({ error: "Estado de orden inválido." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   try {
     let matchingUserIds: string[] = [];
@@ -34,6 +34,7 @@ export async function GET(request: Request) {
       .order("created_at", { ascending: false }).order("id", { ascending: false });
     if (status === "payment_rejected") requestQuery = requestQuery.eq("mp_provider_status", "rejected");
     else if (status === "payment_cancelled") requestQuery = requestQuery.eq("mp_provider_status", "cancelled");
+    else if (status === "payment_exception") requestQuery = requestQuery.in("mp_provider_status", ["refunded", "partially_refunded", "charged_back"]);
     else if (status && status !== "all") requestQuery = requestQuery.eq("status", status);
     if (query) {
       const filters = [`tracking_code.ilike.%${query}%`];

@@ -106,6 +106,16 @@ test("non-approved provider states are validated but never treated as paid", () 
   ), { ok: false, reason: "UNSUPPORTED_PROVIDER_STATUS" });
 });
 
+test("post-payment statuses remain verifiable for the same payment ID across fulfillment states", () => {
+  for (const status of ["paid", "queued_render", "ready_to_print", "printed", "shipped"]) {
+    const result = validateMercadoPagoPayment(payment, { ...order, status, mp_payment_id: "123456789" });
+    assert.equal(result.ok, true);
+  }
+  assert.deepEqual(validateMercadoPagoPayment(payment, { ...order, status: "shipped", mp_payment_id: "other-payment" }), {
+    ok: false, reason: "ORDER_ALREADY_PAID"
+  });
+});
+
 test("paid orders accept only the same payment id for idempotent delivery", () => {
   const paidOrder = { ...order, status: "paid", mp_payment_id: "123456789" };
   assert.equal(validateMercadoPagoPayment(payment, paidOrder).ok, true);
@@ -165,6 +175,8 @@ test("checkout retains the key after preference creation and clears it only for 
 
 test("Mercado Pago webhook distinguishes a transient order lookup failure from a missing order", () => {
   const webhook = readFileSync("src/app/api/webhooks/mercadopago/route.ts", "utf8");
+  assert.match(webhook, /const payloadDigest = paymentPayloadDigest\(payment\)/);
+  assert.match(webhook, /payment:\$\{paymentId\}:status:\$\{payment\.status\}:\$\{payloadDigest\}/);
   const lookup = webhook.indexOf('.select("id,amount_ars,status,mp_payment_id,memorial_id")');
   const transientFailure = webhook.indexOf("if (orderError)", lookup);
   const missingOrder = webhook.indexOf("if (!order)", transientFailure);

@@ -27,6 +27,10 @@ test("all completed fulfillment states retain the verified payment requirement",
   assert.equal(orderPaymentStatusLabel({ ...paid, status: "pending_payment" }), "Pago en verificación");
   assert.equal(orderPaymentStatusLabel({ ...paid, status: "paid", mp_provider_status: "pending" }), "Estado en revisión");
   assert.equal(orderPaymentStatusLabel({ ...paid, status: "shipped" }), "Pedido enviado");
+  assert.equal(isVerifiedPaidOrder({ ...paid, mp_provider_status: "refunded" }), false);
+  assert.equal(orderPaymentStatusLabel({ ...paid, mp_provider_status: "refunded" }), "Pago reembolsado por Mercado Pago · revisión manual");
+  assert.equal(orderPaymentStatusLabel({ ...paid, mp_provider_status: "partially_refunded" }), "Pago parcialmente reembolsado · revisión manual");
+  assert.equal(orderPaymentStatusLabel({ ...paid, mp_provider_status: "charged_back" }), "Contracargo reportado por Mercado Pago · revisión manual");
   const rejected = { ...paid, status: "pending_payment", paid_at: null, mp_payment_id: null, mp_provider_status: "rejected" };
   const cancelled = { ...rejected, mp_provider_status: "cancelled" };
   assert.equal(isPaymentRetryAvailable(rejected), true);
@@ -109,5 +113,9 @@ test("Hito 160 exposes provider rejection and cancellation to the owner and admi
   assert.match(status, /Pago cancelado · podés reintentar/);
   assert.match(admin, /payment_rejected/);
   assert.match(admin, /payment_cancelled/);
+  assert.match(admin, /payment_exception/);
+  assert.match(admin, /Reembolsado · revisión/);
+  assert.match(admin, /Reembolso parcial · revisión/);
+  assert.match(admin, /Contracargo · revisión/);
   assert.match(admin, /order\.mp_provider_status==="rejected"\?"Rechazado"/);
 });

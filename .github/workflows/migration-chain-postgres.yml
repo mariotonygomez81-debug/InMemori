@@ -1,4 +1,4 @@
-name: InMemori migrations 001-042 + 044-049 + 054-074 security validation (043, 050-053 excluded)
+name: InMemori migrations 001-042 + 044-049 + 054-075 security validation (043, 050-053 excluded)
 
 on:
   push:
@@ -150,6 +150,8 @@ jobs:
           end
           $plancheck$;
           SQL
+      - name: Apply Hito 201 post-payment exception reconciliation migration 075
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/075_reconcile_post_payment_exceptions.sql
       - name: Assert full schema, all six Storage buckets and access contracts
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'

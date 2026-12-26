@@ -30,6 +30,8 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                     for path in sorted(migrations.glob(f"{prefix}*.sql")):
                         cur.execute(path.read_text())
                 cur.execute((migrations / "073_owner_qr_plate_authorization.sql").read_text())
+                cur.execute((migrations / "074_fence_youtube_upload_attempts.sql").read_text())
+                cur.execute((migrations / "075_reconcile_post_payment_exceptions.sql").read_text())
         cls.owner_a = uuid.uuid4()
         cls.owner_b = uuid.uuid4()
         cls.admin_id = uuid.uuid4()
@@ -971,6 +973,50 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
         result = cur.fetchone()[0]
         cur.close()
         return result
+
+    def test_post_payment_refund_is_audited_without_reversing_order_or_commission(self):
+        order_id = self._new_checkout_order()
+        approved = self._apply_payment(order_id, "event-approved-refund-test", "payment-refund-test")
+        self.assertEqual(approved["result"], "paid")
+
+        refunded = self._apply_payment(order_id, "event-refunded-test", "payment-refund-test", "refunded")
+        self.assertEqual(refunded["result"], "payment_exception")
+        with self.db.cursor() as cur:
+            cur.execute(
+                "SELECT status,commission_ars,mp_payment_id,mp_provider_status,paid_at FROM public.orders WHERE id=%s",
+                (str(order_id),)
+            )
+            row = cur.fetchone()
+            self.assertEqual(row["status"], "paid")
+            self.assertEqual(row["commission_ars"], 10000)
+            self.assertEqual(row["mp_payment_id"], "payment-refund-test")
+            self.assertEqual(row["mp_provider_status"], "refunded")
+            self.assertIsNotNone(row["paid_at"])
+            cur.execute(
+                "SELECT processing_result FROM public.payment_webhook_events WHERE provider_event_id='event-refunded-test'"
+            )
+            self.assertEqual(cur.fetchone()[0], "refunded")
+
+        stale_approval = self._apply_payment(order_id, "event-stale-approval-test", "payment-refund-test", "approved")
+        self.assertEqual(stale_approval["result"], "duplicate")
+        duplicate_refund = self._apply_payment(order_id, "event-refunded-test", "payment-refund-test", "refunded")
+        self.assertEqual(duplicate_refund["result"], "duplicate")
+        with self.db.cursor() as cur:
+            cur.execute("SELECT mp_provider_status FROM public.orders WHERE id=%s", (str(order_id),))
+            self.assertEqual(cur.fetchone()[0], "refunded")
+
+    def test_post_payment_exception_updates_fulfilled_order_without_reversing_logistics(self):
+        order_id, amount = self._create_paid_wizard_order(status="shipped")
+        with self.db.cursor() as cur:
+            cur.execute("SELECT mp_payment_id FROM public.orders WHERE id=%s", (str(order_id),))
+            payment_id = cur.fetchone()[0]
+        result = self._apply_payment(order_id, "event-chargeback-shipped", payment_id, "charged_back", amount)
+        self.assertEqual(result["result"], "payment_exception")
+        with self.db.cursor() as cur:
+            cur.execute("SELECT status,mp_provider_status FROM public.orders WHERE id=%s", (str(order_id),))
+            row = cur.fetchone()
+            self.assertEqual(row["status"], "shipped")
+            self.assertEqual(row["mp_provider_status"], "charged_back")
 
     def test_order_status_trigger_blocks_skipped_and_reversed_transitions(self):
         order_id = self._new_checkout_order()

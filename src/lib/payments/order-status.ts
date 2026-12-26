@@ -25,6 +25,9 @@ export function isPaymentRetryAvailable(order: OrderPaymentSnapshot): boolean {
 }
 
 export function orderPaymentStatusLabel(order: OrderPaymentSnapshot): string {
+  if (order.mp_provider_status === "refunded") return "Pago reembolsado por Mercado Pago · revisión manual";
+  if (order.mp_provider_status === "partially_refunded") return "Pago parcialmente reembolsado · revisión manual";
+  if (order.mp_provider_status === "charged_back") return "Contracargo reportado por Mercado Pago · revisión manual";
   if (isVerifiedPaidOrder(order)) {
     const labels: Record<string, string> = {
       paid: "Pago confirmado",

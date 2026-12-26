@@ -55,7 +55,8 @@ export async function POST(request: Request) {
     const validation = validateMercadoPagoPayment(payment, order);
     if (!validation.ok) return NextResponse.json({ error: validation.reason }, { status: 409 });
 
-    const providerEventId = `payment:${paymentId}:status:${payment.status}`;
+    const payloadDigest = paymentPayloadDigest(payment);
+    const providerEventId = `payment:${paymentId}:status:${payment.status}:${payloadDigest}`;
     const { data: result, error: rpcError } = await admin.rpc("apply_verified_mercadopago_payment", {
       p_provider_event_id: providerEventId,
       p_provider_payment_id: paymentId,
@@ -63,7 +64,7 @@ export async function POST(request: Request) {
       p_provider_status: payment.status,
       p_amount_ars: validation.amountArs,
       p_currency: validation.currency,
-      p_payload_sha256: paymentPayloadDigest(payment)
+      p_payload_sha256: payloadDigest
     });
     if (rpcError || !result) return NextResponse.json({ error: "No se pudo aplicar el evento verificado; Mercado Pago puede reintentarlo." }, { status: 503 });
     if (payment.status === "approved" && order.memorial_id) {
