@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Iniciá sesión para consultar tus avisos." }, { status: 401, headers: noStore });
   }
   const rawOffset = new URL(request.url).searchParams.get("offset") ?? "0";
-  if (!/^\\d{1,6}$/.test(rawOffset)) {
+  if (!/^\d{1,6}$/.test(rawOffset)) {
     return NextResponse.json({ error: "La página solicitada no es válida." }, { status: 400, headers: noStore });
   }
   const offset = Number(rawOffset);
