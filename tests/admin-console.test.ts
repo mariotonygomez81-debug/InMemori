@@ -402,7 +402,7 @@ test("global audit history is paginated and filtered on the server with stable o
   assert.match(api,/params\.get\("action"\)/);
   assert.match(api,/params\.get\("targetType"\)/);
   assert.match(api,/params\.get\("targetId"\)/);
-  assert.match(api,/TARGET_TYPES = new Set\(\["all","order","user_access","platform"\]\)/);
+  assert.match(api,/const TARGET_TYPES = new Set\(\["all","order","user_access","platform"\]\)/);
   assert.match(api,/\.order\("created_at", \{ ascending: false \}\)/);
   assert.match(api,/\.order\("id", \{ ascending: false \}\)/);
   assert.match(api,/\.range\(offset, offset \+ PAGE_SIZE\)/);
