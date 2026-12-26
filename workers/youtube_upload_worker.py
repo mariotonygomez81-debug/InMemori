@@ -220,11 +220,17 @@ def mark_retry_or_error(db: Client, job: dict[str, Any], error: Exception) -> No
     token = str(job.get("youtube_upload_claim_token") or "")
     if not token:
         raise RuntimeError("YOUTUBE_UPLOAD_CLAIM_TOKEN_MISSING")
-    db.rpc("fail_youtube_upload", {
-        "p_job_id": str(job["id"]), "p_claim_token": token,
-        "p_status": "error" if terminal else "retry",
-        "p_error": str(error)[:4000], "p_next_attempt_at": next_attempt_at,
-    }).execute()
+    try:
+        db.rpc("fail_youtube_upload", {
+            "p_job_id": str(job["id"]), "p_claim_token": token,
+            "p_status": "error" if terminal else "retry",
+            "p_error": str(error)[:4000], "p_next_attempt_at": next_attempt_at,
+        }).execute()
+    except Exception as persistence_error:  # noqa: BLE001 - stale attempts are expected after lease recovery
+        if "YOUTUBE_UPLOAD_CLAIM_STALE" in str(persistence_error):
+            LOG.info("Ignoring failure from superseded YouTube upload attempt for job %s", job["id"])
+            return
+        raise
     LOG.exception("YouTube upload failed for render job %s", job["id"])
 
 
@@ -268,7 +274,8 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
         write_heartbeat("youtube", job_id=job_id, state="idle", video_id=video_id)
         LOG.info("Uploaded memorial job %s as private YouTube video %s", job_id, video_id)
     except Exception as error:  # noqa: BLE001 - persist all recoverable API/storage failures
-        write_heartbeat("youtube", job_id=job_id, state="error", error=str(error)[:500])
+        stale_claim = "YOUTUBE_UPLOAD_CLAIM_STALE" in str(error)
+        write_heartbeat("youtube", job_id=job_id, state="stale" if stale_claim else "error", error=str(error)[:500])
         mark_retry_or_error(db, job, error)
 
 

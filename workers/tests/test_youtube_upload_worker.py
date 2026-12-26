@@ -417,12 +417,12 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
         stale = dict(self.db.job)
         self.db.job["youtube_upload_claim_token"] = "33333333-3333-4333-8333-333333333333"
         with mock.patch.object(worker, "youtube_client") as client:
-            with self.assertRaisesRegex(RuntimeError, "YOUTUBE_UPLOAD_CLAIM_STALE"):
-                worker.process_job(self.db, stale)
+            worker.process_job(self.db, stale)
         client.assert_not_called()
         self.assertEqual(self.db.downloads, [])
         self.assertEqual(self.db.completed, [])
         self.assertEqual(self.db.updates, [])
+        self.assertEqual(self.db.job["youtube_upload_status"], "processing")
 
     def test_worker_renews_lease_and_uses_fenced_completion(self):
         self.process()
