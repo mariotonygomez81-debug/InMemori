@@ -56,23 +56,34 @@ export function YoutubeVideoManagementPanel() {
   const [renderFilter, setRenderFilter] = useState<"all" | RenderStatus>("all");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [hasMore, setHasMore] = useState(false);
+  const [nextOffset, setNextOffset] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState("");
   const loadVersion = useRef(0);
+  const loadMoreInFlight = useRef(false);
   const retryInFlight = useRef(new Set<string>());
 
   const load = useCallback(async () => {
     const version = ++loadVersion.current;
     setLoading(true);
+    setLoadingMore(false);
+    setLoadMoreError("");
     setError("");
+    setHasMore(false);
+    setNextOffset(0);
+    loadMoreInFlight.current = false;
     try {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ offset: "0" });
       if (youtubeFilter !== "all") params.set("status", youtubeFilter);
-      const suffix = params.size ? `?${params.toString()}` : "";
-      const response = await fetch(`/api/admin/videos${suffix}`, { cache: "no-store" });
+      const response = await fetch(`/api/admin/videos?${params.toString()}`, { cache: "no-store" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo consultar el estado de YouTube.");
       if (version !== loadVersion.current) return;
       const rows = Array.isArray(result.jobs) ? result.jobs as VideoJob[] : [];
       setJobs(rows);
+      setHasMore(result.page?.hasMore === true);
+      setNextOffset(Number.isSafeInteger(result.page?.nextOffset) ? result.page.nextOffset : 0);
     } catch (reason) {
       if (version !== loadVersion.current) return;
       setJobs([]);
@@ -81,6 +92,35 @@ export function YoutubeVideoManagementPanel() {
       if (version === loadVersion.current) setLoading(false);
     }
   }, [youtubeFilter]);
+
+  const loadMore = useCallback(async () => {
+    if (!hasMore || loading || loadingMore || loadMoreInFlight.current) return;
+    const version = loadVersion.current;
+    const offset = nextOffset;
+    loadMoreInFlight.current = true;
+    setLoadingMore(true);
+    setLoadMoreError("");
+    try {
+      const params = new URLSearchParams({ offset: String(offset) });
+      if (youtubeFilter !== "all") params.set("status", youtubeFilter);
+      const response = await fetch(`/api/admin/videos?${params.toString()}`, { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se pudieron cargar más trabajos.");
+      if (version !== loadVersion.current) return;
+      const rows = Array.isArray(result.jobs) ? result.jobs as VideoJob[] : [];
+      setJobs(current => {
+        const known = new Set(current.map(job => job.id));
+        return [...current, ...rows.filter(job => !known.has(job.id))];
+      });
+      setHasMore(result.page?.hasMore === true);
+      setNextOffset(Number.isSafeInteger(result.page?.nextOffset) ? result.page.nextOffset : offset + rows.length);
+    } catch (reason) {
+      if (version === loadVersion.current) setLoadMoreError(reason instanceof Error ? reason.message : "No se pudieron cargar más trabajos.");
+    } finally {
+      loadMoreInFlight.current = false;
+      if (version === loadVersion.current) setLoadingMore(false);
+    }
+  }, [hasMore, loading, loadingMore, nextOffset, youtubeFilter]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -123,7 +163,7 @@ export function YoutubeVideoManagementPanel() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-semibold">Producción multimedia y videos privados</h2>
-          <p className="mt-1 text-sm text-slate/60">Seguimiento de renders y sincronización de MP4. Se consultan los últimos 100 trabajos de render, incluidos los que todavía no tienen MP4 privado. Los indicadores reflejan únicamente ese conjunto.</p>
+          <p className="mt-1 text-sm text-slate/60">Seguimiento paginado de renders y sincronización de MP4, incluidos los trabajos que todavía no tienen MP4 privado. Los indicadores resumen los trabajos cargados y se amplían al avanzar por el historial.</p>
         </div>
         <button type="button" onClick={() => void load()} disabled={loading || Boolean(busyId)} aria-busy={loading} className="rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">
           {loading ? "Actualizando…" : "Actualizar estados"}
@@ -176,7 +216,8 @@ export function YoutubeVideoManagementPanel() {
 
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-      {!loading && !error && <p className="text-xs text-slate/50">{visibleJobs.length} de {jobs.length} trabajos recientes visibles con los filtros actuales.</p>}
+      {!loading && !error && <p className="text-xs text-slate/50">{visibleJobs.length} de {jobs.length} trabajos cargados visibles con los filtros actuales. Los indicadores resumen únicamente los trabajos cargados.</p>}
+      {loadMoreError && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{loadMoreError} Los trabajos ya cargados se conservaron.</p>}
       {loading ? <p className="py-5 text-sm text-slate-500">Consultando trabajos de video…</p> :
         error ? <p className="py-5 text-sm text-slate-500">Los datos anteriores se ocultaron porque no se pudo confirmar la consulta actual.</p> :
         visibleJobs.length === 0 ? <p className="py-5 text-sm text-slate-500">No hay trabajos que coincidan con los filtros actuales.</p> :
@@ -219,6 +260,8 @@ export function YoutubeVideoManagementPanel() {
               </tbody>
             </table>
           </div>}
+      {!loading && !error && hasMore && <div className="flex justify-center pt-2"><button type="button" onClick={() => void loadMore()} disabled={loadingMore || Boolean(busyId)} aria-busy={loadingMore} className="rounded-full border border-slate/20 px-5 py-3 text-sm font-semibold disabled:opacity-50">{loadingMore ? "Cargando más trabajos…" : "Cargar más trabajos"}</button></div>}
+      {!loading && !error && !hasMore && jobs.length > 0 && <p className="text-center text-xs text-slate/45">Se alcanzó el final del historial disponible para este filtro.</p>}
     </section>
   );
 }

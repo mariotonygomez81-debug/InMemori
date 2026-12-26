@@ -67,7 +67,7 @@ test("admin multimedia panel summarizes real render and private-upload states wi
   assert.match(panel, /Estado de render no reconocido/);
   assert.match(panel, /Estado de sincronización no reconocido/);
   assert.match(panel, /aria-valuenow/);
-  assert.match(panel, /últimos 100 trabajos de render/);
+  assert.match(panel, /Seguimiento paginado de renders/);
 });
 
 test("admin multimedia refresh discards stale responses and hides unconfirmed old data", () => {
@@ -122,4 +122,34 @@ test("admin multimedia includes render jobs without private MP4 and exposes only
   assert.ok(panel.includes("Intentos (render / YouTube)"));
   assert.ok(panel.includes("Próximo render:"));
   assert.ok(panel.includes("job.render_error"));
+});
+
+
+test("admin multimedia inventory paginates with a stable server-side cursor and no-store metadata", () => {
+  const api = read("src/app/api/admin/videos/route.ts");
+  const panel = read("src/components/admin/YoutubeVideoManagementPanel.tsx");
+  assert.match(api, /const PAGE_SIZE = 100/);
+  assert.match(api, /const MAX_OFFSET = 100_000/);
+  assert.match(api, /\.order\("updated_at", \{ ascending: false \}\)[\s\S]*?\.order\("id", \{ ascending: false \}\)/);
+  assert.match(api, /\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(api, /\.slice\(0, PAGE_SIZE\)/);
+  assert.match(api, /hasMore, nextOffset/);
+  assert.match(api, /Number\.isSafeInteger\(offset\)/);
+  assert.match(api, /private, no-store/);
+  assert.match(panel, /params\.set\("offset", String\(offset\)\)/);
+  assert.match(panel, /setJobs\(current =>/);
+  assert.match(panel, /known\.has\(job\.id\)/);
+  assert.match(panel, /Los trabajos ya cargados se conservaron/);
+  assert.match(panel, /Cargar más trabajos/);
+  assert.match(panel, /result\.page\?\.hasMore/);
+});
+
+test("admin multimedia pagination never changes private YouTube policy or creates automatic retries", () => {
+  const api = read("src/app/api/admin/videos/route.ts");
+  const panel = read("src/components/admin/YoutubeVideoManagementPanel.tsx");
+  assert.match(api, /privacy|privateHeaders/);
+  assert.match(api, /admin_retry_youtube_upload/);
+  assert.match(panel, /onClick=\{\(\) => void retry\(job\.id\)\}/);
+  assert.match(panel, /retryInFlight\.current\.has\(jobId\)/);
+  assert.doesNotMatch(panel, /setInterval|setTimeout|automaticRetry|autoRetry/);
 });

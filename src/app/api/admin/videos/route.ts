@@ -8,6 +8,9 @@ export const revalidate = 0;
 
 const retrySchema = z.object({ jobId: z.string().uuid() }).strict();
 const allowedStatuses = ["not_required", "pending", "processing", "retry", "uploaded", "error"] as const;
+const PAGE_SIZE = 100;
+const MAX_OFFSET = 100_000;
+const privateHeaders = { "Cache-Control": "private, no-store, max-age=0", "Vary": "Cookie" };
 
 function safeError(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -40,27 +43,36 @@ function safeRenderError(value: unknown): string | null {
 
 export async function GET(request: Request) {
   const context = await getAdminContext();
-  if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, { status: 403, headers: privateHeaders });
 
-  const status = new URL(request.url).searchParams.get("status");
+  const params = new URL(request.url).searchParams;
+  const status = params.get("status");
+  const rawOffset = params.get("offset") ?? "0";
+  const offset = /^\\d{1,6}$/.test(rawOffset) ? Number(rawOffset) : Number.NaN;
   if (status && !allowedStatuses.includes(status as typeof allowedStatuses[number])) {
-    return NextResponse.json({ error: "Estado de YouTube inválido." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ error: "Estado de YouTube inválido." }, { status: 400, headers: privateHeaders });
+  }
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > MAX_OFFSET) {
+    return NextResponse.json({ error: "Desplazamiento de página inválido." }, { status: 400, headers: privateHeaders });
   }
 
   try {
     let query = context.admin.from("render_jobs")
       .select("id,memorial_id,status,progress,current_step,error_log,render_attempts,render_next_attempt_at,youtube_upload_status,youtube_video_id,youtube_video_url,youtube_uploaded_at,youtube_upload_error,youtube_upload_attempts,youtube_next_attempt_at,created_at,updated_at")
       .order("updated_at", { ascending: false })
-      .limit(100);
+      .order("id", { ascending: false })
+      .range(offset, offset + PAGE_SIZE);
     if (status) query = query.eq("youtube_upload_status", status);
-    const { data: jobs, error } = await query;
-    if (error) return NextResponse.json({ error: "No se pudo consultar el estado de los videos privados." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    const { data: page, error } = await query;
+    if (error) return NextResponse.json({ error: "No se pudo consultar el estado de los videos privados." }, { status: 503, headers: privateHeaders });
 
-    const memorialIds = Array.from(new Set((jobs ?? []).map(job => job.memorial_id)));
+    const hasMore = (page ?? []).length > PAGE_SIZE;
+    const jobs = (page ?? []).slice(0, PAGE_SIZE);
+    const memorialIds = Array.from(new Set(jobs.map(job => job.memorial_id)));
     const { data: memorials, error: memorialError } = memorialIds.length
       ? await context.admin.from("memorials").select("id,slug,full_name").in("id", memorialIds)
       : { data: [], error: null };
-    if (memorialError) return NextResponse.json({ error: "No se pudieron resolver los homenajes asociados." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    if (memorialError) return NextResponse.json({ error: "No se pudieron resolver los homenajes asociados." }, { status: 503, headers: privateHeaders });
 
     const byId = new Map((memorials ?? []).map(memorial => [memorial.id, memorial]));
     const rows = (jobs ?? []).map(job => ({
@@ -82,24 +94,24 @@ export async function GET(request: Request) {
       created_at: job.created_at,
       updated_at: job.updated_at
     }));
-    return NextResponse.json({ jobs: rows }, { headers: { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" } });
+    return NextResponse.json({ jobs: rows, page: { offset, limit: PAGE_SIZE, hasMore, nextOffset: hasMore ? offset + PAGE_SIZE : null } }, { headers: privateHeaders });
   } catch {
-    return NextResponse.json({ error: "No se pudo consultar el estado de los videos privados." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ error: "No se pudo consultar el estado de los videos privados." }, { status: 503, headers: privateHeaders });
   }
 }
 
 export async function POST(request: Request) {
   const context = await getAdminContext();
-  if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, { status: 403, headers: privateHeaders });
 
   let raw: unknown;
   try {
     raw = await readJsonBodyLimited(request, 4096);
   } catch (error) {
-    return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Solicitud inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Solicitud inválida." }, { status: 400, headers: privateHeaders });
   }
   const parsed = retrySchema.safeParse(raw);
-  if (!parsed.success) return NextResponse.json({ error: "Trabajo de video inválido." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+  if (!parsed.success) return NextResponse.json({ error: "Trabajo de video inválido." }, { status: 400, headers: privateHeaders });
 
   const { data, error } = await context.admin.rpc("admin_retry_youtube_upload", {
     p_actor_id: context.user.id,
@@ -107,10 +119,10 @@ export async function POST(request: Request) {
   });
   if (error) {
     const message = error.message ?? "";
-    if (message.includes("YOUTUBE_ADMIN_RETRY_ACTOR_FORBIDDEN")) return NextResponse.json({ error: "El permiso administrativo ya no está vigente." }, { status: 403, headers: { "Cache-Control": "no-store" } });
-    if (message.includes("YOUTUBE_ADMIN_RETRY_JOB_NOT_FOUND")) return NextResponse.json({ error: "No se encontró el trabajo de video." }, { status: 404, headers: { "Cache-Control": "no-store" } });
-    if (message.includes("YOUTUBE_ADMIN_RETRY_NOT_ALLOWED")) return NextResponse.json({ error: "Solo se puede reintentar una subida fallida con el MP4 privado disponible." }, { status: 409, headers: { "Cache-Control": "no-store" } });
-    return NextResponse.json({ error: "No se pudo reencolar la subida privada." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    if (message.includes("YOUTUBE_ADMIN_RETRY_ACTOR_FORBIDDEN")) return NextResponse.json({ error: "El permiso administrativo ya no está vigente." }, { status: 403, headers: privateHeaders });
+    if (message.includes("YOUTUBE_ADMIN_RETRY_JOB_NOT_FOUND")) return NextResponse.json({ error: "No se encontró el trabajo de video." }, { status: 404, headers: privateHeaders });
+    if (message.includes("YOUTUBE_ADMIN_RETRY_NOT_ALLOWED")) return NextResponse.json({ error: "Solo se puede reintentar una subida fallida con el MP4 privado disponible." }, { status: 409, headers: privateHeaders });
+    return NextResponse.json({ error: "No se pudo reencolar la subida privada." }, { status: 503, headers: privateHeaders });
   }
-  return NextResponse.json({ result: data }, { status: 202, headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ result: data }, { status: 202, headers: privateHeaders });
 }
