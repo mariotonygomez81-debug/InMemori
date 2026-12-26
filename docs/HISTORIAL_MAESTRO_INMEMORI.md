@@ -8328,3 +8328,47 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - PR #1: abierta, Draft, sin merge. `main`: `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
 - `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no se modificó.
 - Progreso global estimado: 80% → **81%**. El procesador está implementado y validado en CI, pero la liberación productiva permanece cerrada y la plataforma 1.0 aún requiere trabajo restante.
+
+
+## Hito 164 — notificaciones internas por eventos reales y bandeja del titular
+
+**Punto de partida:** HEAD documental `67925f41a9d3bbb477ea411b675a5eb03d135401`. Se leyeron primero los cuatro documentos rectores actualizados. La CI automática del HEAD de partida estaba completamente verde: 6/6 PR y 2/2 push SUCCESS. PR #1 abierta Draft, sin merge; main intacta.
+
+### Inventario y gap elegido
+
+- Ya existían la cronología de pedidos, seguimiento de despacho, soporte privado usuario/admin, dashboard del titular y exportación.
+- No existía una bandeja transversal ni un aviso visible cuando un pedido cambiaba o soporte respondía. El titular debía entrar manualmente a cada sección.
+- Se eligió implementar avisos internos persistentes, disparados desde eventos ya persistidos, sin email/push externo ni dependencias nuevas.
+
+### Implementación
+
+- Migración `supabase/migrations/067_owner_scoped_in_app_notifications.sql`: tabla privada con tipo, título, cuerpo breve, destino interno, `source_key` idempotente, fecha y `read_at`; índices por feed y pendientes.
+- Triggers PostgreSQL sobre `order_status_events` (solo `status_changed`) y `support_ticket_messages` (solo respuesta admin) crean el aviso en la misma transacción del evento. Se omiten avisos durante estados de procesamiento/verificación/completado de eliminación. Los textos de pedido se traducen a estados comprensibles; no se copia el cuerpo privado del mensaje.
+- API `src/app/api/notifications/route.ts`: GET de sesión autenticada, owner-scoped, máximo 50 avisos y conteo unread completo; PATCH same-origin/CSRF para lectura individual o masiva. El titular se obtiene exclusivamente de Auth; no hay selector de user_id en el payload.
+- Componente `src/components/dashboard/NotificationCenter.tsx` integrado en `src/app/dashboard/page.tsx`: navegación «Avisos», contador, categorías, fechas, enlaces a pedido/soporte, actualización y acciones de lectura. Estados vacíos, error y busy visibles.
+- Contenido y metadatos inmutables; la lectura es monotónica. `source_key` único evita duplicados por reintentos. RLS activa, sin políticas browser; los permisos de tabla quedan en service_role.
+- Privacidad/retención: se incorpora `user_notifications` al inventario de `workers/account_deletion_processor.py`. La RPC `remove_account_deletion_notifications` exige run en `storage_cleaned`, lease válido y que todas las notificaciones existentes estén registradas en el manifiesto sellado; elimina únicamente las del titular. El worker invoca la RPC antes del tratamiento restante. Si quedan avisos sin manifestar, la ejecución se bloquea.
+- Tests PostgreSQL crean una transición real de pedido y una respuesta de soporte, verifican dos avisos y confirman su borrado por el procesador. Tests TypeScript verifican triggers, API, UI, matrices y contrato de privacidad. Ambas matrices API_SECURITY_MATRIX se actualizan de 60 a 61 rutas. El workflow migration-chain aplica 067 y verifica permisos, triggers, índices y grants RPC.
+
+### Archivos principales
+
+- `supabase/migrations/067_owner_scoped_in_app_notifications.sql`
+- `src/app/api/notifications/route.ts`
+- `src/components/dashboard/NotificationCenter.tsx`
+- `src/app/dashboard/page.tsx`
+- `workers/account_deletion_processor.py`
+- `workers/tests/test_account_deletion_processor_postgres.py`
+- `tests/notifications.test.ts`
+- `tests/support-center.test.ts`
+- `.github/workflows/migration-chain-postgres.yml`
+- `docs/API_SECURITY_MATRIX_HITO_036.md` y `docs/API_SECURITY_MATRIX_HITO036.md`
+
+### Verificación y estado
+
+- SHA funcional/documental: `392e9d0c312b9dd0bdd3784af8d7b0f68cb8b80a`.
+- CI automática: 6/6 workflows pull_request SUCCESS y 3/3 push SUCCESS (9/9).
+- App checks: TypeScript estricto PASS; **377/377 pruebas PASS, 0 fallos**; ESLint 0 errores y 5 warnings no bloqueantes.
+- PostgreSQL desechable aplicó migraciones hasta 067 y verificó esquema privado, RLS, grants, triggers, índices, RPC de borrado server-only, eventos de pedido/soporte y eliminación de avisos del manifiesto: SUCCESS. Render queue, audio privado, vídeo read-only, Docker runtime contract y npm/lockfile: SUCCESS.
+- La migración 067 solo se aplicó en CI desechable. No hubo escrituras remotas Supabase/Storage, Render, despliegues, workflows manuales ni pruebas locales. Sin dependencias ni servicios externos nuevos.
+- PR #1 abierta Draft, no mergeada. `main`: `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. Prompt Maestro de Mejoras Futuras permanece intacto.
+- Progreso global estimado: 81% → **82%** por la nueva bandeja persistente y su integración de privacidad.
