@@ -2794,3 +2794,14 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - Se agregan pruebas unitarias aisladas para latch cerrado sin I/O, apertura literal, límite de una solicitud, reutilización del cliente y heartbeat. El contrato Docker estático y la CI de supervisor se amplían para PR; no se ejecutan pruebas localmente.
 - No se añade migración, dependencia, servicio, recurso ni configuración de Render. No se ejecutan operaciones remotas, tratamientos reales, despliegues ni workflows manuales.
 - La interfaz administrativa conserva la distinción entre disabled, processing, blocked/manual review, verification failed y completed; solo las ocho verificaciones del procesador pueden habilitar el estado final.
+
+## HITO 167 — observabilidad administrativa del trabajador de privacidad
+
+- El gap encontrado tras el Hito 166 era que el supervisor ya incluía el proceso `account-deletion`, pero la bandeja administrativa de privacidad no mostraba su disponibilidad real. Una solicitud aprobada podía quedar visible sin que el administrador distinguiera worker listo, en tratamiento, deshabilitado por latch, degradado o sin telemetría.
+- `GET /api/admin/account-deletions` consulta el endpoint local `127.0.0.1:WORKER_HEALTH_PORT/healthz` solo después de validar sesión y alcance global. La lectura tiene timeout corto, no-store y fallback `unknown`; no depende de servicios externos ni escribe datos.
+- La API extrae únicamente estado normalizado, proceso vivo, antigüedad del heartbeat y contador de reinicios del worker `account-deletion`. No expone PID, último error, variables de entorno, secretos, rutas internas ni snapshots de otros workers.
+- La bandeja `AccountDeletionInbox` distingue Disponible, Procesando, Tratamiento deshabilitado, Degradado y Estado desconocido. Explica expresamente que la compuerta cerrada significa que no se ejecutan eliminaciones. Un estado de worker saludable nunca equivale a una solicitud completada.
+- El contrato de contenedor se actualiza para esperar los tres procesos (render, YouTube y account-deletion), verificar su presencia y preservar la independencia de reinicios. La prueba de integración viva sigue opt-in y no se ejecuta en este hito.
+- `start.sh` y el docstring del supervisor se alinean con el conjunto real de procesos.
+- No se agregan migraciones, escrituras Supabase/Storage, endpoints públicos, permisos nuevos, secretos ni configuración remota. No se abre `ACCOUNT_DELETION_PROCESSOR_RELEASED`.
+- Los contratos automáticos incluyen el nuevo estado administrativo y el inventario de los tres workers. No se ejecutan pruebas locales ni workflows manuales.
