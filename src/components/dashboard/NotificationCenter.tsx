@@ -1,0 +1,112 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Bell, Check, CheckCheck, MessageCircle, Package } from "lucide-react";
+
+type Notification = {
+  id: string;
+  notification_type: "order_status" | "support_reply";
+  title: string;
+  body: string;
+  href: "/dashboard#ordenes" | "/dashboard#soporte";
+  created_at: string;
+  read_at: string | null;
+};
+
+const formatDate = (value: string) => new Intl.DateTimeFormat("es-AR", {
+  dateStyle: "medium", timeStyle: "short"
+}).format(new Date(value));
+
+export function NotificationCenter() {
+  const [items, setItems] = useState<Notification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/notifications", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudieron cargar tus avisos.");
+      setItems((data.notifications ?? []) as Notification[]);
+      setUnreadCount(Number(data.unreadCount ?? 0));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "La bandeja no está disponible.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function markRead(id?: string) {
+    const key = id ?? "all";
+    setBusy(key);
+    setError("");
+    try {
+      const response = await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(id ? { notificationId: id } : { markAll: true }),
+        cache: "no-store"
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudo actualizar la bandeja.");
+      const now = new Date().toISOString();
+      setItems(current => current.map(item => !id || item.id === id
+        ? { ...item, read_at: item.read_at ?? now } : item));
+      setUnreadCount(current => Math.max(0, current - Number(data.updated ?? 0)));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo actualizar el aviso.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <section id="avisos" aria-busy={loading} className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Novedades de tu espacio</p>
+          <div className="mt-1 flex items-center gap-3">
+            <Bell size={22} className="text-[#A66B4B]" aria-hidden="true" />
+            <h2 className="font-display text-2xl font-semibold">Notificaciones</h2>
+            {unreadCount > 0 && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">{unreadCount} sin leer</span>}
+          </div>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Avisos privados sobre cambios en tus pedidos y respuestas del equipo de soporte.</p>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => void load()} disabled={loading || Boolean(busy)} className="min-h-10 rounded-full border border-slate-200 px-4 text-xs font-semibold text-slate-700 disabled:opacity-50">Actualizar</button>
+          {unreadCount > 0 && <button type="button" onClick={() => void markRead()} disabled={loading || Boolean(busy)} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white disabled:opacity-50"><CheckCheck size={14}/>Leer todas</button>}
+        </div>
+      </div>
+
+      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {loading && !items.length ? <p className="mt-5 text-sm text-slate-500">Cargando tus avisos…</p>
+        : items.length === 0 ? <div className="mt-5 rounded-2xl bg-[#F4F0E8] p-5"><p className="text-sm font-semibold text-slate-800">Todavía no hay novedades.</p><p className="mt-1 text-sm text-slate-500">Cuando haya un cambio en tus pedidos o una respuesta de soporte, lo vas a encontrar acá.</p></div>
+        : <ul className="mt-5 space-y-2">
+          {items.map(item => {
+            const Icon = item.notification_type === "support_reply" ? MessageCircle : Package;
+            return <li key={item.id} className={item.read_at ? "rounded-2xl border border-slate-200 bg-white p-4" : "rounded-2xl border border-amber-200 bg-amber-50/70 p-4"}>
+              <div className="flex items-start gap-3">
+                <span className="mt-1 rounded-xl bg-white p-2 text-[#A66B4B]"><Icon size={18} aria-hidden="true"/></span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold text-[#17232B]">{item.title}</h3>{!item.read_at && <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-950">Nueva</span>}</div>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">{item.body}</p>
+                  <p className="mt-2 text-xs text-slate-400">{formatDate(item.created_at)}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <Link href={item.href} className="text-xs font-bold text-amber-800 underline-offset-4 hover:underline">{item.notification_type === "support_reply" ? "Ver conversación" : "Ver pedido"}</Link>
+                    {!item.read_at && <button type="button" onClick={() => void markRead(item.id)} disabled={Boolean(busy)} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 underline-offset-4 hover:underline disabled:opacity-50">{busy === item.id ? "Actualizando…" : <><Check size={13}/>Marcar como leída</>}</button>}
+                  </div>
+                </div>
+              </div>
+            </li>;
+          })}
+        </ul>}
+    </section>
+  );
+}
