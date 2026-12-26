@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Archive, ArrowUpRight, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
@@ -30,9 +30,13 @@ type Story = {
 type StoryCollectionProps = {
   stories: Story[];
   initialHasMore: boolean;
+  initialTotalCount: number | null;
+  initialReviewCount: number | null;
   verifiedPaidOrderIds: string[];
   capsuleEligibleOrderIds: string[];
 };
+
+type LibraryFilters = { query: string; status: string; category: string; sort: string };
 
 const purposeLabels: Record<string, string> = {
   memorial: "Homenaje",
@@ -86,45 +90,127 @@ function statusDescription(story: Story) {
   return "Esta historia no está disponible públicamente. Su contenido permanece fuera de la página pública.";
 }
 
-export function StoryCollection({ stories, initialHasMore, verifiedPaidOrderIds: initialVerifiedPaidOrderIds, capsuleEligibleOrderIds: initialCapsuleEligibleOrderIds }: StoryCollectionProps) {
+export function StoryCollection({ stories, initialHasMore, initialTotalCount, initialReviewCount, verifiedPaidOrderIds: initialVerifiedPaidOrderIds, capsuleEligibleOrderIds: initialCapsuleEligibleOrderIds }: StoryCollectionProps) {
+  const router = useRouter();
+  const [isRefreshing, startRefresh] = useTransition();
+  const storiesRequestId = useRef(0);
   const [loadedStories, setLoadedStories] = useState(stories);
   const [verifiedPaidOrderIds, setVerifiedPaidOrderIds] = useState(initialVerifiedPaidOrderIds);
   const [capsuleEligibleOrderIds, setCapsuleEligibleOrderIds] = useState(initialCapsuleEligibleOrderIds);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [nextOffset, setNextOffset] = useState(stories.length);
+  const [totalCount, setTotalCount] = useState<number | null>(initialTotalCount);
+  const [reviewCount, setReviewCount] = useState<number | null>(initialReviewCount);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState("");
+  const [searchError, setSearchError] = useState("");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState("newest");
+  const [appliedFilters, setAppliedFilters] = useState<LibraryFilters>({ query: "", status: "all", category: "all", sort: "newest" });
+  const [archiveBusyId, setArchiveBusyId] = useState<string | null>(null);
+  const [archiveError, setArchiveError] = useState("");
+  const [archiveNotice, setArchiveNotice] = useState("");
+
   useEffect(() => {
+    storiesRequestId.current += 1;
     setLoadedStories(stories);
     setVerifiedPaidOrderIds(initialVerifiedPaidOrderIds);
     setCapsuleEligibleOrderIds(initialCapsuleEligibleOrderIds);
     setHasMore(initialHasMore);
     setNextOffset(stories.length);
-  }, [stories, initialHasMore, initialVerifiedPaidOrderIds, initialCapsuleEligibleOrderIds]);
-  const router = useRouter();
-  const [isRefreshing, startRefresh] = useTransition();
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [sortOrder, setSortOrder] = useState("newest");
-  const [archiveBusyId, setArchiveBusyId] = useState<string | null>(null);
-  const [archiveError, setArchiveError] = useState("");
-  const [archiveNotice, setArchiveNotice] = useState("");
+    setTotalCount(initialTotalCount);
+    setReviewCount(initialReviewCount);
+    setIsLoadingMore(false);
+    setIsSearching(false);
+    setLoadMoreError("");
+    setSearchError("");
+    setQuery("");
+    setFilter("all");
+    setCategoryFilter("all");
+    setSortOrder("newest");
+    setAppliedFilters({ query: "", status: "all", category: "all", sort: "newest" });
+  }, [stories, initialHasMore, initialTotalCount, initialReviewCount, initialVerifiedPaidOrderIds, initialCapsuleEligibleOrderIds]);
+
+  async function searchStories(nextQuery = query, nextStatus = filter, nextCategory = categoryFilter, nextSort = sortOrder) {
+    const requestId = ++storiesRequestId.current;
+    const filters: LibraryFilters = { query: nextQuery.trim(), status: nextStatus, category: nextCategory, sort: nextSort };
+    setIsSearching(true);
+    setIsLoadingMore(false);
+    setSearchError("");
+    setLoadMoreError("");
+    try {
+      const params = new URLSearchParams({ offset: "0", status: filters.status, category: filters.category, sort: filters.sort });
+      if (filters.query) params.set("q", filters.query);
+      const response = await fetch("/api/dashboard/stories?" + params.toString(), { cache: "no-store" });
+      const payload = await response.json().catch(() => null) as {
+        stories?: Story[];
+        verifiedPaidOrderIds?: string[];
+        capsuleEligibleOrderIds?: string[];
+        reviewCount?: number | null;
+        page?: { hasMore?: boolean; nextOffset?: number | null; totalCount?: number | null };
+        error?: string;
+      } | null;
+      if (!response.ok || !payload || !Array.isArray(payload.stories) || !Array.isArray(payload.verifiedPaidOrderIds) || !Array.isArray(payload.capsuleEligibleOrderIds) || !payload.page) {
+        throw new Error(payload?.error || "No se pudo buscar en tu biblioteca.");
+      }
+      if (requestId !== storiesRequestId.current) return;
+      setLoadedStories(payload.stories);
+      setVerifiedPaidOrderIds(payload.verifiedPaidOrderIds);
+      setCapsuleEligibleOrderIds(payload.capsuleEligibleOrderIds);
+      setHasMore(payload.page.hasMore === true);
+      setNextOffset(typeof payload.page.nextOffset === "number" ? payload.page.nextOffset : payload.stories.length);
+      setTotalCount(typeof payload.page.totalCount === "number" ? payload.page.totalCount : null);
+      setReviewCount(typeof payload.reviewCount === "number" ? payload.reviewCount : null);
+      setAppliedFilters(filters);
+    } catch (error) {
+      if (requestId === storiesRequestId.current) setSearchError(error instanceof Error ? error.message : "No se pudo buscar en tu biblioteca.");
+    } finally {
+      if (requestId === storiesRequestId.current) setIsSearching(false);
+    }
+  }
+
   async function loadMoreStories() {
-    if (isLoadingMore || !hasMore) return;
+    if (isLoadingMore || isSearching || !hasMore) return;
+    const requestId = storiesRequestId.current;
     setIsLoadingMore(true); setLoadMoreError("");
     try {
-      const response = await fetch(`/api/dashboard/stories?offset=${nextOffset}`, { cache: "no-store" });
-      const payload = await response.json().catch(() => null) as { stories?: Story[]; verifiedPaidOrderIds?: string[]; capsuleEligibleOrderIds?: string[]; page?: { hasMore?: boolean; nextOffset?: number | null }; error?: string } | null;
-      if (!response.ok || !payload || !Array.isArray(payload.stories) || !Array.isArray(payload.verifiedPaidOrderIds) || !Array.isArray(payload.capsuleEligibleOrderIds) || !payload.page) throw new Error(payload?.error || "No se pudo cargar la siguiente página.");
+      const params = new URLSearchParams({
+        offset: String(nextOffset),
+        status: appliedFilters.status,
+        category: appliedFilters.category,
+        sort: appliedFilters.sort
+      });
+      if (appliedFilters.query) params.set("q", appliedFilters.query);
+      const response = await fetch("/api/dashboard/stories?" + params.toString(), { cache: "no-store" });
+      const payload = await response.json().catch(() => null) as {
+        stories?: Story[];
+        verifiedPaidOrderIds?: string[];
+        capsuleEligibleOrderIds?: string[];
+        reviewCount?: number | null;
+        page?: { hasMore?: boolean; nextOffset?: number | null; totalCount?: number | null };
+        error?: string;
+      } | null;
+      if (!response.ok || !payload || !Array.isArray(payload.stories) || !Array.isArray(payload.verifiedPaidOrderIds) || !Array.isArray(payload.capsuleEligibleOrderIds) || !payload.page) {
+        throw new Error(payload?.error || "No se pudo cargar la siguiente página.");
+      }
+      if (requestId !== storiesRequestId.current) return;
       setLoadedStories(current => { const ids = new Set(current.map(story => story.id)); return [...current, ...payload.stories!.filter(story => !ids.has(story.id))]; });
       setVerifiedPaidOrderIds(current => Array.from(new Set([...current, ...payload.verifiedPaidOrderIds!])));
       setCapsuleEligibleOrderIds(current => Array.from(new Set([...current, ...payload.capsuleEligibleOrderIds!])));
       setHasMore(payload.page.hasMore === true);
       setNextOffset(typeof payload.page.nextOffset === "number" ? payload.page.nextOffset : nextOffset + payload.stories.length);
-    } catch (error) { setLoadMoreError(error instanceof Error ? error.message : "No se pudo cargar la siguiente página."); }
-    finally { setIsLoadingMore(false); }
+      setTotalCount(typeof payload.page.totalCount === "number" ? payload.page.totalCount : totalCount);
+      setReviewCount(typeof payload.reviewCount === "number" ? payload.reviewCount : reviewCount);
+    } catch (error) {
+      if (requestId === storiesRequestId.current) setLoadMoreError(error instanceof Error ? error.message : "No se pudo cargar la siguiente página.");
+    } finally {
+      if (requestId === storiesRequestId.current) setIsLoadingMore(false);
+    }
   }
+
   async function changeArchiveState(story: Story, action: "archive" | "restore") {
     if (action === "archive" && !window.confirm("¿Archivar este borrador privado? No se eliminará la historia ni sus fotografías.")) return;
     setArchiveBusyId(story.id); setArchiveError(""); setArchiveNotice("");
@@ -137,65 +223,20 @@ export function StoryCollection({ stories, initialHasMore, verifiedPaidOrderIds:
     } catch (error) { setArchiveError(error instanceof Error ? error.message : "No se pudo actualizar el borrador."); }
     finally { setArchiveBusyId(null); }
   }
-  const visibleStories = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase("es-AR");
-    return loadedStories.filter(story => {
-      const searchableValues = [
-        story.full_name,
-        story.slug,
-        story.birth_date ?? "",
-        story.death_date ?? "",
-        story.created_at,
-        story.birth_date ? formatStoryDate(story.birth_date) : "",
-        story.death_date ? formatStoryDate(story.death_date) : "",
-        formatStoryDate(story.created_at),
-        story.epitaph ?? "",
-        purposeLabel(story.story_purpose),
-        categoryLabels[story.category] ?? story.category
-      ];
-      const matchesQuery = !normalizedQuery || searchableValues
-        .some(value => value.toLocaleLowerCase("es-AR").includes(normalizedQuery));
-      const matchesFilter = filter === "all" ? !story.archived_at : filter === "archived" ? Boolean(story.archived_at) : !story.archived_at && ((filter === "draft" && story.is_preview_draft && !story.is_public) || (filter === "published" && story.is_public && !story.is_preview_draft) || (filter === "private" && !story.is_public && !story.is_preview_draft) || (filter === "review" && story.is_preview_draft && story.is_public));
-      const matchesCategory = categoryFilter === "all" || story.category === categoryFilter;
-      return matchesQuery && matchesFilter && matchesCategory;
-    }).sort((a, b) => {
-      if (sortOrder === "oldest" || sortOrder === "newest") {
-        const aTime = Date.parse(a.created_at);
-        const bTime = Date.parse(b.created_at);
-        const difference = (Number.isFinite(aTime) ? aTime : 0) - (Number.isFinite(bTime) ? bTime : 0);
-        return sortOrder === "oldest" ? difference : -difference;
-      }
-      return a.full_name.localeCompare(b.full_name, "es-AR", { sensitivity: "base" });
-    });
-  }, [loadedStories, query, filter, categoryFilter, sortOrder]);
-  const libraryCounts = useMemo(() => ({
-    status: {
-      all: loadedStories.filter(story => !story.archived_at).length,
-      archived: loadedStories.filter(story => Boolean(story.archived_at)).length,
-      draft: loadedStories.filter(story => !story.archived_at && story.is_preview_draft && !story.is_public).length,
-      published: loadedStories.filter(story => !story.archived_at && story.is_public && !story.is_preview_draft).length,
-      private: loadedStories.filter(story => !story.archived_at && !story.is_public && !story.is_preview_draft).length,
-      review: loadedStories.filter(story => !story.archived_at && story.is_preview_draft && story.is_public).length
-    },
-    category: {
-      all: loadedStories.filter(story => !story.archived_at).length,
-      person: loadedStories.filter(story => !story.archived_at && story.category === "person").length,
-      pet: loadedStories.filter(story => !story.archived_at && story.category === "pet").length,
-      historical: loadedStories.filter(story => !story.archived_at && story.category === "historical").length
-    }
-  }), [loadedStories]);
-  const reviewCount = loadedStories.filter(story => !story.archived_at && story.is_preview_draft && story.is_public).length;
+  const visibleStories = loadedStories;
   const hasActiveCriteria = Boolean(query.trim()) || filter !== "all" || categoryFilter !== "all" || sortOrder !== "newest";
   const resetLibraryView = () => {
     setQuery("");
     setFilter("all");
     setCategoryFilter("all");
     setSortOrder("newest");
+    void searchStories("", "all", "all", "newest");
   };
 
   return (
     <div className="inmemori-story-library">
-      <div className="inmemori-story-controls mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]">
+      <form onSubmit={event => { event.preventDefault(); void searchStories(); }}>
+      <div className="inmemori-story-controls mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto_auto]">
         <div className="flex min-w-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-sm focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-100">
           <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2">
             <Search size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
@@ -213,21 +254,21 @@ export function StoryCollection({ stories, initialHasMore, verifiedPaidOrderIds:
           <SlidersHorizontal size={16} className="text-slate-400" aria-hidden="true" />
           <span className="sr-only">Filtrar historias</span>
           <select value={filter} onChange={event => setFilter(event.target.value)} className="min-w-32 bg-transparent py-2 font-semibold text-slate-700 outline-none">
-            <option value="all">Activas ({libraryCounts.status.all})</option>
-            <option value="archived">Archivadas ({libraryCounts.status.archived})</option>
-            <option value="draft">Borradores ({libraryCounts.status.draft})</option>
-            <option value="published">Publicadas ({libraryCounts.status.published})</option>
-            <option value="private">Privadas ({libraryCounts.status.private})</option>
-            <option value="review">Requieren revisión ({libraryCounts.status.review})</option>
+            <option value="all">Activas</option>
+            <option value="archived">Archivadas</option>
+            <option value="draft">Borradores</option>
+            <option value="published">Publicadas</option>
+            <option value="private">Privadas</option>
+            <option value="review">Requieren revisión</option>
           </select>
         </label>
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm">
           <span className="sr-only">Filtrar por tipo de historia</span>
           <select value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)} className="min-w-32 bg-transparent py-2 font-semibold text-slate-700 outline-none">
-            <option value="all">Todos los tipos ({libraryCounts.category.all})</option>
-            <option value="person">Personas ({libraryCounts.category.person})</option>
-            <option value="pet">Mascotas ({libraryCounts.category.pet})</option>
-            <option value="historical">Figuras históricas ({libraryCounts.category.historical})</option>
+            <option value="all">Todos los tipos</option>
+            <option value="person">Personas</option>
+            <option value="pet">Mascotas</option>
+            <option value="historical">Figuras históricas</option>
           </select>
         </label>
         <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm">
@@ -238,17 +279,25 @@ export function StoryCollection({ stories, initialHasMore, verifiedPaidOrderIds:
             <option value="name">Nombre A–Z</option>
           </select>
         </label>
+        <button type="submit" disabled={isSearching || isLoadingMore} aria-busy={isSearching}
+          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#17232B] px-4 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-wait disabled:opacity-60">
+          {isSearching ? "Buscando…" : "Buscar"}
+        </button>
         <button type="button" onClick={() => startRefresh(() => router.refresh())} disabled={isRefreshing}
           aria-label="Actualizar estados de mis historias" aria-busy={isRefreshing}
           className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#17232B]/15 bg-white px-4 text-sm font-semibold text-[#17232B] transition hover:bg-[#F7F3EB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 disabled:cursor-wait disabled:opacity-60">
           {isRefreshing ? "Actualizando…" : "Actualizar estados"}
         </button>
       </div>
+      </form>
 
+      {searchError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{searchError}</p>}
       {archiveError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{archiveError}</p>}
       {archiveNotice && <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{archiveNotice}</p>}
       <p className="mt-3 text-xs text-slate-500" aria-live="polite">
-        Mostrando {visibleStories.length} de {filter === "archived" ? libraryCounts.status.archived : libraryCounts.status.all} {loadedStories.length === 1 ? "historia" : "historias"}
+        {isSearching ? "Buscando en toda tu biblioteca…" : totalCount !== null
+          ? "Mostrando " + loadedStories.length + " de " + totalCount + " historias que coinciden."
+          : "Mostrando " + loadedStories.length + " historias cargadas."}
       </p>
       {hasActiveCriteria && (
         <div className="mt-2 flex justify-end">
@@ -258,13 +307,13 @@ export function StoryCollection({ stories, initialHasMore, verifiedPaidOrderIds:
         </div>
       )}
 
-      {reviewCount > 0 && filter !== "review" && (
+      {reviewCount !== null && reviewCount > 0 && filter !== "review" && (
         <div role="status" className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm leading-6 text-amber-950">
             <span className="font-semibold">{reviewCount} {reviewCount === 1 ? "historia requiere" : "historias requieren"} revisión.</span>{" "}
             El estado recibido es contradictorio. Revisá estos registros antes de tomar cualquier decisión; no se modificaron ni publicaron automáticamente.
           </p>
-          <button type="button" onClick={() => { setQuery(""); setCategoryFilter("all"); setFilter("review"); }} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
+          <button type="button" onClick={() => { setQuery(""); setCategoryFilter("all"); setFilter("review"); void searchStories("", "review", "all", sortOrder); }} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
             Ver historias para revisar
           </button>
         </div>
@@ -323,16 +372,16 @@ export function StoryCollection({ stories, initialHasMore, verifiedPaidOrderIds:
         </ul>
       ) : (
         <div className="inmemori-story-empty mt-4 rounded-xl border border-dashed border-slate-300 bg-[#F7F3EB] p-6 text-center">
-          <p className="text-sm font-semibold text-slate-800">{loadedStories.length ? "No encontramos historias con esos filtros." : "Todavía no creaste historias."}</p>
-          <p className="mt-1 text-xs text-slate-500">{loadedStories.length ? "Probá con otro nombre o cambiá el estado seleccionado." : "Tus borradores privados y las historias publicadas aparecerán acá."}</p>
+          <p className="text-sm font-semibold text-slate-800">{totalCount === 0 && hasActiveCriteria ? "No encontramos historias con esos filtros." : totalCount === 0 ? "Todavía no creaste historias." : "No se pudieron mostrar las historias."}</p>
+          <p className="mt-1 text-xs text-slate-500">{totalCount === 0 && hasActiveCriteria ? "Probá con otro nombre o cambiá el estado seleccionado." : totalCount === 0 ? "Tus borradores privados y las historias publicadas aparecerán acá." : "Actualizá la biblioteca para volver a consultar el estado."}</p>
         </div>
       )}
       {hasMore && <div className="mt-6 flex flex-col items-center gap-2">
-        <p className="text-xs text-slate-500" aria-live="polite">Mostrando {loadedStories.length} historias cargadas. Puede haber más en tu biblioteca.</p>
-        <button type="button" onClick={loadMoreStories} disabled={isLoadingMore} aria-busy={isLoadingMore} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#17232B]/20 bg-white px-5 py-3 text-sm font-semibold text-[#17232B] transition hover:bg-[#F7F3EB] disabled:cursor-wait disabled:opacity-60">{isLoadingMore ? "Cargando historias…" : "Cargar más historias"}</button>
+        <p className="text-xs text-slate-500" aria-live="polite">{totalCount !== null ? "Mostrando " + loadedStories.length + " de " + totalCount + " historias coincidentes." : "Mostrando " + loadedStories.length + " historias cargadas."}</p>
+        <button type="button" onClick={loadMoreStories} disabled={isLoadingMore || isSearching} aria-busy={isLoadingMore} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#17232B]/20 bg-white px-5 py-3 text-sm font-semibold text-[#17232B] transition hover:bg-[#F7F3EB] disabled:cursor-wait disabled:opacity-60">{isLoadingMore ? "Cargando historias…" : "Cargar más historias"}</button>
         {loadMoreError && <p role="alert" className="text-sm text-red-700">{loadMoreError}</p>}
       </div>}
-      {!hasMore && loadedStories.length > 0 && <p className="mt-5 text-center text-xs text-slate-500" aria-live="polite">Se cargaron todas las historias de tu biblioteca.</p>}
+      {!hasMore && loadedStories.length > 0 && <p className="mt-5 text-center text-xs text-slate-500" aria-live="polite">Se cargaron todas las historias que coinciden con los criterios.</p>}
     </div>
   );
 }
