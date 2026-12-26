@@ -98,6 +98,8 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
   const load=useCallback(async()=>{
     const requestId=++loadRequestId.current;
     const currentAuditRequest=++auditRequestId.current;
+    setAuditLoadingMore(false);
+    setAuditSearching(false);
     setLoading(true);
     setError("");
     try{
@@ -184,6 +186,7 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
 
   async function searchAudit(action=auditActionFilter,targetType=auditTargetTypeFilter,targetId=auditTargetIdFilter) {
     const requestId=++auditRequestId.current;
+    setAuditLoadingMore(false);
     setAuditSearching(true);
     setError("");
     const filters={action:action.trim(),targetType,targetId:targetId.trim()};
