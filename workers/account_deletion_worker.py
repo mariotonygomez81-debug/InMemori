@@ -12,8 +12,6 @@ import signal
 import threading
 from typing import Any
 
-from supabase import Client, create_client
-
 from workers.runtime_config import positive_int
 from workers.worker_runtime import write_heartbeat
 
@@ -36,15 +34,16 @@ def set_state(state: str, **details: Any) -> None:
         _STATE.update({"state": state, **details})
 
 
-def db_client() -> Client:
+def db_client() -> Any:
     url = os.getenv("NEXT_PUBLIC_SUPABASE_URL", "").strip()
     key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
     if not url or not key:
         raise RuntimeError("ACCOUNT_DELETION_DATABASE_CONFIGURATION_MISSING")
+    from supabase import create_client
     return create_client(url, key)
 
 
-def run_cycle(client: Client | None = None) -> tuple[dict[str, int], Client | None]:
+def run_cycle(client: Any | None = None) -> tuple[dict[str, int], Any | None]:
     """Run at most one approved request; the closed latch is a zero-I/O path."""
     if not release_latch_open():
         set_state("disabled", reason="release_latch_closed")
@@ -82,7 +81,7 @@ def main() -> None:
     signal.signal(signal.SIGINT, lambda *_: STOP_REQUESTED.set())
     heartbeat = threading.Thread(target=heartbeat_loop, name="account-deletion-heartbeat", daemon=True)
     heartbeat.start()
-    client: Client | None = None
+    client: Any | None = None
     LOG.info("Account deletion worker started; release latch %s", "open" if release_latch_open() else "closed")
     while not STOP_REQUESTED.is_set():
         try:
