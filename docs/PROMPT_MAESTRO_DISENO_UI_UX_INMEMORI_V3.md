@@ -704,3 +704,14 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Se mantienen los límites de privacidad: solo metadatos operativos, sin contenido narrativo ni ubicación de homenajes; la API de órdenes no expone IDs de pago ni IDs internos de titular.
 - La UI no altera pagos, publicación, consentimiento, elegibilidad QR ni transiciones logísticas. Las acciones existentes siguen dependiendo de autorización y validación del servidor.
 - La CI automática del cambio queda pendiente de verificación; no se declara disponible en producción.
+
+### Cierre de verificación Hito 168 — 25/12/2026
+
+- SHA funcional verificado: `be06c03d597b93de20fe34dcd3fa9aa79b3cfe43`.
+- CI automática en ese SHA: **9/9 SUCCESS** (7 workflows `pull_request` + 2 workflows `push`). No se iniciaron ni reintentaron workflows manualmente.
+- App checks: TypeScript estricto SUCCESS; **382/382 pruebas PASS, 0 fallos**; ESLint SUCCESS con 0 errores y 5 warnings no bloqueantes preexistentes en componentes ajenos al directorio.
+- Docker runtime contract, worker supervisor, PostgreSQL/cola, migraciones 001–067 según matriz, audio privado, vídeo read-only, landing/preview/B2B y lockfile reproducible: SUCCESS. Las pruebas PostgreSQL se ejecutaron en el entorno desechable de CI, no en Supabase remoto.
+- PR #1 continúa abierta Draft, sin merge; HEAD `be06c03d597b93de20fe34dcd3fa9aa79b3cfe43`. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
+- El HEAD documental posterior a este cierre append-only tendrá solo cambios de documentación; la CI 9/9 corresponde al SHA funcional indicado arriba y no debe atribuirse a un commit documental posterior.
+- Prompt Maestro de Mejoras Futuras no se modificó. Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias ni recursos nuevos.
+- Progreso global estimado: **86%**.
