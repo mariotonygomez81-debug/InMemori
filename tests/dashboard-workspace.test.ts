@@ -523,7 +523,7 @@ test("Hito 138 isolates inconsistent draft/public states for private owner revie
 
 
 test("Hito 139 surfaces inconsistent story states and opens an unfiltered owner review view", () => {
-  assert.match(storyCollection, /const reviewCount = stories\.filter\(story => !story\.archived_at && story\.is_preview_draft && story\.is_public\)\.length/);
+  assert.match(storyCollection, /const reviewCount = loadedStories\.filter\(story => !story\.archived_at && story\.is_preview_draft && story\.is_public\)\.length/);
   assert.match(storyCollection, /reviewCount > 0 && filter !== "review"/);
   assert.match(storyCollection, /role="status"/);
   assert.match(storyCollection, /\{reviewCount\} \{reviewCount === 1 \? "historia requiere" : "historias requieren"\} revisión/);
@@ -592,7 +592,7 @@ test("Hito 143 sorts the owner's personal story library using existing creation 
   assert.match(storyCollection, /option value="newest">Más recientes/);
   assert.match(storyCollection, /option value="oldest">Más antiguas/);
   assert.match(storyCollection, /option value="name">Nombre A–Z/);
-  assert.match(storyCollection, /\[stories, query, filter, categoryFilter, sortOrder\]/);
+  assert.match(storyCollection, /\[loadedStories, query, filter, categoryFilter, sortOrder\]/);
 });
 
 
@@ -610,7 +610,7 @@ test("Hito 144 lets the owner reset search, filters and sorting from any library
 
 test("Hito 145 shows accurate owner-library counts in status and category filters", () => {
   assert.match(storyCollection, /const libraryCounts = useMemo\(\(\) => \(\{/);
-  assert.match(storyCollection, /all: stories\.filter\(story => !story\.archived_at\)\.length/);
+  assert.match(storyCollection, /all: loadedStories\.filter\(story => !story\.archived_at\)\.length/);
   assert.match(storyCollection, /draft: stories\.filter\(story => !story\.archived_at && story\.is_preview_draft && !story\.is_public\)\.length/);
   assert.match(storyCollection, /published: stories\.filter\(story => !story\.archived_at && story\.is_public && !story\.is_preview_draft\)\.length/);
   assert.match(storyCollection, /private: stories\.filter\(story => !story\.archived_at && !story\.is_public && !story\.is_preview_draft\)\.length/);
@@ -633,7 +633,7 @@ test("Hito 146 shows and searches the creation date from the authenticated story
   assert.match(storyCollection, /formatStoryDate\(story\.created_at\)/);
   assert.match(storyCollection, /Fecha de creación: /);
   assert.match(storyCollection, /En tu biblioteca desde \{formatStoryDate\(story\.created_at\)\}/);
-  assert.match(storyCollection, /\[stories, query, filter, categoryFilter, sortOrder\]/);
+  assert.match(storyCollection, /\[loadedStories, query, filter, categoryFilter, sortOrder\]/);
   assert.match(storyCollection, /story\.is_public && !story\.is_preview_draft/);
   assert.match(storyCollection, /Identificador privado · \$\{story\.slug\}/);
 });
