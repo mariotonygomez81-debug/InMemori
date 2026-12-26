@@ -949,3 +949,9 @@ Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funci
 - Se añadió un contrato automatizado en tests/admin-console.test.ts para verificar invalidación de búsquedas y paginación obsoletas en ambos directorios.
 - El Prompt Maestro de Mejoras Futuras permanece intacto.
 - Progreso global estimado: **98% → 98%** (estimación manual; mejora la fiabilidad de la operación administrativa, pero no sustituye la comprobación E2E productiva de todos los recorridos).
+
+
+### Verificación UI — Hito 185
+- SHA funcional/contractual final: 588c62ea08068b01f3682497a1a00886dea3e8bd.
+- CI automática: 9/9 SUCCESS; 401/401 pruebas PASS; TypeScript estricto y ESLint SUCCESS (cinco advertencias no bloqueantes); npm audit 0 vulnerabilidades.
+- Las búsquedas y páginas obsoletas de órdenes/homenajes ya no pueden reemplazar el resultado vigente ni alterar el estado de carga actual.

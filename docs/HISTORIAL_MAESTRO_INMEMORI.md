@@ -8943,3 +8943,14 @@ Progreso global estimado: **97% → 98%**. Estimación manual de cobertura funci
 - Se añadió un contrato automatizado en tests/admin-console.test.ts para verificar invalidación de búsquedas y paginación obsoletas en ambos directorios.
 - El Prompt Maestro de Mejoras Futuras permanece intacto.
 - Progreso global estimado: **98% → 98%** (estimación manual; mejora la fiabilidad de la operación administrativa, pero no sustituye la comprobación E2E productiva de todos los recorridos).
+
+
+### Verificación final — Hito 185
+- SHA funcional/contractual final: 588c62ea08068b01f3682497a1a00886dea3e8bd.
+- CI automática: **9/9 SUCCESS** (2 push + 7 pull_request), sin fallos ni pendientes.
+- TypeScript estricto SUCCESS; **401/401 pruebas PASS, 0 fallos**; ESLint SUCCESS con cinco advertencias preexistentes/no bloqueantes; npm audit: 0 vulnerabilidades.
+- La primera ejecución automática detectó un contrato estático antiguo que esperaba el texto de carga previo en el panel administrativo. Se actualizó para exigir los nuevos estados de búsqueda; la CI automática del SHA final terminó 9/9 SUCCESS.
+- PR #1 abierta Draft, sin merge. main intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc. Sin merge ni rebase.
+- Prompt Maestro de Mejoras Futuras intacto (blob SHA bde231dd62e0f01800505d6312268b2b30caa014).
+- Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues.
+- Progreso global estimado: **98% → 98%** (estimación manual, no métrica automática).

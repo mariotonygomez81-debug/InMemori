@@ -19,3 +19,14 @@ Cambio limitado a concurrencia del cliente. No se modifican APIs, consultas, fil
 No se ejecutaron pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues. La CI automática del commit se verificará después del push; no iniciar ni reintentar workflows.
 
 Progreso global estimado: **98% → 98%** (estimación manual, no métrica automática).
+
+
+## Verificación final
+- SHA funcional: 588c62ea08068b01f3682497a1a00886dea3e8bd.
+- CI automática: 9/9 SUCCESS (2 push + 7 pull_request), sin fallos ni pendientes.
+- TypeScript estricto SUCCESS; suite de aplicación 401/401 PASS; ESLint SUCCESS con cinco advertencias preexistentes/no bloqueantes; npm audit: 0 vulnerabilidades.
+- La primera CI señaló una aserción histórica del texto de carga. Se actualizó el contrato para los estados «Buscando…» y la CI del SHA final aprobó todos los workflows.
+- PR #1 abierta Draft, sin merge; main intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc.
+- Prompt Maestro de Mejoras Futuras intacto, blob SHA bde231dd62e0f01800505d6312268b2b30caa014.
+- Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues.
+- Progreso estimado: 98% → 98%.
