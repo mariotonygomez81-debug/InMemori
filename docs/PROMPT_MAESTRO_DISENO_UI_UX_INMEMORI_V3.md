@@ -786,3 +786,16 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - Mantener el mensaje explícito de que registrar una liquidación documenta un pago externo ya realizado: no inicia una transferencia ni mueve fondos. Mantener el comprobante, la nota interna, la auditoría y la inmutabilidad existentes.
 - El historial no debe quedar limitado a 100 registros; el selector de aliados ni las órdenes elegibles deben depender de límites fijos de 1.000/2.000. No exponer IDs liquidados como una lista masiva al cliente.
 - Conservar acceso administrativo vigente, respuestas privadas/no-store, diseño Editorial Craft + Modern Spatial Web, responsive y mobile-first.
+
+
+## Aplicación UI/UX — HITO 175 — historial multimedia paginado
+
+- La consola de producción multimedia debe permitir recorrer los trabajos más allá de los primeros 100 sin una carga masiva inicial.
+- Cada página contiene hasta 100 trabajos; mostrar «Cargar más trabajos» únicamente cuando la API indique `hasMore`. Deshabilitar el control durante la carga y evitar solicitudes concurrentes.
+- El resumen y el texto de resultados deben indicar que los conteos corresponden a los trabajos cargados, no al total global. Al agregar páginas, ampliar los conteos; el filtro de render sigue siendo local a los registros cargados. El filtro de YouTube se envía al servidor y reinicia el historial a la primera página.
+- El refresco manual reinicia a offset cero. Las páginas incrementales se anexan sin IDs duplicados. Descartar respuestas de filtros/consultas anteriores y conservar el conjunto ya cargado si falla una página posterior.
+- Diferenciar carga inicial, carga incremental, error inicial, error incremental y fin de historial. En error incremental, explicar que las filas previas se conservaron.
+- No cambiar las etiquetas, estados, trazabilidad, información de error saneada ni controles manuales existentes.
+- Mantener la explicación de privacidad `private`: la paginación no publica, no cambia privacidad, no expone MP4/Storage paths y no altera los permisos del propietario del canal.
+- Mantener el reintento como acción manual y auditada; nunca iniciar reintentos por carga de página, refresco, temporizador o montaje del panel.
+- Conservar respuestas `private, no-store`, `Vary: Cookie`, autorización administrativa, responsive/mobile-first y diseño existente.

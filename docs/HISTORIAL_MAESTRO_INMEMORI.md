@@ -8660,3 +8660,31 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - El inventario deja como siguiente gap visible la consulta de trabajos de video del panel administrativo, actualmente acotada a los últimos 100; deberá resolverse sin modificar la privacidad de YouTube ni activar reintentos automáticos.
 - La verificación integral productiva de proveedores externos y cualquier despliegue siguen fuera de este hito por las restricciones operativas vigentes.
 - Progreso global estimado: **91% → 92%**. Es una estimación de cobertura funcional, no una métrica automática.
+
+
+## HITO 175 — inventario de producción multimedia paginado — 26/12/2026
+
+### Punto de partida y revisión rectora
+- HEAD documental de partida: `b5662e248f8858aac3543f30801245071091aa1a`.
+- CI automática previa consultada antes de construir: 9/9 workflows SUCCESS (7 pull_request, 2 push). No se iniciaron ni reintentaron workflows.
+- Se leyeron los cuatro documentos rectores: Prompt Maestro V6, Historial Maestro, Prompt Maestro de Mejoras Futuras y Prompt de Diseño UI/UX. El documento de Mejoras Futuras no se modificó.
+- Se verificó que el panel `YoutubeVideoManagementPanel` y `GET /api/admin/videos` solo mostraban los últimos 100 trabajos. La consulta incluye renders sin MP4 privado; el corte impedía recorrer el historial administrativo completo.
+
+### Implementación
+- La API GET acepta `offset` decimal estricto, no negativo, seguro y con máximo 100.000. Conserva el filtro `status` validado.
+- Páginas de 100 filas con lectura de 101 para determinar `hasMore`; devuelve `page.offset`, `page.limit`, `page.hasMore` y `page.nextOffset`.
+- Orden estable por `updated_at DESC` y desempate `id DESC`; aplica el filtro de YouTube antes del rango.
+- Las respuestas de éxito y error de GET/POST usan `private, no-store`, `max-age=0` y `Vary: Cookie`. Se conserva la autorización `getAdminContext`, la sanitización de errores y la exposición del enlace de YouTube únicamente cuando el estado está `uploaded`.
+- El panel añade carga incremental explícita, evita peticiones concurrentes, descarta respuestas de versiones anteriores, deduplica por ID y conserva las páginas ya cargadas ante un fallo incremental. El refresco manual vuelve a la primera página.
+- Los indicadores reflejan los trabajos cargados y se explicita que no representan totales globales mientras existan páginas pendientes. El filtro de render es local al conjunto cargado.
+- La acción de reintento permanece explícita, manual, auditada y con protección in-flight. No se agregaron temporizadores, reintentos automáticos, publicación ni operaciones sobre YouTube/Storage.
+
+### Contratos y verificación
+- Archivos funcionales: `src/app/api/admin/videos/route.ts` y `src/components/admin/YoutubeVideoManagementPanel.tsx`.
+- Contratos actualizados: `tests/admin-youtube.test.ts`, incluyendo orden/rango, offset validado, metadata de paginación, deduplicación, privacidad y ausencia de reintentos automáticos.
+- Durante la primera ejecución automática se detectaron tres expectativas estáticas obsoletas del panel anterior (sufijo de consulta, frase de inventario y construcción del offset). Se corrigieron los contratos en el siguiente commit; no se reintentó ningún workflow.
+- SHA funcional final: `ea7e6f016739dd4fced76acbb0a1ee40b9072443`.
+- CI automática exacta del SHA funcional: 7/7 workflows pull_request + 2/2 push, **9/9 SUCCESS**. TypeScript estricto, pruebas de aplicación, ESLint, inventario de video read-only, cadena de migraciones, PostgreSQL/Render, audio privado, supervisor y contratos Docker.
+- No se ejecutaron pruebas locales. Las pruebas PostgreSQL corrieron en entorno desechable de CI. Sin migraciones remotas, escrituras remotas Supabase/Storage, cambios Render, despliegues, dependencias o costos nuevos.
+- PR #1 permanece abierta, Draft y sin merge. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. El commit posterior será exclusivamente documental.
+- Progreso global estimado: **92% → 93%**, estimación de cobertura funcional no automática.

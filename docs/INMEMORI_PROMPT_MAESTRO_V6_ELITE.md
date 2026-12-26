@@ -2892,3 +2892,16 @@ Migración versionada: `069_paginate_partner_commission_dashboard.sql`. La migra
 CI automática del SHA funcional `b8e672b2d5edfa3890885f24d0f695805f32c6b1`: 9/9 workflows SUCCESS (7 pull_request, 2 push). Sin pruebas locales ni workflows manuales. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias o costos.
 
 Progreso global estimado: 91% → **92%**.
+
+
+## HITO 175 — paginación del inventario administrativo multimedia
+
+El inventario de producción multimedia del panel de administración debe recorrer el historial completo de trabajos sin el límite fijo de 100. La API `GET /api/admin/videos` admite `offset` entero no negativo con tope 100.000, mantiene el filtro opcional de estado YouTube y consulta páginas de 100 más una fila de anticipación para informar `hasMore` y `nextOffset`. El orden es estable por `updated_at DESC, id DESC`.
+
+La respuesta incluye exclusivamente metadatos administrativos ya autorizados y mantiene `Cache-Control: private, no-store, max-age=0` y `Vary: Cookie`. Los trabajos sin MP4 privado siguen incluidos. La interfaz incorpora «Cargar más trabajos», deduplicación por ID, descarte de respuestas obsoletas y conservación de las filas cargadas si falla una página posterior. Los indicadores aclaran que resumen únicamente los trabajos ya cargados; el filtro de render sigue aplicándose sobre ese conjunto.
+
+La paginación es de solo lectura. No altera el worker, la cola, las políticas OAuth/YouTube, la privacidad `private`, la reproducción temporal del titular, el almacenamiento privado ni la RPC auditada de reintento manual. No hay reintentos automáticos ni acciones de publicación. Sin migraciones nuevas ni escrituras remotas.
+
+CI automática del SHA funcional `ea7e6f016739dd4fced76acbb0a1ee40b9072443`: **9/9 SUCCESS** (7 pull_request, 2 push). Incluye TypeScript estricto, suite de aplicación, ESLint, pruebas PostgreSQL aisladas, cadena de migraciones, inventario de video read-only, supervisor, audio privado y contratos Docker sin ejecución de contenedores. No se iniciaron ni reintentaron workflows manualmente y no se ejecutaron pruebas locales.
+
+Progreso global estimado: 92% → **93%**.
