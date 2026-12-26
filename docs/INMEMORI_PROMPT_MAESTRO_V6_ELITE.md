@@ -3108,3 +3108,17 @@ Los paths de Storage no se incluyen como campos de los metadatos exportados. Los
 - App-checks: **402/402 pruebas PASS**, TypeScript estricto SUCCESS, ESLint SUCCESS con cinco advertencias no bloqueantes y npm audit con 0 vulnerabilidades.
 - La primera CI documental/funcional detectó una aserción estática del contrato Docker que prohibía cualquier mención de storage_path dentro de la ruta, incluso su uso exclusivamente servidor para firmar enlaces. Se ajustó el contrato para exigir sanitización de los metadatos y permitir la firma temporal; la CI automática final quedó 9/9 SUCCESS.
 - Sin pruebas locales, Docker/containers, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render ni despliegues.
+
+
+
+## HITO 187 — paginación de moderación privada del libro de condolencias (2026-12-26)
+
+- Brecha verificada: GET /api/memorials/[id]/condolences limitaba la bandeja privada del titular a 150 mensajes. El libro público ya estaba paginado, pero el titular no podía revisar/moderar mensajes anteriores al recorte.
+- La ruta GET existente ahora acepta offset decimal entero no negativo, máximo 100.000, y entrega páginas de 50 más una fila de anticipación. Orden estable created_at DESC, id DESC; responde hasMore y nextOffset.
+- Se conserva ownerContext: la identidad procede de supabase.auth.getUser() y el memorial debe pertenecer al titular. No se acepta user_id desde el navegador. La lectura mantiene private/no-store y Vary: Cookie.
+- MemorialCondolencesManager anexa páginas, deduplica por ID, permite reintentar la siguiente página y descarta respuestas obsoletas al cambiar de memorial o iniciar una mutación. La UI aclara que el contador de pendientes corresponde a los mensajes cargados, no al total global.
+- Las acciones de moderación y consentimiento continúan usando las RPC existentes; no se alteran publicación, consentimiento, moderación ni visibilidad pública.
+- Se actualizan las dos matrices API y los contratos de tests/condolences.test.ts.
+- Archivos: src/app/api/memorials/[id]/condolences/route.ts, src/components/memorials/MemorialCondolencesManager.tsx, tests/condolences.test.ts, docs/API_SECURITY_MATRIX_HITO_036.md, docs/API_SECURITY_MATRIX_HITO036.md.
+- No se añaden rutas, tablas, migraciones, índices, dependencias, proveedores, permisos ni recursos. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, pruebas locales ni workflows manuales.
+- Progreso global estimado: 98% → 98% (estimación manual; mejora la cobertura de moderación histórica, pero no certifica E2E productiva ni activación operativa).
