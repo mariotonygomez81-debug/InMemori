@@ -539,9 +539,11 @@ test("Hito 139 surfaces inconsistent story states using an owner-wide review cou
 test("Hito 140 refreshes the owner workspace after payment confirmation and keeps paid order tracking refreshable", () => {
   assert.match(orderStatusItem, /import \{ useRouter \} from "next\/navigation"/);
   assert.match(orderStatusItem, /const router = useRouter\(\)/);
-  assert.match(orderStatusItem, /const confirmed = isVerifiedPaidOrder\(payload\.order\)/);
-  assert.match(orderStatusItem, /payload\.order\.verified_paid !== confirmed/);
-  assert.match(orderStatusItem, /setOrder\(payload\.order\);\s*if \(!paid && confirmed\) router\.refresh\(\)/);
+  assert.match(orderStatusItem, /const snapshot = payload\.order/);
+  assert.match(orderStatusItem, /const confirmed = isVerifiedPaidOrder\(snapshot\)/);
+  assert.match(orderStatusItem, /snapshot\.verified_paid !== confirmed/);
+  assert.match(orderStatusItem, /setOrder\(snapshot\)/);
+  assert.match(orderStatusItem, /if \(!paid && confirmed\) router\.refresh\(\)/);
   assert.match(orderStatusItem, /cache: "no-store"/);
   assert.match(orderStatusItem, /if \(checking\) return/);
   assert.match(orderStatusItem, /paid \? "Actualizar seguimiento" : "Actualizar estado"/);
@@ -690,13 +692,17 @@ test("Hito 180 paginates the owner's order history and scopes status events to e
   assert.match(ordersRoute, /auth\.getUser\(\)/);
   assert.match(ordersRoute, /\.eq\("user_id", user\.id\)/);
   assert.match(ordersRoute, /\.range\(offset, offset \+ PAGE_SIZE\)/);
-  assert.match(ordersRoute, /\.in\("order_id", orderIds\)/);
+  assert.doesNotMatch(ordersRoute, /order_status_events|statusEvents|orderIds/);
   assert.match(ordersRoute, /"Cache-Control": "private, no-store/);
   assert.match(ordersRoute, /"Vary": "Cookie"/);
   assert.match(orderCollection, /\/api\/dashboard\/orders\?offset=/);
   assert.match(orderCollection, /Cargar más órdenes/);
   assert.match(orderCollection, /setLoadedOrders\(current =>/);
-  assert.match(orderCollection, /setLoadedEvents\(current =>/);
+  assert.doesNotMatch(orderCollection, /setLoadedEvents|statusEvents/);
+  const orderStatusItem = readFileSync(join(process.cwd(), "src/components/dashboard/OrderStatusItem.tsx"), "utf8");
+  assert.match(orderStatusItem, /Cargar historial de movimientos/);
+  assert.match(orderStatusItem, /Cargar movimientos anteriores/);
+  assert.match(orderStatusItem, /status\?offset=/);
   assert.match(orderCollection, /loadMoreError/);
   assert.match(dashboard, /const entitlementOrders = \[\.\.\.initialOrders, \.\.\.\(storyOrders \?\? \[\]\)\]/);
 });

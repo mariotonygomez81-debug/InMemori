@@ -71,9 +71,9 @@ test("dashboard order refresh uses the authenticated owner-scoped endpoint and c
   assert.match(orderCollection, /<OrderStatusItem/);
   assert.match(item, /\/api\/orders\/\$\{order\.id\}\/status/);
   assert.match(item, /cache: "no-store"/);
-  assert.match(item, /isOrderSnapshot\(payload\.order, order\.id\)/);
-  assert.match(item, /payload\.order\.verified_paid !== confirmed/);
-  assert.match(item, /setOrder\(payload\.order\)/);
+  assert.match(item, /isOrderSnapshot\(snapshot, order\.id\)/);
+  assert.match(item, /snapshot\.verified_paid !== confirmed/);
+  assert.match(item, /setOrder\(snapshot\)/);
   assert.match(item, /Actualizar estado/);
   assert.match(item, /disabled=\{checking\}/);
   assert.match(route, /\.eq\("user_id", user\.id\)/);
