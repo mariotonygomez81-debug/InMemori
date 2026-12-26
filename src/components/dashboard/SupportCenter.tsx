@@ -1,8 +1,9 @@
 "use client";
-import {useCallback,useEffect,useRef,useState} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Msg={id:string;sender_role:"user"|"admin";body:string;created_at:string};
-type Ticket={id:string;subject:string;category:string;status:string;last_activity_at:string;messages:Msg[]};
+type Ticket={id:string;subject:string;category:string;status:string;last_activity_at:string};
+type MessagePage={messages:Msg[];hasMore:boolean;nextOffset:number};
 const states:Record<string,string>={open:"Abierta",in_progress:"En revisión",waiting_user:"Esperando tu respuesta",resolved:"Resuelta",closed:"Cerrada"};
 const topics:Record<string,string>={account:"Cuenta",stories:"Historias",orders:"Pedidos",payments:"Pagos",technical:"Problema técnico",other:"Otra consulta"};
 const date=(value:string)=>new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
@@ -22,6 +23,14 @@ export function SupportCenter(){
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const requestId=useRef(0);
+  const messageRequestId=useRef(0);
+  const [messages,setMessages]=useState<Msg[]>([]);
+  const [messagesLoading,setMessagesLoading]=useState(false);
+  const [messagesLoadingMore,setMessagesLoadingMore]=useState(false);
+  const [messagesHasMore,setMessagesHasMore]=useState(false);
+  const [messagesNextOffset,setMessagesNextOffset]=useState(0);
+  const [messagesError,setMessagesError]=useState("");
+  const [messagesRefreshVersion,setMessagesRefreshVersion]=useState(0);
 
   const load=useCallback(async(preferred?:string)=>{
     const id=++requestId.current;
@@ -42,22 +51,39 @@ export function SupportCenter(){
   },[]);
   useEffect(()=>{void load();return()=>{requestId.current+=1;};},[load]);
 
-  async function loadMore(){
-    if(loadingMore||!hasMore)return;
-    const id=requestId.current;
-    setLoadingMore(true);setError("");
+  useEffect(()=>{
+    const ticketId=selectedId;
+    const id=++messageRequestId.current;
+    if(!ticketId){setMessages([]);setMessagesHasMore(false);setMessagesNextOffset(0);setMessagesLoading(false);return;}
+    setMessages([]);setMessagesHasMore(false);setMessagesNextOffset(0);setMessagesError("");setMessagesLoading(true);setMessagesLoadingMore(false);
+    void (async()=>{
+      try{
+        const response=await fetch(`/api/support/tickets/${ticketId}/messages?offset=0`,{cache:"no-store"});
+        const data=await response.json() as MessagePage;
+        if(id!==messageRequestId.current)return;
+        if(!response.ok)throw new Error((data as unknown as {error?:string}).error||"No se pudo cargar la conversación.");
+        if(!Array.isArray(data.messages)||typeof data.hasMore!=="boolean"||!Number.isSafeInteger(data.nextOffset))throw new Error("El historial recibido no es válido.");
+        setMessages(data.messages);setMessagesHasMore(data.hasMore);setMessagesNextOffset(data.nextOffset);
+      }catch(cause){if(id===messageRequestId.current)setMessagesError(cause instanceof Error?cause.message:"No se pudo cargar la conversación.");}
+      finally{if(id===messageRequestId.current)setMessagesLoading(false);}
+    })();
+    return()=>{if(messageRequestId.current===id)messageRequestId.current+=1;};
+  },[selectedId,messagesRefreshVersion]);
+
+  async function loadOlderMessages(){
+    if(!selectedId||messagesLoadingMore||!messagesHasMore)return;
+    const ticketId=selectedId,id=messageRequestId.current,offset=messagesNextOffset;
+    setMessagesLoadingMore(true);setMessagesError("");
     try{
-      const response=await fetch(`/api/support/tickets?offset=${nextOffset}`,{cache:"no-store"});
-      const data=await response.json();
-      if(id!==requestId.current)return;
-      if(!response.ok)throw new Error(data.error||"No se pudieron cargar más solicitudes.");
-      setTickets(current=>{
-        const known=new Set(current.map(ticket=>ticket.id));
-        return [...current,...(data.tickets??[]).filter((ticket:Ticket)=>!known.has(ticket.id))];
-      });
-      setHasMore(Boolean(data.hasMore));setNextOffset(Number(data.nextOffset??nextOffset));
-    }catch(cause){if(id===requestId.current)setError(cause instanceof Error?cause.message:"No se pudieron cargar más solicitudes.");}
-    finally{if(id===requestId.current)setLoadingMore(false);}
+      const response=await fetch(`/api/support/tickets/${ticketId}/messages?offset=${offset}`,{cache:"no-store"});
+      const data=await response.json() as MessagePage;
+      if(id!==messageRequestId.current)return;
+      if(!response.ok)throw new Error((data as unknown as {error?:string}).error||"No se pudieron cargar mensajes anteriores.");
+      if(!Array.isArray(data.messages)||typeof data.hasMore!=="boolean"||!Number.isSafeInteger(data.nextOffset))throw new Error("La página recibida no es válida.");
+      setMessages(current=>{const known=new Set(current.map(item=>item.id));return [...data.messages.filter(item=>!known.has(item.id)),...current];});
+      setMessagesHasMore(data.hasMore);setMessagesNextOffset(data.nextOffset);
+    }catch(cause){if(id===messageRequestId.current)setMessagesError(cause instanceof Error?cause.message:"No se pudieron cargar mensajes anteriores.");}
+    finally{if(id===messageRequestId.current)setMessagesLoadingMore(false);}
   }
 
   async function send(url:string,payload:unknown,success:string,preferred?:string,creating=false){
@@ -67,7 +93,9 @@ export function SupportCenter(){
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"No se pudo completar la solicitud.");
       if(creating){setSubject("");setCategory("other");setBody("");}else setReply("");
-      setNotice(success);await load(preferred??data.ticketId);
+      setNotice(success);
+      setMessagesRefreshVersion(value=>value+1);
+      await load(preferred??data.ticketId);
     }catch(cause){setError(cause instanceof Error?cause.message:"No se pudo completar la solicitud.");}
     finally{setBusy(false);}
   }
@@ -91,7 +119,15 @@ export function SupportCenter(){
             {hasMore&&<button type="button" onClick={()=>void loadMore()} disabled={loadingMore||loading} className="min-h-10 w-full rounded-full border border-slate-300 px-4 text-xs font-semibold disabled:opacity-50">{loadingMore?"Cargando…":"Cargar más conversaciones"}</button>}
             <p className="text-xs text-slate-500">{tickets.length} conversaciones cargadas.</p>
           </div>
-          {selected&&<div className="rounded-xl border border-slate-200 bg-white p-3"><div className="border-b border-slate-100 pb-3"><p className="font-semibold">{selected.subject}</p><p className="text-xs text-slate-500">{states[selected.status]??selected.status} · {topics[selected.category]??selected.category}</p></div><div className="max-h-72 space-y-3 overflow-y-auto py-3">{selected.messages.map(message=><article key={message.id} className={message.sender_role==="user"?"ml-5 rounded-xl bg-[#F4F0E8] p-3":"mr-5 rounded-xl bg-slate-50 p-3"}><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{message.sender_role==="user"?"Vos":"Equipo InMemori"} · {date(message.created_at)}</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6">{message.body}</p></article>)}</div>{["resolved","closed"].includes(selected.status)?<p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Esta conversación está cerrada. Si necesitás más ayuda, podés abrir una nueva solicitud.</p>:<form onSubmit={event=>{event.preventDefault();void send(`/api/support/tickets/${selected.id}/messages`,{body:reply},"Tu mensaje fue enviado.",selected.id);}} className="border-t border-slate-100 pt-3"><label className="block text-xs font-semibold text-slate-600">Responder<textarea required maxLength={5000} rows={3} value={reply} onChange={event=>setReply(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal"/></label><button disabled={busy||!reply.trim()} className="mt-2 min-h-10 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white">Enviar respuesta</button></form>}</div>}
+          {selected&&<div className="rounded-xl border border-slate-200 bg-white p-3"><div className="border-b border-slate-100 pb-3"><p className="font-semibold">{selected.subject}</p><p className="text-xs text-slate-500">{states[selected.status]??selected.status} · {topics[selected.category]??selected.category}</p></div>
+            {messagesError&&<p role="alert" className="mt-3 text-xs text-red-700">{messagesError}</p>}
+            {messagesLoading?<p className="py-4 text-sm text-slate-500">Cargando mensajes…</p>:<div className="max-h-72 space-y-3 overflow-y-auto py-3">
+              {messagesHasMore&&<button type="button" onClick={()=>void loadOlderMessages()} disabled={messagesLoadingMore} className="min-h-9 w-full rounded-full border border-slate-300 px-3 text-xs font-semibold disabled:opacity-50">{messagesLoadingMore?"Cargando…":"Cargar mensajes anteriores"}</button>}
+              {messages.map(message=><article key={message.id} className={message.sender_role==="user"?"ml-5 rounded-xl bg-[#F4F0E8] p-3":"mr-5 rounded-xl bg-slate-50 p-3"}><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{message.sender_role==="user"?"Vos":"Equipo InMemori"} · {date(message.created_at)}</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6">{message.body}</p></article>)}
+              {!messages.length&&!messagesError&&<p className="text-sm text-slate-500">Todavía no hay mensajes en esta conversación.</p>}
+            </div>}
+            {["resolved","closed"].includes(selected.status)?<p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Esta conversación está cerrada. Si necesitás más ayuda, podés abrir una nueva solicitud.</p>:<form onSubmit={event=>{event.preventDefault();void send(`/api/support/tickets/${selected.id}/messages`,{body:reply},"Tu mensaje fue enviado.",selected.id);}} className="border-t border-slate-100 pt-3"><label className="block text-xs font-semibold text-slate-600">Responder<textarea required maxLength={5000} rows={3} value={reply} onChange={event=>setReply(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal"/></label><button disabled={busy||!reply.trim()} className="mt-2 min-h-10 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white">Enviar respuesta</button></form>}
+          </div>}
         </div>}
       </div>
     </div>
