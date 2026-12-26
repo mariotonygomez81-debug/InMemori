@@ -58,3 +58,12 @@ Cuando existe un MP4 privado, la página pública mantiene el aviso de que YouTu
 
 El enlace se solicita únicamente al pulsar reproducir, viaja en una respuesta `private, no-store`, no se inserta en SSR/metadatos ni se guarda en PWA, Service Worker o almacenamiento local. El MP4 no se descarga ni se guarda offline. Esta ruta está implementada en código; no se generaron URLs firmadas ni se llamó Storage durante su desarrollo/validación.
 
+
+
+## Hito 200 — lease y fencing de intentos (migración 074)
+
+La cola de YouTube utiliza un token UUID nuevo por claim y un lease de 15 minutos en `youtube_upload_lease_expires_at`, separado de `updated_at`. El worker renueva el lease antes de descargar el MP4, después de cada chunk reanudable y antes de cerrar. La recuperación de un lease vencido rota el token. Las RPC de renovación, finalización y fallo validan token y lease; el worker obsoleto no puede escribir el resultado ni el error. Los fallos de token obsoleto se ignoran sin mutación y no detienen el ciclo de polling.
+
+La migración 074 protege también el estado mediante un trigger, elimina la firma antigua de `complete_youtube_upload` sin token y mantiene las RPC limitadas a `service_role`. El reintento administrativo conserva el MP4/ID existente y requiere grant `admin` activo de alcance `operations` o `global`. Se conserva la privacidad `private`, el marcador idempotente y la reconciliación antes de crear otro video.
+
+**Despliegue coordinado requerido:** detener/drenar el worker antiguo, aplicar 074 en el entorno autorizado y luego iniciar la nueva versión. CI valida únicamente PostgreSQL desechable; este hito no aplicó migraciones remotas, no inició workers ni contactó YouTube.

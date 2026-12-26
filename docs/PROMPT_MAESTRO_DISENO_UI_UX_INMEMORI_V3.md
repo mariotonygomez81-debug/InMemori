@@ -1117,3 +1117,11 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - La autorización de base de datos se alinea con ese recorrido: el titular puede generar su propia placa, mientras un actor distinto requiere grant administrativo vigente. Ambos deben superar el control de pago, importe y entitlement; no se habilita acceso general a la tabla ni al bucket privado.
 - No se cambia la interfaz, los enlaces temporales, la descarga STL/SVG, el diseño mobile-first ni la elegibilidad visual. Se corrige la política que impedía que la acción existente completara la escritura de metadatos.
 - Migración 073 validada en PostgreSQL desechable; los contratos de UI y base de datos del flujo de titular/administrador pasaron en CI. Sin despliegue ni prueba con usuarios.
+
+
+## Aplicación UI/UX — HITO 200 — ciclo de video privado (2026-12-26)
+
+- Sin cambios visuales ni incorporación de nuevos controles. Se conserva el estado privado del video y el comportamiento de reproducción alternativa solo para el titular autenticado.
+- La operación interna de subida ahora usa token de claim por intento y lease renovable de 15 minutos. Los trabajos recuperados reciben un token nuevo; el intento anterior no puede cambiar el estado ni cerrar el trabajo.
+- El worker renueva el lease durante la carga reanudable. El panel de administración conserva el reintento auditado; el MP4 y el ID de YouTube existentes se preservan. No se expone el token ni el lease a la UI.
+- La privacidad `private` sigue siendo obligatoria. No se habilita video público/no listado ni se cambia la experiencia del visitante. CI validó el flujo en PostgreSQL desechable y con mocks; sin despliegue ni pruebas con usuarios.
