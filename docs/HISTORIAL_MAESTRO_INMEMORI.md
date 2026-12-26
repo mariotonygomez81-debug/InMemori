@@ -8984,3 +8984,11 @@ La exportación JSON de cuenta ya reunía perfil, historias, pedidos, soporte, r
 
 ### Aclaración de seguridad de enlaces — Hito 186
 Los enlaces firmados temporales incluyen en su URL la referencia al objeto de Storage y una firma bearer con vigencia de 600 segundos. Los paths no se exponen como campos separados de mediaMetadata, renderJobs ni qrPlateArtifacts; el enlace completo debe tratarse como credencial temporal, no compartirse públicamente ni registrarse en logs. La exclusión de tokens se refiere a credenciales de sesión/proveedor y secretos persistentes.
+
+
+### Verificación final — Hito 186
+- SHA funcional/contractual: 3a9f32956079f0bbc8b2faba6bc1dca30acc2d14.
+- CI automática: **9/9 SUCCESS** — siete workflows pull_request y dos push. No se iniciaron ni reintentaron workflows manualmente.
+- App-checks: **402/402 pruebas PASS, 0 fallos**; TypeScript estricto SUCCESS; ESLint SUCCESS (cinco advertencias no bloqueantes); npm audit: 0 vulnerabilidades.
+- La primera ejecución automática detectó que el contrato estático Docker rechazaba cualquier mención de storage_path en el endpoint. Se corrigió el contrato para comprobar que los paths solo se usan en servidor para firmar enlaces y se eliminan de los campos serializados. La ejecución automática final aprobó los nueve checks.
+- PR #1 abierta Draft, sin merge. main permanece intacta. El Prompt Maestro de Mejoras Futuras continúa sin cambios.
