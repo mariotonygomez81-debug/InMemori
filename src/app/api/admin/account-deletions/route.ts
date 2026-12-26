@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminContext } from "@/lib/admin/server";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 import { isCrossSiteMutation } from "@/lib/security/csrf";
 import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 
@@ -15,6 +16,55 @@ const holdSchema = z.object({
 }).strict();
 const releaseSchema = z.object({ action: z.literal("release"), holdId: z.string().uuid(), reason: z.string().trim().min(3).max(500) }).strict();
 const statusSchema = z.object({ action: z.enum(["review","approve"]), requestId: z.string().uuid() }).strict();
+
+
+type DeletionWorkerStatus = {
+  status: "ready" | "processing" | "disabled" | "degraded" | "unknown";
+  processAlive: boolean;
+  heartbeatAgeSeconds: number | null;
+  restartCount: number;
+};
+
+async function getDeletionWorkerStatus(): Promise<DeletionWorkerStatus> {
+  const unknown: DeletionWorkerStatus = {
+    status: "unknown", processAlive: false, heartbeatAgeSeconds: null, restartCount: 0
+  };
+  const rawPort = getRuntimeEnv("WORKER_HEALTH_PORT") ?? "8765";
+  if (!/^\\d{1,5}$/.test(rawPort)) return unknown;
+  const port = Number(rawPort);
+  if (port < 1 || port > 65535) return unknown;
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/healthz`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(1500)
+    });
+    const payload: unknown = await response.json();
+    if (!payload || typeof payload !== "object" || !("workers" in payload)) return unknown;
+    const workers = (payload as { workers?: unknown }).workers;
+    if (!workers || typeof workers !== "object" || !("account-deletion" in workers)) return unknown;
+    const worker = (workers as Record<string, unknown>)["account-deletion"];
+    if (!worker || typeof worker !== "object") return unknown;
+    const item = worker as Record<string, unknown>;
+    const heartbeat = item.heartbeat && typeof item.heartbeat === "object"
+      ? item.heartbeat as Record<string, unknown> : {};
+    const heartbeatState = typeof heartbeat.state === "string" ? heartbeat.state : "";
+    const processAlive = item.processAlive === true;
+    const supervisorHealthy = item.status === "ok";
+    const heartbeatAge = typeof item.heartbeatAgeSeconds === "number" && Number.isFinite(item.heartbeatAgeSeconds)
+      ? Math.max(0, item.heartbeatAgeSeconds) : null;
+    const restartCount = typeof item.restartCount === "number" && Number.isInteger(item.restartCount) && item.restartCount >= 0
+      ? item.restartCount : 0;
+
+    let status: DeletionWorkerStatus["status"] = "degraded";
+    if (processAlive && supervisorHealthy && heartbeatState === "disabled") status = "disabled";
+    else if (processAlive && supervisorHealthy && heartbeatState === "processing") status = "processing";
+    else if (processAlive && supervisorHealthy && heartbeatState === "idle") status = "ready";
+    return { status, processAlive, heartbeatAgeSeconds: heartbeatAge, restartCount };
+  } catch {
+    return unknown;
+  }
+}
 
 export async function GET() {
   const context = await getAdminContext();
@@ -39,7 +89,8 @@ export async function GET() {
       ])
       : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
     if (eventError || verificationError || runError) return NextResponse.json({ error: "No se pudo consultar la trazabilidad de privacidad." }, { status: 503, headers: noStore });
-    return NextResponse.json({ requests: requests ?? [], holds: holds ?? [], events: events ?? [], verifications: verifications ?? [], runs: runs ?? [] }, { headers: noStore });
+    const worker = await getDeletionWorkerStatus();
+    return NextResponse.json({ requests: requests ?? [], holds: holds ?? [], events: events ?? [], verifications: verifications ?? [], runs: runs ?? [], worker }, { headers: noStore });
   } catch {
     return NextResponse.json({ error: "No se pudo consultar la bandeja de privacidad." }, { status: 503, headers: noStore });
   }
