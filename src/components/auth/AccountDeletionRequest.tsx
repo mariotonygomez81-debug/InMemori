@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-type RequestState = { id: string; status: string; consent_version: string; requested_at: string; updated_at: string; completed_at: string | null };
+type RequestState = { id: string; status: string; consent_version: string; requested_at: string; updated_at: string; completed_at: string | null; canWithdraw: boolean };
 type RequestEvent = { event_type: string; details: Record<string,unknown>; created_at: string };
 const labels: Record<string,string> = {
   requested: "Solicitud recibida", reviewing: "En revisión", on_hold: "Retención pendiente de revisión",
@@ -10,7 +10,6 @@ const labels: Record<string,string> = {
   verification_failed: "Verificación pendiente de corrección", completed: "Tratamiento verificado",
   withdrawn: "Solicitud cancelada"
 };
-const active = new Set(["requested","reviewing","on_hold"]);
 
 export function AccountDeletionRequest({ email }: { email: string }) {
   const [request, setRequest] = useState<RequestState | null>(null);
@@ -68,9 +67,12 @@ export function AccountDeletionRequest({ email }: { email: string }) {
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold text-[#17232B]">{labels[request.status] ?? "Estado en revisión"}</p><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{request.status}</span></div>
       <p className="mt-2 text-xs text-slate-500">Solicitud registrada: {new Date(request.requested_at).toLocaleString("es-AR")}</p>
       {events.length > 0 && <div className="mt-3 border-t border-slate-100 pt-3"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Historial de la solicitud</p><ol className="mt-2 space-y-2">{events.map((event,index)=><li key={event.event_type+event.created_at+index} className="flex flex-wrap justify-between gap-2 text-xs text-slate-600"><span>{event.event_type.replace(/_/g," ")}</span><time>{new Date(event.created_at).toLocaleString("es-AR")}</time></li>)}</ol></div>}
-      {request.status === "approved" && <p className="mt-3 text-sm text-amber-900">La solicitud fue aprobada para su tratamiento. Todavía no confirma que los datos hayan sido eliminados.</p>}
+      {request.status === "approved" && <p className="mt-3 text-sm text-amber-900">{request.canWithdraw
+        ? "La solicitud fue aprobada, pero el tratamiento todavía no comenzó. Podés cancelar y retirar tu consentimiento hasta que el worker inicie el procesamiento."
+        : "La solicitud fue aprobada y el tratamiento ya tomó estado durable. La aprobación por sí sola no confirma que los datos hayan sido eliminados."}</p>}
+      {request.status === "on_hold" && !request.canWithdraw && <p className="mt-3 text-sm text-amber-900">La retención detuvo el avance, pero el tratamiento ya había comenzado. La solicitud no puede cancelarse desde esta pantalla.</p>}
       {request.status === "completed" && <p className="mt-3 text-sm text-emerald-800">El sistema registró la finalización tras superar las verificaciones requeridas.</p>}
-      {active.has(request.status) && <button type="button" disabled={busy} onClick={() => void submit("withdraw")} className="mt-4 min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">{busy ? "Procesando…" : "Cancelar solicitud"}</button>}
+      {request.canWithdraw && <button type="button" disabled={busy} onClick={() => void submit("withdraw")} className="mt-4 min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">{busy ? "Procesando…" : "Cancelar solicitud"}</button>}
     </div> : <div className="mt-4 space-y-3 rounded-xl border border-[#17232B]/10 bg-white p-4">
       <label className="block text-sm font-medium text-[#17232B]">Confirmá tu correo electrónico
         <input type="email" autoComplete="email" value={confirmEmail} onChange={event => setConfirmEmail(event.target.value)} placeholder={email} className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 px-3 py-2" />
