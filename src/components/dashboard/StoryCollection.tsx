@@ -244,7 +244,7 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
             <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar personas, mascotas, historias o enlaces" className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-slate-400" />
           </label>
           {query.length > 0 && (
-            <button type="button" onClick={() => setQuery("")} aria-label="Limpiar búsqueda de historias"
+            <button type="button" onClick={() => { setQuery(""); void searchStories("", filter, categoryFilter, sortOrder); }} aria-label="Limpiar búsqueda de historias"
               className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">
               <X size={15} aria-hidden="true" />
             </button>
