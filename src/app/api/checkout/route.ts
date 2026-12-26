@@ -29,6 +29,9 @@ export async function POST(request: Request) {
     if (planError) return NextResponse.json({ error: "No se pudo consultar el catálogo de planes." }, { status: 503 });
     if (!dbPlan) return NextResponse.json({ error: "El plan seleccionado no existe." }, { status: 400 });
     const catalogPrice = Number(dbPlan.price_ars);
+    if (catalogPrice !== parsed.data.expectedPriceArs) {
+      return NextResponse.json({ error: "El precio cambió desde que abriste esta página. Actualizamos el catálogo; revisá el nuevo importe antes de continuar." }, { status: 409 });
+    }
     const pricing = getCheckoutPricing(parsed.data.plan, catalogPrice);
     if (!pricing) return NextResponse.json({ error: "El precio del plan no está disponible para contratar." }, { status: 503 });
     const { plan } = pricing;
