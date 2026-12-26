@@ -8556,3 +8556,29 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - PR #1 continúa abierta Draft y sin merge; main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc.
 - El Prompt Maestro de Mejoras Futuras no se modificó.
 - Progreso global estimado: 87% → 88%. Es una estimación de cobertura funcional, no una métrica automática.
+
+
+## HITO 171 — historial completo de notificaciones del usuario — 25/12/2026
+
+### Punto de partida e inventario
+- HEAD documental inicial: 03d9fb7ab8a24c8583d561a8c536465b005d4ecf. CI de partida consultada primero: 7/7 workflows pull_request + 2/2 push, todos SUCCESS.
+- Leídos los cuatro documentos rectores: Prompt Maestro V6, Historial Maestro, Prompt Maestro de Mejoras Futuras y Diseño UI/UX.
+- El inventario confirmó que la bandeja privada, los avisos derivados de cambios persistidos de órdenes y respuestas de soporte, el contador de no leídos y las acciones de lectura individual/masiva ya existían.
+- Gap de mayor impacto: GET /api/notifications y NotificationCenter solo entregaban los 50 avisos más recientes. El usuario no podía consultar avisos anteriores.
+
+### Implementación funcional
+- GET /api/notifications incorpora offset validado (0–100.000), página de 50 avisos y lectura de una fila adicional para determinar hasMore. Devuelve nextOffset y conserva unreadCount global.
+- Se mantiene filtro por el user.id obtenido de auth.getUser(), orden estable created_at DESC / id DESC y cabeceras private, no-store. No acepta IDs de propietario aportados por el cliente.
+- NotificationCenter incorpora «Cargar más avisos», contador de avisos cargados, deduplicación por ID, protección contra respuestas obsoletas y reintento sin perder los elementos visibles.
+- El estado vacío solo aparece cuando la consulta inicial terminó correctamente sin resultados; los fallos de carga ya no se confunden con una bandeja vacía.
+- Se conservan PATCH de lectura individual y masiva, RLS, triggers de creación de notificaciones y borrado bajo el proceso de eliminación de cuenta. No se agregó migración ni se alteró el esquema.
+
+### Verificación
+- SHA funcional final: e819992045142cf93d52ab55a44c8ac8bb439c70.
+- CI automática exacta en ese SHA: **10/10 SUCCESS** (7 workflows pull_request + 3 push). El tercer workflow push corresponde a la validación de cadena de migraciones que se ejecutó automáticamente; no se inició ni reintentó manualmente ningún workflow.
+- TypeScript estricto SUCCESS; test:preview **384/384 PASS, 0 fallos**; ESLint SUCCESS con 0 errores y 5 warnings no bloqueantes.
+- Migraciones 001–068 según matriz vigente, worker supervisor, PostgreSQL/cola, vídeo read-only, audio privado, landing/preview/B2B, contrato Docker sin ejecución de contenedor y lockfile reproducible: SUCCESS. No se aplicó ninguna migración a Supabase remoto.
+- No se ejecutaron pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, cambios Render ni despliegues. Sin dependencias, servicios o recursos nuevos.
+- PR #1 permanece abierta Draft y sin merge; main permanece intacta en c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc.
+- Prompt Maestro de Mejoras Futuras permanece sin modificaciones.
+- Progreso global estimado: 88% → **89%**. Estimación de cobertura funcional; no es una métrica automática.
