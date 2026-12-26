@@ -67,7 +67,7 @@ test("admin multimedia panel summarizes real render and private-upload states wi
   assert.match(panel, /Estado de render no reconocido/);
   assert.match(panel, /Estado de sincronización no reconocido/);
   assert.match(panel, /aria-valuenow/);
-  assert.match(panel, /Seguimiento paginado de renders/);
+  assert.match(panel, /Seguimiento paginado y filtrado en servidor de renders/);
 });
 
 test("admin multimedia refresh discards stale responses and hides unconfirmed old data", () => {
@@ -80,7 +80,7 @@ test("admin multimedia refresh discards stale responses and hides unconfirmed ol
   assert.match(panel, /cache: "no-store"/);
 });
 
-test("admin multimedia filters use only existing GET status query and existing audited retry POST", () => {
+test("admin multimedia filters use server-side render and YouTube status queries and existing audited retry POST", () => {
   const panel = read("src/components/admin/YoutubeVideoManagementPanel.tsx");
   const api = read("src/app/api/admin/videos/route.ts");
   assert.match(panel, /params\.set\("status", youtubeFilter\)/);
@@ -92,6 +92,13 @@ test("admin multimedia filters use only existing GET status query and existing a
   assert.match(panel, /retryInFlight\.current\.delete\(jobId\)/);
   assert.match(api, /admin_retry_youtube_upload/);
   assert.match(api, /youtube_upload_status/);
+  assert.match(api, /allowedRenderStatuses/);
+  assert.match(api, /params.get\("renderStatus"\)/);
+  assert.match(api, /query.eq\("status", renderStatus\)/);
+  assert.match(api, /Estado de render inválido/);
+  assert.match(panel, /params.set\("renderStatus", renderFilter\)/);
+  assert.match(panel, /renderFilter, youtubeFilter/);
+  assert.match(panel, /const visibleJobs = jobs/);
   assert.match(panel, /no se genera un render nuevo/);
   assert.match(panel, /no publica videos o historias/);
 });
