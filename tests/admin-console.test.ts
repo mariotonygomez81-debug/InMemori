@@ -352,8 +352,8 @@ test("admin console distinguishes loading from empty or unavailable data and exp
   assert.match(ui,/aria-busy=\{loading\}/);
   assert.match(ui,/loading\?"Actualizando…":"Actualizar datos"/);
   assert.match(ui,/loading\?"Cargando…":"No disponible"/);
-  assert.match(ui,/loading\?"Cargando órdenes…":"No hay órdenes que coincidan\."/);
-  assert.match(ui,/loading\?"Cargando homenajes…":"No hay homenajes que coincidan\."/);
+  assert.match(ui,/loading\|\|ordersSearching\?"Buscando órdenes…":"No hay órdenes que coincidan\."/);
+  assert.match(ui,/loading\|\|memorialsSearching\?"Buscando homenajes…":"No hay homenajes que coincidan\."/);
 });
 
 test("admin refresh does not refetch the entire console when the access target changes",()=>{
