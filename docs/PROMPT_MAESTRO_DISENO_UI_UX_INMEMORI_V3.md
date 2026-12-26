@@ -908,3 +908,18 @@ Progreso global estimado: **96% → 97%**. Estimación manual de cobertura funci
 - CI automática: 9/9 SUCCESS; 398/398 pruebas de aplicación, TypeScript estricto y ESLint SUCCESS. No se ejecutaron pruebas locales.
 - La búsqueda se mantiene dentro del directorio administrativo global; no se amplían permisos ni se exponen nuevos datos.
 
+
+## Aplicación UI/UX — HITO 183 — biblioteca personal con búsqueda global — 26/12/2026
+
+- La búsqueda de la biblioteca debe aplicarse al conjunto completo de historias del titular en servidor, no solo a las páginas cargadas.
+- El formulario combina texto libre, estado, categoría y orden. «Buscar» y Enter reinician desde offset cero. Durante búsqueda o carga incremental se bloquean los controles para evitar que la pantalla muestre criterios distintos de los resultados.
+- El texto libre consulta nombre, identificador/slug, dedicatoria, propósito, tipo, UUID exacto y fechas ISO. Se aceptan etiquetas localizadas de categoría y propósito.
+- Estados: Activas, Archivadas, Borradores, Publicadas, Privadas y Requieren revisión. Categorías: Personas, Mascotas y Figuras históricas. Orden: Más recientes, Más antiguas y Nombre A–Z.
+- Mostrar «Mostrando N de total» con conteo exacto del servidor; nunca reutilizar conteos del bloque cargado como si fueran globales. El aviso de revisión usa conteo completo del titular y excluye archivadas.
+- «Cargar más historias» conserva exactamente los criterios aplicados, concatena sin duplicar IDs y mantiene elegibilidad de pagos/Legado solo para los IDs de órdenes asociados a las páginas verificadas. Si hay cambios de filtros sin aplicar, bloquear la paginación.
+- Ante error de búsqueda, conservar los resultados previos y anunciar el error. Descartar respuestas obsoletas. La acción de limpiar texto conserva estado, categoría y orden seleccionados y vuelve a consultar servidor.
+- No mostrar slugs privados como enlaces públicos, no reparar estados inconsistentes automáticamente y no cambiar publicación, consentimiento, permisos ni contenido. Mantener responsive/mobile-first, foco visible y controles accesibles.
+
+### Verificación UI — Hito 183
+- SHA funcional/contractual: `936a51fc2d2bd4fe1db6cf0f9260355c8fb5b4cc`; commits correctivos posteriores forman parte de la misma etapa.
+- CI automática aún en curso al momento de este registro; no se ejecutaron pruebas locales ni workflows manuales.
