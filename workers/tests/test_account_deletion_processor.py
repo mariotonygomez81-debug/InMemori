@@ -158,6 +158,12 @@ class AccountDeletionProcessorTests(unittest.TestCase):
         inventory = {table: [] for table in TABLE_COLUMNS}
         events = []
         db = Database()
+        query = Mock()
+        query.select.return_value = query
+        query.eq.return_value = query
+        query.order.return_value = query
+        query.range.return_value = query
+        db.table = Mock(return_value=query)
         db.auth = type("Auth", (), {})()
         db.auth.admin = type("Admin", (), {})()
         db.auth.admin.delete_user = Mock(side_effect=lambda user_id: events.append("auth.delete_user") or Response())
