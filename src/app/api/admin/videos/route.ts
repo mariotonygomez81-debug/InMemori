@@ -8,6 +8,7 @@ export const revalidate = 0;
 
 const retrySchema = z.object({ jobId: z.string().uuid() }).strict();
 const allowedStatuses = ["not_required", "pending", "processing", "retry", "uploaded", "error"] as const;
+const allowedRenderStatuses = ["pending", "processing", "completed", "failed"] as const;
 const PAGE_SIZE = 100;
 const MAX_OFFSET = 100_000;
 const privateHeaders = { "Cache-Control": "private, no-store, max-age=0", "Vary": "Cookie" };
@@ -47,10 +48,14 @@ export async function GET(request: Request) {
 
   const params = new URL(request.url).searchParams;
   const status = params.get("status");
+  const renderStatus = params.get("renderStatus");
   const rawOffset = params.get("offset") ?? "0";
   const offset = /^\d{1,6}$/.test(rawOffset) ? Number(rawOffset) : Number.NaN;
   if (status && !allowedStatuses.includes(status as typeof allowedStatuses[number])) {
     return NextResponse.json({ error: "Estado de YouTube inválido." }, { status: 400, headers: privateHeaders });
+  }
+  if (renderStatus && !allowedRenderStatuses.includes(renderStatus as typeof allowedRenderStatuses[number])) {
+    return NextResponse.json({ error: "Estado de render inválido." }, { status: 400, headers: privateHeaders });
   }
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > MAX_OFFSET) {
     return NextResponse.json({ error: "Desplazamiento de página inválido." }, { status: 400, headers: privateHeaders });
@@ -63,6 +68,7 @@ export async function GET(request: Request) {
       .order("id", { ascending: false })
       .range(offset, offset + PAGE_SIZE);
     if (status) query = query.eq("youtube_upload_status", status);
+    if (renderStatus) query = query.eq("status", renderStatus);
     const { data: page, error } = await query;
     if (error) return NextResponse.json({ error: "No se pudo consultar el estado de los videos privados." }, { status: 503, headers: privateHeaders });
 
