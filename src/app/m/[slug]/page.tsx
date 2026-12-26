@@ -160,7 +160,7 @@ export default async function PublicMemorialPage({ params }: { params: Promise<{
         <h2 id="family-tree-title" className="mt-1 font-display text-2xl font-semibold">Árbol familiar</h2>
         <div className="mt-5 flex flex-col items-center">
           <div className="min-w-48 rounded-xl border-2 border-[#0F172A] bg-[#FAF9F6] px-5 py-3 text-center">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Este homenaje</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">{memorial.story_purpose === "memorial" ? "Este homenaje" : "Esta historia"}</p>
             <p className="mt-1 font-display font-semibold text-slate-900">{memorial.full_name}</p>
           </div>
           <div aria-hidden="true" className="h-6 w-px bg-amber-400" />

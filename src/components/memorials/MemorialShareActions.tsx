@@ -51,7 +51,7 @@ export default function MemorialShareActions({ title, shareLabel = "homenaje" }:
       <div className="flex w-full flex-col justify-center gap-2 sm:w-auto sm:flex-row">
         <button type="button" onClick={() => void share()} disabled={busy}
           className="min-h-11 rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-wait disabled:opacity-60">
-          {busy ? "Preparando enlace…" : "Compartir homenaje"}
+          {busy ? "Preparando enlace…" : shareLabel === "homenaje" ? "Compartir homenaje" : "Compartir historia"}
         </button>
         <button type="button" onClick={() => void copy()} disabled={busy}
           className="min-h-11 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition hover:border-amber-500 disabled:cursor-wait disabled:opacity-60">

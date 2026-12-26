@@ -12,7 +12,8 @@ function isAbortError(error: unknown): boolean {
 export async function shareMemorialLink(
   url: string,
   title: string,
-  platform: MemorialSharePlatform
+  platform: MemorialSharePlatform,
+  shareLabel: "homenaje" | "historia" = "homenaje"
 ): Promise<MemorialShareResult> {
   if (platform.share) {
     try {
