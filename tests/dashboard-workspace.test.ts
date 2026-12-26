@@ -200,7 +200,9 @@ test("public pet profiles use an animal-specific editorial story and photo album
   assert.match(publicGallery, /isPet \? "Álbum de" : "Galería de"/);
   assert.match(storyCollection, /Su mundo, sus aventuras y los momentos que compartieron/);
   assert.match(storyCollection, /Buscar personas, mascotas, historias o enlaces/);
-  assert.match(storyCollection, /categoryFilter === "all" \|\| story.category === categoryFilter/);
+  const storiesRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/stories/route.ts"), "utf8");
+  assert.match(storiesRoute, /category !== "all"/);
+  assert.match(storyCollection, /category: filters.category/);
   assert.match(storyCollection, /option value="pet">Mascotas/);
 });
 
