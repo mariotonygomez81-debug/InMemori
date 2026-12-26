@@ -35,6 +35,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "El precio del plan no está disponible." }, { status: 503 });
     }
 
+    if (catalogPrice !== parsed.data.expectedPriceArs) {
+      return NextResponse.json({ error: "El precio cambió desde que abriste el formulario. Actualizamos el catálogo; revisá el nuevo importe antes de registrar el pedido." }, { status: 409 });
+    }
+
     const payload = {
       partner_id: user.id, plan_id: dbPlan.id, amount_ars: catalogPrice, commission_rate_snapshot: commissionRate,
       customer_name: parsed.data.customerName?.trim() || null,
