@@ -8710,3 +8710,31 @@ Sin nuevas consultas, rutas, mutaciones, esquema, migraciones, permisos, depende
 - PR #1 abierta Draft, sin merge. `main` intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. El HEAD documental final se registra en el commit de cierre.
 - El archivo `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece sin cambios (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
 - Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, costos o recursos nuevos.
+
+
+## HITO 178 — revocación segura del consentimiento de eliminación — 26/12/2026
+
+### Punto de partida e inventario
+- HEAD documental inicial: `5088a9aadc81e736f6ef922473657030c28c5219`.
+- Se consultaron primero los dos workflows `push` pendientes del Hito 177: ambos terminaron SUCCESS. Se consultaron los workflows `pull_request` y el contenido de los cuatro documentos rectores antes de construir.
+- El flujo de privacidad ya ofrecía solicitud autenticada con consentimiento explícito y confirmación de correo, revisión global, retenciones, procesador independiente, manifiesto, verificación y cancelación. No se repitió ese módulo.
+- Gap funcional demostrado: la RPC de retiro permitía únicamente `requested`, `reviewing` y `on_hold`; la UI ocultaba el control cuando la solicitud pasaba a `approved`. La aprobación administrativa todavía no significaba que el worker hubiera comenzado el tratamiento, por lo que el titular perdía anticipadamente la posibilidad de retirar el consentimiento.
+- Se comprobó que `begin_account_deletion_run` bloquea la fila de solicitud y crea el run durable dentro de la misma transacción que pasa a `processing`. Esa frontera permite una decisión atómica y sin carrera entre revocación e inicio.
+
+### Implementación
+- Nueva migración versionada `supabase/migrations/070_revoke_deletion_consent_before_processing.sql`.
+- La RPC `withdraw_account_deletion_request` mantiene el requisito `service_role`, bloquea la fila de solicitud con `FOR UPDATE`, valida los estados previos al tratamiento y rechaza si existe cualquier fila en `account_deletion_processing_runs`.
+- El guard no permite revocar si el run está activo, bloqueado, fallido o con lease vencido: la ejecución pudo haber realizado cambios parciales. El orden de locks es el mismo que el de `begin_account_deletion_run`, por lo que solo una operación puede ganar la carrera.
+- El evento `withdrawn` permanece append-only e incorpora `withdrawal_stage` y `processing_started=false`; no se agregan PII ni datos del proceso.
+- `GET /api/account/deletion` deriva `canWithdraw` mediante una consulta server-side al ledger de ejecuciones. Si no puede confirmar el estado, devuelve error y no habilita el control.
+- `AccountDeletionRequest` presenta la acción también para solicitudes aprobadas sin run, aclara que la revocación termina cuando comienza el procesamiento y oculta el botón si ya existe ejecución.
+- Se amplía `tests/account-deletion.test.ts` y `workers/tests/test_account_deletion_processor_postgres.py` para verificar permisos, lock, cancelación aprobada antes del run, imposibilidad de iniciar una solicitud retirada y rechazo tras crear un run.
+
+### Verificación
+- SHA funcional final: `131c582771c0b4503b0799648aae706e6ab49085`.
+- CI automática exacta: **10/10 SUCCESS** (7 workflows `pull_request` + 3 workflows `push`). Los checks de TypeScript estricto, suite de aplicación, ESLint, migraciones 001–042 + 044–049 + 054–070 (043 y 050–053 excluidas), tests PostgreSQL del procesador, cola/supervisor, audio privado, vídeo read-only, Docker runtime contract sin ejecución de contenedor y lockfile/npm reproducible finalizaron SUCCESS.
+- La migración 070 y su comprobación de privilegios/lock se aplicaron solo en PostgreSQL desechable de CI. Las pruebas PostgreSQL nuevas confirmaron ambos lados de la frontera de consentimiento. No se ejecutaron pruebas locales.
+- PR #1 sigue abierta Draft, sin merge. `main` no fue modificada; SHA base `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`.
+- El documento `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece sin cambios (blob SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
+- No se abrió la compuerta del procesador. Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, operaciones manuales de CI, dependencias, recursos ni costos.
+- Progreso global estimado: **94% → 95%**. Es una estimación manual de cobertura funcional, no una métrica automática.
