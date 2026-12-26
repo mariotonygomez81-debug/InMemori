@@ -2843,3 +2843,10 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, operaciones manuales de CI, ni apertura de compuertas de tratamiento.
 - PR #1 permanece abierta Draft y sin merge; `main` permanece intacta. El cierre registrará los SHA finales exactos después de actualizar los documentos rectores.
 - Progreso global estimado: 86% → **87%**, por recuperar trazabilidad histórica útil en el control administrativo global; no se cuentan commits ni pruebas como avance funcional.
+
+
+## HITO 170 — cola administrativa de denuncias de condolencias paginada
+
+La bandeja administrativa de denuncias de mensajes públicos debe permitir recorrer toda la cola abierta, no solo una ventana inicial de registros. La lectura se realiza mediante RPC PostgreSQL server-only, con autorización administrativa vigente (operations o global), páginas de 50 filas, offset entero acotado (0–100.000), orden estable por fecha ascendente e ID ascendente, y lectura adicional de una fila para determinar hasMore. La API responde reports, nextOffset y hasMore, con no-store; rechaza offsets malformados o fuera de rango.
+
+La interfaz conserva las tarjetas ya cargadas, permite «Cargar más denuncias», deduplica por ID y descarta respuestas obsoletas. Los errores de una carga incremental permiten reintentar. Resolver o descartar sigue siendo una decisión administrativa auditada y versionada; nunca oculta ni elimina el mensaje público, ni sustituye la decisión de publicación del titular. La migración 068 agrega una sobrecarga paginada de la RPC sin retirar la firma anterior, y la CI valida su existencia, orden, offset y privilegios exclusivamente en PostgreSQL desechable. No aplicar esta migración en Supabase remoto como parte de este hito.
