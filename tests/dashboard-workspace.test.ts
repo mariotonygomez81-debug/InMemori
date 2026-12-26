@@ -426,7 +426,7 @@ test("Hito 128 requires confirmed private draft snapshots and preserves ambiguou
 
 
 test("Hito 130 does not present failed order queries as empty or unpaid account data", () => {
-  assert.match(dashboard, /ordersError \? "—" : orders\?\.length \?\? 0/);
+  assert.match(dashboard, /ordersError \? "—" : initialOrders.length/);
   assert.match(dashboard, /ordersError \? "Estado no disponible; actualizá para volver a consultar" :/);
   assert.match(dashboard, /Órdenes no disponibles/);
   assert.match(dashboard, /No se pudieron cargar tus órdenes/);

@@ -145,7 +145,7 @@ test("private preview fails closed on gallery retrieval errors and tolerates ind
 
 test("dashboard does not report zero orders when the order query failed", () => {
   const dashboard = readFileSync("src/app/dashboard/page.tsx", "utf8");
-  assert.match(dashboard, /ordersError \? "Órdenes no disponibles" : `\$\{orders\?\.length \?\? 0\} órdenes`/);
+  assert.match(dashboard, /ordersError \? "Órdenes no disponibles" : `\$\{initialOrders.length\} órdenes cargadas`/);
   assert.match(dashboard, /ordersError \? <p/);
 });
 

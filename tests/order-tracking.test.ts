@@ -33,10 +33,13 @@ test("customer order status endpoint returns tracking and history only after ver
 
 test("dashboard and order card display current shipment code and chronological status events without customer mutations",()=>{
  const dashboard=read("src/app/dashboard/page.tsx");
+ const collection=read("src/components/dashboard/OrderCollection.tsx");
  const item=read("src/components/dashboard/OrderStatusItem.tsx");
  assert.match(dashboard,/tracking_code,tracking_carrier,tracking_url,created_at,plans/);
  assert.match(dashboard,/from\("order_status_events"\)/);
- assert.match(dashboard,/initialStatusEvents=\{orderEventsById\.get\(order\.id\)/);
+ assert.match(dashboard,/OrderCollection/);
+ assert.match(collection,/<OrderStatusItem/);
+ assert.match(collection,/initialStatusEvents=\{loadedEvents\.filter/);
  assert.match(item,/Seguimiento de tu pedido/);
  assert.match(item,/Seguimiento del envío/);
  assert.match(item,/tracking_carrier/);

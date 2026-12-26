@@ -66,7 +66,9 @@ test("dashboard order refresh uses the authenticated owner-scoped endpoint and c
   const dashboard = readFileSync("src/app/dashboard/page.tsx", "utf8");
   const item = readFileSync("src/components/dashboard/OrderStatusItem.tsx", "utf8");
   const route = readFileSync("src/app/api/orders/[orderId]/status/route.ts", "utf8");
-  assert.match(dashboard, /OrderStatusItem/);
+  assert.match(dashboard, /OrderCollection/);
+  const orderCollection = readFileSync("src/components/dashboard/OrderCollection.tsx", "utf8");
+  assert.match(orderCollection, /<OrderStatusItem/);
   assert.match(item, /\/api\/orders\/\$\{order\.id\}\/status/);
   assert.match(item, /cache: "no-store"/);
   assert.match(item, /isOrderSnapshot\(payload\.order, order\.id\)/);
