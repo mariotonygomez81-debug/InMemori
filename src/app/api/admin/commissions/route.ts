@@ -21,13 +21,13 @@ function parseOffset(value: string | null) {
 export async function GET(request: Request) {
   const context = await getAdminContext();
   if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, {
-    status: 403, headers: { "Cache-Control": "no-store" }
+    status: 403, headers: privateHeaders
   });
 
   const params = new URL(request.url).searchParams;
   const section = params.get("section") ?? "all";
   if (!PAGE_SECTIONS.has(section)) return NextResponse.json({ error: "La sección solicitada no es válida." }, {
-    status: 400, headers: { "Cache-Control": "no-store" }
+    status: 400, headers: privateHeaders
   });
 
   const partnerOffset = parseOffset(params.get("partnerOffset"));
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
   const settlementOffset = parseOffset(params.get("settlementOffset"));
   if (partnerOffset === null || orderOffset === null || settlementOffset === null) {
     return NextResponse.json({ error: "El desplazamiento solicitado no es válido." }, {
-      status: 400, headers: { "Cache-Control": "no-store" }
+      status: 400, headers: privateHeaders
     });
   }
 
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
   const partnerId = rawPartnerId ? partnerIdSchema.safeParse(rawPartnerId) : null;
   if (rawPartnerId && !partnerId?.success) return NextResponse.json({
     error: "El aliado seleccionado no es válido."
-  }, { status: 400, headers: { "Cache-Control": "no-store" } });
+  }, { status: 400, headers: privateHeaders });
 
   try {
     const { data, error } = await context.admin.rpc("admin_list_partner_commission_dashboard", {
@@ -54,7 +54,7 @@ export async function GET(request: Request) {
       p_partner_id: partnerId?.success ? partnerId.data : null
     });
     if (error || !data) return NextResponse.json({ error: "No se pudo consultar el estado de comisiones." }, {
-      status: 503, headers: { "Cache-Control": "no-store" }
+      status: 503, headers: privateHeaders
     });
 
     if (section === "partners") return NextResponse.json({ partners: data.partners }, { headers: privateHeaders });
@@ -65,7 +65,7 @@ export async function GET(request: Request) {
     return NextResponse.json(data, { headers: privateHeaders });
   } catch {
     return NextResponse.json({ error: "No se pudo consultar el estado de comisiones." }, {
-      status: 503, headers: { "Cache-Control": "no-store" }
+      status: 503, headers: privateHeaders
     });
   }
 }
