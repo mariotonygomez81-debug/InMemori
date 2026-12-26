@@ -110,7 +110,7 @@ for each row execute function public.enqueue_support_reply_notification();
 
 create or replace function public.remove_account_deletion_notifications(
   p_run_id uuid,p_lease_token uuid
-) returns integer language plpgsql security definer set search_path=public,pg_temp as $
+) returns integer language plpgsql security definer set search_path=public,pg_temp as $$
 declare
   r public.account_deletion_processing_runs;
   v_removed integer:=0;
@@ -130,7 +130,7 @@ begin
   get diagnostics v_removed = row_count;
   return v_removed;
 end;
-$;
+$$;
 revoke all on function public.remove_account_deletion_notifications(uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.remove_account_deletion_notifications(uuid,uuid) to service_role;
 
