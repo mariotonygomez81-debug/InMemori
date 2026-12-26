@@ -28,9 +28,10 @@ function signedHeader(paymentId = payment.id, requestId = "request-abc", timesta
 }
 
 test("checkout accepts only a plan and idempotency key; client amounts are rejected", () => {
-  const valid = { plan: "homenaje", idempotencyKey: "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88" };
+  const valid = { plan: "homenaje", idempotencyKey: "4c46f3b9-1d80-4d34-9f2a-4e9f5b2e0f88", expectedPriceArs: 62000 };
   assert.equal(checkoutRequestSchema.safeParse(valid).success, true);
   assert.equal(checkoutRequestSchema.safeParse({ ...valid, amountArs: 1 }).success, false);
+  assert.equal(checkoutRequestSchema.safeParse(({ plan: valid.plan, idempotencyKey: valid.idempotencyKey }) as unknown).success, false);
   assert.equal(checkoutRequestSchema.safeParse({ ...valid, plan: "homenaje;amount=1" }).success, false);
   assert.equal(getCheckoutPricing("homenaje", 62000)?.amountArs, 62000);
   assert.equal(getCheckoutPricing("homenaje", 0), null);
@@ -190,5 +191,7 @@ test("checkout does not treat transient order or partner lookup errors as missin
   assert.match(checkout.slice(partnerError, partnerAttribution), /status:\s*503/);
   assert.match(checkout, /from\("plans"\)[\s\S]*select\("id,slug,price_ars"\)/);
   assert.match(checkout, /El precio cambió desde que se creó esta orden/);
+  assert.match(checkout, /catalogPrice !== parsed.data.expectedPriceArs/);
+  assert.match(readFileSync("src/components/checkout/CheckoutStart.tsx", "utf8"), /expectedPriceArs: priceArs/);
   assert.match(readFileSync("src/components/checkout/CheckoutStart.tsx", "utf8"), /includes\("precio cambió"\)/);
 });
