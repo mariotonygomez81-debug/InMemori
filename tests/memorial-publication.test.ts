@@ -75,8 +75,8 @@ test("public memorial never renders partial family-facing content when a seconda
   assert.match(page, /settingsError\) throw new Error\("PUBLIC_MEMORIAL_CONDOLENCE_SETTINGS_READ_FAILED"\)/);
   assert.match(page, /result\.error \|\| !Array\.isArray\(result\.data\)/);
   assert.match(page, /PUBLIC_MEMORIAL_CONDOLENCES_READ_FAILED/);
-  assert.match(page, /No pudimos cargar el homenaje/);
-  assert.match(page, /No mostramos una versión incompleta de esta memoria/);
+  assert.match(page, /No pudimos cargar la historia/);
+  assert.match(page, /No mostramos una versión incompleta de esta historia/);
   assert.match(page, />Reintentar</);
   assert.doesNotMatch(page, /time_capsules: \(capsules \?\? \[\]\)/);
   assert.doesNotMatch(page, /condolences: \(condolences \?\? \[\]\)/);
