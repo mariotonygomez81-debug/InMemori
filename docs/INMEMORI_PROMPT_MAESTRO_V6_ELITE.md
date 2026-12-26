@@ -2782,3 +2782,15 @@ La vista previa privada debe tolerar fallos aislados al generar URLs temporales 
 - `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no se modificó y conserva SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
 - No pruebas locales ni workflows manuales; no escrituras remotas Supabase/Storage, migraciones remotas, Render ni despliegues. Sin costos ni recursos nuevos.
 - Progreso global estimado: **83%**.
+
+## HITO 166 — trabajador independiente para eliminación de cuentas (2026-12-25)
+
+- El procesador transaccional existente `workers/account_deletion_processor.py` se conserva como única autoridad de inventario, manifiesto, tratamiento, eliminación Auth y ocho verificaciones. No duplicar su lógica.
+- Se añade `workers/account_deletion_worker.py` como proceso independiente y supervisado. Ejecuta como máximo una solicitud aprobada por ciclo, conserva el lease durable para reintentos y emite heartbeat propio durante operaciones prolongadas.
+- `workers/worker_supervisor.py` incorpora el proceso `account-deletion` y su umbral de heartbeat. El supervisor puede reiniciarlo independientemente de render y YouTube; el apagado conserva la terminación/recolección de procesos.
+- Se elimina el scheduler de eliminación del proceso render para evitar doble ejecución y acoplamiento: el nuevo proceso dedicado es el único consumidor.
+- La compuerta `ACCOUNT_DELETION_PROCESSOR_RELEASED` requiere el literal `true`. Si está cerrada, el proceso solo emite heartbeat `disabled`: no crea cliente Supabase, no consulta PostgreSQL/Auth y no toca Storage. No se configura ni abre la compuerta en este hito.
+- Incluso con la compuerta abierta, el procesador solo selecciona solicitudes aprobadas y mantiene las derivaciones de revisión manual, retenciones, propiedad verificable, manifiesto inmutable, confirmación exacta de ausencia Storage y las ocho verificaciones vigentes. No convertir aprobación en finalización.
+- Se agregan pruebas unitarias aisladas para latch cerrado sin I/O, apertura literal, límite de una solicitud, reutilización del cliente y heartbeat. El contrato Docker estático y la CI de supervisor se amplían para PR; no se ejecutan pruebas localmente.
+- No se añade migración, dependencia, servicio, recurso ni configuración de Render. No se ejecutan operaciones remotas, tratamientos reales, despliegues ni workflows manuales.
+- La interfaz administrativa conserva la distinción entre disabled, processing, blocked/manual review, verification failed y completed; solo las ocho verificaciones del procesador pueden habilitar el estado final.
