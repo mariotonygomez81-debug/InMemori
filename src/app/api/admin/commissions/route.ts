@@ -7,7 +7,7 @@ import { partnerCommissionSettlementSchema } from "@/lib/partner-commissions";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const privateHeaders = { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" };
+const privateHeaders = { "Cache-Control": "private, no-store, max-age=0", "Vary": "Cookie" };
 const PAGE_SECTIONS = new Set(["all", "partners", "orders", "settlements", "accounts"]);
 const ACCOUNT_PAGE_SIZE = 50;
 const ACCOUNT_SEARCH_PATTERN = /^[A-Za-z0-9À-ÿ@._'+ -]*$/;
