@@ -715,3 +715,18 @@ La ruta principal de InMemori activa `ModernLandingShell` como experiencia app-l
 - El HEAD documental posterior a este cierre append-only tendrá solo cambios de documentación; la CI 9/9 corresponde al SHA funcional indicado arriba y no debe atribuirse a un commit documental posterior.
 - Prompt Maestro de Mejoras Futuras no se modificó. Sin pruebas locales, escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, dependencias ni recursos nuevos.
 - Progreso global estimado: **86%**.
+
+## HITO 169 — historial de auditoría global consultable y paginado (2026-12-25)
+
+- Gap funcional verificado en el inventario: `GET /api/admin/audit` devolvía únicamente los 100 eventos más recientes, sin filtros ni acceso incremental a registros históricos. El panel global no podía reconstruir eventos anteriores al recorte.
+- La API de auditoría incorpora páginas de 50 eventos, offset validado y acotado, orden estable por `created_at DESC, id DESC`, y metadatos `hasMore` / `nextOffset`.
+- Filtros aplicados en servidor por acción exacta, tipo de destino (`order`, `user_access`, `platform`) e ID UUID del destino. Se rechazan filtros malformados y tipos no permitidos.
+- El panel global incorpora controles accesibles para aplicar filtros y cargar más eventos; conserva el snapshot mientras se consulta, evita duplicados y descarta respuestas obsoletas al cambiar filtros o refrescar.
+- La consulta sigue requiriendo alcance administrativo global, usa `no-store` y expone solo los campos de auditoría ya previstos por el esquema. No se agregaron datos privados de homenajes, mensajes, contenido narrativo, nuevas capacidades de escritura ni permisos.
+- No se agregaron tablas, índices, migraciones, dependencias, servicios, roles ni recursos. No se modificó la política append-only ni el proceso que genera eventos.
+- CI de partida en HEAD documental `dbf2f4a4b81708dc82ec6b191632e9409b6a5c36`: 9/9 SUCCESS. La CI automática del cambio funcional se verificó en `74dacd4601ddbd9b1046130302a97f31ad714ddf`: 9/9 SUCCESS (7 `pull_request` + 2 `push`).
+- Verificación de aplicación: TypeScript estricto SUCCESS; **383/383 pruebas PASS, 0 fallos**; ESLint SUCCESS con 0 errores y 5 warnings. Los contratos de worker, Docker, PostgreSQL/cola, migraciones según matriz, audio privado, vídeo read-only, landing/preview/B2B y lockfile también SUCCESS.
+- Dos ejecuciones automáticas iniciales señalaron expresiones de contrato de prueba demasiado rígidas ante espacios en el código; se corrigieron las aserciones, sin alterar la lógica de la funcionalidad. La validación final terminó 9/9 SUCCESS. No se ejecutaron pruebas locales ni workflows manuales.
+- Sin escrituras remotas Supabase/Storage, migraciones remotas, cambios Render, despliegues, operaciones manuales de CI, ni apertura de compuertas de tratamiento.
+- PR #1 permanece abierta Draft y sin merge; `main` permanece intacta. El cierre registrará los SHA finales exactos después de actualizar los documentos rectores.
+- Progreso global estimado: 86% → **87%**, por recuperar trazabilidad histórica útil en el control administrativo global; no se cuentan commits ni pruebas como avance funcional.
