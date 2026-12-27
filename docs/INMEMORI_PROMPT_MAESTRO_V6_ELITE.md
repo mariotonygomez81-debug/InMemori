@@ -3530,3 +3530,16 @@ Esta directiva no revoca ni flexibiliza ninguna restricción vigente del proyect
 
 ### Criterio de finalización
 El objetivo no es demostrar que se conectaron complementos, sino terminar InMemori 1.0: interfaz completa, recorridos de usuario y administración funcionales, APIs y persistencia coherentes, pruebas automáticas aprobadas y puesta en marcha únicamente cuando las operaciones externas estén autorizadas. La estimación global solo aumenta ante funcionalidad nueva comprobada y evidencia suficiente.
+
+
+## HITO 209 — Reconciliación operativa de audio privado (2026-12-27)
+
+La limpieza de pistas privadas debe ejecutarse como proceso independiente del render de video y de la subida a YouTube. Se incorpora `workers/memorial_audio_cleanup_worker.py` al supervisor general, con heartbeat propio, watchdog, reinicio independiente y apagado coordinado.
+
+- El worker reutiliza exclusivamente `cleanup_private_memorial_audio`, que reclama tombstones con lease, valida rutas inmutables del bucket privado `memorial-audio`, confirma la ausencia del objeto y conserva la reconciliación ante respuestas ambiguas.
+- Cada ciclo procesa un lote máximo de 100 pistas. Intervalo predeterminado de 900 segundos; heartbeat cada 30 segundos y umbral de heartbeat obsoleto de 120 segundos.
+- El proceso solo puede acceder a Supabase/Storage si están explícitamente habilitados `INMEMORI_MEMORIAL_AUDIO_STORAGE_READY=true` e `INMEMORI_MEMORIAL_AUDIO_CLEANUP_ENABLED=true`. La limpieza es independiente de `INMEMORI_MEMORIAL_AUDIO_ENABLED`: desactivar nuevas cargas no debe impedir retirar objetos ya marcados para eliminación.
+- Con cualquiera de los dos flags de limpieza cerrado, el ciclo retorna como deshabilitado sin crear cliente ni efectuar lecturas/escrituras de base de datos o Storage. La URL y la clave service-role son obligatorias cuando el latch está abierto; nunca se exponen al navegador.
+- La activación de nuevas cargas sigue protegida por el latch de infraestructura de `src/lib/memorial-audio-feature.ts`, que permanece cerrado hasta una liberación operativa separada. No abrirlo ni cambiar variables de Render como parte de este hito.
+- El workflow automático de supervisor valida arranque, reinicio independiente, apagado, los tres caminos de latch y la ejecución acotada. No ejecutar workflows manualmente ni pruebas locales.
+- Mantener las restricciones de costo cero, no despliegue, no cambios Render, no escrituras remotas Supabase/Storage y no operaciones reales mientras los flags sigan cerrados.
