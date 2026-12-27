@@ -3555,3 +3555,15 @@ La descarga privada de datos del titular debe incluir también los registros de 
 - Mantener paginación acotada, respuesta completa o error genérico 503, `private, no-store`, y enlaces temporales firmados de 10 minutos para binarios privados disponibles.
 - Actualizar el texto de la interfaz para enumerar notificaciones, solicitudes de privacidad y registros de consentimiento. No se incorpora una nueva dependencia, migración o escritura remota.
 - Validar con CI automática de aplicación, TypeScript estricto y ESLint. No ejecutar pruebas locales ni workflows manuales.
+
+
+## HITO 211 — filtros server-side de notificaciones (27-12-2026)
+
+- Se completa la bandeja de avisos con filtros «Todos» y «Sin leer» en el espacio del usuario.
+- GET /api/notifications acepta status=all|unread; el filtro desconocido se rechaza con HTTP 400. En unread, la consulta del feed aplica read_at IS NULL en servidor antes de ordenar y paginar.
+- El contador unreadCount permanece como total de pendientes del titular autenticado, separado del filtro visual. Todas las consultas siguen limitadas por user_id derivado de auth.getUser(); no se acepta owner id del cliente.
+- La UI expone controles accesibles con aria-pressed, reinicia paginación al cambiar de filtro, mantiene el control de respuestas obsoletas y vuelve a cargar la primera página tras un PATCH confirmado en modo unread.
+- Se conservan no-store, PAGE_SIZE=50, MAX_OFFSET=100000, los enlaces existentes y el modelo de dos cuentas. Sin migraciones ni cambios en RLS, triggers, proveedores o infraestructura.
+- TDD comprobado en CI: el commit de contratos e8f62d92eca5a5b4b9d85f3fd78baa9067867523 falló en los dos contratos nuevos por ausencia de filtro; el commit funcional 2696d3db635640da77bac96e20459baeb087d270 pasó 421/421 pruebas, TypeScript y ESLint. Los 7 workflows PR y 3 workflows push terminaron SUCCESS.
+- Sin pruebas locales, despliegues, operaciones remotas, cambios Supabase/Storage/Render ni workflows manuales. main intacta c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; PR #1 permanece Draft/open/unmerged.
+- Progreso global estimado se mantiene en 95%, manual y provisional: la mejora de bandeja queda verificada por CI, pero no acredita activación productiva ni cierre completo de la plataforma.
