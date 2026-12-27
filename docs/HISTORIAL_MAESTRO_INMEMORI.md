@@ -9487,3 +9487,20 @@ Completar la descarga de datos personales del titular incorporando registros que
 - La funcionalidad queda versionada en `chore/reproducible-npm-lock`; `main` continúa intacta y PR #1 sigue abierta Draft, sin merge.
 - El Prompt Maestro de Mejoras Futuras no se modifica.
 - **Hito 210 cerrado. Progreso global estimado: 95%**, manual y provisional. Se amplía una función real y aprobada por CI, pero no se incrementa el porcentaje sin la verificación de los recorridos integrales y puesta en marcha pendientes.
+
+
+## Hito 211 — filtros de estado en la bandeja de notificaciones (27-12-2026)
+
+### Funcionalidad
+- El Centro de notificaciones incorpora «Todos» y «Sin leer». El filtro se ejecuta en el servidor sobre el conjunto completo del titular, no solo sobre los avisos ya cargados en el navegador.
+- GET /api/notifications valida status=all|unread; valores no admitidos devuelven HTTP 400. La paginación continúa en páginas de 50 con offset máximo 100000.
+- El contador total de no leídos se mantiene independiente del filtro seleccionado. La UI conserva accesibilidad, evita mezclar páginas entre filtros y recarga unread tras marcar como leído.
+- Seguridad: autenticación por sesión; consultas owner-scoped con user.id; respuesta privada no-store; sin cambios de esquema, RLS o Storage.
+
+### Evidencia
+- RED: e8f62d92eca5a5b4b9d85f3fd78baa9067867523. CI ejecutó los contratos nuevos y ambos fallaron por no existir todavía el filtro server-side y los controles de UI.
+- GREEN/HEAD: 2696d3db635640da77bac96e20459baeb087d270. CI: 421/421 pruebas PASS, TypeScript SUCCESS, ESLint SUCCESS, npm audit 0 vulnerabilidades.
+- Workflows automáticos del commit final: 7/7 pull_request y 3/3 push SUCCESS.
+- Diseño y plan: docs/superpowers/specs/2026-12-27-notification-status-filters-design.md y docs/superpowers/plans/2026-12-27-notification-status-filters.md.
+- main intacta c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; PR #1 abierta Draft, sin merge. No se desplegó ni se escribieron datos remotos.
+- Progreso global estimado: 95%, manual y provisional.
