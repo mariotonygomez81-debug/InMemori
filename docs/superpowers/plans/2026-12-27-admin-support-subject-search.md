@@ -34,34 +34,45 @@
 
 **Interfaces:** normalizeSupportSubjectQuery(value: string | null): { query: string | null; invalid: boolean }; buildSupportSubjectPattern(query: string): string.
 
-- [ ] Write failing tests first: null and whitespace normalize to no filter; trimmed input '  Funeral familiar  ' becomes 'Funeral familiar'; 100 chars accepted and 101 invalid; pattern for '100%_\\path' becomes '%100\\%\\_\\\\path%'.
-- [ ] Add route/UI contracts: GET validates q, invokes helper, applies .ilike('subject', pattern) before range; SupportInbox sends q on first and subsequent pages and exposes accessible submit/clear controls.
-- [ ] Observe RED in automatic CI by committing only tests. Expected failure: missing helper and route/UI contracts. Do not start or rerun workflows manually.
-- [ ] Implement normalization with trim; null/empty means no filter; reject over 100 characters.
-- [ ] Escape backslash first, then percent and underscore, with a literal backslash escape prefix; wrap pattern in % wildcards.
+- [x] Write failing tests first: null and whitespace normalize to no filter; trimmed input '  Funeral familiar  ' becomes 'Funeral familiar'; 100 chars accepted and 101 invalid; pattern for '100%_\\path' becomes '%100\\%\\_\\\\path%'.
+- [x] Add route/UI contracts: GET validates q, invokes helper, applies .ilike('subject', pattern) before range; SupportInbox sends q on first and subsequent pages and exposes accessible submit/clear controls.
+- [x] Observe RED in automatic CI by committing only tests. Expected failure: missing helper and route/UI contracts. Do not start or rerun workflows manually.
+- [x] Implement normalization with trim; null/empty means no filter; reject over 100 characters.
+- [x] Escape backslash first, then percent and underscore, with a literal backslash escape prefix; wrap pattern in % wildcards.
 
 ### Task 2: Server-side admin search
 
 **Files:** Modify src/app/api/admin/support/tickets/route.ts; tests/support-center.test.ts.
 
-- [ ] Parse q after admin authorization and alongside status/offset.
-- [ ] Return HTTP 400 for invalid length without querying support_tickets.
-- [ ] Apply status filter and .ilike('subject', pattern) before stable ordering and .range().
-- [ ] Keep no-store, PAGE_SIZE and MAX_OFFSET unchanged.
+- [x] Parse q after admin authorization and alongside status/offset.
+- [x] Return HTTP 400 for invalid length without querying support_tickets.
+- [x] Apply status filter and .ilike('subject', pattern) before stable ordering and .range().
+- [x] Keep no-store, PAGE_SIZE and MAX_OFFSET unchanged.
 
 ### Task 3: Search controls and pagination continuity
 
 **Files:** Modify src/components/admin/SupportInbox.tsx; tests/support-center.test.ts.
 
-- [ ] Add controlled draft search state and applied search state.
-- [ ] Add accessible form label, submit button and clear action.
-- [ ] Include q on first-page and load-more requests while retaining current status.
-- [ ] Reset list/offset/selection on new search; preserve current requestId stale-response guard.
-- [ ] Verify automatic CI, inspect logs for exact test count, TypeScript and ESLint.
+- [x] Add controlled draft search state and applied search state.
+- [x] Add accessible form label, submit button and clear action.
+- [x] Include q on first-page and load-more requests while retaining current status.
+- [x] Reset list/offset/selection on new search; preserve current requestId stale-response guard.
+- [x] Verify automatic CI, inspect logs for exact test count, TypeScript and ESLint.
 
 ### Task 4: Review and close
-- [ ] Review API/component diff for authorization, query escaping, pagination ordering, stale-response handling and accessibility.
-- [ ] Record any independent review limitation honestly; no reviewer subagent is available in this session.
-- [ ] Append Hito 213 to Prompt Maestro V6, Historial Maestro and UI/UX prompt; do not edit the future-improvements prompt.
-- [ ] Update PR #1 body and verify final HEAD, unchanged main, open Draft PR, and automatic CI.
-- [ ] Keep project progress at 95% unless the work establishes a material, end-to-end product milestone.**Estado actualizado:** implementado y verificado mediante CI automática del commit ffcabb1c113881d12f03a547c105195626a337d5. La búsqueda se limita al asunto, valida q hasta 100 caracteres, escapa comodines y se combina con estado antes de paginar. Sin despliegue ni validación productiva.
+- [x] Review API/component diff for authorization, query escaping, pagination ordering, stale-response handling and accessibility.
+- [x] Record any independent review limitation honestly; no reviewer subagent is available in this session.
+- [x] Append Hito 213 to Prompt Maestro V6, Historial Maestro and UI/UX prompt; do not edit the future-improvements prompt.
+- [x] Update PR #1 body and verify final HEAD, unchanged main, open Draft PR, and automatic CI.
+- [x] Keep project progress at 95% unless the work establishes a material, end-to-end product milestone.
+
+## Completion record — 2026-12-27
+
+- Implementation and test HEAD: ffcabb1c113881d12f03a547c105195626a337d5.
+- RED: test-only commit d090a4e3ccb9c8fe40aa13f88112c9b26ce65782 failed TypeScript because the expected helper had not been created.
+- The first implementation CI passed TypeScript but exposed one static test expectation that did not match the exact .ilike builder call; the assertion was corrected to the real helper invocation without relaxing behavior.
+- Final GREEN CI: 7/7 pull_request + 3/3 push workflows SUCCESS; 427/427 application tests PASS; TypeScript SUCCESS; ESLint 0 errors / 5 pre-existing warnings outside modified files; npm audit 0 vulnerabilities.
+- Existing migration CI used a disposable PostgreSQL container and passed; no local tests or manual workflows. No remote Supabase/Storage writes or migrations.
+- No independent reviewer/subagent tool was available; the implementer self-reviewed the complete diff for authorization, literal wildcard escaping, filters-before-pagination, pagination continuity, stale-response invalidation and accessible controls.
+- No deployment, Render/AutoDeploy changes, provider action, dependency, resource or cost. main unchanged; PR #1 open, Draft and unmerged.
+- Progress remains 95%, manual and provisional.
