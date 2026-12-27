@@ -511,3 +511,31 @@ test("admin order and memorial directory searches discard stale responses and is
   assert.match(ui,/ordersSearching/);
   assert.match(ui,/memorialsSearching/);
 });
+
+test("admin tools center exposes every operational section and gates platform-wide tools",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const start=ui.indexOf('{tab==="tools"&&<section');
+  const end=ui.indexOf('{tab==="users"',start);
+  assert.ok(start>=0&&end>start,"the tools center must be a distinct navigable section");
+  const panel=ui.slice(start,end);
+  for(const [label,tab] of [
+    ["Pedidos y producción","orders"],
+    ["Homenajes y perfiles","memorials"],
+    ["Centro de soporte","support"],
+    ["Videos y procesamiento","videos"],
+    ["Aliados y comisiones","commissions"],
+    ["Moderación de condolencias","moderation"],
+    ["Resumen de plataforma","overview"],
+    ["Directorio de usuarios","users"],
+    ["Permisos administrativos","access"],
+    ["Auditoría global","audit"],
+    ["Revisión de archivos MP4","render-review"],
+    ["Planes y precios","plans"],
+    ["Solicitudes de privacidad","privacy"]
+  ] as const){
+    assert.ok(panel.includes(label),`the tools center must expose ${label}`);
+    assert.ok(panel.includes(`setTab("${tab}")`),`the ${label} action must open its matching section`);
+  }
+  assert.match(panel,/accessScope==="global"&&<article/);
+  assert.match(panel,/No se exponen controles simulados/);
+});
