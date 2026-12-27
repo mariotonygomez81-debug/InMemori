@@ -8,6 +8,9 @@ on:
       - "workers/tests/test_worker_supervisor.py"
       - "workers/account_deletion_worker.py"
       - "workers/tests/test_account_deletion_worker.py"
+      - "workers/memorial_audio_cleanup_worker.py"
+      - "workers/memorial_audio_cleanup.py"
+      - "workers/tests/test_memorial_audio_cleanup_worker.py"
       - ".github/workflows/worker-supervisor-tests.yml"
   pull_request:
     branches: [main]
@@ -34,4 +37,4 @@ jobs:
         with:
           python-version: "3.11"
       - name: Run isolated supervisor tests
-        run: python -m unittest -v workers.tests.test_worker_supervisor
+        run: python -m unittest -v workers.tests.test_worker_supervisor workers.tests.test_memorial_audio_cleanup_worker
