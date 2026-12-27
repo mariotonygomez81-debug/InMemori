@@ -8,6 +8,7 @@ const PAGE_SIZE = 50;
 const MAX_OFFSET = 100000;
 const privateHeaders = { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" };
 const sections = ["orders", "counterIntakes", "settlements"] as const;
+const ORDER_STATUSES = ["all", "draft", "pending_payment", "paid", "queued_render", "ready_to_print", "printed", "shipped"] as const;
 type Section = typeof sections[number];
 
 function parseOffset(value: string | null): number | null {
@@ -35,6 +36,10 @@ export async function GET(request: Request) {
     }
     const offset = parseOffset(url.searchParams.get("offset"));
     if (offset === null) return NextResponse.json({ error: "Desplazamiento de página inválido." }, { status: 400, headers: privateHeaders });
+    const rawStatus = rawSection === "orders" ? (url.searchParams.get("status") ?? "all") : "all";
+    if (rawSection === "orders" && !ORDER_STATUSES.includes(rawStatus as typeof ORDER_STATUSES[number])) {
+      return NextResponse.json({ error: "Estado de orden inválido." }, { status: 400, headers: privateHeaders });
+    }
 
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
@@ -47,8 +52,12 @@ export async function GET(request: Request) {
     }
 
     const admin = createAdminClient();
-    const queryOrders = () => admin.from("orders").select("id,status,amount_ars,commission_ars,created_at,plans(name,slug)", { count: "exact" })
-      .eq("partner_id", user.id).order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + PAGE_SIZE);
+    const queryOrders = (status: typeof ORDER_STATUSES[number] = "all") => {
+      let query = admin.from("orders").select("id,status,amount_ars,commission_ars,created_at,plans(name,slug)", { count: "exact" })
+        .eq("partner_id", user.id);
+      if (status !== "all") query = query.eq("status", status);
+      return query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + PAGE_SIZE);
+    };
     const queryIntakes = () => admin.from("partner_counter_intakes")
       .select("id,status,amount_ars,created_at,customer_name,plans(name,slug)", { count: "exact" })
       .eq("partner_id", user.id).order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + PAGE_SIZE);
@@ -56,7 +65,7 @@ export async function GET(request: Request) {
       .eq("partner_id", user.id).order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + PAGE_SIZE);
 
     if (rawSection === "orders") {
-      const { data, count, error } = await queryOrders();
+      const { data, count, error } = await queryOrders(rawStatus as typeof ORDER_STATUSES[number]);
       if (error) return NextResponse.json({ error: "No se pudo cargar el historial de órdenes." }, { status: 503, headers: privateHeaders });
       const result = pagePayload(data, offset, count);
       return NextResponse.json({ orders: result.items, page: result.page }, { headers: privateHeaders });
