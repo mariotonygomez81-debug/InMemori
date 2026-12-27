@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { buildSupportSubjectPattern, normalizeSupportSubjectQuery } from "../src/lib/support/search";
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 
@@ -150,8 +151,6 @@ test("owner support center exposes accessible server-side status filters for eve
   assert.ok(owner.includes('setNextOffset(0)'));
 });
 
-import { buildSupportSubjectPattern, normalizeSupportSubjectQuery } from "../src/lib/support/search";
-
 test("support subject search normalizes empty, trimmed and bounded queries", () => {
   assert.deepEqual(normalizeSupportSubjectQuery(null), { query: null, invalid: false });
   assert.deepEqual(normalizeSupportSubjectQuery("   "), { query: null, invalid: false });
@@ -161,7 +160,7 @@ test("support subject search normalizes empty, trimmed and bounded queries", () 
 });
 
 test("support subject search escapes LIKE wildcards as literal text", () => {
-  assert.equal(buildSupportSubjectPattern("100%_\\\\path"), "%100\\\\%\\\\_\\\\\\\\path%");
+  assert.equal(buildSupportSubjectPattern(String.raw`100%_\path`), String.raw`%100\%\_\\path%`);
 });
 
 test("admin support list validates and applies subject search before pagination", () => {
@@ -172,6 +171,7 @@ test("admin support list validates and applies subject search before pagination"
   assert.ok(api.includes('.ilike("subject",pattern)'));
   assert.ok(api.indexOf('.ilike("subject",pattern)') < api.indexOf(".range(offset,offset+PAGE_SIZE)"));
   assert.ok(api.includes("{status:400,headers:noStore}"));
+  assert.ok(api.indexOf("if(search.invalid)") < api.indexOf('from("support_tickets")'));
 });
 
 test("admin support inbox submits, clears and preserves subject search across pages", () => {
@@ -180,8 +180,7 @@ test("admin support inbox submits, clears and preserves subject search across pa
   assert.ok(ui.includes('type="search"'));
   assert.ok(ui.includes("Aplicar búsqueda"));
   assert.ok(ui.includes("Limpiar"));
-  assert.ok(ui.includes('params.set("q",search)'));
-  assert.ok(ui.includes('params.set("q",search)'));
+  assert.ok(ui.split('params.set("q",search)').length - 1 >= 2);
   assert.ok(ui.includes("requestId.current+=1"));
   assert.ok(ui.includes("setNextOffset(0)"));
 });
