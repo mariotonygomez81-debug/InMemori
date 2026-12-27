@@ -9575,3 +9575,16 @@ Completar la descarga de datos personales del titular incorporando registros que
 - Sin tests locales ni workflows manuales. PostgreSQL solo en runner desechable de CI; sin escrituras en Supabase remoto o Storage. Sin cambios en main, Render/AutoDeploy, despliegues, proveedores, roles, tablas, migraciones, dependencias, recursos o costos.
 - PR #1 permanece abierta, Draft y sin merge. Prompt Maestro de Mejoras Futuras intacto.
 - Progreso global estimado: 95%, manual y provisional. Se mantiene porque esta mejora de navegación está verificada, pero no acredita despliegue ni aceptación end-to-end de la plataforma completa.
+
+
+
+## HITO 216 — filtros server-side del historial de órdenes de aliados (2026-12-27)
+
+- Se completa la navegación por estado del historial B2B: Todos, Borrador, Pendiente de pago, Pagada, En producción, Lista para imprimir, Impresa y Enviada.
+- `GET /api/partner/overview?section=orders` valida `status=all|draft|pending_payment|paid|queued_render|ready_to_print|printed|shipped`; los valores no permitidos responden HTTP 400.
+- El estado se aplica en servidor antes de ordenar y paginar, dentro de la consulta limitada a `partner_id` obtenido de `auth.getUser()`. No se acepta identidad de aliado desde el cliente.
+- La interfaz reinicia offset/lista al cambiar estado, conserva el estado en load-more, actualiza el total filtrado y protege contra respuestas antiguas. La búsqueda por identificador/plan permanece local sobre registros cargados y el texto de ayuda lo aclara.
+- Archivos funcionales: `src/app/api/partner/overview/route.ts`, `src/components/partners/PartnerOrderHistory.tsx`; contratos en `tests/partner-portal.test.ts`; diseño/plan en `docs/superpowers/specs/2026-12-27-partner-order-status-filters-design.md` y `docs/superpowers/plans/2026-12-27-partner-order-status-filters.md`.
+- Se agregaron contratos antes de la implementación. GitHub no devolvió ejecuciones automáticas para los SHAs consultados; no se observó RED/GREEN en CI y no se ejecutaron pruebas locales ni workflows manuales. TypeScript, ESLint y la suite permanecen sin confirmar para Hito 216.
+- No hubo migraciones, escrituras remotas Supabase/Storage, cambios Render/AutoDeploy, despliegues, operaciones de proveedores, dependencias, recursos ni costos. `main` intacta; PR #1 abierta/Draft/sin merge. Prompt Maestro de Mejoras Futuras sin cambios.
+- Progreso global estimado: 95%, manual y provisional; no se incrementa sin verificación automatizada y productiva.
