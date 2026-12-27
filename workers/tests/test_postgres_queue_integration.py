@@ -24,7 +24,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
                 prefixes = [*(f"{number:03d}_" for number in range(1, 23)),
                             *(f"{number:03d}_" for number in range(43, 49)),
                             *(f"{number:03d}_" for number in range(50, 55)),
-                            "073_", "074_", "075_", "076_"]
+                            "073_", "074_", "075_", "076_", "077_"]
                 for prefix in prefixes:
                     for path in sorted(migrations.glob(f"{prefix}*.sql")):
                         cur.execute(path.read_text())
@@ -515,6 +515,40 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             cur.execute("ROLLBACK")
             cur.execute("SELECT youtube_upload_status FROM public.render_jobs WHERE id=%s",(job_id,))
             self.assertEqual(cur.fetchone()[0],"processing")
+
+    def test_youtube_completion_rechecks_payment_and_stops_exceptional_upload(self):
+        memorial_id, job_id = self.add_job()
+        claim = self.call_one("SELECT youtube_upload_claim_token FROM public.claim_next_youtube_upload(5)")
+        token = str(claim["youtube_upload_claim_token"])
+        with self.admin.cursor() as cur:
+            cur.execute(
+                """UPDATE public.orders
+                   SET mp_provider_status='refunded'
+                   WHERE id=(SELECT order_id FROM public.memorials WHERE id=%s)""",
+                (memorial_id,),
+            )
+            with self.assertRaises(psycopg2.Error):
+                cur.execute(
+                    "SELECT public.complete_youtube_upload(%s,'must-not-publish',%s)",
+                    (job_id, token),
+                )
+            cur.execute("ROLLBACK")
+            cur.execute(
+                "SELECT public.fail_youtube_upload(%s,%s,'retry','payment changed',now()+interval '1 minute')",
+                (job_id, token),
+            )
+            cur.execute(
+                """SELECT youtube_upload_status,youtube_video_id,youtube_next_attempt_at,
+                          youtube_upload_lease_expires_at,youtube_upload_error
+                   FROM public.render_jobs WHERE id=%s""",
+                (job_id,),
+            )
+            self.assertEqual(cur.fetchone(),("error",None,None,None,"PAYMENT_REQUIRES_MANUAL_REVIEW"))
+            cur.execute(
+                "SELECT youtube_video_id,youtube_video_privacy FROM public.memorials WHERE id=%s",
+                (memorial_id,),
+            )
+            self.assertEqual(cur.fetchone(),(None,None))
 
     def test_youtube_completion_persists_job_and_memorial_in_one_transaction(self):
         memorial_id, job_id = self.add_job()

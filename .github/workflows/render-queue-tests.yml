@@ -25,6 +25,7 @@ on:
       - "supabase/migrations/074_fence_youtube_upload_attempts.sql"
       - "supabase/migrations/075_reconcile_post_payment_exceptions.sql"
       - "supabase/migrations/076_fence_render_queues_on_payment_state.sql"
+      - "supabase/migrations/077_fence_youtube_upload_completion_on_payment.sql"
       - "workers/youtube_upload_worker.py"
       - "workers/tests/test_youtube_upload_worker.py"
       - "workers/tests/test_postgres_queue_integration.py"
@@ -103,6 +104,8 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/075_reconcile_post_payment_exceptions.sql
           echo "Applying supabase/migrations/076_fence_render_queues_on_payment_state.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/076_fence_render_queues_on_payment_state.sql
+          echo "Applying supabase/migrations/077_fence_youtube_upload_completion_on_payment.sql"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/077_fence_youtube_upload_completion_on_payment.sql
       - name: Run full-schema RLS, storage, biography AI, render enqueue and public profile integration tests
         env:
           INMEMORI_PG_MIGRATIONS_APPLIED: "1"

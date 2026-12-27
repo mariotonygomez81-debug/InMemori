@@ -33,6 +33,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 cur.execute((migrations / "074_fence_youtube_upload_attempts.sql").read_text())
                 cur.execute((migrations / "075_reconcile_post_payment_exceptions.sql").read_text())
                 cur.execute((migrations / "076_fence_render_queues_on_payment_state.sql").read_text())
+                cur.execute((migrations / "077_fence_youtube_upload_completion_on_payment.sql").read_text())
         cls.owner_a = uuid.uuid4()
         cls.owner_b = uuid.uuid4()
         cls.admin_id = uuid.uuid4()
