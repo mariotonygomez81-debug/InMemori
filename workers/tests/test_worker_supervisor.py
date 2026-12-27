@@ -84,7 +84,7 @@ class WorkerStateTests(unittest.TestCase):
         return supervisor.WorkerState(name, supervisor.WORKERS[name])
 
     def test_all_workers_restart_independently(self) -> None:
-        for name in ("render", "youtube", "account-deletion"):
+        for name in ("render", "youtube", "account-deletion", "memorial-audio-cleanup"):
             with self.subTest(worker=name):
                 state = self.state(name)
                 state.start()
@@ -376,6 +376,7 @@ class SupervisorIntegrationTests(unittest.TestCase):
             render_first = instance.states["render"].process
             youtube_original = instance.states["youtube"].process
             deletion_original = instance.states["account-deletion"].process
+            audio_cleanup_original = instance.states["memorial-audio-cleanup"].process
             render_first.returncode = 23
 
             deadline = time.monotonic() + 2
@@ -386,6 +387,7 @@ class SupervisorIntegrationTests(unittest.TestCase):
             self.assertIsNot(instance.states["render"].process, render_first)
             self.assertIs(instance.states["youtube"].process, youtube_original)
             self.assertIs(instance.states["account-deletion"].process, deletion_original)
+            self.assertIs(instance.states["memorial-audio-cleanup"].process, audio_cleanup_original)
             self.assertEqual(instance.states["render"].restart_count, 1)
             self.assertEqual(instance.states["youtube"].restart_count, 0)
             instance.shutdown()
