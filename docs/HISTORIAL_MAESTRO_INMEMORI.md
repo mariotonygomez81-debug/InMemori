@@ -9425,3 +9425,13 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - Rama: `chore/reproducible-npm-lock`. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 sigue abierta en Draft, sin merge. Compare: 2.290 commits ahead y 2 behind.
 - Prompt Maestro de Mejoras Futuras permanece sin cambios.
 - **Hito 208 cerrado documentalmente. Progreso global estimado: 95%**, manual y provisional. La mejora de navegación está validada por CI, pero no acredita despliegue, activación de infraestructura ni validación productiva.
+
+## DIRECTIVA DE CONSTRUCCIÓN — uso coordinado de complementos para acelerar InMemori 1.0 (2026-12-27)
+
+- Por solicitud expresa del usuario, se añadió al final de `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md` una directiva permanente que obliga a identificar y utilizar todos los complementos/conectores disponibles y conectados que sean pertinentes en cada hito.
+- La directiva contempla Superpowers (planificación/TDD/depuración), Context7 (documentación técnica vigente), Figma (diseño UI), GitHub (repositorio/PR/CI), Supabase, Render y cualquier otro complemento conectado aplicable. Exige consultar las skills e instrucciones correspondientes, coordinar etapas, paralelizar trabajo independiente cuando sea seguro y evitar duplicaciones.
+- Se aclara que no se deben invocar complementos irrelevantes ni afirmar conexiones/acciones sin evidencia. Si uno pertinente no está disponible, se informa el bloqueo y se continúa con alternativas para no detener el avance.
+- El propósito es acelerar la entrega real de InMemori 1.0 y reducir análisis repetitivos; no convertir la conexión de complementos en una fase de espera. La prioridad sigue siendo completar interfaz, recorridos, APIs, persistencia y pruebas verificables.
+- Todas las restricciones existentes permanecen vigentes: costo cero, no tocar `main` ni fusionar PR #1, no workflows manuales, no despliegues ni cambios Render, no escrituras/migraciones remotas Supabase/Storage ni operaciones externas no autorizadas; privacidad, consentimiento y modelo de cuentas siguen siendo obligatorios.
+- Se mantiene el criterio de progreso: solo aumenta con funcionalidad nueva demostrada, no por conectar herramientas, commits o documentación.
+- Cambio documental realizado en `chore/reproducible-npm-lock`; no se modificó el Prompt Maestro de Mejoras Futuras.
