@@ -37,11 +37,11 @@
 - Consumes: GET /api/notifications con offset existente.
 - Produces: contratos explícitos para status=all|unread, rechazo de status inválido, consulta feed filtrada, estado UI y paginación por filtro.
 
-- [ ] Añadir test que exige lectura de searchParams.get(status), validación de all/unread y HTTP 400 para un valor no admitido.
-- [ ] Añadir test que exige que el filtro unread aplique is(read_at, null) al feed ya limitado por user.id, sin eliminar la consulta separada de unreadCount.
-- [ ] Añadir test UI que exige controles «Todos»/«Sin leer», aria-pressed, query status, reinicio de offset y recarga tras PATCH confirmado en modo unread.
-- [ ] Confirmar que el contrato nuevo está presente antes de implementación; no ejecutar tests localmente.
-- [ ] Commit solo tests con mensaje test: cover notification status filters.
+- [x] Añadir test que exige lectura de searchParams.get(status), validación de all/unread y HTTP 400 para un valor no admitido.
+- [x] Añadir test que exige que el filtro unread aplique is(read_at, null) al feed ya limitado por user.id, sin eliminar la consulta separada de unreadCount.
+- [x] Añadir test UI que exige controles «Todos»/«Sin leer», aria-pressed, query status, reinicio de offset y recarga tras PATCH confirmado en modo unread.
+- [x] Confirmar que el contrato nuevo está presente antes de implementación; no ejecutar tests localmente.
+- [x] Commit solo tests con mensaje test: cover notification status filters.
 
 ### Task 2: Implementación mínima API y componente
 
@@ -53,13 +53,13 @@
 - Consumes: contratos de Task 1.
 - Produces: GET status opcional all|unread; UI con filtro all|unread; paginación ligada al filtro activo.
 
-- [ ] API: parsear status (default all), rechazar valores diferentes de all/unread con HTTP 400 y noStore.
-- [ ] API: aplicar .is(read_at, null) a feed solo cuando status=unread; conservar consulta unreadCount separada y owner-scoped.
-- [ ] UI: añadir estado filter, controles accesibles con aria-pressed y enviar status en cada GET.
-- [ ] UI: al cambiar filtro, invalidar páginas previas y cargar offset 0; conservar protección requestSequence para respuestas obsoletas.
-- [ ] UI: tras PATCH exitoso en unread, invalidar solicitudes anteriores y recargar la primera página; en all, conservar actualización local actual.
-- [ ] Mantener busy/loading, manejo de errores, enlaces y diseño responsive existente.
-- [ ] Commit implementación con mensaje feat: filter notification feed by read state.
+- [x] API: parsear status (default all), rechazar valores diferentes de all/unread con HTTP 400 y noStore.
+- [x] API: aplicar .is(read_at, null) a feed solo cuando status=unread; conservar consulta unreadCount separada y owner-scoped.
+- [x] UI: añadir estado filter, controles accesibles con aria-pressed y enviar status en cada GET.
+- [x] UI: al cambiar filtro, invalidar páginas previas y cargar offset 0; conservar protección requestSequence para respuestas obsoletas.
+- [x] UI: tras PATCH exitoso en unread, invalidar solicitudes anteriores y recargar la primera página; en all, conservar actualización local actual.
+- [x] Mantener busy/loading, manejo de errores, enlaces y diseño responsive existente.
+- [x] Commit implementación con mensaje feat: filter notification feed by read state.
 
 ### Task 3: Verificación automática y cierre documental
 
@@ -72,10 +72,17 @@
 - Consumes: API/UI de Task 2 y workflows automáticos existentes.
 - Produces: evidencia CI, estado de rama/PR/main y registro append-only del Hito 211.
 
-- [ ] Consultar workflows automáticos disparados por commits; no iniciarlos ni reintentarlos manualmente.
-- [ ] Confirmar pruebas de aplicación, TypeScript y ESLint, además de workflows pertinentes, según lo que ejecute CI.
-- [ ] Si CI falla, corregir mediante test primero y commit en la rama existente; no afirmar cierre hasta verde.
-- [ ] Actualizar documentos rectores permitidos en modo append-only; mantener intacto Prompt Maestro de Mejoras Futuras.
-- [ ] Verificar HEAD, main, PR #1 Draft/open/unmerged y diff final.
-- [ ] Registrar progreso global como 95% salvo que la mejora demuestre avance sustancial verificable adicional.
-- [ ] Commit documental final.
+- [x] Consultar workflows automáticos disparados por commits; no iniciarlos ni reintentarlos manualmente.
+- [x] Confirmar pruebas de aplicación, TypeScript y ESLint, además de workflows pertinentes, según lo que ejecute CI.
+- [x] Si CI falla, corregir mediante test primero y commit en la rama existente; no afirmar cierre hasta verde.
+- [x] Actualizar documentos rectores permitidos en modo append-only; mantener intacto Prompt Maestro de Mejoras Futuras.
+- [x] Verificar HEAD, main, PR #1 Draft/open/unmerged y diff final.
+- [x] Registrar progreso global como 95% salvo que la mejora demuestre avance sustancial verificable adicional.
+- [x] Commit documental final.
+
+## Execution record
+
+- Review performed by the implementer (no subagent reviewer tool available); inspected the API, component, and contract-test diffs.
+- RED observed in CI at e8f62d92eca5a5b4b9d85f3fd78baa9067867523; both new contracts failed for the intended missing behavior.
+- GREEN functional HEAD: 2696d3db635640da77bac96e20459baeb087d270; 421/421 tests PASS, TypeScript and ESLint SUCCESS, npm audit reports 0 vulnerabilities; 7/7 pull_request and 3/3 push workflows SUCCESS.
+- Documentation HEAD before this plan closure: 076e9d93e91e9906567be304601e630411cb2e7a. No remote deployment or data writes.
