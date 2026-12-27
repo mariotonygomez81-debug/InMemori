@@ -537,5 +537,5 @@ test("admin tools center exposes every operational section and gates platform-wi
     assert.ok(panel.includes(`setTab("${tab}")`),`the ${label} action must open its matching section`);
   }
   assert.match(panel,/accessScope==="global"&&<article/);
-  assert.match(panel,/No se exponen controles simulados/);
+  assert.match(panel,/no se exponen controles simulados/i);
 });
