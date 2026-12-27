@@ -34,23 +34,32 @@
 
 ### Task 1: Contratos de API y UI
 **Files:** Modify `tests/support-center.test.ts`.
-- [ ] Añadir contrato que exige validación estricta de all|active|waiting_user|resolved y filtros .in/.eq antes de range.
-- [ ] Añadir contrato UI para controles accesibles y status en GET inicial y carga incremental.
-- [ ] Commit solo de pruebas y verificar CI RED por las aserciones nuevas.
+- [x] Añadir contrato que exige validación estricta de all|active|waiting_user|resolved y filtros .in/.eq antes de range.
+- [x] Añadir contrato UI para controles accesibles y status en GET inicial y carga incremental.
+- [x] Commit solo de pruebas y verificar CI RED por las aserciones nuevas.
 
 ### Task 2: Filtro server-side
 **Files:** Modify `src/app/api/support/tickets/route.ts`.
-- [ ] Validar el parámetro status, default all; rechazar otros valores con 400.
-- [ ] Aplicar active mediante .in(status,[open,in_progress]), waiting_user mediante .eq y resolved mediante .in(status,[resolved,closed]), antes de range.
-- [ ] Commit y verificar CI GREEN para contratos de API.
+- [x] Validar el parámetro status, default all; rechazar otros valores con 400.
+- [x] Aplicar active mediante .in(status,[open,in_progress]), waiting_user mediante .eq y resolved mediante .in(status,[resolved,closed]), antes de range.
+- [x] Commit y verificar CI GREEN para contratos de API.
 
 ### Task 3: Controles del titular
 **Files:** Modify `src/components/dashboard/SupportCenter.tsx`.
-- [ ] Añadir filtro controlado con aria-pressed, manteniendo el sistema visual actual.
-- [ ] Enviar status en primera página y páginas posteriores; cambio de filtro reinicia selección/paginación de forma segura.
-- [ ] Commit y verificar CI GREEN, TypeScript y lint en la CI existente.
+- [x] Añadir filtro controlado con aria-pressed, manteniendo el sistema visual actual.
+- [x] Enviar status en primera página y páginas posteriores; cambio de filtro reinicia selección/paginación de forma segura.
+- [x] Commit y verificar CI GREEN, TypeScript y lint en la CI existente.
 
 ### Task 4: Cierre
-- [ ] Revisar diff y riesgos de titularidad, paginación y carreras.
-- [ ] Actualizar append-only los tres documentos rectores permitidos; dejar Mejoras Futuras intacto.
-- [ ] Verificar HEAD, main, PR #1 y CI final; registrar evidencia y límites.
+- [x] Revisar diff y riesgos de titularidad, paginación y carreras.
+- [x] Actualizar append-only los tres documentos rectores permitidos; dejar Mejoras Futuras intacto.
+- [x] Verificar HEAD, main, PR #1 y CI final; registrar evidencia y límites.
+
+
+## Completion record — 2026-12-27
+
+- Implemented in commits `58df01a0e8595f266a2761f8508bc4d6672d4495` (API), `ea3654ba9ed435dd441ec6511d5886a51878b52b` (UI) and subsequent contract-alignment commits.
+- Functional verification on `f4b9deb5d7ace8d8989faa33f28fe9790f4cfac4`: 423/423 application tests PASS, TypeScript SUCCESS, ESLint 0 errors / 5 pre-existing warnings; 7/7 pull_request workflows SUCCESS.
+- Final documentation and PR record: `0f65de0d29ad160488945b17be56d64fe76ded6e`.
+- Final self-review found no critical or important issue in status validation, owner scoping, filter-before-range ordering, pagination reset or stale-response handling. No independent reviewer/subagent was available in this session.
+- No local tests, manual workflow dispatch, deployment, remote Supabase/Storage mutation or Render changes.
