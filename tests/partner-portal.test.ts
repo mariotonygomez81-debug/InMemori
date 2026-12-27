@@ -123,14 +123,13 @@ test("partner order status filters are validated and applied before server pagin
   const orders = readFileSync("src/components/partners/PartnerOrderHistory.tsx", "utf8");
   assert.match(api, /const ORDER_STATUSES = \["all", "draft", "pending_payment", "paid", "queued_render", "ready_to_print", "printed", "shipped"\]/);
   assert.match(api, /rawSection === "orders" && !ORDER_STATUSES\.includes\(rawStatus as typeof ORDER_STATUSES\[number\]\)/);
-  assert.match(api, /const queryOrders = async \\(status: typeof ORDER_STATUSES\\[number\\] = "all"/);
+  assert.match(api, /const queryOrders = async \(status: typeof ORDER_STATUSES\[number\] = "all"/);
   assert.match(api, /queryOrders\(rawStatus as typeof ORDER_STATUSES\[number\]\)/);
   assert.match(api, /if \(status !== "all"\) query = query\.eq\("status", status\)/);
-  assert.match(orders, /status=\$\{encodeURIComponent\(status\)\}/);
-  assert.match(orders, /status=\$\{encodeURIComponent\(nextStatus\)\}/);
-  assert.match(orders, /async function changeStatus\(nextStatus: string\)/);
+  assert.match(orders, /new URLSearchParams\(\{ section: "orders", offset: "0", status: nextStatus \}\)/);
+  assert.match(orders, /new URLSearchParams\(\{ section: "orders", offset: String\(nextOffset\), status \}\)/);
+  assert.match(orders, /function changeStatus\(nextStatus: string\)/);
   assert.match(orders, /requestVersion\.current/);
-  assert.match(orders, /status=\$\{encodeURIComponent\(status\)\}/);
   assert.doesNotMatch(orders, /order\.status === status/);
 });
 
@@ -139,12 +138,13 @@ test("partner order search is validated and applied server-side before paginatio
   const orders = readFileSync("src/components/partners/PartnerOrderHistory.tsx", "utf8");
   assert.match(api, /rawSearch\.length > 100/);
   assert.match(api, /searchParams\.get\("q"\)/);
-  assert.match(api, /\.from\("plans"\)\.select\("id"\)\.ilike\("name"/);
+  assert.match(api, /\.from\("plans"\)\.select\("id"\)[\s\S]*?\.ilike\("name"/);
   assert.match(api, /\.eq\("partner_id", user\.id\)/);
   assert.match(api, /\.or\(conditions\.join\(","\)\)/);
   assert.match(api, /\.range\(offset, offset \+ PAGE_SIZE\)/);
   assert.match(orders, /setTimeout\(\(\) =>/);
-  assert.match(orders, /params\\.set\\("q", appliedQuery\\)/);
+  assert.match(orders, /params\.set\("q", nextQuery\)/);
+  assert.match(orders, /params\.set\("q", appliedQuery\)/);
   assert.match(orders, /maxLength=\{100\}/);
   assert.match(orders, /requestVersion\.current/);
   assert.doesNotMatch(orders, /loadedOrders\.filter/);
