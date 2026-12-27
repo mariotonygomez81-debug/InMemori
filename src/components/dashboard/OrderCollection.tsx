@@ -88,7 +88,7 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
     }
   }
   const filters: Array<{ value: typeof filter; label: string }> = [
-    { value: "all", label: "Todas" }, { value: "pending", label: "Pago pendiente" },
+    { value: "all", label: "Todas" }, { value: "pending", label: "Pendientes" },
     { value: "confirmed", label: "Pago confirmado" }, { value: "processing", label: "En preparación" },
     { value: "shipped", label: "Despachadas" }
   ];
