@@ -90,3 +90,30 @@ test("a confirmed read-state mutation invalidates older in-flight notification q
   assert.ok(localUpdate > invalidate, "stale reads are invalidated before local state changes");
   assert.match(mutation, /requestSequence\.current \+= 1;/);
 });
+
+
+test("notification feed validates server-side status filters without changing owner scope or unread totals", () => {
+  const api = read("src/app/api/notifications/route.ts");
+  assert.match(api, /searchParams\.get\("status"\)/);
+  assert.match(api, /status !== "all" && status !== "unread"/);
+  assert.match(api, /status === "unread"/);
+  assert.match(api, /feedQuery\.is\("read_at", null\)/);
+  assert.match(api, /\.eq\("user_id", user\.id\)/);
+  assert.match(api, /unread\.count/);
+  assert.match(api, /headers: noStore/);
+});
+
+test("notification center switches server filters, resets pagination, and refreshes unread items after a confirmed read", () => {
+  const ui = read("src/components/dashboard/NotificationCenter.tsx");
+  assert.match(ui, /useState<"all" \| "unread">\("all"\)/);
+  assert.match(ui, /status=\$\{requestedFilter\}/);
+  assert.match(ui, /aria-pressed=\{filter === "all"\}/);
+  assert.match(ui, /aria-pressed=\{filter === "unread"\}/);
+  assert.match(ui, /setNextOffset\(null\)/);
+  assert.match(ui, /load\(0, false, nextFilter\)/);
+  const mutation = ui.slice(ui.indexOf("async function markRead"));
+  const confirmed = mutation.indexOf("if (!response.ok)");
+  const refresh = mutation.indexOf('await load(0, false, "unread")');
+  assert.ok(confirmed >= 0, "the server mutation must be confirmed first");
+  assert.ok(refresh > confirmed, "unread feed refresh must follow a confirmed PATCH");
+});
