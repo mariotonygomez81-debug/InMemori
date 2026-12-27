@@ -1150,3 +1150,11 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - Ante reembolso o contracargo durante la subida, el trabajo termina en revisión manual; no se presenta como video sincronizado ni se programa un reintento automático.
 - Se mantiene la privacidad `private` y no se ofrece publicación pública/no listada. Si YouTube ya aceptó el archivo antes de que se conociera el cambio financiero, el sistema no intenta borrarlo automáticamente: queda fuera de alcance y requiere revisión manual.
 - CI del commit funcional `f17f2f79723733cb7af3e802f7f39c3ae977a81f`: 11/11 checks SUCCESS; 416/416 pruebas app; queue PostgreSQL 38, full-schema 66 (4 skips), workers 117. Sin despliegue ni pruebas con usuarios.
+
+## Aplicación UI/UX — HITO 204 — revisión financiera bloquea reintento de YouTube (2026-12-27)
+
+- Cuando la subida queda en `PAYMENT_REQUIRES_MANUAL_REVIEW`, el panel de producción multimedia presenta «Revisión financiera · reintento bloqueado» y un mensaje claro de que el pago registra una excepción.
+- No muestra el botón «Reintentar subida» para ese caso. La decisión no depende solo de la interfaz: la RPC server-side vuelve a bloquear la orden y verifica el pago antes de permitir el reintento.
+- Los demás errores de subida mantienen la acción administrativa existente, su auditoría y la reutilización del MP4 privado. No se genera un render nuevo.
+- API devuelve HTTP 409 para pago no verificado. No se muestran tokens, rutas privadas ni detalles internos adicionales.
+- CI final del commit funcional `90bcbeb536b922ccae0092eb5f7c60cd5ffe51f8`: 11/11 checks SUCCESS; 417/417 pruebas app y PostgreSQL queue 40/40. Sin despliegue ni pruebas con usuarios.

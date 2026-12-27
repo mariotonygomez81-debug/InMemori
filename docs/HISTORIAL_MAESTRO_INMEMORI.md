@@ -9340,3 +9340,12 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - CI del commit funcional `f17f2f79723733cb7af3e802f7f39c3ae977a81f`: 4/4 push + 7/7 pull_request SUCCESS; 416/416 pruebas app, PostgreSQL full-schema 66 (4 skips), queue 38, worker lifecycle 117; TypeScript/ESLint y demás contratos SUCCESS. Migración 077 aplicada solo en PostgreSQL desechable del workflow de colas.
 - Sin pruebas locales/usuarios, YouTube/Mercado Pago reales, migraciones/escrituras Supabase/Storage remotas, cambios Render, despliegues, workers reales ni workflows manuales. El procesador real de eliminación permanece aplazado.
 - PR #1 Draft abierta y sin merge; main intacta. Prompt Mejoras Futuras sin cambios. Progreso global 95%, manual y provisional.
+
+## HITO 204 — reintento administrativo YouTube sujeto a pago verificado (2026-12-27)
+- Se encontró que la RPC administrativa de reintento heredada de 046 podía reencolar un trabajo YouTube en error sin comprobar el pago. El worker luego rechazaba el claim por el fence 076, pero la UI seguía ofreciendo un reintento que no podía avanzar ante un reembolso/contracargo.
+- Migración 078 redefine `admin_retry_youtube_upload`: mantiene autorización admin operations/global, MP4 privado, render completado, estado error, auditoría y preservación de ID de video; bloquea y verifica la orden con `render_job_has_verified_payment` antes de modificar estado o auditar.
+- Pago no aprobado/excepcional produce `YOUTUBE_ADMIN_RETRY_PAYMENT_NOT_VERIFIED`, sin mutación ni evento. API devuelve HTTP 409 y panel muestra revisión financiera con reintento bloqueado. Los reintentos con pago aprobado continúan disponibles y auditados.
+- Se mantiene SECURITY DEFINER y EXECUTE exclusivo service_role. El flag transaccional `admin_retry` preserva el contrato del trigger de migración 074.
+- CI del commit funcional `90bcbeb536b922ccae0092eb5f7c60cd5ffe51f8`: 11/11 checks SUCCESS; 417/417 pruebas app; PostgreSQL full-schema 66 (4 skips), queue 40, worker lifecycle 117 y migration-chain 34 PASS. Migraciones 073–078 aplicadas solo en PostgreSQL desechable de CI.
+- Primera CI detectó la omisión del flag local requerido por el trigger; se corrigió sin relajar el fence y la CI del commit final aprobó. Sin pruebas locales/usuarios, servicios reales, migraciones remotas, Render, despliegues ni workflows manuales.
+- PR #1 Draft abierta y sin merge; main intacta. Prompt Mejoras Futuras sin cambios. Progreso global 95%, manual y provisional.
