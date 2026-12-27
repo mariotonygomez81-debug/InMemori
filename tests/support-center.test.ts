@@ -132,18 +132,20 @@ test("owner support list validates status filters and applies them before pagina
   assert.ok(owner.includes('.in("status",["resolved","closed"])'));
   assert.ok(owner.indexOf('.in("status",["open","in_progress"])') < owner.indexOf(".range(offset,offset+PAGE_SIZE)"));
   assert.ok(owner.indexOf('.in("status",["resolved","closed"])') < owner.indexOf(".range(offset,offset+PAGE_SIZE)"));
-  assert.ok(owner.includes('status!=="all"'));
+  assert.ok(owner.includes('!["all","active","waiting_user","resolved"].includes(status)'));
+  assert.ok(owner.includes("{status:400,headers:noStore}"));
   assert.ok(owner.includes('Filtro de estado inválido'));
 });
 
 test("owner support center exposes accessible server-side status filters for every page", () => {
   const owner = read("src/components/dashboard/SupportCenter.tsx");
-  assert.match(owner, /useState<"all"\s*\|\s*"active"\s*\|\s*"waiting_user"\s*\|\s*"resolved">\("all"\)/);
+  assert.ok(owner.includes('type TicketFilter="all"|"active"|"waiting_user"|"resolved"'));
+  assert.ok(owner.includes('useState<TicketFilter>("all")'));
   assert.ok(owner.includes('aria-pressed={filter===value}'));
   assert.ok(owner.includes('Todas'));
   assert.ok(owner.includes('Activas'));
   assert.ok(owner.includes('Esperando tu respuesta'));
   assert.ok(owner.includes('Resueltas'));
-  assert.ok(owner.includes('status=\${filter}'));
+  assert.ok((owner.match(/status=\\\$\{filter\}/g) ?? []).length >= 2);
   assert.ok(owner.includes('setNextOffset(0)'));
 });
