@@ -110,7 +110,9 @@ test("notification center switches server filters, resets pagination, and refres
   assert.match(ui, /aria-pressed=\{filter === "all"\}/);
   assert.match(ui, /aria-pressed=\{filter === "unread"\}/);
   assert.match(ui, /setNextOffset\(null\)/);
-  assert.match(ui, /load\(0, false, nextFilter\)/);
+  assert.match(ui, /function changeFilter\(nextFilter: "all" \| "unread"\)/);
+  assert.match(ui, /setFilter\(nextFilter\)/);
+  assert.match(ui, /setItems\(\[\]\)/);
   const mutation = ui.slice(ui.indexOf("async function markRead"));
   const confirmed = mutation.indexOf("if (!response.ok)");
   const refresh = mutation.indexOf('await load(0, false, "unread")');
