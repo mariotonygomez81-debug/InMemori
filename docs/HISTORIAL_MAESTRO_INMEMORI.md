@@ -9320,3 +9320,14 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 **Límites:** migración solo versionada y validada en CI; no aplicada remotamente. No se llamó a Mercado Pago real ni se realizaron reembolsos/contracargos reales. Sin pruebas locales, pruebas con usuarios, despliegues, cambios Render, escrituras remotas ni workflows manuales. PR #1 continúa abierta en Draft; `main` intacta.
 
 **Commits:** funcional `61b687d047242ad9010b2de97e441699f6454083`; correcciones de pruebas `c5c9b1390e392b3e2e1de8ee3f037f4dfbdda0ab`.
+
+## Hito 202 — fencing de colas por estado financiero de la orden (2026-12-27)
+- La migración 076 restringe los claims de render y subida privada a YouTube a órdenes cuyo estado logístico es elegible y que mantienen fecha, ID de pago y estado del proveedor `approved`.
+- El progreso del render y la renovación del lease YouTube vuelven a comprobar el pago. La transición de render a completed queda bloqueada por trigger cuando el pago ya no está verificado.
+- Si un pago pasa a reembolso, reembolso parcial o contracargo durante un trabajo, el fallo se vuelve terminal y queda en revisión manual; no se programa otro intento ni se renueva el lease.
+- Se conserva el contrato de Storage privado de migración 050: finalización requiere intención verificada por el claim actual; los paths previos solo se adoptan tras relectura y confirmación. No se elimina evidencia ni se hace público ningún objeto.
+- No se altera logística, ledger de comisiones, journal de pagos ni artefactos ya almacenados. Sin reembolsos/reversos automáticos.
+- CI final del commit funcional `82c81362a6f4c9711ca7520c7b3660d3e0d8d2b7`: 4/4 push + 7/7 pull_request SUCCESS; 416 pruebas app, 66 full-schema (4 skips), 37 queue PostgreSQL y 117 worker lifecycle PASS. TypeScript/ESLint y contratos restantes SUCCESS.
+- La primera CI encontró que la finalización nueva debía conservar la comprobación de intención 050; se restauró ese contrato y se añadió protección de transición por trigger. La CI final pasó sin deshabilitar pruebas.
+- Migración 076 solo aplicada en PostgreSQL desechable de CI. No Supabase/Storage remoto, Render, despliegues, workflows manuales, pruebas locales/usuarios ni operación de proveedores. El procesador de eliminación sigue sin ejecutarse.
+- PR #1 permanece abierta en Draft; main intacta; Prompt Maestro de Mejoras Futuras sin cambios. Progreso global: 95%, manual y provisional.

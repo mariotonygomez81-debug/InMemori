@@ -1134,3 +1134,11 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - El titular ve una etiqueta explícita de excepción y revisión manual, en lugar de un falso mensaje de pago confirmado.
 - El panel no ofrece botones de reembolso, reverso, cancelación de entrega o modificación manual de pago. Las decisiones y políticas financieras quedan fuera de este hito.
 - El resumen y los listados usan consultas acotadas y no exponen el identificador privado de pago.
+
+## Aplicación UI/UX — HITO 202 — coherencia de estados de pago y trabajos de video (2026-12-27)
+
+- No se agregan botones ni acciones de reembolso, cancelación de entrega o reinicio manual de render. La revisión de excepciones financieras permanece administrativa y manual.
+- La protección es de backend: las colas dejan de aceptar nuevos renders o subidas privadas a YouTube para órdenes con pago excepcional. Los trabajos activos deben volver a verificar el pago antes de avanzar, completar o renovar el lease.
+- La orden conserva su estado logístico y los archivos MP4/YouTube siguen privados. Un trabajo detenido se registra como revisión manual, no como fallo reintentable ni como entrega cancelada.
+- Se conserva el contrato de intención verificada de Storage; la migración no modifica las pantallas de usuario ni expone tokens/leases internos.
+- CI del commit funcional `82c81362a6f4c9711ca7520c7b3660d3e0d8d2b7`: 11/11 checks SUCCESS; 416/416 pruebas de aplicación, PostgreSQL full-schema 66 (4 skips), queue 37 y workers 117 PASS. Sin despliegue ni pruebas con usuarios.

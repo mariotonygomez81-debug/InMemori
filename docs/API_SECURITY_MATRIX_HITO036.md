@@ -180,3 +180,9 @@ Las rutas GET de la bandeja del titular y de la bandeja administrativa aceptan o
 - `GET /api/admin/orders?status=payment_exception`: requiere contexto administrativo activo; devuelve órdenes filtradas por estados excepcionales, sin incluir `mp_payment_id`. La UI ofrece revisión de solo lectura.
 - `GET /api/admin/overview`: agrega un contador de órdenes con excepción, bajo el mismo contexto administrativo.
 - La migración 075 se valida en PostgreSQL desechable de CI; no se aplica a Supabase remoto en esta etapa.
+
+## Hito 202 — protección server-side de colas tras excepciones de pago (2026-12-27)
+
+No se agregan rutas HTTP ni se amplían permisos browser. La migración 076 restringe las RPC de claim/avance/fallo y la renovación de leases a trabajos vinculados a órdenes con pago aprobado y verificado. El trigger de render impide la transición a completed cuando el pago está en estado excepcional. Las operaciones permanecen dentro de funciones SECURITY DEFINER con EXECUTE solo para `service_role`; `public`, `anon` y `authenticated` no reciben acceso nuevo. La finalización sigue exigiendo una intención de Storage privada verificada por el token del claim actual. Los trabajos afectados pasan a revisión manual sin alterar logística ni comisiones históricas.
+
+La migración 076 se aplica solo en PostgreSQL desechable de CI; no se ejecuta en Supabase remoto. CI final: 11/11 checks SUCCESS; 66 full-schema (4 skips), 37 queue PostgreSQL y 117 worker lifecycle PASS. Sin cambios de RLS, buckets, Storage policies, roles de cuenta ni endpoints.
