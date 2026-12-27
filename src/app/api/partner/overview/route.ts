@@ -70,8 +70,8 @@ export async function GET(request: Request) {
         if (orderId) conditions.push(`id.eq.${orderId}`);
         const planIds = (matchingPlans ?? []).map((plan) => plan.id);
         if (planIds.length) conditions.push(`plan_id.in.(${planIds.join(",")})`);
-        if (!conditions.length) return { data: [], count: 0, error: null };
-        query = query.or(conditions.join(","));
+        if (!conditions.length) query = query.eq("id", "00000000-0000-0000-0000-000000000000");
+        else query = query.or(conditions.join(","));
       }
       return query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + PAGE_SIZE);
     };

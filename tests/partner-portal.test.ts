@@ -148,4 +148,5 @@ test("partner order search is validated and applied server-side before paginatio
   assert.match(orders, /maxLength=\{100\}/);
   assert.match(orders, /requestVersion\.current/);
   assert.doesNotMatch(orders, /loadedOrders\.filter/);
+  assert.match(api, /query = query\.eq\("id", "00000000-0000-0000-0000-000000000000"\)/);
 });
