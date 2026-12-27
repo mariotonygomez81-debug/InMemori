@@ -38,6 +38,33 @@ begin
   end if;
 end $designated_admin_backfill$;
 
+-- Recreate the same identity after the backfill check to exercise the future-signup trigger.
+delete from public.admin_access_grants
+where user_id='11111111-1111-4111-8111-111111111111';
+delete from auth.users
+where id='11111111-1111-4111-8111-111111111111';
+
+insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
+values(
+  '11111111-1111-4111-8111-111111111111',
+  'mario.tony.gomez81@gmail.com',
+  now(),
+  '{"full_name":"Designated Admin CI","role":"user"}'::jsonb
+);
+
+do $designated_admin_signup$
+begin
+  if (select role from public.profiles where id='11111111-1111-4111-8111-111111111111') is distinct from 'admin'
+     or not exists(
+       select 1 from public.admin_access_grants
+       where user_id='11111111-1111-4111-8111-111111111111'
+         and access_level='admin' and scope='global' and revoked_at is null
+         and reason_code='designated_owner_bootstrap'
+     ) then
+    raise exception 'DESIGNATED_ADMIN_NEW_USER_BOOTSTRAP_FAILED';
+  end if;
+end $designated_admin_signup$;
+
 -- Client-controlled metadata must never promote an ordinary account.
 insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)
 values(
