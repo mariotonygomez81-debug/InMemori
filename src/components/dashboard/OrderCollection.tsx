@@ -102,9 +102,9 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
       const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
       return <OrderStatusItem key={order.id} initialOrder={order} planName={plan?.name ?? null} createdAt={order.created_at} />;
     })}</ul> : <p className="rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">{filter === "all" ? "Todavía no tenés órdenes. Podés empezar creando una historia en tu espacio personal." : "No hay órdenes en esta etapa."}</p>}
+    {loadMoreError && <p role="alert" className="mt-2 text-sm text-red-700">{loadMoreError}</p>}
     {hasMore && <div className="mt-4">
       <button type="button" onClick={() => void loadMore()} disabled={loadingMore || loadingFilter} className="min-h-11 w-full rounded-full border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50" aria-label="Cargar más órdenes">{loadingMore ? "Cargando órdenes…" : "Cargar más órdenes"}</button>
-      {loadMoreError && <p role="alert" className="mt-2 text-sm text-red-700">{loadMoreError}</p>}
     </div>}
   </div>;
 }
