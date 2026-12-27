@@ -72,3 +72,19 @@ test("account settings offer a user-initiated JSON download with accessible prog
   assert.match(component, /mediaDownloads\.map/);
   assert.match(component, /target="_blank" rel="noopener noreferrer"/);
 });
+
+
+test("account export includes owner-scoped notifications, AI consent audits and privacy request history", () => {
+  const route = read("src/app/api/account/export/route.ts");
+  assert.match(route, /admin\.from\("user_notifications"\)[\s\S]{0,250}\.eq\("user_id", user\.id\)/);
+  assert.match(route, /admin\.from\("biography_ai_requests"\)[\s\S]{0,250}\.eq\("user_id", user\.id\)/);
+  assert.match(route, /admin\.from\("photo_restoration_requests"\)[\s\S]{0,300}\.eq\("user_id", user\.id\)/);
+  assert.match(route, /admin\.from\("account_deletion_requests"\)[\s\S]{0,250}\.eq\("user_id", user\.id\)/);
+  assert.match(route, /admin\.from\("account_deletion_request_events"\)[\s\S]{0,300}\.in\("request_id", privacyRequestIds\)/);
+  for (const section of ["notifications,","biographyAiRequests,","photoRestorationRequests,","privacyRequests,","privacyRequestHistory,"]) {
+    assert.ok(route.includes(section), section);
+  }
+  assert.match(route, /consent_version,consented_at,status,failure_code/);
+  assert.match(route, /select\("id,event_type,created_at"\)/);
+  assert.doesNotMatch(route, /requester_email_sha256|provider_payload|SUPABASE_SERVICE_ROLE_KEY|access_token|refresh_token/i);
+});
