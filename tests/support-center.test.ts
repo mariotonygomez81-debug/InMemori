@@ -184,3 +184,34 @@ test("admin support inbox submits, clears and preserves subject search across pa
   assert.ok(ui.includes("requestId.current+=1"));
   assert.ok(ui.includes("setNextOffset(0)"));
 });
+
+
+test("admin support list validates the six existing categories and applies category before pagination", () => {
+  const api = read("src/app/api/admin/support/tickets/route.ts");
+  assert.ok(api.includes('params.get("category")'));
+  assert.ok(api.includes('["all","account","stories","orders","payments","technical","other"]'));
+  assert.ok(api.includes('.eq("category",category)'));
+  assert.ok(api.indexOf('.eq("category",category)') < api.indexOf(".range(offset,offset+PAGE_SIZE)"));
+  assert.ok(api.includes("Filtro de tema inválido"));
+  assert.ok(api.indexOf("if(!categories.includes(category))") < api.indexOf('from("support_tickets")'));
+});
+
+test("admin support inbox exposes an accessible category filter and preserves it across pages", () => {
+  const ui = read("src/components/admin/SupportInbox.tsx");
+  assert.ok(ui.includes('useState("all")'));
+  assert.ok(ui.includes('aria-label="Tema"'));
+  assert.ok(ui.includes("Todos los temas"));
+  assert.ok(ui.split('params.set("category",category)').length - 1 >= 2);
+  assert.ok(ui.includes("setCategory(event.target.value)"));
+  assert.ok(ui.includes("setNextOffset(0)"));
+  assert.ok(ui.includes("requestId.current+=1"));
+});
+
+test("admin support category changes preserve status and subject search", () => {
+  const ui = read("src/components/admin/SupportInbox.tsx");
+  assert.ok(ui.includes('new URLSearchParams({status:filter,offset:"0"})'));
+  assert.ok(ui.includes('new URLSearchParams({status:filter,offset:String(offset)})'));
+  assert.ok(ui.includes('if(search)params.set("q",search)'));
+  assert.ok(ui.includes("setFilter("));
+  assert.ok(ui.includes("setSearch("));
+});
