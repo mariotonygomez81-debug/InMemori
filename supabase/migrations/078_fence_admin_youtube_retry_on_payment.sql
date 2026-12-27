@@ -53,6 +53,8 @@ begin
     raise exception 'YOUTUBE_ADMIN_RETRY_PAYMENT_NOT_VERIFIED';
   end if;
 
+  perform set_config('inmemori.youtube_claim_operation','admin_retry',true);
+
   update public.render_jobs
   set youtube_upload_status='retry',
       youtube_upload_attempts=0,
