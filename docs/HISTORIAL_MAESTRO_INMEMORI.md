@@ -9539,3 +9539,15 @@ Completar la descarga de datos personales del titular incorporando registros que
 - El workflow existente de migraciones se ejecutó automáticamente en PostgreSQL desechable de CI. No hubo migraciones remotas ni escrituras Supabase/Storage. No se ejecutaron tests locales ni workflows manuales.
 - Sin cambios Render/AutoDeploy, despliegues, proveedores, dependencias, recursos o costos. main intacta; PR #1 abierta, Draft y sin merge. Prompt de Mejoras Futuras intacto.
 - Progreso global se mantiene en 95%, manual y provisional.
+
+
+## HITO 214 — filtro por tema en la bandeja administrativa de soporte (2026-12-27)
+
+- Se añade filtro por las seis categorías existentes de soporte: `account`, `stories`, `orders`, `payments`, `technical`, `other`. No se crean categorías nuevas.
+- GET `/api/admin/support/tickets` acepta `category=all|account|stories|orders|payments|technical|other`; valor desconocido devuelve HTTP 400 antes de consultar la tabla. Las categorías concretas se aplican con igualdad exacta antes de ordenar y paginar.
+- La bandeja conserva el filtro de estado y `q` al cambiar categoría y al cargar más resultados. Cambiar tema reinicia tickets, selección, offset y estado de carga; `requestId` invalida respuestas anteriores. El selector «Tema» tiene etiqueta accesible y el selector de estado recibe nombre accesible.
+- Archivos: `src/app/api/admin/support/tickets/route.ts`, `src/components/admin/SupportInbox.tsx`, `tests/support-center.test.ts`; especificación `docs/superpowers/specs/2026-12-27-admin-support-category-filter-design.md`, plan `docs/superpowers/plans/2026-12-27-admin-support-category-filter.md`.
+- Commits: especificación `ca07c6281fad3dcfab019fc3948e952cbbe6174b`, plan `cf16dcb5bc9280de40530b7734932357bb37d819`, contratos `8ac0906d686ed94c69b2acfe6395992326d8280a`, API `948de0bffc1d276fbb6b331c8c4158f0a5cbaa4a`, UI `a094278a748d949980ef7bec6184d8ec53cffc42`, ajuste de contrato `3c7c1f20e14ecbe914ec7d5d6a08ac8c4edc2ab`.
+- TDD: se versionaron contratos antes de implementar, pero GitHub no devolvió ejecuciones automáticas para observar RED/GREEN. No se ejecutaron tests locales por restricción del proyecto. Por ello, no se afirma que los contratos, TypeScript o ESLint hayan pasado.
+- No se iniciaron workflows manuales. Sin cambios en main, Supabase/Storage remoto, Render, AutoDeploy, despliegues, proveedores, dependencias, recursos o costos. PR #1 continúa abierta, Draft y sin merge. Prompt de Mejoras Futuras intacto.
+- Progreso global estimado: 95%, manual y provisional; no se incrementa sin evidencia de verificación suficiente.
