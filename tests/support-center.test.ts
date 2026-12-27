@@ -121,3 +121,30 @@ test("security matrices include paginated message-history reads and preserve the
     assert.ok(matrix.includes("user_id autenticado"));
   }
 });
+
+
+test("owner support list validates status filters and applies them before pagination", () => {
+  const owner = read("src/app/api/support/tickets/route.ts");
+  assert.ok(owner.includes('params.get("status")??"all"'));
+  assert.ok(owner.includes('["all","active","waiting_user","resolved"]'));
+  assert.ok(owner.includes('.in("status",["open","in_progress"])'));
+  assert.ok(owner.includes('.eq("status","waiting_user")'));
+  assert.ok(owner.includes('.in("status",["resolved","closed"])'));
+  assert.ok(owner.indexOf('.in("status",["open","in_progress"])') < owner.indexOf(".range(offset,offset+PAGE_SIZE)"));
+  assert.ok(owner.indexOf('.in("status",["resolved","closed"])') < owner.indexOf(".range(offset,offset+PAGE_SIZE)"));
+  assert.ok(owner.includes('status!=="all"'));
+  assert.ok(owner.includes('status inválido'));
+});
+
+test("owner support center exposes accessible server-side status filters for every page", () => {
+  const owner = read("src/components/dashboard/SupportCenter.tsx");
+  assert.ok(owner.includes('useState<"all"|"active"|"waiting_user"|"resolved">("all")'));
+  assert.ok(owner.includes('aria-pressed={filter===value}'));
+  assert.ok(owner.includes('Todas'));
+  assert.ok(owner.includes('Activas'));
+  assert.ok(owner.includes('Esperando tu respuesta'));
+  assert.ok(owner.includes('Resueltas'));
+  assert.ok(owner.includes('status=\${filter}'));
+  assert.ok(owner.includes('status=\${encodeURIComponent(filter)}'));
+  assert.ok(owner.includes('setNextOffset(0)'));
+});
