@@ -1292,3 +1292,10 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - CI del HEAD funcional `9c286a37dad7da91b4e868805d9e83a7da27a492`: 7/7 workflows pull_request y 2/2 push SUCCESS; 433/433 pruebas PASS; TypeScript SUCCESS; ESLint 0 errores / 5 warnings preexistentes; npm audit 0 vulnerabilidades.
 - Los workflows de migraciones desechables, cola/render/PostgreSQL, supervisor, audio privado, inventario read-only y Docker runtime contract finalizaron SUCCESS.
 - No se ejecutaron pruebas locales ni workflows manuales. Sin despliegue ni validación visual/productiva en producción.
+
+## Hito 217 — experiencia de búsqueda del portal de aliados
+- El historial de órdenes ofrece búsqueda server-side por UUID completo de orden o coincidencia parcial del nombre del plan.
+- El servidor combina búsqueda y filtro de estado antes de paginar y limita q a 100 caracteres; los caracteres comodín se tratan como texto literal.
+- La UI aplica debounce, conserva el criterio de búsqueda al cargar más páginas, reinicia los resultados al cambiarlo y evita que respuestas antiguas sobrescriban el estado actual.
+- Se comunica en el campo que la búsqueda por identificador requiere el ID completo. La búsqueda por plan es parcial e insensible a mayúsculas.
+- Se preservan privacidad, aislamiento por aliado autenticado, estados de carga/error/vacío y diseño responsive.

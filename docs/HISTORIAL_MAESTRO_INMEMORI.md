@@ -9598,3 +9598,13 @@ Completar la descarga de datos personales del titular incorporando registros que
 - El commit test-only no tuvo una ejecución RED observable; no se afirma haber observado RED. Los contratos sí quedaron incluidos en la suite final GREEN.
 - Sin pruebas locales, workflows manuales, escrituras remotas Supabase/Storage, despliegues, cambios Render/AutoDeploy, proveedores ni costos.
 - main intacta `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 open/Draft/unmerged. Prompt Maestro de Mejoras Futuras intacto. Progreso global: 95%, manual y provisional.
+
+### Hito 217 — búsqueda server-side del historial de órdenes B2B
+- Se completa la limitación explícita del Hito 216: la búsqueda deja de limitarse a las filas cargadas en el navegador.
+- q se valida con límite de 100 caracteres. El servidor busca UUID completo de orden o coincidencia parcial del nombre de plan; escapa %, _ y backslash.
+- La búsqueda se combina con estado antes de paginar; conserva la identidad autenticada y el aislamiento partner_id = user.id.
+- La UI aplica debounce de 350 ms, transmite la búsqueda en cada página, reinicia offset al cambiarla y descarta respuestas atrasadas.
+- Contratos añadidos en tests/partner-portal.test.ts. No se ejecutaron pruebas locales; la validación queda a cargo de CI automática y se registrará con el SHA y resultado observados.
+- Sin migraciones ni operaciones remotas, cambios de roles/RLS, Storage, Render, AutoDeploy, despliegues o recursos/costos. main sigue intacta; PR #1 permanece Draft y sin merge. Prompt de Mejoras Futuras intacto.
+- Especificación y plan: docs/superpowers/specs/2026-12-27-partner-order-search-design.md y docs/superpowers/plans/2026-12-27-partner-order-search.md.
+- Progreso global estimado: 95%, manual y provisional.

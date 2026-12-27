@@ -3651,3 +3651,11 @@ La descarga privada de datos del titular debe incluir también los registros de 
 - Suite de aplicación: 433/433 PASS; TypeScript estricto SUCCESS; ESLint SUCCESS con 0 errores y 5 advertencias preexistentes fuera de los archivos modificados; npm audit 0 vulnerabilidades.
 - También SUCCESS: migraciones sobre PostgreSQL desechable, integración queue/render/PostgreSQL, supervisor, audio privado, inventario read-only de video y Docker runtime contract (sin ejecutar contenedores).
 - No se observó RED aislado del commit test-only; la suite final incluyó y aprobó los contratos del hito. No se ejecutaron pruebas locales ni workflows manuales.
+
+## Hito 217 — búsqueda global del historial de órdenes de aliados
+- El endpoint GET /api/partner/overview?section=orders acepta q con máximo 100 caracteres; entradas mayores devuelven HTTP 400.
+- La búsqueda encuentra órdenes por UUID completo o por coincidencia parcial, insensible a mayúsculas, del nombre del plan. Los comodines LIKE aportados por el usuario se escapan.
+- Búsqueda, filtro de estado y aislamiento partner_id = user.id se aplican en servidor antes de ordenar y paginar. No se añade una consulta de búsqueda sin límite sobre todas las órdenes.
+- La UI aplica una pausa breve al escribir, reinicia la página al cambiar la búsqueda, preserva q en load-more y mantiene la invalidación de respuestas obsoletas.
+- Sin migraciones, tablas, roles, cambios RLS, dependencias, escrituras remotas, Storage, Render, despliegues ni workflows manuales. La búsqueda de identificador requiere el UUID completo; la búsqueda por plan admite coincidencia parcial.
+- Progreso global estimado: 95%, manual y provisional; no se incrementa por este hito sin demostrar el cierre integral de v1.0.
