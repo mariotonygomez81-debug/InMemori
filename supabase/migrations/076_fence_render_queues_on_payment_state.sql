@@ -124,38 +124,24 @@ begin
 end;
 $$;
 
-create or replace function public.complete_render_job(
-  p_job_id uuid,p_claim_token uuid,p_storage_path text
-)
-returns void
+create or replace function public.guard_render_completion_payment()
+returns trigger
 language plpgsql
-security definer
 set search_path=public
 as $$
-declare expected_path text;
 begin
-  select memorial_id::text||'/'||id::text||'/'||p_claim_token::text||'.mp4'
-    into expected_path
-  from public.render_jobs
-  where id=p_job_id and status='processing' and render_claim_token=p_claim_token
-  for update;
-  if not found then raise exception 'RENDER_CLAIM_STALE'; end if;
-  if p_storage_path is distinct from expected_path then raise exception 'RENDER_STORAGE_PATH_INVALID'; end if;
-  if not public.render_job_has_verified_payment(p_job_id) then
+  if old.status='processing' and new.status='completed'
+     and not public.render_job_has_verified_payment(new.id) then
     raise exception 'RENDER_PAYMENT_NOT_VERIFIED';
   end if;
-
-  perform set_config('inmemori.render_claim_operation','write',true);
-  perform set_config('inmemori.render_claim_token',p_claim_token::text,true);
-  update public.render_jobs
-  set status='completed',progress=greatest(coalesce(progress,0),85),
-      current_step='MP4 privado guardado; esperando subida privada a YouTube',
-      generated_video_storage_path=p_storage_path,youtube_upload_status='pending',
-      youtube_upload_error=null,error_log=null,render_next_attempt_at=null,updated_at=now()
-  where id=p_job_id and status='processing' and render_claim_token=p_claim_token;
-  if not found then raise exception 'RENDER_CLAIM_STALE'; end if;
+  return new;
 end;
 $$;
+
+drop trigger if exists render_jobs_require_verified_payment_before_completion on public.render_jobs;
+create trigger render_jobs_require_verified_payment_before_completion
+before update of status on public.render_jobs
+for each row execute function public.guard_render_completion_payment();
 
 create or replace function public.fail_render_job(
   p_job_id uuid,p_claim_token uuid,p_max_attempts integer,p_error_message text
@@ -313,14 +299,12 @@ $$;
 
 revoke all on function public.claim_next_render_job(integer) from public,anon,authenticated;
 revoke all on function public.advance_render_progress(uuid,uuid,integer,text) from public,anon,authenticated;
-revoke all on function public.complete_render_job(uuid,uuid,text) from public,anon,authenticated;
 revoke all on function public.fail_render_job(uuid,uuid,integer,text) from public,anon,authenticated;
 revoke all on function public.claim_next_youtube_upload(integer) from public,anon,authenticated;
 revoke all on function public.renew_youtube_upload_lease(uuid,uuid) from public,anon,authenticated;
 revoke all on function public.fail_youtube_upload(uuid,uuid,text,text,timestamptz) from public,anon,authenticated;
 grant execute on function public.claim_next_render_job(integer) to service_role;
 grant execute on function public.advance_render_progress(uuid,uuid,integer,text) to service_role;
-grant execute on function public.complete_render_job(uuid,uuid,text) to service_role;
 grant execute on function public.fail_render_job(uuid,uuid,integer,text) to service_role;
 grant execute on function public.claim_next_youtube_upload(integer) to service_role;
 grant execute on function public.renew_youtube_upload_lease(uuid,uuid) to service_role;

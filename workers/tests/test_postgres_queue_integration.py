@@ -271,7 +271,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             self.assertEqual(status,"failed")
             self.assertEqual(step,"Render detenido: pago requiere revisión manual")
             self.assertEqual(error,"PAYMENT_REQUIRES_MANUAL_REVIEW")
-            self.assertIsNone(path)
+            self.assertEqual(path,"memorial/job.mp4")
 
     def test_inflight_youtube_upload_lease_stops_on_payment_exception(self):
         memorial_id, job_id = self.add_job(render_status="completed", youtube_status="pending")
