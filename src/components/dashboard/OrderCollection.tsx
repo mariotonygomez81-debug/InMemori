@@ -25,23 +25,25 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [nextOffset, setNextOffset] = useState(orders.length);
   const [filter, setFilter] = useState<"all" | "pending" | "confirmed" | "processing" | "shipped">("all");
+  const [draftQuery, setDraftQuery] = useState("");
+  const [appliedQuery, setAppliedQuery] = useState("");
   const [loadingFilter, setLoadingFilter] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState("");
   const loadingRef = useRef(false);
   const requestRef = useRef(0);
   useEffect(() => {
-    requestRef.current += 1; loadingRef.current = false; setLoadedOrders(orders); setFilter("all");
+    requestRef.current += 1; loadingRef.current = false; setLoadedOrders(orders); setFilter("all"); setDraftQuery(""); setAppliedQuery("");
     setHasMore(initialHasMore); setNextOffset(orders.length); setLoadingFilter(false); setLoadingMore(false); setLoadMoreError("");
   }, [orders, initialHasMore]);
   async function changeFilter(nextFilter: "all" | "pending" | "confirmed" | "processing" | "shipped") {
     if (nextFilter === filter || loadingFilter) return;
     const requestId = ++requestRef.current;
     loadingRef.current = false;
-    setFilter(nextFilter); setLoadedOrders([]); setHasMore(false); setNextOffset(0);
+    setFilter(nextFilter); setAppliedQuery(nextQuery); setLoadedOrders([]); setHasMore(false); setNextOffset(0);
     setLoadingFilter(true); setLoadingMore(false); setLoadMoreError("");
     try {
-      const params = new URLSearchParams({ offset: "0", status: nextFilter });
+      const params = new URLSearchParams({ offset: "0", status: nextFilter, q: nextQuery });
       const response = await fetch("/api/dashboard/orders?" + params.toString(), { cache: "no-store", headers: { Accept: "application/json" } });
       const payload: unknown = await response.json();
       if (!response.ok || !payload || typeof payload !== "object") {
@@ -66,7 +68,7 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
     if (loadingRef.current || loadingFilter || !hasMore) return;
     loadingRef.current = true; const requestId = ++requestRef.current; setLoadingMore(true); setLoadMoreError("");
     try {
-      const params = new URLSearchParams({ offset: String(nextOffset), status: filter });
+      const params = new URLSearchParams({ offset: String(nextOffset), status: filter, q: appliedQuery });
       const response = await fetch("/api/dashboard/orders?" + params.toString(), { cache: "no-store", headers: { Accept: "application/json" } });
       const payload: unknown = await response.json();
       if (!response.ok || !payload || typeof payload !== "object") {
@@ -101,7 +103,7 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
       : loadedOrders.length ? <ul className="divide-y divide-slate-100">{loadedOrders.map(order => {
       const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
       return <OrderStatusItem key={order.id} initialOrder={order} planName={plan?.name ?? null} createdAt={order.created_at} />;
-    })}</ul> : <p className="rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">{filter === "all" ? "Todavía no tenés órdenes. Podés empezar creando una historia en tu espacio personal." : "No hay órdenes en esta etapa."}</p>}
+    })}</ul> : <p className="rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">{appliedQuery ? "No hay órdenes que coincidan con la búsqueda." : filter === "all" ? "Todavía no tenés órdenes. Podés empezar creando una historia en tu espacio personal." : "No hay órdenes en esta etapa."}</p>}
     {loadMoreError && <p role="alert" className="mt-2 text-sm text-red-700">{loadMoreError}</p>}
     {hasMore && <div className="mt-4">
       <button type="button" onClick={() => void loadMore()} disabled={loadingMore || loadingFilter} className="min-h-11 w-full rounded-full border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50" aria-label="Cargar más órdenes">{loadingMore ? "Cargando órdenes…" : "Cargar más órdenes"}</button>
