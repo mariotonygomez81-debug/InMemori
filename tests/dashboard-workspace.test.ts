@@ -705,7 +705,7 @@ test("Hito 180 paginates the owner's order history and scopes status events to e
   assert.doesNotMatch(ordersRoute, /order_status_events|statusEvents|orderIds/);
   assert.match(ordersRoute, /"Cache-Control": "private, no-store/);
   assert.match(ordersRoute, /"Vary": "Cookie"/);
-  assert.match(orderCollection, /\/api\/dashboard\/orders\?offset=/);
+  assert.match(orderCollection, /fetch\("\/api\/dashboard\/orders\?" \+ params\.toString\(\)/);
   assert.match(orderCollection, /Cargar más órdenes/);
   assert.match(orderCollection, /setLoadedOrders\(current =>/);
   assert.doesNotMatch(orderCollection, /setLoadedEvents|statusEvents/);
@@ -788,7 +788,7 @@ test("Hito 215 exposes accessible owner order filters and keeps the selected fil
   const orderCollection = readFileSync(join(process.cwd(), "src/components/dashboard/OrderCollection.tsx"), "utf8");
   assert.match(orderCollection, /const \[filter, setFilter\] = useState<"all" \| "pending" \| "confirmed" \| "processing" \| "shipped">\("all"\)/);
   assert.match(orderCollection, /aria-label="Filtrar órdenes por estado"/);
-  assert.match(orderCollection, /aria-pressed=\{filter === "all"\}/);
+  assert.match(orderCollection, /aria-pressed=\{filter === option\.value\}/);
   assert.match(orderCollection, /Pago pendiente/);
   assert.match(orderCollection, /Pago confirmado/);
   assert.match(orderCollection, /En preparación/);
