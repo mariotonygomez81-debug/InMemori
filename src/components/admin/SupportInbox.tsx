@@ -11,6 +11,7 @@ export function SupportInbox(){
   const [tickets,setTickets]=useState<Ticket[]>([]);
   const [selectedId,setSelectedId]=useState("");
   const [filter,setFilter]=useState("open");
+  const [category,setCategory]=useState("all");
   const [searchInput,setSearchInput]=useState("");
   const [search,setSearch]=useState("");
   const [reply,setReply]=useState("");
@@ -37,6 +38,7 @@ export function SupportInbox(){
     setLoading(true);setLoadingMore(false);setError("");
     try{
       const params=new URLSearchParams({status:filter,offset:"0"});
+      if(category!=="all")params.set("category",category);
       if(search)params.set("q",search);
       const response=await fetch(`/api/admin/support/tickets?${params.toString()}`,{cache:"no-store"});
       const data=await response.json();
@@ -50,13 +52,14 @@ export function SupportInbox(){
       setTickets([]);setHasMore(false);setNextOffset(0);
       setError(cause instanceof Error?cause.message:"No se pudo cargar soporte.");
     }finally{if(id===requestId.current)setLoading(false);}
-  },[filter,search]);
+  },[filter,search,category]);
   async function loadMore(){
     if(loadingMore||!hasMore)return;
     const id=requestId.current,offset=nextOffset;
     setLoadingMore(true);setError("");
     try{
       const params=new URLSearchParams({status:filter,offset:String(offset)});
+      if(category!=="all")params.set("category",category);
       if(search)params.set("q",search);
       const response=await fetch(`/api/admin/support/tickets?${params.toString()}`,{cache:"no-store"});
       const data=await response.json();
@@ -105,6 +108,11 @@ export function SupportInbox(){
     finally{if(id===messageRequestId.current)setMessagesLoadingMore(false);}
   }
 
+  function changeCategory(nextCategory:string){
+    if(nextCategory===category||loading||busy)return;
+    requestId.current+=1;setTickets([]);setSelectedId("");setHasMore(false);setNextOffset(0);setError("");setLoading(true);setLoadingMore(false);setCategory(nextCategory);
+  }
+
   function applySearch(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     const next=searchInput.trim();
@@ -133,7 +141,7 @@ export function SupportInbox(){
   return <section className="mt-6 rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5 sm:p-6" aria-busy={loading||loadingMore}>
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Atención a titulares</p><h2 className="mt-1 font-display text-2xl font-semibold">Bandeja de soporte</h2><p className="mt-1 text-sm text-slate-500">Consultas privadas, respuestas y estados de seguimiento.</p></div>
-      <div className="flex gap-2"><select value={filter} onChange={event=>setFilter(event.target.value)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="open">Abiertas</option><option value="in_progress">En revisión</option><option value="waiting_user">Esperando al titular</option><option value="resolved">Resueltas</option><option value="closed">Cerradas</option><option value="all">Todas</option></select><button type="button" onClick={()=>void load(selectedId)} disabled={loading||busy} className="rounded-full border border-slate-200 px-3 text-xs font-semibold">Actualizar</button></div>
+      <div className="flex flex-wrap gap-2"><select aria-label="Filtrar por estado" value={filter} onChange={event=>setFilter(event.target.value)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="open">Abiertas</option><option value="in_progress">En revisión</option><option value="waiting_user">Esperando al titular</option><option value="resolved">Resueltas</option><option value="closed">Cerradas</option><option value="all">Todas</option></select><select aria-label="Tema" value={category} onChange={event=>changeCategory(event.target.value)} disabled={loading||busy} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm disabled:opacity-50"><option value="all">Todos los temas</option><option value="account">Cuenta</option><option value="stories">Historias</option><option value="orders">Pedidos</option><option value="payments">Pagos</option><option value="technical">Problema técnico</option><option value="other">Otra consulta</option></select><button type="button" onClick={()=>void load(selectedId)} disabled={loading||busy} className="rounded-full border border-slate-200 px-3 text-xs font-semibold">Actualizar</button></div>
     </div>
     {error&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice&&<p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
