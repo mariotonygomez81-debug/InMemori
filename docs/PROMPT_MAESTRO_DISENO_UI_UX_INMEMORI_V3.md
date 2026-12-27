@@ -1142,3 +1142,11 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - La orden conserva su estado logístico y los archivos MP4/YouTube siguen privados. Un trabajo detenido se registra como revisión manual, no como fallo reintentable ni como entrega cancelada.
 - Se conserva el contrato de intención verificada de Storage; la migración no modifica las pantallas de usuario ni expone tokens/leases internos.
 - CI del commit funcional `82c81362a6f4c9711ca7520c7b3660d3e0d8d2b7`: 11/11 checks SUCCESS; 416/416 pruebas de aplicación, PostgreSQL full-schema 66 (4 skips), queue 37 y workers 117 PASS. Sin despliegue ni pruebas con usuarios.
+
+## Aplicación UI/UX — HITO 203 — coherencia de confirmación de video con el pago (2026-12-27)
+
+- No se agregan botones ni acciones nuevas al titular o al panel administrativo. La decisión de detener una subida por una excepción financiera sigue siendo server-side y de revisión manual.
+- La confirmación de subida privada solo se considera completada si la orden conserva un pago aprobado y verificado al momento de la transacción final, además del claim/lease vigente.
+- Ante reembolso o contracargo durante la subida, el trabajo termina en revisión manual; no se presenta como video sincronizado ni se programa un reintento automático.
+- Se mantiene la privacidad `private` y no se ofrece publicación pública/no listada. Si YouTube ya aceptó el archivo antes de que se conociera el cambio financiero, el sistema no intenta borrarlo automáticamente: queda fuera de alcance y requiere revisión manual.
+- CI del commit funcional `f17f2f79723733cb7af3e802f7f39c3ae977a81f`: 11/11 checks SUCCESS; 416/416 pruebas app; queue PostgreSQL 38, full-schema 66 (4 skips), workers 117. Sin despliegue ni pruebas con usuarios.

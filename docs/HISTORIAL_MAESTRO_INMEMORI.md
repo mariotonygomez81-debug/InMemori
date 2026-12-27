@@ -9331,3 +9331,12 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - La primera CI encontró que la finalización nueva debía conservar la comprobación de intención 050; se restauró ese contrato y se añadió protección de transición por trigger. La CI final pasó sin deshabilitar pruebas.
 - Migración 076 solo aplicada en PostgreSQL desechable de CI. No Supabase/Storage remoto, Render, despliegues, workflows manuales, pruebas locales/usuarios ni operación de proveedores. El procesador de eliminación sigue sin ejecutarse.
 - PR #1 permanece abierta en Draft; main intacta; Prompt Maestro de Mejoras Futuras sin cambios. Progreso global: 95%, manual y provisional.
+
+## HITO 203 — confirmación YouTube cercada por estado financiero (2026-12-27)
+- Se encontró que la migración 076 comprobaba pago al claim/renovación/fallo, pero la RPC `complete_youtube_upload` heredada de 074 solo comprobaba token y lease. Un reembolso/contracargo entre la última renovación y la finalización podía dejar registrado un video como subido.
+- La migración 077 redefine la RPC manteniendo validación de token y lease y añadiendo `render_job_has_verified_payment` bajo bloqueo de la orden en la misma transacción que actualiza `render_jobs` y `memorials`.
+- Un pago excepcional impide finalizar; el worker pasa por `fail_youtube_upload`, que registra `PAYMENT_REQUIRES_MANUAL_REVIEW`, estado `error`, sin lease ni reintento. No se borra automáticamente un video que ya pudiera haber sido aceptado por YouTube; ese caso requiere revisión manual.
+- El caso positivo conserva ID/URL y privacidad `private`. La regresión PostgreSQL prueba refund entre claim y finalización, rechazo de confirmación, estado terminal y ausencia de video en memorial; la prueba positiva preexistente mantiene la finalización atómica para pago aprobado.
+- CI del commit funcional `f17f2f79723733cb7af3e802f7f39c3ae977a81f`: 4/4 push + 7/7 pull_request SUCCESS; 416/416 pruebas app, PostgreSQL full-schema 66 (4 skips), queue 38, worker lifecycle 117; TypeScript/ESLint y demás contratos SUCCESS. Migración 077 aplicada solo en PostgreSQL desechable del workflow de colas.
+- Sin pruebas locales/usuarios, YouTube/Mercado Pago reales, migraciones/escrituras Supabase/Storage remotas, cambios Render, despliegues, workers reales ni workflows manuales. El procesador real de eliminación permanece aplazado.
+- PR #1 Draft abierta y sin merge; main intacta. Prompt Mejoras Futuras sin cambios. Progreso global 95%, manual y provisional.
