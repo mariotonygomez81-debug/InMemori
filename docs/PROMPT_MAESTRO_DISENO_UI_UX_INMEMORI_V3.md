@@ -1204,3 +1204,12 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - Rama: `chore/reproducible-npm-lock`. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 sigue abierta en Draft, sin merge. Compare: 2.290 commits ahead y 2 behind.
 - Prompt Maestro de Mejoras Futuras permanece sin cambios.
 - **Hito 208 cerrado documentalmente. Progreso global estimado: 95%**, manual y provisional. La mejora de navegación está validada por CI, pero no acredita despliegue, activación de infraestructura ni validación productiva.
+
+
+## Aplicación UI/UX — HITO 210 — Exportación completa de actividad y privacidad — 27/12/2026
+
+- La sección «Una copia de tus datos» informa que el JSON incluye también notificaciones, solicitudes de privacidad y registros de consentimiento.
+- La API incorpora notificaciones internas, solicitudes de biografía IA, restauración fotográfica y consentimiento asociado, además del estado e historial de solicitudes de eliminación de cuenta.
+- Todos los registros están limitados a la cuenta autenticada. El historial de privacidad se obtiene solo a partir de IDs de solicitudes de esa cuenta. Se excluyen hashes de correo, IDs de actores administrativos, detalles operativos internos, proveedores y secretos.
+- Los enlaces privados de medios conservan su caducidad de 10 minutos y el JSON mantiene respuesta privada sin caché.
+- CI del SHA funcional `47cce349bc11e09e0c11a76e4fa3355c1693fbab`: 419/419 pruebas, TypeScript y ESLint SUCCESS; 7/7 workflows pull_request y 2/2 push SUCCESS.
