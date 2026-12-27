@@ -1174,3 +1174,11 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - No se cambia la interfaz porque no se detectó una brecha P0 funcional demostrable. La revisión de backend confirmó autenticación, filtros por titular, no-cache y exclusión de rutas internas.
 - Se mantiene como observación técnica no bloqueante la diferencia de validación de identidad de path QR entre la ruta de placa y el generador de enlaces de exportación; no se demostró una vía de escritura por otra cuenta.
 - No se hicieron pruebas con usuarios ni se afirma disponibilidad productiva.
+
+
+## Aplicación UI/UX — HITO 207 — bootstrap administrativo (2026-12-27)
+
+- No se modificaron pantallas ni navegación: el flujo de acceso administrativo ya consume el grant global vigente desde servidor y no debe inferir privilegios a partir de la etiqueta de perfil.
+- Se agregó validación PostgreSQL desechable para el bootstrap de cuenta existente y el alta futura de la identidad designada. También se prueba que metadata editable del usuario no pueda asignar permisos administrativos.
+- No se muestra ni se habilita ninguna opción adicional en la UI. El alcance es de autorización y cobertura de migraciones, no de diseño visual.
+- CI automática del HEAD `e6df06291fc97b194bc99dcda9230bc9ffb33a12`: 10/10 SUCCESS. Sin cambios en Supabase remoto ni pruebas con usuarios.
