@@ -3596,3 +3596,15 @@ La descarga privada de datos del titular debe incluir también los registros de 
 - El workflow automático de migraciones usó PostgreSQL desechable de CI y terminó SUCCESS. No se ejecutaron pruebas locales ni workflows manuales; no se accedió ni escribió en Supabase remoto o Storage.
 - Sin migraciones nuevas, cambios RLS, dependencias, Render, AutoDeploy, despliegues, operaciones de proveedores, recursos ni costos. main permanece intacta y PR #1 continúa abierta, Draft y sin merge.
 - Progreso global: 95%, manual y provisional. Esta mejora acelera la gestión administrativa, pero no demuestra puesta en marcha productiva ni finalización completa de 1.0.
+
+
+## HITO 214 — filtro por tema en la bandeja administrativa de soporte (2026-12-27)
+
+- La bandeja del Administrador de la plataforma incorpora un filtro por las seis categorías ya definidas en la migración 062: Cuenta, Historias, Pedidos, Pagos, Problema técnico y Otra consulta.
+- El filtro se combina con el estado y la búsqueda parcial por asunto; el servidor valida la categoría cerrada y aplica la igualdad exacta antes de ordenar y paginar. Un valor desconocido devuelve HTTP 400 antes de consultar `support_tickets`.
+- La UI conserva el tema en la primera página y en la carga incremental, reinicia lista/selección/offset al cambiarlo y mantiene la protección contra respuestas obsoletas. Se etiqueta también el selector de estado para accesibilidad.
+- No se agregan categorías, roles, estados, tablas, migraciones, RPC, dependencias ni recursos. No se modifica el Centro de soporte del titular ni el historial append-only.
+- Archivos: `src/app/api/admin/support/tickets/route.ts`, `src/components/admin/SupportInbox.tsx`, contratos en `tests/support-center.test.ts`; especificación y plan en `docs/superpowers/specs/2026-12-27-admin-support-category-filter-design.md` y `docs/superpowers/plans/2026-12-27-admin-support-category-filter.md`.
+- CI: no se devolvieron ejecuciones automáticas pull_request ni push para el commit de contratos ni para el HEAD de implementación al consultar GitHub. No se iniciaron workflows manuales ni pruebas locales; por tanto, la ejecución de los nuevos contratos, TypeScript y ESLint queda **sin confirmar**.
+- Sin cambios en main, Supabase/Storage remoto, Render, AutoDeploy, despliegues, proveedores o costos. PR #1 sigue abierta, Draft y sin merge. Prompt Maestro de Mejoras Futuras permanece intacto.
+- Progreso global estimado: 95%, manual y provisional. La funcionalidad está versionada, pero no se incrementa el porcentaje sin verificación automatizada y validación productiva.
