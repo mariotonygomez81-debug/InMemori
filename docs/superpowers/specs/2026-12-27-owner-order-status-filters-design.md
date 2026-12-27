@@ -6,7 +6,7 @@ El titular puede consultar sus órdenes y cargar páginas adicionales, pero no p
 ## Comportamiento visible
 En el panel «Mis órdenes» se muestra un grupo accesible de filtros:
 - Todas
-- Pago pendiente
+- Pendientes
 - Pago confirmado
 - En preparación
 - Despachadas
