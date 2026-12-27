@@ -776,7 +776,7 @@ test("Hito 215 filters the complete authenticated order history by existing comm
   assert.match(ordersRoute, /if \(rawStatus === "confirmed"\) query = query\.eq\("status", "paid"\)/);
   assert.match(ordersRoute, /if \(rawStatus === "processing"\) query = query\.in\("status", \["queued_render", "ready_to_print", "printed"\]\)/);
   assert.match(ordersRoute, /if \(rawStatus === "shipped"\) query = query\.eq\("status", "shipped"\)/);
-  assert.ok(ordersRoute.indexOf("if (rawStatus === \\"pending\\")") < ordersRoute.indexOf('.range(offset, offset + PAGE_SIZE)'));
+  assert.ok(ordersRoute.indexOf('if (rawStatus === "pending")') < ordersRoute.indexOf('.range(offset, offset + PAGE_SIZE)'));
   assert.match(ordersRoute, /auth\.getUser\(\)/);
   assert.match(ordersRoute, /\.eq\("user_id", user\.id\)/);
   assert.match(ordersRoute, /"Cache-Control": "private, no-store/);
