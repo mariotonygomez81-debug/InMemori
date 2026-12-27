@@ -146,6 +146,6 @@ test("owner support center exposes accessible server-side status filters for eve
   assert.ok(owner.includes('Activas'));
   assert.ok(owner.includes('Esperando tu respuesta'));
   assert.ok(owner.includes('Resueltas'));
-  assert.ok((owner.match(/status=\\\$\{filter\}/g) ?? []).length >= 2);
+  assert.ok(owner.split('status=${filter}').length - 1 >= 2);
   assert.ok(owner.includes('setNextOffset(0)'));
 });
