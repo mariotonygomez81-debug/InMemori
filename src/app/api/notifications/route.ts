@@ -23,7 +23,12 @@ export async function GET(request: Request) {
   if (authError || !user) {
     return NextResponse.json({ error: "Iniciá sesión para consultar tus avisos." }, { status: 401, headers: noStore });
   }
-  const rawOffset = new URL(request.url).searchParams.get("offset") ?? "0";
+  const searchParams = new URL(request.url).searchParams;
+  const rawOffset = searchParams.get("offset") ?? "0";
+  const status = searchParams.get("status") ?? "all";
+  if (status !== "all" && status !== "unread") {
+    return NextResponse.json({ error: "El filtro de avisos no es válido." }, { status: 400, headers: noStore });
+  }
   if (!/^\d{1,6}$/.test(rawOffset)) {
     return NextResponse.json({ error: "La página solicitada no es válida." }, { status: 400, headers: noStore });
   }
@@ -33,11 +38,12 @@ export async function GET(request: Request) {
   }
   try {
     const admin = createAdminClient();
+    let feedQuery = admin.from("user_notifications")
+      .select("id,notification_type,title,body,href,created_at,read_at")
+      .eq("user_id", user.id);
+    if (status === "unread") feedQuery = feedQuery.is("read_at", null);
     const [feed, unread] = await Promise.all([
-      admin.from("user_notifications")
-        .select("id,notification_type,title,body,href,created_at,read_at")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false }).order("id", { ascending: false })
+      feedQuery.order("created_at", { ascending: false }).order("id", { ascending: false })
         .range(offset, offset + PAGE_SIZE),
       admin.from("user_notifications")
         .select("id", { count: "exact", head: true })
