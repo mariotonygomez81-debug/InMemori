@@ -3,6 +3,9 @@
 -- Keep the server-only API boundary and enforce the same active admin scopes in SQL.
 begin;
 
+-- Remove the legacy four-argument overload so default tracking parameters resolve unambiguously.
+drop function if exists public.admin_advance_order_fulfillment(uuid,uuid,text,text);
+
 create or replace function public.admin_advance_order_fulfillment(
   p_actor_id uuid,
   p_order_id uuid,
