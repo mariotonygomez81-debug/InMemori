@@ -789,7 +789,7 @@ test("Hito 215 exposes accessible owner order filters and keeps the selected fil
   assert.match(orderCollection, /const \[filter, setFilter\] = useState<"all" \| "pending" \| "confirmed" \| "processing" \| "shipped">\("all"\)/);
   assert.match(orderCollection, /aria-label="Filtrar órdenes por estado"/);
   assert.match(orderCollection, /aria-pressed=\{filter === option\.value\}/);
-  assert.match(orderCollection, /Pago pendiente/);
+  assert.match(orderCollection, /Pendientes/);
   assert.match(orderCollection, /Pago confirmado/);
   assert.match(orderCollection, /En preparación/);
   assert.match(orderCollection, /Despachadas/);
