@@ -16,12 +16,19 @@ export async function GET(request:Request){
   const session=await createClient();
   const {data:{user},error}=await session.auth.getUser();
   if(error||!user)return NextResponse.json({error:"Iniciá sesión para consultar tus solicitudes."},{status:401,headers:noStore});
-  const rawOffset=new URL(request.url).searchParams.get("offset")??"0";
+  const params=new URL(request.url).searchParams;
+  const status=params.get("status")??"all";
+  if(!["all","active","waiting_user","resolved"].includes(status))return NextResponse.json({error:"Filtro de estado inválido."},{status:400,headers:noStore});
+  const rawOffset=params.get("offset")??"0";
   if(!/^\d{1,6}$/.test(rawOffset)||!Number.isSafeInteger(Number(rawOffset))||Number(rawOffset)>MAX_OFFSET)return NextResponse.json({error:"Paginación inválida."},{status:400,headers:noStore});
   const offset=Number(rawOffset);
   try{
     const admin=createAdminClient();
-    const {data:tickets,error:ticketError}=await admin.from("support_tickets").select("id,subject,category,status,created_at,updated_at,last_activity_at").eq("user_id",user.id).order("last_activity_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+PAGE_SIZE);
+    let query=admin.from("support_tickets").select("id,subject,category,status,created_at,updated_at,last_activity_at").eq("user_id",user.id);
+    if(status==="active")query=query.in("status",["open","in_progress"]);
+    else if(status==="waiting_user")query=query.eq("status","waiting_user");
+    else if(status==="resolved")query=query.in("status",["resolved","closed"]);
+    const {data:tickets,error:ticketError}=await query.order("last_activity_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+PAGE_SIZE);
     if(ticketError)return NextResponse.json({error:"No se pudieron consultar tus solicitudes."},{status:503,headers:noStore});
     const page=(tickets??[]).slice(0,PAGE_SIZE);
     const ids=page.map(ticket=>ticket.id);
