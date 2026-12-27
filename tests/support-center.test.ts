@@ -202,7 +202,7 @@ test("admin support inbox exposes an accessible category filter and preserves it
   assert.ok(ui.includes('aria-label="Tema"'));
   assert.ok(ui.includes("Todos los temas"));
   assert.ok(ui.split('params.set("category",category)').length - 1 >= 2);
-  assert.ok(ui.includes("setCategory(event.target.value)"));
+  assert.ok(ui.includes("changeCategory(event.target.value)"));
   assert.ok(ui.includes("setNextOffset(0)"));
   assert.ok(ui.includes("requestId.current+=1"));
 });
