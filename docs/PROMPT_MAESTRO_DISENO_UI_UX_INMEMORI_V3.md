@@ -1275,3 +1275,13 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - Sin tests locales ni workflows manuales. PostgreSQL solo en runner desechable de CI; sin escrituras en Supabase remoto o Storage. Sin cambios en main, Render/AutoDeploy, despliegues, proveedores, roles, tablas, migraciones, dependencias, recursos o costos.
 - PR #1 permanece abierta, Draft y sin merge. Prompt Maestro de Mejoras Futuras intacto.
 - Progreso global estimado: 95%, manual y provisional. Se mantiene porque esta mejora de navegación está verificada, pero no acredita despliegue ni aceptación end-to-end de la plataforma completa.
+
+
+
+## Aplicación UI/UX — HITO 216 — filtro por estado en órdenes del portal de aliados (27-12-2026)
+
+- El selector de estado del historial B2B se aplica en servidor para cubrir todas las páginas, no solo las 50 órdenes cargadas inicialmente.
+- Al cambiar estado se solicita la primera página, se actualiza el total del grupo y la selección persiste en las cargas incrementales. Las respuestas de filtros anteriores no pueden sustituir la selección actual.
+- La búsqueda por identificador/plan se mantiene como búsqueda local sobre registros cargados; el texto de ayuda evita presentarla como búsqueda global.
+- Se conservan tabla, navegación incremental, diseño mobile-first, controles accesibles, mensajes de carga/error y aislamiento del aliado autenticado. No se añaden estados comerciales.
+- CI automática no devolvió ejecuciones para los commits de este hito. No se ejecutaron pruebas locales ni workflows manuales; la validación automatizada queda pendiente.
