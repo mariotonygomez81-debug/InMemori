@@ -123,7 +123,7 @@ test("partner order status filters are validated and applied before server pagin
   const orders = readFileSync("src/components/partners/PartnerOrderHistory.tsx", "utf8");
   assert.match(api, /const ORDER_STATUSES = \["all", "draft", "pending_payment", "paid", "queued_render", "ready_to_print", "printed", "shipped"\]/);
   assert.match(api, /rawSection === "orders" && !ORDER_STATUSES\.includes\(rawStatus as typeof ORDER_STATUSES\[number\]\)/);
-  assert.match(api, /const queryOrders = \(status: typeof ORDER_STATUSES\[number\] = "all"\)/);
+  assert.match(api, /const queryOrders = async \\(status: typeof ORDER_STATUSES\\[number\\] = "all"/);
   assert.match(api, /queryOrders\(rawStatus as typeof ORDER_STATUSES\[number\]\)/);
   assert.match(api, /if \(status !== "all"\) query = query\.eq\("status", status\)/);
   assert.match(orders, /status=\$\{encodeURIComponent\(status\)\}/);
@@ -144,7 +144,7 @@ test("partner order search is validated and applied server-side before paginatio
   assert.match(api, /\.or\(conditions\.join\(","\)\)/);
   assert.match(api, /\.range\(offset, offset \+ PAGE_SIZE\)/);
   assert.match(orders, /setTimeout\(\(\) =>/);
-  assert.match(orders, /q=\$\{encodeURIComponent\(appliedQuery\)\}/);
+  assert.match(orders, /params\\.set\\("q", appliedQuery\\)/);
   assert.match(orders, /maxLength=\{100\}/);
   assert.match(orders, /requestVersion\.current/);
   assert.doesNotMatch(orders, /loadedOrders\.filter/);

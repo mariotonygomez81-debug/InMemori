@@ -62,13 +62,7 @@ export async function GET(request: Request) {
       if (status !== "all") query = query.eq("status", status);
       if (search) {
         const orderId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(search) ? search : null;
-        const escapedSearch = search.replace(/[\\%_]/g, "\\    const admin = createAdminClient();
-    const queryOrders = (status: typeof ORDER_STATUSES[number] = "all") => {
-      let query = admin.from("orders").select("id,status,amount_ars,commission_ars,created_at,plans(name,slug)", { count: "exact" })
-        .eq("partner_id", user.id);
-      if (status !== "all") query = query.eq("status", status);
-      return query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + PAGE_SIZE);
-    };");
+        const escapedSearch = search.replace(/[\\%_]/g, "\\$&");
         const { data: matchingPlans, error: plansError } = await admin.from("plans").select("id")
           .ilike("name", `%${escapedSearch}%`);
         if (plansError) return { data: null, count: null, error: plansError };
