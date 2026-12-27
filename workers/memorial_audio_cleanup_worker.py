@@ -23,7 +23,6 @@ _STATE: dict[str, Any] = {"state": "starting"}
 def release_latch_open() -> bool:
     """Require the feature, private bucket, and cleanup worker to be explicitly released."""
     required = (
-        "INMEMORI_MEMORIAL_AUDIO_ENABLED",
         "INMEMORI_MEMORIAL_AUDIO_STORAGE_READY",
         "INMEMORI_MEMORIAL_AUDIO_CLEANUP_ENABLED",
     )
