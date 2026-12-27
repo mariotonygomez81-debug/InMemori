@@ -1242,3 +1242,12 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - La paginación incremental mantiene el término aplicado y el estado seleccionado en la URL de cada página. El backend aplica los filtros antes del límite.
 - La bandeja mantiene su composición editorial, colores, controles táctiles, responsive, estados de carga/error y el panel de conversación. No se altera la bandeja del titular ni se añaden acciones sobre el historial append-only.
 - CI final: 427/427 pruebas, TypeScript SUCCESS, ESLint 0 errores y 5 warnings preexistentes ajenos a los archivos de este hito; 7/7 workflows PR y 3/3 push SUCCESS.
+
+
+## Aplicación UI/UX — HITO 214 — filtro por tema en soporte administrativo (27-12-2026)
+
+- La bandeja de soporte del Administrador de la plataforma suma un selector «Tema» con Todos los temas, Cuenta, Historias, Pedidos, Pagos, Problema técnico y Otra consulta.
+- El filtro trabaja junto al estado y a la búsqueda por asunto. La selección se conserva al paginar; al cambiar tema se reinicia la lista y se descarta cualquier respuesta de una consulta anterior.
+- El selector de tema tiene nombre accesible y se añade nombre accesible al selector de estado existente. No cambia la composición visual ni el flujo de mensajes.
+- La API aplica el filtro en servidor antes de paginar y rechaza categorías desconocidas. El filtro no cambia el Centro de soporte del titular.
+- CI automática no devolvió ejecuciones para los commits de contratos ni para el HEAD de implementación; no se afirma validación de pruebas, TypeScript o ESLint. Sin pruebas locales ni workflows manuales.
