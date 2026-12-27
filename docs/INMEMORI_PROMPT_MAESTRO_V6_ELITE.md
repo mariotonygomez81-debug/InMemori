@@ -3632,3 +3632,15 @@ La descarga privada de datos del titular debe incluir también los registros de 
 - Sin tests locales ni workflows manuales. PostgreSQL solo en runner desechable de CI; sin escrituras en Supabase remoto o Storage. Sin cambios en main, Render/AutoDeploy, despliegues, proveedores, roles, tablas, migraciones, dependencias, recursos o costos.
 - PR #1 permanece abierta, Draft y sin merge. Prompt Maestro de Mejoras Futuras intacto.
 - Progreso global estimado: 95%, manual y provisional. Se mantiene porque esta mejora de navegación está verificada, pero no acredita despliegue ni aceptación end-to-end de la plataforma completa.
+
+
+## HITO 216 — filtros server-side del historial de órdenes de aliados (2026-12-27)
+
+- El portal de aliados permite filtrar sus órdenes por Todos los estados, Borrador, Pendiente de pago, Pagada, En producción, Lista para imprimir, Impresa y Enviada.
+- `GET /api/partner/overview?section=orders` acepta la lista cerrada `all|draft|pending_payment|paid|queued_render|ready_to_print|printed|shipped`; estados desconocidos devuelven HTTP 400.
+- El filtro se aplica en la consulta de `orders` antes del orden estable y la paginación. La consulta conserva `partner_id = user.id` derivado de `auth.getUser()`; el cliente no puede elegir el aliado.
+- La UI solicita la primera página al cambiar estado, conserva el filtro en cada página adicional, actualiza el total server-side y descarta respuestas obsoletas. La búsqueda textual por ID/plan continúa limitada a las filas cargadas y así se informa explícitamente.
+- Archivos: `src/app/api/partner/overview/route.ts`, `src/components/partners/PartnerOrderHistory.tsx`, contratos en `tests/partner-portal.test.ts`; diseño y plan en `docs/superpowers/specs/2026-12-27-partner-order-status-filters-design.md` y `docs/superpowers/plans/2026-12-27-partner-order-status-filters.md`.
+- GitHub Actions no devolvió ejecuciones automáticas para los commits de contratos ni para el HEAD funcional consultado. No se ejecutaron pruebas locales ni workflows manuales; por lo tanto, los contratos, TypeScript y ESLint quedan sin confirmar en CI para este hito.
+- Sin migraciones, cambios de roles/RLS, Supabase o Storage remotos, Render, AutoDeploy, despliegues, proveedores, dependencias, recursos o costos. `main` permanece intacta; PR #1 sigue abierta, Draft y sin merge. Prompt Maestro de Mejoras Futuras permanece intacto.
+- Progreso global estimado: 95%, manual y provisional. La funcionalidad está implementada en la rama, pero no se incrementa el porcentaje sin CI automatizada ni validación productiva.
