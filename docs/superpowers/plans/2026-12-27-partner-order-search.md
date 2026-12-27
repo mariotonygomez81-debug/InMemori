@@ -44,6 +44,14 @@
 ### Task 3: Documentation and verification
 **Files:** This spec/plan and the three governing documents.
 - [x] Add API/UI contract assertions.
-- [ ] Observe automatic CI for the final functional SHA; do not start workflows manually.
-- [ ] Record exact workflow counts and conclusions, or explicitly state when CI is unavailable.
-- [ ] Update PR #1 body and verify main/PR state.
+- [x] Observe automatic CI for the final functional SHA; do not start workflows manually.
+- [x] Record exact workflow counts and conclusions, or explicitly state when CI is unavailable.
+- [x] Update PR #1 body and verify main/PR state.
+
+## Final verification evidence
+- Functional SHA: `94c40a3b0a392a3146fdebbc2212b42479d3e75f`.
+- 7/7 pull_request and 2/2 push workflows SUCCESS.
+- Application suite 434/434 PASS; TypeScript strict SUCCESS; ESLint 0 errors / 5 pre-existing warnings; npm audit 0 vulnerabilities.
+- Disposable PostgreSQL migration chain, Render queue/supervisor/PostgreSQL integration, worker supervisor, private audio validation, read-only memorial video inventory and static Docker runtime contract SUCCESS.
+- Intermediate CI found and exposed a TypeScript `never[]` inference issue and a stale Hito 216 signature assertion; both corrected. No local tests or manual workflow runs.
+- Self-review only; no independent reviewer/subagent available.

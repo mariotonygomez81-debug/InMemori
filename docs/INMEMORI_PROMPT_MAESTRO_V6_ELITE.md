@@ -3659,3 +3659,12 @@ La descarga privada de datos del titular debe incluir también los registros de 
 - La UI aplica una pausa breve al escribir, reinicia la página al cambiar la búsqueda, preserva q en load-more y mantiene la invalidación de respuestas obsoletas.
 - Sin migraciones, tablas, roles, cambios RLS, dependencias, escrituras remotas, Storage, Render, despliegues ni workflows manuales. La búsqueda de identificador requiere el UUID completo; la búsqueda por plan admite coincidencia parcial.
 - Progreso global estimado: 95%, manual y provisional; no se incrementa por este hito sin demostrar el cierre integral de v1.0.
+
+## Cierre verificado — Hito 217
+- Implementación funcional y contratos: `94c40a3b0a392a3146fdebbc2212b42479d3e75f`.
+- CI automática: 7/7 workflows pull_request y 2/2 push SUCCESS. App suite 434/434; TypeScript estricto SUCCESS; ESLint 0 errores y 5 advertencias preexistentes; npm audit 0 vulnerabilidades.
+- También finalizaron SUCCESS los workflows de migraciones PostgreSQL desechables, integración Render queue/supervisor/PostgreSQL, supervisor, audio privado, inventario read-only y contrato estático Docker (sin ejecutar contenedores).
+- El primer ciclo de CI detectó un error de tipado por una rama de retorno `never[]` y, después de corregirlo, un contrato de estado desactualizado. Ambos quedaron corregidos; la ejecución final anterior valida el SHA funcional indicado. No se ejecutaron pruebas locales ni workflows manuales.
+- Revisión final propia de API/UI/tests: aislamiento `partner_id = user.id`, búsqueda acotada, filtros antes de paginar, UUID completo para ID, búsqueda parcial por nombre de plan, debounce y control de respuestas obsoletas. No hubo revisor independiente disponible.
+- HEAD documental final se registrará en el cierre de rama. `main` intacta `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 sigue open/Draft/unmerged. Sin migraciones/escrituras remotas, Storage, Render, despliegues ni nuevos recursos/costos. Prompt de Mejoras Futuras intacto (SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
+- Progreso global estimado: 95%, manual y provisional.

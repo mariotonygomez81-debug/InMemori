@@ -9608,3 +9608,11 @@ Completar la descarga de datos personales del titular incorporando registros que
 - Sin migraciones ni operaciones remotas, cambios de roles/RLS, Storage, Render, AutoDeploy, despliegues o recursos/costos. main sigue intacta; PR #1 permanece Draft y sin merge. Prompt de Mejoras Futuras intacto.
 - Especificación y plan: docs/superpowers/specs/2026-12-27-partner-order-search-design.md y docs/superpowers/plans/2026-12-27-partner-order-search.md.
 - Progreso global estimado: 95%, manual y provisional.
+
+### Cierre verificado — Hito 217
+- HEAD funcional final: `94c40a3b0a392a3146fdebbc2212b42479d3e75f`.
+- Búsqueda server-side en historial B2B: UUID completo o nombre de plan parcial; límite q=100; LIKE wildcard escaping; filtro de estado + búsqueda + partner scope antes de paginar; q preservado en páginas siguientes; debounce 350 ms y protección de respuestas obsoletas.
+- CI del SHA funcional: 7/7 workflows pull_request y 2/2 push SUCCESS. 434/434 pruebas, TypeScript estricto SUCCESS, ESLint 0 errores/5 warnings preexistentes, npm audit 0 vulnerabilidades. Migraciones efímeras, queue/render/PostgreSQL, supervisor, audio privado, inventario read-only y Docker contract SUCCESS.
+- Un run intermedio falló por un contrato de test heredado que aún esperaba la firma anterior; corregido y confirmado en el SHA final. Sin tests locales ni workflows manuales.
+- No hubo revisor independiente disponible; self-review final. main intacta `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 open/Draft/unmerged. Prompt de Mejoras Futuras intacto, SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
+- Progreso global estimado 95%, manual y provisional.

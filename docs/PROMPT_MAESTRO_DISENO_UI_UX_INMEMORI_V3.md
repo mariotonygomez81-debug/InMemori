@@ -1299,3 +1299,9 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - La UI aplica debounce, conserva el criterio de búsqueda al cargar más páginas, reinicia los resultados al cambiarlo y evita que respuestas antiguas sobrescriban el estado actual.
 - Se comunica en el campo que la búsqueda por identificador requiere el ID completo. La búsqueda por plan es parcial e insensible a mayúsculas.
 - Se preservan privacidad, aislamiento por aliado autenticado, estados de carga/error/vacío y diseño responsive.
+
+## Cierre verificado — Hito 217
+- La búsqueda del historial de órdenes de aliados ahora se ejecuta en servidor: ID completo o nombre de plan parcial, combinada con estado y partner scope antes de paginar.
+- CI del SHA funcional `94c40a3b0a392a3146fdebbc2212b42479d3e75f`: 7/7 pull_request + 2/2 push SUCCESS; 434/434 pruebas, TypeScript estricto y ESLint SUCCESS (0 errores, 5 advertencias preexistentes), npm audit 0 vulnerabilidades.
+- Debounce, persistencia de búsqueda al cargar más y protección de respuestas obsoletas comprobados por los contratos de CI. Sin cambios de UI ajenos al historial.
+- Se mantiene la interfaz responsive y los mensajes de carga, error y vacío.
