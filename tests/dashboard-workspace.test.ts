@@ -798,4 +798,6 @@ test("Hito 215 exposes accessible owner order filters and keeps the selected fil
   assert.match(orderCollection, /requestRef\.current/);
   assert.match(orderCollection, /setLoadedOrders\(\[\]\)/);
   assert.match(orderCollection, /No hay órdenes en esta etapa/);
+  assert.match(orderCollection, /\{loadMoreError && <p role="alert"/);
+  assert.ok(orderCollection.indexOf("{loadMoreError && <p role=\"alert\"") < orderCollection.indexOf("{hasMore && <div"));
 });
