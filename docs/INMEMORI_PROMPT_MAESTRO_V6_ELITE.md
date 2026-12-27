@@ -3543,3 +3543,15 @@ La limpieza de pistas privadas debe ejecutarse como proceso independiente del re
 - La activación de nuevas cargas sigue protegida por el latch de infraestructura de `src/lib/memorial-audio-feature.ts`, que permanece cerrado hasta una liberación operativa separada. No abrirlo ni cambiar variables de Render como parte de este hito.
 - El workflow automático de supervisor valida arranque, reinicio independiente, apagado, los tres caminos de latch y la ejecución acotada. No ejecutar workflows manualmente ni pruebas locales.
 - Mantener las restricciones de costo cero, no despliegue, no cambios Render, no escrituras remotas Supabase/Storage y no operaciones reales mientras los flags sigan cerrados.
+
+
+## HITO 210 — Exportación integral de actividad personal y consentimientos (2026-12-27)
+
+La descarga privada de datos del titular debe incluir también los registros de actividad y consentimiento que ya forman parte del producto, no solamente historias, órdenes y archivos multimedia.
+
+- Extender `GET /api/account/export` para incluir notificaciones internas owner-scoped (`user_notifications`), solicitudes de uso de biografía IA (`biography_ai_requests`), solicitudes de restauración fotográfica y su consentimiento explícito (`photo_restoration_requests`), y solicitudes de eliminación de cuenta con su historial de eventos (`account_deletion_requests`, `account_deletion_request_events`).
+- Cada colección se consulta con la identidad derivada de `auth.getUser()`; el historial de privacidad se limita a los IDs de solicitudes obtenidos para esa misma cuenta. Nunca aceptar IDs de titular desde el cliente.
+- La exportación solo incluye columnas necesarias. No exportar hash del correo de confirmación, IDs de actores administrativos, detalles internos de eventos, modelo/proveedor, payloads de proveedor, secretos, tokens ni rutas de Storage.
+- Mantener paginación acotada, respuesta completa o error genérico 503, `private, no-store`, y enlaces temporales firmados de 10 minutos para binarios privados disponibles.
+- Actualizar el texto de la interfaz para enumerar notificaciones, solicitudes de privacidad y registros de consentimiento. No se incorpora una nueva dependencia, migración o escritura remota.
+- Validar con CI automática de aplicación, TypeScript estricto y ESLint. No ejecutar pruebas locales ni workflows manuales.
