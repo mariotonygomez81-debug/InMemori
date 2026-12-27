@@ -116,3 +116,18 @@ test("partner portal histories are paginated, stably ordered and scoped to the a
   assert.match(settlements, /item\.reference/);
   assert.match(settlements, /item\.total_ars/);
 });
+
+
+test("partner order status filters are validated and applied before server pagination", () => {
+  const api = readFileSync("src/app/api/partner/overview/route.ts", "utf8");
+  const orders = readFileSync("src/components/partners/PartnerOrderHistory.tsx", "utf8");
+  assert.match(api, /const ORDER_STATUSES = \["all", "draft", "pending_payment", "paid", "queued_render", "ready_to_print", "printed", "shipped"\]/);
+  assert.match(api, /rawStatus && !ORDER_STATUSES\.includes\(rawStatus as typeof ORDER_STATUSES\[number\]\)/);
+  assert.match(api, /queryOrders\(status\)/);
+  assert.match(api, /if \(status !== "all"\) query = query\.eq\("status", status\)/);
+  assert.match(orders, /params\.set\("status", status\)/);
+  assert.match(orders, /async function changeStatus\(nextStatus: string\)/);
+  assert.match(orders, /requestVersion\.current/);
+  assert.match(orders, /status=\$\{encodeURIComponent\(status\)\}/);
+  assert.doesNotMatch(orders, /order\.status === status/);
+});
