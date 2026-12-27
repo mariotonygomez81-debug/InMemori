@@ -1,0 +1,75 @@
+# Mis órdenes: filtros server-side por estado — Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Permitir que el titular filtre su historial completo de órdenes por etapa comercial existente.
+
+**Architecture:** El endpoint de historial acepta un grupo de estado cerrado y lo traduce a igualdad o IN en la consulta autenticada, antes de paginar. El componente del panel obtiene la primera página del filtro seleccionado y mantiene ese filtro en todas las páginas siguientes.
+
+**Tech Stack:** Next.js App Router, TypeScript, React, Supabase query builder, node:test contractual en CI.
+
+**Spec:** `docs/superpowers/specs/2026-12-27-owner-order-status-filters-design.md`
+
+## Global Constraints
+- Dos roles: Usuario y Administrador de la plataforma.
+- Mantener user.id derivado de auth.getUser(), private/no-store, Vary Cookie, PAGE_SIZE=50, MAX_OFFSET=100000 y orden estable.
+- No crear estados, tablas, migraciones, RPC, dependencias ni recursos.
+- Sin pruebas locales ni workflows manuales; usar solo CI automática existente.
+- No escribir en Supabase/Storage remoto, modificar Render/AutoDeploy, desplegar, fusionar PR ni modificar main.
+
+## Review Focus
+- Grupo desconocido: HTTP 400 antes de consultar orders.
+- pending y processing: IN contiene exactamente los estados especificados.
+- Orden confirmada o despachada: igualdad exacta.
+- Respuesta anterior en vuelo al cambiar filtro: no debe contaminar la lista nueva.
+- Load-more: siempre envía el filtro actual y conserva offset/orden.
+
+---
+
+### Task 1: Contratos
+
+**Files:**
+- Modify: `tests/dashboard-workspace.test.ts`
+
+**Interfaces:**
+- API query param `status=all|pending|confirmed|processing|shipped`.
+- UI filter values idénticos a los del endpoint.
+
+- [ ] Añadir contratos para validación, traducción de grupos, filtro antes de range, owner scope y headers.
+- [ ] Añadir contratos para botones accesibles, aria-pressed, consulta inicial filtrada, filtro en load-more y protección request sequence.
+- [ ] Observar RED en CI automática si GitHub inicia workflows; no usar workflows manuales ni tests locales.
+- [ ] Commit test-only.
+
+### Task 2: Endpoint
+
+**Files:**
+- Modify: `src/app/api/dashboard/orders/route.ts`
+
+- [ ] Validar el parámetro status con lista cerrada y devolver HTTP 400 para valor desconocido.
+- [ ] Traducir pending => [draft,pending_payment], confirmed => paid, processing => [queued_render,ready_to_print,printed], shipped => shipped.
+- [ ] Aplicar los filtros antes de order/range, conservando autenticación owner-scoped y no-store.
+- [ ] Commit funcional de API.
+
+### Task 3: Panel de órdenes
+
+**Files:**
+- Modify: `src/components/dashboard/OrderCollection.tsx`
+
+- [ ] Añadir grupo accesible de cinco filtros y estado local del filtro.
+- [ ] Cambiar de filtro invalida peticiones anteriores, reinicia offset/lista y carga la primera página.
+- [ ] La carga incremental transmite el filtro actual y conserva validación de payload, deduplicación y errores.
+- [ ] Mensaje vacío contextual y estados de carga claros.
+- [ ] Commit funcional de UI.
+
+### Task 4: Verificación y documentación
+
+**Files:**
+- Append: `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`
+- Append: `docs/HISTORIAL_MAESTRO_INMEMORI.md`
+- Append: `docs/PROMPT_MAESTRO_DISENO_UI_UX_INMEMORI_V3.md`
+- Update PR #1 body.
+- Append completion to this plan.
+
+- [ ] Esperar/consultar solo CI automática existente; verificar suite, TypeScript, ESLint y workflows disponibles.
+- [ ] Verificar HEAD, main, PR, compare y que Prompt Maestro de Mejoras Futuras no cambió.
+- [ ] Registrar límites, resultados reales y porcentaje estimado sin exagerar.
