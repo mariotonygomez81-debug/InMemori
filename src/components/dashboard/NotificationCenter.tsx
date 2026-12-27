@@ -29,6 +29,7 @@ const formatDate = (value: string) => new Intl.DateTimeFormat("es-AR", {
 export function NotificationCenter() {
   const [items, setItems] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [filter, setFilter] = useState<"all" | "unread">("all");
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [busy, setBusy] = useState("");
@@ -36,13 +37,13 @@ export function NotificationCenter() {
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const requestSequence = useRef(0);
 
-  const load = useCallback(async (offset = 0, append = false) => {
+  const load = useCallback(async (offset = 0, append = false, requestedFilter: "all" | "unread" = filter) => {
     const sequence = ++requestSequence.current;
     if (append) setLoadingMore(true);
     else setLoading(true);
     setError("");
     try {
-      const response = await fetch(`/api/notifications?offset=${offset}`, { cache: "no-store" });
+      const response = await fetch(`/api/notifications?offset=${offset}&status=${requestedFilter}`, { cache: "no-store" });
       const data: NotificationPage = await response.json();
       if (!response.ok || !Array.isArray(data.notifications)) {
         throw new Error(data.error || "No se pudieron cargar tus avisos.");
@@ -68,9 +69,19 @@ export function NotificationCenter() {
         setLoadingMore(false);
       }
     }
-  }, []);
+  }, [filter]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(0, false, filter); }, [load]);
+
+  function changeFilter(nextFilter: "all" | "unread") {
+    if (nextFilter === filter || loading || loadingMore || Boolean(busy)) return;
+    requestSequence.current += 1;
+    setItems([]);
+    setNextOffset(null);
+    setError("");
+    setLoading(true);
+    setFilter(nextFilter);
+  }
 
   async function markRead(id?: string) {
     const key = id ?? "all";
@@ -87,10 +98,14 @@ export function NotificationCenter() {
       if (!response.ok) throw new Error(data.error || "No se pudo actualizar la bandeja.");
       // A read request started before this confirmed mutation must not restore stale read state.
       requestSequence.current += 1;
-      const now = new Date().toISOString();
-      setItems(current => current.map(item => !id || item.id === id
-        ? { ...item, read_at: item.read_at ?? now } : item));
       setUnreadCount(current => Math.max(0, current - Number(data.updated ?? 0)));
+      if (filter === "unread") {
+        await load(0, false, "unread");
+      } else {
+        const now = new Date().toISOString();
+        setItems(current => current.map(item => !id || item.id === id
+          ? { ...item, read_at: item.read_at ?? now } : item));
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo actualizar el aviso.");
     } finally {
@@ -112,14 +127,19 @@ export function NotificationCenter() {
           <p className="mt-1 text-xs text-slate-400">{items.length} avisos cargados · páginas de {PAGE_SIZE}</p>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => void load()} disabled={loading || loadingMore || Boolean(busy)} className="min-h-10 rounded-full border border-slate-200 px-4 text-xs font-semibold text-slate-700 disabled:opacity-50">{loading ? "Actualizando…" : "Actualizar"}</button>
+          <button type="button" onClick={() => void load(0, false, filter)} disabled={loading || loadingMore || Boolean(busy)} className="min-h-10 rounded-full border border-slate-200 px-4 text-xs font-semibold text-slate-700 disabled:opacity-50">{loading ? "Actualizando…" : "Actualizar"}</button>
           {unreadCount > 0 && <button type="button" onClick={() => void markRead()} disabled={loading || loadingMore || Boolean(busy)} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white disabled:opacity-50"><CheckCheck size={14}/>Leer todas</button>}
         </div>
       </div>
 
+      <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar notificaciones">
+        <button type="button" onClick={() => changeFilter("all")} aria-pressed={filter === "all"} disabled={loading || loadingMore || Boolean(busy)} className={filter === "all" ? "min-h-10 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white" : "min-h-10 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 disabled:opacity-50"}>Todos</button>
+        <button type="button" onClick={() => changeFilter("unread")} aria-pressed={filter === "unread"} disabled={loading || loadingMore || Boolean(busy)} className={filter === "unread" ? "min-h-10 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white" : "min-h-10 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 disabled:opacity-50"}>Sin leer</button>
+      </div>
+
       {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {loading && !items.length ? <p className="mt-5 text-sm text-slate-500">Cargando tus avisos…</p>
-        : items.length === 0 && !error ? <div className="mt-5 rounded-2xl bg-[#F4F0E8] p-5"><p className="text-sm font-semibold text-slate-800">Todavía no hay novedades.</p><p className="mt-1 text-sm text-slate-500">Cuando haya un cambio en tus pedidos o una respuesta de soporte, lo vas a encontrar acá.</p></div>
+        : items.length === 0 && !error ? <div className="mt-5 rounded-2xl bg-[#F4F0E8] p-5"><p className="text-sm font-semibold text-slate-800">{filter === "unread" ? "No tenés avisos pendientes de lectura." : "Todavía no hay novedades."}</p><p className="mt-1 text-sm text-slate-500">{filter === "unread" ? "Cuando llegue un aviso nuevo, va a aparecer acá." : "Cuando haya un cambio en tus pedidos o una respuesta de soporte, lo vas a encontrar acá."}</p></div>
         : <ul className="mt-5 space-y-2">
           {items.map(item => {
             const Icon = item.notification_type === "support_reply" ? MessageCircle : Package;
@@ -139,7 +159,7 @@ export function NotificationCenter() {
             </li>;
           })}
         </ul>}
-      {nextOffset !== null && <div className="mt-5 flex justify-center"><button type="button" onClick={() => void load(nextOffset, true)} disabled={loading || loadingMore || Boolean(busy)} className="min-h-11 rounded-full border border-[#17232B]/20 bg-white px-5 text-sm font-semibold text-[#17232B] disabled:opacity-50">{loadingMore ? "Cargando…" : "Cargar más avisos"}</button></div>}
+      {nextOffset !== null && <div className="mt-5 flex justify-center"><button type="button" onClick={() => void load(nextOffset, true, filter)} disabled={loading || loadingMore || Boolean(busy)} className="min-h-11 rounded-full border border-[#17232B]/20 bg-white px-5 text-sm font-semibold text-[#17232B] disabled:opacity-50">{loadingMore ? "Cargando…" : "Cargar más avisos"}</button></div>}
     </section>
   );
 }
