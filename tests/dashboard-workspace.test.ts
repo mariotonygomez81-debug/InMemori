@@ -825,7 +825,7 @@ test("Hito 218 keeps the applied order search and status together across filteri
   assert.match(orderCollection, /Aplicar búsqueda/);
   assert.match(orderCollection, /Limpiar/);
   assert.match(orderCollection, /new URLSearchParams\(\{ offset: "0", status: nextFilter, q: appliedQuery \}\)/);
-  assert.match(orderCollection, /new URLSearchParams\(\{ offset: String\(nextOffset\), status: filter, q: appliedQuery \}\)/);
+  assert.match(orderCollection, /new URLSearchParams\(\{ offset: String\(nextOffset\), status: filter, q: nextQuery \}\)/);
   assert.match(orderCollection, /requestRef\.current/);
   assert.match(orderCollection, /aria-label="Buscar órdenes"/);
   assert.match(orderCollection, /maxLength=\{100\}/);
