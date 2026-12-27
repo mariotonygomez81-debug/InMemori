@@ -3581,3 +3581,18 @@ La descarga privada de datos del titular debe incluir también los registros de 
 - El test-first detectó inicialmente la ausencia de los contratos de filtro; la CI posterior del código final pasó íntegramente. Sin pruebas locales ni workflows manuales.
 - No se desplegó ni se validó el servicio productivo. `main` permanece intacta; PR #1 continúa abierta en Draft y sin merge.
 - Progreso global estimado: 95%, manual y provisional. Esta mejora completa una capacidad de navegación del titular, pero no acredita la puesta en marcha ni el cierre integral de 1.0.
+
+
+## HITO 213 — búsqueda por asunto en la bandeja administrativa de soporte (2026-12-27)
+
+- Se añadió búsqueda parcial e insensible a mayúsculas/minúsculas por asunto en la bandeja del Administrador de la plataforma. El campo es accesible, submit-driven y ofrece acción para limpiar la búsqueda.
+- GET /api/admin/support/tickets acepta el parámetro opcional q, normaliza espacios externos, admite hasta 100 caracteres y rechaza longitudes mayores con HTTP 400 antes de consultar support_tickets.
+- Los caracteres %, _ y backslash se escapan como texto literal en el patrón ILIKE. La búsqueda y el filtro de estado se aplican en la consulta del servidor antes de ordenar y paginar.
+- El término q se conserva en las páginas adicionales. Al aplicar/limpiar se reinician lista, offset y selección; requestId invalida respuestas antiguas. El filtro de estado vigente se conserva.
+- Se mantienen getAdminContext(), PAGE_SIZE=50, MAX_OFFSET=100000, orden estable, private/no-store, datos privados y mensajes append-only. No se modifica el Centro de soporte del titular.
+- Archivos funcionales: src/lib/support/search.ts, src/app/api/admin/support/tickets/route.ts y src/components/admin/SupportInbox.tsx. Contratos: tests/support-center.test.ts. Especificación y plan: docs/superpowers/specs/2026-12-27-admin-support-subject-search-design.md y docs/superpowers/plans/2026-12-27-admin-support-subject-search.md.
+- TDD/CI: el commit test-only d090a4e3ccb9c8fe40aa13f88112c9b26ce65782 falló en TypeScript porque el helper aún no existía (RED esperado). El primer ciclo de implementación tuvo un contrato estático con expectativa de llamada incorrecta; se corrigió para verificar la llamada real al builder sin debilitar el comportamiento. SHA funcional/pruebas final: ffcabb1c113881d12f03a547c105195626a337d5.
+- CI automática final: 7/7 workflows pull_request y 3/3 push SUCCESS; suite de aplicación 427/427 PASS; TypeScript SUCCESS; ESLint 0 errores y 5 advertencias preexistentes fuera de los archivos modificados; npm audit 0 vulnerabilidades.
+- El workflow automático de migraciones usó PostgreSQL desechable de CI y terminó SUCCESS. No se ejecutaron pruebas locales ni workflows manuales; no se accedió ni escribió en Supabase remoto o Storage.
+- Sin migraciones nuevas, cambios RLS, dependencias, Render, AutoDeploy, despliegues, operaciones de proveedores, recursos ni costos. main permanece intacta y PR #1 continúa abierta, Draft y sin merge.
+- Progreso global: 95%, manual y provisional. Esta mejora acelera la gestión administrativa, pero no demuestra puesta en marcha productiva ni finalización completa de 1.0.

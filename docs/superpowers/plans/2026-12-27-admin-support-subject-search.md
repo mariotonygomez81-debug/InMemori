@@ -64,4 +64,4 @@
 - [ ] Record any independent review limitation honestly; no reviewer subagent is available in this session.
 - [ ] Append Hito 213 to Prompt Maestro V6, Historial Maestro and UI/UX prompt; do not edit the future-improvements prompt.
 - [ ] Update PR #1 body and verify final HEAD, unchanged main, open Draft PR, and automatic CI.
-- [ ] Keep project progress at 95% unless the work establishes a material, end-to-end product milestone.
+- [ ] Keep project progress at 95% unless the work establishes a material, end-to-end product milestone.**Estado actualizado:** implementado y verificado mediante CI automática del commit ffcabb1c113881d12f03a547c105195626a337d5. La búsqueda se limita al asunto, valida q hasta 100 caracteres, escapa comodines y se combina con estado antes de paginar. Sin despliegue ni validación productiva.

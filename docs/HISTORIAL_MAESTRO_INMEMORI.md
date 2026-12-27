@@ -9524,3 +9524,18 @@ Completar la descarga de datos personales del titular incorporando registros que
 - Sin pruebas locales, workflows manuales, migraciones ni operaciones remotas. No hubo cambios en Supabase remoto, Storage, Render, AutoDeploy o proveedores.
 - `main` continúa en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierta, Draft y sin merge. Prompt Maestro de Mejoras Futuras intacto.
 - Progreso global se mantiene en 95%, estimación manual y provisional.
+
+
+## HITO 213 — búsqueda por asunto en el Centro de soporte administrativo (27-12-2026)
+
+- Se añadió búsqueda parcial case-insensitive por asunto en la bandeja del Administrador de la plataforma, con campo accesible, envío explícito y acción de limpiar.
+- El GET administrativo valida q (máximo 100 caracteres tras trim), normaliza vacío como ausencia de filtro y devuelve 400 antes de consultar datos si excede el límite.
+- El patrón ILIKE escapa backslash, % y _ para que el titular de la conversación no pueda introducir comodines mediante el texto de búsqueda.
+- La consulta combina status y q antes de order/range; las páginas siguientes conservan q y status. Buscar o limpiar reinicia lista, paginación y selección, e invalida solicitudes previas mediante requestId.
+- La API mantiene getAdminContext, private/no-store, PAGE_SIZE 50, MAX_OFFSET 100000 y orden estable. No se cambia el Centro de soporte del titular ni el historial append-only.
+- Implementación: ffcabb1c113881d12f03a547c105195626a337d5. Archivos: src/lib/support/search.ts, src/app/api/admin/support/tickets/route.ts, src/components/admin/SupportInbox.tsx y tests/support-center.test.ts.
+- RED: commit de contratos d090a4e3ccb9c8fe40aa13f88112c9b26ce65782 detectó el helper ausente mediante TypeScript. Durante GREEN, CI detectó una expectativa de test que no reflejaba la llamada exacta al builder; se ajustó la expectativa a la implementación contractual real, sin relajar comportamiento.
+- CI automática final: 7/7 pull_request + 3/3 push SUCCESS; aplicación 427/427 PASS, TypeScript SUCCESS, ESLint 0 errores y 5 warnings preexistentes en otros archivos; npm audit 0 vulnerabilidades.
+- El workflow existente de migraciones se ejecutó automáticamente en PostgreSQL desechable de CI. No hubo migraciones remotas ni escrituras Supabase/Storage. No se ejecutaron tests locales ni workflows manuales.
+- Sin cambios Render/AutoDeploy, despliegues, proveedores, dependencias, recursos o costos. main intacta; PR #1 abierta, Draft y sin merge. Prompt de Mejoras Futuras intacto.
+- Progreso global se mantiene en 95%, manual y provisional.

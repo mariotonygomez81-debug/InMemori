@@ -1232,3 +1232,13 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - Se conservan el formulario de nueva solicitud, las respuestas, el historial cronológico incremental, los mensajes de error/éxito y los estados de carga.
 - La API filtra en servidor antes de paginar, mantiene PAGE_SIZE=50 y la consulta por el usuario autenticado. No se añadieron permisos, estados, tablas, migraciones ni dependencias.
 - CI final: 423/423 pruebas PASS, TypeScript SUCCESS, ESLint 0 errores y 5 warnings preexistentes; 7/7 workflows pull_request SUCCESS. Sin despliegue ni validación visual E2E en producción.
+
+
+## Aplicación UI/UX — HITO 213 — búsqueda por asunto en la bandeja administrativa de soporte (27-12-2026)
+
+- La bandeja administrativa incorpora un campo de búsqueda por asunto, un botón de aplicación y una acción «Limpiar». El campo tiene nombre accesible, tipo search, límite de 100 caracteres y puede operarse por teclado mediante formulario.
+- La búsqueda se envía al servidor al confirmar el formulario; no ejecuta una petición por cada pulsación.
+- Se conserva el filtro de estado actual al buscar y al limpiar. La lista y la selección se reinician al aplicar un término distinto; el requestId protege contra respuestas antiguas.
+- La paginación incremental mantiene el término aplicado y el estado seleccionado en la URL de cada página. El backend aplica los filtros antes del límite.
+- La bandeja mantiene su composición editorial, colores, controles táctiles, responsive, estados de carga/error y el panel de conversación. No se altera la bandeja del titular ni se añaden acciones sobre el historial append-only.
+- CI final: 427/427 pruebas, TypeScript SUCCESS, ESLint 0 errores y 5 warnings preexistentes ajenos a los archivos de este hito; 7/7 workflows PR y 3/3 push SUCCESS.
