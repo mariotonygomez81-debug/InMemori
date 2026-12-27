@@ -11,6 +11,8 @@ export function SupportInbox(){
   const [tickets,setTickets]=useState<Ticket[]>([]);
   const [selectedId,setSelectedId]=useState("");
   const [filter,setFilter]=useState("open");
+  const [searchInput,setSearchInput]=useState("");
+  const [search,setSearch]=useState("");
   const [reply,setReply]=useState("");
   const [nextStatus,setNextStatus]=useState("waiting_user");
   const [loading,setLoading]=useState(true);
@@ -34,7 +36,9 @@ export function SupportInbox(){
     const id=++requestId.current;
     setLoading(true);setLoadingMore(false);setError("");
     try{
-      const response=await fetch(`/api/admin/support/tickets?status=${encodeURIComponent(filter)}&offset=0`,{cache:"no-store"});
+      const params=new URLSearchParams({status:filter,offset:"0"});
+      if(search)params.set("q",search);
+      const response=await fetch(`/api/admin/support/tickets?${params.toString()}`,{cache:"no-store"});
       const data=await response.json();
       if(id!==requestId.current)return;
       if(!response.ok)throw new Error(data.error||"No se pudo cargar la bandeja.");
@@ -46,13 +50,15 @@ export function SupportInbox(){
       setTickets([]);setHasMore(false);setNextOffset(0);
       setError(cause instanceof Error?cause.message:"No se pudo cargar soporte.");
     }finally{if(id===requestId.current)setLoading(false);}
-  },[filter]);
+  },[filter,search]);
   async function loadMore(){
     if(loadingMore||!hasMore)return;
     const id=requestId.current,offset=nextOffset;
     setLoadingMore(true);setError("");
     try{
-      const response=await fetch(`/api/admin/support/tickets?status=${encodeURIComponent(filter)}&offset=${offset}`,{cache:"no-store"});
+      const params=new URLSearchParams({status:filter,offset:String(offset)});
+      if(search)params.set("q",search);
+      const response=await fetch(`/api/admin/support/tickets?${params.toString()}`,{cache:"no-store"});
       const data=await response.json();
       if(id!==requestId.current)return;
       if(!response.ok)throw new Error(data.error||"No se pudieron cargar más solicitudes.");
@@ -99,6 +105,18 @@ export function SupportInbox(){
     finally{if(id===messageRequestId.current)setMessagesLoadingMore(false);}
   }
 
+  function applySearch(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    const next=searchInput.trim();
+    if(next===search){void load(selectedId);return;}
+    requestId.current+=1;setTickets([]);setSelectedId("");setHasMore(false);setNextOffset(0);setError("");setLoading(true);setLoadingMore(false);setSearch(next);
+  }
+  function clearSearch(){
+    setSearchInput("");
+    if(!search){void load(selectedId);return;}
+    requestId.current+=1;setTickets([]);setSelectedId("");setHasMore(false);setNextOffset(0);setError("");setLoading(true);setLoadingMore(false);setSearch("");
+  }
+
   const selected=tickets.find(ticket=>ticket.id===selectedId)??null;
   async function respond(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(!selected)return;
@@ -119,6 +137,11 @@ export function SupportInbox(){
     </div>
     {error&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice&&<p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+    <form onSubmit={applySearch} role="search" className="mt-4 flex flex-wrap items-end gap-2">
+      <label className="min-w-[min(100%,16rem)] flex-1 text-xs font-semibold text-slate-600">Buscar por asunto<input aria-label="Buscar por asunto" type="search" maxLength={100} value={searchInput} onChange={event=>setSearchInput(event.target.value)} placeholder="Escribí parte del asunto" className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal"/></label>
+      <button type="submit" disabled={loading||busy} className="min-h-11 rounded-full bg-[#17232B] px-5 text-xs font-semibold text-white disabled:opacity-50">Aplicar búsqueda</button>
+      {(search||searchInput)&&<button type="button" onClick={clearSearch} disabled={loading||busy} className="min-h-11 rounded-full border border-slate-300 px-4 text-xs font-semibold text-slate-700 disabled:opacity-50">Limpiar</button>}
+    </form>
     <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(260px,.8fr)_minmax(0,1.2fr)]">
       <div className="space-y-2">
         {loading&&!tickets.length?<p className="text-sm text-slate-500">Cargando solicitudes…</p>:!tickets.length&&!error?<p className="rounded-xl bg-[#F4F0E8] p-4 text-sm text-slate-600">No hay solicitudes en este filtro.</p>:tickets.map(ticket=><button type="button" key={ticket.id} onClick={()=>{setSelectedId(ticket.id);setNextStatus(ticket.status==="open"?"in_progress":"waiting_user");}} aria-pressed={selectedId===ticket.id} className={selectedId===ticket.id?"w-full rounded-xl border border-[#A66B4B] bg-[#F4F0E8] p-3 text-left":"w-full rounded-xl border border-slate-200 bg-white p-3 text-left"}><span className="block text-sm font-semibold">{ticket.subject}</span><span className="mt-1 block text-xs text-slate-500">{ticket.profiles?.full_name||"Titular"} · {ticket.profiles?.email||"Cuenta privada"}</span><span className="mt-1 block text-xs font-semibold text-amber-800">{labels[ticket.status]??ticket.status} · {date(ticket.last_activity_at)}</span></button>)}
