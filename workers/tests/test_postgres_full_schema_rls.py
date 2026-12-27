@@ -232,7 +232,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             cur.execute("SELECT public.admin_advance_order_fulfillment(%s,%s,'printed',null)",
                         (str(self.admin_id),str(order_id)))
             self.assertEqual(cur.fetchone()["admin_advance_order_fulfillment"]["status"],"printed")
-            cur.execute("SELECT public.admin_advance_order_fulfillment(%s,%s,'shipped','TRACK-123456')",
+            cur.execute("SELECT public.admin_advance_order_fulfillment(%s,%s,'shipped','TRACK-123456','Andreani','https://tracking.example.test/123')",
                         (str(self.admin_id),str(order_id)))
             self.assertEqual(cur.fetchone()["admin_advance_order_fulfillment"]["status"],"shipped")
             with self.assertRaises(psycopg2.Error):
