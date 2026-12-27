@@ -149,3 +149,39 @@ test("owner support center exposes accessible server-side status filters for eve
   assert.ok(owner.split('status=${filter}').length - 1 >= 2);
   assert.ok(owner.includes('setNextOffset(0)'));
 });
+
+import { buildSupportSubjectPattern, normalizeSupportSubjectQuery } from "../src/lib/support/search";
+
+test("support subject search normalizes empty, trimmed and bounded queries", () => {
+  assert.deepEqual(normalizeSupportSubjectQuery(null), { query: null, invalid: false });
+  assert.deepEqual(normalizeSupportSubjectQuery("   "), { query: null, invalid: false });
+  assert.deepEqual(normalizeSupportSubjectQuery("  Funeral familiar  "), { query: "Funeral familiar", invalid: false });
+  assert.deepEqual(normalizeSupportSubjectQuery("a".repeat(100)), { query: "a".repeat(100), invalid: false });
+  assert.deepEqual(normalizeSupportSubjectQuery("a".repeat(101)), { query: null, invalid: true });
+});
+
+test("support subject search escapes LIKE wildcards as literal text", () => {
+  assert.equal(buildSupportSubjectPattern("100%_\\\\path"), "%100\\\\%\\\\_\\\\\\\\path%");
+});
+
+test("admin support list validates and applies subject search before pagination", () => {
+  const api = read("src/app/api/admin/support/tickets/route.ts");
+  assert.ok(api.includes('params.get("q")'));
+  assert.ok(api.includes("normalizeSupportSubjectQuery"));
+  assert.ok(api.includes("buildSupportSubjectPattern"));
+  assert.ok(api.includes('.ilike("subject",pattern)'));
+  assert.ok(api.indexOf('.ilike("subject",pattern)') < api.indexOf(".range(offset,offset+PAGE_SIZE)"));
+  assert.ok(api.includes("{status:400,headers:noStore}"));
+});
+
+test("admin support inbox submits, clears and preserves subject search across pages", () => {
+  const ui = read("src/components/admin/SupportInbox.tsx");
+  assert.ok(ui.includes('aria-label="Buscar por asunto"'));
+  assert.ok(ui.includes('type="search"'));
+  assert.ok(ui.includes("Aplicar búsqueda"));
+  assert.ok(ui.includes("Limpiar"));
+  assert.ok(ui.includes('params.set("q",search)'));
+  assert.ok(ui.includes('params.set("q",search)'));
+  assert.ok(ui.includes("requestId.current+=1"));
+  assert.ok(ui.includes("setNextOffset(0)"));
+});
