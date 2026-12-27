@@ -40,6 +40,10 @@ export async function GET(request: Request) {
     if (rawSection === "orders" && !ORDER_STATUSES.includes(rawStatus as typeof ORDER_STATUSES[number])) {
       return NextResponse.json({ error: "Estado de orden inválido." }, { status: 400, headers: privateHeaders });
     }
+    const rawSearch = rawSection === "orders" ? (url.searchParams.get("q") ?? "").trim() : "";
+    if (rawSearch.length > 100) {
+      return NextResponse.json({ error: "La búsqueda no puede superar los 100 caracteres." }, { status: 400, headers: privateHeaders });
+    }
 
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
@@ -52,10 +56,29 @@ export async function GET(request: Request) {
     }
 
     const admin = createAdminClient();
+    const queryOrders = async (status: typeof ORDER_STATUSES[number] = "all", search = "") => {
+      let query = admin.from("orders").select("id,status,amount_ars,commission_ars,created_at,plans(name,slug)", { count: "exact" })
+        .eq("partner_id", user.id);
+      if (status !== "all") query = query.eq("status", status);
+      if (search) {
+        const orderId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(search) ? search : null;
+        const escapedSearch = search.replace(/[\\%_]/g, "\\    const admin = createAdminClient();
     const queryOrders = (status: typeof ORDER_STATUSES[number] = "all") => {
       let query = admin.from("orders").select("id,status,amount_ars,commission_ars,created_at,plans(name,slug)", { count: "exact" })
         .eq("partner_id", user.id);
       if (status !== "all") query = query.eq("status", status);
+      return query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + PAGE_SIZE);
+    };");
+        const { data: matchingPlans, error: plansError } = await admin.from("plans").select("id")
+          .ilike("name", `%${escapedSearch}%`);
+        if (plansError) return { data: null, count: null, error: plansError };
+        const conditions: string[] = [];
+        if (orderId) conditions.push(`id.eq.${orderId}`);
+        const planIds = (matchingPlans ?? []).map((plan) => plan.id);
+        if (planIds.length) conditions.push(`plan_id.in.(${planIds.join(",")})`);
+        if (!conditions.length) return { data: [], count: 0, error: null };
+        query = query.or(conditions.join(","));
+      }
       return query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + PAGE_SIZE);
     };
     const queryIntakes = () => admin.from("partner_counter_intakes")
@@ -65,7 +88,7 @@ export async function GET(request: Request) {
       .eq("partner_id", user.id).order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + PAGE_SIZE);
 
     if (rawSection === "orders") {
-      const { data, count, error } = await queryOrders(rawStatus as typeof ORDER_STATUSES[number]);
+      const { data, count, error } = await queryOrders(rawStatus as typeof ORDER_STATUSES[number], rawSearch);
       if (error) return NextResponse.json({ error: "No se pudo cargar el historial de órdenes." }, { status: 503, headers: privateHeaders });
       const result = pagePayload(data, offset, count);
       return NextResponse.json({ orders: result.items, page: result.page }, { headers: privateHeaders });
