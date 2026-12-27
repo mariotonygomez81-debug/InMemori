@@ -125,7 +125,7 @@ test("security matrices include paginated message-history reads and preserve the
 
 test("owner support list validates status filters and applies them before pagination", () => {
   const owner = read("src/app/api/support/tickets/route.ts");
-  assert.ok(owner.includes('searchParams.get("status")??"all"'));
+  assert.ok(owner.includes('params.get("status")??"all"'));
   assert.ok(owner.includes('["all","active","waiting_user","resolved"]'));
   assert.ok(owner.includes('.in("status",["open","in_progress"])'));
   assert.ok(owner.includes('.eq("status","waiting_user")'));
@@ -141,7 +141,7 @@ test("owner support center exposes accessible server-side status filters for eve
   const owner = read("src/components/dashboard/SupportCenter.tsx");
   assert.ok(owner.includes('type TicketFilter="all"|"active"|"waiting_user"|"resolved"'));
   assert.ok(owner.includes('useState<TicketFilter>("all")'));
-  assert.ok(owner.includes('aria-pressed={filter===value}'));
+  assert.ok(owner.includes('aria-pressed={filter===option.value}'));
   assert.ok(owner.includes('Todas'));
   assert.ok(owner.includes('Activas'));
   assert.ok(owner.includes('Esperando tu respuesta'));
