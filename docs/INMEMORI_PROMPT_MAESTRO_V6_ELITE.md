@@ -3482,3 +3482,25 @@ Los paths de Storage no se incluyen como campos de los metadatos exportados. Los
 - Sin escrituras Storage, cambios Render, despliegues, merge/rebase, modificación de `main`, recursos nuevos ni costos. PR #1 continúa abierta en Draft y sin merge.
 - El Prompt Maestro de Mejoras Futuras permanece intacto.
 - **Hito 207 cerrado documentalmente. Progreso global estimado: 95%**, manual y provisional. Se cierra una brecha de verificación del acceso administrativo inicial; no equivale a activar el acceso en Supabase, desplegar la plataforma ni validar producción.
+
+## HITO 208 — completar el Centro de herramientas del Administrador de la plataforma (2026-12-27)
+
+### Construcción UI
+- Se completó el recorrido del Centro de herramientas en `src/components/admin/AdminConsole.tsx`, sin crear nuevas APIs, roles ni facultades.
+- Se agregó acceso directo a Moderación de condolencias para ambos alcances administrativos.
+- Se separaron correctamente «Directorio de usuarios» (`users`) y «Permisos administrativos» (`access`); antes una única tarjeta titulada «Usuarios y permisos» conducía solo al directorio.
+- Se agregaron accesos globales explícitos a Auditoría, Revisión de archivos MP4 y Solicitudes de privacidad, además de conservar Planes y precios.
+- Las herramientas globales se renderizan únicamente cuando `accessScope === "global"`; el alcance operations conserva solo las secciones que ya tenía autorizadas. Se mantienen los permisos efectivos del servidor y no se agregan controles simulados para integraciones, credenciales, despliegues ni cambios de infraestructura.
+- Se amplió `tests/admin-console.test.ts` para comprobar los destinos de navegación y la separación de herramientas globales. La primera ejecución detectó una expectativa de texto demasiado sensible a mayúsculas en el propio test; se corrigió la aserción, sin relajar el comportamiento del producto.
+
+### Verificación automática
+- HEAD final: `5fdd9ff3d55cd5c310b81af49bb06874dac8f18d`.
+- Commit funcional de UI: `a276eb9730cc2846f60292edd31c41c6082be0ce`; commits de contrato: `86dee09d49eea4cfc8fa37c35c5567d930007bf6` y `5fdd9ff3d55cd5c310b81af49bb06874dac8f18d`.
+- CI automática final del HEAD: **9/9 workflows SUCCESS** (7 pull_request + 2 push). Suite de aplicación: **418/418 PASS**, TypeScript estricto SUCCESS y ESLint SUCCESS. También SUCCESS los contratos de migraciones PostgreSQL, cola/render, worker supervisor, audio privado, inventario de video read-only, Docker runtime contract (sin ejecutar contenedores) y lockfile reproducible.
+- No se ejecutaron pruebas locales ni workflows manuales.
+
+### Límites y estado
+- No se modificó la lógica de autorización, APIs, base de datos ni Storage. No se consultó ni modificó Supabase remoto; no hubo cambios Render, despliegues, operaciones de proveedores ni recursos/costos nuevos.
+- Rama: `chore/reproducible-npm-lock`. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 sigue abierta en Draft, sin merge. Compare: 2.290 commits ahead y 2 behind.
+- Prompt Maestro de Mejoras Futuras permanece sin cambios.
+- **Hito 208 cerrado documentalmente. Progreso global estimado: 95%**, manual y provisional. La mejora de navegación está validada por CI, pero no acredita despliegue, activación de infraestructura ni validación productiva.
