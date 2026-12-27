@@ -1158,3 +1158,10 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - Los demás errores de subida mantienen la acción administrativa existente, su auditoría y la reutilización del MP4 privado. No se genera un render nuevo.
 - API devuelve HTTP 409 para pago no verificado. No se muestran tokens, rutas privadas ni detalles internos adicionales.
 - CI final del commit funcional `90bcbeb536b922ccae0092eb5f7c60cd5ffe51f8`: 11/11 checks SUCCESS; 417/417 pruebas app y PostgreSQL queue 40/40. Sin despliegue ni pruebas con usuarios.
+
+## Aplicación UI/UX — HITO 205 — autorización logística con el modelo de dos cuentas (2026-12-27)
+
+- No se agregan controles visuales ni se altera el formulario de despacho. La API continúa exigiendo sesión administrativa y el servidor verifica el grant vigente.
+- La RPC que registra «impresa» o «despachada» ahora acepta únicamente concesiones `admin` con alcance `operations` o `global`; no conserva autorización heredada de superadmin. Los datos de transportista, código y enlace HTTPS siguen siendo obligatorios al despachar.
+- Un perfil con etiqueta administrativa sin concesión activa no puede ejecutar la transición; el intento no modifica la orden ni crea auditoría de éxito.
+- CI del commit `2386776875d0737299a2f1fcf7cdd444a41209ac`: 9/9 checks SUCCESS; 417/417 app y PostgreSQL full-schema 67 (4 skips), queue 40, workers 117 PASS. Sin despliegue ni pruebas con usuarios.

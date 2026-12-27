@@ -9349,3 +9349,11 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - CI del commit funcional `90bcbeb536b922ccae0092eb5f7c60cd5ffe51f8`: 11/11 checks SUCCESS; 417/417 pruebas app; PostgreSQL full-schema 66 (4 skips), queue 40, worker lifecycle 117 y migration-chain 34 PASS. Migraciones 073–078 aplicadas solo en PostgreSQL desechable de CI.
 - Primera CI detectó la omisión del flag local requerido por el trigger; se corrigió sin relajar el fence y la CI del commit final aprobó. Sin pruebas locales/usuarios, servicios reales, migraciones remotas, Render, despliegues ni workflows manuales.
 - PR #1 Draft abierta y sin merge; main intacta. Prompt Mejoras Futuras sin cambios. Progreso global 95%, manual y provisional.
+
+## HITO 205 — autorización logística alineada con Usuario/Administrador (2026-12-27)
+- Se encontró que la RPC `admin_advance_order_fulfillment` de migración 064 conservaba una rama heredada `admin/superadmin`, residual tras el modelo de dos tipos de cuenta del Hito 079. La API ya verificaba sesión y grant; se cerró la inconsistencia en la RPC SQL server-only.
+- Migración 079 exige `access_level='admin'`, alcance `operations/global` y grant no revocado; elimina overload histórico de cuatro argumentos. Mantiene pago aprobado, transiciones logísticas, seguimiento HTTPS, auditoría y EXECUTE exclusivo service_role.
+- Prueba PostgreSQL: perfil con rol admin pero sin grant no puede imprimir ni despachar; no se modifica la orden ni se audita. Contrato estático de API/migración añadido.
+- CI final del commit funcional `2386776875d0737299a2f1fcf7cdd444a41209ac`: 9/9 SUCCESS; app 417/417; full-schema 67 (4 skips); queue 40; workers 117; migration-chain 34; restantes checks SUCCESS.
+- Primeros ciclos CI detectaron overload ambiguo, harness que no aplicaba migración 064 y fixture de despacho sin transportista/URL. Se corrigieron sin relajar controles ni deshabilitar suites. Migraciones 064/079 aplicadas solo en PostgreSQL desechable.
+- Sin pruebas locales/usuarios, migraciones remotas, Storage remoto, Render, despliegues ni workflows manuales. Procesador real de eliminación aplazado. PR #1 Draft abierta; main intacta; Prompt Mejoras Futuras sin cambios. Progreso 95%, manual y provisional.
