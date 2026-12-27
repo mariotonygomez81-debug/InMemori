@@ -78,7 +78,7 @@ export function AccountDataExport() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="max-w-2xl">
           <h3 id="account-export-title" className="font-semibold text-[#17232B]">Una copia de tus datos</h3>
-          <p className="mt-1 text-xs leading-5 text-slate-600">Descargá un archivo JSON con tu perfil, historias, pedidos, cápsulas, vínculos familiares y soporte. Después de preparar la copia, también vas a poder descargar fotos, audios, videos y placas QR disponibles mediante enlaces privados que vencen a los 10 minutos.</p>
+          <p className="mt-1 text-xs leading-5 text-slate-600">Descargá un archivo JSON con tu perfil, historias, pedidos, notificaciones, solicitudes de privacidad, registros de consentimiento, cápsulas, vínculos familiares y soporte. Después de preparar la copia, también vas a poder descargar fotos, audios, videos y placas QR disponibles mediante enlaces privados que vencen a los 10 minutos.</p>
         </div>
         <button type="button" onClick={() => void download()} disabled={busy}
           className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-[#17232B] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#263B47] disabled:cursor-not-allowed disabled:opacity-60">
