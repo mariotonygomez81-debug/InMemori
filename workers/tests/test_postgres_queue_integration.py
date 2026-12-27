@@ -24,7 +24,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
                 prefixes = [*(f"{number:03d}_" for number in range(1, 23)),
                             *(f"{number:03d}_" for number in range(43, 49)),
                             *(f"{number:03d}_" for number in range(50, 55)),
-                            "073_", "074_", "075_", "076_", "077_", "078_", "079_"]
+                            "064_", "073_", "074_", "075_", "076_", "077_", "078_", "079_"]
                 for prefix in prefixes:
                     for path in sorted(migrations.glob(f"{prefix}*.sql")):
                         cur.execute(path.read_text())

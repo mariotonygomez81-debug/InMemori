@@ -34,7 +34,9 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 cur.execute((migrations / "075_reconcile_post_payment_exceptions.sql").read_text())
                 cur.execute((migrations / "076_fence_render_queues_on_payment_state.sql").read_text())
                 cur.execute((migrations / "077_fence_youtube_upload_completion_on_payment.sql").read_text())
+                cur.execute((migrations / "064_order_carrier_tracking_details.sql").read_text())
                 cur.execute((migrations / "078_fence_admin_youtube_retry_on_payment.sql").read_text())
+                cur.execute((migrations / "079_lock_order_fulfillment_to_admin_account_model.sql").read_text())
                 cur.execute((migrations / "079_lock_order_fulfillment_to_admin_account_model.sql").read_text())
         cls.owner_a = uuid.uuid4()
         cls.owner_b = uuid.uuid4()
@@ -248,6 +250,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
     def test_order_fulfillment_requires_active_admin_grant_and_rejects_legacy_profile_role(self):
         order_id,_=self._create_render_fixture("homenaje",paid=True,photos=1)
         with self.db.cursor() as cur:
+            cur.execute("UPDATE public.orders SET status='queued_render' WHERE id=%s",(str(order_id),))
             cur.execute("UPDATE public.orders SET status='ready_to_print' WHERE id=%s",(str(order_id),))
         cur=self.as_role("service_role")
         try:
