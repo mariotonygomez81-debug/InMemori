@@ -9374,3 +9374,32 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - No se encontró una brecha P0 demostrable en exportación, enlaces firmados, archivos privados o aislamiento entre cuentas. Sin cambios de código ni migraciones. No se modificó `main`, no hubo merge/rebase, despliegues, cambios Render, escrituras/migraciones remotas Supabase/Storage ni costos.
 - El procesador real de eliminación y las pruebas con usuarios continúan aplazados hasta que la plataforma esté funcionando.
 - **Hito 206 cerrado como revisión sin cambios funcionales**, sin declarar validación productiva. Progreso global estimado: **95%**, manual y provisional.
+
+
+## HITO 207 — bootstrap verificable del Administrador de la plataforma (2026-12-27)
+
+### Brecha P0 de verificación
+- La identidad designada tenía dos migraciones especiales versionadas (`20261222170000_designated_platform_admin.sql` y `20261222170200_designated_admin_access_grant.sql`) que actualizan el perfil y otorgan el grant global consumido por `get_current_admin_access()`.
+- La cadena PostgreSQL desechable de CI no aplicaba esas migraciones ni ejercitaba el bootstrap. La falta de cobertura podía dejar sin detectar una regresión que impidiera el acceso administrativo inicial aunque el perfil figurara como `admin`.
+- No se afirmó que una cuenta real careciera del grant: no se consultó ni modificó Supabase remoto.
+
+### Implementación de CI y contratos
+- Se incorporaron ambas migraciones timestamped a `.github/workflows/migration-chain-postgres.yml`, después de las migraciones versionadas que crean el modelo unificado de cuentas y `admin_access_grants`.
+- El fixture de CI crea una cuenta Auth designada antes de las migraciones, simulando una cuenta existente. Las migraciones deben completar el backfill de `profiles.role='admin'` y crear un grant activo `access_level='admin'`, `scope='global'`, `reason_code='designated_owner_bootstrap'`.
+- `workers/tests/sql/designated_admin_bootstrap_assertions.sql` comprueba el backfill, la función `handle_new_user` y su trigger. Después elimina solo el fixture en PostgreSQL efímero y vuelve a crear la identidad para ejecutar el camino de registro futuro; verifica que el trigger emita el mismo grant global.
+- El contrato crea además un usuario ordinario cuyo `raw_user_meta_data` intenta declararlo admin/global y verifica que el perfil permanezca `user` y no reciba ningún grant. La metadata del cliente no puede elevar privilegios.
+- Se agregaron ambos paths de aserción a los filtros push/pull_request del workflow, para que futuros cambios al contrato vuelvan a ejecutar esta validación.
+- No se cambiaron roles ni RPC de producción; no se habilitaron nuevas facultades ni se alteró el bootstrap remoto.
+
+### Verificación
+- HEAD funcional/contractual final: `e6df06291fc97b194bc99dcda9230bc9ffb33a12`.
+- CI automática: **3/3 workflows push + 7/7 pull_request = 10/10 SUCCESS**, sin fallos ni pendientes.
+- Las dos ejecuciones de `migration-chain` (push y pull_request) aplicaron ambas migraciones timestamped y terminaron SUCCESS. El paso de aserciones de bootstrap y aislamiento de metadata terminó SUCCESS.
+- También finalizaron SUCCESS: TypeScript/tests/ESLint de aplicación, PostgreSQL/cola/worker, audio privado, inventario de video read-only, supervisor, Docker runtime contract (sin ejecutar contenedores) y lockfile reproducible.
+- No se ejecutaron pruebas locales ni workflows manuales.
+
+### Límites y estado
+- Las migraciones se ejecutaron exclusivamente en PostgreSQL desechable de CI. No se aplicaron a Supabase remoto; no se modificó ninguna cuenta real ni se concedió/revocó acceso real.
+- Sin escrituras Storage, cambios Render, despliegues, merge/rebase, modificación de `main`, recursos nuevos ni costos. PR #1 continúa abierta en Draft y sin merge.
+- El Prompt Maestro de Mejoras Futuras permanece intacto.
+- **Hito 207 cerrado documentalmente. Progreso global estimado: 95%**, manual y provisional. Se cierra una brecha de verificación del acceso administrativo inicial; no equivale a activar el acceso en Supabase, desplegar la plataforma ni validar producción.
