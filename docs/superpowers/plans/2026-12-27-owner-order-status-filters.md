@@ -1,6 +1,6 @@
 # Mis órdenes: filtros server-side por estado — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Permitir que el titular filtre su historial completo de órdenes por etapa comercial existente.
 
@@ -73,3 +73,14 @@
 - [ ] Esperar/consultar solo CI automática existente; verificar suite, TypeScript, ESLint y workflows disponibles.
 - [ ] Verificar HEAD, main, PR, compare y que Prompt Maestro de Mejoras Futuras no cambió.
 - [ ] Registrar límites, resultados reales y porcentaje estimado sin exagerar.
+
+
+## Ejecución y verificación final (2026-12-27)
+- Contratos test-only: `9faf823bccb90fa32d91339f14b3148386c57492`.
+- API: `062b5574c588410ae12dba0f6a78ee8eae891d12`.
+- UI inicial: `78aea5ab638de84178a33db46520476d34e0ede4`; corrección de visibilidad de error: `9ee9490833cb8ab5e0639eeebcacb719c94ed7f4`; contrato de error: `eb32c8106bd68cffd4f88d8f96361f5abd4fdd99`; alineación de tests heredados: `020fbc704c6aa55c31911fb1db53e20a409f8b38`; etiqueta «Pendientes» y aserción final: `98746f7de7924fcb1ae6ec437366c5d1b713274a`, `d87302f0afe069e8bbbd899e0365c64817503988`; especificación ajustada: `b749404b75658ffc01c9571648f382737eaf77c5`.
+- CI del HEAD `b749404b75658ffc01c9571648f382737eaf77c5`: 7/7 pull_request + 2/2 push SUCCESS. Aplicación 432/432 PASS; TypeScript SUCCESS; ESLint 0 errores/5 warnings preexistentes; npm audit 0 vulnerabilidades.
+- Workflows de migraciones PostgreSQL desechable, integración queue/render, supervisor, audio privado, inventario read-only y Docker runtime contract SUCCESS.
+- Sin pruebas locales ni workflows manuales; sin escrituras remotas ni despliegue.
+- Revisión final: inspección del endpoint, del estado de la UI y del diff. No se dispuso de un subagente/revisor independiente.
+- Progreso global 95%, manual y provisional.
