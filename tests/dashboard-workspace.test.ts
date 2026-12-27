@@ -801,3 +801,34 @@ test("Hito 215 exposes accessible owner order filters and keeps the selected fil
   assert.match(orderCollection, /\{loadMoreError && <p role="alert"/);
   assert.ok(orderCollection.indexOf("{loadMoreError && <p role=\"alert\"") < orderCollection.indexOf("{hasMore && <div"));
 });
+
+
+test("Hito 218 searches the authenticated order history by exact UUID or matching plan name before pagination", () => {
+  const ordersRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/orders/route.ts"), "utf8");
+  assert.match(ordersRoute, /rawQuery = url\.searchParams\.get\("q"\) \?\? ""/);
+  assert.match(ordersRoute, /rawQuery\.trim\(\)\.length > 100/);
+  assert.match(ordersRoute, /UUID_PATTERN\.test\(query\)/);
+  assert.match(ordersRoute, /supabase\.from\("plans"\)/);
+  assert.match(ordersRoute, /\.ilike\("name",/);
+  assert.match(ordersRoute, /\.in\("plan_id", planIds\)/);
+  assert.match(ordersRoute, /\.eq\("id", query\)/);
+  assert.match(ordersRoute, /\.eq\("user_id", user\.id\)/);
+  assert.ok(ordersRoute.indexOf("if (rawStatus === \"pending\")") < ordersRoute.indexOf(".range(offset, offset + PAGE_SIZE)"));
+  assert.ok(ordersRoute.indexOf(".eq(\"user_id\", user.id)") < ordersRoute.indexOf(".range(offset, offset + PAGE_SIZE)"));
+  assert.match(ordersRoute, /nextOffset: hasMore \? offset \+ PAGE_SIZE : null/);
+  assert.match(ordersRoute, /"Cache-Control": "private, no-store/);
+});
+
+test("Hito 218 keeps the applied order search and status together across filtering and pagination", () => {
+  const orderCollection = readFileSync(join(process.cwd(), "src/components/dashboard/OrderCollection.tsx"), "utf8");
+  assert.match(orderCollection, /Buscar por ID o plan/);
+  assert.match(orderCollection, /Aplicar búsqueda/);
+  assert.match(orderCollection, /Limpiar/);
+  assert.match(orderCollection, /params\.set\("q", appliedQuery\)/);
+  assert.match(orderCollection, /new URLSearchParams\(\{ offset: "0", status: nextFilter, q: appliedQuery \}\)/);
+  assert.match(orderCollection, /new URLSearchParams\(\{ offset: String\(nextOffset\), status: filter, q: appliedQuery \}\)/);
+  assert.match(orderCollection, /requestRef\.current/);
+  assert.match(orderCollection, /aria-label="Buscar órdenes"/);
+  assert.match(orderCollection, /maxLength=\{100\}/);
+  assert.match(orderCollection, /No hay órdenes que coincidan con la búsqueda/);
+});
