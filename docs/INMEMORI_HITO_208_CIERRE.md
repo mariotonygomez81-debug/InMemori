@@ -3,7 +3,6 @@
 **Fecha:** 27-12-2026  
 **Estado:** cerrado documentalmente; navegación administrativa completada  
 **Rama:** `chore/reproducible-npm-lock`  
-**HEAD funcional/documental de cierre:** pendiente del último commit documental  
 **HEAD funcional:** `5fdd9ff3d55cd5c310b81af49bb06874dac8f18d`  
 **Progreso global estimado:** 95% (manual y provisional)
 
