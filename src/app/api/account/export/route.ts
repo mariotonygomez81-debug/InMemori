@@ -30,16 +30,25 @@ export async function GET() {
 
   try {
     const admin = createAdminClient();
-    const [profiles, memorials, orders, tickets] = await Promise.all([
+    const [profiles, memorials, orders, tickets, notifications, biographyAiRequests, photoRestorationRequests, privacyRequests] = await Promise.all([
       readRows(admin.from("profiles").select("id,full_name,email,phone,role,created_at").eq("id", user.id), "profile"),
       readRows(admin.from("memorials").select("id,order_id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,cover_photo_url,cemetery_name,grave_lat,grave_lng,grave_sector_notes,created_at,archived_at,is_preview_draft,is_public,published_at").eq("user_id", user.id).order("created_at", { ascending: true }), "memorials"),
       readRows(admin.from("orders").select("id,plan_id,status,amount_ars,commission_ars,shipping_data,tracking_code,tracking_carrier,tracking_url,created_at,paid_at,mp_provider_status,mp_payment_id,mp_preference_id").eq("user_id", user.id).order("created_at", { ascending: true }), "orders"),
-      readRows(admin.from("support_tickets").select("id,subject,category,status,created_at,updated_at,last_activity_at").eq("user_id", user.id).order("created_at", { ascending: true }), "support_tickets")
+      readRows(admin.from("support_tickets").select("id,subject,category,status,created_at,updated_at,last_activity_at").eq("user_id", user.id).order("created_at", { ascending: true }), "support_tickets"),
+      readRows(admin.from("user_notifications").select("id,notification_type,title,body,href,created_at,read_at").eq("user_id", user.id).order("created_at", { ascending: true }), "user_notifications"),
+      readRows(admin.from("biography_ai_requests").select("id,memorial_id,created_at").eq("user_id", user.id).order("created_at", { ascending: true }), "biography_ai_requests"),
+      readRows(admin.from("photo_restoration_requests").select("id,memorial_id,media_id,consented,consent_version,consented_at,status,failure_code,created_at,completed_at").eq("user_id", user.id).order("created_at", { ascending: true }), "photo_restoration_requests"),
+      readRows(admin.from("account_deletion_requests").select("id,consent_version,status,requested_at,updated_at,completed_at").eq("user_id", user.id).order("requested_at", { ascending: true }), "account_deletion_requests")
     ]);
 
     const memorialIds = memorials.map((row: { id: string }) => row.id);
     const orderIds = orders.map((row: { id: string }) => row.id);
     const ticketIds = tickets.map((row: { id: string }) => row.id);
+    const privacyRequestIds = privacyRequests.map((row: { id: string }) => row.id);
+    const privacyRequestHistory = privacyRequestIds.length
+      ? await readRows(admin.from("account_deletion_request_events").select("id,event_type,created_at")
+        .in("request_id", privacyRequestIds).order("created_at", { ascending: true }), "account_deletion_request_events")
+      : [];
     const [media, renderJobs, capsules, capsuleEvents, orderEvents, supportMessages, familyOut, familyIn, familyEventsOut, familyEventsIn, qrPlates, publicationConsents, publicationHistory] = await Promise.all([
       memorialIds.length ? readRows(admin.from("media_items").select("id,memorial_id,storage_path,media_type,caption,sort_order,created_at,upload_status,mime_type,byte_size").eq("owner_id", user.id).in("memorial_id", memorialIds).order("created_at", { ascending: true }), "media_items") : [],
       memorialIds.length ? readRows(admin.from("render_jobs").select("id,memorial_id,status,progress,current_step,generated_video_storage_path,created_at,updated_at").in("memorial_id", memorialIds).order("created_at", { ascending: true }), "render_jobs") : [],
@@ -145,11 +154,16 @@ export async function GET() {
       familyRelationships: uniqueById([...familyOut, ...familyIn]),
       familyRelationshipHistory: uniqueEvents([...familyEventsOut, ...familyEventsIn]),
       supportRequests: messagesByTicket,
+      notifications,
+      biographyAiRequests,
+      photoRestorationRequests,
+      privacyRequests,
+      privacyRequestHistory,
       qrPlateArtifacts: safeQrPlates,
       publicationConsents,
       publicationHistory,
       exportNotes: {
-        includes: "Datos estructurados de la cuenta y de los recursos vinculados cuyo titular es esta cuenta.",
+        includes: "Datos estructurados de la cuenta, notificaciones, solicitudes de privacidad, registros de consentimiento y recursos vinculados cuyo titular es esta cuenta.",
         mediaFilesIncluded: false,
         mediaDownloadLinksIncluded: true,
         mediaDownloadExpiresInSeconds: MEDIA_DOWNLOAD_TTL_SECONDS,
