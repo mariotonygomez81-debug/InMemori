@@ -4,12 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type Msg={id:string;sender_role:"user"|"admin";body:string;created_at:string};
 type Ticket={id:string;subject:string;category:string;status:string;last_activity_at:string};
 type MessagePage={messages:Msg[];hasMore:boolean;nextOffset:number};
+type TicketFilter="all"|"active"|"waiting_user"|"resolved";
+const ticketFilters:{value:TicketFilter;label:string}[]=[{value:"all",label:"Todas"},{value:"active",label:"Activas"},{value:"waiting_user",label:"Esperando tu respuesta"},{value:"resolved",label:"Resueltas"}];
 const states:Record<string,string>={open:"Abierta",in_progress:"En revisión",waiting_user:"Esperando tu respuesta",resolved:"Resuelta",closed:"Cerrada"};
 const topics:Record<string,string>={account:"Cuenta",stories:"Historias",orders:"Pedidos",payments:"Pagos",technical:"Problema técnico",other:"Otra consulta"};
 const date=(value:string)=>new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
 
 export function SupportCenter(){
   const [tickets,setTickets]=useState<Ticket[]>([]);
+  const [filter,setFilter]=useState<TicketFilter>("all");
   const [selectedId,setSelectedId]=useState("");
   const [subject,setSubject]=useState("");
   const [category,setCategory]=useState("other");
@@ -36,7 +39,7 @@ export function SupportCenter(){
     const id=++requestId.current;
     setLoading(true);setLoadingMore(false);setError("");
     try{
-      const response=await fetch("/api/support/tickets?offset=0",{cache:"no-store"});
+      const response=await fetch(`/api/support/tickets?status=${filter}&offset=0`,{cache:"no-store"});
       const data=await response.json();
       if(id!==requestId.current)return;
       if(!response.ok)throw new Error(data.error||"No se pudieron cargar tus solicitudes.");
@@ -48,13 +51,17 @@ export function SupportCenter(){
       setTickets([]);setHasMore(false);setNextOffset(0);
       setError(cause instanceof Error?cause.message:"No se pudo cargar soporte.");
     }finally{if(id===requestId.current)setLoading(false);}
-  },[]);
+  },[filter]);
+  function changeFilter(nextFilter:TicketFilter){
+    if(nextFilter===filter||loading||loadingMore||busy)return;
+    requestId.current+=1;setTickets([]);setSelectedId("");setHasMore(false);setNextOffset(0);setError("");setFilter(nextFilter);
+  }
   async function loadMore(){
     if(loadingMore||!hasMore)return;
     const id=requestId.current,offset=nextOffset;
     setLoadingMore(true);setError("");
     try{
-      const response=await fetch(`/api/support/tickets?offset=${offset}`,{cache:"no-store"});
+      const response=await fetch(`/api/support/tickets?status=${filter}&offset=${offset}`,{cache:"no-store"});
       const data=await response.json();
       if(id!==requestId.current)return;
       if(!response.ok)throw new Error(data.error||"No se pudieron cargar más solicitudes.");
@@ -120,6 +127,7 @@ export function SupportCenter(){
     <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Ayuda y acompañamiento</p><h2 className="mt-1 font-display text-2xl font-semibold">Centro de soporte</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Escribinos desde tu cuenta y seguí cada respuesta en una conversación privada.</p></div><button type="button" onClick={()=>void load(selectedId)} disabled={loading||busy} className="min-h-10 rounded-full border border-slate-200 px-4 text-xs font-semibold">Actualizar</button></div>
     {error&&<p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice&&<p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+    <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar conversaciones">{ticketFilters.map(option=><button key={option.value} type="button" onClick={()=>changeFilter(option.value)} aria-pressed={filter===option.value} disabled={loading||loadingMore||busy} className={filter===option.value?"min-h-10 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white disabled:opacity-50":"min-h-10 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 disabled:opacity-50"}>{option.label}</button>)}</div>
     <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(260px,.8fr)_minmax(0,1.2fr)]">
       <form onSubmit={event=>{event.preventDefault();void send("/api/support/tickets",{subject,category,body},"Tu solicitud quedó registrada.",undefined,true);}} className="space-y-3 rounded-2xl bg-[#F4F0E8] p-4">
         <h3 className="font-semibold">Nueva solicitud</h3>
