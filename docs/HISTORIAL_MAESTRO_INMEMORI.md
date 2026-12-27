@@ -9504,3 +9504,23 @@ Completar la descarga de datos personales del titular incorporando registros que
 - Diseño y plan: docs/superpowers/specs/2026-12-27-notification-status-filters-design.md y docs/superpowers/plans/2026-12-27-notification-status-filters.md.
 - main intacta c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; PR #1 abierta Draft, sin merge. No se desplegó ni se escribieron datos remotos.
 - Progreso global estimado: 95%, manual y provisional.
+
+
+## Hito 212 — filtros de estado en el Centro de soporte del titular (27-12-2026)
+
+### Funcionalidad
+- Se añadió al Centro de soporte del titular un selector accesible de cuatro vistas: Todas, Activas, Esperando tu respuesta y Resueltas.
+- La API reutiliza GET /api/support/tickets y valida el parámetro status. El filtro active agrupa open e in_progress; waiting_user mantiene solo ese estado; resolved agrupa resolved y closed.
+- La consulta aplica el filtro en base de datos antes de ordenar y paginar, por lo que la vista no se limita a los primeros 50 resultados globales.
+- El cambio de filtro reinicia el offset, limpia la selección anterior y evita que una respuesta de la consulta anterior repueble la lista nueva. Las páginas siguientes incluyen el mismo filtro.
+- Se mantienen la autenticación, la consulta owner-scoped, CSRF, respuestas privadas sin caché, creación y respuesta de tickets, selección de conversación e historial incremental de mensajes.
+
+### Evidencia
+- Diseño: `docs/superpowers/specs/2026-12-27-owner-support-filters-design.md`.
+- Plan: `docs/superpowers/plans/2026-12-27-owner-support-filters.md`.
+- Archivos funcionales: `src/app/api/support/tickets/route.ts`, `src/components/dashboard/SupportCenter.tsx`; contratos en `tests/support-center.test.ts`.
+- RED/GREEN comprobado mediante CI automática: contratos añadidos antes del código; las aserciones de ausencia del filtro fallaron en CI; después de la implementación y el ajuste de expectativas al contrato real, la suite final aprobó 423/423.
+- HEAD funcional y documental: `f4b9deb5d7ace8d8989faa33f28fe9790f4cfac4`; 7/7 workflows pull_request SUCCESS. TypeScript SUCCESS y ESLint 0 errores (5 warnings preexistentes).
+- Sin pruebas locales, workflows manuales, migraciones ni operaciones remotas. No hubo cambios en Supabase remoto, Storage, Render, AutoDeploy o proveedores.
+- `main` continúa en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierta, Draft y sin merge. Prompt Maestro de Mejoras Futuras intacto.
+- Progreso global se mantiene en 95%, estimación manual y provisional.

@@ -3567,3 +3567,17 @@ La descarga privada de datos del titular debe incluir también los registros de 
 - TDD comprobado en CI: el commit de contratos e8f62d92eca5a5b4b9d85f3fd78baa9067867523 falló en los dos contratos nuevos por ausencia de filtro; el commit funcional 2696d3db635640da77bac96e20459baeb087d270 pasó 421/421 pruebas, TypeScript y ESLint. Los 7 workflows PR y 3 workflows push terminaron SUCCESS.
 - Sin pruebas locales, despliegues, operaciones remotas, cambios Supabase/Storage/Render ni workflows manuales. main intacta c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc; PR #1 permanece Draft/open/unmerged.
 - Progreso global estimado se mantiene en 95%, manual y provisional: la mejora de bandeja queda verificada por CI, pero no acredita activación productiva ni cierre completo de la plataforma.
+
+
+## HITO 212 — filtros de estado del Centro de soporte del titular (2026-12-27)
+
+- La bandeja privada del titular añade filtros «Todas», «Activas», «Esperando tu respuesta» y «Resueltas».
+- El GET existente acepta `status=all|active|waiting_user|resolved`; valores desconocidos se rechazan con HTTP 400.
+- El servidor aplica los grupos de estados antes de ordenar y paginar: active = open/in_progress; waiting_user = waiting_user; resolved = resolved/closed. El filtro all conserva todos los estados.
+- La UI mantiene la paginación de 50 conversaciones, reinicia lista/offset/selección al cambiar filtro y conserva el historial incremental, los estados de carga/error y la protección contra respuestas obsoletas.
+- Las consultas siguen limitadas por `user.id` obtenido de `auth.getUser()`; no se acepta identidad de titular del cliente. Se mantienen `private, no-store`, CSRF, roles y permisos existentes.
+- Sin migraciones, cambios RLS, Storage, proveedores, dependencias o infraestructura.
+- CI automática del HEAD `f4b9deb5d7ace8d8989faa33f28fe9790f4cfac4`: 7/7 workflows SUCCESS; 423/423 pruebas de aplicación PASS; TypeScript SUCCESS; ESLint 0 errores y 5 advertencias preexistentes fuera de los archivos modificados.
+- El test-first detectó inicialmente la ausencia de los contratos de filtro; la CI posterior del código final pasó íntegramente. Sin pruebas locales ni workflows manuales.
+- No se desplegó ni se validó el servicio productivo. `main` permanece intacta; PR #1 continúa abierta en Draft y sin merge.
+- Progreso global estimado: 95%, manual y provisional. Esta mejora completa una capacidad de navegación del titular, pero no acredita la puesta en marcha ni el cierre integral de 1.0.

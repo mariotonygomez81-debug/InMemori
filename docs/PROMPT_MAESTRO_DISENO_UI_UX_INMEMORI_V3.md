@@ -1221,3 +1221,14 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - El filtro se aplica en servidor antes de la paginación, evitando que «Sin leer» dependa solo de los primeros 50 elementos cargados. Cambiar de filtro reinicia la lista y el offset.
 - El contador de pendientes permanece visible y refleja el total del titular, aunque se encuentre en «Todos». Al marcar un aviso como leído en «Sin leer», se recarga la primera página tras confirmar la operación para retirar el elemento de forma coherente.
 - Se conserva la experiencia mobile-first, los enlaces a pedidos y soporte, los estados de carga/error y la protección frente a respuestas antiguas. No se introducen pantallas nuevas ni controles administrativos.
+
+
+## Aplicación UI/UX — HITO 212 — filtros de conversaciones del Centro de soporte (27-12-2026)
+
+- El panel de soporte del titular incorpora un grupo de filtros accesibles: «Todas», «Activas», «Esperando tu respuesta» y «Resueltas». El filtro activo se identifica mediante `aria-pressed`.
+- «Activas» agrupa conversaciones abiertas y en revisión; «Resueltas» agrupa resueltas y cerradas. Los otros filtros conservan sus estados exactos.
+- El selector mantiene el lenguaje visual existente, las superficies cálidas, los controles táctiles y la composición responsive. No se altera la bandeja administrativa.
+- El estado del filtro se envía en la primera consulta y en cada página adicional. Al cambiarlo se reinicia la lista y la selección; las respuestas de peticiones anteriores no pueden restaurar datos obsoletos.
+- Se conservan el formulario de nueva solicitud, las respuestas, el historial cronológico incremental, los mensajes de error/éxito y los estados de carga.
+- La API filtra en servidor antes de paginar, mantiene PAGE_SIZE=50 y la consulta por el usuario autenticado. No se añadieron permisos, estados, tablas, migraciones ni dependencias.
+- CI final: 423/423 pruebas PASS, TypeScript SUCCESS, ESLint 0 errores y 5 warnings preexistentes; 7/7 workflows pull_request SUCCESS. Sin despliegue ni validación visual E2E en producción.
