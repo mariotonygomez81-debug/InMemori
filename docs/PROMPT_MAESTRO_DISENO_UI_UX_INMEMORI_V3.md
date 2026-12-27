@@ -1285,3 +1285,10 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - La búsqueda por identificador/plan se mantiene como búsqueda local sobre registros cargados; el texto de ayuda evita presentarla como búsqueda global.
 - Se conservan tabla, navegación incremental, diseño mobile-first, controles accesibles, mensajes de carga/error y aislamiento del aliado autenticado. No se añaden estados comerciales.
 - CI automática no devolvió ejecuciones para los commits de este hito. No se ejecutaron pruebas locales ni workflows manuales; la validación automatizada queda pendiente.
+
+
+
+### Verificación final — Hito 216
+- CI del HEAD funcional `9c286a37dad7da91b4e868805d9e83a7da27a492`: 7/7 workflows pull_request y 2/2 push SUCCESS; 433/433 pruebas PASS; TypeScript SUCCESS; ESLint 0 errores / 5 warnings preexistentes; npm audit 0 vulnerabilidades.
+- Los workflows de migraciones desechables, cola/render/PostgreSQL, supervisor, audio privado, inventario read-only y Docker runtime contract finalizaron SUCCESS.
+- No se ejecutaron pruebas locales ni workflows manuales. Sin despliegue ni validación visual/productiva en producción.
