@@ -124,7 +124,7 @@ test("partner order status filters are validated and applied before server pagin
   assert.match(api, /const ORDER_STATUSES = \["all", "draft", "pending_payment", "paid", "queued_render", "ready_to_print", "printed", "shipped"\]/);
   assert.match(api, /rawSection === "orders" && !ORDER_STATUSES\.includes\(rawStatus as typeof ORDER_STATUSES\[number\]\)/);
   assert.match(api, /const queryOrders = async \(status: typeof ORDER_STATUSES\[number\] = "all"/);
-  assert.match(api, /queryOrders\(rawStatus as typeof ORDER_STATUSES\[number\]\)/);
+  assert.match(api, /queryOrders\(rawStatus as typeof ORDER_STATUSES\[number\], rawSearch\)/);
   assert.match(api, /if \(status !== "all"\) query = query\.eq\("status", status\)/);
   assert.match(orders, /new URLSearchParams\(\{ section: "orders", offset: "0", status: nextStatus \}\)/);
   assert.match(orders, /new URLSearchParams\(\{ section: "orders", offset: String\(nextOffset\), status \}\)/);
