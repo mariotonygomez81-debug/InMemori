@@ -765,3 +765,37 @@ test("Hito 183 searches, filters and sorts the complete owner story library serv
   assert.match(dashboard, /initialTotalCount=\{memorialsCount \?\? null\}/);
   assert.match(dashboard, /initialReviewCount=\{initialReviewCount \?\? null\}/);
 });
+
+
+test("Hito 215 filters the complete authenticated order history by existing commercial status groups", () => {
+  const ordersRoute = readFileSync(join(process.cwd(), "src/app/api/dashboard/orders/route.ts"), "utf8");
+  assert.match(ordersRoute, /const rawStatus = url\.searchParams\.get\("status"\) \?\? "all"/);
+  assert.match(ordersRoute, /const allowedStatuses = \["all", "pending", "confirmed", "processing", "shipped"\]/);
+  assert.match(ordersRoute, /if \(!allowedStatuses\.includes\(rawStatus\)\)/);
+  assert.match(ordersRoute, /if \(rawStatus === "pending"\) query = query\.in\("status", \["draft", "pending_payment"\]\)/);
+  assert.match(ordersRoute, /if \(rawStatus === "confirmed"\) query = query\.eq\("status", "paid"\)/);
+  assert.match(ordersRoute, /if \(rawStatus === "processing"\) query = query\.in\("status", \["queued_render", "ready_to_print", "printed"\]\)/);
+  assert.match(ordersRoute, /if \(rawStatus === "shipped"\) query = query\.eq\("status", "shipped"\)/);
+  assert.ok(ordersRoute.indexOf("if (rawStatus === \\"pending\\")") < ordersRoute.indexOf('.range(offset, offset + PAGE_SIZE)'));
+  assert.match(ordersRoute, /auth\.getUser\(\)/);
+  assert.match(ordersRoute, /\.eq\("user_id", user\.id\)/);
+  assert.match(ordersRoute, /"Cache-Control": "private, no-store/);
+  assert.match(ordersRoute, /"Vary": "Cookie"/);
+  assert.match(ordersRoute, /\.order\("created_at", \{ ascending: false \}\)\.order\("id", \{ ascending: false \}\)/);
+});
+
+test("Hito 215 exposes accessible owner order filters and keeps the selected filter during pagination", () => {
+  const orderCollection = readFileSync(join(process.cwd(), "src/components/dashboard/OrderCollection.tsx"), "utf8");
+  assert.match(orderCollection, /const \[filter, setFilter\] = useState<"all" \| "pending" \| "confirmed" \| "processing" \| "shipped">\("all"\)/);
+  assert.match(orderCollection, /aria-label="Filtrar órdenes por estado"/);
+  assert.match(orderCollection, /aria-pressed=\{filter === "all"\}/);
+  assert.match(orderCollection, /Pago pendiente/);
+  assert.match(orderCollection, /Pago confirmado/);
+  assert.match(orderCollection, /En preparación/);
+  assert.match(orderCollection, /Despachadas/);
+  assert.match(orderCollection, /URLSearchParams\(\{ offset: "0", status: nextFilter \}\)/);
+  assert.match(orderCollection, /params\.set\("status", filter\)/);
+  assert.match(orderCollection, /requestRef\.current/);
+  assert.match(orderCollection, /setLoadedOrders\(\[\]\)/);
+  assert.match(orderCollection, /No hay órdenes en esta etapa/);
+});
