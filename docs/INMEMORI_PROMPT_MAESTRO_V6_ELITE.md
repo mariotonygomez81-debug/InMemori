@@ -3504,3 +3504,29 @@ Los paths de Storage no se incluyen como campos de los metadatos exportados. Los
 - Rama: `chore/reproducible-npm-lock`. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 sigue abierta en Draft, sin merge. Compare: 2.290 commits ahead y 2 behind.
 - Prompt Maestro de Mejoras Futuras permanece sin cambios.
 - **Hito 208 cerrado documentalmente. Progreso global estimado: 95%**, manual y provisional. La mejora de navegación está validada por CI, pero no acredita despliegue, activación de infraestructura ni validación productiva.
+
+## DIRECTIVA PERMANENTE — USO INTENSIVO Y COORDINADO DE COMPLEMENTOS PARA TERMINAR INMEMORI 1.0 (2026-12-27)
+
+### Objetivo prioritario
+Acelerar de forma tangible la construcción y finalización funcional de InMemori 1.0 utilizando los complementos, conectores, herramientas especializadas y capacidades de trabajo disponibles en ChatGPT. Esta directiva es transversal y debe aplicarse desde el siguiente hito hasta completar la primera versión funcional.
+
+### Requerimiento obligatorio de uso
+- Antes de iniciar cada tarea o hito, identificar qué complementos conectados y herramientas disponibles pueden contribuir directamente al trabajo. Usar todos los que sean pertinentes para esa tarea; no limitarse por costumbre a una sola integración ni resolver manualmente tareas que un complemento conectado pueda ejecutar mejor.
+- Aprovechar, según corresponda, Superpowers para planificación de ingeniería, descomposición, TDD y depuración; Context7 para documentación técnica vigente y APIs reales; Figma para diseño, revisión y especificación de interfaz; GitHub para inspección y modificación controlada del repositorio, PR y CI; y las integraciones de Supabase, Render u otros servicios cuando la tarea realmente las requiera y su uso esté autorizado.
+- Descubrir y utilizar también otros complementos conectados que puedan aportar valor. No asumir que la lista anterior es exhaustiva. Consultar las instrucciones/skills obligatorias de cada complemento antes de usar sus herramientas cuando existan.
+- Coordinar los complementos como un flujo de trabajo: investigación y diseño, implementación, pruebas/depuración, revisión y documentación. Ejecutar en paralelo las tareas independientes cuando sea seguro; compartir resultados entre etapas para evitar repetir búsquedas, inspecciones o trabajo ya realizado.
+- Preferir acciones directas y verificables en el repositorio y en los sistemas conectados, en lugar de entregar solamente instrucciones para que el usuario haga manualmente tareas que el asistente puede completar con los permisos ya concedidos.
+- No afirmar que un complemento está conectado, fue utilizado, que una acción se completó o que un resultado pasó validación si no existe evidencia verificable. Si un complemento pertinente no está conectado, no está disponible o falla, informar el bloqueo concreto y continuar con las herramientas alternativas disponibles, sin detener innecesariamente el resto del trabajo.
+- No invocar complementos irrelevantes por cumplir una cuota: la obligación es aprovechar todos los complementos aplicables y disponibles, no ejecutar acciones inútiles ni duplicadas. Explicar brevemente cualquier complemento importante que no se use por no ser pertinente a ese hito.
+
+### Velocidad y entrega
+- Reducir ciclos de análisis repetitivo y auditorías sin cambios. Revisar el contexto y los hitos cerrados una sola vez, reutilizar evidencia vigente y pasar a construir el siguiente módulo funcional.
+- Dividir el trabajo en entregables pequeños y verificables, priorizar los bloqueos reales de producto y completar recorridos de extremo a extremo antes de abrir frentes secundarios.
+- Usar los complementos para acelerar investigación, implementación, pruebas automáticas y documentación; no convertir la conexión de complementos en una nueva fase de espera.
+- Al terminar cada hito, registrar los cambios y evidencia, verificar CI automática, actualizar los documentos rectores append-only y proponer inmediatamente el siguiente hito. Mantener el porcentaje global basado en funcionalidad demostrada, no en cantidad de herramientas utilizadas ni en commits/documentación.
+
+### Límites que permanecen obligatorios
+Esta directiva no revoca ni flexibiliza ninguna restricción vigente del proyecto: costo cero; no crear recursos, servicios, repositorios o entornos nuevos que generen costos; no modificar `main`, fusionar la PR #1 ni cambiar su estado sin autorización; no iniciar, reintentar o cancelar workflows manualmente; no desplegar ni modificar Render/AutoDeploy; no realizar escrituras, migraciones ni operaciones destructivas en Supabase o Storage remotos; no ejecutar operaciones reales de proveedores, procesadores o workers que sigan bloqueados; y respetar privacidad, titularidad, consentimiento, seguridad y el modelo de dos tipos de cuenta. Los complementos se usan dentro de estos límites, no para eludirlos.
+
+### Criterio de finalización
+El objetivo no es demostrar que se conectaron complementos, sino terminar InMemori 1.0: interfaz completa, recorridos de usuario y administración funcionales, APIs y persistencia coherentes, pruebas automáticas aprobadas y puesta en marcha únicamente cuando las operaciones externas estén autorizadas. La estimación global solo aumenta ante funcionalidad nueva comprobada y evidencia suficiente.
