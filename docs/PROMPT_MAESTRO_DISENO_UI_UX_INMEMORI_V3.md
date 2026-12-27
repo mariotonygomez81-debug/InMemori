@@ -1213,3 +1213,11 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - Todos los registros están limitados a la cuenta autenticada. El historial de privacidad se obtiene solo a partir de IDs de solicitudes de esa cuenta. Se excluyen hashes de correo, IDs de actores administrativos, detalles operativos internos, proveedores y secretos.
 - Los enlaces privados de medios conservan su caducidad de 10 minutos y el JSON mantiene respuesta privada sin caché.
 - CI del SHA funcional `47cce349bc11e09e0c11a76e4fa3355c1693fbab`: 419/419 pruebas, TypeScript y ESLint SUCCESS; 7/7 workflows pull_request y 2/2 push SUCCESS.
+
+
+## Aplicación UI/UX — HITO 211 — filtros de la bandeja de notificaciones (27-12-2026)
+
+- El Centro de notificaciones añade dos controles accesibles: «Todos» y «Sin leer». El estado activo se expresa con aria-pressed y se mantiene el estilo visual existente del panel.
+- El filtro se aplica en servidor antes de la paginación, evitando que «Sin leer» dependa solo de los primeros 50 elementos cargados. Cambiar de filtro reinicia la lista y el offset.
+- El contador de pendientes permanece visible y refleja el total del titular, aunque se encuentre en «Todos». Al marcar un aviso como leído en «Sin leer», se recarga la primera página tras confirmar la operación para retirar el elemento de forma coherente.
+- Se conserva la experiencia mobile-first, los enlaces a pedidos y soporte, los estados de carga/error y la protección frente a respuestas antiguas. No se introducen pantallas nuevas ni controles administrativos.
