@@ -2,7 +2,7 @@
 
 **Hito:** 213
 **Fecha:** 2026-12-27
-**Estado:** aprobada para construcción como parte de la continuidad solicitada de InMemori 1.0.
+**Estado:** implementada y verificada mediante CI automática del Hito 213.
 
 ## Problema y resultado esperado
 
