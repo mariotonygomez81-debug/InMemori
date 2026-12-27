@@ -69,7 +69,7 @@ export function PartnerOrderHistory({ orders, initialPage, totalCount }: { order
       setLoadedOrders(result.orders);
       setHasMore(result.page.hasMore);
       setNextOffset(typeof result.page.nextOffset === "number" ? result.page.nextOffset : result.orders.length);
-      setTotalCount(typeof result.page.totalCount === "number" ? result.page.totalCount : result.orders.length);
+      setTotalRows(typeof result.page.totalCount === "number" ? result.page.totalCount : result.orders.length);
     } catch (cause) {
       if (requestId === requestVersion.current) setLoadError(cause instanceof Error ? cause.message : "No se pudo filtrar el historial de órdenes.");
     } finally {
