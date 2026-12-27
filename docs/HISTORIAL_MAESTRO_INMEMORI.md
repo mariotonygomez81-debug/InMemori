@@ -9435,3 +9435,29 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - Todas las restricciones existentes permanecen vigentes: costo cero, no tocar `main` ni fusionar PR #1, no workflows manuales, no despliegues ni cambios Render, no escrituras/migraciones remotas Supabase/Storage ni operaciones externas no autorizadas; privacidad, consentimiento y modelo de cuentas siguen siendo obligatorios.
 - Se mantiene el criterio de progreso: solo aumenta con funcionalidad nueva demostrada, no por conectar herramientas, commits o documentación.
 - Cambio documental realizado en `chore/reproducible-npm-lock`; no se modificó el Prompt Maestro de Mejoras Futuras.
+
+
+## HITO 209 — Worker supervisado de reconciliación de audio privado (2026-12-27)
+
+### Construcción
+- Se creó `workers/memorial_audio_cleanup_worker.py` como proceso independiente para ejecutar `cleanup_private_memorial_audio`, sin bloquear los workers de render ni YouTube.
+- El ciclo procesa lotes de hasta 100 pistas, conserva el cliente entre ciclos, registra métricas de checked/removed/failed y maneja errores sin borrar tombstones ni omitir leases recuperables.
+- El worker emite heartbeat independiente cada 30 segundos, espera 900 segundos entre ciclos por defecto, atiende SIGTERM/SIGINT y mantiene el estado observable. Requiere `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` cuando se habilita.
+- Se integró en `workers/worker_supervisor.py` como `memorial-audio-cleanup`, con límite de heartbeat obsoleto configurable (120 segundos), reinicio/backoff independiente y apagado coordinado.
+- La liberación del worker requiere simultáneamente `INMEMORI_MEMORIAL_AUDIO_STORAGE_READY=true` y `INMEMORI_MEMORIAL_AUDIO_CLEANUP_ENABLED=true`. Se separó deliberadamente de `INMEMORI_MEMORIAL_AUDIO_ENABLED`: cerrar nuevas cargas no debe impedir reconciliar y retirar pistas que ya tengan tombstone.
+- Con el latch cerrado no se crea el cliente Supabase ni se ejecuta operación de base de datos o Storage. Los tres flags del ejemplo de entorno permanecen en `false`; no se modificó la configuración remota.
+- Se actualizó `.env.example`, el workflow `.github/workflows/worker-supervisor-tests.yml` (rutas de push y pull_request y ejecución conjunta de ambos módulos de pruebas) y los contratos del supervisor. La interfaz de audio ya existente no se modificó en este hito.
+
+### Verificación automática
+- SHA funcional y de contratos: `9164e4252efa8c7d0e818c8088773354c62bc093`.
+- Workflow «Worker supervisor unit tests»: **21/21 pruebas SUCCESS**, run `52144734175`. Incluye 17 contratos del supervisor y 4 del nuevo worker; verifica latch cerrado sin I/O, flags de liberación, lote de reconciliación y fallo cerrado por falta de credenciales.
+- CI automática del SHA funcional: **7/7 workflows pull_request SUCCESS y 2/2 workflows push SUCCESS**. También finalizaron correctamente los contratos de migraciones, cola/worker/PostgreSQL, audio privado, inventario multimedia y runtime Docker (sin construir ni ejecutar contenedores).
+- No se ejecutaron pruebas locales ni workflows manuales. Los resultados de CI se atribuyen al SHA funcional/contratos indicado; los commits documentales posteriores no tienen CI propia.
+
+### Estado remoto y límites
+- Inspección de solo lectura de Supabase confirmó que la migración 042 ya figura aplicada y que existe el bucket `memorial-audio`, privado, con límite de 50 MiB y tipos MIME de audio previstos. Esta tarea no aplicó migraciones ni realizó cargas, borrados o escrituras en Supabase/Storage.
+- La liberación de la API de nuevas pistas continúa cerrada por `MEMORIAL_AUDIO_INFRASTRUCTURE_RELEASED = false`. El worker no se activa hasta que sus dos flags específicos estén habilitados.
+- Inspección de solo lectura de Render: el servicio `InMemori` continúa en la rama `main`, Auto-Deploy OFF; la lista de variables del servicio solo muestra `PORT`. No se modificaron variables, servicios, despliegues ni AutoDeploy.
+- Rama de trabajo `chore/reproducible-npm-lock`. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 permanece abierta, Draft y sin merge.
+- El Prompt Maestro de Mejoras Futuras y el documento de Diseño UI/UX permanecen intactos; el cambio fue de infraestructura de worker y no requirió una nueva interfaz.
+- **Hito 209 cerrado. Progreso global estimado: 95%**, manual y provisional. Se completa el worker versionado y validado por CI, pero no se habilita el procesamiento real ni se despliega la rama.
