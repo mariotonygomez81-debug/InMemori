@@ -793,8 +793,8 @@ test("Hito 215 exposes accessible owner order filters and keeps the selected fil
   assert.match(orderCollection, /Pago confirmado/);
   assert.match(orderCollection, /En preparación/);
   assert.match(orderCollection, /Despachadas/);
-  assert.match(orderCollection, /URLSearchParams\\(\\{ offset: "0", status: nextFilter, q: nextQuery \\}\\)/);
-  assert.match(orderCollection, /new URLSearchParams\\(\\{ offset: String\\(nextOffset\\), status: filter, q: appliedQuery \\}\\)/);
+  assert.match(orderCollection, /URLSearchParams\(\{ offset: "0", status: nextFilter, q: nextQuery \}\)/);
+  assert.match(orderCollection, /new URLSearchParams\(\{ offset: String\(nextOffset\), status: filter, q: appliedQuery \}\)/);
   assert.match(orderCollection, /requestRef\.current/);
   assert.match(orderCollection, /setLoadedOrders\(\[\]\)/);
   assert.match(orderCollection, /No hay órdenes en esta etapa/);
