@@ -160,3 +160,17 @@ test("admin multimedia pagination never changes private YouTube policy or create
   assert.match(panel, /retryInFlight\.current\.has\(jobId\)/);
   assert.doesNotMatch(panel, /setInterval|setTimeout|automaticRetry|autoRetry/);
 });
+
+
+test("admin YouTube retry is blocked in the database and UI when payment requires manual review", () => {
+  const sql = read("supabase/migrations/078_fence_admin_youtube_retry_on_payment.sql");
+  const api = read("src/app/api/admin/videos/route.ts");
+  const panel = read("src/components/admin/YoutubeVideoManagementPanel.tsx");
+  assert.match(sql, /render_job_has_verified_payment\(p_job_id\)/);
+  assert.match(sql, /YOUTUBE_ADMIN_RETRY_PAYMENT_NOT_VERIFIED/);
+  assert.match(sql, /for update/);
+  assert.match(sql, /youtube\.upload\.retry_requested/);
+  assert.match(api, /YOUTUBE_ADMIN_RETRY_PAYMENT_NOT_VERIFIED/);
+  assert.match(panel, /PAYMENT_REQUIRES_MANUAL_REVIEW/);
+  assert.match(panel, /reintento bloqueado/);
+});

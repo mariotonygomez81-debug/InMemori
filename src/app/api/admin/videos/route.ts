@@ -128,6 +128,7 @@ export async function POST(request: Request) {
     if (message.includes("YOUTUBE_ADMIN_RETRY_ACTOR_FORBIDDEN")) return NextResponse.json({ error: "El permiso administrativo ya no está vigente." }, { status: 403, headers: privateHeaders });
     if (message.includes("YOUTUBE_ADMIN_RETRY_JOB_NOT_FOUND")) return NextResponse.json({ error: "No se encontró el trabajo de video." }, { status: 404, headers: privateHeaders });
     if (message.includes("YOUTUBE_ADMIN_RETRY_NOT_ALLOWED")) return NextResponse.json({ error: "Solo se puede reintentar una subida fallida con el MP4 privado disponible." }, { status: 409, headers: privateHeaders });
+    if (message.includes("YOUTUBE_ADMIN_RETRY_PAYMENT_NOT_VERIFIED")) return NextResponse.json({ error: "El pago registra una excepción o no está aprobado. La subida queda en revisión manual y no se puede reintentar." }, { status: 409, headers: privateHeaders });
     return NextResponse.json({ error: "No se pudo reencolar la subida privada." }, { status: 503, headers: privateHeaders });
   }
   return NextResponse.json({ result: data }, { status: 202, headers: privateHeaders });

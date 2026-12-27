@@ -47,6 +47,9 @@ const date = (value: string | null) => {
 };
 const renderLabel = (value: string) => renderLabels[value as RenderStatus] ?? "Estado de render no reconocido";
 const youtubeLabel = (value: string) => labels[value as YoutubeStatus] ?? "Estado de sincronización no reconocido";
+const youtubeErrorLabel = (value: string | null) => value === "PAYMENT_REQUIRES_MANUAL_REVIEW"
+  ? "El pago registra una excepción. Revisión financiera manual requerida; no se permite reintentar la subida."
+  : value;
 
 export function YoutubeVideoManagementPanel() {
   const [jobs, setJobs] = useState<VideoJob[]>([]);
@@ -250,13 +253,15 @@ export function YoutubeVideoManagementPanel() {
                     {job.render_error && <p className="mb-1 text-amber-800">Render: {job.render_error}</p>}
                     {job.youtube_upload_status === "uploaded" && job.youtube_video_url
                       ? <a href={job.youtube_video_url} target="_blank" rel="noreferrer" className="font-semibold underline">Abrir video privado</a>
-                      : job.youtube_upload_error || (!job.render_error ? "—" : null)}
+                      : youtubeErrorLabel(job.youtube_upload_error) || (!job.render_error ? "—" : null)}
                     {job.youtube_uploaded_at && <p className="mt-1 text-slate/50">Subido: {date(job.youtube_uploaded_at)}</p>}
                   </td>
                   <td className="p-3">
-                    {job.youtube_upload_status === "error"
-                      ? <button type="button" disabled={Boolean(busyId)} onClick={() => void retry(job.id)} className="rounded-full border border-slate/20 px-3 py-2 text-xs font-semibold disabled:opacity-50">{busyId === job.id ? "Reencolando…" : "Reintentar subida"}</button>
-                      : <span className="text-xs text-slate/45">Sin acción</span>}
+                    {job.youtube_upload_status === "error" && job.youtube_upload_error === "PAYMENT_REQUIRES_MANUAL_REVIEW"
+                      ? <span className="text-xs font-semibold text-amber-800">Revisión financiera · reintento bloqueado</span>
+                      : job.youtube_upload_status === "error"
+                        ? <button type="button" disabled={Boolean(busyId)} onClick={() => void retry(job.id)} className="rounded-full border border-slate/20 px-3 py-2 text-xs font-semibold disabled:opacity-50">{busyId === job.id ? "Reencolando…" : "Reintentar subida"}</button>
+                        : <span className="text-xs text-slate/45">Sin acción</span>}
                   </td>
                 </tr>)}
               </tbody>

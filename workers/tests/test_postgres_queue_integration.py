@@ -24,7 +24,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
                 prefixes = [*(f"{number:03d}_" for number in range(1, 23)),
                             *(f"{number:03d}_" for number in range(43, 49)),
                             *(f"{number:03d}_" for number in range(50, 55)),
-                            "073_", "074_", "075_", "076_", "077_"]
+                            "073_", "074_", "075_", "076_", "077_", "078_"]
                 for prefix in prefixes:
                     for path in sorted(migrations.glob(f"{prefix}*.sql")):
                         cur.execute(path.read_text())
@@ -151,6 +151,64 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
                 for role in ("anon", "authenticated"):
                     cur.execute("SELECT has_function_privilege(%s, %s, 'EXECUTE')", (role, signature))
                     self.assertFalse(cur.fetchone()[0], (role, signature))
+
+    def test_admin_youtube_retry_rejects_refunded_order_without_requeue_or_audit(self):
+        memorial_id, job_id = self.add_job(
+            render_status="completed", youtube_status="error",
+            storage_path="memorial/private/retry-review.mp4",
+        )
+        actor = self.add_review_actor("operations")
+        with self.admin.cursor() as cur:
+            cur.execute(
+                """UPDATE public.orders SET mp_provider_status='refunded'
+                   WHERE id=(SELECT order_id FROM public.memorials WHERE id=%s)""",
+                (memorial_id,),
+            )
+            with self.assertRaises(psycopg2.Error) as raised:
+                cur.execute(
+                    "SELECT public.admin_retry_youtube_upload(%s,%s)",
+                    (actor, job_id),
+                )
+            self.assertIn("YOUTUBE_ADMIN_RETRY_PAYMENT_NOT_VERIFIED", str(raised.exception))
+            cur.execute("ROLLBACK")
+            cur.execute(
+                """SELECT youtube_upload_status,youtube_upload_attempts,
+                          youtube_upload_error,youtube_next_attempt_at
+                   FROM public.render_jobs WHERE id=%s""",
+                (job_id,),
+            )
+            self.assertEqual(cur.fetchone(), ("error", 0, None, None))
+            cur.execute(
+                """SELECT count(*) FROM public.admin_audit_events
+                   WHERE target_id=%s AND action='youtube.upload.retry_requested'""",
+                (job_id,),
+            )
+            self.assertEqual(cur.fetchone()[0], 0)
+
+    def test_admin_youtube_retry_accepts_verified_payment_and_audits(self):
+        _memorial_id, job_id = self.add_job(
+            render_status="completed", youtube_status="error",
+            storage_path="memorial/private/retry-verified.mp4",
+        )
+        actor = self.add_review_actor("operations")
+        with self.admin.cursor() as cur:
+            cur.execute(
+                "SELECT public.admin_retry_youtube_upload(%s,%s)",
+                (actor, job_id),
+            )
+            result = cur.fetchone()[0]
+            self.assertEqual(result["youtube_upload_status"], "retry")
+            cur.execute(
+                """SELECT youtube_upload_status FROM public.render_jobs WHERE id=%s""",
+                (job_id,),
+            )
+            self.assertEqual(cur.fetchone()[0], "retry")
+            cur.execute(
+                """SELECT count(*) FROM public.admin_audit_events
+                   WHERE target_id=%s AND action='youtube.upload.retry_requested'""",
+                (job_id,),
+            )
+            self.assertEqual(cur.fetchone()[0], 1)
 
     def test_render_claim_is_exclusive_under_real_row_lock_and_skip_locked(self):
         _, job_id = self.add_job()
