@@ -81,3 +81,12 @@
 - [ ] **Step 1: Registrar evidencia RED/GREEN y límites reales**
 - [ ] **Step 2: Verificar SHA funcional CI, HEAD, main, PR y estado de workflows**
 - [ ] **Step 3: Cerrar Hito 214 sin modificar Prompt Maestro de Mejoras Futuras**
+
+
+## Ejecución y verificación (2026-12-27)
+- Especificación y plan guardados antes de los cambios funcionales.
+- Contratos añadidos en commit test-only `8ac0906d686ed94c69b2acfe6395992326d8280a`; la CI no devolvió ejecuciones para ese SHA, por lo que no se observó RED en ese commit.
+- API/UI implementadas en `948de0bffc1d276fbb6b331c8c4158f0a5cbaa4a` y `a094278a748d949980ef7bec6184d8ec53cffc42`; aserción de contrato alineada en `3c7c1f20e14ecbe914ec7d5d6a08ac8c4edc2ab`.
+- CI automática del HEAD documental: 7/7 pull_request y 2/2 push SUCCESS; aplicación 430/430 PASS, TypeScript SUCCESS y ESLint 0 errores/5 advertencias preexistentes. Los workflows de migraciones y PostgreSQL desechable también SUCCESS.
+- No tests locales, workflows manuales, despliegues ni operaciones remotas. Revisión final independiente por subagente no disponible; se realizó inspección de código/diff y verificación de contratos mediante CI.
+- Progreso global se mantiene en 95%, manual y provisional.
