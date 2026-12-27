@@ -3644,3 +3644,10 @@ La descarga privada de datos del titular debe incluir también los registros de 
 - GitHub Actions no devolvió ejecuciones automáticas para los commits de contratos ni para el HEAD funcional consultado. No se ejecutaron pruebas locales ni workflows manuales; por lo tanto, los contratos, TypeScript y ESLint quedan sin confirmar en CI para este hito.
 - Sin migraciones, cambios de roles/RLS, Supabase o Storage remotos, Render, AutoDeploy, despliegues, proveedores, dependencias, recursos o costos. `main` permanece intacta; PR #1 sigue abierta, Draft y sin merge. Prompt Maestro de Mejoras Futuras permanece intacto.
 - Progreso global estimado: 95%, manual y provisional. La funcionalidad está implementada en la rama, pero no se incrementa el porcentaje sin CI automatizada ni validación productiva.
+
+
+### Verificación final — Hito 216
+- La CI automática del HEAD funcional `9c286a37dad7da91b4e868805d9e83a7da27a492` finalizó 7/7 workflows pull_request y 2/2 workflows push en SUCCESS.
+- Suite de aplicación: 433/433 PASS; TypeScript estricto SUCCESS; ESLint SUCCESS con 0 errores y 5 advertencias preexistentes fuera de los archivos modificados; npm audit 0 vulnerabilidades.
+- También SUCCESS: migraciones sobre PostgreSQL desechable, integración queue/render/PostgreSQL, supervisor, audio privado, inventario read-only de video y Docker runtime contract (sin ejecutar contenedores).
+- No se observó RED aislado del commit test-only; la suite final incluyó y aprobó los contratos del hito. No se ejecutaron pruebas locales ni workflows manuales.
