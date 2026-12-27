@@ -1165,3 +1165,12 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - La RPC que registra «impresa» o «despachada» ahora acepta únicamente concesiones `admin` con alcance `operations` o `global`; no conserva autorización heredada de superadmin. Los datos de transportista, código y enlace HTTPS siguen siendo obligatorios al despachar.
 - Un perfil con etiqueta administrativa sin concesión activa no puede ejecutar la transición; el intento no modifica la orden ni crea auditoría de éxito.
 - CI del commit `2386776875d0737299a2f1fcf7cdd444a41209ac`: 9/9 checks SUCCESS; 417/417 app y PostgreSQL full-schema 67 (4 skips), queue 40, workers 117 PASS. Sin despliegue ni pruebas con usuarios.
+
+
+## Aplicación UI/UX — HITO 206 — exportación y descargas privadas (2026-12-27)
+
+- Se confirma el acceso a «Descargar mis datos» desde el área de cuenta: acción explícita del titular, estado de preparación, descarga JSON y mensajes accesibles de éxito/error.
+- La copia describe qué datos y medios incluye; los archivos originales permanecen en Storage privado y se ofrecen mediante enlaces firmados temporales (10 minutos en la exportación). La UI explica que, si vencen, debe generarse una nueva copia.
+- No se cambia la interfaz porque no se detectó una brecha P0 funcional demostrable. La revisión de backend confirmó autenticación, filtros por titular, no-cache y exclusión de rutas internas.
+- Se mantiene como observación técnica no bloqueante la diferencia de validación de identidad de path QR entre la ruta de placa y el generador de enlaces de exportación; no se demostró una vía de escritura por otra cuenta.
+- No se hicieron pruebas con usuarios ni se afirma disponibilidad productiva.
