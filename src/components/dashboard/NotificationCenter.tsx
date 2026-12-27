@@ -71,7 +71,7 @@ export function NotificationCenter() {
     }
   }, [filter]);
 
-  useEffect(() => { void load(0, false, filter); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   function changeFilter(nextFilter: "all" | "unread") {
     if (nextFilter === filter || loading || loadingMore || Boolean(busy)) return;
