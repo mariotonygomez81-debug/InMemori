@@ -133,3 +133,19 @@ test("partner order status filters are validated and applied before server pagin
   assert.match(orders, /status=\$\{encodeURIComponent\(status\)\}/);
   assert.doesNotMatch(orders, /order\.status === status/);
 });
+
+test("partner order search is validated and applied server-side before pagination", () => {
+  const api = readFileSync("src/app/api/partner/overview/route.ts", "utf8");
+  const orders = readFileSync("src/components/partners/PartnerOrderHistory.tsx", "utf8");
+  assert.match(api, /rawSearch\.length > 100/);
+  assert.match(api, /searchParams\.get\("q"\)/);
+  assert.match(api, /\.from\("plans"\)\.select\("id"\)\.ilike\("name"/);
+  assert.match(api, /\.eq\("partner_id", user\.id\)/);
+  assert.match(api, /\.or\(conditions\.join\(","\)\)/);
+  assert.match(api, /\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(orders, /setTimeout\(\(\) =>/);
+  assert.match(orders, /q=\$\{encodeURIComponent\(appliedQuery\)\}/);
+  assert.match(orders, /maxLength=\{100\}/);
+  assert.match(orders, /requestVersion\.current/);
+  assert.doesNotMatch(orders, /loadedOrders\.filter/);
+});
