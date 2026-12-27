@@ -1259,3 +1259,19 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - También finalizaron SUCCESS los workflows de migraciones PostgreSQL desechable, integración de cola/render, supervisor, Docker runtime contract (sin ejecutar contenedores), inventario read-only de video, validadores de audio privado, landing/preview/portal comercial y lockfile reproducible.
 - La prueba RED del commit test-only no quedó observada en CI: GitHub no devolvió ejecuciones para ese SHA. Los contratos se añadieron antes de la implementación y el conjunto completo pasó en el HEAD final; no se ejecutaron pruebas locales.
 - Los tests de migraciones y PostgreSQL corrieron únicamente en infraestructura desechable de CI; no hubo escrituras en Supabase remoto ni Storage.
+
+
+## HITO 215 — filtros por estado en Mis órdenes (2026-12-27)
+
+- El panel autenticado «Mis órdenes» incorpora cinco vistas: Todas, Pendientes, Pago confirmado, En preparación y Despachadas.
+- Los grupos se mapean únicamente a estados comerciales existentes: pending = draft/pending_payment; confirmed = paid; processing = queued_render/ready_to_print/printed; shipped = shipped. No se crearon nuevos estados.
+- GET /api/dashboard/orders valida status como lista cerrada y devuelve HTTP 400 ante valores desconocidos antes de consultar. El filtro se aplica server-side antes de ordenar y paginar.
+- La consulta conserva owner scope mediante auth.getUser() y user.id, private/no-store, Vary Cookie, PAGE_SIZE=50, MAX_OFFSET=100000 y orden estable created_at/id.
+- La UI envía el filtro al cambiar de vista y en cada página adicional. Invalida peticiones anteriores, reinicia la lista y offset, informa carga/errores y presenta un mensaje contextual cuando el grupo no tiene órdenes.
+- Archivos funcionales: src/app/api/dashboard/orders/route.ts y src/components/dashboard/OrderCollection.tsx. Contratos en tests/dashboard-workspace.test.ts. Especificación y plan en docs/superpowers/specs/2026-12-27-owner-order-status-filters-design.md y docs/superpowers/plans/2026-12-27-owner-order-status-filters.md.
+- CI final del HEAD funcional/documental de esta etapa b749404b75658ffc01c9571648f382737eaf77c5: 7/7 workflows pull_request y 2/2 push SUCCESS; suite aplicación 432/432 PASS; TypeScript estricto SUCCESS; ESLint SUCCESS con 0 errores y 5 advertencias preexistentes fuera de los archivos modificados; npm audit 0 vulnerabilidades.
+- También SUCCESS: migraciones completas sobre PostgreSQL desechable, integración de cola/Render/PostgreSQL, supervisor, audio privado, inventario read-only de video y Docker runtime contract (sin ejecutar contenedores).
+- TDD: contratos se versionaron antes del código, pero CI no inició para el commit test-only; no se observó RED aislado. El primer ciclo de CI detectó dos expectativas contractuales antiguas/estáticas desalineadas (ruta de paginación y forma de aria-pressed); se corrigieron las aserciones para describir el contrato real, sin debilitar el comportamiento. La CI final aprobó todos los contratos.
+- Sin tests locales ni workflows manuales. PostgreSQL solo en runner desechable de CI; sin escrituras en Supabase remoto o Storage. Sin cambios en main, Render/AutoDeploy, despliegues, proveedores, roles, tablas, migraciones, dependencias, recursos o costos.
+- PR #1 permanece abierta, Draft y sin merge. Prompt Maestro de Mejoras Futuras intacto.
+- Progreso global estimado: 95%, manual y provisional. Se mantiene porque esta mejora de navegación está verificada, pero no acredita despliegue ni aceptación end-to-end de la plataforma completa.
