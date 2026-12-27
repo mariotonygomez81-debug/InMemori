@@ -1251,3 +1251,11 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - El selector de tema tiene nombre accesible y se añade nombre accesible al selector de estado existente. No cambia la composición visual ni el flujo de mensajes.
 - La API aplica el filtro en servidor antes de paginar y rechaza categorías desconocidas. El filtro no cambia el Centro de soporte del titular.
 - CI automática no devolvió ejecuciones para los commits de contratos ni para el HEAD de implementación; no se afirma validación de pruebas, TypeScript o ESLint. Sin pruebas locales ni workflows manuales.
+
+
+### Verificación final de Hito 214
+- HEAD funcional probado: `3c7c1f20e14ecbe914ec7d5d6a08ac8c4edc2ab`. La CI automática consultada en el HEAD documental de esta etapa terminó: **7/7 workflows pull_request SUCCESS y 2/2 workflows push SUCCESS**.
+- Suite de aplicación: **430/430 PASS** (incluye los tres contratos nuevos de categoría); TypeScript estricto SUCCESS; ESLint SUCCESS con 0 errores y 5 advertencias preexistentes en otros archivos.
+- También finalizaron SUCCESS los workflows de migraciones PostgreSQL desechable, integración de cola/render, supervisor, Docker runtime contract (sin ejecutar contenedores), inventario read-only de video, validadores de audio privado, landing/preview/portal comercial y lockfile reproducible.
+- La prueba RED del commit test-only no quedó observada en CI: GitHub no devolvió ejecuciones para ese SHA. Los contratos se añadieron antes de la implementación y el conjunto completo pasó en el HEAD final; no se ejecutaron pruebas locales.
+- Los tests de migraciones y PostgreSQL corrieron únicamente en infraestructura desechable de CI; no hubo escrituras en Supabase remoto ni Storage.
