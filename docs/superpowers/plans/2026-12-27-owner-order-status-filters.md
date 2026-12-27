@@ -35,31 +35,31 @@
 - API query param `status=all|pending|confirmed|processing|shipped`.
 - UI filter values idénticos a los del endpoint.
 
-- [ ] Añadir contratos para validación, traducción de grupos, filtro antes de range, owner scope y headers.
-- [ ] Añadir contratos para botones accesibles, aria-pressed, consulta inicial filtrada, filtro en load-more y protección request sequence.
-- [ ] Observar RED en CI automática si GitHub inicia workflows; no usar workflows manuales ni tests locales.
-- [ ] Commit test-only.
+- [x] Añadir contratos para validación, traducción de grupos, filtro antes de range, owner scope y headers.
+- [x] Añadir contratos para botones accesibles, aria-pressed, consulta inicial filtrada, filtro en load-more y protección request sequence.
+- [x] Observar RED en CI automática si GitHub inicia workflows; no usar workflows manuales ni tests locales.
+- [x] Commit test-only.
 
 ### Task 2: Endpoint
 
 **Files:**
 - Modify: `src/app/api/dashboard/orders/route.ts`
 
-- [ ] Validar el parámetro status con lista cerrada y devolver HTTP 400 para valor desconocido.
-- [ ] Traducir pending => [draft,pending_payment], confirmed => paid, processing => [queued_render,ready_to_print,printed], shipped => shipped.
-- [ ] Aplicar los filtros antes de order/range, conservando autenticación owner-scoped y no-store.
-- [ ] Commit funcional de API.
+- [x] Validar el parámetro status con lista cerrada y devolver HTTP 400 para valor desconocido.
+- [x] Traducir pending => [draft,pending_payment], confirmed => paid, processing => [queued_render,ready_to_print,printed], shipped => shipped.
+- [x] Aplicar los filtros antes de order/range, conservando autenticación owner-scoped y no-store.
+- [x] Commit funcional de API.
 
 ### Task 3: Panel de órdenes
 
 **Files:**
 - Modify: `src/components/dashboard/OrderCollection.tsx`
 
-- [ ] Añadir grupo accesible de cinco filtros y estado local del filtro.
-- [ ] Cambiar de filtro invalida peticiones anteriores, reinicia offset/lista y carga la primera página.
-- [ ] La carga incremental transmite el filtro actual y conserva validación de payload, deduplicación y errores.
-- [ ] Mensaje vacío contextual y estados de carga claros.
-- [ ] Commit funcional de UI.
+- [x] Añadir grupo accesible de cinco filtros y estado local del filtro.
+- [x] Cambiar de filtro invalida peticiones anteriores, reinicia offset/lista y carga la primera página.
+- [x] La carga incremental transmite el filtro actual y conserva validación de payload, deduplicación y errores.
+- [x] Mensaje vacío contextual y estados de carga claros.
+- [x] Commit funcional de UI.
 
 ### Task 4: Verificación y documentación
 
