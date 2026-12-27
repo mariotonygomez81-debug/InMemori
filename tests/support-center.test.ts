@@ -168,8 +168,8 @@ test("admin support list validates and applies subject search before pagination"
   assert.ok(api.includes('params.get("q")'));
   assert.ok(api.includes("normalizeSupportSubjectQuery"));
   assert.ok(api.includes("buildSupportSubjectPattern"));
-  assert.ok(api.includes('.ilike("subject",pattern)'));
-  assert.ok(api.indexOf('.ilike("subject",pattern)') < api.indexOf(".range(offset,offset+PAGE_SIZE)"));
+  assert.ok(api.includes('.ilike("subject",buildSupportSubjectPattern(search.query))'));
+  assert.ok(api.indexOf('.ilike("subject",buildSupportSubjectPattern(search.query))') < api.indexOf(".range(offset,offset+PAGE_SIZE)"));
   assert.ok(api.includes("{status:400,headers:noStore}"));
   assert.ok(api.indexOf("if(search.invalid)") < api.indexOf('from("support_tickets")'));
 });
