@@ -24,7 +24,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
                 prefixes = [*(f"{number:03d}_" for number in range(1, 23)),
                             *(f"{number:03d}_" for number in range(43, 49)),
                             *(f"{number:03d}_" for number in range(50, 55)),
-                            "073_", "074_"]
+                            "073_", "074_", "075_", "076_"]
                 for prefix in prefixes:
                     for path in sorted(migrations.glob(f"{prefix}*.sql")):
                         cur.execute(path.read_text())
@@ -54,13 +54,20 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
     def add_job(self, *, render_status="pending", youtube_status="pending",
                 render_attempts=0, youtube_attempts=0, progress=0,
                 render_due="now", youtube_due="now", storage_path="memorial/job.mp4"):
-        memorial_id, job_id, owner_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        memorial_id, job_id, owner_id, order_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
         with self.admin.cursor() as cur:
             cur.execute("INSERT INTO auth.users(id,email) VALUES (%s,%s)", (str(owner_id), f"{owner_id}@queue.test"))
             cur.execute(
-                """INSERT INTO public.memorials(id,user_id,slug,category,full_name,is_public,is_preview_draft)
-                   VALUES (%s,%s,%s,'person','Queue fixture',false,true)""",
-                (str(memorial_id), str(owner_id), "queue-" + str(memorial_id)),
+                """INSERT INTO public.orders
+                   (id,user_id,plan_id,status,amount_ars,mp_payment_id,mp_provider_status,paid_at)
+                   SELECT %s,%s,id,'queued_render',price_ars,%s,'approved',now()
+                   FROM public.plans WHERE slug='homenaje'""",
+                (str(order_id), str(owner_id), "payment-" + str(order_id)),
+            )
+            cur.execute(
+                """INSERT INTO public.memorials(id,user_id,order_id,slug,category,full_name,is_public,is_preview_draft)
+                   VALUES (%s,%s,%s,%s,'person','Queue fixture',false,true)""",
+                (str(memorial_id), str(owner_id), str(order_id), "queue-" + str(memorial_id)),
             )
             cur.execute(
                 """INSERT INTO public.render_jobs
@@ -121,6 +128,7 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
     def test_real_migrations_install_expected_service_role_only_functions(self):
         checks = [
             ("public.claim_next_youtube_upload(integer)",),
+            ("public.render_job_has_verified_payment(uuid)",),
             ("public.renew_youtube_upload_lease(uuid,uuid)",),
             ("public.complete_youtube_upload(uuid,text,uuid)",),
             ("public.fail_youtube_upload(uuid,uuid,text,text,timestamp with time zone)",),
@@ -226,6 +234,71 @@ class PostgreSQLQueueContractTests(unittest.TestCase):
             cur.execute("SELECT youtube_upload_status,youtube_next_attempt_at,youtube_upload_lease_expires_at FROM public.render_jobs WHERE id=%s", (future_id,))
             status,next_attempt,lease=cur.fetchone()
             self.assertEqual(status,"error")
+            self.assertIsNone(next_attempt)
+            self.assertIsNone(lease)
+
+    def test_payment_exceptions_block_new_render_and_youtube_claims(self):
+        memorial_id, job_id = self.add_job()
+        with self.admin.cursor() as cur:
+            cur.execute(
+                """UPDATE public.orders SET mp_provider_status='charged_back'
+                   WHERE id=(SELECT order_id FROM public.memorials WHERE id=%s)""",
+                (memorial_id,),
+            )
+            cur.execute("SELECT id FROM public.claim_next_render_job(5)")
+            self.assertIsNone(cur.fetchone())
+            cur.execute("SELECT id FROM public.claim_next_youtube_upload(5)")
+            self.assertIsNone(cur.fetchone())
+            cur.execute("SELECT status,youtube_upload_status FROM public.render_jobs WHERE id=%s", (job_id,))
+            self.assertEqual(cur.fetchone(), ("pending", "pending"))
+
+    def test_inflight_render_is_terminally_stopped_when_payment_becomes_exceptional(self):
+        memorial_id, job_id = self.add_job()
+        claim = self.call_one("SELECT id,render_claim_token FROM public.claim_next_render_job(5)")
+        token = str(claim["render_claim_token"])
+        with self.admin.cursor() as cur:
+            cur.execute(
+                """UPDATE public.orders SET mp_provider_status='refunded'
+                   WHERE id=(SELECT order_id FROM public.memorials WHERE id=%s)""",
+                (memorial_id,),
+            )
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.advance_render_progress(%s,%s,40,'Renderizando')", (job_id, token))
+            cur.execute("ROLLBACK")
+            cur.execute("SELECT public.fail_render_job(%s,%s,5,'payment exception')", (job_id, token))
+            cur.execute("SELECT status,current_step,error_log,generated_video_storage_path FROM public.render_jobs WHERE id=%s", (job_id,))
+            status,step,error,path=cur.fetchone()
+            self.assertEqual(status,"failed")
+            self.assertEqual(step,"Render detenido: pago requiere revisión manual")
+            self.assertEqual(error,"PAYMENT_REQUIRES_MANUAL_REVIEW")
+            self.assertIsNone(path)
+
+    def test_inflight_youtube_upload_lease_stops_on_payment_exception(self):
+        memorial_id, job_id = self.add_job(render_status="completed", youtube_status="pending")
+        claim = self.call_one("SELECT id,youtube_upload_claim_token FROM public.claim_next_youtube_upload(5)")
+        token = str(claim["youtube_upload_claim_token"])
+        with self.admin.cursor() as cur:
+            cur.execute(
+                """UPDATE public.orders SET mp_provider_status='partially_refunded'
+                   WHERE id=(SELECT order_id FROM public.memorials WHERE id=%s)""",
+                (memorial_id,),
+            )
+            with self.assertRaises(psycopg2.Error):
+                cur.execute("SELECT public.renew_youtube_upload_lease(%s,%s)", (job_id, token))
+            cur.execute("ROLLBACK")
+            cur.execute(
+                """SELECT public.fail_youtube_upload(%s,%s,'retry','temporary network error',now()+interval '1 minute')""",
+                (job_id, token),
+            )
+            cur.execute(
+                """SELECT youtube_upload_status,youtube_upload_error,youtube_next_attempt_at,
+                          youtube_upload_lease_expires_at
+                   FROM public.render_jobs WHERE id=%s""",
+                (job_id,),
+            )
+            status,error,next_attempt,lease=cur.fetchone()
+            self.assertEqual(status,"error")
+            self.assertEqual(error,"PAYMENT_REQUIRES_MANUAL_REVIEW")
             self.assertIsNone(next_attempt)
             self.assertIsNone(lease)
 

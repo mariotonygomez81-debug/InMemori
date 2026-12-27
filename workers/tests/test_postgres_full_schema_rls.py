@@ -32,6 +32,7 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
                 cur.execute((migrations / "073_owner_qr_plate_authorization.sql").read_text())
                 cur.execute((migrations / "074_fence_youtube_upload_attempts.sql").read_text())
                 cur.execute((migrations / "075_reconcile_post_payment_exceptions.sql").read_text())
+                cur.execute((migrations / "076_fence_render_queues_on_payment_state.sql").read_text())
         cls.owner_a = uuid.uuid4()
         cls.owner_b = uuid.uuid4()
         cls.admin_id = uuid.uuid4()
@@ -1719,12 +1720,18 @@ class FullSchemaRLSIntegrationTests(unittest.TestCase):
             self.assertEqual(cur.fetchone()[0],1)
 
     def test_queue_claims_and_youtube_completion_preserve_private_state(self):
-        memorial_id, job_id = uuid.uuid4(), uuid.uuid4()
+        memorial_id, job_id, order_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
         with self.db.cursor() as cur:
             cur.execute(
-                """INSERT INTO public.memorials(id,user_id,slug,category,full_name,is_public,is_preview_draft)
-                   VALUES (%s,%s,%s,'person','Queue Memorial',false,true)""",
-                (str(memorial_id), str(self.owner_a), "queue-" + str(memorial_id)),
+                """INSERT INTO public.orders(id,user_id,plan_id,status,amount_ars,mp_payment_id,mp_provider_status,paid_at)
+                   SELECT %s,%s,id,'queued_render',price_ars,%s,'approved',now()
+                   FROM public.plans WHERE slug='homenaje'""",
+                (str(order_id),str(self.owner_a),"queue-payment-"+str(order_id)),
+            )
+            cur.execute(
+                """INSERT INTO public.memorials(id,user_id,order_id,slug,category,full_name,is_public,is_preview_draft)
+                   VALUES (%s,%s,%s,%s,'person','Queue Memorial',false,true)""",
+                (str(memorial_id),str(self.owner_a),str(order_id),"queue-"+str(memorial_id)),
             )
             cur.execute(
                 """INSERT INTO public.render_jobs(id,memorial_id,status,youtube_upload_status)
