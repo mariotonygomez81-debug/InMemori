@@ -9461,3 +9461,29 @@ Los enlaces firmados temporales incluyen en su URL la referencia al objeto de St
 - Rama de trabajo `chore/reproducible-npm-lock`. `main` permanece intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 permanece abierta, Draft y sin merge.
 - El Prompt Maestro de Mejoras Futuras y el documento de Diseño UI/UX permanecen intactos; el cambio fue de infraestructura de worker y no requirió una nueva interfaz.
 - **Hito 209 cerrado. Progreso global estimado: 95%**, manual y provisional. Se completa el worker versionado y validado por CI, pero no se habilita el procesamiento real ni se despliega la rama.
+
+
+## HITO 210 — Exportación ampliada de notificaciones y registros de privacidad (2026-12-27)
+
+### Objetivo y alcance
+Completar la descarga de datos personales del titular incorporando registros que ya existen en el producto y no estaban presentes en el JSON: bandeja de notificaciones, uso de biografía IA, consentimientos/resultados de restauración fotográfica y solicitudes de eliminación de cuenta con su línea de tiempo.
+
+### Implementación
+- `src/app/api/account/export/route.ts`: se añadieron consultas paginadas a `user_notifications`, `biography_ai_requests`, `photo_restoration_requests` y `account_deletion_requests`. Todas derivan su alcance de `user.id` obtenido mediante `session.auth.getUser()`.
+- Para el historial de solicitudes de privacidad se obtienen primero los IDs owner-scoped de `account_deletion_requests`; después `account_deletion_request_events` se consulta exclusivamente con esos IDs. Se exportan únicamente `id,event_type,created_at`, sin actor administrativo ni detalles internos.
+- La exportación de restauración incluye consentimiento, versión, fecha, estado y código de fallo seguro; omite modelo/proveedor. La solicitud de eliminación omite `requester_email_sha256`. No se agregaron credenciales, payloads, tokens ni rutas internas.
+- `src/components/auth/AccountDataExport.tsx`: el texto previo a la descarga enumera notificaciones, solicitudes de privacidad y registros de consentimiento.
+- `tests/account-data-export.test.ts`: contrato RED primero. La CI automática del commit de test `6f7f0c546c738b767f6b2f74987a9a96431508fa` detectó el comportamiento faltante (418/419 pruebas; el nuevo contrato falló por ausencia de las consultas). Luego se implementó la funcionalidad.
+
+### Verificación automática
+- SHA funcional/contratos: `47cce349bc11e09e0c11a76e4fa3355c1693fbab`.
+- GitHub Actions: **7/7 workflows pull_request SUCCESS y 2/2 workflows push SUCCESS**.
+- Suite de aplicación: **419/419 PASS**; TypeScript estricto SUCCESS; ESLint SUCCESS; npm audit: **0 vulnerabilidades**.
+- Se usaron exclusivamente workflows automáticos existentes; no se iniciaron ni reintentaron workflows manualmente. No se ejecutaron pruebas locales.
+
+### Límites
+- No requiere migración: las tablas y columnas ya existen en las migraciones versionadas 015, 035, 065 y 067, cubiertas por la cadena de migraciones de CI.
+- No se consultó ni modificó Supabase remoto en este hito. Sin escrituras/migraciones Storage, cambios Render, despliegues, operaciones de proveedores, dependencias ni recursos/costos nuevos.
+- La funcionalidad queda versionada en `chore/reproducible-npm-lock`; `main` continúa intacta y PR #1 sigue abierta Draft, sin merge.
+- El Prompt Maestro de Mejoras Futuras no se modifica.
+- **Hito 210 cerrado. Progreso global estimado: 95%**, manual y provisional. Se amplía una función real y aprobada por CI, pero no se incrementa el porcentaje sin la verificación de los recorridos integrales y puesta en marcha pendientes.
