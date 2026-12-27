@@ -58,7 +58,7 @@ export function PartnerOrderHistory({ orders, initialPage, totalCount }: { order
     if (nextStatus === status) return;
     const requestId = ++requestVersion.current;
     inFlight.current = false;
-    setStatus(nextStatus); setLoading(true); setLoadError("");
+    setStatus(nextStatus); setLoadedOrders([]); setHasMore(false); setNextOffset(0); setTotalRows(0); setLoading(true); setLoadError("");
     try {
       const response = await fetch(`/api/partner/overview?section=orders&offset=0&status=${encodeURIComponent(nextStatus)}`, { cache: "no-store" });
       const result = await response.json() as { orders?: PartnerOrder[]; page?: PageInfo; error?: string };
