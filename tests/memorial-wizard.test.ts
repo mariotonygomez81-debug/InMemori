@@ -274,10 +274,10 @@ test("paid owner dashboard mounts family and condolence management, and gates ti
   assert.match(page, /import MemorialFamilyManager from/);
   assert.match(page, /import MemorialCondolencesManager from/);
   assert.match(page, /import MemorialTimeCapsulesManager from/);
-  assert.match(page, /<MemorialFamilyManager memorialId=\{memorial\.id\} \/>/);
-  assert.match(page, /<MemorialCondolencesManager memorialId=\{memorial\.id\} published=\{published\} \/>/);
-  assert.match(page, /plan\?\.slug === "legado" && <section id="capsulas"/);
-  assert.match(page, /<MemorialTimeCapsulesManager memorialId=\{memorial\.id\} published=\{published\} \/>/);
+  assert.match(page, /content: <MemorialFamilyManager memorialId=\{memorial\.id\} \/>/);
+  assert.match(page, /content: <MemorialCondolencesManager memorialId=\{memorial\.id\} published=\{published\} \/>/);
+  assert.match(page, /\.\.\.\(plan\?\.slug === "legado" \? \[\{\s*id: "capsulas"/);
+  assert.match(page, /content: <MemorialTimeCapsulesManager memorialId=\{memorial\.id\} published=\{published\} \/>/);
   assert.match(page, /is_public,is_preview_draft,published_at/);
   assert.match(page, /const published = Boolean\(memorial\?\.is_public && !memorial\.is_preview_draft && memorial\.published_at\)/);
 });
