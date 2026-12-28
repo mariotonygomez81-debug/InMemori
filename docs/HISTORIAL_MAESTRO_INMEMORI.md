@@ -9722,3 +9722,14 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - El listado de variables directas de Render no muestra las seis credenciales privadas requeridas. El usuario confirmó previamente que están configuradas directamente o mediante un grupo de entorno vinculado. El conector consultado solo expone variables directas y no permite inspeccionar grupos vinculados ni revelar secretos; por tanto, registrar la confirmación del usuario, sin afirmar verificación independiente del grupo.
 - No se modificó AutoDeploy, plan, recursos ni configuración de servicio durante este paso. No se ejecutaron operaciones financieras reales.
 - Hito 224 permanece abierto hasta confirmar build/deploy terminado, estado del servicio, respuesta de `/api/health`, logs de arranque y health checks. Luego completar el cierre documental append-only.
+
+
+## Evidencia posterior de arranque — Hito 224 bloqueado por entorno (2026-12-28)
+
+- Render informa `build_ended` con `buildStatus=succeeded`; la imagen se construyó y el proceso Next.js llegó a `Ready in 9.8s`.
+- El supervisor inicia, pero los procesos `render` y `youtube` fallan repetidamente con `RuntimeError: Missing required environment variable`: `SUPABASE_SERVICE_ROLE_KEY` y `YOUTUBE_CLIENT_ID`, respectivamente. El supervisor reintenta ambos procesos.
+- El endpoint interno del supervisor `GET /healthz` pasó inicialmente a 200 mientras los workers arrancaban, y luego respondió 503 al detectar los workers caídos. La ruta pública `/api/health` incorpora `workerHealthy` como condición obligatoria y responde HTTP 503 cuando el supervisor está degradado. No hay evidencia de health check público healthy.
+- El deploy `dep-dcote4cipgvc738os1jg` permanece en `update_in_progress`; no se recibió `server_available` ni `deploy_ended`. No declarar lanzamiento exitoso.
+- El listado directo de variables Render sigue sin incluir las seis credenciales privadas requeridas. Aunque el usuario indicó que se encontraban en un grupo vinculado o directamente, el runtime demuestra que al menos dos no llegan al proceso. El conector no expone lectura/gestión de grupos vinculados. Debe corregirse la vinculación del grupo o cargar las claves directamente desde el panel privado de Render: `SUPABASE_SERVICE_ROLE_KEY`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`. No solicitar ni publicar valores secretos en ChatGPT.
+- Próximo paso: corregir variables en el servicio Render existente, revalidar solo nombres de claves (nunca valores), reiniciar/desplegar manualmente el mismo commit cuando la configuración esté correcta y comprobar que todos los workers requeridos se mantengan vivos, `/api/health` devuelva HTTP 200 y Render marque el deploy como live. AutoDeploy permanece OFF.
+- Hito 224 sigue abierto. No elevar el progreso global ni declarar InMemori 1.0 terminada.
