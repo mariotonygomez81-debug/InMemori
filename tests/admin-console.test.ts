@@ -353,7 +353,7 @@ test("admin console distinguishes loading from empty or unavailable data and exp
   assert.match(ui,/const \[loading,setLoading\]=useState\(true\)/);
   assert.match(ui,/aria-busy=\{loading\}/);
   assert.match(ui,/loading\?"Actualizando…":"↻ Actualizar"/);
-  assert.match(ui,/loading\?"Cargando…":"No disponible"/);
+  assert.match(ui,/loading\?"Cargando usuarios…":"No hay usuarios para este criterio\."/);
   assert.match(ui,/loading\|\|ordersSearching\?"Buscando órdenes…":"No hay órdenes que coincidan\."/);
   assert.match(ui,/loading\|\|memorialsSearching\?"Buscando homenajes…":"No hay homenajes que coincidan\."/);
 });
