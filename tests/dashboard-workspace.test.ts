@@ -772,7 +772,7 @@ test("Hito 215 filters the complete authenticated order history by existing comm
   assert.match(ordersRoute, /const rawStatus = url\.searchParams\.get\("status"\) \?\? "all"/);
   assert.match(ordersRoute, /const allowedStatuses = \["all", "pending", "confirmed", "processing", "shipped"\]/);
   assert.match(ordersRoute, /if \(!allowedStatuses\.includes\(rawStatus\)\)/);
-  assert.match(ordersRoute, /if \(rawStatus === "pending"\) query = query\.in\("status", \["draft", "pending_payment"\]\)/);
+  assert.match(ordersRoute, /if \(rawStatus === "pending"\) queryBuilder = queryBuilder\.in\("status", \["draft", "pending_payment"\]\)/);
   assert.match(ordersRoute, /if \(rawStatus === "confirmed"\) query = query\.eq\("status", "paid"\)/);
   assert.match(ordersRoute, /if \(rawStatus === "processing"\) query = query\.in\("status", \["queued_render", "ready_to_print", "printed"\]\)/);
   assert.match(ordersRoute, /if \(rawStatus === "shipped"\) query = query\.eq\("status", "shipped"\)/);
