@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de los handlers agregados en la rama de construcción; el inventario actual contiene 57 rutas API. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
+Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de los handlers agregados en la rama de construcción; el inventario actual contiene 65 rutas API. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
 
 ## Convenciones
 - CSRF M: middleware aplica a métodos mutadores. Rechaza Sec-Fetch-Site cross-site, Origin distinto y Referer distinto. Sin Origin/Referer exige Bearer o x-signature + x-request-id (firma verificada por el webhook). GET/HEAD/OPTIONS no requieren CSRF.
@@ -22,6 +22,7 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 | /api/admin/plans | GET, PATCH | Sesión + contexto admin global; PATCH valida precio y ejecuta RPC transaccional que vuelve a validar grant activo y registra auditoría | M en PATCH | PATCH JSON 8 KiB; GET sin cuerpo | no-store |
 | /api/admin/orders | GET | Sesión + contexto admin | Admin autorizado; listado y compradores acotados | — | — | no-store |
 | /api/admin/overview | GET | Sesión + contexto admin | Métricas agregadas según alcance administrativo | — | — | no-store |
+| /api/admin/runtime | GET | Sesión Supabase + contexto admin activo | Lee únicamente el supervisor local en loopback y proyecta estado, proceso, heartbeat y reinicios de cuatro workers; no devuelve errores crudos ni configuración | — | Sin cuerpo; timeout 1,5 s | private/no-store; Vary: Cookie |
 | /api/admin/users | GET | Sesión + contexto admin global; directorio paginado de 200 perfiles y grants, búsqueda opcional server-side por nombre/correo o UUID exacto | — | Query q hasta 120 caracteres y offset acotado; sin cuerpo | private/no-store; Vary: Cookie |
 | /api/admin/support/tickets | GET | Contexto administrativo activo (operations/global); solo metadatos de las conversaciones, sin cargar mensajes masivos | No aplica | Offset entero acotado; 50 conversaciones por página | private/no-store; Vary: Cookie |
 | /api/admin/support/tickets/[ticketId] | GET, PATCH | GET requiere contexto administrativo activo y devuelve mensajes de una conversación en páginas de 50; PATCH registra respuesta append-only y estado permitido mediante RPC que revalida el grant | PATCH same-origin | GET offset entero acotado; PATCH JSON 8 KiB | private/no-store; Vary: Cookie |
