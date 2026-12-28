@@ -78,7 +78,7 @@ class PartnerCommissionExceptionAdjustmentPostgresTests(unittest.TestCase):
     def case_for_event(self, event_id):
         with self.db.cursor() as cur:
             cur.execute(
-                """SELECT id,order_id,partner_id,settlement_id,settled_commission_ars,provider_status
+                """SELECT c.id,c.order_id,c.partner_id,c.settlement_id,c.settled_commission_ars,c.provider_status
                    FROM public.partner_commission_exception_cases c
                    JOIN public.payment_webhook_events e ON e.id=c.payment_event_id
                    WHERE e.provider_event_id=%s""",

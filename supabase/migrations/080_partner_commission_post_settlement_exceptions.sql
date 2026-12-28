@@ -179,7 +179,7 @@ begin
       row_number() over(order by created_at desc,id desc) as row_number
     from (
       select
-        c.id,c.payment_event_id,c.order_id,c.partner_id,
+        c.id as id,c.payment_event_id,c.order_id,c.partner_id,
         coalesce(pa.partner_code,'Aliado') as partner_code,
         c.settlement_id,s.reference as settlement_reference,
         pl.name as plan_name,o.amount_ars as order_amount_ars,
