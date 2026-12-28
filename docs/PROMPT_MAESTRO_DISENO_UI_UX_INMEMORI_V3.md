@@ -1350,3 +1350,7 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 ## Hito 222 — indicador de órdenes del dashboard (2026-12-28)
 - La tarjeta «Mis órdenes» debe mostrar el total owner-scoped devuelto por el conteo exacto del servidor, no la longitud de la primera página.
 - El subconteo de pagos verificados debe describirse como parcial cuando se calcula sobre las primeras 50 órdenes cargadas. Mantener el patrón de lista paginada y no aumentar la carga inicial.
+
+### Verificación Hito 222
+- CI del contrato de resumen de órdenes: 445/445 pruebas, TypeScript estricto y ESLint SUCCESS; 7/7 workflows PR y 2/2 push SUCCESS en SHA funcional `bacaea007b31e951ec0d239c6219a520f21289db`.
+- La tarjeta muestra total exacto sin aumentar carga inicial; el conteo de pagos verificados se describe como correspondiente a la página inicial. Sin validación visual de Figma: acceso MCP limitado por plan Starter.
