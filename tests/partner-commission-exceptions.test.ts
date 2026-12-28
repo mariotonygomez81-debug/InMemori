@@ -21,7 +21,7 @@ test("B2B exception API is admin-scoped, private and backed by server-only RPCs"
 });
 
 test("B2B exception review API validates bounded strict decisions and never accepts an actor id", () => {
-  assert.match(route, /readJsonBodyLimited\(request, 16384\)/);
+  assert.match(route, /readJsonBodyLimited\(request, 16_384\)/);
   assert.match(route, /\.strict\(\)/);
   assert.match(route, /adjustment_recorded/);
   assert.match(route, /no_adjustment_required/);
