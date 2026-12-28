@@ -1386,3 +1386,19 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Se verificó en logs el arranque de Next.js, supervisor y workers; `claim_paid_photo_storage_cleanup` respondió HTTP 200 y `GET /healthz` respondió 200.
 - La base principal aún no tiene usuarios, perfiles ni grants administrativos. La vista administrativa y el dashboard están desplegados, pero la validación visual/funcional autenticada real queda pendiente de registrar la cuenta designada. No declarar que los recorridos están validados solo por compilar.
 - Mantener AutoDeploy OFF, servicio único y diseño actual. No crear cuentas con credenciales inventadas ni datos de prueba en producción.
+
+
+## Hito 229 — cierre de navegación y accesibilidad (2026-12-28)
+
+- Usuario: dock inferior móvil de cinco accesos, safe-area y sin navegación horizontal duplicada; escritorio mantiene sidebar.
+- Administrador: navegación móvil compacta, resumen de métricas más eficiente y agrupación de métricas secundarias; escritorio conserva sidebar.
+- Foco visible para links y controles; estados disabled con señal visual y cursor apropiado.
+- CI push #2161 SUCCESS y deploy Render `dep-dcpcuq7lot8c73d3m5v0` LIVE sobre SHA `e8a19fde324ea7b6e5248d2254663683a1b63549`. Render acepta el health check configurado `/api/health`; no se dispone de respuesta HTTP independiente ni validación visual autenticada.
+- Figma real no editado por permisos View-only. El alcance es incremental; no presentarlo como rediseño completo.
+
+## Hito 230 — entrada móvil al Centro de Administración (en curso)
+
+- El enlace «Administración» debe ser visible y accesible desde el header del dashboard del titular en todos los tamaños de pantalla, pero solo cuando la RPC `get_current_admin_access` devuelve acceso vigente.
+- Mantener dock inferior del Usuario con cinco accesos y no convertir aliados B2B en tipo de cuenta.
+- Botón/enlace con altura táctil mínima de 40 px, contraste suficiente y foco visible. La ruta `/admin` continúa verificando la sesión y el grant en servidor.
+- La implementación y la prueba de regresión están en `main`; CI automática pendiente.
