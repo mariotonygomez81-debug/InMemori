@@ -81,6 +81,7 @@ export default async function DashboardPage() {
     <main className="inmemori-workspace min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] lg:pb-0">
       <header className="inmemori-workspace-header sticky top-0 z-30 border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-7 lg:px-10">
+          <div className="lg:hidden"><InMemoriLogo /></div>
           <div className="hidden lg:block"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#A66B4B]">MI ESPACIO / RESUMEN</p><p className="mt-1 text-sm font-semibold text-[#172B29]">Tus historias, siempre cerca</p></div>
           <div className="flex items-center gap-2 sm:gap-3">
             {adminAccess && <Link href="/admin" className="hidden rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:inline-flex">Administración</Link>}
