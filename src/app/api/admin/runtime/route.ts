@@ -61,6 +61,12 @@ export async function GET() {
     const payload: unknown = await response.json();
     if (!payload || typeof payload !== "object") throw new Error("INVALID_SUPERVISOR_PAYLOAD");
     const source = payload as Record<string, unknown>;
+    if (source.service !== "inmemori-worker-supervisor") {
+      return NextResponse.json(
+        { status: "degraded", error: "La respuesta no corresponde al supervisor esperado.", workers: {} },
+        { status: 503, headers: { "Cache-Control": "private, no-store", "Vary": "Cookie" } }
+      );
+    }
     const sourceWorkers = source.workers && typeof source.workers === "object"
       ? source.workers as Record<string, unknown>
       : {};
