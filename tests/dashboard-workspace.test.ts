@@ -30,6 +30,9 @@ test("member workspace exposes responsive navigation to every existing dashboard
 
 test("dashboard keeps existing authenticated and payment-gated actions", () => {
   assert.match(dashboard, /if \(authError \|\| !user\) redirect\("\/login"\)/);
+  assert.match(dashboard, /Abrir Centro de Administración/);
+  assert.match(dashboard, /inline-flex min-h-10 items-center rounded-xl/);
+  assert.doesNotMatch(dashboard, /className="hidden rounded-xl border border-slate-200[^"]*sm:inline-flex"/);
   assert.match(dashboard, /get_current_admin_access/);
   assert.match(dashboard, /mp_provider_status === "approved"/);
   assert.match(dashboard, /CreateMemorialForm/);
