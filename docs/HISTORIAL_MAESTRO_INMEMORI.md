@@ -9836,3 +9836,23 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Supabase principal consultado en modo lectura: `auth.users=1`, `profiles=1`, `admin_access_grants` activos=1, `memorials=0`, `orders=0`. La única fila de perfil tiene `role=admin`; el grant vigente tiene `access_level=admin`, `scope=global`, `reason_code=designated_owner_bootstrap`. No se consultó ni registró correo, nombre ni UUID.
 - Se corrigió el enlace de acceso administrativo en `src/app/dashboard/page.tsx`: ya no queda oculto por debajo del breakpoint `sm`; se mantiene condicionado al grant efectivo consultado por RPC. No se cambia la autoridad del servidor ni se agrega un rol.
 - Se añadió una aserción de regresión en `tests/dashboard-workspace.test.ts`. Commit funcional `35da7a198cb33e96c1e66c6dc71c3f6339c9730e`; commit de prueba `ca67042e65fee51b393fd29b020499f7a2cc837f`. CI automática push #2163 aparece en cola al momento del registro. No desplegar todavía; esperar CI.
+
+
+## Hito 230 — acceso móvil al Centro de Administración (2026-12-28)
+
+**Objetivo:** hacer visible el acceso al Centro de Administración desde el dashboard del titular en pantallas móviles, sin ampliar autoridad ni alterar la navegación principal del Usuario.
+
+**Implementación:**
+- `src/app/dashboard/page.tsx`: el enlace «Administración» dejó de ocultarse por debajo del breakpoint `sm`; conserva etiqueta accesible, superficie táctil y foco visible.
+- El enlace continúa condicionado por la respuesta de `get_current_admin_access`; el servidor de `/admin` conserva la comprobación independiente de sesión y grant. No se alteraron roles, grants, RLS ni cuentas.
+- `tests/dashboard-workspace.test.ts`: regresión para la etiqueta accesible, clases móviles y ausencia de la regla anterior que ocultaba el enlace.
+- Commits: funcional `35da7a198cb33e96c1e66c6dc71c3f6339c9730e`; prueba `ca67042e65fee51b393fd29b020499f7a2cc837f`; HEAD documental/desplegado `2f3a9502e2905dd3f1b0fe8870fa49febbcb8d91`.
+
+**Verificación y despliegue:**
+- GitHub Actions push #2162 sobre el commit funcional: SUCCESS.
+- GitHub Actions push #2163 sobre la regresión: SUCCESS.
+- Render principal `srv-dcia3jec6qcc73b60s00`, deploy manual `dep-dcpd1anb9u1s73are1c0`: build `succeeded`, deploy `succeeded`, estado final `live`; commit desplegado exacto `2f3a9502e2905dd3f1b0fe8870fa49febbcb8d91`.
+- `main` se verificó en el mismo SHA. Servicio sigue en plan Free, una instancia y AutoDeploy OFF.
+- Render mantiene `/api/health` como health-check path y aceptó el despliegue. No se obtuvo una prueba HTTP independiente ni inspección visual autenticada en dispositivo móvil; no se declara E2E completo.
+
+**Resultado:** Hito 230 cerrado como implementado, CI-verified y desplegado. Sin escrituras en Supabase/Storage, migraciones, operaciones financieras, cambios de grants, secretos, configuración Render ni recursos adicionales. Progreso global se mantiene en 96% provisional.
