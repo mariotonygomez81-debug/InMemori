@@ -184,7 +184,7 @@ export function OrderStatusItem({ initialOrder, planName, createdAt }: {
           ? <Link href={`/dashboard/create/${order.id}`} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700">Crear / continuar homenaje</Link>
           : isPaymentRetryAvailable(order)
             ? <button type="button" onClick={() => void retryPayment()} disabled={checking} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#D97706] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{checking ? "Preparando…" : "Reintentar pago"}</button>
-            : <span className="text-xs text-slate-500">El asistente se habilitará al verificar el pago.</span>}
+            : <span className="max-w-sm text-xs leading-5 text-slate-600">Podés crear una vista previa privada sin pagar. El asistente completo de tu plan se habilita al verificar el pago.</span>}
       </div>
 
       <section className="rounded-2xl border border-[#17232B]/10 bg-[#F7F3EB] p-4" aria-label="Seguimiento de tu pedido">
