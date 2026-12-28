@@ -262,11 +262,14 @@ button, input, textarea, select { font: inherit; }
   text-transform: uppercase;
 }
 .inmemori-admin-console table tbody tr:hover { background: #F4F0E8; }
-.inmemori-admin-console button:not(:disabled):focus-visible,
-.inmemori-workspace a:focus-visible,
-.inmemori-workspace button:focus-visible {
+.inmemori-admin-console :is(button, a, input, select, textarea):focus-visible,
+.inmemori-workspace :is(a, button, input, select, textarea):focus-visible {
   outline: 2px solid #8B6845;
   outline-offset: 3px;
+}
+.inmemori-admin-console :is(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+  opacity: .58;
 }
 @media (max-width: 767px) {
   .inmemori-workspace-panel { border-radius: 22px; padding: 1.1rem; }
