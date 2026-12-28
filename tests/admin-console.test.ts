@@ -95,6 +95,7 @@ test("B2B commission settlement is durable, append-only, verified and audited",(
   assert.match(sql,/reject_partner_commission_settlement_mutation/);
   assert.match(sql,/grant execute on function public\.admin_record_partner_commission_settlement/);
   assert.match(api,/getAdminContext\(\)/);
+  assert.match(api,/runtime = "nodejs"/);
   assert.match(api,/admin_record_partner_commission_settlement/);
   assert.match(api,/readJsonBodyLimited/);
   assert.match(ui,/Registrar liquidación realizada/);
