@@ -29,6 +29,8 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     const { data, error } = await admin.from("preview_drafts").insert({
       ...parsed.data,
+      story_purpose: parsed.data.story_purpose,
+      life_status: parsed.data.life_status,
       birth_date: parsed.data.birth_date || null,
       death_date: parsed.data.death_date || null,
       epitaph: parsed.data.epitaph || null,
@@ -38,7 +40,9 @@ export async function POST(request: Request) {
     }).select("id,expires_at").single();
     if (error || !data) return NextResponse.json({ error: "No se pudo crear la vista previa." }, { status: 503 });
 
-    const response = NextResponse.json({ id: data.id, expires_at: data.expires_at }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    // Return the bearer token once so the visitor can keep a portable recovery link.
+    // The token is never persisted in browser storage or server logs.
+    const response = NextResponse.json({ id: data.id, expires_at: data.expires_at, recovery_token: token }, { status: 201, headers: { "Cache-Control": "no-store" } });
     response.cookies.set(previewCookieName(data.id), token, {
       httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
       path: `/api/preview-drafts/${data.id}`, maxAge: PREVIEW_TTL_SECONDS

@@ -9,7 +9,7 @@ import { PAID_PHOTO_MAX_BYTES, paidPhotoExtension, paidPhotoPlanLimit, validPaid
 
 const BUCKET = "memorial-uploads";
 const uuidSchema = z.string().uuid();
-type Context = { params: { id: string } };
+type Context = { params: Promise<{ id: string }> };
 
 export const maxDuration = 300;
 
@@ -32,15 +32,19 @@ async function readBoundedPhotoForm(request: Request): Promise<FormData | null> 
 }
 
 
-async function getOwnerContext(memorialId: string) {
+async function getOwnerContext(memorialId: string, allowPublishedRead = false) {
   const userClient = await createClient();
   const { data: { user }, error: authError } = await userClient.auth.getUser();
-  if (authError || !user) return { response: NextResponse.json({ error: "Iniciá sesión." }, { status: 401 }) };
+  if (authError) return { response: NextResponse.json({ error: "No se pudo verificar la sesión." }, { status: 503 }) };
+  if (!user) return { response: NextResponse.json({ error: "Iniciá sesión." }, { status: 401 }) };
   const { data: memorial, error } = await userClient.from("memorials")
     .select("id,user_id,order_id,is_public,is_preview_draft,orders(id,user_id,status,paid_at,mp_payment_id,mp_provider_status,amount_ars,plans(slug,max_photos,price_ars))")
     .eq("id", memorialId).eq("user_id", user.id).maybeSingle();
-  if (error || !memorial || !memorial.order_id || memorial.is_public || !memorial.is_preview_draft) {
-    return { response: NextResponse.json({ error: "No se encontró un homenaje pago propio editable." }, { status: 404 }) };
+  if (error) return { response: NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 }) };
+  const isPrivateDraft = memorial?.is_preview_draft === true && memorial.is_public === false;
+  const isPublished = memorial?.is_preview_draft === false && memorial.is_public === true;
+  if (!memorial || !memorial.order_id || (!isPrivateDraft && !(allowPublishedRead && isPublished))) {
+    return { response: NextResponse.json({ error: "No se encontró un homenaje pago propio disponible." }, { status: 404 }) };
   }
   const order = Array.isArray(memorial.orders) ? memorial.orders[0] : memorial.orders;
   const plan = order && (Array.isArray(order.plans) ? order.plans[0] : order.plans);
@@ -51,7 +55,7 @@ async function getOwnerContext(memorialId: string) {
   }
   const limit = paidPhotoPlanLimit(plan.slug, Number(plan.max_photos));
   if (!limit) return { response: NextResponse.json({ error: "El plan contratado no tiene un cupo fotográfico válido." }, { status: 409 }) };
-  return { userClient, user, memorial, order, plan, limit };
+  return { userClient, user, memorial, order, plan, limit, isPublished };
 }
 
 function rpcStatus(message: string): number {
@@ -62,21 +66,35 @@ function rpcStatus(message: string): number {
   return 500;
 }
 
-export async function GET(_request: Request, { params }: Context) {
-  if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function GET(_request: Request, { params }: Context) { const { id } = await params; 
+  const privateHeaders = { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" };
+  if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400, headers: privateHeaders });
   try {
-    const ctx = await getOwnerContext(params.id);
-    if ("response" in ctx) return ctx.response;
+    const ctx = await getOwnerContext(id, true);
+    if ("response" in ctx && ctx.response) {
+      for (const [name, value] of Object.entries(privateHeaders)) ctx.response.headers.set(name, value);
+      return ctx.response;
+    }
     const admin = createAdminClient();
     const { data, error } = await admin.from("media_items").select("id,storage_path,sort_order,created_at,mime_type,byte_size")
-      .eq("memorial_id", params.id).eq("owner_id", ctx.user.id).eq("media_type", "photo").eq("upload_status", "ready").order("sort_order", { ascending: true });
-    if (error) return NextResponse.json({ error: "No se pudo recuperar la galería." }, { status: 500 });
-    const photos = await Promise.all((data ?? []).map(async photo => {
+      .eq("memorial_id", id).eq("owner_id", ctx.user.id).eq("media_type", "photo").eq("upload_status", "ready").order("sort_order", { ascending: true });
+    if (error) return NextResponse.json({ error: "No se pudo recuperar la galería. Intentá nuevamente." }, { status: 503, headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" } });
+    const signedPhotos = await Promise.all((data ?? []).map(async photo => {
       const { data: signed, error: signedError } = await admin.storage.from(BUCKET).createSignedUrl(photo.storage_path, 900);
-      return { id: photo.id, sort_order: photo.sort_order, created_at: photo.created_at, mime_type: photo.mime_type, byte_size: photo.byte_size, url: signedError ? null : signed?.signedUrl ?? null };
+      return { photo, signedUrl: signed?.signedUrl, error: signedError };
     }));
-    return NextResponse.json({ photos, limit: ctx.limit, count: photos.length, remaining: Math.max(0, ctx.limit - photos.length), plan: ctx.plan.slug }, { headers: { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" } });
-  } catch { return NextResponse.json({ error: "La galería no está disponible." }, { status: 503 }); }
+    if (signedPhotos.some(item => item.error || typeof item.signedUrl !== "string" || !item.signedUrl)) {
+      return NextResponse.json({ error: "No se pudieron preparar todas las fotografías de la galería." }, {
+        status: 503,
+        headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" }
+      });
+    }
+    const photos = signedPhotos.map(({ photo, signedUrl }) => ({
+      id: photo.id, sort_order: photo.sort_order, created_at: photo.created_at,
+      mime_type: photo.mime_type, byte_size: photo.byte_size, url: signedUrl as string
+    }));
+    return NextResponse.json({ photos, limit: ctx.limit, count: photos.length, remaining: Math.max(0, ctx.limit - photos.length), plan: ctx.plan.slug, published: ctx.isPublished }, { headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" } });
+  } catch { return NextResponse.json({ error: "La galería no está disponible." }, { status: 503, headers: { "Cache-Control": "private, no-store, max-age=0, must-revalidate", "Vary": "Cookie" } }); }
 }
 
 async function postFreePreviewPhoto(request: Request, memorialId: string, userId: string, userClient: Awaited<ReturnType<typeof createClient>>) {
@@ -145,8 +163,8 @@ async function postFreePreviewPhoto(request: Request, memorialId: string, userId
   }
 }
 
-export async function POST(request: Request, { params }: Context) {
-  if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function POST(request: Request, { params }: Context) { const { id } = await params; 
+  if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   let admin: ReturnType<typeof createAdminClient> | null = null;
   let mediaId: string | null = null;
   let storagePath: string | null = null;
@@ -154,14 +172,16 @@ export async function POST(request: Request, { params }: Context) {
   try {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
-    if (authError || !user) return NextResponse.json({ error: "Iniciá sesión." }, { status: 401 });
+    if (authError) return NextResponse.json({ error: "No se pudo verificar la sesión. Intentá nuevamente." }, { status: 503 });
+    if (!user) return NextResponse.json({ error: "Iniciá sesión." }, { status: 401 });
     const { data: ownedMemorial, error: ownedError } = await userClient.from("memorials")
-      .select("id,order_id,is_preview_draft,is_public").eq("id",params.id).eq("user_id",user.id).maybeSingle();
-    if (ownedError || !ownedMemorial || !ownedMemorial.is_preview_draft || ownedMemorial.is_public) {
+      .select("id,order_id,is_preview_draft,is_public").eq("id",id).eq("user_id",user.id).maybeSingle();
+    if (ownedError) return NextResponse.json({ error: "No se pudo verificar el borrador. Intentá nuevamente." }, { status: 503 });
+    if (!ownedMemorial || !ownedMemorial.is_preview_draft || ownedMemorial.is_public) {
       return NextResponse.json({ error: "No se encontró un borrador propio editable." }, { status: 404 });
     }
-    if (!ownedMemorial.order_id) return await postFreePreviewPhoto(request,params.id,user.id,userClient);
-    const ctx = await getOwnerContext(params.id);
+    if (!ownedMemorial.order_id) return await postFreePreviewPhoto(request,id,user.id,userClient);
+    const ctx = await getOwnerContext(id);
     if ("response" in ctx) return ctx.response;
     ownerId = ctx.user.id;
     const form = await readBoundedPhotoForm(request);
@@ -177,10 +197,10 @@ export async function POST(request: Request, { params }: Context) {
     const replacementId = replacementValue ? String(replacementValue) : null;
     if (replacementId && !uuidSchema.safeParse(replacementId).success) return NextResponse.json({ error: "Identificador de reemplazo inválido." }, { status: 400 });
     admin = createAdminClient();
-    storagePath = `${ctx.user.id}/${params.id}/${crypto.randomUUID()}.${extension}`;
+    storagePath = `${ctx.user.id}/${id}/${crypto.randomUUID()}.${extension}`;
     const contentHash = createHash("sha256").update(Buffer.from(await file.arrayBuffer())).digest("hex");
     const { data: reservation, error: reserveError } = await admin.rpc("reserve_paid_memorial_photo", {
-      p_memorial_id: params.id, p_owner_id: ctx.user.id, p_storage_path: storagePath,
+      p_memorial_id: id, p_owner_id: ctx.user.id, p_storage_path: storagePath,
       p_mime_type: file.type, p_byte_size: file.size, p_content_sha256: contentHash, p_replacement_id: replacementId
     }).single();
     if (reserveError || !reservation) {
@@ -191,7 +211,7 @@ export async function POST(request: Request, { params }: Context) {
         // replay; pending/deleting rows remain non-success and follow normal recovery.
         const { data: existingPhoto, error: duplicateLookupError } = await admin.from("media_items")
           .select("id,sort_order,created_at,mime_type,byte_size")
-          .eq("memorial_id", params.id).eq("owner_id", ctx.user.id)
+          .eq("memorial_id", id).eq("owner_id", ctx.user.id)
           .eq("media_type", "photo").eq("content_sha256", contentHash)
           .eq("upload_status", "ready").maybeSingle();
         if (!duplicateLookupError && existingPhoto) {
@@ -220,25 +240,25 @@ export async function POST(request: Request, { params }: Context) {
   }
 }
 
-export async function PATCH(request: Request, { params }: Context) {
-  if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function PATCH(request: Request, { params }: Context) { const { id } = await params; 
+  if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   try {
-    const ctx = await getOwnerContext(params.id);
+    const ctx = await getOwnerContext(id);
     if ("response" in ctx) return ctx.response;
     let raw: unknown; try { raw = await readJsonBodyLimited(request, 8192); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Orden de fotografías inválido." }, { status: 400 }); }
     const body = z.object({ photoIds: z.array(z.string().uuid()).max(60) }).strict().safeParse(raw);
     if (!body.success) return NextResponse.json({ error: "Orden de fotografías inválido." }, { status: 400 });
     const admin = createAdminClient();
-    const { error } = await admin.rpc("reorder_paid_memorial_photos", { p_memorial_id: params.id, p_owner_id: ctx.user.id, p_photo_ids: body.data.photoIds });
+    const { error } = await admin.rpc("reorder_paid_memorial_photos", { p_memorial_id: id, p_owner_id: ctx.user.id, p_photo_ids: body.data.photoIds });
     if (error) return NextResponse.json({ error: "No se pudo guardar el orden de la galería." }, { status: rpcStatus(error.message) });
     return NextResponse.json({ success: true });
   } catch { return NextResponse.json({ error: "No se pudo ordenar la galería." }, { status: 503 }); }
 }
 
-export async function DELETE(request: Request, { params }: Context) {
-  if (!uuidSchema.safeParse(params.id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+export async function DELETE(request: Request, { params }: Context) { const { id } = await params; 
+  if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   try {
-    const ctx = await getOwnerContext(params.id);
+    const ctx = await getOwnerContext(id);
     if ("response" in ctx) return ctx.response;
     let raw: unknown; try { raw = await readJsonBodyLimited(request, 8192); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Fotografía inválida." }, { status: 400 }); }
     const body = z.object({ mediaId: z.string().uuid() }).strict().safeParse(raw);

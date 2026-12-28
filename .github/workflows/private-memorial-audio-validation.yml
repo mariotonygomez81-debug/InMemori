@@ -1,0 +1,53 @@
+name: Private memorial audio validation helpers
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - chore/reproducible-npm-lock
+    paths:
+      - "src/lib/memorial-audio-validation.ts"
+      - "src/app/api/memorials/**/audio/route.ts"
+      - "src/app/api/memorials/[id]/render/route.ts"
+      - "src/app/dashboard/create/[orderId]/page.tsx"
+      - "src/components/memorials/RenderMemorialPanel.tsx"
+      - "src/lib/memorial-audio-feature.ts"
+      - "src/lib/render-audio-options.ts"
+      - "middleware.ts"
+      - "tests/memorial-audio-api-contract.test.ts"
+      - "tests/memorial-audio-api-handlers.test.ts"
+      - "tests/memorial-audio-validation.test.ts"
+      - "tests/memorial-audio-ui-contract.test.ts"
+      - "tests/render-audio-options.test.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - ".github/workflows/private-memorial-audio-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  memorial-audio-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: TypeScript strict check
+        run: npm run typecheck
+      - name: Run focused audio validation tests
+        run: npm run test:memorial-audio
+      - name: Run private audio API contract tests
+        run: npm run test:memorial-audio-api
+      - name: Run injected private audio route handler tests
+        run: npm run test:memorial-audio-api-handlers
+      - name: Run private audio UI and per-job option contracts
+        run: npm run test:memorial-audio-ui

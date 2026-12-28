@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 type Capsule = {
   id:string; title:string; message:string; unlock_date:string;
@@ -12,8 +12,11 @@ const dateLabel=(value:string)=>new Intl.DateTimeFormat("es-AR",{dateStyle:"medi
 const localInput=(value:string)=>{const date=new Date(value);return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};
 
 export default function MemorialTimeCapsulesManager({memorialId,published}:{memorialId:string;published:boolean}) {
-  const [capsules,setCapsules]=useState<Capsule[]>([]);
+  const [capsules,setCapsules]=useState<Capsule[]|null>(null);
   const [loaded,setLoaded]=useState(false);
+  const [loadedMemorialId,setLoadedMemorialId]=useState<string|null>(null);
+  const requestVersion=useRef(0);
+  const activeMemorialId=useRef<string|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
@@ -23,22 +26,65 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
   const [editing,setEditing]=useState<string|null>(null);
 
   const refresh=useCallback(async()=>{
-    const response=await fetch(`/api/memorials/${memorialId}/time-capsules`,{cache:"no-store"});
-    const data=await response.json();
-    if(!response.ok)throw new Error(data.error||"No se pudieron cargar las cápsulas.");
-    setCapsules((data as Payload).capsules||[]);
+    if(activeMemorialId.current!==memorialId)return false;
+    const requestedMemorialId=memorialId;
+    const version=++requestVersion.current;
+    setError("");
+    try{
+      const response=await fetch(`/api/memorials/${requestedMemorialId}/time-capsules`,{cache:"no-store"});
+      const data=await response.json();
+      if(version!==requestVersion.current||activeMemorialId.current!==requestedMemorialId)return false;
+      if(!response.ok)throw new Error(data.error||"No se pudieron cargar las cápsulas.");
+      if(!data||!Array.isArray(data.capsules))throw new Error("La respuesta de cápsulas no es válida.");
+      setCapsules(data.capsules as Capsule[]);
+      setLoadedMemorialId(requestedMemorialId);
+      return true;
+    }catch(e){
+      // Keep the last confirmed snapshot visible if a post-mutation refresh fails.
+      if(version!==requestVersion.current||activeMemorialId.current!==requestedMemorialId)return false;
+      setError(e instanceof Error?e.message:"No se pudieron cargar las cápsulas.");
+      setLoadedMemorialId(requestedMemorialId);
+      return false;
+    }finally{
+      if(version===requestVersion.current&&activeMemorialId.current===requestedMemorialId)setLoaded(true);
+    }
   },[memorialId]);
-  useEffect(()=>{refresh().catch(e=>setError(e instanceof Error?e.message:"No se pudieron cargar las cápsulas.")).finally(()=>setLoaded(true));},[refresh]);
+  useEffect(()=>{
+    activeMemorialId.current=memorialId;
+    requestVersion.current+=1;
+    setCapsules(null);
+    setLoaded(false);
+    setLoadedMemorialId(null);
+    setBusy(false);
+    setError("");
+    setMessage("");
+    resetForm();
+    void refresh();
+    return ()=>{
+      requestVersion.current+=1;
+      if(activeMemorialId.current===memorialId)activeMemorialId.current=null;
+    };
+  },[refresh,memorialId]);
 
   async function act(method:string,bodyData:unknown,success:string):Promise<boolean> {
+    const requestedMemorialId=memorialId;
     setBusy(true);setError("");setMessage("");
     try{
-      const response=await fetch(`/api/memorials/${memorialId}/time-capsules`,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(bodyData),cache:"no-store"});
+      const response=await fetch(`/api/memorials/${requestedMemorialId}/time-capsules`,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(bodyData),cache:"no-store"});
       const data=await response.json();
+      if(activeMemorialId.current!==requestedMemorialId)return false;
       if(!response.ok)throw new Error(data.error||"No se pudo completar la operación.");
-      setMessage(success);await refresh();return true;
-    }catch(e){setError(e instanceof Error?e.message:"No se pudo completar la operación.");return false;}
-    finally{setBusy(false);}
+      // The mutation is confirmed by the server; a failed follow-up read must not
+      // turn it into a retryable failure (especially for capsule creation).
+      setMessage(success);
+      await refresh();
+      return true;
+    }catch(e){
+      if(activeMemorialId.current===requestedMemorialId)setError(e instanceof Error?e.message:"No se pudo completar la operación.");
+      return false;
+    }finally{
+      if(activeMemorialId.current===requestedMemorialId)setBusy(false);
+    }
   }
   function resetForm(){setTitle("");setBody("");setUnlockAt("");setEditing(null);}
   async function submit(e:FormEvent){
@@ -51,7 +97,11 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
       : await act("POST",{title,message:body,unlockDate:date.toISOString()},"Cápsula creada y guardada en privado.");
     if(saved)resetForm();
   }
-  if(!loaded)return <section className="mt-4 rounded-xl border border-slate-200 p-4 text-sm text-slate-500">Cargando cápsulas del tiempo…</section>;
+  if(!loaded||loadedMemorialId!==memorialId)return <section className="mt-4 rounded-xl border border-slate-200 p-4 text-sm text-slate-500">Cargando cápsulas del tiempo…</section>;
+  if(!capsules)return <section className="mt-4 rounded-xl border border-red-200 bg-white p-4 text-sm text-red-800" role="alert">
+    <p>{error||"No se pudieron cargar las cápsulas del tiempo."}</p>
+    <button type="button" onClick={()=>{void refresh();}} className="mt-3 rounded-full border border-red-300 px-4 py-2 font-semibold">Reintentar lectura</button>
+  </section>;
   return <section className="mt-4 rounded-xl border border-amber-200 bg-white p-4 sm:p-5" aria-labelledby={`capsules-title-${memorialId}`}>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div><h4 id={`capsules-title-${memorialId}`} className="font-semibold">Cápsulas del tiempo</h4><p className="mt-1 text-xs text-slate-500">Hasta 10 cápsulas por homenaje · Solo el titular puede leerlas antes de su apertura.</p></div>

@@ -49,7 +49,8 @@ export function validateMercadoPagoPayment(payment: MercadoPagoPayment, order: E
   if (!["approved","pending","in_process","authorized","rejected","cancelled","in_mediation","refunded","partially_refunded","charged_back"].includes(payment.status)) {
     return { ok: false, reason: "UNSUPPORTED_PROVIDER_STATUS" };
   }
-  if (order.status === "paid") {
+  const paidOrderStatuses = new Set(["paid", "queued_render", "ready_to_print", "printed", "shipped"]);
+  if (paidOrderStatuses.has(order.status)) {
     if (order.mp_payment_id && String(payment.id) === order.mp_payment_id) {
       return { ok: true, orderId: order.id, paymentId: String(payment.id), status: payment.status, amountArs: order.amount_ars, currency: "ARS" };
     }
@@ -66,7 +67,8 @@ export function paymentPayloadDigest(payment: MercadoPagoPayment): string {
   return createHash("sha256").update(JSON.stringify({
     id: String(payment.id), status: payment.status,
     transaction_amount: payment.transaction_amount, currency_id: payment.currency_id,
-    external_reference: payment.external_reference
+    external_reference: payment.external_reference,
+    transaction_amount_refunded: (payment as MercadoPagoPayment & { transaction_amount_refunded?: number }).transaction_amount_refunded ?? null
   })).digest("hex");
 }
 

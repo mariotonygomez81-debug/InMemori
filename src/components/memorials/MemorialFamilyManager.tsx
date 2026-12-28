@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type PublicLink = { id: string; slug: string; full_name: string; category: string; relationship: string };
 type Incoming = { id: string; slug: string; full_name: string; category: string; relationship: string; created_at: string };
 type State = { published: boolean; consentEnabled: boolean; familyLinks: PublicLink[]; incomingRequests: Incoming[]; outgoingRequests: Incoming[] };
 const relationships = [
-  ["parent","Es progenitor/a de"],["child","Es hijo/a de"],["spouse","Es cónyuge de"],
-  ["sibling","Es hermano/a de"],["grandparent","Es abuelo/a de"],["grandchild","Es nieto/a de"],["other","Otro vínculo"]
+  ["parent","El otro homenaje es progenitor/a de este"],["child","El otro homenaje es hijo/a de este"],["spouse","El otro homenaje es cónyuge de este"],
+  ["sibling","El otro homenaje es hermano/a de este"],["grandparent","El otro homenaje es abuelo/a de este"],["grandchild","El otro homenaje es nieto/a de este"],["other","Otro vínculo"]
 ] as const;
 const labels: Record<string,string> = Object.fromEntries(relationships);
 
@@ -18,27 +18,62 @@ export default function MemorialFamilyManager({ memorialId }: { memorialId: stri
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
   const [error,setError] = useState("");
+  const refreshVersion = useRef(0);
+  const activeMemorialId = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const response = await fetch(`/api/memorials/${memorialId}/family`,{cache:"no-store"});
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "No se pudo cargar el árbol familiar.");
-    setState(data as State);
+    if (activeMemorialId.current !== memorialId) return;
+    const requestVersion = ++refreshVersion.current;
+    const requestedMemorialId = memorialId;
+    setError("");
+    try {
+      const response = await fetch(`/api/memorials/${requestedMemorialId}/family`,{cache:"no-store"});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudo cargar el árbol familiar.");
+      if (requestVersion !== refreshVersion.current || activeMemorialId.current !== requestedMemorialId) return;
+      setState(data as State);
+    } catch (e) {
+      if (requestVersion !== refreshVersion.current || activeMemorialId.current !== requestedMemorialId) return;
+      throw e;
+    }
   },[memorialId]);
-  useEffect(() => { refresh().catch(e => setError(e instanceof Error ? e.message : "No se pudo cargar el árbol familiar.")); },[refresh]);
+  useEffect(() => {
+    activeMemorialId.current = memorialId;
+    refreshVersion.current += 1;
+    setState(null);
+    setTargetSlug("");
+    setRelationship("sibling");
+    setBusy(false);
+    setMessage("");
+    setError("");
+    void refresh().catch(e => {
+      if (refreshVersion.current > 0) setError(e instanceof Error ? e.message : "No se pudo cargar el árbol familiar.");
+    });
+    return () => {
+      refreshVersion.current += 1;
+      if (activeMemorialId.current === memorialId) activeMemorialId.current = null;
+    };
+  },[refresh,memorialId]);
 
-  async function act(url:string,method:string,body:unknown,success:string) {
+  async function act(url:string,method:string,body:unknown,success:string): Promise<boolean> {
     setBusy(true); setError(""); setMessage("");
     try {
       const response = await fetch(url,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo completar la operación.");
-      setMessage(success); await refresh();
-    } catch(e) { setError(e instanceof Error ? e.message : "No se pudo completar la operación."); }
-    finally { setBusy(false); }
+      setMessage(success);
+      try { await refresh(); }
+      catch(e) { setError(e instanceof Error ? e.message : "La operación se confirmó, pero no se pudo actualizar la lectura."); }
+      return true;
+    } catch(e) {
+      setError(e instanceof Error ? e.message : "No se pudo completar la operación.");
+      return false;
+    } finally { setBusy(false); }
   }
 
-  if (!state) return <section className="mt-4 rounded-xl border border-slate-200 p-4 text-sm text-slate-500">Cargando administración familiar…</section>;
+  if (!state) return <section className="mt-4 rounded-xl border border-slate-200 p-4 text-sm text-slate-500">
+    {error ? <div className="space-y-3"><p role="alert" className="text-red-700">{error}</p><button type="button" onClick={() => refresh().catch(e => setError(e instanceof Error ? e.message : "No se pudo cargar el árbol familiar."))} className="rounded-full border border-slate-300 px-4 py-2 font-semibold text-slate-700">Reintentar lectura</button></div> : "Cargando administración familiar…"}
+  </section>;
   return <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4" aria-labelledby={`family-title-${memorialId}`}>
     <h4 id={`family-title-${memorialId}`} className="font-semibold">Árbol genealógico y vínculos familiares</h4>
     {!state.published ? <p className="mt-2 text-sm text-slate-600">Publicá primero este homenaje para administrar vínculos públicos.</p> : <>
@@ -51,11 +86,11 @@ export default function MemorialFamilyManager({ memorialId }: { memorialId: stri
         <span><strong>Autorizo mostrar el árbol familiar de este homenaje.</strong><span className="block text-xs text-slate-500">Los vínculos solo serán visibles cuando ambos titulares hayan habilitado esta opción, ambos homenajes sigan publicados y la relación haya sido aprobada.</span></span>
       </label>
       {state.consentEnabled && <>
-        <form className="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={e => { e.preventDefault(); void act(`/api/memorials/${memorialId}/family`,"POST",{targetSlug:targetSlug.trim(),relationship},"Solicitud familiar enviada para aprobación."); setTargetSlug(""); }}>
+        <form className="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={async e => { e.preventDefault(); const confirmed = await act(`/api/memorials/${memorialId}/family`,"POST",{targetSlug:targetSlug.trim(),relationship},"Solicitud familiar enviada para aprobación."); if (confirmed) setTargetSlug(""); }}>
           <label className="text-xs text-slate-600">Slug del otro homenaje público
             <input value={targetSlug} onChange={e => setTargetSlug(e.target.value.toLowerCase())} maxLength={80} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="ej. maria-gomez" required className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </label>
-          <label className="text-xs text-slate-600">Relación desde este homenaje
+          <label className="text-xs text-slate-600">Relación del otro homenaje respecto de este
             <select value={relationship} onChange={e => setRelationship(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
               {relationships.map(([value,label]) => <option key={value} value={value}>{label}</option>)}
             </select>

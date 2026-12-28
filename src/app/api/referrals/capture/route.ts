@@ -33,9 +33,9 @@ export async function POST(request: Request) {
     if (!code || !plan) return NextResponse.json({ error: "Código de aliado no válido." }, { status: 400 });
 
     const admin = createAdminClient();
-    const { data: partner, error } = await admin.from("profiles")
-      .select("id,partner_code,commission_rate")
-      .eq("role", "partner")
+    const { data: partner, error } = await admin.from("partner_accounts")
+      .select("user_id,partner_code,commission_rate")
+      .eq("active", true)
       .eq("partner_code", code)
       .maybeSingle();
     if (error) return NextResponse.json({ error: "No se pudo validar el código de aliado." }, { status: 503 });
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     const commissionRate = Number(partner.commission_rate);
     const commissionArs = calculateCommission(plan.priceArs, commissionRate);
     const cookieValue = createReferralCookieValue({
-      code, partnerId: partner.id, capturedAt: Math.floor(Date.now() / 1000)
+      code, partnerId: partner.user_id, capturedAt: Math.floor(Date.now() / 1000)
     }, secret);
     const response = NextResponse.json({
       attributed: true, plan: plan.slug, commission_ars: commissionArs,

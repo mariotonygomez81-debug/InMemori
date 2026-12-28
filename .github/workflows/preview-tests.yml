@@ -32,9 +32,14 @@ on:
       - "src/components/admin/**"
       - "src/lib/admin/**"
       - "supabase/migrations/021_secure_admin_console.sql"
+      - "supabase/migrations/045_partner_commission_settlements.sql"
+      - "supabase/migrations/052_render_storage_upload_manual_review.sql"
+      - "supabase/migrations/046_admin_youtube_upload_retry.sql"
+      - "supabase/migrations/052_render_storage_upload_manual_review.sql"
       - "src/app/dashboard/**"
       - "src/components/memorials/MemorialWizardForm.tsx"
       - "src/lib/memorial-wizard.ts"
+      - "src/lib/render-audio-options.ts"
       - "supabase/migrations/013_paid_order_memorial_wizard.sql"
       - "supabase/migrations/014_paid_memorial_photo_gallery.sql"
       - "supabase/migrations/015_biography_ai_consent_and_quota.sql"
@@ -53,6 +58,7 @@ on:
       - "src/app/partner/**"
       - "src/components/partners/**"
       - "src/lib/partners.ts"
+      - "src/lib/partner-commissions.ts"
       - "middleware.ts"
       - "supabase/migrations/011_partner_b2b_portal.sql"
       - "src/app/api/webhooks/mercadopago/**"
@@ -83,6 +89,20 @@ on:
       - "package.json"
       - "tsconfig.json"
       - ".github/workflows/preview-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/app/admin/**"
+      - "src/app/api/admin/**"
+      - "src/components/admin/**"
+      - "src/app/partner/**"
+      - "src/app/api/partner/**"
+      - "src/lib/partners.ts"
+      - "src/lib/partner-commissions.ts"
+      - "supabase/migrations/045_partner_commission_settlements.sql"
+      - "tests/**"
+      - "package.json"
+      - ".github/workflows/preview-tests.yml"
   workflow_dispatch:
 
 permissions:
@@ -99,6 +119,17 @@ jobs:
           node-version: "20"
       - name: Install application dependencies
         run: npm install --no-audit --no-fund
+      - name: Report exact npm audit findings without applying fixes
+        run: |
+          npm audit --json > npm-audit-report.json || true
+          node <<'NODE'
+          const report = require('./npm-audit-report.json');
+          for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+            const via = (item.via || []).map(entry => typeof entry === 'string' ? entry : `${entry.title} [${entry.range}]`);
+            console.log(JSON.stringify({ name, severity: item.severity, direct: item.isDirect, range: item.range, fixAvailable: item.fixAvailable, via }));
+          }
+          console.log('AUDIT_TOTALS=' + JSON.stringify(report.metadata?.vulnerabilities || {}));
+          NODE
       - name: TypeScript strict check
         run: npm run typecheck
       - name: Application, Wizard, commercial and biography AI tests

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { biographyGenerateSchema, biographySaveSchema, biographyProviderHttpStatus, extractGeminiBiography, buildBiographyPrompt, planIncludesAiBiography } from "../src/lib/biography-ai";
 
 test("all paid tiers inherit biography AI from the commercial catalog", () => {
@@ -33,4 +34,19 @@ test("provider failures are mapped safely and malformed Gemini payloads are reje
   assert.equal(extractGeminiBiography({ candidates: [{ content: { parts: [{ text: "Una biografía respetuosa, basada en los recuerdos compartidos por la familia." }] } }] }), "Una biografía respetuosa, basada en los recuerdos compartidos por la familia.");
   assert.equal(extractGeminiBiography({ candidates: [] }), null);
   assert.equal(extractGeminiBiography({ candidates: [{ content: { parts: [{ text: "corta" }] } }] }), null);
+});
+
+
+test("paid biography AI plan lookup failures are retryable and distinct from catalog conflicts", () => {
+  const route = readFileSync("src/app/api/memorials/[id]/biography-ai/route.ts", "utf8");
+  const planLookup = route.indexOf('.select("slug,price_ars").eq("id", order.plan_id).maybeSingle()');
+  const planError = route.indexOf("if (planError)", planLookup);
+  const catalogConflict = route.indexOf("El plan o importe no coincide con el catálogo.", planError);
+  const featureGate = route.indexOf("if (!planIncludesAiBiography(plan.slug))", catalogConflict);
+  assert.ok(planLookup >= 0);
+  assert.ok(planError > planLookup && planError < catalogConflict);
+  assert.match(route.slice(planError, catalogConflict), /status:\s*503/);
+  assert.match(route.slice(planError, catalogConflict), /sin volver a pagar/);
+  assert.ok(catalogConflict > planError && catalogConflict < featureGate);
+  assert.match(route.slice(catalogConflict, featureGate), /status:\s*409/);
 });

@@ -86,6 +86,24 @@ on:
       - "docs/GUIA_PRUEBAS_RUNTIME_DOCKER.md"
       - ".github/workflows/docker-runtime-contract.yml"
       - ".github/workflows/render-queue-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "workers/account_deletion_worker.py"
+      - "workers/account_deletion_processor.py"
+      - "workers/worker_supervisor.py"
+      - "workers/queue_worker.py"
+      - "workers/tests/test_account_deletion_worker.py"
+      - "workers/tests/test_account_deletion_processor.py"
+      - "workers/tests/test_worker_supervisor.py"
+      - "workers/tests/test_container_runtime.py"
+      - "workers/paid_photo_cleanup.py"
+      - "workers/tests/test_paid_photo_cleanup.py"
+      - "workers/tests/test_container_runtime.py"
+      - "workers/tests/test_api_authorization_contract.py"
+      - "docs/API_SECURITY_MATRIX_HITO036.md"
+      - "docs/API_SECURITY_MATRIX_HITO_036.md"
+      - ".github/workflows/docker-runtime-contract.yml"
   workflow_dispatch:
 
 permissions:
@@ -103,4 +121,4 @@ jobs:
         with:
           python-version: "3.11"
       - name: Run static Docker runtime contract tests (live tests remain opt-in)
-        run: python -m unittest -v workers.tests.test_container_runtime.DockerRuntimeStaticContractTests workers.tests.test_public_storage_cleanup workers.tests.test_preview_cleanup workers.tests.test_paid_photo_cleanup workers.tests.test_storage_orphan_inventory workers.tests.test_preview_claim_quarantine_inventory workers.tests.test_preview_claim_stale_preparing_inventory workers.tests.test_preview_claim_lease_generation_contract workers.tests.test_api_authorization_contract
+        run: python -m unittest -v workers.tests.test_container_runtime.DockerRuntimeStaticContractTests workers.tests.test_worker_supervisor workers.tests.test_account_deletion_worker workers.tests.test_account_deletion_processor workers.tests.test_public_storage_cleanup workers.tests.test_preview_cleanup workers.tests.test_paid_photo_cleanup workers.tests.test_storage_orphan_inventory workers.tests.test_preview_claim_quarantine_inventory workers.tests.test_preview_claim_stale_preparing_inventory workers.tests.test_preview_claim_lease_generation_contract workers.tests.test_api_authorization_contract

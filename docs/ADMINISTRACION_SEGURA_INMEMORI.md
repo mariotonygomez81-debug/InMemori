@@ -1,71 +1,51 @@
-# Panel de Administración InMemori — Hito 034
+# Administración segura de InMemori
 
-## Modelo de autorización
+## Modelo de cuentas y autorización vigente
 
-El panel no usa perfiles heredados, user_metadata, app_metadata, valores del navegador ni ocultación de botones como fuente de autoridad.
+InMemori tiene exactamente dos tipos de cuenta: `user` (Usuario) y `admin` (Administrador de la plataforma). No existe un tipo de cuenta Superadministrador ni Partner.
 
-La migración 021_secure_admin_console.sql crea admin_access_grants, con una concesión por usuario:
-- admin + operations: operaciones de plataforma autorizadas.
-- superadmin + global: operaciones globales, gestión de concesiones administrativas y auditoría.
+Las facultades administrativas se conceden mediante `public.admin_access_grants`, independientemente del tipo de cuenta:
+- `admin` + alcance `operations`: operaciones de plataforma autorizadas.
+- `admin` + alcance `global`: herramientas globales, concesiones/revocaciones administrativas, auditoría y catálogo según las APIs existentes.
 
-La tabla no es legible ni modificable por anon o authenticated. Las decisiones de acceso se resuelven en PostgreSQL mediante get_current_admin_access(), is_admin() e is_superadmin(). El middleware, la página SSR y todas las APIs administrativas vuelven a validar la concesión efectiva.
+El alcance no crea un tercer tipo de cuenta. Las relaciones comerciales B2B viven en `public.partner_accounts`; no otorgan autorización administrativa ni alteran `profiles.role`.
 
-**Alcance actual:** el esquema de InMemori todavía no contiene una entidad institutions ni membresías institucionales. Por eso operations significa operaciones de la plataforma InMemori completa; no simula límites por institución. Si el producto incorpora multiinstitución, habrá que añadir entidad, membresías y scope por institución en una migración futura antes de prometer aislamiento institucional.
+## Fuente de autoridad
 
-## Alta inicial de administradores
+- La sesión se valida en servidor mediante Supabase Auth `getUser()`.
+- `getAdminContext()` consulta `get_current_admin_access()` en cada solicitud y falla cerrado ante ausencia/error.
+- Middleware, página SSR y rutas `/api/admin/*` vuelven a validar autorización.
+- No se confía en `user_metadata`, `app_metadata`, estado local, parámetros del navegador ni visibilidad de botones.
+- Los cambios de acceso requieren un actor con alcance global, un usuario existente y un motivo validado. Las RPC transaccionales registran auditoría. No se permite que el actor se conceda o revoque su propio acceso desde ese flujo.
 
-La migración importa perfiles existentes cuyo profiles.role='admin' fue creado por la configuración confiable del trigger original. Los metadatos enviados por el usuario no asignan privilegios.
+## Identidad administrativa designada
 
-Para un superadministrador inicial se utiliza una configuración de base de datos administrada por el operador, nunca una variable enviada desde el cliente:
-
-~~~sql
-ALTER DATABASE postgres SET app.settings.superadmin_email = 'correo-verificado@dominio.example';
-~~~
-
-El correo debe corresponder a una identidad real y verificada en Supabase Auth. La migración 021 consulta esa configuración durante su instalación y el trigger de Auth aplica la concesión a futuros registros coincidentes. Si la identidad ya existía antes de configurar el valor, el operador debe ejecutar una única vez el siguiente bootstrap en SQL Editor con privilegios de base de datos:
-
-~~~sql
-INSERT INTO public.admin_access_grants(user_id, access_level, scope, reason_code)
-SELECT id, 'superadmin', 'global', 'configured_superadmin_bootstrap'
-FROM auth.users
-WHERE lower(email) = lower(current_setting('app.settings.superadmin_email', true))
-  AND email_confirmed_at IS NOT NULL
-ON CONFLICT (user_id) DO UPDATE
-SET access_level='superadmin', scope='global', revoked_at=NULL,
-    reason_code='configured_superadmin_bootstrap';
-~~~
-
-No se debe copiar la dirección de correo en el repositorio. La primera concesión es una operación privilegiada de infraestructura; después, las altas y revocaciones se realizan desde el panel y quedan auditadas. El superadministrador no puede modificar ni revocar su propia concesión desde la interfaz.
+El bootstrap de la identidad designada compara el correo real de `auth.users` en el servidor/base de datos; nunca usa metadatos editables por el cliente. La migración versionada no crea una cuenta de Auth ni inventa una identidad. Si la cuenta no existe, la concesión no se materializa hasta que exista una identidad real elegible. No incluir secretos en el repositorio.
 
 ## Capacidades y límites
 
-| Capacidad | Administrador | Superadministrador |
+| Capacidad | Alcance operations | Alcance global |
 |---|---:|---:|
-| Métricas reales de plataforma | Sí | Sí |
-| Consultar órdenes y pago verificado | Sí | Sí |
-| Marcar impreso / despachar con seguimiento | Sí | Sí |
-| Directorio de homenajes (solo lectura) | Sí | Sí |
-| Ver biografías, GPS, galerías privadas o cápsulas | No | No |
-| Leer/moderar condolencias privadas | No | No |
+| Métricas agregadas reales | Sí | Sí |
+| Consultar órdenes y estado de pago verificado | Sí | Sí |
+| Avanzar etapas logísticas autorizadas | Sí | Sí |
+| Directorio de homenajes (solo metadatos operativos) | Sí | Sí |
+| Consultar contenido privado, GPS o galerías privadas | No | No |
+| Moderar condolencias o cápsulas personales | No | No |
 | Cambiar publicación o consentimientos personales | No | No |
-| Cambiar precio o marcar pagos manualmente | No | No |
-| Conceder/revocar administradores | No | Sí |
-| Consultar auditoría administrativa | No | Sí |
+| Marcar pagos como aprobados manualmente | No | No |
+| Conceder/revocar acceso administrativo | No | Sí |
+| Consultar auditoría global | No | Sí |
+| Gestionar precios para nuevas órdenes | No | Sí, mediante la herramienta existente |
 
-Las órdenes solo se pueden avanzar por las transiciones logísticas ready_to_print → printed y printed → shipped. Ambas requieren pago confirmado por Mercado Pago (mp_payment_id, paid_at y mp_provider_status='approved'). La API nunca modifica la confirmación del proveedor.
+Las transiciones logísticas solo pueden ocurrir en los estados y condiciones validados por la API/RPC; el panel no sustituye la verificación del proveedor de pago. La generación de placa QR se ofrece únicamente cuando la orden y el plan verifican elegibilidad, y utiliza enlaces privados de duración limitada.
 
-Las consultas privilegiadas del panel usan APIs server-side con service role después de autenticar al usuario y comprobar la concesión. Se revocó el acceso directo de administradores a filas privadas de órdenes, memoriales, render jobs y medios; el propietario mantiene sus políticas. Las operaciones de escritura vuelven a comprobar al actor dentro de RPC transaccionales.
+## Privacidad y auditoría
 
-## Auditoría
+Las consultas administrativas exponen únicamente los campos necesarios para operación. El directorio de homenajes no devuelve biografías, coordenadas, PIN, condolencias ni cápsulas. La auditoría registra actor, acción, objetivo, fecha y metadatos operativos limitados; no debe contener secretos ni contenido personal privado.
 
-admin_audit_events registra actor, acción, tipo/ID de objetivo, fecha y metadatos limitados. No almacena mensajes de condolencias, biografías, datos GPS, credenciales, identificadores de pago ni códigos completos de seguimiento (solo sus últimos cuatro caracteres).
+La interfaz diferencia carga, resultados vacíos, errores y estados contradictorios. Una combinación `is_public=true` y `is_preview_draft=true` se señala como inconsistente, nunca como publicación válida. El panel no corrige automáticamente esos datos.
 
-## Activación
+## Cambios de infraestructura
 
-1. Revisar y aplicar manualmente migraciones 001–021 en un entorno Supabase controlado.
-2. Configurar app.settings.superadmin_email y bootstrap del usuario inicial si ya existía.
-3. Verificar get_current_admin_access() con el usuario de prueba y confirmar que un perfil con role='admin' sin concesión activa no obtiene acceso.
-4. Verificar APIs /api/admin/*, dashboard y auditoría.
-5. Solo después de pruebas y autorización explícita, planificar migración remota y despliegue.
-
-Este hito no aplica migraciones remotas, no despliega Render ni configura credenciales.
+Las migraciones SQL permanecen versionadas para revisión. Su presencia en GitHub no implica aplicación en Supabase remoto. Los cambios remotos, políticas, credenciales, integraciones y despliegues requieren autorización y verificación independientes. No iniciar workflows manuales.

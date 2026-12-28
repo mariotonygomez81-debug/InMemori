@@ -90,6 +90,8 @@ class DualProcessEntrypointTests(unittest.TestCase):
         self.write_command(
             "npm",
             'echo "web-start" >> "$TEST_LOG"\n'
+            # Give the sibling supervisor a scheduling opportunity before web exits.
+            "sleep 0.1\n"
             "exit 7\n",
         )
         self.write_command(

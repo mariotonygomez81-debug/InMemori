@@ -122,15 +122,26 @@ class FakeRpc:
         self.db.rpc_calls.append((self.name, self.args))
         if self.name == "claim_next_youtube_upload":
             return FakeResponse([dict(self.db.claim_row)] if self.db.claim_row else [])
+        if self.name == "renew_youtube_upload_lease":
+            if self.args["p_claim_token"] != self.db.job.get("youtube_upload_claim_token") or self.db.job.get("youtube_upload_status") != "processing":
+                raise RuntimeError("YOUTUBE_UPLOAD_CLAIM_STALE")
+            self.db.renewals.append(dict(self.args))
+            return FakeResponse(None)
         if self.name == "complete_youtube_upload":
+            if self.args["p_claim_token"] != self.db.job.get("youtube_upload_claim_token") or self.db.job.get("youtube_upload_status") != "processing":
+                raise RuntimeError("YOUTUBE_UPLOAD_CLAIM_STALE")
             if self.db.fail_complete_once:
                 self.db.fail_complete_once = False
                 raise ConnectionError("Supabase completion temporarily unavailable")
             self.db.completed.append(dict(self.args))
-            self.db.job.update({
-                "youtube_upload_status": "uploaded",
-                "youtube_video_id": self.args["p_video_id"],
-            })
+            self.db.job.update({"youtube_upload_status": "uploaded", "youtube_video_id": self.args["p_video_id"], "youtube_upload_lease_expires_at": None})
+            return FakeResponse(None)
+        if self.name == "fail_youtube_upload":
+            if self.args["p_claim_token"] != self.db.job.get("youtube_upload_claim_token") or self.db.job.get("youtube_upload_status") != "processing":
+                raise RuntimeError("YOUTUBE_UPLOAD_CLAIM_STALE")
+            update = {"youtube_upload_status": self.args["p_status"], "youtube_upload_error": self.args["p_error"], "youtube_next_attempt_at": self.args["p_next_attempt_at"], "youtube_upload_lease_expires_at": None}
+            self.db.updates.append(dict(update))
+            self.db.job.update(update)
             return FakeResponse(None)
         raise AssertionError(f"Unexpected RPC {self.name}")
 
@@ -160,12 +171,15 @@ class FakeDatabase:
             "generated_video_storage_path": "memorial-456/job-123.mp4",
             "youtube_upload_status": "processing",
             "youtube_upload_attempts": 2,
+            "youtube_upload_claim_token": "11111111-1111-4111-8111-111111111111",
+            "youtube_upload_lease_expires_at": "2099-01-01T00:00:00+00:00",
             "youtube_video_id": None,
         }
         self.claim_row = dict(self.job)
         self.rpc_calls = []
         self.completed = []
         self.downloads = []
+        self.renewals = []
         self.updates = []
         self.storage = FakeStorage(self)
         self.fail_complete_once = False
@@ -367,7 +381,8 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
                 "status": {"privacyStatus": "private"},
             }
             retry_job = dict(self.db.job)
-            retry_job["youtube_upload_attempts"] = 3
+            retry_job.update({"youtube_upload_status": "processing", "youtube_upload_claim_token": "22222222-2222-4222-8222-222222222222", "youtube_upload_lease_expires_at": "2099-01-01T00:00:00+00:00", "youtube_upload_attempts": 3})
+            self.db.job.update(retry_job)
             self.process(retry_job)
 
         self.assertEqual(len(self.youtube.insert_args), 1)
@@ -389,13 +404,39 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
             "status": {"privacyStatus": "private"},
         }
         retry_job = dict(self.db.job)
-        retry_job["youtube_upload_attempts"] = 3
+        retry_job.update({"youtube_upload_status": "processing", "youtube_upload_claim_token": "22222222-2222-4222-8222-222222222222", "youtube_upload_lease_expires_at": "2099-01-01T00:00:00+00:00", "youtube_upload_attempts": 3})
+        self.db.job.update(retry_job)
         with mock.patch.object(worker, "youtube_client", return_value=self.youtube):
             worker.process_job(self.db, retry_job)
 
         self.assertEqual(len(self.youtube.insert_args), 1)
         self.assertEqual(self.db.completed[-1]["p_video_id"], "video-persist-recovery")
         self.assertEqual(self.db.job["youtube_upload_status"], "uploaded")
+
+    def test_stale_claim_is_rejected_before_storage_or_youtube_access(self):
+        stale = dict(self.db.job)
+        self.db.job["youtube_upload_claim_token"] = "33333333-3333-4333-8333-333333333333"
+        with mock.patch.object(worker, "youtube_client") as client:
+            worker.process_job(self.db, stale)
+        client.assert_not_called()
+        self.assertEqual(self.db.downloads, [])
+        self.assertEqual(self.db.completed, [])
+        self.assertEqual(self.db.updates, [])
+        self.assertEqual(self.db.job["youtube_upload_status"], "processing")
+
+    def test_worker_renews_lease_and_uses_fenced_completion(self):
+        self.process()
+        names = [name for name, _args in self.db.rpc_calls]
+        self.assertGreaterEqual(names.count("renew_youtube_upload_lease"), 3)
+        self.assertIn("complete_youtube_upload", names)
+        self.assertEqual(self.db.completed[-1]["p_claim_token"], self.db.job["youtube_upload_claim_token"])
+
+    def test_failure_is_persisted_through_fenced_rpc_not_direct_table_update(self):
+        self.youtube.insert_request = FakeRequest([FakeHttpError("temporary failure", status=503)] * 4)
+        self.process()
+        names = [name for name, _args in self.db.rpc_calls]
+        self.assertIn("fail_youtube_upload", names)
+        self.assertEqual(self.db.updates[-1]["youtube_upload_status"], "retry")
 
     def test_known_video_id_skips_storage_and_api_upload_but_persists_completion(self):
         self.db.job["youtube_video_id"] = "video-already-known"
@@ -434,11 +475,16 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
         self.assertEqual(worker.classify_youtube_error(FakeHttpError("bad request", status=400)), "terminal")
 
     def test_http_429_and_5xx_failures_persist_retry_state(self):
-        for error in (
+        for index, error in enumerate((
             FakeHttpError("rate limited", status=429),
             FakeHttpError("server unavailable", status=503),
-        ):
+        ), start=1):
             self.db.updates.clear()
+            self.db.job.update({
+                "youtube_upload_status": "processing",
+                "youtube_upload_claim_token": f"22222222-2222-4222-8222-{index:012d}",
+                "youtube_upload_lease_expires_at": "2099-01-01T00:00:00+00:00",
+            })
             self.youtube = FakeYoutube(insert_results=[error] * 4)
             with mock.patch.object(worker, "MAX_ATTEMPTS", 5):
                 self.process()
@@ -483,6 +529,11 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
         self.assertIn("youtube_upload_status='processing'", migration)
         self.assertIn("youtube_video_privacy='private'", migration)
         self.assertIn("to service_role", migration)
+        fencing = (Path(__file__).resolve().parents[2] / "supabase" / "migrations" / "074_fence_youtube_upload_attempts.sql").read_text(encoding="utf-8").lower()
+        self.assertIn("youtube_upload_claim_token", fencing)
+        self.assertIn("renew_youtube_upload_lease", fencing)
+        self.assertIn("fail_youtube_upload", fencing)
+        self.assertIn("youtube_upload_claim_required", fencing)
 
     def test_retry_ceiling_migration_recovers_stale_jobs_and_caps_attempts(self):
         migration = (

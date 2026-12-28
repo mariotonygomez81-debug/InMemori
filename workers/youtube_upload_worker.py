@@ -122,6 +122,13 @@ def claim_job(db: Client) -> dict[str, Any] | None:
     return rows[0] if rows else None
 
 
+def renew_youtube_upload_lease(db: Client, job: dict[str, Any]) -> None:
+    token = str(job.get("youtube_upload_claim_token") or "")
+    if not token:
+        raise RuntimeError("YOUTUBE_UPLOAD_CLAIM_TOKEN_MISSING")
+    db.rpc("renew_youtube_upload_lease", {"p_job_id": str(job["id"]), "p_claim_token": token}).execute()
+
+
 def find_existing_video(youtube, job_id: str) -> str | None:
     # A stable marker in the title allows reconciliation after a worker crash
     # between YouTube accepting the upload and Supabase recording the video ID.
@@ -151,7 +158,7 @@ def find_existing_video(youtube, job_id: str) -> str | None:
     return None
 
 
-def upload_private_video(youtube, file_path: str, memorial_name: str, job_id: str) -> str:
+def upload_private_video(youtube, file_path: str, memorial_name: str, job_id: str, on_progress=None) -> str:
     marker = f"InMemori-{job_id}"
     existing = find_existing_video(youtube, job_id)
     if existing:
@@ -189,6 +196,8 @@ def upload_private_video(youtube, file_path: str, memorial_name: str, job_id: st
     while result is None:
         _, result = request.next_chunk(num_retries=3)
         write_heartbeat("youtube", job_id=job_id, state="uploading")
+        if on_progress is not None:
+            on_progress()
     video_id = result.get("id")
     if not video_id:
         raise RuntimeError("YouTube accepted the upload without returning a video ID")
@@ -205,15 +214,23 @@ def mark_retry_or_error(db: Client, job: dict[str, Any], error: Exception) -> No
     classification = classify_youtube_error(error)
     terminal = classification == "terminal" or attempts >= MAX_ATTEMPTS
     delay_seconds = min(6 * (2 ** min(attempts, 8)), 6 * 60 * 60)
-    update = {
-        "youtube_upload_status": "error" if terminal else "retry",
-        "youtube_upload_error": str(error)[:4000],
-        "youtube_next_attempt_at": None if terminal else (
-            datetime.now(timezone.utc) + timedelta(seconds=delay_seconds)
-        ).isoformat(),
-        "updated_at": datetime.now(timezone.utc).isoformat(),
-    }
-    db.table("render_jobs").update(update).eq("id", job["id"]).execute()
+    next_attempt_at = None if terminal else (
+        datetime.now(timezone.utc) + timedelta(seconds=delay_seconds)
+    ).isoformat()
+    token = str(job.get("youtube_upload_claim_token") or "")
+    if not token:
+        raise RuntimeError("YOUTUBE_UPLOAD_CLAIM_TOKEN_MISSING")
+    try:
+        db.rpc("fail_youtube_upload", {
+            "p_job_id": str(job["id"]), "p_claim_token": token,
+            "p_status": "error" if terminal else "retry",
+            "p_error": str(error)[:4000], "p_next_attempt_at": next_attempt_at,
+        }).execute()
+    except Exception as persistence_error:  # noqa: BLE001 - stale attempts are expected after lease recovery
+        if "YOUTUBE_UPLOAD_CLAIM_STALE" in str(persistence_error):
+            LOG.info("Ignoring failure from superseded YouTube upload attempt for job %s", job["id"])
+            return
+        raise
     LOG.exception("YouTube upload failed for render job %s", job["id"])
 
 
@@ -221,12 +238,14 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
     job_id = str(job["id"])
     write_heartbeat("youtube", job_id=job_id, state="processing")
     try:
+        renew_youtube_upload_lease(db, job)
         if job.get("youtube_video_id"):
             video_id = str(job["youtube_video_id"])
         else:
             youtube = youtube_client()
             storage_path = str(job["generated_video_storage_path"])
             payload = db.storage.from_(BUCKET).download(storage_path)
+            renew_youtube_upload_lease(db, job)
             with tempfile.TemporaryDirectory(prefix="inmemori-youtube-") as temp_dir:
                 local_file = Path(temp_dir) / "memorial.mp4"
                 local_file.write_bytes(payload)
@@ -243,17 +262,20 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
                     str(local_file),
                     str(memorial.get("full_name") or "Homenaje"),
                     job_id,
+                    on_progress=lambda: renew_youtube_upload_lease(db, job),
                 )
 
-        # Both records are finalized atomically by a service-role-only SQL function.
-        db.rpc(
-            "complete_youtube_upload",
-            {"p_job_id": job_id, "p_video_id": video_id},
-        ).execute()
+        # Both records are finalized atomically by a service-role-only, token-fenced SQL function.
+        renew_youtube_upload_lease(db, job)
+        db.rpc("complete_youtube_upload", {
+            "p_job_id": job_id, "p_video_id": video_id,
+            "p_claim_token": str(job["youtube_upload_claim_token"]),
+        }).execute()
         write_heartbeat("youtube", job_id=job_id, state="idle", video_id=video_id)
         LOG.info("Uploaded memorial job %s as private YouTube video %s", job_id, video_id)
     except Exception as error:  # noqa: BLE001 - persist all recoverable API/storage failures
-        write_heartbeat("youtube", job_id=job_id, state="error", error=str(error)[:500])
+        stale_claim = "YOUTUBE_UPLOAD_CLAIM_STALE" in str(error)
+        write_heartbeat("youtube", job_id=job_id, state="stale" if stale_claim else "error", error=str(error)[:500])
         mark_retry_or_error(db, job, error)
 
 

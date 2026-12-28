@@ -1,7 +1,16 @@
 import { z } from "zod";
 
+export function isPreviewClaimLeaseActive(token: string | null, expiresAt: string | null, now = Date.now()) {
+  if (!token) return false;
+  if (!expiresAt) return true;
+  const expiry = Date.parse(expiresAt);
+  return !Number.isFinite(expiry) || expiry > now;
+}
+
 export const anonymousPreviewSchema = z.object({
   category: z.enum(["person", "pet"]),
+  story_purpose: z.enum(["memorial","personal_story","pet_profile","family_album","celebration","legacy"]).default("memorial"),
+  life_status: z.enum(["alive","deceased","not_specified"]).default("not_specified"),
   full_name: z.string().trim().min(2).max(120),
   birth_date: z.string().date().nullable().optional(),
   death_date: z.string().date().nullable().optional(),
@@ -10,6 +19,9 @@ export const anonymousPreviewSchema = z.object({
 }).strict().superRefine((value, context) => {
   if (value.birth_date && value.death_date && value.birth_date > value.death_date) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["death_date"], message: "La fecha de fallecimiento no puede ser anterior al nacimiento." });
+  }
+  if (value.life_status === "alive" && value.death_date) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["death_date"], message: "Una historia marcada como viva no puede incluir fecha de fallecimiento." });
   }
 });
 

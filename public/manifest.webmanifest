@@ -4,7 +4,7 @@
   "short_name": "InMemori",
   "description": "Memorias que trascienden.",
   "lang": "es-AR",
-  "start_url": "/",
+  "start_url": "/offline",
   "scope": "/",
   "display": "standalone",
   "background_color": "#FAF9F6",

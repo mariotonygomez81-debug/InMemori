@@ -59,7 +59,84 @@ test("virtual candle is submitted as persisted consented state and rendered only
   const ownerUi=read("src/components/memorials/MemorialCondolencesManager.tsx");
   assert.match(publicUi,/lightCandle/);
   assert.match(publicUi,/Vela encendida/);
-  assert.match(publicUi,/timeZone:"UTC"/);
+  assert.match(publicUi,/new Intl\.DateTimeFormat\("es-AR",\{dateStyle:"medium"\}\)/);
+  assert.doesNotMatch(publicUi,/timeZone:\s*["\x27]UTC["\x27]/);
   assert.match(publicUi,/revisará antes de publicarlo/);
   assert.match(ownerUi,/Aprobar/);
+});
+
+
+test("owner condolence manager fails closed when the moderation read fails",()=>{
+  const ownerUi=read("src/components/memorials/MemorialCondolencesManager.tsx");
+  assert.ok(ownerUi.includes("useState<Payload | null>(null)"));
+  const refreshStart=ownerUi.indexOf("const refresh = useCallback");
+  const refreshEnd=ownerUi.indexOf("useEffect(() =>",refreshStart);
+  assert.ok(refreshStart>=0 && refreshEnd>refreshStart);
+  assert.doesNotMatch(ownerUi.slice(refreshStart,refreshEnd),/setData\(null\)/);
+  assert.ok(ownerUi.includes("if (!visibleData) return <section"));
+  assert.match(ownerUi,/Reintentar lectura/);
+  assert.ok(ownerUi.includes('disabled={!visibleData.published || !published || busy==="consent"}'));
+  assert.match(ownerUi,/Todavía no hay mensajes/);
+  assert.ok(ownerUi.indexOf("if (!visibleData) return <section") < ownerUi.indexOf("Todavía no hay mensajes"));
+});
+
+
+test("la moderación conserva los mensajes cargados si falla el refresco posterior",()=>{
+  const ownerUi=read("src/components/memorials/MemorialCondolencesManager.tsx");
+  const refreshStart=ownerUi.indexOf("const refresh = useCallback");
+  const refreshEnd=ownerUi.indexOf("useEffect(() =>",refreshStart);
+  assert.ok(refreshStart>=0 && refreshEnd>refreshStart);
+  const refresh=ownerUi.slice(refreshStart,refreshEnd);
+  assert.equal(refresh.includes("setData(null)"),false);
+  assert.ok(refresh.includes("setError(e instanceof Error ? e.message"));
+  assert.ok(ownerUi.includes('setNotice("Cambios guardados.");'));
+  assert.ok(ownerUi.includes("await refresh();"));
+  assert.ok(ownerUi.includes("if (!visibleData) return <section"));
+});
+
+
+test("public condolence history uses stable bounded pages and exposes only the approved public projection",()=>{
+  const page=read("src/app/m/[slug]/page.tsx");
+  const api=read("src/app/api/public/memorials/[slug]/condolences/route.ts");
+  const component=read("src/components/memorials/PublicCondolenceBook.tsx");
+  assert.match(page,/PUBLIC_CONDOLENCE_PAGE_SIZE = 50/);
+  assert.match(page,/\.order\("created_at",\{ascending:false\}\)\.order\("id",\{ascending:false\}\)/);
+  assert.match(page,/\.range\(0, PUBLIC_CONDOLENCE_PAGE_SIZE\)/);
+  assert.match(page,/condolence_has_more/);
+  assert.doesNotMatch(page,/\.limit\(100\)/);
+  assert.match(api,/export async function GET/);
+  assert.match(api,/createPublicClient\(\)/);
+  assert.match(api,/public_memorial_condolences/);
+  assert.match(api,/\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(api,/MAX_OFFSET = 100_000/);
+  assert.match(api,/private|no-store/);
+  assert.doesNotMatch(api,/\.from\("condolences"\)/);
+  assert.match(component,/Cargar más mensajes/);
+  assert.match(component,/cache:"no-store"/);
+  assert.match(component,/new Set\(current\.map\(item=>item\.id\)\)/);
+  assert.match(component,/setLoadMoreError/);
+});
+
+
+test("owner condolence moderation history is server-paginated with stable ordering and bounded offsets",()=>{
+  const api=read("src/app/api/memorials/[id]/condolences/route.ts");
+  const ownerUi=read("src/components/memorials/MemorialCondolencesManager.tsx");
+  assert.match(api,/PAGE_SIZE = 50/);
+  assert.match(api,/MAX_OFFSET = 100_000/);
+  assert.match(api,/searchParams\.get\("offset"\)/);
+  assert.match(api,/Number\.isSafeInteger\(offset\)/);
+  assert.match(api,/\.order\("created_at", \{ ascending: false \}\)\.order\("id", \{ ascending: false \}\)/);
+  assert.match(api,/\.range\(offset, offset \+ PAGE_SIZE\)/);
+  assert.match(api,/messages: rows\.slice\(0, PAGE_SIZE\)/);
+  assert.match(api,/hasMore/);
+  assert.match(api,/nextOffset/);
+  assert.match(api,/\.eq\("user_id", user\.id\)/);
+  assert.match(api,/Cache-Control.*no-store/);
+  assert.doesNotMatch(api,/\.limit\(150\)/);
+  assert.match(ownerUi,/Cargar más mensajes/);
+  assert.match(ownerUi,/condolences\?offset=/);
+  assert.match(ownerUi,/new Set\(current\.messages\.map\(item => item\.id\)\)/);
+  assert.match(ownerUi,/requestVersion/);
+  assert.match(ownerUi,/activeMemorialId/);
+  assert.match(ownerUi,/pendientes en los mensajes cargados/);
 });

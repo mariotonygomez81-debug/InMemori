@@ -2,27 +2,14 @@ import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/re
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { buildMemorialBiographyUpdate, memorialEditSchema } from "@/lib/memorial-wizard";
 
-const dateSchema = z.string().date().nullable();
-const updateSchema = z.object({
-  slug: z.string().trim().min(3).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  category: z.enum(["person", "pet", "historical"]),
-  full_name: z.string().trim().min(2).max(120),
-  birth_date: dateSchema,
-  death_date: dateSchema,
-  epitaph: z.string().trim().max(180).nullable(),
-  biography_raw: z.string().trim().max(10000).nullable()
-}).strict().superRefine((value, context) => {
-  if (value.birth_date && value.death_date && value.birth_date > value.death_date) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["death_date"], message: "La fecha de fallecimiento no puede ser anterior al nacimiento." });
-  }
-});
 
-type RouteContext = { params: { id: string } };
+type RouteContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: Request, { params }: RouteContext) {
+export async function PATCH(request: Request, { params }: RouteContext) { const { id } = await params; 
   try {
-    if (!z.string().uuid().safeParse(params.id).success) {
+    if (!z.string().uuid().safeParse(id).success) {
       return NextResponse.json({ error: "Identificador de homenaje inválido." }, { status: 400 });
     }
 
@@ -34,31 +21,36 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     try { payload = await readJsonBodyLimited(request, 16384); }
     catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "El cuerpo de la solicitud no es JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
 
-    const parsed = updateSchema.safeParse(payload);
+    const parsed = memorialEditSchema.safeParse(payload);
     if (!parsed.success) {
       return NextResponse.json({ error: "Revisá los datos ingresados.", fields: parsed.error.flatten().fieldErrors }, { status: 400 });
     }
 
     const { data: existing, error: existingError } = await supabase.from("memorials")
-      .select("order_id").eq("id", params.id).eq("user_id", user.id).maybeSingle();
+      .select("order_id,biography_ai_enhanced,is_preview_draft,is_public,archived_at").eq("id", id).eq("user_id", user.id).maybeSingle();
     if (existingError) return NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 });
     if (!existing) return NextResponse.json({ error: "No se encontró un borrador propio editable." }, { status: 404 });
+    if (existing.is_preview_draft !== true || existing.is_public !== false) return NextResponse.json({ error: "Solo se pueden editar borradores privados." }, { status: 409, headers: { "Cache-Control": "no-store" } });
+    if (existing.archived_at) return NextResponse.json({ error: "Primero recuperá el borrador para poder editarlo." }, { status: 409, headers: { "Cache-Control": "no-store" } });
     if (existing.order_id) return NextResponse.json({ error: "Los homenajes contratados se editan desde el asistente de su orden." }, { status: 409 });
 
+    const { biography, ...memorialFields } = parsed.data;
+    const biographyUpdate = buildMemorialBiographyUpdate(existing.biography_ai_enhanced, biography);
     const { data: memorial, error } = await supabase.from("memorials")
-      .update(parsed.data)
-      .eq("id", params.id)
+      .update({ ...memorialFields, ...biographyUpdate })
+      .eq("id", id)
       .eq("user_id", user.id)
       .eq("is_preview_draft", true)
       .eq("is_public", false)
-      .select("id,slug,category,full_name,birth_date,death_date,epitaph,biography_raw,created_at")
+      .is("archived_at", null)
+      .select("id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,biography_raw,biography_ai_enhanced,cemetery_name,grave_lat,grave_lng,grave_sector_notes,is_preview_draft,is_public,created_at")
       .maybeSingle();
 
     if (error?.code === "23505") return NextResponse.json({ error: "Ese enlace ya está en uso." }, { status: 409 });
     if (error) return NextResponse.json({ error: "No se pudo actualizar el homenaje." }, { status: 500 });
     if (!memorial) return NextResponse.json({ error: "No se encontró un borrador propio editable." }, { status: 404 });
 
-    return NextResponse.json({ memorial });
+    return NextResponse.json({ memorial }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "El servicio de homenajes no está disponible." }, { status: 503 });
   }
