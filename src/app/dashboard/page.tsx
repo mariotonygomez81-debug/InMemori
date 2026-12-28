@@ -148,7 +148,7 @@ export default async function DashboardPage() {
 
           <section id="ordenes" className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Compras y seguimiento</p><h2 className="mt-1 font-display text-2xl font-semibold">Mis órdenes</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">El asistente de creación se habilita únicamente después de confirmar el pago.</p></div>
+              <div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Compras y seguimiento</p><h2 className="mt-1 font-display text-2xl font-semibold">Mis órdenes</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">Podés crear una vista previa privada sin pagar; las herramientas completas de tu plan se habilitan al confirmar el pago.</p></div>
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{ordersError ? "Órdenes no disponibles" : `${initialOrders.length} órdenes cargadas`}</span>
             </div>
             {ordersError ? <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">No se pudieron cargar tus órdenes. Volvé a intentar más tarde.</p> : (
