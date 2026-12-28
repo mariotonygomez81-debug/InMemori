@@ -3784,3 +3784,11 @@ No declarar 1.0 terminada por cantidad de hitos o porcentaje. Exigir evidencia d
 - El dashboard mantiene la consulta paginada de hasta 50 órdenes, pero ahora solicita también el conteo exacto owner-scoped (`count: exact`, `user_id = auth.getUser().id`).
 - El indicador «Mis órdenes» presenta el total exacto; si el backend no devuelve count, usa un fallback honesto con `+` cuando hay más páginas. El texto secundario aclara que los pagos verificados se cuentan entre las primeras órdenes cargadas.
 - No cambia el acceso, el pago, la paginación, el catálogo ni la persistencia. Contrato en `tests/dashboard-workspace.test.ts`; spec/plan Hito 222 en `docs/superpowers/`.
+
+### Cierre verificado — Hito 222
+- Commit funcional final: `bacaea007b31e951ec0d239c6219a520f21289db`; corrección del contrato histórico que aún esperaba el contador anterior incluida.
+- CI automática en ese SHA: **7/7 workflows pull_request SUCCESS y 2/2 push SUCCESS**. `app-checks`: **445/445 pruebas PASS**, TypeScript estricto SUCCESS y ESLint SUCCESS (0 errores, 5 warnings preexistentes). Workflows de migraciones desechables, cola/Render/PostgreSQL, supervisor, audio privado, inventario read-only y contrato Docker sin ejecución de contenedores SUCCESS.
+- El commit test-only no tuvo una ejecución CI observable; no se afirma RED. El primer ciclo funcional detectó una aserción histórica desactualizada; se actualizó al nuevo contrato sin relajar el control de error, y la CI final pasó.
+- HEAD documental de cierre se registra en el Historial. `main` intacta; PR #1 continúa abierta, Draft y sin merge. Sin tests locales, workflows manuales, deploy, cambios Render/AutoDeploy, escrituras Supabase/Storage, migraciones remotas, pagos/proveedores ni costos.
+- Figma se intentó mediante sesión de trabajo, pero el servidor MCP rechazó la lectura por límite de llamadas del plan Starter. No se modificó el archivo Figma ni se afirma validación visual. Context7 no era necesario: el cambio usa la consulta Supabase ya establecida en el código y no introduce APIs/librerías.
+- Progreso global estimado: **96%**, manual y provisional; el ajuste mejora la exactitud del resumen, pero no resuelve bloqueos de lanzamiento ni valida los servicios desplegados.
