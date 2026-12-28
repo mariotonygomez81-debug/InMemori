@@ -3888,3 +3888,18 @@ La primera ejecución natural del worker después de aplicar la migración 082 r
 La producción estaba atrasada respecto de `main` porque Render tiene AutoDeploy OFF. Se desplegó manualmente el HEAD `0f1e5ca66d6b6633a1bdf1ede20a8747c71a93c7` en el servicio principal existente. Deploy `dep-dcpchqqvcj2c73b5t5og` quedó `live`; build Next.js correcto, supervisor y cuatro procesos worker iniciados. El ciclo `claim_paid_photo_storage_cleanup` respondió HTTP 200 (20:41:30 UTC), sin filas pendientes. Logs de error revisados sin coincidencias de HTTP 400, Traceback o variables requeridas ausentes. Supabase permanece ACTIVE_HEALTHY y migraciones hasta 082.
 
 Consulta agregada de Supabase: cero filas en auth.users, profiles, grants administrativos activos, memorials y orders; hay tres planes. El trigger `handle_new_user` y la migración de grant global están preparados para el correo designado y validados por CI, pero no hay aún cuenta administradora real. No crear credenciales ni suplantar el registro del titular: el próximo bloqueo P0 es que el titular se registre con el correo designado, y después verificar perfil, grant global y acceso /admin. No afirmar recorridos autenticados E2E ni elevar progreso: **96% provisional**.
+ 
+
+## Cierre Hito 229 y continuidad — 2026-12-28
+
+- Se verificó el HEAD de `main` `e8a19fde324ea7b6e5248d2254663683a1b63549` y la CI automática push #2161: SUCCESS (workflow de vista previa/comercial/portal B2B). La suite del commit incluía TypeScript estricto, pruebas de aplicación y ESLint.
+- Ajustes incrementales de experiencia: navegación móvil del Administrador más compacta, resumen de métricas en dos columnas y métricas secundarias agrupadas; espacio Usuario con dock móvil de cinco accesos, safe-area y sin navegación horizontal duplicada; foco visible y estados disabled accesibles.
+- Render principal `srv-dcia3jec6qcc73b60s00`: deploy manual `dep-dcpcuq7lot8c73d3m5v0`, commit `e8a19fde324ea7b6e5248d2254663683a1b63549`, build y deploy SUCCESS, estado `live`. El servicio conserva `/api/health` como health-check path y Render aceptó el despliegue como saludable. No se obtuvo una respuesta HTTP independiente del endpoint ni métricas de solicitud en la ventana consultada; la evidencia disponible es el estado LIVE y el evento `deploy_ended/succeeded`.
+- Se mantiene el alcance honesto: Hito 229 fue una mejora incremental, no un rediseño integral ni una validación visual autenticada en producción. Figma permanece View-only; no se modificó el archivo.
+- No se cambiaron roles, permisos, pagos, datos, migraciones ni configuración de Supabase. Render permanece Free, una instancia y AutoDeploy OFF.
+- El Hito 229 queda cerrado con esta evidencia. El desarrollo continúa sobre `main` y recursos reales existentes.
+
+### Hito 230 — acceso administrativo móvil
+- Objetivo funcional: asegurar que una cuenta con grant administrativo vigente pueda encontrar el acceso al Centro de Administración también en pantallas móviles, sin añadir roles, modificar grants ni alterar el dock principal de cinco accesos.
+- Implementación inicial en `src/app/dashboard/page.tsx`: el acceso «Administración» se muestra en todos los tamaños de pantalla cuando `get_current_admin_access` devuelve un grant efectivo. Estilo, foco y tamaño táctil adaptados al header móvil.
+- Prueba de regresión añadida en `tests/dashboard-workspace.test.ts`. Pendiente CI automática; no declarar el Hito 230 cerrado hasta que la ejecución finalice correctamente.
