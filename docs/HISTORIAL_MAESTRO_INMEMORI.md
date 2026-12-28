@@ -9856,3 +9856,23 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Render mantiene `/api/health` como health-check path y aceptó el despliegue. No se obtuvo una prueba HTTP independiente ni inspección visual autenticada en dispositivo móvil; no se declara E2E completo.
 
 **Resultado:** Hito 230 cerrado como implementado, CI-verified y desplegado. Sin escrituras en Supabase/Storage, migraciones, operaciones financieras, cambios de grants, secretos, configuración Render ni recursos adicionales. Progreso global se mantiene en 96% provisional.
+
+
+## Cierre verificado — Hito 231 (2026-12-28)
+
+**Objetivo:** hacer inequívoco que el titular puede comenzar gratuitamente con una vista previa privada, mientras que el asistente completo del plan requiere la confirmación del pago.
+
+**Cambios:**
+- `src/components/dashboard/OrderStatusItem.tsx`: el estado de orden no pagada informa que la vista previa privada se puede crear sin pagar y que el asistente completo se habilita al verificar el pago.
+- `src/app/dashboard/page.tsx`: el dashboard expresa la misma frontera entre vista previa privada gratuita y herramientas completas del plan tras confirmar el pago.
+- `tests/dashboard-workspace.test.ts`: regresiones de copy y de la frontera de acceso gratuito/pago.
+- Commits: `abe3f342451bdc31e9a21f2f034a6ebeb605f2dc`, `c753b0ba7a2e9d4bd580d1694d27196c6e7d7dc0`, `0db5e3bba0dee7da8c884ec2d0900a441b9fab0e`, `9a82dedef523e7872a90ab391e3e497b6733dc22`.
+
+**CI y producción:**
+- GitHub Actions automáticas #2164, #2165 y #2166: SUCCESS.
+- Render service `srv-dcia3jec6qcc73b60s00`, deploy `dep-dcpdb2lckfvc73bds4kg`, build `succeeded`, evento final `deploy_ended` con `deployStatus=succeeded`, estado de deploy `live`; commit desplegado exacto `9a82dedef523e7872a90ab391e3e497b6733dc22`.
+- Servicio principal en `main`, URL `https://inmemori.onrender.com`, health-check path `/api/health`, plan Free, una instancia, AutoDeploy OFF. El estado LIVE confirma que Render aceptó el health check configurado; no se obtuvo una solicitud HTTP independiente.
+
+**Límites:** no se ejecutaron tests locales ni workflows manuales; no se hicieron cambios de Supabase, Storage, permisos, roles, pagos ni configuración Render. No se declara E2E autenticado ni inspección visual en dispositivo real. Figma permanece View-only y sin modificaciones.
+
+**Resultado:** Hito 231 cerrado como ajuste incremental, con regresiones cubiertas por CI y despliegue LIVE. Progreso global **96% provisional**, sin incremento, porque aún faltan demostraciones E2E autenticadas e integraciones comerciales de extremo a extremo.
