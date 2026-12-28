@@ -549,6 +549,7 @@ test("admin tools expose authenticated per-worker runtime health without leaking
   assert.match(api,/runtime = "nodejs"/);
   assert.match(api,/127\.0\.0\.1/);
   assert.match(api,/healthz/);
+  assert.match(api,/inmemori-worker-supervisor/);
   assert.match(api,/AbortSignal\.timeout/);
   assert.match(api,/Cache-Control.*no-store/);
   assert.match(api,/workers/);
