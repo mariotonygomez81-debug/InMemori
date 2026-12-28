@@ -9681,3 +9681,30 @@ Completar la descarga de datos personales del titular incorporando registros que
 - HEAD documental final de este cierre: se actualizará tras el commit de esta entrada. `main` permanece `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 open/Draft/unmerged.
 - Figma no pudo leerse por límite de llamadas MCP del plan Starter; no hubo cambios en Figma ni validación visual. Context7 no aplicaba al cambio. Sin tests locales, workflows manuales, deploy, Supabase/Storage remoto, Render, migraciones remotas, proveedores, recursos ni costos. Prompt de Mejoras Futuras intacto.
 - Progreso global estimado: 96%, manual y provisional; no equivale a lanzamiento ni validación productiva.
+## Hito 223 — esquema remoto, políticas RLS y preparación de lanzamiento (2026-12-28)
+
+### Trabajo realizado
+- Se aplicó en el proyecto Supabase real 'sxarcjyqrvxbpudgahat' la migración pendiente '043_fence_render_execution_attempts', necesaria para los tokens de ejecución de workers.
+- Se aplicaron secuencialmente las migraciones '059' a '080', cubriendo reportes privados, archivo reversible, seguimiento de pedidos, soporte, eliminación de cuentas y retención, notificaciones, administración de aliados, ciclo de vida de previews, autorización QR, fencing de YouTube/Render por intentos y estado de pago, modelo de cuenta administrador y excepciones B2B posteriores a liquidación.
+- Se creó y aplicó 'supabase/migrations/081_optimize_rls_policy_initplans.sql'. Quince políticas owner-scoped usan ahora '(select auth.uid())'; se retiraron 'memorials_update_draft_owner' y 'plans_service_managed', duplicados cuyo efecto ya estaba incluido en políticas permisivas existentes. La equivalencia de acceso se preserva.
+- El historial remoto registra **84 migraciones**. Supabase permanece 'ACTIVE_HEALTHY'. Las seis buckets esperadas existen y mantienen sus niveles de privacidad previstos.
+- El linter posterior ya no reporta 'auth_rls_initplan' ni 'multiple_permissive_policies'. Quedan siete avisos sobre funciones 'SECURITY DEFINER' expuestas a 'authenticated'; sus definiciones fueron inspeccionadas y cada flujo aplica comprobaciones de 'auth.uid()', propiedad del recurso o acceso administrativo por grant. Se mantienen porque son necesarias para los flujos actuales y no se revocan sin una migración de reemplazo probada.
+
+### CI y evidencia
+- Commit que añade la migración 081: '6b550e160aa8f4f264c0427971ff2ebbdc60b4c6'.
+- Commit que incorpora la aplicación y aserciones CI: 'dd619f6625051387dfce03ea1c48511c1c2577f5'.
+- Una aserción inicial esperaba 16 políticas optimizadas cuando el resultado correcto tras retirar duplicados era 15. Se corrigió la expectativa a 15 sin relajar los controles.
+- HEAD final de código consultado: '84d6f9f854f4500b45b10ccc3f2f8edd9de3d0ef'. CI automática: **7/7 pull_request SUCCESS y 3/3 push SUCCESS**. Los contratos de migraciones PostgreSQL, fencing de cola, supervisor, audio privado, inventario read-only, rutas y Docker runtime contract terminaron correctamente. No se ejecutaron tests locales ni workflows manuales.
+
+### Preparación de Render
+- Se actualizaron variables no sensibles y secretos internos generados para limpieza/cron en el servicio existente 'srv-dcia3jec6qcc73b60s00'. Se fijaron URL pública, URL/clave pública Supabase, correo administrador designado, buckets y parámetros de workers. No se inició un deploy.
+- El servicio continúa en plan Free, con AutoDeploy apagado y fuente 'main'. El último deploy consultable figura cancelado; no hay evidencia de que el HEAD de trabajo esté publicado.
+- El conector Render disponible no expone una acción para cambiar la rama fuente del servicio. Se requiere cambiar manualmente la rama en el panel del servicio a 'chore/reproducible-npm-lock', manteniendo AutoDeploy apagado; luego se podrá lanzar el deploy manual autorizado y verificarlo hasta 'live'.
+- Variables privadas aún necesarias: 'SUPABASE_SERVICE_ROLE_KEY', 'MERCADOPAGO_ACCESS_TOKEN', 'MERCADOPAGO_WEBHOOK_SECRET', 'YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET', 'YOUTUBE_REFRESH_TOKEN'. Para capacidades IA adicionales: 'GEMINI_API_KEY', 'HUGGINGFACE_API_TOKEN' y 'HUGGINGFACE_RESTORATION_ENDPOINT'. No solicitar ni pegar esos valores en el chat; se ingresan directamente en Render.
+- 'auth.users' sigue sin usuarios. El trigger 'handle_new_user' y el grant global del administrador designado están configurados; el alta con el correo administrador asignará automáticamente el rol y el grant. Aún no existe una cuenta administradora efectiva hasta que se registre.
+- Figma: el acceso del plan Starter impide editar/validar el archivo real; no se creó alternativa ni se afirma validación visual.
+
+### Estado de repositorio y alcance
+- 'main' permanece intacta en 'c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc'; PR #1 sigue open, Draft y sin merge.
+- El usuario autorizó expresamente migraciones remotas y configuración/despliegue del servicio existente, además de los complementos necesarios. La autorización mantiene el objetivo de no crear recursos paralelos ni alterar 'main'/fusionar PR #1. Cobros y operaciones financieras reales de terceros siguen requiriendo confirmación específica.
+- Progreso global estimado: **96%**. No declarar InMemori 1.0 terminada ni elevar el porcentaje hasta que el servicio real publique el HEAD correcto, los workers estén healthy, las credenciales necesarias estén configuradas y se validen los recorridos end-to-end.
