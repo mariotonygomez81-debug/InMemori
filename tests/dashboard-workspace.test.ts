@@ -450,7 +450,8 @@ test("Hito 130 does not present failed order queries as empty or unpaid account 
   assert.match(dashboard, /No se pudieron cargar tus órdenes/);
   assert.match(orderStatusItem, /orderPaymentStatusLabel\(order\)/);
   assert.match(orderStatusItem, /Crear \/ continuar homenaje/);
-  assert.match(orderStatusItem, /El asistente se habilitará al verificar el pago/);
+  assert.match(orderStatusItem, /Podés crear una vista previa privada sin pagar/);
+  assert.match(orderStatusItem, /El asistente completo de tu plan se habilita al verificar el pago/);
 });
 
 
