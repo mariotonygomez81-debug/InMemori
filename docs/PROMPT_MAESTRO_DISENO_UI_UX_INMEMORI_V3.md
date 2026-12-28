@@ -1402,3 +1402,10 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Mantener dock inferior del Usuario con cinco accesos y no convertir aliados B2B en tipo de cuenta.
 - Botón/enlace con altura táctil mínima de 40 px, contraste suficiente y foco visible. La ruta `/admin` continúa verificando la sesión y el grant en servidor.
 - La implementación y la prueba de regresión están en `main`; CI automática pendiente.
+
+
+## HITO 230 — acceso móvil al Centro de Administración
+- El acceso administrativo visible en el dashboard del titular debe mantenerse disponible en todos los tamaños de pantalla solo cuando la RPC de acceso administrativo confirma un grant vigente.
+- En móvil, mantener una superficie táctil de al menos 40 px, nombre accesible y foco visible; no sumar una sexta opción al dock de cinco accesos del Usuario.
+- No presentar el enlace como una concesión de permisos: la API y la ruta administrativa siguen siendo responsables de autorizar la sesión y el grant en servidor.
+- La mejora es incremental y no sustituye la validación visual autenticada en dispositivo real.
