@@ -23,7 +23,8 @@ test("member workspace exposes responsive navigation to every existing dashboard
   assert.match(dashboard, /aria-label="Secciones de tu espacio"/);
   assert.match(dashboard, /aria-label="Accesos rápidos"/);
   assert.match(dashboard, /safe-area-inset-bottom/);
-  assert.match(dashboard, /overflow-x-auto/);
+  assert.match(dashboard, /grid grid-cols-5/);
+  assert.doesNotMatch(dashboard, /nav aria-label="Navegación de Mi espacio"/);
   assert.match(dashboard, /lg:grid-cols-\[248px_minmax\(0,1fr\)\]/);
 });
 
