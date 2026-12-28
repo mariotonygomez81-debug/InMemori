@@ -33,7 +33,7 @@ test("B2B exception review API validates bounded strict decisions and never acce
 test("B2B exception inbox explains that adjustment records do not move money", () => {
   assert.match(inbox, /no transfiere/i);
   assert.match(inbox, /no recupera/i);
-  assert.match(inbox, /no descuenta/i);
+  assert.match(inbox, /ni descuenta/i);
   assert.match(inbox, /Cache-Control|no-store/);
   assert.match(inbox, /Cargar más|load more/i);
 });
