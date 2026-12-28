@@ -866,4 +866,6 @@ test("dashboard order summary uses the exact owner-scoped total instead of the f
   assert.match(dashboard, /\.select\("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,tracking_carrier,tracking_url,created_at,plans\(name,slug\)", \{ count: "exact" \}\)/);
   assert.match(dashboard, /ordersCount !== null \? ordersCount : ordersHasMore \? `\$\{initialOrders\.length\}\+` : initialOrders\.length/);
   assert.match(dashboard, /pago verificado entre las primeras órdenes cargadas/);
+  assert.match(dashboard, /vista previa privada sin pagar/);
+  assert.match(dashboard, /herramientas completas de tu plan se habilitan al confirmar el pago/);
 });
