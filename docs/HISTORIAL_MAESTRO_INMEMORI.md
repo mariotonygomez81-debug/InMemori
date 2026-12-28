@@ -9745,3 +9745,13 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Sin cambios de esquema, roles, permisos, secretos, workers, pagos, webhook ni endpoints de negocio. No se exponen valores secretos. No se ejecutan pruebas locales ni workflows manuales; se espera CI automática.
 - Sin cambios remotos en Supabase/Storage. Render no se modifica en este commit y no se inicia otro despliegue hasta que CI valide el cambio. AutoDeploy permanece OFF.
 - Hito 225 queda pendiente de CI automática y posterior deploy manual del servicio existente, seguido de verificación HTTP 200 de /api/health y estado live.
+
+
+### Cierre verificado — Hito 225 (2026-12-28)
+- Commit funcional y documental: 0e6bb01559f3b9fb6dc6928bf8d1bd2d0c3aa6de (main).
+- CI automática: workflow de contrato Docker SUCCESS; workflow de aplicación SUCCESS. TypeScript estricto, test:preview (incluidas las cuatro pruebas nuevas) y ESLint finalizaron SUCCESS. No se ejecutaron tests locales ni workflows manuales.
+- Render principal srv-dcia3jec6qcc73b60s00: deploy dep-dcpblrss728c73bmg730 finalizó status live, sobre el commit 0e6bb01559f3b9fb6dc6928bf8d1bd2d0c3aa6de. El health check configurado /api/health fue aceptado por Render. AutoDeploy continúa OFF; el despliegue fue manual y único.
+- El supervisor de workers respondió repetidamente HTTP 200 tras el arranque y los workers render/youtube realizaron RPCs con HTTP 200. No se declara validación E2E de pagos ni de subida real a YouTube.
+- Observación separada: durante el arranque, el ciclo de limpieza de fotos pagas registró HTTP 400 en claim_paid_photo_storage_cleanup y continuó operando. No bloqueó la salud del proceso, pero queda como pendiente técnico para investigar en el siguiente hito; no se modificó Supabase ni se aplicó migración para ocultarlo.
+- Sin cambios de AutoDeploy, plan, instancias, grupos de entorno, esquema remoto, Storage ni operaciones financieras. Las variables secretas no se leyeron ni divulgaron.
+- Hito 225 cerrado para la corrección del health check. InMemori 1.0 no se declara terminada: siguen pendientes validaciones funcionales end-to-end y la revisión del error de limpieza de fotos pagas.

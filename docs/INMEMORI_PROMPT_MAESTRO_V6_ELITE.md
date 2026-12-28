@@ -3865,3 +3865,7 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 
 ## Corrección de disponibilidad Supabase — Hito 225 (2026-12-28)
 La ruta /api/health debe verificar Supabase mediante /auth/v1/health cuando usa NEXT_PUBLIC_SUPABASE_ANON_KEY. No consultar el índice OpenAPI /rest/v1/ con una clave pública: Supabase reserva ese recurso para claves secret/service-role y puede responder 401 aunque el servicio esté disponible. Mantener timeout, apikey, no-store y fallo cerrado; no sustituirlo por una comprobación superficial que oculte caídas reales. El contrato automatizado cubre URL, clave pública, respuestas no exitosas y fallos de red.
+
+
+### Cierre Hito 225 — evidencia de producción (2026-12-28)
+La corrección de /api/health quedó integrada en main y validada por CI automática (TypeScript, pruebas de aplicación y ESLint; contrato Docker estático). El servicio Render principal srv-dcia3jec6qcc73b60s00 completó el deploy manual dep-dcpblrss728c73bmg730 en estado live con el health check aceptado. AutoDeploy permanece OFF. La salud del supervisor se observó en HTTP 200. Una respuesta HTTP 400 de la RPC claim_paid_photo_storage_cleanup queda registrada como pendiente independiente; no se debe confundir health healthy con todos los flujos de workers funcionales ni con una validación E2E de pagos/YouTube.
