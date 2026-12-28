@@ -1354,3 +1354,17 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 ### Verificación Hito 222
 - CI del contrato de resumen de órdenes: 445/445 pruebas, TypeScript estricto y ESLint SUCCESS; 7/7 workflows PR y 2/2 push SUCCESS en SHA funcional `bacaea007b31e951ec0d239c6219a520f21289db`.
 - La tarjeta muestra total exacto sin aumentar carga inicial; el conteo de pagos verificados se describe como correspondiente a la página inicial. Sin validación visual de Figma: acceso MCP limitado por plan Starter.
+
+
+## Corrección de directrices y estado operativo — Hito 224 (2026-12-28)
+
+Esta sección prevalece sobre cualquier instrucción histórica contradictoria en este documento: el usuario nunca ordenó preservar `main` intacta ni mantener PR #1 sin fusionar. La instrucción vigente es trabajar sobre los espacios originales y principales. El desarrollo continúa en el repositorio principal `mariotonygomez81-debug/InMemori`, rama `main`, y en los recursos existentes de Supabase y Render. No crear entornos paralelos.
+
+- PR #1 fue fusionada correctamente el 2026-12-28. Commit de integración en `main`: `67028107add765266f59ecc1415bbad1117e16ef`. PR ya no es Draft ni está pendiente de merge.
+- CI automática del commit integrado: los tres workflows de `push` reportados por GitHub finalizaron SUCCESS: checks de vista previa/comercial/portal de aliados, tests del supervisor y contrato Docker runtime estático.
+- Render principal `srv-dcia3jec6qcc73b60s00` sigue en plan Free, rama `main`, AutoDeploy OFF y health check configurado en `/api/health`.
+- Se inició deploy manual autorizado sin limpiar caché: `dep-dcote4cipgvc738os1jg`, apuntando exactamente al commit `67028107add765266f59ecc1415bbad1117e16ef`.
+- El build Docker completó compilación Next.js, lint/type check con advertencias no bloqueantes, generación de 13 páginas estáticas e instalación de dependencias Python del runtime. Último estado observable: `build_in_progress`, en exportación de imagen/caché. No se recibió evento `build_ended` ni `deploy_ended`; no afirmar deploy live ni health check healthy hasta nueva verificación.
+- El listado de variables directas de Render no muestra las seis credenciales privadas requeridas. El usuario confirmó previamente que están configuradas directamente o mediante un grupo de entorno vinculado. El conector consultado solo expone variables directas y no permite inspeccionar grupos vinculados ni revelar secretos; por tanto, registrar la confirmación del usuario, sin afirmar verificación independiente del grupo.
+- No se modificó AutoDeploy, plan, recursos ni configuración de servicio durante este paso. No se ejecutaron operaciones financieras reales.
+- Hito 224 permanece abierto hasta confirmar build/deploy terminado, estado del servicio, respuesta de `/api/health`, logs de arranque y health checks. Luego completar el cierre documental append-only.
