@@ -30,7 +30,7 @@ export default async function DashboardPage() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  const [{ data: profile }, { data: memorials, error: memorialsError, count: memorialsCount }, { count: initialReviewCount }, { data: orders, error: ordersError }] = await Promise.all([
+  const [{ data: profile }, { data: memorials, error: memorialsError, count: memorialsCount }, { count: initialReviewCount }, { data: orders, error: ordersError, count: ordersCount }] = await Promise.all([
     supabase.from("profiles").select("full_name,email,phone,role,created_at").eq("id", user.id).maybeSingle(),
     supabase.from("memorials")
       .select("id,order_id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,created_at,archived_at,is_preview_draft,is_public,published_at", { count: "exact" })
@@ -43,7 +43,7 @@ export default async function DashboardPage() {
       .eq("user_id", user.id).is("archived_at", null)
       .eq("is_preview_draft", true).eq("is_public", true),
     supabase.from("orders")
-      .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,tracking_carrier,tracking_url,created_at,plans(name,slug)")
+      .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,tracking_carrier,tracking_url,created_at,plans(name,slug)", { count: "exact" })
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
@@ -140,8 +140,8 @@ export default async function DashboardPage() {
               </article>
               <article className="rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis órdenes</span><ShoppingBag size={18} className="text-amber-700" /></div>
-                <p className="mt-3 text-3xl font-semibold tabular-nums">{ordersError ? "—" : initialOrders.length}</p>
-                <p className="mt-1 text-xs text-slate-500">{ordersError ? "Estado no disponible; actualizá para volver a consultar" : `${paidOrderCount} con pago verificado entre las órdenes recientes`}</p>
+                <p className="mt-3 text-3xl font-semibold tabular-nums">{ordersError ? "—" : ordersCount !== null ? ordersCount : ordersHasMore ? `${initialOrders.length}+` : initialOrders.length}</p>
+                <p className="mt-1 text-xs text-slate-500">{ordersError ? "Estado no disponible; actualizá para volver a consultar" : `${paidOrderCount} con pago verificado entre las primeras órdenes cargadas`}</p>
               </article>
               <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Tu cuenta</span><UserRound size={18} className="text-amber-700" /></div>
