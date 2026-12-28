@@ -67,7 +67,7 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
           <header className="inmemori-topbar sticky top-0 z-30 border-b px-4 py-3 backdrop-blur-xl sm:px-7 lg:px-10">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3"><InMemoriLogo /></div>
-              <nav className="hidden items-center gap-1 xl:flex" aria-label="Navegación principal">
+              <nav className="hidden items-center gap-1 lg:flex" aria-label="Navegación principal">
                 {navItems.map(({ id, label }) => <button key={id} type="button" onClick={() => navigate(id)} aria-current={active === id ? "page" : undefined}
                   className={`rounded-xl px-3 py-2.5 text-xs font-semibold transition ${active === id ? "bg-[#172B29] text-[#FAF9F6]" : "text-[#53615A] hover:bg-[#EEE8DE]"}`}>{label}</button>)}
               </nav>
