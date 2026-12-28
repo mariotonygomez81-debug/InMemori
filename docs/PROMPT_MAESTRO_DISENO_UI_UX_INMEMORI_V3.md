@@ -1322,3 +1322,12 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - El formulario permite registrar un ajuste documentado con importe ARS, motivo, referencia externa y nota opcional, o revisar sin ajuste con explicación obligatoria.
 - Mantener el aviso financiero prominente: la anotación no transfiere, no recupera ni descuenta dinero. No mostrarla como saldo recuperado ni como pago efectuado. La UI no altera la liquidación original.
 - Accesibilidad: controles etiquetados, feedback role=status/alert, acciones deshabilitadas durante carga/guardado y layout adaptable a móvil.
+
+
+## Hito 220 — panel de salud operativa del Administrador
+- En la pestaña Herramientas se incorpora un bloque superior «Estado del sistema / Procesos en segundo plano» con cuatro tarjetas responsive: Render, YouTube, eliminación de cuentas y limpieza de audio privado.
+- Cada tarjeta muestra estado legible, edad del heartbeat, reinicios acumulados/recientes y proceso vivo. La tormenta de reinicios usa alerta visual. Los latches cerrados se comunican como «Protegido · función deshabilitada».
+- Acciones: actualización manual y automática cada 30 segundos. Solo lectura; no se ofrecen controles de reinicio ni activación de funciones.
+- Estados de carga y error accesibles; el refresco invalida respuestas anteriores al desmontar o iniciar una petición nueva.
+- La API administrativa usa contexto de autorización vigente, no-store y una proyección allowlist del supervisor local. No se muestran secretos, rutas internas ni errores crudos.
+- CI final del SHA funcional `22ff0a94f631bd5f8f3c4532e80a3bf2575f2889`: 442/442 pruebas, TypeScript, ESLint y workflows de runtime/worker/PostgreSQL SUCCESS. No se desplegó; la vista solo refleja el entorno donde corre el servicio.
