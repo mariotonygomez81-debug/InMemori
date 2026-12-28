@@ -195,8 +195,9 @@ test("pet and living-story universes have dedicated routes and account entry poi
   assert.match(universe, /href=\{`\/login\?next=/);
   assert.match(universe, /Crear la historia de mi mascota/);
   assert.match(universe, /Tu historia no espera al mañana/);
-  assert.match(adminConsole, /rounded-\[1.75rem\].*bg-\[#FAF9F6\]/);
-  assert.match(adminConsole, /bg-\[#17232B\]/);
+  assert.match(adminConsole, /inmemori-admin-nav/);
+  const adminStyles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(adminStyles, /\.inmemori-admin-nav/);
 });
 
 
