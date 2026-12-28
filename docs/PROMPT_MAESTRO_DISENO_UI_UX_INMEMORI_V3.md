@@ -1345,3 +1345,8 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - CI final: 7/7 workflows PR y 2/2 push SUCCESS; 444/444 pruebas; TypeScript estricto SUCCESS; ESLint 0 errores y 5 advertencias preexistentes.
 - Se corrigieron dos contratos históricos/recién añadidos detectados por CI. No hubo tests locales ni workflows manuales.
 - Sin deploy ni escrituras remotas; main intacta y PR #1 Draft/open/unmerged.
+
+
+## Hito 222 — indicador de órdenes del dashboard (2026-12-28)
+- La tarjeta «Mis órdenes» debe mostrar el total owner-scoped devuelto por el conteo exacto del servidor, no la longitud de la primera página.
+- El subconteo de pagos verificados debe describirse como parcial cuando se calcula sobre las primeras 50 órdenes cargadas. Mantener el patrón de lista paginada y no aumentar la carga inicial.
