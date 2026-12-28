@@ -3730,3 +3730,12 @@ No declarar 1.0 terminada por cantidad de hitos o porcentaje. Exigir evidencia d
 
 **Meta de urgencia:** concentrar el trabajo disponible en cerrar la mayor cantidad posible de recorridos críticos de InMemori 1.0 hoy mismo. La fecha objetivo es una prioridad de ejecución, no una garantía artificial: la finalización depende de la evidencia funcional y de las autorizaciones de producción que continúen bloqueadas.
 
+
+## Cierre verificado — Hito 218: búsqueda server-side en Mis órdenes (2026-12-27)
+- GET `/api/dashboard/orders` admite búsqueda por UUID completo o coincidencia parcial del nombre del plan; valida y limita `q) a 100 caracteres, escapa comodines LIKE y conserva siempre el alcance del titular autenticado (`user_id = auth user.id`).
+- La búsqueda por plan resuelve IDs desde el catálogo y aplica el filtro antes de ordenar y paginar. Se conserva el filtro de estado, página de 50, offset máximo 100000 y respuestas privadas `no-store` con `Vary: Cookie`.
+- La UI mantiene query y estado al cargar más, reinicia resultados al cambiar criterios y descarta respuestas obsoletas; estados de carga/error/vacío permanecen visibles.
+- CI final del SHA `24b45114d05f8bee6cd08806f6a636f105d4f1cc`: 7/7 workflows pull_request y 2/2 push SUCCESS. El job de aplicación/Wizard/comercial/biografía IA terminó con tests, TypeScript estricto y ESLint SUCCESS; los workflows de migraciones desechables, queue/render/PostgreSQL, supervisor, audio privado, inventario read-only y Docker runtime contract también SUCCESS.
+- Un run intermedio falló por aserciones heredadas del Hito 215 que aún esperaban el nombre anterior de la variable de query. Se actualizaron solo esas aserciones al builder vigente y la CI final confirmó GREEN. No se ejecutaron pruebas locales ni workflows manuales. No se observó RED del test nuevo del Hito 218, por lo que no se afirma esa fase TDD.
+- Revisión final realizada inline; no hubo revisor independiente disponible. Sin cambios de esquema/migraciones, Supabase/Storage remoto, Render, despliegues ni proveedores reales.
+- `main` intacta `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierta, Draft y sin merge. Prompt Maestro de Mejoras Futuras intacto. Progreso global permanece 95%, manual y provisional.
