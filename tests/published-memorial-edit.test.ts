@@ -36,7 +36,7 @@ test("paid memorial form switches to published editing without altering the QR s
  assert.match(form,/readOnly=\{published\}/); assert.match(form,/Guardar cambios publicados/);
  assert.match(page,/published=\{published\}/); assert.match(page,/!memorial\.is_preview_draft/);
  assert.match(page,/initialBiography=\{memorial\?\.biography_ai_enhanced \?\? memorial\?\.biography_raw \?\? ""\}/);
- assert.match(page, /!published && <BiographyAiEditor/);
+ assert.match(page, /\.\.\.\(!published \? \[\{[\s\S]*id: "historia"[\s\S]*content: <BiographyAiEditor/);
  assert.match(form, /Actualizar la biografía/);
  assert.match(form, /biography: biography\.trim\(\) \|\| null/);
 });
