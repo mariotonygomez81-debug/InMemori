@@ -95,7 +95,6 @@ test("B2B commission settlement is durable, append-only, verified and audited",(
   assert.match(sql,/reject_partner_commission_settlement_mutation/);
   assert.match(sql,/grant execute on function public\.admin_record_partner_commission_settlement/);
   assert.match(api,/getAdminContext\(\)/);
-  assert.match(api,/runtime = "nodejs"/);
   assert.match(api,/admin_record_partner_commission_settlement/);
   assert.match(api,/readJsonBodyLimited/);
   assert.match(ui,/Registrar liquidación realizada/);
@@ -547,6 +546,7 @@ test("admin tools expose authenticated per-worker runtime health without leaking
   const panel=read("src/components/admin/RuntimeHealthPanel.tsx");
   const consoleUi=read("src/components/admin/AdminConsole.tsx");
   assert.match(api,/getAdminContext\(\)/);
+  assert.match(api,/runtime = "nodejs"/);
   assert.match(api,/127\.0\.0\.1/);
   assert.match(api,/healthz/);
   assert.match(api,/AbortSignal\.timeout/);
