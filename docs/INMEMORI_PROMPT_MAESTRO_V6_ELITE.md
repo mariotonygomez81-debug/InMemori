@@ -3912,3 +3912,13 @@ Consulta agregada de Supabase: cero filas en auth.users, profiles, grants admini
 - Render deploy `dep-dcpd1anb9u1s73are1c0` completó build y deploy con estado LIVE/succeeded sobre HEAD documental `2f3a9502e2905dd3f1b0fe8870fa49febbcb8d91`; `main` apunta al mismo SHA. Health check configurado: `/api/health`. No se afirma inspección visual E2E autenticada.
 - Se conserva AutoDeploy OFF, plan Free, una instancia y servicio original.
 - Hito 230 cerrado como implementado, cubierto por CI y desplegado. La validación visual autenticada en móvil queda como comprobación complementaria, no como prueba ya realizada.
+
+
+## Hito 231 — claridad de vista previa privada y herramientas del plan (2026-12-28)
+- Se aclaró en el estado de orden no pagada que el titular puede crear una vista previa privada sin pagar; el asistente completo correspondiente al plan se habilita al verificar el pago.
+- El dashboard refuerza la misma distinción: vista previa privada gratuita frente a herramientas completas del plan habilitadas tras confirmar el pago. No se alteraron reglas de pago, estados comerciales ni permisos.
+- Archivos: `src/components/dashboard/OrderStatusItem.tsx`, `src/app/dashboard/page.tsx`; regresiones en `tests/dashboard-workspace.test.ts`.
+- Commits de implementación y cobertura: `abe3f342451bdc31e9a21f2f034a6ebeb605f2dc`, `c753b0ba7a2e9d4bd580d1694d27196c6e7d7dc0`, `0db5e3bba0dee7da8c884ec2d0900a441b9fab0e`, `9a82dedef523e7872a90ab391e3e497b6733dc22`.
+- CI automática #2164, #2165 y #2166: SUCCESS. Render deploy `dep-dcpdb2lckfvc73bds4kg` sobre `9a82dedef523e7872a90ab391e3e497b6733dc22`: build y deploy succeeded; estado final `live`. Servicio principal `srv-dcia3jec6qcc73b60s00`, URL `https://inmemori.onrender.com`, health-check path configurado `/api/health`; no se afirma una petición HTTP independiente al endpoint.
+- Render continúa en plan Free, una instancia y AutoDeploy OFF. No se inició un segundo deploy. No se ejecutaron tests locales ni workflows manuales. No se hicieron escrituras Supabase/Storage ni cambios de configuración.
+- El Hito 231 queda cerrado como ajuste incremental de claridad de experiencia, cubierto por CI y desplegado. No equivale a una validación E2E autenticada ni a rediseño integral. Progreso global permanece en **96% provisional**.
