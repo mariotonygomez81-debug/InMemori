@@ -3,6 +3,7 @@ import { getAdminContext } from "@/lib/admin/server";
 import { getRuntimeEnv } from "@/lib/runtime-env";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 export const revalidate = 0;
 
 const WORKERS = ["render", "youtube", "account-deletion", "memorial-audio-cleanup"] as const;
