@@ -9783,3 +9783,15 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - El último HTTP 400 observado fue anterior a la migración (19:42:30Z). El worker ejecuta el scheduler de limpieza cada 900 segundos; a la hora de esta verificación aún no se había capturado un nuevo ciclo posterior a la migración. El test transaccional real confirma que la RPC ya no falla; queda pendiente observar el próximo ciclo natural del worker para registrar un HTTP 200 en logs.
 - Las pruebas generales de integración no se alteraron. Se preservó el workflow histórico de cola; la nueva regresión corre en un workflow aislado, evitando mezclar la fixture histórica de galería con la nueva cola.
 - Hito 226: corrección de código, CI y migración remota completadas. Seguimiento operativo del siguiente ciclo queda como verificación final, no como bloqueo para el resto de construcción. No se declara InMemori 1.0 terminada.
+
+
+## Hito 227 — verificación operativa posterior a migración 082 (2026-12-28)
+- Se consultaron logs del servicio Render principal `srv-dcia3jec6qcc73b60s00` en la ventana 19:40–20:36 UTC.
+- Último error previo a la corrección: 19:42:30 UTC, `POST /rest/v1/rpc/claim_paid_photo_storage_cleanup` → HTTP 400.
+- Primer ciclo natural posterior a la migración 082: 19:57:31 UTC, misma RPC → **HTTP 200 OK**. El worker informó `checked=0 removed=0 failed=0 oldest_pending_hours=None`; no había elementos elegibles y no se modificó Storage.
+- En ese mismo ciclo se observaron RPC de cola de render, YouTube, intents de Storage y limpieza pública con HTTP 200; el supervisor respondió repetidamente `GET /healthz` HTTP 200.
+- A las 20:00:16 UTC el contenedor recibió SIGTERM y completó un apagado ordenado. El registro de Render consultado conserva el deploy `dep-dcpblrss728c73bmg730` en estado `live`; el servicio está configurado en plan Free, AutoDeploy OFF, rama main, una instancia. No se atribuye el SIGTERM a una causa no demostrada y no se inventa un ciclo posterior al apagado.
+- Supabase principal `sxarcjyqrvxbpudgahat` continúa `ACTIVE_HEALTHY`; la migración 082 figura registrada. La verificación SQL previa confirmó definición corregida, grants exclusivos de `service_role` y ejecución transaccional sin filas elegibles.
+- CI automática de commit `ddd36b55836e35008334f20ab0bf77c47c0e946a`: workflow dedicado de regresión de migración/worker SUCCESS y Docker runtime contract SUCCESS. El HEAD actual de main al cierre de la verificación es `23ec68a57dff47892bd3093981b6fe349e80c8b9`, commit documental.
+- Conclusión: el HTTP 400 no se reprodujo; hay evidencia real de HTTP 200 desde el worker después de la migración. El seguimiento de disponibilidad del contenedor queda separado de la corrección RPC. No se disparó deploy, no se modificaron variables/recursos Render y no se ejecutaron operaciones financieras reales.
+- Hito 227 cierra la verificación de la RPC. La construcción de InMemori 1.0 continúa; no se declara terminada ni se eleva el progreso global (96%, provisional).
