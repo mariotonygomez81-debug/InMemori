@@ -93,8 +93,6 @@ jobs:
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
-          echo "Applying paid photo cleanup queue migration 027 to disposable PostgreSQL"
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/027_paid_photo_storage_cleanup_queue.sql
           echo "Applying supabase/migrations/043_fence_render_execution_attempts.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/043_fence_render_execution_attempts.sql
           echo "Applying supabase/migrations/044_public_view_invoker_security.sql"
@@ -139,8 +137,6 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/079_lock_order_fulfillment_to_admin_account_model.sql
           echo "Applying supabase/migrations/080_partner_commission_post_settlement_exceptions.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/080_partner_commission_post_settlement_exceptions.sql
-          echo "Applying supabase/migrations/082_fix_paid_photo_cleanup_claim_ambiguity.sql"
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/082_fix_paid_photo_cleanup_claim_ambiguity.sql
       - name: Run full-schema RLS, storage, biography AI, render enqueue and public profile integration tests
         env:
           INMEMORI_PG_MIGRATIONS_APPLIED: "1"
@@ -153,6 +149,11 @@ jobs:
         env:
           INMEMORI_PG_MIGRATIONS_APPLIED: "1"
         run: python -m unittest -v workers.tests.test_partner_commission_settlements_postgres workers.tests.test_partner_commission_exception_adjustments_postgres
+      - name: Apply paid photo cleanup migrations in disposable PostgreSQL after baseline integration suite
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/027_paid_photo_storage_cleanup_queue.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/082_fix_paid_photo_cleanup_claim_ambiguity.sql
+
       - name: Run paid photo cleanup worker and migration contract tests
         run: python -m unittest -v workers.tests.test_paid_photo_cleanup
 
