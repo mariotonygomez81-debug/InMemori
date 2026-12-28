@@ -1305,3 +1305,11 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - CI del SHA funcional `94c40a3b0a392a3146fdebbc2212b42479d3e75f`: 7/7 pull_request + 2/2 push SUCCESS; 434/434 pruebas, TypeScript estricto y ESLint SUCCESS (0 errores, 5 advertencias preexistentes), npm audit 0 vulnerabilidades.
 - Debounce, persistencia de búsqueda al cargar más y protección de respuestas obsoletas comprobados por los contratos de CI. Sin cambios de UI ajenos al historial.
 - Se mantiene la interfaz responsive y los mensajes de carga, error y vacío.
+
+
+## Hito 218 — búsqueda en Mis órdenes
+- Incorporar búsqueda visible en el historial del titular por UUID completo o nombre de plan parcial; la búsqueda se ejecuta en servidor, no sobre las filas ya cargadas.
+- Mantener el filtro de estado combinado con la consulta, reiniciar la lista al cambiar criterios y conservar ambos al cargar más páginas.
+- Preservar los estados de búsqueda/carga/error/vacío y evitar que respuestas anteriores sobrescriban criterios actuales.
+- El alcance de resultados permanece limitado al usuario autenticado; no se exponen datos de otras cuentas.
+- CI final del SHA `24b45114d05f8bee6cd08806f6a636f105d4f1cc`: 7/7 workflows PR y 2/2 push SUCCESS; app checks, TypeScript y ESLint SUCCESS. Sin validación visual en producción porque no hubo despliegue.
