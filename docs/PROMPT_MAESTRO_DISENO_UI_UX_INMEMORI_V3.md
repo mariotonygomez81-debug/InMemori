@@ -1409,3 +1409,12 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - En móvil, mantener una superficie táctil de al menos 40 px, nombre accesible y foco visible; no sumar una sexta opción al dock de cinco accesos del Usuario.
 - No presentar el enlace como una concesión de permisos: la API y la ruta administrativa siguen siendo responsables de autorizar la sesión y el grant en servidor.
 - La mejora es incremental y no sustituye la validación visual autenticada en dispositivo real.
+
+
+## Hito 231 — claridad de la experiencia gratuita y del plan (2026-12-28)
+- En el dashboard, el estado de orden no pagada debe comunicar sin ambigüedad que el titular puede crear una vista previa privada sin pagar.
+- Separar visual y semánticamente esa vista previa gratuita de las herramientas completas del asistente, que se habilitan tras verificar/confirmar el pago.
+- Mantener mensajes consistentes entre el bloque de estado de orden y el dashboard principal; no sugerir que todo el flujo de creación queda bloqueado por falta de pago.
+- No cambiar reglas comerciales, permisos ni estados de pago mediante copy. La interfaz debe reflejar el estado real del backend.
+- Hito 231 aplicado en `OrderStatusItem.tsx` y `dashboard/page.tsx`, con regresiones en `dashboard-workspace.test.ts`; CI #2164–#2166 SUCCESS y Render `dep-dcpdb2lckfvc73bds4kg` LIVE sobre `9a82dedef523e7872a90ab391e3e497b6733dc22`.
+- Alcance incremental de claridad; no se declara validación visual autenticada ni rediseño integral. Progreso global 96% provisional.
