@@ -37,8 +37,8 @@
 - Produces: JSON privado `{status, workers, checkedAt}` con allowlist de workers y campos saneados.
 
 - [x] **Step 1: Add contract assertions** — añadido al test de consola; CI automática todavía no devolvió ejecución RED.
-- [ ] **Step 2: Implement GET** — autorización primero, loopback timeout 1500 ms, proyección de cuatro workers y respuesta `no-store`.
-- [ ] **Step 3: Verify through existing CI** — no tests locales ni workflows manuales.
+- [x] **Step 2: Implement GET** — autorización primero, loopback timeout 1500 ms, proyección de cuatro workers y respuesta `no-store`.
+- [x] **Step 3: Verify through existing CI** — no tests locales ni workflows manuales.
 
 ### Task 2: Panel administrativo de salud
 
@@ -51,9 +51,9 @@
 - Consumes: GET `/api/admin/runtime`.
 - Produces: panel con cuatro tarjetas, estado de heartbeat, reinicios y refresco cada 30 segundos/manual.
 
-- [ ] **Step 1: Implement panel** — estados de carga/error/reintento y protección contra respuestas obsoletas.
-- [ ] **Step 2: Integrate in Herramientas** — sin acciones mutativas.
-- [ ] **Step 3: Verify through existing CI** — tests de aplicación, TypeScript y ESLint automáticos.
+- [x] **Step 1: Implement panel** — estados de carga/error/reintento y protección contra respuestas obsoletas.
+- [x] **Step 2: Integrate in Herramientas** — sin acciones mutativas.
+- [x] **Step 3: Verify through existing CI** — tests de aplicación, TypeScript y ESLint automáticos.
 
 ### Task 3: Documentation and closeout
 
@@ -61,5 +61,5 @@
 - Modify append-only: Prompt Maestro V6, Historial Maestro, Diseño UI/UX.
 - Do not modify: Prompt Maestro de Mejoras Futuras.
 
-- [ ] Record CI evidence and resulting branch SHA.
-- [ ] Confirm main and PR remain unchanged in their integration state.
+- [x] Record CI evidence and resulting functional SHA `22ff0a94f631bd5f8f3c4532e80a3bf2575f2889`.
+- [x] Confirm main remains unchanged and PR #1 remains open/Draft/unmerged.
