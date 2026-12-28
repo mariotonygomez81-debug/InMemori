@@ -9733,3 +9733,15 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - El listado directo de variables Render sigue sin incluir las seis credenciales privadas requeridas. Aunque el usuario indicó que se encontraban en un grupo vinculado o directamente, el runtime demuestra que al menos dos no llegan al proceso. El conector no expone lectura/gestión de grupos vinculados. Debe corregirse la vinculación del grupo o cargar las claves directamente desde el panel privado de Render: `SUPABASE_SERVICE_ROLE_KEY`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`. No solicitar ni publicar valores secretos en ChatGPT.
 - Próximo paso: corregir variables en el servicio Render existente, revalidar solo nombres de claves (nunca valores), reiniciar/desplegar manualmente el mismo commit cuando la configuración esté correcta y comprobar que todos los workers requeridos se mantengan vivos, `/api/health` devuelva HTTP 200 y Render marque el deploy como live. AutoDeploy permanece OFF.
 - Hito 224 sigue abierto. No elevar el progreso global ni declarar InMemori 1.0 terminada.
+
+
+## Hito 225 — corrección del health check público de Supabase (2026-12-28)
+
+- Diagnóstico con evidencia de Render: el servicio web y el supervisor arrancaron; los workers se mantuvieron vivos durante el despliegue fallido y el supervisor respondió repetidamente HTTP 200. Los workers render y youtube ejecutaron RPCs contra Supabase con respuestas HTTP 200. El despliegue terminó update_failed tras el timeout del health check.
+- Causa identificada en src/app/api/health/route.ts: la comprobación consultaba /rest/v1/ con NEXT_PUBLIC_SUPABASE_ANON_KEY. Supabase restringe el índice OpenAPI de esa ruta a claves secret/service-role; una clave pública puede recibir 401 aunque el proyecto esté disponible.
+- Corrección: extraer checkSupabaseReachable a src/lib/runtime-health-supabase.ts y comprobar /auth/v1/health, endpoint compatible con clave pública, manteniendo timeout, apikey, no-store y fallo cerrado.
+- Pruebas nuevas cubren URL exacta, header apikey, cache no-store, configuración ausente, respuesta no exitosa y error de red. Se incorpora el archivo al script test:preview para CI automática.
+- Archivos: src/app/api/health/route.ts, src/lib/runtime-health-supabase.ts, tests/runtime-health-supabase.test.ts y package.json.
+- Sin cambios de esquema, roles, permisos, secretos, workers, pagos, webhook ni endpoints de negocio. No se exponen valores secretos. No se ejecutan pruebas locales ni workflows manuales; se espera CI automática.
+- Sin cambios remotos en Supabase/Storage. Render no se modifica en este commit y no se inicia otro despliegue hasta que CI valide el cambio. AutoDeploy permanece OFF.
+- Hito 225 queda pendiente de CI automática y posterior deploy manual del servicio existente, seguido de verificación HTTP 200 de /api/health y estado live.

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createRuntimeHealthHandler } from "@/lib/runtime-health-route";
 import { getRuntimeEnv } from "@/lib/runtime-env";
+import { checkSupabaseReachable } from "@/lib/runtime-health-supabase";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -19,20 +20,10 @@ async function checkWorkerSupervisor(): Promise<boolean> {
 }
 
 async function checkSupabase(): Promise<boolean> {
-  const url = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL");
-  const anonKey = getRuntimeEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
-  if (!url || !anonKey) return false;
-
-  try {
-    const response = await fetch(`${url.replace(/\/$/, "")}/rest/v1/`, {
-      headers: { apikey: anonKey },
-      cache: "no-store",
-      signal: AbortSignal.timeout(2500)
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
+  return checkSupabaseReachable(
+    getRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL"),
+    getRuntimeEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+  );
 }
 
 function checkFfmpeg(): boolean {
