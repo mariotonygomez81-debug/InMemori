@@ -3810,3 +3810,29 @@ Esta directiva es obligatoria y prevalece sobre cualquier sugerencia de crear de
 10. **Continuidad y documentación.** Esta directiva forma parte del Prompt Maestro y debe releerse antes de cada bloque de construcción. Los historiales se actualizan append-only al cerrar hitos. No crear una segunda fuente rectora ni mover el proyecto a otro espacio por conveniencia técnica.
 
 **Principio rector:** no construir otra InMemori para enseñársela al usuario; terminar y mostrar la InMemori que ya existe, trabajando en sus espacios reales y respetando los límites de autorización.
+## Autorización expresa para el cierre operativo de InMemori 1.0 (2026-12-28)
+
+El usuario autorizó expresamente realizar las acciones necesarias para entregar InMemori 1.0 completa y funcional, incluyendo sus complementos e integraciones, migraciones remotas del proyecto Supabase existente y configuración/despliegue del servicio Render existente. Esta autorización levanta las prohibiciones previas para esas acciones concretas dentro de los recursos reales ya existentes.
+
+Límites que se mantienen:
+- Trabajar en el repositorio 'mariotonygomez81-debug/InMemori', rama 'chore/reproducible-npm-lock'.
+- Mantener 'main' intacta y PR #1 abierta en Draft, sin merge, según la propuesta aceptada por el usuario.
+- No crear proyectos, servicios, repositorios, entornos alternativos ni recursos pagos; conservar Render Free y AutoDeploy apagado.
+- No ejecutar cobros reales, liquidaciones, reembolsos ni operaciones irreversibles sobre terceros sin confirmación específica de la transacción.
+- Nunca pedir ni publicar claves privadas en el chat. Las credenciales deben introducirse directamente en el panel privado del proveedor.
+- Si una herramienta no permite una operación autorizada, informar el bloqueo y no simular que se ejecutó.
+
+## HITO 223 — esquema remoto y optimización RLS (2026-12-28)
+
+- Se aplicaron en el proyecto Supabase real 'sxarcjyqrvxbpudgahat' las migraciones pendientes '043' y '059' a '081', en secuencia compatible con las migraciones ya presentes. El historial remoto registra **84 migraciones** y el proyecto permanece 'ACTIVE_HEALTHY'.
+- La migración '081_optimize_rls_policy_initplans' optimiza 15 políticas owner-scoped con '(select auth.uid())' y elimina dos políticas permisivas duplicadas cuyo efecto ya estaba cubierto por otra política más amplia. No se amplió ni redujo el acceso efectivo.
+- Tras aplicar 081, el linter dejó de informar los avisos de rendimiento 'auth_rls_initplan' y 'multiple_permissive_policies'. Permanecen siete avisos sobre funciones 'SECURITY DEFINER' ejecutables por 'authenticated'; se revisaron sus definiciones y contienen controles de identidad/propiedad o consultas limitadas al grant del usuario. No revocar permisos de estas funciones sin cambiar y probar antes los flujos que las utilizan.
+- Se verificaron las seis Storage buckets previstas, sus niveles público/privado y los contratos principales de tablas, columnas, RPC y RLS.
+- CI automática final del HEAD de código '84d6f9f854f4500b45b10ccc3f2f8edd9de3d0ef': **7/7 workflows pull_request SUCCESS y 3/3 push SUCCESS**. La primera ejecución del nuevo contrato detectó una expectativa incorrecta (16 en lugar de 15 políticas tras quitar duplicados); se corrigió la aserción y la ejecución final pasó. No se ejecutaron tests locales ni workflows manuales.
+- Render: se configuraron en el servicio existente los valores públicos de Supabase y URL de la aplicación, el correo administrador designado, secretos aleatorios de limpieza/cron y valores no sensibles de los workers. No se disparó un deploy.
+- Bloqueos de activación: el servicio 'srv-dcia3jec6qcc73b60s00' sigue enlazado a 'main', AutoDeploy apagado y plan Free. El conector Render disponible permite consultar servicio y actualizar variables, pero no cambiar la rama fuente del servicio. Se debe cambiar manualmente en Render a 'chore/reproducible-npm-lock', conservando AutoDeploy apagado, y después podrá dispararse el deploy manual autorizado.
+- Aún faltan credenciales privadas para 'SUPABASE_SERVICE_ROLE_KEY', 'MERCADOPAGO_ACCESS_TOKEN', 'MERCADOPAGO_WEBHOOK_SECRET', 'YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET' y 'YOUTUBE_REFRESH_TOKEN'. 'GEMINI_API_KEY' y las credenciales/endpoint de Hugging Face habilitan capacidades de IA adicionales. Introducirlas solo en el panel privado de Render, nunca en el chat.
+- La tabla 'auth.users' continúa vacía; por tanto aún no existe una cuenta administradora efectiva. El trigger 'handle_new_user' y el grant global designado ya están preparados: al registrarse con el correo administrador configurado, se asignarán 'role=admin' y el grant global.
+- El archivo Figma real no se modificó: el acceso MCP sigue limitado por el plan Starter. No se creó archivo alternativo ni se declara validación visual.
+- 'main' permanece en 'c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc'; PR #1 continúa abierta, Draft y sin merge. No hay evidencia de un deploy live que contenga el HEAD de trabajo.
+- Progreso global estimado: **96%**, manual y provisional. No aumentarlo hasta que Render ejecute el HEAD correcto, el health check quede healthy, las credenciales requeridas estén configuradas y se verifiquen los recorridos reales.
