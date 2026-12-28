@@ -3668,3 +3668,65 @@ La descarga privada de datos del titular debe incluir también los registros de 
 - Revisión final propia de API/UI/tests: aislamiento `partner_id = user.id`, búsqueda acotada, filtros antes de paginar, UUID completo para ID, búsqueda parcial por nombre de plan, debounce y control de respuestas obsoletas. No hubo revisor independiente disponible.
 - HEAD documental final se registrará en el cierre de rama. `main` intacta `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 sigue open/Draft/unmerged. Sin migraciones/escrituras remotas, Storage, Render, despliegues ni nuevos recursos/costos. Prompt de Mejoras Futuras intacto (SHA `bde231dd62e0f01800505d6312268b2b30caa014`).
 - Progreso global estimado: 95%, manual y provisional.
+
+---
+
+## RUTA RECTA DE CONSTRUCCIÓN Y CIERRE — PRIORIDAD MÁXIMA INMEMORI 1.0
+
+**Orden permanente del usuario (2026-12-27):** mantener el enfoque en construir y terminar InMemori 1.0; dejar de repetir funcionalidades ya realizadas y evitar una sucesión de micro-hitos que no produzcan avances integrales visibles. La prioridad es llegar a una plataforma funcional y utilizable lo antes posible, con objetivo de trabajo intensivo hoy mismo. Este objetivo de urgencia no autoriza a declarar terminada una capacidad no verificada ni a saltar bloqueos de seguridad, infraestructura o autorizaciones.
+
+### 1. Fuente de verdad y prevención de repeticiones
+Antes de seleccionar trabajo:
+1. Leer este Prompt Maestro, el Historial Maestro y el Prompt Maestro de Diseño UI/UX; consultar el Prompt de Mejoras Futuras únicamente para confirmar que una tarea no pertenece a su backlog, sin ejecutarlo ni modificarlo durante 1.0.
+2. Revisar las últimas entradas del historial, los hitos cerrados y pendientes, los planes/especificaciones existentes y el código vigente de las rutas afectadas.
+3. Contrastar el estado documental con GitHub: rama, HEAD, PR, archivos cambiados y CI. Los documentos orientan; el código y la evidencia actual determinan qué está realmente implementado.
+4. Mantener una matriz breve de capacidades: **operativa verificada**, **implementada sin verificación**, **parcial**, **bloqueada por autorización/infraestructura** o **pendiente**. No reabrir una capacidad operativa verificada salvo regresión demostrada.
+5. Antes de crear un hito, buscar el mismo objetivo por nombre, ruta, endpoint y comportamiento. Si ya existe, continuar desde su pendiente real o cerrarlo con evidencia; nunca volver a implementar ni volver a documentar como nuevo.
+
+### 2. Método de construcción orientado a resultados
+- Priorizar recorridos completos de extremo a extremo y bloques funcionales de alto impacto para Usuario y Administrador de la plataforma, en vez de pequeñas mejoras aisladas de filtros, etiquetas o estados.
+- Ordenar el trabajo por bloqueadores reales: acceso y cuentas; creación/recuperación de historias; persistencia y medios; vista previa y publicación; órdenes/pagos; herramientas administrativas; operación y recuperación. Ajustar este orden según los documentos y el estado real del código, no asumir que un bloque sigue pendiente sin comprobarlo.
+- Cada bloque debe entregar una capacidad que una persona pueda recorrer de principio a fin, con interfaz, API, persistencia, autorización, errores y pruebas coherentes. Si una dependencia impide completar el recorrido, implementar lo que sea seguro y registrar con precisión el bloqueo y quién/qué lo desbloquea.
+- No crear hitos artificiales para contabilizar tareas menores. Agrupar cambios relacionados en entregas funcionales coherentes; dividir solo cuando exista una dependencia técnica, riesgo o revisión que lo justifique.
+- No gastar ciclos en auditorías generales, revalidaciones repetidas ni documentación extensa que no desbloquee construcción. Hacer validaciones focalizadas y suficientes durante el trabajo; completar la verificación automatizada existente antes de declarar el resultado.
+- No incrementar el porcentaje global por commits, documentos, tests estáticos aislados o mejoras de navegación. Recalcularlo solo con capacidades funcionales completas y evidencia objetiva, explicando brevemente qué cambió.
+
+### 3. Uso obligatorio y deliberado de complementos
+En cada bloque, seleccionar y utilizar los complementos instalados que aporten valor real; no afirmar que se usaron si no hay llamada y resultado verificables:
+- **Superpowers:** aplicar brainstorming cuando se defina comportamiento nuevo; writing-plans/executing-plans para trabajo planificado; TDD para cambios funcionales; systematic-debugging ante fallos; verification-before-completion antes de declarar terminado. No repetir fases ya aprobadas si el diseño y plan existentes siguen vigentes.
+- **Context7:** consultar documentación vigente antes de escribir o modificar código que use framework, librería, SDK, API o servicio externo. Resolver primero la librería y consultar la documentación pertinente; no hacer búsquedas genéricas sin relación con el cambio.
+- **GitHub:** fuente operativa para inspeccionar archivos e historial, realizar cambios solo en la rama autorizada, revisar diffs, PR y CI automática. No iniciar, reintentar ni cancelar workflows manuales.
+- **Figma:** usarlo cuando exista un rediseño de pantalla, flujo o sistema visual de alcance significativo y ayude a producir una mejora visible; no invocarlo para ajustes menores que respeten el sistema ya implementado.
+- **Supabase y Render:** consultar en modo lectura cuando la tarea requiera conocer estado remoto. No realizar migraciones/escrituras remotas, cambios de Storage, configuración, recursos ni despliegues mientras sigan vigentes las restricciones del usuario.
+- No sustituir el trabajo de construcción por enumerar complementos disponibles. Registrar qué herramienta se utilizó, para qué y qué resultado verificable produjo.
+
+### 4. Restricciones no negociables
+- Mantener coste cero y no crear servicios, proyectos, recursos, ramas pagas ni entornos nuevos.
+- Mantener `main` intacta, PR #1 abierta en Draft y sin merge; no rebasear ni integrar ramas.
+- No desplegar ni modificar Render/AutoDeploy.
+- No ejecutar escrituras o migraciones en Supabase remoto ni escrituras/borrados en Storage.
+- No ejecutar operaciones reales de pagos, proveedores, YouTube, workers ni acciones irreversibles.
+- No ejecutar tests locales ni Docker local; usar exclusivamente CI automática ya existente, sin disparos manuales.
+- Conservar únicamente los tipos de cuenta Usuario y Administrador de la plataforma. No introducir Superadministrador ni Partner como rol de autorización; aliados B2B son relaciones comerciales.
+- El Prompt Maestro de Mejoras Futuras permanece fuera de ejecución y sin modificaciones hasta que el usuario autorice iniciar una etapa posterior a 1.0.
+- Si una restricción impide que la plataforma quede operativa hoy, identificarla como bloqueo explícito; nunca simular que está resuelta ni eludir la autorización.
+
+### 5. Criterio de finalización real de InMemori 1.0
+No declarar 1.0 terminada por cantidad de hitos o porcentaje. Exigir evidencia de:
+1. Recorridos principales completos para Usuario y Administrador, según el alcance rector.
+2. Interfaces conectadas a APIs y persistencia reales; sin mocks ni botones que aparenten acciones inexistentes.
+3. Autenticación, titularidad, roles, privacidad, RLS y protección de datos coherentes en servidor y cliente.
+4. Estados de carga, vacío, error, reintento y recuperación donde correspondan.
+5. Medios, órdenes, pagos, publicación y procesos asíncronos con sus gates de seguridad y autorización reales.
+6. CI automática relevante en verde y revisión de regresiones.
+7. Estado de despliegue y operación comprobado. Si no se autoriza el despliegue, informar que el producto está construido/verificado en código pero no operativo en producción; no confundir ambos estados.
+
+### 6. Ritmo de trabajo y comunicación
+- Trabajar de forma continua sobre el bloque funcional de mayor prioridad y no detenerse a pedir aprobación para decisiones técnicas ya cubiertas por los documentos y restricciones.
+- Preguntar al usuario solo ante una decisión de producto, consentimiento, costo, privacidad o autorización que no pueda inferirse de los documentos.
+- Comunicar avances concretos: capacidad completada, rutas afectadas, evidencia CI, bloqueos restantes y siguiente entrega funcional. Evitar reportes repetitivos que solo enumeren commits.
+- Al cerrar una entrega, actualizar append-only el Prompt Maestro V6, Historial Maestro y, cuando afecte la interfaz, el Prompt de Diseño UI/UX. No modificar el Prompt de Mejoras Futuras.
+- Al final de cada etapa, incluir el botón de continuación únicamente en ChatGPT, con el siguiente bloque real y el porcentaje global estimado; nunca agregar ese botón a la plataforma.
+
+**Meta de urgencia:** concentrar el trabajo disponible en cerrar la mayor cantidad posible de recorridos críticos de InMemori 1.0 hoy mismo. La fecha objetivo es una prioridad de ejecución, no una garantía artificial: la finalización depende de la evidencia funcional y de las autorizaciones de producción que continúen bloqueadas.
+
