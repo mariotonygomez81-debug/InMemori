@@ -88,13 +88,6 @@ export default async function DashboardPage() {
             <LogoutButton />
           </div>
         </div>
-        <nav aria-label="Navegación de Mi espacio" className="mx-auto flex max-w-[1440px] gap-1 overflow-x-auto px-4 pb-3 sm:px-7 lg:px-10 lg:hidden">
-          {navigation.map(({ href, label, icon: Icon }) => (
-            <a key={href} href={href} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">
-              <Icon size={15} aria-hidden="true" />{label}
-            </a>
-          ))}
-        </nav>
       </header>
 
       <div className="inmemori-workspace-layout mx-auto grid max-w-[1480px] gap-7 px-4 py-7 sm:px-7 sm:py-9 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-10 lg:px-10">
