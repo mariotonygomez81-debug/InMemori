@@ -338,7 +338,9 @@ test("admin console uses responsive workspace navigation with a desktop sidebar 
   assert.match(ui,/lg:grid-cols-\[250px_minmax\(0,1fr\)\]/);
   assert.match(ui,/aria-label="Navegación administrativa"/);
   assert.match(ui,/aria-label="Secciones administrativas"/);
-  assert.match(ui,/flex gap-2 overflow-x-auto pb-1 lg:flex-col/);
+  assert.match(ui,/label className="block lg:hidden"/);
+  assert.match(ui,/<select value=\{tab\} onChange=/);
+  assert.match(ui,/nav className="hidden gap-1 pb-1 lg:flex lg:flex-col"/);
   assert.match(ui,/lg:sticky lg:top-5/);
   assert.match(ui,/aria-current=\{tab===id\?"page":undefined\}/);
   assert.match(ui,/min-w-0/);
@@ -350,7 +352,7 @@ test("admin console distinguishes loading from empty or unavailable data and exp
   const ui=read("src/components/admin/AdminConsole.tsx");
   assert.match(ui,/const \[loading,setLoading\]=useState\(true\)/);
   assert.match(ui,/aria-busy=\{loading\}/);
-  assert.match(ui,/loading\?"Actualizando…":"Actualizar datos"/);
+  assert.match(ui,/loading\?"Actualizando…":"↻ Actualizar"/);
   assert.match(ui,/loading\?"Cargando…":"No disponible"/);
   assert.match(ui,/loading\|\|ordersSearching\?"Buscando órdenes…":"No hay órdenes que coincidan\."/);
   assert.match(ui,/loading\|\|memorialsSearching\?"Buscando homenajes…":"No hay homenajes que coincidan\."/);
