@@ -9672,3 +9672,12 @@ Completar la descarga de datos personales del titular incorporando registros que
 - Corrección: la misma consulta owner-scoped solicita `count: exact` sin ampliar la página. La tarjeta «Mis órdenes» usa el total devuelto; si no hay count disponible, presenta el fallback `50+` cuando hay más resultados. El texto de pagos verificados aclara que se refiere a las primeras órdenes cargadas.
 - Se añadió un contrato a `tests/dashboard-workspace.test.ts`. El commit test-only no tuvo ejecución CI observable al consultarlo; no se afirma RED. La implementación funcional queda sujeta al resultado de CI automática del SHA correspondiente.
 - Sin tests locales, workflows manuales, cambios de `main`, merge, deploy, Supabase/Storage remoto, Render, proveedores, migraciones, recursos o costos. PR #1 permanece Draft y sin merge. Prompt de Mejoras Futuras intacto.
+
+
+### Cierre verificado del Hito 222 (2026-12-28)
+- SHA funcional: `bacaea007b31e951ec0d239c6219a520f21289db`. El resumen «Mis órdenes» ahora usa el conteo exacto owner-scoped; la consulta mantiene la página de 50 y el subconteo de pagos verificados queda descrito como parcial.
+- CI automática del SHA funcional: 7/7 workflows pull_request y 2/2 push SUCCESS; app-checks 445/445 pruebas PASS, TypeScript estricto SUCCESS y ESLint SUCCESS (0 errores, 5 advertencias preexistentes). Migraciones sobre PostgreSQL desechable, cola/render/PostgreSQL, supervisor, audio privado, inventario de video read-only y Docker runtime contract (sin contenedores) SUCCESS.
+- CI inicial del primer commit funcional detectó una aserción histórica de Hito 130 que esperaba el contador previo; se actualizó para validar el total exacto y el error-state. El commit test-only no tuvo ejecución observable, por lo que no se declara RED aislado.
+- HEAD documental final de este cierre: se actualizará tras el commit de esta entrada. `main` permanece `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 open/Draft/unmerged.
+- Figma no pudo leerse por límite de llamadas MCP del plan Starter; no hubo cambios en Figma ni validación visual. Context7 no aplicaba al cambio. Sin tests locales, workflows manuales, deploy, Supabase/Storage remoto, Render, migraciones remotas, proveedores, recursos ni costos. Prompt de Mejoras Futuras intacto.
+- Progreso global estimado: 96%, manual y provisional; no equivale a lanzamiento ni validación productiva.
