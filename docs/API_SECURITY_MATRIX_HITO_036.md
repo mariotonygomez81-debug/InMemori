@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-**Alcance:** inventario estático de 64 rutas src/app/api/**/route.ts vigentes en la rama de construcción. Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
+**Alcance:** inventario estático de 65 rutas src/app/api/**/route.ts vigentes en la rama de construcción. Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
 
 ## Controles transversales verificados
 
@@ -26,6 +26,7 @@
 | /api/admin/plans | GET, PATCH | Sesión + contexto admin global; PATCH valida precio y ejecuta RPC transaccional que vuelve a validar grant activo y registra auditoría | M en PATCH | PATCH JSON 8 KiB; GET sin cuerpo | no-store |
 | /api/admin/orders | GET | Contexto admin; listado limitado al alcance permitido | No aplica | Sin cuerpo | No-store global |
 | /api/admin/overview | GET | Contexto admin; métricas de alcance permitido | No aplica | Sin cuerpo | No-store global |
+| /api/admin/runtime | GET | Contexto administrativo activo; consulta solo el supervisor local en loopback; proyección allowlist de estado/proceso/heartbeat/reinicios; no devuelve errores crudos ni configuración | No aplica (GET) | Sin cuerpo; timeout interno 1,5 s | private/no-store; Vary: Cookie |
 | /api/admin/users | GET | Sesión de administrador con alcance global; directorio paginado de 200 perfiles y grants, offset validado y búsqueda opcional por nombre/correo o UUID exacto | No aplica | Sin cuerpo; query q hasta 120 caracteres y offset acotado | private/no-store; Vary: Cookie |
 | /api/admin/support/tickets | GET | Contexto administrativo activo (operations/global); solo metadatos de las conversaciones, sin cargar mensajes masivos | No aplica | Offset entero acotado; 50 conversaciones por página | private/no-store; Vary: Cookie |
 | /api/admin/support/tickets/[ticketId] | GET, PATCH | GET requiere contexto administrativo activo y devuelve mensajes de una conversación en páginas de 50; PATCH registra respuesta append-only y estado permitido mediante RPC que revalida el grant | PATCH same-origin | GET offset entero acotado; PATCH JSON 8 KiB | private/no-store; Vary: Cookie |
