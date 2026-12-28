@@ -9,6 +9,7 @@ import { CondolenceReportPanel } from "@/components/admin/CondolenceReportPanel"
 import { SupportInbox } from "@/components/admin/SupportInbox";
 import { OrderShipmentForm } from "@/components/admin/OrderShipmentForm";
 import { AccountDeletionInbox } from "@/components/admin/AccountDeletionInbox";
+import { RuntimeHealthPanel } from "@/components/admin/RuntimeHealthPanel";
 
 type Metrics = {
   totalOrders:number; verifiedPaidOrders:number; pendingPaymentOrders:number; paymentExceptionOrders:number;
@@ -476,7 +477,7 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
       <div className="min-w-0">
     {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice&&<p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-    {tab==="tools"&&<section className="mt-6"><div className="mb-4"><h2 className="font-display text-2xl font-semibold">Centro de herramientas</h2><p className="mt-1 text-sm text-slate/60">Accesos operativos disponibles según tu nivel de autorización.</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    {tab==="tools"&&<section className="mt-6"><RuntimeHealthPanel /><div className="mb-4"><h2 className="font-display text-2xl font-semibold">Centro de herramientas</h2><p className="mt-1 text-sm text-slate/60">Accesos operativos disponibles según tu nivel de autorización.</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Operación</p><h2 className="mt-2 font-display text-xl font-semibold">Pedidos y producción</h2><p className="mt-2 text-sm text-slate/60">Seguimiento de pedidos, validación de pago, despacho, placas QR y estado de renderizado.</p><button onClick={()=>setTab("orders")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir órdenes →</button></article>
       <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Comunidad</p><h2 className="mt-2 font-display text-xl font-semibold">Homenajes y perfiles</h2><p className="mt-2 text-sm text-slate/60">Consultar el directorio y el estado de publicación sin acceder al contenido privado ni alterar consentimientos.</p><button onClick={()=>setTab("memorials")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir directorio →</button></article>
       <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Comunidad</p><h2 className="mt-2 font-display text-xl font-semibold">Moderación de condolencias</h2><p className="mt-2 text-sm text-slate/60">Revisar denuncias y solicitudes de moderación sin alterar el control de publicación de cada titular.</p><button onClick={()=>setTab("moderation")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir moderación →</button></article>
