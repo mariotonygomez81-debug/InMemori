@@ -831,3 +831,25 @@ test("Hito 218 keeps the applied order search and status together across filteri
   assert.match(orderCollection, /maxLength=\{100\}/);
   assert.match(orderCollection, /No hay órdenes que coincidan con la búsqueda/);
 });
+
+test("Hito 221 applies the Figma editorial layout without replacing real data flows", () => {
+  const landing = readFileSync(join(process.cwd(), "src/components/marketing/ModernLandingShell.tsx"), "utf8");
+  const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
+  const admin = readFileSync(join(process.cwd(), "src/components/admin/AdminConsole.tsx"), "utf8");
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(landing, /Una vida merece/);
+  assert.match(landing, /Crear vista previa gratis/);
+  assert.match(landing, /href="\\/mascotas"/);
+  assert.match(landing, /href="\\/historias-en-vida"/);
+  assert.match(landing, /Navegación principal/);
+  assert.match(dashboard, /inmemori-workspace-sidebar/);
+  assert.match(dashboard, /Tus historias, siempre cerca/);
+  assert.match(dashboard, /grid-cols-5/);
+  assert.match(dashboard, /<StoryCollection/);
+  assert.match(dashboard, /<OrderCollection/);
+  assert.match(dashboard, /<CreateMemorialForm/);
+  assert.match(admin, /inmemori-admin-nav/);
+  assert.match(admin, /RuntimeHealthPanel/);
+  assert.match(admin, /PartnerCommissionSettlementPanel/);
+  for (const token of ["#172B29", "inmemori-workspace-sidebar", "inmemori-admin-nav", "prefers-reduced-motion", "focus-visible"]) assert.ok(styles.includes(token), "missing visual contract: " + token);
+});

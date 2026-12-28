@@ -36,13 +36,11 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const activeItem = navItems.find((item) => item.id === active) ?? navItems[0];
-
   return (
     <main className="inmemori-app-shell min-h-screen text-slate-900">
       <ReferralCapture />
-      <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
-        <aside className="inmemori-sidebar hidden border-r px-5 py-7 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+      <div className="min-h-screen">
+        <aside className="hidden" aria-hidden="true">
           <InMemoriLogo />
           <div className="mt-12">
             <p className="px-3 text-[10px] font-bold uppercase tracking-[.2em] text-slate-400">Espacio InMemori</p>
@@ -68,11 +66,11 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
         <div className="min-w-0">
           <header className="inmemori-topbar sticky top-0 z-30 border-b px-4 py-3 backdrop-blur-xl sm:px-7 lg:px-10">
             <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3 lg:hidden"><InMemoriLogo /></div>
-              <div className="hidden lg:block">
-                <p className="text-xs font-medium text-slate-400">INMEMORI / ESPACIO DIGITAL</p>
-                <h1 className="mt-0.5 text-sm font-semibold text-slate-800">{activeItem.label}</h1>
-              </div>
+              <div className="flex items-center gap-3"><InMemoriLogo /></div>
+              <nav className="hidden items-center gap-1 xl:flex" aria-label="Navegación principal">
+                {navItems.map(({ id, label }) => <button key={id} type="button" onClick={() => navigate(id)} aria-current={active === id ? "page" : undefined}
+                  className={`rounded-xl px-3 py-2.5 text-xs font-semibold transition ${active === id ? "bg-[#172B29] text-[#FAF9F6]" : "text-[#53615A] hover:bg-[#EEE8DE]"}`}>{label}</button>)}
+              </nav>
               <div className="ml-auto flex items-center gap-2">
                 <span className="hidden rounded-full border border-emerald-200 bg-[#E8E7DD] px-3 py-1.5 text-xs font-semibold text-[#5F6B5D] sm:inline-flex">Vista previa gratuita</span>
                 <button type="button" onClick={() => setMobileMenuOpen((open) => !open)}
@@ -105,24 +103,24 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
           </nav>
           <div className="inmemori-content mx-auto w-full max-w-[1440px] px-4 py-6 pb-28 sm:px-7 sm:py-9 sm:pb-28 lg:px-10 lg:pb-10">
             {active === "inicio" && <section className="space-y-10">
-              <div className="relative isolate overflow-hidden rounded-[2rem] bg-[#17232B] text-[#F7F1E7] shadow-[0_30px_90px_-38px_rgba(23,35,43,.65)]">
+              <div className="relative isolate overflow-hidden rounded-[2rem] bg-[#172B29] text-[#FAF8F5] shadow-[0_30px_90px_-38px_rgba(23,43,41,.65)]">
                 <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[30rem] w-[30rem] rounded-full border border-[#D9B88A]/15" />
                 <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 -z-10 h-[22rem] w-[22rem] rounded-full border border-[#D9B88A]/10" />
                 <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 -z-10 h-72 w-72 rounded-full bg-[#A66B4B]/20 blur-[90px]" />
                 <div className="grid min-h-[650px] items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.05fr_.95fr] lg:gap-5 lg:p-14">
                   <div className="relative z-10 max-w-2xl py-5">
                     <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[.28em] text-[#D9B88A] sm:text-xs">
-                      <span className="h-px w-8 bg-[#D9B88A]" /> Un lugar para lo que permanece
+                      <span className="h-px w-8 bg-[#D9B88A]" /> HOMENAJES DIGITALES · MEMORIAS QUE TRASCIENDEN
                     </div>
                     <h2 className="mt-7 font-display text-[2.85rem] font-medium leading-[1.06] tracking-[-.045em] text-[#FBF7F0] sm:text-6xl xl:text-[4.4rem]">
-                      Hay vidas que siguen <span className="italic text-[#D9B88A]">contándonos.</span>
+                      Una vida merece <span className="italic text-[#D9B88A]">ser contada.</span>
                     </h2>
                     <p className="mt-6 max-w-lg text-base leading-8 text-[#D8D8D1] sm:text-lg">
-                      Un espacio íntimo para reunir fotografías, palabras y momentos. Una historia que la familia puede visitar, cuidar y compartir.
+                      Un espacio para celebrar historias, compartir recuerdos y mantener cerca aquello que nos une. Personas, mascotas y familias tienen un lugar para contar su historia.
                     </p>
                     <div className="mt-9 flex flex-col gap-3 sm:flex-row">
                       <button type="button" onClick={() => navigate("crear")} className="inline-flex min-h-14 items-center justify-center rounded-full bg-[#D9B88A] px-7 py-4 text-sm font-bold text-[#17232B] shadow-[0_12px_35px_-16px_rgba(217,184,138,.75)] transition hover:-translate-y-0.5 hover:bg-[#E7CDA9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D9B88A]">
-                        Crear un homenaje <ArrowRight className="ml-3" size={17} />
+                        Crear vista previa gratis <ArrowRight className="ml-3" size={17} />
                       </button>
                       <button type="button" onClick={() => navigate("experiencia")} className="inline-flex min-h-14 items-center justify-center rounded-full border border-white/25 px-7 py-4 text-sm font-semibold text-[#F7F1E7] transition hover:border-[#D9B88A]/70 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
                         Descubrir InMemori
@@ -162,22 +160,22 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
               <div className="grid gap-0 md:grid-cols-3">
                 <button onClick={() => navigate("crear")} className="group border-b border-[#D8D0C3] py-6 text-left transition hover:bg-white/40 md:border-b-0 md:border-r md:px-6 md:first:pl-0">
                   <span className="font-display text-4xl italic text-[#B77B52]">01</span>
-                  <h3 className="mt-4 font-display text-2xl text-[#17232B]">Crear su espacio</h3>
-                  <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Comenzá con un borrador gratuito y dale forma a su historia.</p>
-                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#A66B4B]">Comenzar <ArrowRight className="ml-2" size={14}/></span>
+                  <h3 className="mt-4 font-display text-2xl text-[#172B29]">Personas</h3>
+                  <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Historias, fotografías y momentos que merecen permanecer.</p>
+                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#A66B4B]">Crear historia <ArrowRight className="ml-2" size={14}/></span>
                 </button>
-                <button onClick={() => navigate("experiencia")} className="group border-b border-[#D8D0C3] py-6 text-left transition hover:bg-white/40 md:border-b-0 md:border-r md:px-6">
+                <Link href="/mascotas" className="group border-b border-[#D8D0C3] py-6 text-left transition hover:bg-white/40 md:border-b-0 md:border-r md:px-6">
                   <span className="font-display text-4xl italic text-[#B77B52]">02</span>
-                  <h3 className="mt-4 font-display text-2xl text-[#17232B]">Conectar generaciones</h3>
-                  <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Una placa QR une el recuerdo físico con su homenaje digital.</p>
-                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#A66B4B]">Ver cómo funciona <ArrowRight className="ml-2" size={14}/></span>
-                </button>
-                <button onClick={() => navigate("planes")} className="group py-6 text-left transition hover:bg-white/40 md:px-6 md:pr-0">
+                  <h3 className="mt-4 font-display text-2xl text-[#172B29]">Mascotas</h3>
+                  <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Un lugar para celebrar esos vínculos que dejan huella.</p>
+                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#A66B4B]">Conocer este espacio <ArrowRight className="ml-2" size={14}/></span>
+                </Link>
+                <Link href="/historias-en-vida" className="group py-6 text-left transition hover:bg-white/40 md:px-6 md:pr-0">
                   <span className="font-display text-4xl italic text-[#B77B52]">03</span>
-                  <h3 className="mt-4 font-display text-2xl text-[#17232B]">Elegir cómo seguir</h3>
-                  <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Conocé las opciones cuando tu homenaje esté listo.</p>
-                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#A66B4B]">Explorar planes <ArrowRight className="ml-2" size={14}/></span>
-                </button>
+                  <h3 className="mt-4 font-display text-2xl text-[#172B29]">Familias</h3>
+                  <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Un legado compartido para las próximas generaciones.</p>
+                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#A66B4B]">Explorar historias <ArrowRight className="ml-2" size={14}/></span>
+                </Link>
               </div>
 
               <div className="grid overflow-hidden rounded-[1.8rem] bg-[#E8E1D5] md:grid-cols-[1.1fr_.9fr]">

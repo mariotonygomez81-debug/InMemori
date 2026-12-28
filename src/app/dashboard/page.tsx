@@ -81,13 +81,13 @@ export default async function DashboardPage() {
     <main className="inmemori-workspace min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] lg:pb-0">
       <header className="inmemori-workspace-header sticky top-0 z-30 border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-7 lg:px-10">
-          <InMemoriLogo />
+          <div className="hidden lg:block"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#A66B4B]">MI ESPACIO / RESUMEN</p><p className="mt-1 text-sm font-semibold text-[#172B29]">Tus historias, siempre cerca</p></div>
           <div className="flex items-center gap-2 sm:gap-3">
             {adminAccess && <Link href="/admin" className="hidden rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:inline-flex">Administración</Link>}
             <LogoutButton />
           </div>
         </div>
-        <nav aria-label="Navegación de Mi espacio" className="mx-auto flex max-w-[1440px] gap-1 overflow-x-auto px-4 pb-3 sm:px-7 lg:px-10">
+        <nav aria-label="Navegación de Mi espacio" className="mx-auto flex max-w-[1440px] gap-1 overflow-x-auto px-4 pb-3 sm:px-7 lg:px-10 lg:hidden">
           {navigation.map(({ href, label, icon: Icon }) => (
             <a key={href} href={href} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600">
               <Icon size={15} aria-hidden="true" />{label}
@@ -98,8 +98,9 @@ export default async function DashboardPage() {
 
       <div className="inmemori-workspace-layout mx-auto grid max-w-[1480px] gap-7 px-4 py-7 sm:px-7 sm:py-9 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-10 lg:px-10">
         <aside className="hidden lg:block">
-          <div className="inmemori-workspace-sidebar sticky top-36 rounded-[1.75rem] border border-[#17232B]/10 bg-[#FAF9F6] p-4 shadow-[0_18px_60px_-42px_rgba(23,35,43,.45)]">
-            <p className="px-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Tu espacio</p>
+          <div className="inmemori-workspace-sidebar sticky top-28 rounded-[1.75rem] border border-[#17232B]/10 p-4 shadow-[0_18px_60px_-42px_rgba(23,35,43,.45)]">
+            <div className="px-3 pb-6"><InMemoriLogo variant="inverted" /></div>
+            <p className="px-3 text-[10px] font-bold uppercase tracking-[.18em] text-[#D9B88A]">Tu espacio</p>
             <nav aria-label="Secciones de tu espacio" className="mt-3 space-y-1">
               {navigation.map(({ href, label, icon: Icon }) => (
                 <a key={href} href={href} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-600 transition hover:bg-amber-50 hover:text-amber-800">
@@ -121,8 +122,8 @@ export default async function DashboardPage() {
               <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
                 <div className="max-w-2xl">
                   <p className="text-xs font-bold uppercase tracking-[.24em] text-[#D9B88A]">Mi espacio · InMemori</p>
-                  <h1 className="mt-4 font-display text-4xl font-medium leading-[1.02] tracking-[-.04em] sm:text-6xl">Hola, {firstName}.</h1>
-                  <p className="mt-4 max-w-xl text-base leading-8 text-[#E7E0D5] sm:text-lg">Este es tu lugar para crear, cuidar y compartir las historias que merecen permanecer.</p>
+                  <h1 className="mt-4 font-display text-4xl font-medium leading-[1.02] tracking-[-.04em] sm:text-5xl">Tus historias, siempre cerca.</h1>
+                  <p className="mt-4 max-w-xl text-base leading-8 text-[#E7E0D5] sm:text-lg">Hola, {firstName}. Este es tu lugar privado para crear, cuidar y compartir las historias que merecen permanecer.</p>
                 </div>
                 <a href="#crear" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#D97706] px-6 py-3.5 text-sm font-extrabold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#B85F05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                   Crear una historia <ArrowUpRight size={17} aria-hidden="true" />
@@ -188,10 +189,12 @@ export default async function DashboardPage() {
           <footer className="mt-8 flex flex-col gap-2 border-t border-slate-200 py-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>© InMemori · Sus historias viven para siempre.</span><Link href="/" className="font-semibold text-amber-800 hover:underline">Volver al sitio público</Link></footer>
         </div>
       </div>
-      <nav aria-label="Accesos rápidos" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-[#17232B]/10 bg-[#FAF9F6]/95 px-3 py-2 pb-[max(.5rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_-30px_rgba(23,35,43,.35)] backdrop-blur-xl lg:hidden">
-        <a href="#resumen" className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-bold text-[#53616A]"><LayoutDashboard size={18}/>Inicio</a>
-        <a href="#crear" className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-bold text-[#A65318]"><Heart size={18}/>Crear historia</a>
-        <a href="#historias" className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-bold text-[#53616A]"><FileText size={18}/>Biblioteca</a>
+      <nav aria-label="Accesos rápidos" className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-5 gap-1 rounded-[1.4rem] border border-white/80 bg-[#FBF9F5]/95 p-2 pb-[max(.5rem,env(safe-area-inset-bottom))] shadow-[0_18px_55px_-20px_rgba(25,31,29,.45)] backdrop-blur-2xl lg:hidden">
+        <a href="#resumen" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><LayoutDashboard size={18}/>Inicio</a>
+        <a href="#historias" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><FileText size={18}/>Historias</a>
+        <a href="#crear" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-[#26352F] text-[9px] font-bold text-[#F8E9D2]"><Heart size={18}/>Crear</a>
+        <a href="#avisos" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><Bell size={18}/>Avisos</a>
+        <a href="#cuenta" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><UserRound size={18}/>Cuenta</a>
       </nav>
     </main>
   );

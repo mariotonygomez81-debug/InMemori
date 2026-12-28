@@ -570,3 +570,13 @@ test("admin runtime endpoint is registered in the route security matrix",()=>{
   assert.match(matrix,/65 rutas src\/app\/api/);
   assert.match(matrix,/\| \/api\/admin\/runtime \| GET \|/);
 });
+
+test("admin visual navigation remains permission-scoped and adopts the dark forest Figma sidebar", () => {
+  const ui = read("src/components/admin/AdminConsole.tsx");
+  const styles = read("src/app/globals.css");
+  assert.match(ui, /aria-label="Navegación administrativa"/);
+  assert.match(ui, /accessScope==="global"/);
+  assert.match(ui, /RuntimeHealthPanel/);
+  assert.match(styles, /\.inmemori-admin-nav\s*\{[\s\S]*?#172B29/);
+  assert.match(styles, /\.inmemori-admin-nav nav button\[aria-current="page"\]/);
+});
