@@ -1331,3 +1331,11 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - Estados de carga y error accesibles; el refresco invalida respuestas anteriores al desmontar o iniciar una petición nueva.
 - La API administrativa usa contexto de autorización vigente, no-store y una proyección allowlist del supervisor local. No se muestran secretos, rutas internas ni errores crudos.
 - CI final del SHA funcional `22ff0a94f631bd5f8f3c4532e80a3bf2575f2889`: 442/442 pruebas, TypeScript, ESLint y workflows de runtime/worker/PostgreSQL SUCCESS. No se desplegó; la vista solo refleja el entorno donde corre el servicio.
+
+## Aplicación UI — HITO 221 — 28/12/2026
+- Implementar en el producto la composición Figma «InMemori 1.0 — Rediseño de interfaz» y conservar la experiencia app-like: navegación pública superior en escritorio, barra inferior móvil y sidebar persistente en los espacios autenticados.
+- Portada: hero verde bosque, tipografía editorial, simulador QR existente, CTA de vista previa gratis y tres entradas life-first para personas, mascotas y familias. Los accesos apuntan a recorridos existentes; no se crean formularios ni promesas de backend nuevos.
+- Usuario: sidebar verde bosque con marca y navegación, topbar compacta, métricas desde datos reales, tarjetas de historias y paneles reales. En móvil, cinco accesos inferiores a inicio, historias, crear, avisos y cuenta.
+- Administración: sidebar verde bosque con navegación condicionada por accessScope, resumen y paneles existentes. Estados operativos y herramientas mantienen solo lectura o acciones ya autorizadas.
+- Paleta: alabastro #FAF8F5, verde bosque #172B29, salvia #4A5D4E y bronce #B88655; conservar contraste, foco visible, safe-area y prefers-reduced-motion.
+- No alterar autenticación, roles, autorización, privacidad, persistencia, pago, publicación, consentimiento ni operaciones remotas para resolver el diseño.

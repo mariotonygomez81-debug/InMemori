@@ -3761,3 +3761,12 @@ No declarar 1.0 terminada por cantidad de hitos o porcentaje. Exigir evidencia d
 - CI detectó y permitió corregir el inventario de rutas (64→65) y dos aserciones históricas que conservaban el recuento anterior; la aserción del runtime Node se reubicó en el contrato del endpoint nuevo. La ejecución final confirma GREEN. No se ejecutaron pruebas locales ni workflows manuales.
 - Sin escrituras Supabase/Storage, migraciones remotas, operaciones de cuenta, Render, deploys, pagos ni proveedores. `main` intacta `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierta, Draft y sin merge. Prompt Maestro de Mejoras Futuras intacto.
 - Self-review inline; no hubo revisor independiente disponible. Progreso global permanece 95%, manual y provisional: el panel de salud quedó integrado y verificado por CI, pero la plataforma aún no está desplegada ni validada contra los servicios remotos.
+
+## Hito 221 — rediseño UI/UX implementado en portada y espacios internos (2026-12-28)
+- Se traduce a código la dirección visual del archivo Figma «InMemori 1.0 — Rediseño de interfaz»: navegación pública horizontal en escritorio y navegación inferior móvil; hero editorial verde bosque con simulador QR; lenguaje life-first con accesos a Personas, Mascotas y Familias.
+- El espacio de Usuario adopta navegación lateral oscura en escritorio, topbar simplificada, jerarquía editorial de bienvenida y cinco accesos móviles. Se preservan consultas owner-scoped y componentes reales de notificaciones, órdenes, creación, biblioteca, soporte, perfil, exportación y eliminación de cuenta.
+- El Centro de Administración conserva el menú dinámico por permisos y los paneles operativos reales; su navegación adopta sidebar verde bosque y estados activos accesibles. No se simulan métricas ni se habilitan acciones que el backend no autoriza.
+- Paleta visual: alabastro #FAF8F5, verde bosque #172B29, salvia #4A5D4E y bronce #B88655; se preservan focus-visible, responsive y prefers-reduced-motion.
+- Pruebas de contrato UI añadidas en tests/dashboard-workspace.test.ts y tests/admin-console.test.ts. No se ejecutan tests locales ni workflows manuales; la validación queda a cargo de CI automática.
+- Sin cambios de rutas/API/roles, migraciones, Supabase/Storage remoto, Render, AutoDeploy, despliegues, pagos ni proveedores. main debe seguir intacta; PR #1 Draft/open/unmerged.
+- El mockup Figma contiene contenido demostrativo; ningún número o dato ficticio se traslada a la aplicación. Los paneles conservan datos reales del servidor y estados existentes.
