@@ -9818,3 +9818,21 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Hito 228 corrige la desincronización entre main y producción y entrega el runtime actual en Render.
 - La revisión estática confirma las rutas principales de Usuario y Administrador compiladas, pero los recorridos autenticados, pago de prueba y publicación real no se declaran E2E hasta contar con la primera cuenta y ejecutar esos pasos con el titular.
 - Progreso global estimado: **96%**, sin aumento. La plataforma ya está desplegada sobre el HEAD actual; el porcentaje permanece provisional porque aún no se han demostrado los recorridos autenticados reales ni las integraciones comerciales de extremo a extremo.
+
+
+## Cierre verificado — Hito 229 (2026-12-28)
+
+- HEAD funcional verificado: `e8a19fde324ea7b6e5248d2254663683a1b63549` en `main`.
+- CI automática push #2161: SUCCESS; incluye TypeScript estricto, pruebas de aplicación y ESLint.
+- Cambios: navegación compacta del Administrador en móvil, métricas resumidas/agrupadas, dock móvil de cinco accesos del Usuario sin barra duplicada, safe-area, foco visible y estados disabled accesibles.
+- Render principal `srv-dcia3jec6qcc73b60s00`: deploy `dep-dcpcuq7lot8c73d3m5v0` sobre el mismo SHA; build y deploy SUCCESS; estado final `live`; evento `deploy_ended` con `deployStatus=succeeded`. El health-check path configurado es `/api/health`; el estado LIVE confirma que Render aceptó el health check del despliegue. No se obtuvo respuesta HTTP independiente ni métricas de solicitud del endpoint en la ventana consultada.
+- No se modificaron Supabase, permisos, roles, pagos ni configuración de Render. AutoDeploy OFF, plan Free y una instancia.
+- Figma sigue con acceso View-only; no se editó ni se declara validación visual.
+- Alcance: mejora incremental, no rediseño integral. Hito 229 cerrado. Progreso global se mantiene en 96% provisional por pendientes E2E autenticados/comerciales.
+
+## Hito 230 — acceso administrativo móvil (en curso)
+
+- Estado inicial: `main` en `e8a19fde324ea7b6e5248d2254663683a1b63549`; producción Render LIVE sobre ese SHA.
+- Supabase principal consultado en modo lectura: `auth.users=1`, `profiles=1`, `admin_access_grants` activos=1, `memorials=0`, `orders=0`. La única fila de perfil tiene `role=admin`; el grant vigente tiene `access_level=admin`, `scope=global`, `reason_code=designated_owner_bootstrap`. No se consultó ni registró correo, nombre ni UUID.
+- Se corrigió el enlace de acceso administrativo en `src/app/dashboard/page.tsx`: ya no queda oculto por debajo del breakpoint `sm`; se mantiene condicionado al grant efectivo consultado por RPC. No se cambia la autoridad del servidor ni se agrega un rol.
+- Se añadió una aserción de regresión en `tests/dashboard-workspace.test.ts`. Commit funcional `35da7a198cb33e96c1e66c6dc71c3f6339c9730e`; commit de prueba `ca67042e65fee51b393fd29b020499f7a2cc837f`. CI automática push #2163 aparece en cola al momento del registro. No desplegar todavía; esperar CI.
