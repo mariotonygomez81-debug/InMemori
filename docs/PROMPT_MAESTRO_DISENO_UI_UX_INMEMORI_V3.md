@@ -1313,3 +1313,12 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - Preservar los estados de búsqueda/carga/error/vacío y evitar que respuestas anteriores sobrescriban criterios actuales.
 - El alcance de resultados permanece limitado al usuario autenticado; no se exponen datos de otras cuentas.
 - CI final del SHA `24b45114d05f8bee6cd08806f6a636f105d4f1cc`: 7/7 workflows PR y 2/2 push SUCCESS; app checks, TypeScript y ESLint SUCCESS. Sin validación visual en producción porque no hubo despliegue.
+
+
+## Hito 219 — bandeja de excepciones de comisiones B2B
+- Dentro del espacio existente de liquidación de comisiones del Administrador, incorporar una bandeja independiente para excepciones que llegan después de liquidar: reembolsos, reembolsos parciales y contracargos.
+- Mostrar aliado, orden, plan, referencia de liquidación, comisión original, ajustes documentados acumulados, límite restante, estado de revisión y decisión.
+- Filtros pendientes/revisadas/todas y paginación de 50; estados visibles de carga, vacío, error con reintento, guardado y carga adicional.
+- El formulario permite registrar un ajuste documentado con importe ARS, motivo, referencia externa y nota opcional, o revisar sin ajuste con explicación obligatoria.
+- Mantener el aviso financiero prominente: la anotación no transfiere, no recupera ni descuenta dinero. No mostrarla como saldo recuperado ni como pago efectuado. La UI no altera la liquidación original.
+- Accesibilidad: controles etiquetados, feedback role=status/alert, acciones deshabilitadas durante carga/guardado y layout adaptable a móvil.

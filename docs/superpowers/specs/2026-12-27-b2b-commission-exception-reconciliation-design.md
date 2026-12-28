@@ -46,7 +46,7 @@ A trigger on payment_webhook_events inserts the case in the same transaction as 
 
 ## RPC and API behavior
 - admin_list_partner_commission_exception_cases(p_actor_id uuid, p_offset integer, p_status text) returns 50 rows plus hasMore/nextOffset, newest first. It includes plan, partner, order, settlement, provider status, original commission, review decision and adjustment amount.
-- admin_review_partner_commission_exception_case(p_actor_id uuid, p_case_id uuid, p_decision text, p_adjustment_ars integer, p_reason_code text, p_reference text, p_notes text) verifies an active admin grant with operations or global scope. It locks the case and order, rejects a second review, validates the selected decision and ensures cumulative documented adjustments for the order do not exceed the settled commission snapshot. It writes the adjustment (when selected), review and admin_audit_events row atomically.
+- admin_review_partner_commission_exception_case(p_actor_id uuid, p_case_id uuid, p_decision text, p_adjustment_ars bigint, p_reason_code text, p_reference text, p_notes text) verifies an active admin grant with operations or global scope. It locks the case and order, rejects a second review, validates the selected decision and ensures cumulative documented adjustments for the order do not exceed the settled commission snapshot. It writes the adjustment (when selected), review and admin_audit_events row atomically.
 - GET /api/admin/commissions/exceptions?offset=0&status=pending|reviewed|all and POST /api/admin/commissions/exceptions expose only the RPCs, with strict Zod schemas, bounded bodies and private no-store headers.
 
 ## UI behavior
@@ -69,3 +69,10 @@ After a successful review, reload the current page and update the case state. In
 - Application contract tests cover API validation, server-only RPC usage, admin UI states and explicit no-money-movement copy.
 - Extend render-queue-tests.yml to apply migration 080 after 079 in disposable PostgreSQL and run the new integration suite.
 - Rely only on automatic CI; no local tests, manual workflow runs or remote migrations.
+
+
+## Cierre técnico y verificación — 2026-12-27
+- La firma implementada usa `p_adjustment_ars bigint`, alineada con el tipo de importe ARS de PostgreSQL.
+- CI del SHA `e24e5c72fc36d40a9240e823ed0d6bf1057d15ea`: 7/7 pull_request + 3/3 push SUCCESS; aplicación 440/440, TypeScript estricto, ESLint y pruebas PostgreSQL B2B SUCCESS.
+- Las revisiones son append-only y la suma por orden se serializa con lock de la orden. Los importes son documentación manual, no una transferencia ni un cálculo derivado del evento del proveedor.
+- Sin migración remota ni pruebas locales; la migración 080 se validó solo en PostgreSQL efímero de CI.

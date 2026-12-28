@@ -42,10 +42,10 @@
 - Settlement snapshot source: partner_commission_settlement_items(order_id, settlement_id, partner_id, commission_ars).
 - Case identity: unique payment_event_id.
 
-- [ ] Write PostgreSQL tests for settled refund/partial-refund/chargeback case capture, duplicate event idempotency and no case for unsettled orders.
-- [ ] Implement private partner_commission_exception_cases with FK/snapshot constraints and append-only trigger.
-- [ ] Add AFTER INSERT trigger on payment_webhook_events; capture only exception results with an existing settlement item.
-- [ ] Add migration 080 to the disposable render-queue migration chain and run the integration test in CI.
+- [x] Write PostgreSQL tests for settled refund/partial-refund/chargeback case capture, duplicate event idempotency and no case for unsettled orders.
+- [x] Implement private partner_commission_exception_cases with FK/snapshot constraints and append-only trigger.
+- [x] Add AFTER INSERT trigger on payment_webhook_events; capture only exception results with an existing settlement item.
+- [x] Add migration 080 to the disposable render-queue migration chain and run the integration test in CI.
 
 ### Task 2: Add immutable review and adjustment ledger
 
@@ -58,10 +58,10 @@
 - Decisions: adjustment_recorded or no_adjustment_required.
 - Reasons: full_refund, partial_refund, chargeback, other.
 
-- [ ] Test valid adjustment, mandatory no-adjustment reason, one review per case, per-order cumulative cap, concurrent cap enforcement and server-only grants.
-- [ ] Add append-only adjustment/review tables and immutable triggers.
-- [ ] Implement admin_review_partner_commission_exception_case; lock case and order, recheck active admin scope, insert adjustment/review/audit atomically.
-- [ ] Verify original settlement total/items and order commission remain unchanged after review.
+- [x] Test valid adjustment, mandatory no-adjustment reason, one review per case, per-order cumulative cap, concurrent cap enforcement and server-only grants.
+- [x] Add append-only adjustment/review tables and immutable triggers.
+- [x] Implement admin_review_partner_commission_exception_case; lock case and order, recheck active admin scope, insert adjustment/review/audit atomically.
+- [x] Verify original settlement total/items and order commission remain unchanged after review.
 
 ### Task 3: Add paginated administrative read RPC and API
 
@@ -75,10 +75,10 @@
 - GET: /api/admin/commissions/exceptions?offset=0&status=all|pending|reviewed.
 - POST: /api/admin/commissions/exceptions with caseId, decision, optional adjustmentArs, reasonCode, reference, notes.
 
-- [ ] Test invalid offsets/status, unauthorized API calls, strict body schema and no-store headers.
-- [ ] Implement 50-row stable pagination and list RPC with derived review/adjustment state.
-- [ ] Implement API GET/POST using getAdminContext, bounded JSON, strict Zod validation and exact RPC arguments.
-- [ ] Map known SQL errors to 400/403/404/409 without leaking database details.
+- [x] Test invalid offsets/status, unauthorized API calls, strict body schema and no-store headers.
+- [x] Implement 50-row stable pagination and list RPC with derived review/adjustment state.
+- [x] Implement API GET/POST using getAdminContext, bounded JSON, strict Zod validation and exact RPC arguments.
+- [x] Map known SQL errors to 400/403/404/409 without leaking database details.
 
 ### Task 4: Build the B2B exception inbox UI
 
@@ -87,10 +87,10 @@
 - Modify: src/components/admin/PartnerCommissionSettlementPanel.tsx
 - Test: tests/partner-commission-exceptions.test.ts
 
-- [ ] Add accessible all/pending/reviewed filters, paginated list and explicit loading/empty/error/retry states.
-- [ ] Add adjustment form with amount, reason, external reference and note; add no-adjustment review with mandatory explanation.
-- [ ] Preserve the explicit message that this records an internal adjustment only and does not transfer/recover/offset money.
-- [ ] Reload the case after success; prevent duplicate submits and stale responses.
+- [x] Add accessible all/pending/reviewed filters, paginated list and explicit loading/empty/error/retry states.
+- [x] Add adjustment form with amount, reason, external reference and note; add no-adjustment review with mandatory explanation.
+- [x] Preserve the explicit message that this records an internal adjustment only and does not transfer/recover/offset money.
+- [x] Reload the case after success; prevent duplicate submits and stale responses.
 
 ### Task 5: Full CI and append-only project documentation
 
@@ -101,7 +101,15 @@
 - Modify: docs/PROMPT_MAESTRO_DISENO_UI_UX_INMEMORI_V3.md
 - Modify: PR #1 body
 
-- [ ] Verify automatic CI on the functional SHA: PostgreSQL migration/integration, app tests, TypeScript and ESLint.
-- [ ] Verify main unchanged, PR #1 open/Draft/unmerged and no remote operations.
-- [ ] Append Hito 219 results to the three allowed documents; do not modify Prompt Maestro de Mejoras Futuras.
-- [ ] Report exact CI evidence, limitations, remaining production gates and manual global estimate.
+- [x] Verify automatic CI on the functional SHA: PostgreSQL migration/integration, app tests, TypeScript and ESLint.
+- [x] Verify main unchanged, PR #1 open/Draft/unmerged and no remote operations.
+- [x] Append Hito 219 results to the three allowed documents; do not modify Prompt Maestro de Mejoras Futuras.
+- [x] Report exact CI evidence, limitations, remaining production gates and manual global estimate.
+
+
+## Ejecución y cierre — 2026-12-27
+- Implementados y versionados los cinco bloques: migración/captura de casos; ledger append-only de ajustes/revisiones; RPC/API administrativa; bandeja UI en el espacio de comisiones; inventario de seguridad y documentación.
+- SHA funcional verificado: `e24e5c72fc36d40a9240e823ed0d6bf1057d15ea`. CI final: 7/7 workflows pull_request y 3/3 push SUCCESS; aplicación 440/440, TypeScript estricto, ESLint, integración PostgreSQL B2B, cadena de migraciones desechable y contratos de worker/Docker SUCCESS.
+- Los fallos iniciales de CI identificaron referencias JOIN ambiguas, firma bigint, inventario de rutas y expectativas textuales; se corrigieron en los commits siguientes y el SHA final quedó verde.
+- No se ejecutaron pruebas locales ni workflows manuales. No se aplicó migración en Supabase remoto ni se hicieron operaciones de pagos/proveedores.
+- Limitación: no hay verificación en producción porque despliegue y escrituras remotas continúan prohibidos. PR #1 permanece Draft y sin merge.
