@@ -20,7 +20,7 @@ test("member workspace exposes responsive navigation to every existing dashboard
     assert.ok(dashboard.includes(`id="${section}"`));
     assert.ok(dashboard.includes(`href: "#${section}"`));
   }
-  assert.match(dashboard, /aria-label="Navegación de Mi espacio"/);
+  assert.match(dashboard, /aria-label="Secciones de tu espacio"/);
   assert.match(dashboard, /aria-label="Accesos rápidos"/);
   assert.match(dashboard, /safe-area-inset-bottom/);
   assert.match(dashboard, /overflow-x-auto/);
