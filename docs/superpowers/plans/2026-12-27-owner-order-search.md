@@ -37,16 +37,24 @@
 - API: GET `/api/dashboard/orders?offset=0&status=all&q=...`.
 - UI: estado de consulta aplicada `q` y filtro existente `filter`.
 
-- [ ] Añadir pruebas de contrato que detecten validación q, resolución de planes, filtro propietario antes de paginar, UUID exacto y persistencia q/status al cargar más.
+- [x] Añadir pruebas de contrato que detecten validación q, resolución de planes, filtro propietario antes de paginar, UUID exacto y persistencia q/status al cargar más.
 - [ ] Verificar fallo RED mediante CI automática del commit test-only; no iniciar workflows manuales ni ejecutar pruebas locales.
-- [ ] Implementar normalización y validación q (máximo 100); escapar comodines LIKE en búsqueda del plan.
-- [ ] Resolver IDs desde `plans` con `name.ilike`; aplicar `.eq("id", q)` para UUID completo o `.in("plan_id", planIds)` para texto. Sin IDs coincidentes, responder página vacía con metadata consistente.
-- [ ] Añadir búsqueda explícita, limpiar, mantener estado al cambiar búsqueda y filtros, y reenviar q/status en load-more.
-- [ ] Revisar stale-response, accesibilidad, mensajes vacíos/errores y no filtrado client-side.
-- [ ] Verificar GREEN con CI automática ya configurada en el commit funcional; sin ejecutar workflows manualmente.
-- [ ] Commit funcional y actualización documental append-only.
+- [x] Implementar normalización y validación q (máximo 100); escapar comodines LIKE en búsqueda del plan.
+- [x] Resolver IDs desde `plans` con `name.ilike`; aplicar `.eq("id", q)` para UUID completo o `.in("plan_id", planIds)` para texto. Sin IDs coincidentes, responder página vacía con metadata consistente.
+- [x] Añadir búsqueda explícita, limpiar, mantener estado al cambiar búsqueda y filtros, y reenviar q/status en load-more.
+- [x] Revisar stale-response, accesibilidad, mensajes vacíos/errores y no filtrado client-side.
+- [x] Verificar GREEN con CI automática ya configurada en el commit funcional; sin ejecutar workflows manualmente.
+- [x] Commit funcional y actualización documental append-only.
 
 ## Cierre y verificación
 - Verificar HEAD, main, PR #1 Draft/open/unmerged y workflows automáticos del SHA funcional.
 - Actualizar los tres documentos rectores permitidos y el cuerpo del PR. No modificar Prompt Maestro de Mejoras Futuras.
 - Declarar límites de verificación y revisión independiente con transparencia.
+
+
+## Resultado final
+- SHA funcional de búsqueda: `56fe54b3d51c5065b6c4fd19da69c2aad7a53d36`; SHA final con corrección de contratos heredados: `24b45114d05f8bee6cd08806f6a636f105d4f1cc`.
+- CI final: 7/7 workflows pull_request + 2/2 push SUCCESS; app tests, TypeScript y ESLint SUCCESS.
+- La fase RED específica del nuevo test no quedó observada en CI; un fallo intermedio sí identificó tres aserciones heredadas del Hito 215 con el nombre antiguo del builder. Se actualizaron esas expectativas sin modificar lógica productiva.
+- No se ejecutaron pruebas locales ni workflows manuales. Revisión inline; no hubo revisor independiente disponible.
+- Las verificaciones de rama/PR/main y el registro append-only quedaron documentados en Prompt Maestro V6, Historial Maestro y Diseño UI/UX.
