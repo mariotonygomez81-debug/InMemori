@@ -3903,3 +3903,12 @@ Consulta agregada de Supabase: cero filas en auth.users, profiles, grants admini
 - Objetivo funcional: asegurar que una cuenta con grant administrativo vigente pueda encontrar el acceso al Centro de Administración también en pantallas móviles, sin añadir roles, modificar grants ni alterar el dock principal de cinco accesos.
 - Implementación inicial en `src/app/dashboard/page.tsx`: el acceso «Administración» se muestra en todos los tamaños de pantalla cuando `get_current_admin_access` devuelve un grant efectivo. Estilo, foco y tamaño táctil adaptados al header móvil.
 - Prueba de regresión añadida en `tests/dashboard-workspace.test.ts`. Pendiente CI automática; no declarar el Hito 230 cerrado hasta que la ejecución finalice correctamente.
+
+
+## HITO 230 — acceso móvil al Centro de Administración (28-12-2026)
+- El enlace «Administración» del dashboard del titular se muestra también en viewport móvil; conserva altura táctil mínima, etiqueta accesible y foco visible.
+- La visibilidad continúa condicionada a la respuesta de la RPC vigente `get_current_admin_access`. La ruta administrativa mantiene su propia comprobación server-side. No se crean roles ni grants y no se modifica el dock principal de cinco accesos.
+- CI automática push #2162 (commit funcional `35da7a198cb33e96c1e66c6dc71c3f6339c9730e`) y push #2163 (regresión `ca67042e65fee51b393fd29b020499f7a2cc837f`) finalizaron SUCCESS.
+- Render deploy `dep-dcpd1anb9u1s73are1c0` completó build y deploy con estado LIVE/succeeded sobre HEAD documental `2f3a9502e2905dd3f1b0fe8870fa49febbcb8d91`; `main` apunta al mismo SHA. Health check configurado: `/api/health`. No se afirma inspección visual E2E autenticada.
+- Se conserva AutoDeploy OFF, plan Free, una instancia y servicio original.
+- Hito 230 cerrado como implementado, cubierto por CI y desplegado. La validación visual autenticada en móvil queda como comprobación complementaria, no como prueba ya realizada.
