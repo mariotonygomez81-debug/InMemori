@@ -22,6 +22,11 @@ on:
       - "supabase/migrations/053_render_storage_upload_review_history.sql"
       - "supabase/migrations/054_unified_account_types_and_partner_relationships.sql"
       - "supabase/migrations/064_order_carrier_tracking_details.sql"
+      - "supabase/migrations/069_paginate_partner_commission_dashboard.sql"
+      - "supabase/migrations/071_admin_partner_account_management.sql"
+      - "supabase/migrations/080_partner_commission_post_settlement_exceptions.sql"
+      - "workers/tests/test_partner_commission_settlements_postgres.py"
+      - "workers/tests/test_partner_commission_exception_adjustments_postgres.py"
       - "supabase/migrations/073_owner_qr_plate_authorization.sql"
       - "supabase/migrations/074_fence_youtube_upload_attempts.sql"
       - "supabase/migrations/075_reconcile_post_payment_exceptions.sql"
@@ -123,5 +128,9 @@ jobs:
         env:
           INMEMORI_PG_MIGRATIONS_APPLIED: "1"
         run: python -m unittest -v workers.tests.test_postgres_queue_integration
+      - name: Run B2B settlement and post-settlement exception integration tests
+        env:
+          INMEMORI_PG_MIGRATIONS_APPLIED: "1"
+        run: python -m unittest -v workers.tests.test_partner_commission_settlements_postgres workers.tests.test_partner_commission_exception_adjustments_postgres
       - name: Run isolated worker lifecycle and QR geometry suites
         run: python -m unittest -v workers.tests.test_youtube_upload_worker workers.tests.test_queue_worker workers.tests.test_render_upload_reconciliation workers.tests.test_worker_supervisor workers.tests.test_start_script workers.tests.test_preview_cleanup workers.tests.test_qr_plate_generator workers.tests.test_supervisor_http_recovery
