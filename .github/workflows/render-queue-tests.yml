@@ -106,6 +106,10 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/054_unified_account_types_and_partner_relationships.sql
           echo "Applying supabase/migrations/064_order_carrier_tracking_details.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/064_order_carrier_tracking_details.sql
+          echo "Applying supabase/migrations/069_paginate_partner_commission_dashboard.sql"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/069_paginate_partner_commission_dashboard.sql
+          echo "Applying supabase/migrations/071_admin_partner_account_management.sql"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/071_admin_partner_account_management.sql
           echo "Applying supabase/migrations/073_owner_qr_plate_authorization.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/073_owner_qr_plate_authorization.sql
           echo "Applying supabase/migrations/074_fence_youtube_upload_attempts.sql"
