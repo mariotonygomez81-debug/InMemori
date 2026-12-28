@@ -9616,3 +9616,13 @@ Completar la descarga de datos personales del titular incorporando registros que
 - Un run intermedio falló por un contrato de test heredado que aún esperaba la firma anterior; corregido y confirmado en el SHA final. Sin tests locales ni workflows manuales.
 - No hubo revisor independiente disponible; self-review final. main intacta `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 open/Draft/unmerged. Prompt de Mejoras Futuras intacto, SHA `bde231dd62e0f01800505d6312268b2b30caa014`.
 - Progreso global estimado 95%, manual y provisional.
+
+
+## Hito 218 — búsqueda server-side en Mis órdenes (2026-12-27)
+- Se incorpora búsqueda por UUID completo de orden o coincidencia parcial del nombre del plan en el historial del titular.
+- GET `/api/dashboard/orders` valida `q` (máximo 100), escapa comodines LIKE, resuelve planes a IDs y aplica búsqueda + filtro de estado + owner scope antes de paginar. Siempre usa `auth.getUser()` y `.eq("user_id", user.id)`; página 50, offset máximo 100000, `Cache-Control: private, no-store` y `Vary: Cookie`.
+- `OrderCollection` conserva búsqueda y estado al cargar páginas adicionales, reinicia resultados al cambiar criterios y descarta respuestas obsoletas.
+- CI final SHA `24b45114d05f8bee6cd08806f6a636f105d4f1cc`: 7/7 workflows pull_request + 2/2 push SUCCESS. App-checks: tests, TypeScript estricto y ESLint SUCCESS. Workflows PostgreSQL/migraciones desechables, queue/render, supervisor, audio privado, inventario read-only y Docker runtime contract SUCCESS.
+- La CI intermedia detectó aserciones antiguas del Hito 215 que esperaban el builder previo; se actualizaron solo las aserciones y la ejecución final quedó GREEN. No hubo pruebas locales ni workflows manuales. No se observó RED específico del test nuevo Hito 218.
+- Self-review inline; no se dispuso de revisor independiente. Sin migraciones ni escrituras remotas, Storage, Render, despliegues o proveedores reales.
+- `main` intacta `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierta/Draft/sin merge. Prompt de Mejoras Futuras intacto. Progreso global 95%, manual y provisional.
