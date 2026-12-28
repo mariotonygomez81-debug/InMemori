@@ -9755,3 +9755,15 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Observación separada: durante el arranque, el ciclo de limpieza de fotos pagas registró HTTP 400 en claim_paid_photo_storage_cleanup y continuó operando. No bloqueó la salud del proceso, pero queda como pendiente técnico para investigar en el siguiente hito; no se modificó Supabase ni se aplicó migración para ocultarlo.
 - Sin cambios de AutoDeploy, plan, instancias, grupos de entorno, esquema remoto, Storage ni operaciones financieras. Las variables secretas no se leyeron ni divulgaron.
 - Hito 225 cerrado para la corrección del health check. InMemori 1.0 no se declara terminada: siguen pendientes validaciones funcionales end-to-end y la revisión del error de limpieza de fotos pagas.
+
+
+## Hito 226 — corrección RPC de limpieza de fotografías pagas (2026-12-29)
+
+- Estado inicial verificado: HEAD de `main` = `52180f5f1dc9a87e1520dbcb4980931fb36c85c2`; Render principal `srv-dcia3jec6qcc73b60s00` enlazado a `main`, plan Free, una instancia, AutoDeploy OFF, health check `/api/health`; Supabase `sxarcjyqrvxbpudgahat` = `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Diagnóstico de logs: dos fallos HTTP 400 en `POST /rest/v1/rpc/claim_paid_photo_storage_cleanup`, a las 19:16:31Z y 19:42:30Z del 2026-12-28. PostgreSQL registró SQLSTATE `42702`, detalle «It could refer to either a PL/pgSQL variable or a table column», error `column reference "media_id" is ambiguous`.
+- La definición remota confirma que `claim_paid_photo_storage_cleanup(p_limit integer)` devuelve `RETURNS TABLE(media_id,...)` y su CTE de recuperación usaba `ON CONFLICT (media_id)`, ambiguo con la variable OUT `media_id`. No es un problema de autenticación, credenciales ni Storage.
+- La restricción única real se verificó en `pg_constraint`: `paid_photo_storage_cleanup_media_id_key` sobre `UNIQUE(media_id)`. Supabase registra aplicada la migración 027 y el resto hasta 081; no se encontraron migraciones posteriores.
+- Corrección versionada en `supabase/migrations/082_fix_paid_photo_cleanup_claim_ambiguity.sql`: reemplaza solo la RPC, usa `ON CONFLICT ON CONSTRAINT paid_photo_storage_cleanup_media_id_key DO NOTHING`, preserva el barrido de uploads abandonados, límites, orden, SKIP LOCKED, lease/token, SECURITY DEFINER/search_path y el acceso exclusivo de `service_role`. No modifica tablas, filas, buckets, objetos ni datos de usuarios.
+- Se amplía `workers/tests/test_paid_photo_cleanup.py` para fijar el contrato de la migración 082; se actualiza el workflow de cola PostgreSQL para ejecutarlo automáticamente en push a main y PR, aplicar 082 en PostgreSQL desechable y correr las pruebas unitarias del worker.
+- No se ha aplicado aún la migración a Supabase remoto ni se ha desplegado Render en esta etapa. No se ejecutaron pruebas locales ni workflows manuales. Esperar CI automática antes de aplicar el cambio remoto.
+- Hito 226 pendiente de CI automática, aplicación versionada en Supabase principal y verificación de definición/grants remotos más ausencia de nuevos HTTP 400. No se considera terminado hasta esa comprobación.

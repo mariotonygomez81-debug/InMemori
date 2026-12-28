@@ -3869,3 +3869,8 @@ La ruta /api/health debe verificar Supabase mediante /auth/v1/health cuando usa 
 
 ### Cierre Hito 225 — evidencia de producción (2026-12-28)
 La corrección de /api/health quedó integrada en main y validada por CI automática (TypeScript, pruebas de aplicación y ESLint; contrato Docker estático). El servicio Render principal srv-dcia3jec6qcc73b60s00 completó el deploy manual dep-dcpblrss728c73bmg730 en estado live con el health check aceptado. AutoDeploy permanece OFF. La salud del supervisor se observó en HTTP 200. Una respuesta HTTP 400 de la RPC claim_paid_photo_storage_cleanup queda registrada como pendiente independiente; no se debe confundir health healthy con todos los flujos de workers funcionales ni con una validación E2E de pagos/YouTube.
+
+
+## Hito 226 — RPC de limpieza de fotografías pagas
+
+La RPC `public.claim_paid_photo_storage_cleanup(integer)` tiene una variable de salida `media_id` por su contrato `RETURNS TABLE`. No usar `ON CONFLICT (media_id)` dentro de su cuerpo PL/pgSQL: PostgreSQL puede resolverlo como referencia ambigua (SQLSTATE 42702). Usar el nombre explícito de la restricción única `paid_photo_storage_cleanup_media_id_key` con `ON CONFLICT ON CONSTRAINT`. Mantener intactos SECURITY DEFINER, `search_path=public`, control `service_role`, límite 1–500, SKIP LOCKED, lease y token de fencing. El arreglo se entrega mediante migración incremental 082 y debe validarse en CI antes de aplicarse al proyecto Supabase principal.

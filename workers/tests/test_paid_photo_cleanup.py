@@ -214,6 +214,19 @@ class PaidPhotoCleanupTests(unittest.TestCase):
         ):
             self.assertIn(marker, normalized)
 
+    def test_hito_226_claim_rpc_disambiguates_media_id_and_preserves_service_role_fence(self):
+        migration = (ROOT / "supabase/migrations/082_fix_paid_photo_cleanup_claim_ambiguity.sql").read_text()
+        normalized = " ".join(migration.lower().split())
+        self.assertIn("create or replace function public.claim_paid_photo_storage_cleanup(p_limit integer default 100)", normalized)
+        self.assertIn("on conflict on constraint paid_photo_storage_cleanup_media_id_key do nothing", normalized)
+        self.assertNotIn("on conflict(media_id)", normalized)
+        self.assertIn("for update skip locked", normalized)
+        self.assertIn("lease_token=gen_random_uuid()", normalized)
+        self.assertIn("limit p_limit", normalized)
+        self.assertIn("raise exception 'service_role_required'", normalized)
+        self.assertIn("revoke all on function public.claim_paid_photo_storage_cleanup(integer) from public,anon,authenticated", normalized)
+        self.assertIn("grant execute on function public.claim_paid_photo_storage_cleanup(integer) to service_role", normalized)
+
     def test_delete_and_replacement_keep_metadata_until_storage_completion(self):
         migration = (ROOT / "supabase/migrations/027_paid_photo_storage_cleanup_queue.sql").read_text()
         finalize = migration.split("create or replace function public.finalize_paid_memorial_photo", 1)[1].split("create or replace function public.request_delete_paid_memorial_photo", 1)[0]
