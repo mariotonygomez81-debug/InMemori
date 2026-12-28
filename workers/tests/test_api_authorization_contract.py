@@ -413,3 +413,8 @@ if __name__ == "__main__":
         self.assertNotIn("process.env", route)
         self.assertNotIn("SUPABASE_SERVICE_ROLE_KEY", route)
         self.assertNotIn("YOUTUBE_REFRESH_TOKEN", route)
+
+    def test_admin_runtime_health_rejects_unexpected_local_supervisor_identity(self):
+        route = source("src/app/api/admin/runtime/route.ts")
+        self.assertIn('source.service !== "inmemori-worker-supervisor"', route)
+        self.assertIn("La respuesta no corresponde al supervisor esperado.", route)
