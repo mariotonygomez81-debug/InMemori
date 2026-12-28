@@ -9665,3 +9665,10 @@ Completar la descarga de datos personales del titular incorporando registros que
 - main verificada intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 permanece abierta, Draft y sin merge; head `b10b33064c83f03dcaf611a788aa21a9a8bc70b8`.
 - No hubo despliegues, cambios Render/AutoDeploy, escrituras Supabase/Storage, migraciones remotas, pagos ni operaciones con proveedores. La validación corresponde al código y CI; no equivale a una prueba visual en producción.
 - La implementación UI queda integrada en la rama. La disponibilidad productiva y los recorridos que dependen de latches/servicios remotos siguen sujetos a sus autorizaciones y validación de lanzamiento.
+
+
+### Hito 222 — resumen exacto de órdenes en Mi espacio (2026-12-28)
+- Hallazgo: el dashboard del Usuario consultaba solo la primera página de 50 órdenes y mostraba `initialOrders.length` como total, por lo que cuentas con más de 50 órdenes veían un contador incorrecto.
+- Corrección: la misma consulta owner-scoped solicita `count: exact` sin ampliar la página. La tarjeta «Mis órdenes» usa el total devuelto; si no hay count disponible, presenta el fallback `50+` cuando hay más resultados. El texto de pagos verificados aclara que se refiere a las primeras órdenes cargadas.
+- Se añadió un contrato a `tests/dashboard-workspace.test.ts`. El commit test-only no tuvo ejecución CI observable al consultarlo; no se afirma RED. La implementación funcional queda sujeta al resultado de CI automática del SHA correspondiente.
+- Sin tests locales, workflows manuales, cambios de `main`, merge, deploy, Supabase/Storage remoto, Render, proveedores, migraciones, recursos o costos. PR #1 permanece Draft y sin merge. Prompt de Mejoras Futuras intacto.
