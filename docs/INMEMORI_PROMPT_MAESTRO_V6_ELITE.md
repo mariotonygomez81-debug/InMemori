@@ -3778,3 +3778,9 @@ No declarar 1.0 terminada por cantidad de hitos o porcentaje. Exigir evidencia d
 - main verificada intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 permanece abierta, Draft y sin merge; head `b10b33064c83f03dcaf611a788aa21a9a8bc70b8`.
 - No hubo despliegues, cambios Render/AutoDeploy, escrituras Supabase/Storage, migraciones remotas, pagos ni operaciones con proveedores. La validación corresponde al código y CI; no equivale a una prueba visual en producción.
 - La implementación UI queda integrada en la rama. La disponibilidad productiva y los recorridos que dependen de latches/servicios remotos siguen sujetos a sus autorizaciones y validación de lanzamiento.
+
+
+## HITO 222 — exactitud del resumen de órdenes del Usuario (2026-12-28)
+- El dashboard mantiene la consulta paginada de hasta 50 órdenes, pero ahora solicita también el conteo exacto owner-scoped (`count: exact`, `user_id = auth.getUser().id`).
+- El indicador «Mis órdenes» presenta el total exacto; si el backend no devuelve count, usa un fallback honesto con `+` cuando hay más páginas. El texto secundario aclara que los pagos verificados se cuentan entre las primeras órdenes cargadas.
+- No cambia el acceso, el pago, la paginación, el catálogo ni la persistencia. Contrato en `tests/dashboard-workspace.test.ts`; spec/plan Hito 222 en `docs/superpowers/`.
