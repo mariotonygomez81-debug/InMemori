@@ -1005,3 +1005,12 @@ class RunningDockerRuntimeIntegrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+    def test_admin_runtime_worker_health_route_is_in_current_security_matrix(self) -> None:
+        matrix = (ROOT / "docs/API_SECURITY_MATRIX_HITO_036.md").read_text(encoding="utf-8")
+        route = (ROOT / "src/app/api/admin/runtime/route.ts").read_text(encoding="utf-8")
+        self.assertIn("65 rutas src/app/api", matrix)
+        self.assertIn("| /api/admin/runtime | GET |", matrix)
+        self.assertIn("getAdminContext()", route)
+        self.assertIn("AbortSignal.timeout(1500)", route)
+        self.assertIn("private, no-store", route)
