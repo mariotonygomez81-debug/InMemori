@@ -84,7 +84,7 @@ export default async function DashboardPage() {
           <div className="lg:hidden"><InMemoriLogo /></div>
           <div className="hidden lg:block"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#A66B4B]">MI ESPACIO / RESUMEN</p><p className="mt-1 text-sm font-semibold text-[#172B29]">Tus historias, siempre cerca</p></div>
           <div className="flex items-center gap-2 sm:gap-3">
-            {adminAccess && <Link href="/admin" className="hidden rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:inline-flex">Administración</Link>}
+            {adminAccess && <Link href="/admin" className="inline-flex min-h-10 items-center rounded-xl border border-[#4A5D4E]/20 bg-[#F8F6F1] px-3 py-2 text-xs font-semibold text-[#263A34] transition hover:border-[#B88655]/50 hover:bg-[#EEEAE2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]" aria-label="Abrir Centro de Administración">Administración</Link>}
             <LogoutButton />
           </div>
         </div>
