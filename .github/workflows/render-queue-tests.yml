@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - "supabase/migrations/027_paid_photo_storage_cleanup_queue.sql"
-      - "supabase/migrations/081_optimize_rls_policy_initplans.sql"
       - "supabase/migrations/082_fix_paid_photo_cleanup_claim_ambiguity.sql"
       - "workers/paid_photo_cleanup.py"
       - "workers/tests/test_paid_photo_cleanup.py"
@@ -94,6 +93,8 @@ jobs:
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
+          echo "Applying paid photo cleanup queue migration 027 to disposable PostgreSQL"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/027_paid_photo_storage_cleanup_queue.sql
           echo "Applying supabase/migrations/043_fence_render_execution_attempts.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/043_fence_render_execution_attempts.sql
           echo "Applying supabase/migrations/044_public_view_invoker_security.sql"
@@ -138,8 +139,6 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/079_lock_order_fulfillment_to_admin_account_model.sql
           echo "Applying supabase/migrations/080_partner_commission_post_settlement_exceptions.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/080_partner_commission_post_settlement_exceptions.sql
-          echo "Applying supabase/migrations/081_optimize_rls_policy_initplans.sql"
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/081_optimize_rls_policy_initplans.sql
           echo "Applying supabase/migrations/082_fix_paid_photo_cleanup_claim_ambiguity.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/082_fix_paid_photo_cleanup_claim_ambiguity.sql
       - name: Run full-schema RLS, storage, biography AI, render enqueue and public profile integration tests
