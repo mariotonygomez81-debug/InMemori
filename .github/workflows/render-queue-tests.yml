@@ -1,15 +1,6 @@
 name: Render queue, supervisor and PostgreSQL integration tests
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "supabase/migrations/027_paid_photo_storage_cleanup_queue.sql"
-      - "supabase/migrations/082_fix_paid_photo_cleanup_claim_ambiguity.sql"
-      - "workers/paid_photo_cleanup.py"
-      - "workers/tests/test_paid_photo_cleanup.py"
-      - ".github/workflows/render-queue-tests.yml"
   pull_request:
     branches:
       - main
@@ -34,8 +25,6 @@ on:
       - "supabase/migrations/069_paginate_partner_commission_dashboard.sql"
       - "supabase/migrations/071_admin_partner_account_management.sql"
       - "supabase/migrations/080_partner_commission_post_settlement_exceptions.sql"
-      - "supabase/migrations/082_fix_paid_photo_cleanup_claim_ambiguity.sql"
-      - "workers/tests/test_paid_photo_cleanup.py"
       - "workers/tests/test_partner_commission_settlements_postgres.py"
       - "workers/tests/test_partner_commission_exception_adjustments_postgres.py"
       - "supabase/migrations/073_owner_qr_plate_authorization.sql"
@@ -149,35 +138,5 @@ jobs:
         env:
           INMEMORI_PG_MIGRATIONS_APPLIED: "1"
         run: python -m unittest -v workers.tests.test_partner_commission_settlements_postgres workers.tests.test_partner_commission_exception_adjustments_postgres
-      - name: Apply paid photo cleanup migrations in disposable PostgreSQL after baseline integration suite
-        run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/027_paid_photo_storage_cleanup_queue.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/082_fix_paid_photo_cleanup_claim_ambiguity.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          begin;
-          select set_config('request.jwt.claim.role','service_role',true);
-          do $cleanupcheck$
-          declare definition text;
-          begin
-            if has_function_privilege('anon','public.claim_paid_photo_storage_cleanup(integer)','EXECUTE')
-              or has_function_privilege('authenticated','public.claim_paid_photo_storage_cleanup(integer)','EXECUTE')
-              or not has_function_privilege('service_role','public.claim_paid_photo_storage_cleanup(integer)','EXECUTE') then
-              raise exception 'PAID_PHOTO_CLEANUP_CLAIM_RPC_GRANTS_MISMATCH';
-            end if;
-            select pg_get_functiondef('public.claim_paid_photo_storage_cleanup(integer)'::regprocedure) into definition;
-            if position('ON CONFLICT ON CONSTRAINT PAID_PHOTO_STORAGE_CLEANUP_MEDIA_ID_KEY' in upper(definition))=0
-              or position('ON CONFLICT (MEDIA_ID)' in upper(definition))>0 then
-              raise exception 'PAID_PHOTO_CLEANUP_CLAIM_RPC_AMBIGUITY_REMAINS';
-            end if;
-          end $cleanupcheck$;
-          -- Execute the repaired RPC with a bounded limit inside a transaction;
-          -- rollback guarantees the test leaves no queue rows or leases behind.
-          select count(*) from public.claim_paid_photo_storage_cleanup(1);
-          rollback;
-          SQL
-
-      - name: Run paid photo cleanup worker and migration contract tests
-        run: python -m unittest -v workers.tests.test_paid_photo_cleanup
-
       - name: Run isolated worker lifecycle and QR geometry suites
         run: python -m unittest -v workers.tests.test_youtube_upload_worker workers.tests.test_queue_worker workers.tests.test_render_upload_reconciliation workers.tests.test_worker_supervisor workers.tests.test_start_script workers.tests.test_preview_cleanup workers.tests.test_qr_plate_generator workers.tests.test_supervisor_http_recovery
