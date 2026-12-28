@@ -401,3 +401,15 @@ class ApiAuthorizationContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+    def test_admin_runtime_health_is_authenticated_read_only_and_sanitized(self):
+        route = source("src/app/api/admin/runtime/route.ts")
+        self.assertIn("getAdminContext()", route)
+        self.assertIn("127.0.0.1", route)
+        self.assertIn("/healthz", route)
+        self.assertIn("AbortSignal.timeout(1500)", route)
+        self.assertIn("Cache-Control", route)
+        self.assertIn('"render", "youtube", "account-deletion", "memorial-audio-cleanup"', route)
+        self.assertNotIn("process.env", route)
+        self.assertNotIn("SUPABASE_SERVICE_ROLE_KEY", route)
+        self.assertNotIn("YOUTUBE_REFRESH_TOKEN", route)
