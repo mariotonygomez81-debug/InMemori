@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { summarizeCommissionSelection } from "@/lib/partner-commissions";
+import { PartnerCommissionExceptionInbox } from "@/components/admin/PartnerCommissionExceptionInbox";
 
 type Partner = { id: string; full_name: string | null; email: string | null; partner_code: string; active: boolean };
 type EligibleOrder = {
@@ -335,5 +336,6 @@ export function PartnerCommissionSettlementPanel({ canManagePartners = false }: 
       </div>
       {payload.settlements.hasMore && <button type="button" onClick={() => void loadMore("settlements")} disabled={Boolean(loadingSection) || busy} className="mt-4 rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">{loadingSection === "settlements" ? "Cargando liquidaciones…" : "Cargar más liquidaciones"}</button>}
     </article>
+    <PartnerCommissionExceptionInbox />
   </section>;
 }
