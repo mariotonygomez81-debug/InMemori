@@ -539,3 +539,26 @@ test("admin tools center exposes every operational section and gates platform-wi
   assert.match(panel,/accessScope==="global"&&<article/);
   assert.match(panel,/no se exponen controles simulados/i);
 });
+
+
+test("admin tools expose authenticated per-worker runtime health without leaking infrastructure internals",()=>{
+  const api=read("src/app/api/admin/runtime/route.ts");
+  const panel=read("src/components/admin/RuntimeHealthPanel.tsx");
+  const consoleUi=read("src/components/admin/AdminConsole.tsx");
+  assert.match(api,/getAdminContext\(\)/);
+  assert.match(api,/127\.0\.0\.1/);
+  assert.match(api,/healthz/);
+  assert.match(api,/AbortSignal\.timeout/);
+  assert.match(api,/Cache-Control.*no-store/);
+  assert.match(api,/workers/);
+  assert.doesNotMatch(api,/SUPABASE_SERVICE_ROLE_KEY|YOUTUBE_REFRESH_TOKEN|process\.env/);
+  assert.match(panel,/\/api\/admin\/runtime/);
+  assert.match(panel,/render/);
+  assert.match(panel,/youtube/);
+  assert.match(panel,/account-deletion/);
+  assert.match(panel,/memorial-audio-cleanup/);
+  assert.match(panel,/heartbeatAgeSeconds/);
+  assert.match(panel,/restartCount/);
+  assert.match(panel,/disabled/);
+  assert.match(consoleUi,/<RuntimeHealthPanel\s*\/>/);
+});
