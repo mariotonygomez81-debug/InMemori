@@ -2,7 +2,7 @@
 
 **Fecha:** 28 de diciembre de 2026  
 **Rama:** `main`  
-**HEAD documental y desplegado:** `2f3a9502e2905dd3f1b0fe8870fa49febbcb8d91`
+**SHA del código desplegado:** `2f3a9502e2905dd3f1b0fe8870fa49febbcb8d91`
 
 ## Alcance
 - El acceso «Administración» del dashboard del titular queda visible también en móvil.
