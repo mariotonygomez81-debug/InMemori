@@ -3874,3 +3874,7 @@ La corrección de /api/health quedó integrada en main y validada por CI automá
 ## Hito 226 — RPC de limpieza de fotografías pagas
 
 La RPC `public.claim_paid_photo_storage_cleanup(integer)` tiene una variable de salida `media_id` por su contrato `RETURNS TABLE`. No usar `ON CONFLICT (media_id)` dentro de su cuerpo PL/pgSQL: PostgreSQL puede resolverlo como referencia ambigua (SQLSTATE 42702). Usar el nombre explícito de la restricción única `paid_photo_storage_cleanup_media_id_key` con `ON CONFLICT ON CONSTRAINT`. Mantener intactos SECURITY DEFINER, `search_path=public`, control `service_role`, límite 1–500, SKIP LOCKED, lease y token de fencing. El arreglo se entrega mediante migración incremental 082 y debe validarse en CI antes de aplicarse al proyecto Supabase principal.
+
+
+### Cierre técnico Hito 226 — evidencia (2026-12-29)
+La migración 082 se aplicó al Supabase principal y quedó registrada como `20261228195008`. La CI dedicada PostgreSQL 17 aplicó 027+082 y ejecutó la RPC bajo el rol de servicio dentro de una transacción revertida; pasó junto con el contrato del worker. La base real verificó la definición corregida, grants exclusivos para `service_role` y ejecución con límite 1, que devolvió cero filas elegibles sin persistir cambios por el ROLLBACK. Render sigue LIVE y AutoDeploy OFF; no se necesita redeploy por tratarse de un cambio exclusivamente SQL. Registrar el próximo ciclo natural (intervalo 900 s) para observar la respuesta HTTP del worker después de la corrección.
