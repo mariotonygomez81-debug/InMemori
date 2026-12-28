@@ -153,6 +153,28 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/027_paid_photo_storage_cleanup_queue.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/082_fix_paid_photo_cleanup_claim_ambiguity.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          begin;
+          select set_config('request.jwt.claim.role','service_role',true);
+          do $cleanupcheck$
+          declare definition text;
+          begin
+            if has_function_privilege('anon','public.claim_paid_photo_storage_cleanup(integer)','EXECUTE')
+              or has_function_privilege('authenticated','public.claim_paid_photo_storage_cleanup(integer)','EXECUTE')
+              or not has_function_privilege('service_role','public.claim_paid_photo_storage_cleanup(integer)','EXECUTE') then
+              raise exception 'PAID_PHOTO_CLEANUP_CLAIM_RPC_GRANTS_MISMATCH';
+            end if;
+            select pg_get_functiondef('public.claim_paid_photo_storage_cleanup(integer)'::regprocedure) into definition;
+            if position('ON CONFLICT ON CONSTRAINT PAID_PHOTO_STORAGE_CLEANUP_MEDIA_ID_KEY' in upper(definition))=0
+              or position('ON CONFLICT (MEDIA_ID)' in upper(definition))>0 then
+              raise exception 'PAID_PHOTO_CLEANUP_CLAIM_RPC_AMBIGUITY_REMAINS';
+            end if;
+          end $cleanupcheck$;
+          -- Execute the repaired RPC with a bounded limit inside a transaction;
+          -- rollback guarantees the test leaves no queue rows or leases behind.
+          select count(*) from public.claim_paid_photo_storage_cleanup(1);
+          rollback;
+          SQL
 
       - name: Run paid photo cleanup worker and migration contract tests
         run: python -m unittest -v workers.tests.test_paid_photo_cleanup
