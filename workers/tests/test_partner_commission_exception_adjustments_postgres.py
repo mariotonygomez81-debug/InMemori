@@ -193,7 +193,7 @@ class PartnerCommissionExceptionAdjustmentPostgresTests(unittest.TestCase):
                           has_function_privilege('authenticated',
                             'public.admin_review_partner_commission_exception_case(uuid,uuid,text,bigint,text,text,text)','EXECUTE'),
                           has_function_privilege('service_role',
-                            'public.admin_review_partner_commission_exception_case(uuid,uuid,text,integer,text,text,text)','EXECUTE')"""
+                            'public.admin_review_partner_commission_exception_case(uuid,uuid,text,bigint,text,text,text)','EXECUTE')"""
             )
             self.assertEqual(cur.fetchone(), (False, False, False, True))
             with self.assertRaises(psycopg2.Error):
