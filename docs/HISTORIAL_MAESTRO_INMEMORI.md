@@ -9795,3 +9795,26 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - CI automática de commit `ddd36b55836e35008334f20ab0bf77c47c0e946a`: workflow dedicado de regresión de migración/worker SUCCESS y Docker runtime contract SUCCESS. El HEAD actual de main al cierre de la verificación es `23ec68a57dff47892bd3093981b6fe349e80c8b9`, commit documental.
 - Conclusión: el HTTP 400 no se reprodujo; hay evidencia real de HTTP 200 desde el worker después de la migración. El seguimiento de disponibilidad del contenedor queda separado de la corrección RPC. No se disparó deploy, no se modificaron variables/recursos Render y no se ejecutaron operaciones financieras reales.
 - Hito 227 cierra la verificación de la RPC. La construcción de InMemori 1.0 continúa; no se declara terminada ni se eleva el progreso global (96%, provisional).
+
+
+## Hito 228 — sincronización de producción y estado real de los recorridos (2026-12-28)
+
+### Bloqueo P0 detectado y corregido
+- Estado inicial: `main` estaba en `0f1e5ca66d6b6633a1bdf1ede20a8747c71a93c7`, mientras Render principal servía el deploy anterior `dep-dcpblrss728c73bmg730`, construido desde el código `0e6bb01559f3b9fb6dc6928bf8d1bd2d0c3aa6de`. AutoDeploy estaba correctamente apagado, por lo que los commits posteriores no habían llegado al servicio.
+- Se ejecutó un único deploy manual, sin limpiar caché, en el servicio existente `srv-dcia3jec6qcc73b60s00`, rama `main`, apuntando al HEAD exacto `0f1e5ca66d6b6633a1bdf1ede20a8747c71a93c7`.
+- Deploy `dep-dcpchqqvcj2c73b5t5og` finalizó `live` a las 20:41:45 UTC. Build Docker y `next build` completaron correctamente; TypeScript y lint del build no bloquearon (solo advertencias existentes). Se generaron 13 páginas estáticas y las rutas dinámicas de Usuario/Admin, incluyendo `/dashboard`, `/admin`, `/api/admin/runtime`, `/api/dashboard/orders`, `/api/dashboard/stories` y `/api/webhooks/mercadopago`.
+- Arranque real: Next.js informó `Ready in 3.5s`; supervisor escuchando en loopback; los cuatro workers fueron lanzados. Render y YouTube iniciaron correctamente; eliminación de cuentas y limpieza de audio iniciaron con sus release latches cerrados (protección deliberada, no caída).
+- Primer ciclo natural de limpieza tras el nuevo arranque: `claim_paid_photo_storage_cleanup` respondió HTTP 200 a las 20:41:30 UTC; el worker registró `checked=0 removed=0 failed=0`. Las RPC de cola YouTube, cápsulas, borradores, Storage y render observadas respondieron HTTP 200. El supervisor respondió `GET /healthz` HTTP 200.
+- La consulta de logs de error desde el arranque no devolvió coincidencias de `ERROR`, `Traceback`, `HTTP/2 400` ni `Missing required environment variable`. El deploy `live` confirma que Render aceptó su health check configurado `/api/health`; no se afirma una prueba HTTP de navegador autenticada.
+
+### Estado real de Supabase y siguiente bloqueo P0
+- Supabase principal `sxarcjyqrvxbpudgahat`: `ACTIVE_HEALTHY`, PostgreSQL 17.12; migraciones aplicadas hasta `082_fix_paid_photo_cleanup_claim_ambiguity`.
+- Conteos agregados de la base real (sin consultar ni mostrar datos personales): `auth.users=0`, `profiles=0`, `admin_access_grants activos=0`, `plans=3`, `memorials=0`, `orders=0`.
+- Esto confirma que todavía no hay cuentas reales con las que completar recorridos autenticados ni existe el primer administrador efectivo. La ruta de bootstrap está preparada: `handle_new_user()` asigna rol y grant global únicamente al correo administrador designado, comparándolo contra `auth.users.email`, nunca contra metadata editable. El CI incluye pruebas de alta del administrador designado y rechazo de escalación por metadata.
+- No se creó usuario ni se cambió Auth: la creación requiere que el titular complete el registro y establezca su propio acceso. Siguiente paso P0: registrar la primera cuenta usando el correo designado en el bootstrap; después confirmar que aparece un perfil y un grant global y probar acceso a `/admin`. No compartir contraseñas ni códigos con ChatGPT.
+- Render sigue en servicio principal existente, plan Free, una instancia, rama main, AutoDeploy OFF. Supabase/Render no se duplicaron; no se tocaron pagos reales, objetos Storage ni credenciales.
+
+### Resultado y continuidad
+- Hito 228 corrige la desincronización entre main y producción y entrega el runtime actual en Render.
+- La revisión estática confirma las rutas principales de Usuario y Administrador compiladas, pero los recorridos autenticados, pago de prueba y publicación real no se declaran E2E hasta contar con la primera cuenta y ejecutar esos pasos con el titular.
+- Progreso global estimado: **96%**, sin aumento. La plataforma ya está desplegada sobre el HEAD actual; el porcentaje permanece provisional porque aún no se han demostrado los recorridos autenticados reales ni las integraciones comerciales de extremo a extremo.

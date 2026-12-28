@@ -1379,3 +1379,10 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - El listado directo de variables Render sigue sin incluir las seis credenciales privadas requeridas. Aunque el usuario indicó que se encontraban en un grupo vinculado o directamente, el runtime demuestra que al menos dos no llegan al proceso. El conector no expone lectura/gestión de grupos vinculados. Debe corregirse la vinculación del grupo o cargar las claves directamente desde el panel privado de Render: `SUPABASE_SERVICE_ROLE_KEY`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`. No solicitar ni publicar valores secretos en ChatGPT.
 - Próximo paso: corregir variables en el servicio Render existente, revalidar solo nombres de claves (nunca valores), reiniciar/desplegar manualmente el mismo commit cuando la configuración esté correcta y comprobar que todos los workers requeridos se mantengan vivos, `/api/health` devuelva HTTP 200 y Render marque el deploy como live. AutoDeploy permanece OFF.
 - Hito 224 sigue abierto. No elevar el progreso global ni declarar InMemori 1.0 terminada.
+
+
+## Hito 228 — despliegue del diseño y estado de los espacios autenticados
+- Render principal ahora sirve HEAD `0f1e5ca66d6b6633a1bdf1ede20a8747c71a93c7` mediante deploy `dep-dcpchqqvcj2c73b5t5og` LIVE. El build incluye `/dashboard`, `/admin` y APIs principales del usuario/administrador.
+- Se verificó en logs el arranque de Next.js, supervisor y workers; `claim_paid_photo_storage_cleanup` respondió HTTP 200 y `GET /healthz` respondió 200.
+- La base principal aún no tiene usuarios, perfiles ni grants administrativos. La vista administrativa y el dashboard están desplegados, pero la validación visual/funcional autenticada real queda pendiente de registrar la cuenta designada. No declarar que los recorridos están validados solo por compilar.
+- Mantener AutoDeploy OFF, servicio único y diseño actual. No crear cuentas con credenciales inventadas ni datos de prueba en producción.
