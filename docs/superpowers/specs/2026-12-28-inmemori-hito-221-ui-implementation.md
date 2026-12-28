@@ -17,8 +17,13 @@
 - [x] Dashboard mantiene owner scope y todos sus paneles funcionales; sidebar desktop y navegación móvil presentes.
 - [x] Admin conserva scope y acciones reales; sidebar y estados activos accesibles.
 - [x] Responsive, foco visible y movimiento reducido preservados.
-- [ ] Contratos de UI incorporados y CI automática final verificada.
+- [x] Contratos de UI incorporados y CI automática final verificada.
 
 ## Límites
 - No despliegue ni prueba visual contra producción por restricciones de liberación.
 - El mockup Figma contiene contenido demostrativo; ningún dato ficticio se traslada a la aplicación.
+
+## Verificación final
+- SHA funcional: `b10b33064c83f03dcaf611a788aa21a9a8bc70b8`.
+- CI: 7/7 pull_request y 2/2 push SUCCESS; 444/444 pruebas; TypeScript estricto SUCCESS; ESLint 0 errores y 5 warnings preexistentes.
+- Sin pruebas locales ni workflows manuales; sin operaciones remotas ni despliegues.

@@ -1339,3 +1339,9 @@ La lista de descargas presenta enlaces firmados de Storage con vigencia de 10 mi
 - Administración: sidebar verde bosque con navegación condicionada por accessScope, resumen y paneles existentes. Estados operativos y herramientas mantienen solo lectura o acciones ya autorizadas.
 - Paleta: alabastro #FAF8F5, verde bosque #172B29, salvia #4A5D4E y bronce #B88655; conservar contraste, foco visible, safe-area y prefers-reduced-motion.
 - No alterar autenticación, roles, autorización, privacidad, persistencia, pago, publicación, consentimiento ni operaciones remotas para resolver el diseño.
+
+### Cierre de implementación UI — Hito 221
+- La traducción a código de las pantallas públicas, dashboard de Usuario y Centro de Administración quedó integrada en el SHA funcional `b10b33064c83f03dcaf611a788aa21a9a8bc70b8`.
+- CI final: 7/7 workflows PR y 2/2 push SUCCESS; 444/444 pruebas; TypeScript estricto SUCCESS; ESLint 0 errores y 5 advertencias preexistentes.
+- Se corrigieron dos contratos históricos/recién añadidos detectados por CI. No hubo tests locales ni workflows manuales.
+- Sin deploy ni escrituras remotas; main intacta y PR #1 Draft/open/unmerged.

@@ -47,4 +47,9 @@
 - [x] Especificación y plan registrados.
 - [x] Prompt Maestro V6, Historial y Diseño actualizados append-only.
 - [x] Prompt de Mejoras Futuras intacto.
-- [ ] Verificar CI automática final sin iniciar workflows manuales.
+- [x] Verificar CI automática final sin iniciar workflows manuales.
+
+## Evidencia de cierre
+- SHA funcional: `b10b33064c83f03dcaf611a788aa21a9a8bc70b8`.
+- 7/7 workflows pull_request y 2/2 push SUCCESS; 444/444 pruebas; TypeScript estricto SUCCESS; ESLint 0 errores y 5 advertencias preexistentes.
+- Main intacta `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`; PR #1 abierta/Draft/sin merge. Sin deploy, escrituras remotas, tests locales ni workflows manuales.

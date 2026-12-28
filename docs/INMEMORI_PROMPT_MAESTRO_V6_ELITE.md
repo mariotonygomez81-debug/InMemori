@@ -3770,3 +3770,11 @@ No declarar 1.0 terminada por cantidad de hitos o porcentaje. Exigir evidencia d
 - Pruebas de contrato UI añadidas en tests/dashboard-workspace.test.ts y tests/admin-console.test.ts. No se ejecutan tests locales ni workflows manuales; la validación queda a cargo de CI automática.
 - Sin cambios de rutas/API/roles, migraciones, Supabase/Storage remoto, Render, AutoDeploy, despliegues, pagos ni proveedores. main debe seguir intacta; PR #1 Draft/open/unmerged.
 - El mockup Figma contiene contenido demostrativo; ningún número o dato ficticio se traslada a la aplicación. Los paneles conservan datos reales del servidor y estados existentes.
+
+### Verificación final Hito 221 — 2026-12-28
+- SHA funcional verificado por CI: `b10b33064c83f03dcaf611a788aa21a9a8bc70b8`.
+- GitHub Actions: 7/7 workflows `pull_request` SUCCESS y 2/2 workflows `push` SUCCESS. En `app-checks`: TypeScript estricto SUCCESS, 444/444 pruebas PASS y ESLint SUCCESS (0 errores, 5 advertencias preexistentes). Los workflows de workers, PostgreSQL/cola, migraciones desechables, audio privado, inventario read-only y contrato Docker también SUCCESS.
+- CI detectó primero un error de sintaxis en las aserciones de rutas y después una expectativa visual histórica que todavía exigía el color de fondo anterior del sidebar de Administración. Ambas aserciones se corrigieron; la ejecución automática final del SHA funcional confirma GREEN. No se ejecutaron tests locales ni workflows manuales.
+- main verificada intacta en `c8e7e76d279c40f7f44ccfbcb5d87f4844d93bdc`. PR #1 permanece abierta, Draft y sin merge; head `b10b33064c83f03dcaf611a788aa21a9a8bc70b8`.
+- No hubo despliegues, cambios Render/AutoDeploy, escrituras Supabase/Storage, migraciones remotas, pagos ni operaciones con proveedores. La validación corresponde al código y CI; no equivale a una prueba visual en producción.
+- La implementación UI queda integrada en la rama. La disponibilidad productiva y los recorridos que dependen de latches/servicios remotos siguen sujetos a sus autorizaciones y validación de lanzamiento.
