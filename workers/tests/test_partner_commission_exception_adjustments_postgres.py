@@ -191,7 +191,7 @@ class PartnerCommissionExceptionAdjustmentPostgresTests(unittest.TestCase):
                 """SELECT has_table_privilege('anon','public.partner_commission_exception_cases','SELECT'),
                           has_table_privilege('authenticated','public.partner_commission_exception_adjustments','SELECT'),
                           has_function_privilege('authenticated',
-                            'public.admin_review_partner_commission_exception_case(uuid,uuid,text,integer,text,text,text)','EXECUTE'),
+                            'public.admin_review_partner_commission_exception_case(uuid,uuid,text,bigint,text,text,text)','EXECUTE'),
                           has_function_privilege('service_role',
                             'public.admin_review_partner_commission_exception_case(uuid,uuid,text,integer,text,text,text)','EXECUTE')"""
             )
