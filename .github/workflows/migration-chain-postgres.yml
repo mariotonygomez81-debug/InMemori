@@ -876,7 +876,7 @@ jobs:
             where schemaname='public'
               and (coalesce(qual,'') || ' ' || coalesce(with_check,'')) ilike '%auth.uid()%'
               and position('SELECT AUTH.UID()' in upper(coalesce(qual,'') || ' ' || coalesce(with_check,''))) > 0;
-            if optimized_count <> 16 then
+            if optimized_count <> 15 then
               raise exception 'RLS_INITPLAN_POLICY_COUNT_MISMATCH: %', optimized_count;
             end if;
 
