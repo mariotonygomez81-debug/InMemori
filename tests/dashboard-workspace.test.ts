@@ -839,8 +839,8 @@ test("Hito 221 applies the Figma editorial layout without replacing real data fl
   const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
   assert.match(landing, /Una vida merece/);
   assert.match(landing, /Crear vista previa gratis/);
-  assert.match(landing, /href="\\/mascotas"/);
-  assert.match(landing, /href="\\/historias-en-vida"/);
+  assert.ok(landing.includes('href="/mascotas"'));
+  assert.ok(landing.includes('href="/historias-en-vida"'));
   assert.match(landing, /Navegación principal/);
   assert.match(dashboard, /inmemori-workspace-sidebar/);
   assert.match(dashboard, /Tus historias, siempre cerca/);
