@@ -11,8 +11,8 @@ import { SupportInbox } from "@/components/admin/SupportInbox";
 import { OrderShipmentForm } from "@/components/admin/OrderShipmentForm";
 import { AccountDeletionInbox } from "@/components/admin/AccountDeletionInbox";
 import { RuntimeHealthPanel } from "@/components/admin/RuntimeHealthPanel";
+import { AdminNavigation, type AdminTab } from "@/components/admin/AdminNavigation";
 
-type AdminTab = "overview"|"orders"|"memorials"|"commissions"|"videos"|"users"|"access"|"audit"|"render-review"|"plans"|"moderation"|"support"|"privacy"|"tools";
 const OPERATIONS_TABS: AdminTab[] = ["overview","orders","memorials","moderation","support","commissions","videos","tools"];
 const GLOBAL_TABS: AdminTab[] = [...OPERATIONS_TABS,"users","access","audit","render-review","plans","privacy"];
 
@@ -510,26 +510,27 @@ export function AdminConsole({accessScope,currentUserId,initialTab}:{accessScope
     {label:"Operaciones",items:[["commissions","Comisiones B2B"],["videos","Videos YouTube"],["tools","Herramientas"]] as Array<[typeof tab,string]>},
     ...(accessScope==="global"?[{label:"Gobierno",items:[["users","Usuarios"],["access","Permisos"],["audit","Auditoría"],["render-review","Revisión MP4"],["plans","Planes y precios"]] as Array<[typeof tab,string]>}]:[])
   ];
-  const tabs=tabGroups.flatMap(group=>group.items);
+  const currentLabel=tabGroups.flatMap(group=>group.items).find(([id])=>id===tab)?.[1]??"Resumen";
 
-  return <div className="inmemori-admin-console mt-5 min-w-0 w-full max-w-full overflow-x-clip text-[#17232B]" aria-busy={loading}>
-    <div className="flex min-w-0 flex-wrap items-start justify-between gap-3 rounded-3xl border border-[#4A5D4E]/15 bg-[#FAF8F5] p-4 shadow-[0_18px_48px_-38px_rgba(23,42,43,.5)] sm:items-center sm:p-6">
-      <div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#A66B4B]">{accessScope==="global"?"ADMINISTRACIÓN · ALCANCE GLOBAL":"ADMINISTRACIÓN · OPERACIONES"}</p><h1 className="mt-2 font-display text-[clamp(1.8rem,5vw,2.7rem)] font-medium leading-tight tracking-[-.04em] text-[#17232B]">Centro de Administración</h1><p className="mt-1 max-w-2xl text-sm leading-6 text-slate/65">Gestioná la operación de InMemori desde un solo lugar. La privacidad y las decisiones personales se respetan: los consentimientos de cada homenaje permanecen bajo control de sus titulares.</p></div>
-      <button onClick={()=>void load()} className="min-h-11 shrink-0 rounded-full border border-slate/20 bg-white/70 px-4 py-2 text-sm font-semibold hover:bg-white disabled:opacity-50" disabled={busy||loading} aria-busy={loading}>{loading?"Actualizando…":"↻ Actualizar"}</button>
-    </div>
-    <div className="mt-8 grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start">
-      <aside className="inmemori-admin-nav rounded-[1.75rem] border border-[#17232B]/10 p-3 shadow-[0_20px_60px_-44px_rgba(23,35,43,.5)] lg:sticky lg:top-5" aria-label="Navegación administrativa">
-        <p className="px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-slate/45">Administración</p>
-        <label className="block lg:hidden"><span className="sr-only">Sección de administración</span><select value={tab} onChange={event=>selectTab(event.target.value as AdminTab)} className="min-h-12 w-full rounded-xl border border-[#4A5D4E]/20 bg-white px-3 text-sm font-semibold text-[#17232B]">{tabGroups.map(group=><optgroup key={group.label} label={group.label}>{group.items.map(([id,label])=><option key={id} value={id}>{label}</option>)}</optgroup>)}</select></label>
-        <nav className="hidden gap-5 pb-1 lg:flex lg:flex-col" aria-label="Secciones administrativas">
-          {tabGroups.map(group=><div key={group.label} className="space-y-1">
-            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[.15em] text-slate/40">{group.label}</p>
-            {group.items.map(([id,label])=><button key={id} type="button" onClick={()=>selectTab(id)} aria-current={tab===id?"page":undefined} className={tab===id?"flex min-h-10 w-full items-center justify-between rounded-lg bg-[#17232B] px-3 py-2.5 text-left text-sm font-semibold text-white shadow-sm":"flex min-h-10 w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate/70 transition hover:bg-slate/5 hover:text-slate"}>{label}{tab===id&&<span aria-hidden="true" className="ml-2 h-1.5 w-1.5 rounded-full bg-[#D9B88A]"/>}</button>)}
-          </div>)}
-        </nav>
-        <p className="mt-3 hidden border-t border-[#17232B]/10 px-3 pt-3 text-xs leading-5 text-slate/45 lg:block">Acceso según permisos vigentes de la plataforma.</p>
-      </aside>
-      <div className="min-w-0">
+  return <div className="inmemori-admin-console mt-5 min-w-0 w-full max-w-full text-[#17232B]" aria-busy={loading}>
+    <AdminNavigation groups={tabGroups} active={tab} onSelect={next=>{
+      selectTab(next);
+      requestAnimationFrame(()=>{
+        const content=document.getElementById("admin-section-content");
+        content?.focus({preventScroll:true});
+        content?.scrollIntoView({block:"start",behavior:"instant"});
+      });
+    }} />
+    <div className="inmemori-admin-content min-w-0" id="admin-section-content" tabIndex={-1}>
+      <header className="inmemori-admin-content-heading">
+        <div>
+          <p>InMemori · Administración</p>
+          <h1>{currentLabel}</h1>
+        </div>
+        <button type="button" onClick={()=>void load()} disabled={busy||loading} aria-busy={loading}>
+          {loading?"Actualizando…":"↻ Actualizar"}
+        </button>
+      </header>
     {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice&&<p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {accessRequest&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-[#17232B]/55 p-3 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)setAccessRequest(null);}}>
@@ -624,7 +625,6 @@ export function AdminConsole({accessScope,currentUserId,initialTab}:{accessScope
       {!audit.length&&!auditSearching&&<p className="py-5 text-sm text-slate/55">No hay eventos para los filtros aplicados.</p>}
       {auditHasMore&&<div className="mt-4 flex justify-center"><button type="button" disabled={auditLoadingMore} onClick={()=>void loadMoreAudit()} className="rounded-full border border-slate/20 px-5 py-2.5 text-sm font-semibold disabled:opacity-50">{auditLoadingMore?"Cargando…":"Cargar más eventos"}</button></div>}
     </section>}
-      </div>
     </div>
   </div>;
 }
