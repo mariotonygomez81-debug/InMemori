@@ -552,7 +552,7 @@ test("Hito 137 expands personal library discovery without exposing private draft
   assert.match(storyCollection, /Identificador privado/);
   assert.match(storyCollection, /inmemori\.ar\/m\//);
   assert.match(storyCollection, /category: filters\.category/);
-  assert.ok(!storyCollection.includes("window.confirm("));
+  assert.doesNotMatch(storyCollection, /categoryFilter === "all" \|\| story\.category === categoryFilter/);
 });
 
 test("Hito 138 isolates inconsistent draft/public states for private owner review", () => {
@@ -649,7 +649,7 @@ test("Hito 144 lets the owner reset search, filters and sorting across the compl
   assert.match(storyCollection, /hasActiveCriteria && \(/);
   assert.match(storyCollection, /Restablecer búsqueda, filtros y orden/);
   assert.match(storyCollection, /totalCount !== null/);
-  assert.ok(!storyCollection.includes("window.confirm("));
+  assert.doesNotMatch(storyCollection, /Limpiar filtros/);
 });
 
 test("Hito 145 shows accurate owner-library counts from server totals rather than loaded pages", () => {
@@ -659,8 +659,8 @@ test("Hito 145 shows accurate owner-library counts from server totals rather tha
   assert.match(storyCollection, /const \[totalCount, setTotalCount\] = useState<number \| null>\(initialTotalCount\)/);
   assert.match(storyCollection, /Mostrando .* totalCount/);
   assert.match(storyCollection, /reviewCount !== null/);
-  assert.ok(!storyCollection.includes("window.confirm("));
-  assert.ok(!storyCollection.includes("window.confirm("));
+  assert.doesNotMatch(storyCollection, /libraryCounts/);
+  assert.doesNotMatch(storyCollection, /useMemo/);
 });
 
 test("Hito 146 shows creation dates and searches ISO dates across the owner's full library", () => {
@@ -794,8 +794,8 @@ test("Hito 183 searches, filters and sorts the complete owner story library serv
   assert.match(storyCollection, /setVerifiedPaidOrderIds\(payload\.verifiedPaidOrderIds\)/);
   assert.match(storyCollection, /setCapsuleEligibleOrderIds\(payload\.capsuleEligibleOrderIds\)/);
   assert.match(storyCollection, /onSubmit=\{event => \{ event\.preventDefault\(\); void searchStories\(\); \}\}/);
-  assert.ok(!storyCollection.includes("window.confirm("));
-  assert.ok(!storyCollection.includes("window.confirm("));
+  assert.doesNotMatch(storyCollection, /loadedStories\.filter\(story =>/);
+  assert.doesNotMatch(storyCollection, /\.sort\(\(a, b\) =>/);
   assert.match(dashboard, /initialTotalCount=\{memorialsCount \?\? null\}/);
   assert.match(dashboard, /initialReviewCount=\{initialReviewCount \?\? null\}/);
 });
