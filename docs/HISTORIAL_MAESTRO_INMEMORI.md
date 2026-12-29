@@ -10180,3 +10180,15 @@ La tarjeta «Mis historias» del dashboard complementa el total exacto con conte
 - La ejecución #2240 anterior había fallado únicamente en la assertion de restauración de foco, que esperaba optional chaining en `focus()` cuando el código comprueba primero `isConnected`. Se corrigió la prueba para reflejar el contrato real sin alterar el componente; #2241 confirma la corrección.
 - Hito 241 queda **validado por CI**. No se ejecutaron pruebas locales ni workflows manuales; no se realizó inspección visual E2E.
 - No hubo escrituras remotas en Supabase/Storage, despliegues ni reinicios de Render. AutoDeploy permanece OFF. El backlog de mejoras futuras no se modificó.
+
+
+## Hito 242 — Actividad reciente en conversaciones de soporte
+Fecha: 2026-12-29. Rama: main.
+
+- Verificación previa: HEAD documental anterior 5bb48df7d3b6abf68fe7d171875351ef6f8a4893; Hito 241 CI #2241, run 52526330492, confirmado completed/success con 468/468 pruebas, TypeScript y ESLint aprobados, npm audit 0 vulnerabilidades.
+- Mejora UI-first funcional: las tarjetas de «Tus conversaciones» en el Centro de Soporte ahora muestran la fecha y hora de última actividad provista por el backend (last_activity_at). Se utiliza <time dateTime> para semántica y exposición accesible del instante real, con formato regional es-AR.
+- Robustez: el formateador devuelve estado neutral si recibe una fecha no válida, evitando que un dato de fecha incorrecto interrumpa el render del panel.
+- Se conserva el flujo real existente de consulta, filtros, paginación, selección, carga de mensajes, creación de solicitudes y respuestas. Sin endpoints, cambios de API, SQL, RLS, roles, permisos ni persistencia.
+- Archivos: src/components/dashboard/SupportCenter.tsx (commit 0d2443699a210ccb12e211035e2dcce7a115de55) y tests/dashboard-workspace.test.ts (commit 58dc23f64f0e31a524a1e1a7affd3130effe6583).
+- CI automático #2242, run 52527232643, detectado para el HEAD de pruebas; ejecución en curso al documentar. El hito queda PENDIENTE DE VALIDACIÓN CI hasta consultar el resultado final. No se ejecutó ningún workflow manual.
+- No hubo escrituras remotas en Supabase/Storage, despliegues ni cambios en Render; no se añadieron dependencias ni recursos. AutoDeploy permanece OFF. El Prompt Maestro de Mejoras Futuras no se modificó.
