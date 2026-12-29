@@ -10101,3 +10101,10 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Se amplía `tests/dashboard-workspace.test.ts` para fijar el contrato de overflow horizontal, ancho mínimo por elemento y ocultación visual de scrollbar. La validación CI automática de esta mejora queda pendiente; no se ejecutaron pruebas locales ni workflows manuales.
 - No se realizaron escrituras remotas en Supabase/Storage, despliegues ni reinicios de Render. AutoDeploy no se modificó. El backlog de mejoras futuras permanece sin ejecutar ni modificar.
 - Progreso global: **96% provisional**. No se eleva por una mejora de interfaz aislada ni se declara validación visual E2E.
+
+
+### Hito 237 — corrección de compilación y layout de navegación móvil (2026-12-29)
+
+- Las ejecuciones CI #2224 (run `52510968648`) y #2225 (run `52510975686`) fallaron en TypeScript por una estructura JSX inválida ya presente en el dashboard desde la incorporación del enlace de salto del Hito 236: el enlace y `main` eran hermanos directos del retorno. La corrección agrupa ambos en un fragmento JSX.
+- En la nueva barra móvil se repone explícitamente la clase de presentación `flex` en cada acceso, junto al ancho mínimo flexible; sin ella, la clase `flex-[...]` solo define la propiedad flex y no activa el layout flex.
+- La regresión de dashboard comprueba ahora la estructura JSX agrupada y la presencia de `display:flex` junto al ancho mínimo por elemento. El siguiente CI automático debe confirmar compilación y suite; no se ejecuta manualmente.

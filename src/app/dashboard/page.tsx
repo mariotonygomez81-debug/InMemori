@@ -84,7 +84,8 @@ export default async function DashboardPage() {
   const verifiedPaidOrderIds = new Set(entitlementOrders.filter(isVerifiedPaid).map(order => order.id));
 
   return (
-    <a href="#contenido-principal" className="sr-only z-[60] rounded-lg bg-[#17232B] px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9B88A]">Saltar al contenido principal</a>
+    <>
+      <a href="#contenido-principal" className="sr-only z-[60] rounded-lg bg-[#17232B] px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9B88A]">Saltar al contenido principal</a>
     <main id="contenido-principal" tabIndex={-1} className="inmemori-workspace min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] lg:pb-0">
       <header className="inmemori-workspace-header sticky top-0 z-30 border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-7 lg:px-10">
@@ -197,14 +198,15 @@ export default async function DashboardPage() {
         </div>
       </div>
       <nav aria-label="Accesos rápidos" className="fixed inset-x-2 bottom-3 z-40 flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-[1.4rem] border border-white/80 bg-[#FBF9F5]/95 p-2 pb-[max(.5rem,env(safe-area-inset-bottom))] shadow-[0_18px_55px_-20px_rgba(25,31,29,.45)] backdrop-blur-2xl lg:hidden">
-        <a href="#resumen" className="flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><LayoutDashboard size={18} aria-hidden="true"/>Inicio</a>
-        <a href="#historias" className="flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><FileText size={18} aria-hidden="true"/>Historias</a>
-        <a href="#ordenes" className="flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><ShoppingBag size={18} aria-hidden="true"/>Órdenes</a>
-        <a href="#crear" className="flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-[#26352F] text-[9px] font-bold text-[#F8E9D2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><Heart size={18} aria-hidden="true"/>Crear</a>
-        <a href="#avisos" className="flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><Bell size={18} aria-hidden="true"/>Avisos</a>
-        <a href="#soporte" className="flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><Headset size={18} aria-hidden="true"/>Ayuda</a>
-        <a href="#cuenta" className="flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><UserRound size={18} aria-hidden="true"/>Cuenta</a>
+        <a href="#resumen" className="flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><LayoutDashboard size={18} aria-hidden="true"/>Inicio</a>
+        <a href="#historias" className="flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><FileText size={18} aria-hidden="true"/>Historias</a>
+        <a href="#ordenes" className="flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><ShoppingBag size={18} aria-hidden="true"/>Órdenes</a>
+        <a href="#crear" className="flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-[#26352F] text-[9px] font-bold text-[#F8E9D2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><Heart size={18} aria-hidden="true"/>Crear</a>
+        <a href="#avisos" className="flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><Bell size={18} aria-hidden="true"/>Avisos</a>
+        <a href="#soporte" className="flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><Headset size={18} aria-hidden="true"/>Ayuda</a>
+        <a href="#cuenta" className="flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><UserRound size={18} aria-hidden="true"/>Cuenta</a>
       </nav>
     </main>
+    </>
   );
 }

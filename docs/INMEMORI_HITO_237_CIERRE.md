@@ -2,7 +2,7 @@
 ## Navegación móvil accesible del dashboard
 **Fecha:** 2026-12-29
 **Rama:** main
-**Estado:** implementación registrada; CI automático pendiente.
+**Estado:** correcciones aplicadas; CI automático pendiente.
 
 ### Objetivo
 Mejorar la usabilidad real de la navegación inferior del dashboard en teléfonos estrechos, sin cambiar destinos ni lógica funcional.
@@ -25,3 +25,9 @@ Mejorar la usabilidad real de la navegación inferior del dashboard en teléfono
 
 ### Resultado
 Cambio UI-first preparado en `main`. Hito 237 queda pendiente de CI. Progreso global permanece en **96% provisional**.
+
+
+### Corrección posterior a CI #2224 y #2225
+- Ambos runs fallaron en TypeScript con `TS2657`: el enlace de salto y `main` no compartían un único elemento raíz JSX. Se envolvieron en un fragmento.
+- Se detectó también que `flex-[1_0_3.25rem]` establece la propiedad flex, pero no el display; se añadió `flex` explícitamente a los siete accesos.
+- Se añadieron regresiones para la raíz JSX única y la combinación de display flex + ancho mínimo. La validación de estas correcciones queda pendiente del CI automático.

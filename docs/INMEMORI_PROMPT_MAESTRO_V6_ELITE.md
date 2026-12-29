@@ -4031,3 +4031,8 @@ La implementación de accesibilidad del diálogo de permisos administrativos y l
 ## Continuidad Hito 237 — navegación móvil del dashboard (2026-12-29)
 
 La navegación inferior de Mi espacio debe seguir siendo usable en teléfonos estrechos: los siete destinos se presentan en una fila desplazable horizontalmente con ancho mínimo táctil/legible por acceso. No reducir las etiquetas hasta hacerlas ambiguas ni ocultar destinos; conservar desplazamiento nativo, foco visible, safe-area y el orden actual. La regresión automatizada debe verificar el contrato responsive. No cambiar rutas ni lógica de negocio para resolver el layout.
+
+
+### Corrección Hito 237 — estructura JSX y layout de accesos
+
+El enlace «Saltar al contenido principal» y el elemento `main` deben quedar agrupados dentro de un fragmento JSX para mantener un único elemento raíz del retorno. En la navegación inferior desplazable, cada enlace necesita tanto `display:flex` como su ancho mínimo flexible; la utilidad de la propiedad `flex` no sustituye la clase de display. Mantener pruebas que detecten ambas regresiones.

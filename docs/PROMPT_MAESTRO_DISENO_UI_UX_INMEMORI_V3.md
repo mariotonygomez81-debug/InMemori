@@ -1466,3 +1466,8 @@ El diálogo de motivo de concesión/revocación debe poder cerrarse con Escape c
 ## Hito 237 — navegación inferior móvil del dashboard
 
 En anchos móviles estrechos, la barra de siete accesos de Mi espacio utiliza desplazamiento horizontal nativo y un ancho mínimo de 3.25rem por elemento. Mantener todas las etiquetas y destinos, foco visible y safe-area inferior. No comprimir siete columnas hasta volver ilegibles sus rótulos. La navegación debe seguir siendo operable por teclado y tacto.
+
+
+### Hito 237 — detalle de implementación responsive
+
+Cada acceso de la barra inferior móvil combina explícitamente `display:flex` con una base flexible mínima de 3.25rem. El enlace de salto y el contenido principal se agrupan en un fragmento JSX válido. Preservar estas dos condiciones al modificar el dashboard.
