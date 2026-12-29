@@ -10406,3 +10406,31 @@ Aporte ponderado: 12,75 + 16,00 + 12,75 + 7,00 + 6,50 + 7,00 + 6,50 + 7,00 = **7
 
 ### HITO 254 — cierre de CI
 La ejecución automática de aplicación #2279 (run \`52582977717\`), sobre el commit \`7c0f8e4f1b215b299b34c23e11f3b3c48f91b9cc\`, terminó **SUCCESS**. El job \`app-checks\` completó TypeScript estricto, pruebas de aplicación y ESLint sin fallos de job. Hito 254 queda **VALIDADO POR CI** para la mejora temporal del panel administrativo. No se afirma E2E visual autenticado ni despliegue. El keepalive #237 quedó cancelado y no se cuenta como validación de producto.
+
+
+## HITO 255 — propósito y estado vital en historias pagadas (2026-12-29)
+
+### Priorización basada en evidencia
+- Se leyeron los cuatro documentos maestros desde \`main\` antes de comenzar. El documento Mejoras Futuras se mantuvo como backlog y no fue modificado.
+- Supabase (solo lectura): proyecto \`sxarcjyqrvxbpudgahat\` ACTIVE_HEALTHY; 1 usuario Auth, 1 perfil \`admin\`, 1 grant activo \`admin/global\`; 0 historias, 0 órdenes y 0 cuentas B2B. No se expuso identidad ni correo. Se descartó repetir el bootstrap de administrador.
+- Se identificó que el wizard pagado no recogía \`story_purpose\` ni \`life_status\`, aunque el esquema de base y los recorridos de borrador/editor ya los contemplaban.
+
+### Implementación
+- \`src/components/memorials/MemorialWizardForm.tsx\`: selectores de tipo de historia y estado vital; opciones de propósito adaptadas a persona/mascota; rehidratación de valores existentes.
+- \`src/lib/memorial-wizard.ts\`: schema con ambos campos y defaults retrocompatibles.
+- \`src/app/dashboard/create/[orderId]/page.tsx\`: incluye los dos campos en la consulta del homenaje para rehidratar el wizard.
+- \`src/app/api/orders/[orderId]/memorial/route.ts\`: persiste ambos campos al crear y guardar el borrador pagado.
+- \`src/app/api/memorials/[id]/wizard/route.ts\`: persiste ambos campos al editar el borrador pagado.
+- \`tests/memorial-wizard.test.ts\`: regresiones de defaults, formulario, creación, edición y lectura.
+- No se altera el payload de edición de una historia ya publicada; no se añade migración ni se escriben datos en Supabase remoto.
+
+### CI
+- Aplicación #2285 / run \`52587437081\`: SUCCESS; TypeScript estricto, 482/482 pruebas, npm audit 0 vulnerabilidades, ESLint 0 errores y 5 warnings.
+- Contrato Docker #1745 / run \`52587675367\`: SUCCESS.
+- Los runs automáticos intermedios #1741/#1743/#1744 fallaron por contratos estáticos heredados del Hito 253 y matriz API incompleta: comando de arranque, sondas de health movidas a \`runtime-health-dependencies.ts\` y ruta \`/api/health/live\` faltante en inventario. Se actualizaron las pruebas y ambas matrices de seguridad; el run final #1745 aprobó. No se dispararon workflows manuales.
+- Render no se modificó ni desplegó. AutoDeploy continúa apagado. No hubo escrituras remotas en Supabase/Storage, pagos ni operaciones con proveedores.
+
+### Avance global ponderado vigente
+Se mantiene la matriz y los pesos del Hito 254. El dominio «Historias y homenajes» sube de 80% a 85% por la cobertura completa del propósito/estado vital en el wizard pagado y su validación CI; el E2E con orden pagada real sigue pendiente. Los demás dominios no cambian.
+
+Aportes: 12,75 + 17,00 + 12,75 + 7,00 + 6,50 + 7,00 + 6,50 + 7,00 = **76,50%**. Línea base Hito 254: 75,50%. Variación: +1,00 punto porcentual. No equivale a deploy ni a verificación E2E real.
