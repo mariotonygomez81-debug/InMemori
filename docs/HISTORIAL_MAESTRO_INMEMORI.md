@@ -10378,3 +10378,27 @@ La ejecución automática #2266 (run `52580532272`) finalizó SUCCESS. TypeScrip
 - Complementos: GitHub, Render, Supabase y Context7 utilizados para código/documentación, diagnóstico y verificación read-only. Figma, fal y Automations no se usaron por no ser pertinentes a este cambio.
 
 **Seguimiento porcentual:** se conserva el **96% global provisional** documentado. El Prompt Maestro exige no aumentar por commits o pruebas aisladas. La documentación disponible no define una matriz numérica de pesos por módulo; por tanto, no se inventa un nuevo porcentaje ponderado ni se presenta el 96% provisional como un cálculo actualizado. La evaluación ponderada integral debe establecer pesos explícitos por dominio de alcance y puntuar cada dominio con evidencia funcional/operativa, separando CI, integración y runtime.
+
+
+## HITO 254 — avance ponderado y fechas seguras en Administración (2026-12-29)
+
+### Verificación inicial
+- La rama \`main\` antes del hito apuntaba a \`cd7796b41c02155d4278ce59705dfd452ba41797\`.
+- Se consultaron desde \`main\` los cuatro documentos maestros: Prompt Maestro V6, Historial Maestro, Diseño UI/UX V3 y Mejoras Futuras. Este último se leyó únicamente como backlog y permanece sin modificaciones.
+- Para el cierre del Hito 253, el código \`a334f89940a08058f84fa7bfef42bf4c0aa09e2d\` tenía CI de aplicación #2277 SUCCESS. En el commit documental \`cd7796b...\` aparecía Render keepalive #235 pendiente; no era un workflow de validación de aplicación.
+- \`main\` se confirmó en \`cd7796b41c02155d4278ce59705dfd452ba41797\` antes de los cambios.
+
+### Matriz y cálculo
+Se estableció una matriz fija de ocho dominios con pesos 15/20/15/10/10/10/10/10 por ciento: experiencia UI 85; ciclo de vida de homenajes 80; administración 85; autenticación/privacidad 70; comercio/pagos 65; B2B 70; multimedia/workers 65; infraestructura/integraciones 70. Los criterios de puntuación distinguen recorrido E2E real, CI aprobada, dependencias de integración y funcionalidades implementadas aún no verificadas.
+
+Aporte ponderado: 12,75 + 16,00 + 12,75 + 7,00 + 6,50 + 7,00 + 6,50 + 7,00 = **75,50%**. Este es el primer cálculo global ponderado con la matriz explícita. Sustituye al 96% manual/provisional como indicador calculado; la diferencia se debe a que el 96% no descontaba de manera explícita las integraciones, cuentas reales y recorridos E2E pendientes. No implica pérdida de implementación. La matriz y sus puntuaciones deben revisarse solo con nueva evidencia funcional u operativa.
+
+### Construcción funcional
+- Se endureció el formateo temporal del Centro de Administración para directorio de usuarios, directorio de homenajes e historial de auditoría. Los valores ausentes/no válidos muestran «Fecha no disponible».
+- Los tres timestamps se exponen con \`<time dateTime>\` y mantienen el valor original en el atributo.
+- Archivos: \`src/components/admin/AdminConsole.tsx\` y \`tests/admin-console.test.ts\`.
+- Commit de implementación \`459b4568b097e28fc863b6738adf8521d1cc25f8\`; commit de prueba \`7c0f8e4f1b215b299b34c23e11f3b3c48f91b9cc\`.
+- CI de aplicación #2278 y #2279 quedó en cola al consultar; keepalive #236/#237 se mantiene separado y no cuenta como validación funcional. Hito 254 permanece pendiente de CI final.
+- No se ejecutaron tests/workflows manuales, no se alteraron endpoints, SQL, RLS, permisos, Supabase remoto, Storage ni Render. No hubo deploy.
+- El trabajo se hizo mediante GitHub conectado para leer \`main\`, inspeccionar evidencia CI y aplicar los cambios de código/prueba/documentación. No se usó Figma porque no se cambió el diseño; no se usó fal porque no se requerían assets; no se usó Automations porque no se solicitó programación recurrente.
+- El Prompt Maestro de Mejoras Futuras permanece intacto.
