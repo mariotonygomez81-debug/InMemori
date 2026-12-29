@@ -14,7 +14,7 @@ import { isPaidOrder } from "@/lib/memorial-wizard";
 import { isMemorialAudioFeatureEnabled } from "@/lib/memorial-audio-feature";
 
 type WizardMemorial = {
-  id: string; slug: string; category: "person" | "pet"; full_name: string;
+  id: string; slug: string; category: "person" | "pet"; story_purpose: "memorial" | "personal_story" | "pet_profile" | "family_album" | "celebration" | "legacy"; life_status: "alive" | "deceased" | "not_specified"; full_name: string;
   birth_date: string | null; death_date: string | null; epitaph: string | null;
   cemetery_name: string | null; grave_lat: number | null; grave_lng: number | null;
   grave_sector_notes: string | null;
@@ -35,7 +35,7 @@ export default async function CreateMemorialWizardPage({ params }: { params: Pro
   if (!isPaidOrder(order.status, order.paid_at, order.mp_payment_id, order.mp_provider_status)) redirect("/dashboard");
 
   const { data: memorial, error: memorialError } = await supabase.from("memorials")
-    .select("id,slug,category,full_name,birth_date,death_date,epitaph,cemetery_name,grave_lat,grave_lng,grave_sector_notes,biography_raw,biography_ai_source,biography_ai_enhanced,biography_ai_consent_at,is_public,is_preview_draft,published_at")
+    .select("id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,cemetery_name,grave_lat,grave_lng,grave_sector_notes,biography_raw,biography_ai_source,biography_ai_enhanced,biography_ai_consent_at,is_public,is_preview_draft,published_at")
     .eq("order_id", order.id).eq("user_id", user.id).maybeSingle();
   if (memorialError) notFound();
 
