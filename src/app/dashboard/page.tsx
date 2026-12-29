@@ -15,14 +15,20 @@ import { SupportCenter } from "@/components/dashboard/SupportCenter";
 import { NotificationCenter } from "@/components/dashboard/NotificationCenter";
 import { createClient } from "@/lib/supabase/server";
 
-const navigation = [
-  { href: "#resumen", label: "Resumen", icon: LayoutDashboard },
-  { href: "#avisos", label: "Avisos", icon: Bell },
-  { href: "#ordenes", label: "Mis órdenes", icon: ShoppingBag },
-  { href: "#crear", label: "Crear historia", icon: Heart },
-  { href: "#historias", label: "Mis historias", icon: FileText },
-  { href: "#cuenta", label: "Mi cuenta", icon: UserRound },
-  { href: "#soporte", label: "Soporte", icon: UserRound }
+const navigationGroups = [
+  { label: "Tu espacio", items: [
+    { href: "#resumen", label: "Resumen", icon: LayoutDashboard },
+    { href: "#avisos", label: "Avisos", icon: Bell },
+    { href: "#ordenes", label: "Mis órdenes", icon: ShoppingBag }
+  ] },
+  { label: "Tus historias", items: [
+    { href: "#crear", label: "Crear historia", icon: Heart },
+    { href: "#historias", label: "Mis historias", icon: FileText }
+  ] },
+  { label: "Cuenta", items: [
+    { href: "#cuenta", label: "Mi cuenta", icon: UserRound },
+    { href: "#soporte", label: "Soporte", icon: UserRound }
+  ] }
 ];
 
 export default async function DashboardPage() {
@@ -95,12 +101,15 @@ export default async function DashboardPage() {
           <div className="inmemori-workspace-sidebar sticky top-28 rounded-[1.75rem] border border-[#17232B]/10 p-4 shadow-[0_18px_60px_-42px_rgba(23,35,43,.45)]">
             <div className="px-3 pb-6"><InMemoriLogo variant="inverted" /></div>
             <p className="px-3 text-[10px] font-bold uppercase tracking-[.18em] text-[#D9B88A]">Tu espacio</p>
-            <nav aria-label="Secciones de tu espacio" className="mt-3 space-y-1">
-              {navigation.map(({ href, label, icon: Icon }) => (
-                <a key={href} href={href} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-slate-600 transition hover:bg-amber-50 hover:text-amber-800">
-                  <Icon size={17} aria-hidden="true" />{label}
-                </a>
-              ))}
+            <nav aria-label="Secciones de tu espacio" className="mt-3 space-y-4">
+              {navigationGroups.map(group => <div key={group.label}>
+                <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[.14em] text-slate-400">{group.label}</p>
+                <div className="space-y-1">{group.items.map(({ href, label, icon: Icon }) => (
+                  <a key={href} href={href} className="flex min-h-10 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-amber-50 hover:text-amber-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
+                    <Icon size={17} aria-hidden="true" />{label}
+                  </a>
+                ))}</div>
+              </div>)}
             </nav>
             <div className="mt-5 rounded-xl bg-[#F7F3EB] p-4">
               <p className="text-xs font-semibold text-slate-800">Tus recuerdos, a tu ritmo.</p>
