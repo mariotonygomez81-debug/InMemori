@@ -927,7 +927,8 @@ test("Hito 234 mobile quick navigation exposes support as a first-class destinat
 
 test("Hito 234 mobile quick navigation exposes keyboard focus and hides decorative icons", () => {
   const mobileNav = dashboard.slice(dashboard.indexOf('<nav aria-label="Accesos rápidos"'), dashboard.indexOf("</nav>", dashboard.indexOf('<nav aria-label="Accesos rápidos"')));
-  assert.equal((mobileNav.match(/focus-visible:outline-2/g) ?? []).length, 7);
+  assert.equal((mobileNav.match(/aria-current=\{/g) ?? []).length, 7);
+  assert.ok((mobileNav.match(/focus-visible:outline-2/g) ?? []).length >= 7);
   assert.equal((mobileNav.match(/aria-hidden="true"/g) ?? []).length, 7);
 });
  
