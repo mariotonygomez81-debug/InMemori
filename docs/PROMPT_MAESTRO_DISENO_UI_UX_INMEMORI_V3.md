@@ -1593,3 +1593,8 @@ El directorio de usuarios, el directorio de homenajes y el historial de auditor�
 
 ### Hito 254 — validación automatizada
 CI de aplicación #2279 (run \`52582977717\`) finalizó SUCCESS, con TypeScript estricto, suite de aplicación y ESLint completados. La semántica temporal y los fallbacks quedan cubiertos por CI; no declarar inspección visual E2E ni despliegue.
+
+
+## HITO 255 — propósito y estado vital en el wizard de historias pagadas
+
+El primer paso del asistente vinculado a una orden pagada debe incluir controles visibles para «Tipo de historia» y «Estado vital». Los propósitos se adaptan al tipo de entidad (persona/mascota) y el estado vital se elige explícitamente; nunca se infiere desde fechas ni se publica automáticamente. Al guardar y volver a abrir el borrador, ambos valores deben conservarse. La edición de una historia ya publicada no debe cambiar estos datos a través del formulario general: mantener el flujo específico de consentimiento para exposición pública del estado vital. Los controles deben permanecer dentro del fieldset bloqueado mientras se guarda, ser accesibles con teclado y mantener el lenguaje editorial, superficies marfil y diseño responsive. CI #2285 y contrato Docker #1745 SUCCESS; sin inspección visual E2E ni deploy.
