@@ -19,7 +19,7 @@ const editMemorialEditor = readFileSync(join(process.cwd(), "src/components/memo
 test("member workspace exposes responsive navigation to every existing dashboard flow", () => {
   for (const section of ["resumen", "ordenes", "crear", "historias", "cuenta"]) {
     assert.ok(dashboard.includes(`id="${section}"`));
-    assert.ok(dashboard.includes(`href: "#${section}"`));
+    assert.ok(dashboard.includes(`href: "/dashboard?section=${section}"`));
   }
   assert.match(dashboard, /aria-label="Secciones de tu espacio"/);
   assert.match(dashboard, /icon: Headset/);
@@ -879,7 +879,7 @@ test("Hito 221 applies the Figma editorial layout without replacing real data fl
   assert.match(dashboard, /inmemori-workspace-sidebar/);
   assert.match(dashboard, /Tus historias, siempre cerca/);
   assert.match(dashboard, /flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain/);
-  assert.ok(dashboard.includes('href="#ordenes"'));
+  assert.ok(dashboard.includes('href="/dashboard?section=ordenes"'));
   assert.ok(dashboard.includes(">Órdenes</a>"));
   assert.match(dashboard, /<StoryCollection/);
   assert.match(dashboard, /<OrderCollection/);
@@ -920,7 +920,7 @@ test("Hito 234 composes story and order collections as responsive application ca
 test("Hito 234 mobile quick navigation exposes support as a first-class destination",()=>{
   assert.match(dashboard,/flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain/);
   assert.match(dashboard,/<Headset size=\{18\} aria-hidden="true"\/>Ayuda/);
-  assert.ok(dashboard.includes('href="#soporte"'));
+  assert.ok(dashboard.includes('href="/dashboard?section=soporte"'));
   assert.match(dashboard,/id="soporte"/);
 });
 
@@ -976,4 +976,18 @@ test("Hito 242 shows the last real activity timestamp on support conversations",
   assert.match(supportCenter, /<time dateTime=\{ticket\.last_activity_at\}/);
   assert.match(supportCenter, /date\(ticket\.last_activity_at\)\?\?"Actividad reciente sin fecha disponible"/);
   assert.match(supportCenter, /last_activity_at:string/);
+});
+
+
+test("Hito 251 renders one authenticated workspace screen at a time with persistent active navigation", () => {
+  for (const section of ["resumen", "avisos", "ordenes", "crear", "historias", "soporte", "cuenta"]) {
+    assert.match(dashboard, new RegExp('selectedSection === "' + section + '"'));
+    assert.ok(dashboard.includes('/dashboard?section=' + section));
+  }
+  assert.match(dashboard, /searchParams: Promise<\{ section\?: string \}>/);
+  assert.match(dashboard, /sectionIds\.includes\(params\.section as typeof sectionIds\[number\]\)/);
+  assert.match(dashboard, /aria-current=\{href\.endsWith\("section=" \+ selectedSection\) \? "page" : undefined\}/);
+  assert.match(dashboard, /aria-current=\{selectedSection === "historias" \? "page" : undefined\}/);
+  assert.match(dashboard, /selectedSection === "avisos" && <section id="avisos"/);
+  assert.match(dashboard, /selectedSection === "cuenta" && <section id="cuenta"/);
 });
