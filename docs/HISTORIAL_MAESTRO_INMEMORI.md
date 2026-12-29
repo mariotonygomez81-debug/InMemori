@@ -10137,3 +10137,12 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 **Verificación previa:** Hito 237 validado por CI #2229 (run 52517679312): TypeScript estricto, suite de aplicación y ESLint SUCCESS. La validación de Hito 238 queda a cargo del CI automático posterior al commit.
 
 **Límites:** no se modifican datos, RLS, APIs, permisos, Supabase remoto, Storage ni Render. No se añaden dependencias ni recursos.
+
+
+### Seguimiento CI #2230 — corrección de aserción (2026-12-29)
+
+- CI #2230 (run `52518245765`) terminó fallido: TypeScript estricto pasó y npm audit informó cero vulnerabilidades; la suite ejecutó 466 pruebas, con 465 aprobadas y una fallida.
+- La única falla fue la nueva aserción del Hito 238: la expresión regular quedó doblemente escapada y buscaba una secuencia distinta del código fuente. La implementación de `memorialsCount ?? initialStories.length` y `count: "exact"` sí está presente en `src/app/dashboard/page.tsx`.
+- Se sustituye esa expresión regular frágil por una comparación literal con `includes`, conservando la comprobación de `count: "exact"`. No se cambia la lógica de producto.
+- El CI automático posterior al commit debe confirmar la corrección. No se inicia ni reintenta ningún workflow manualmente; ESLint del run fallido quedó omitido porque la suite detuvo el job.
+- Sin escrituras remotas en Supabase/Storage, despliegues ni cambios en Render.

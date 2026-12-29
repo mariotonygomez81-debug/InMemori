@@ -36,7 +36,7 @@ test("member workspace exposes responsive navigation to every existing dashboard
 });
 
 test("dashboard displays the exact server-side story total when available", () => {
-  assert.match(dashboard, /memorialsCount \\?\\? initialStories\\.length/);
+  assert.ok(dashboard.includes("memorialsCount ?? initialStories.length"));
   assert.match(dashboard, /count: "exact"/);
 });
 

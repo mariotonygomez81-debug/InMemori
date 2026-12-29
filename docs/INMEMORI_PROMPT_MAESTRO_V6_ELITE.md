@@ -4041,3 +4041,12 @@ El enlace «Saltar al contenido principal» y el elemento `main` deben quedar ag
 ### Hito 238 — precisión del resumen de historias en Mi espacio
 
 La tarjeta «Mis historias» debe mostrar el total exacto devuelto por el conteo server-side de Supabase (count: exact), en lugar de estimar el total como «51+» cuando la consulta paginada supera los 50 registros. Mantener la paginación de las colecciones y aclarar que los desgloses de borradores/publicaciones corresponden al conjunto cargado cuando no se calcula un desglose global. Si la consulta falla, conservar el estado no disponible y no mostrar un cero engañoso.
+
+
+### Seguimiento CI #2230 — corrección de aserción (2026-12-29)
+
+- CI #2230 (run `52518245765`) terminó fallido: TypeScript estricto pasó y npm audit informó cero vulnerabilidades; la suite ejecutó 466 pruebas, con 465 aprobadas y una fallida.
+- La única falla fue la nueva aserción del Hito 238: la expresión regular quedó doblemente escapada y buscaba una secuencia distinta del código fuente. La implementación de `memorialsCount ?? initialStories.length` y `count: "exact"` sí está presente en `src/app/dashboard/page.tsx`.
+- Se sustituye esa expresión regular frágil por una comparación literal con `includes`, conservando la comprobación de `count: "exact"`. No se cambia la lógica de producto.
+- El CI automático posterior al commit debe confirmar la corrección. No se inicia ni reintenta ningún workflow manualmente; ESLint del run fallido quedó omitido porque la suite detuvo el job.
+- Sin escrituras remotas en Supabase/Storage, despliegues ni cambios en Render.

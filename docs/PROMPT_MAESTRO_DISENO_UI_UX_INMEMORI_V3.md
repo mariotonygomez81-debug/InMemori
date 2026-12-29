@@ -1476,3 +1476,8 @@ Cada acceso de la barra inferior móvil combina explícitamente `display:flex` c
 ## Hito 238 — resumen exacto de la biblioteca personal
 
 La tarjeta «Mis historias» del dashboard debe priorizar el total exacto que ya entrega la consulta server-side de Supabase (count exact), evitando presentar un valor aproximado «51+» cuando existe un conteo exacto disponible. Mantener el fallback acotado al total cargado si el conteo es nulo y preservar el estado de error. Los subtotales de borradores y publicaciones deben seguir identificándose como relativos al conjunto cargado, salvo que se implemente un conteo global real.
+
+
+### Hito 238 — precisión del resumen y regresión de prueba (2026-12-29)
+
+La prueba del conteo exacto debe comprobar la expresión de fallback mediante cadena literal (`includes`) y conservar una aserción independiente de `count: "exact"`. Evitar doble escape de operadores `??` en expresiones regulares, que puede producir falsos negativos aunque el dashboard esté correctamente implementado.
