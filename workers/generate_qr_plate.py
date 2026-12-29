@@ -12,6 +12,7 @@ import math
 import struct
 from collections import Counter
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import numpy as np
 import segno
@@ -28,6 +29,7 @@ QUIET_MM = 5.0
 QR_BOX_MM = 60.0
 QR_DATA_MM = 50.0
 DOMAIN = "inmemori.ar"
+DEFAULT_PUBLIC_ORIGIN = f"https://{DOMAIN}"
 PAUSE_Z_MM = 2.2
 FONT_5X7 = {
     "i": ("00100","00000","01100","00100","00100","00100","01110"),
@@ -39,6 +41,20 @@ FONT_5X7 = {
     "a": ("00000","01110","00001","01111","10001","10011","01101"),
     ".": ("00000","00000","00000","00000","00000","00100","00100"),
 }
+
+
+def normalize_public_origin(origin: str) -> str:
+    try:
+        parts = urlsplit(origin)
+        _ = parts.port
+        if (origin != origin.strip() or any(c.isspace() for c in origin) or "\\" in origin
+                or parts.scheme != "https" or not parts.hostname or parts.username is not None
+                or parts.password is not None or parts.path not in ("", "/")
+                or parts.query or parts.fragment):
+            raise ValueError
+        return f"https://{parts.netloc.lower()}"
+    except ValueError:
+        raise ValueError("Invalid public origin") from None
 
 
 def qr_matrix(payload: str) -> list[list[bool]]:
@@ -287,11 +303,12 @@ def write_svg(path: Path, payload: str, relief_mask: np.ndarray) -> None:
     path.write_text("\n".join(parts), encoding="utf-8")
 
 
-def generate(slug: str, output_dir: Path) -> dict:
+def generate(slug: str, output_dir: Path, public_origin: str = DEFAULT_PUBLIC_ORIGIN) -> dict:
     if not slug or len(slug) > 80 or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in slug):
         raise ValueError("Invalid memorial slug")
+    origin = normalize_public_origin(public_origin)
     output_dir.mkdir(parents=True, exist_ok=True)
-    payload = f"https://inmemori.ar/m/{slug}"
+    payload = f"{origin}/m/{slug}"
     solid, matrix = build_occupancy(payload)
     base_shape = _base_shape()
     relief_shape = _relief_shape(solid[1])
@@ -316,7 +333,8 @@ def generate(slug: str, output_dir: Path) -> dict:
         "base_z_mm": [0, 2],
         "relief_z_mm": [2, 3.2],
         "pause_z_mm": PAUSE_Z_MM,
-        "domain": DOMAIN,
+        "domain": urlsplit(origin).hostname,
+        "public_origin": origin,
         "validation": validation,
         "stl_path": str(stl_path),
         "svg_path": str(svg_path),
@@ -327,8 +345,13 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--slug", required=True)
     parser.add_argument("--output-dir", required=True)
+    parser.add_argument("--public-origin", default=DEFAULT_PUBLIC_ORIGIN)
     args = parser.parse_args()
-    result = generate(args.slug, Path(args.output_dir))
+    try:
+        origin = normalize_public_origin(args.public_origin)
+    except ValueError as error:
+        parser.error(str(error))
+    result = generate(args.slug, Path(args.output_dir), origin)
     import json
     print(json.dumps(result))
 

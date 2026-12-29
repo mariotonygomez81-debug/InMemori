@@ -1,0 +1,29 @@
+name: QR plate generation tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "workers/generate_qr_plate.py"
+      - "workers/tests/test_qr_plate*.py"
+      - ".github/workflows/qr-plate-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "workers/generate_qr_plate.py"
+      - "workers/tests/test_qr_plate*.py"
+      - ".github/workflows/qr-plate-tests.yml"
+
+jobs:
+  qr-plate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install geometry dependencies
+        run: python -m pip install "numpy>=2,<3" "segno>=1.6,<2" "shapely>=2.1,<3"
+      - name: Test QR plate generation
+        run: python -m unittest -v workers.tests.test_qr_plate_generator workers.tests.test_qr_plate_origin

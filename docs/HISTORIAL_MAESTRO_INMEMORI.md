@@ -10462,3 +10462,11 @@ PR #2 fusionada en `418803369e2ebd6a056f9ff87c02749a7f400f59`. CI de aplicación
 - Se añadió `npm run build` al job de aplicación en `.github/workflows/preview-tests.yml`, después de TypeScript, pruebas y ESLint.
 - Implementación `061233d8855ff4275bdc2be1e96cf7f4e78f18ac`. CI run `52598195615` SUCCESS; la etapa «Next.js production build» terminó correctamente.
 - Esta validación compila la aplicación en CI. Quedan pendientes la validación del contenedor y los recorridos reales de producción. No se modificaron Supabase ni Render. El avance ponderado permanece en 76,50%.
+
+## HITO 258 — origen público de las placas QR (2026-12-29)
+
+- El generador recibe `--public-origin` y codifica `<origen>/m/<slug>`. Las rutas de titular y administración usan `NEXT_PUBLIC_APP_URL` en runtime; si no está configurada se conserva `https://inmemori.ar` del Blueprint.
+- Se registra el origen y dominio efectivos en la geometría de los archivos nuevos. La inscripción física `inmemori.ar` se conserva según el Blueprint. Las placas existentes se reutilizan y no cambian sus destinos automáticamente.
+- Archivos: `workers/generate_qr_plate.py`, las dos rutas `qr-plate`, `workers/tests/test_qr_plate_origin.py` y `.github/workflows/qr-plate-tests.yml`.
+- Implementación `e7d7ec2a6236c337dee41686f49da3f8230f278f`. La prueba nueva falló antes de la implementación. CI QR `52602020955` y CI aplicación `52602020937` SUCCESS, incluida compilación de producción.
+- Pendiente confirmar el dominio público definitivo antes de fabricar placas físicas. Sin cambios remotos en Supabase ni Render; no se regeneraron placas existentes. Avance ponderado sin cambio, 76,50%.
