@@ -35,19 +35,19 @@ test("admin YouTube API exposes only safe metadata and uses an audited retry RPC
 test("admin YouTube panel shows private status, errors and retry without rendering again", () => {
   const panel = read("src/components/admin/YoutubeVideoManagementPanel.tsx");
   const consoleUi = read("src/components/admin/AdminConsole.tsx");
-  assert.match(panel, /Producción multimedia y videos privados/);
+  assert.match(panel, /Producción multimedia y videos YouTube/);
   assert.match(panel, /Requiere intervención/);
   assert.match(panel, /Reintentar subida/);
   assert.match(panel, /no se genera un render nuevo/);
-  assert.match(panel, /solo puede verlo el propietario del canal/);
+  assert.match(panel, /Cualquier persona con el enlace puede verlas/);
   assert.match(consoleUi, /Videos YouTube/);
   assert.match(consoleUi, /YoutubeVideoManagementPanel/);
 });
 
-test("YouTube worker keeps resumable private upload and marker reconciliation", () => {
+test("YouTube worker keeps resumable unlisted upload and marker reconciliation", () => {
   const worker = read("workers/youtube_upload_worker.py");
   assert.match(worker, /resumable=True/);
-  assert.match(worker, /privacyStatus[\s\S]*private/);
+  assert.match(worker, /privacyStatus[\s\S]*unlisted/);
   assert.match(worker, /find_existing_video/);
   assert.match(worker, /complete_youtube_upload/);
   assert.doesNotMatch(worker, /videos\(\)\.update/);
@@ -56,12 +56,12 @@ test("YouTube worker keeps resumable private upload and marker reconciliation", 
 
 test("admin multimedia panel summarizes real render and private-upload states with readable labels", () => {
   const panel = read("src/components/admin/YoutubeVideoManagementPanel.tsx");
-  assert.match(panel, /Producción multimedia y videos privados/);
+  assert.match(panel, /Producción multimedia y videos YouTube/);
   assert.match(panel, /Renders en proceso/);
   assert.match(panel, /Renders fallidos/);
   assert.match(panel, /Sincronizaciones activas/);
   assert.match(panel, /Errores de sincronización/);
-  assert.match(panel, /Videos privados subidos/);
+  assert.match(panel, /Videos sincronizados/);
   assert.match(panel, /Render completado/);
   assert.match(panel, /Requiere intervención/);
   assert.match(panel, /Estado de render no reconocido/);

@@ -28,6 +28,8 @@ class DualProcessEntrypointTests(unittest.TestCase):
             "NEXT_HOST": "127.0.0.1",
         })
         self.process: subprocess.Popen[bytes] | None = None
+        # The HTTP liveness gate is covered by the container smoke test.
+        self.write_command("node", "exit 0\n")
 
     def tearDown(self) -> None:
         if self.process and self.process.poll() is None:
