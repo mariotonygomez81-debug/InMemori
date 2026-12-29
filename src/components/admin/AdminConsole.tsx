@@ -460,7 +460,13 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
 
   const filteredOrders=orders.filter(o=>orderStatusFilter==="all"||(orderStatusFilter==="payment_rejected"&&o.mp_provider_status==="rejected")||(orderStatusFilter==="payment_cancelled"&&o.mp_provider_status==="cancelled")||(orderStatusFilter==="payment_exception"&&["refunded","partially_refunded","charged_back"].includes(o.mp_provider_status??""))||o.status===orderStatusFilter);
   const filteredMemorials=memorials;
-  const tabs=[["overview","Resumen"],["orders","Órdenes"],["memorials","Homenajes"],["moderation","Denuncias"],["support","Soporte"],...(accessScope==="global"?[["privacy","Privacidad"] as [typeof tab,string]]:[]),["commissions","Comisiones B2B"],["videos","Videos YouTube"],...(accessScope==="global"?[["users","Usuarios"],["access","Permisos"],["audit","Auditoría"],["render-review","Revisión MP4"],["plans","Planes y precios"]]:[]),["tools","Herramientas"]] as Array<[typeof tab,string]>;
+  const tabGroups=[
+    {label:"General",items:[["overview","Resumen"],["orders","Órdenes"],["memorials","Homenajes"]] as Array<[typeof tab,string]>},
+    {label:"Atención y comunidad",items:[["moderation","Denuncias"],["support","Soporte"],...(accessScope==="global"?[["privacy","Privacidad"] as [typeof tab,string]]:[])] as Array<[typeof tab,string]>},
+    {label:"Operaciones",items:[["commissions","Comisiones B2B"],["videos","Videos YouTube"],["tools","Herramientas"]] as Array<[typeof tab,string]>},
+    ...(accessScope==="global"?[{label:"Gobierno",items:[["users","Usuarios"],["access","Permisos"],["audit","Auditoría"],["render-review","Revisión MP4"],["plans","Planes y precios"]] as Array<[typeof tab,string]>}]:[])
+  ];
+  const tabs=tabGroups.flatMap(group=>group.items);
 
   return <div className="inmemori-admin-console mt-5 min-w-0 w-full max-w-full overflow-x-clip text-[#17232B]" aria-busy={loading}>
     <div className="flex min-w-0 flex-wrap items-start justify-between gap-3 rounded-3xl border border-[#4A5D4E]/15 bg-[#FAF8F5] p-4 shadow-[0_18px_48px_-38px_rgba(23,42,43,.5)] sm:items-center sm:p-6">
@@ -471,8 +477,11 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
       <aside className="inmemori-admin-nav rounded-[1.75rem] border border-[#17232B]/10 p-3 shadow-[0_20px_60px_-44px_rgba(23,35,43,.5)] lg:sticky lg:top-5" aria-label="Navegación administrativa">
         <p className="px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-slate/45">Administración</p>
         <label className="block lg:hidden"><span className="sr-only">Sección de administración</span><select value={tab} onChange={event=>setTab(event.target.value as typeof tab)} className="min-h-12 w-full rounded-xl border border-[#4A5D4E]/20 bg-white px-3 text-sm font-semibold text-[#17232B]">{tabs.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
-        <nav className="hidden gap-1 pb-1 lg:flex lg:flex-col" aria-label="Secciones administrativas">
-          {tabs.map(([id,label])=><button key={id} type="button" onClick={()=>setTab(id)} aria-current={tab===id?"page":undefined} className={tab===id?"min-h-11 rounded-xl bg-[#17232B] px-4 py-3 text-left text-sm font-semibold text-white shadow-sm":"min-h-11 rounded-xl px-4 py-3 text-left text-sm font-medium text-slate/70 transition hover:bg-slate/5 hover:text-slate"}>{label}</button>)}
+        <nav className="hidden gap-5 pb-1 lg:flex lg:flex-col" aria-label="Secciones administrativas">
+          {tabGroups.map(group=><div key={group.label} className="space-y-1">
+            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[.15em] text-slate/40">{group.label}</p>
+            {group.items.map(([id,label])=><button key={id} type="button" onClick={()=>setTab(id)} aria-current={tab===id?"page":undefined} className={tab===id?"flex min-h-10 w-full items-center justify-between rounded-lg bg-[#17232B] px-3 py-2.5 text-left text-sm font-semibold text-white shadow-sm":"flex min-h-10 w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate/70 transition hover:bg-slate/5 hover:text-slate"}>{label}{tab===id&&<span aria-hidden="true" className="ml-2 h-1.5 w-1.5 rounded-full bg-[#D9B88A]"/>}</button>)}
+          </div>)}
         </nav>
         <p className="mt-3 hidden border-t border-[#17232B]/10 px-3 pt-3 text-xs leading-5 text-slate/45 lg:block">Acceso según permisos vigentes de la plataforma.</p>
       </aside>
