@@ -4123,3 +4123,8 @@ Cuando el titular marca una notificación individual o todas como leídas, el Ce
 ### Cierre Hito 247 — CI #2255
 
 CI automático #2255 (run `52559028226`) terminó `completed / success`. El job `app-checks` y todos sus pasos finalizaron SUCCESS. TypeScript estricto SUCCESS; suite TAP 475/475 pass y 0 fail; `npm audit` 0 vulnerabilidades; ESLint 0 errores y 5 advertencias. La prueba de la región viva y de los tres mensajes de confirmación se ejecutó dentro de la suite. Hito 247 validado por CI. No implica inspección visual E2E ni despliegue.
+
+
+## Hito 248 — anuncio accesible de filtros en Notificaciones (2026-12-29)
+
+Al cambiar entre «Todos» y «Sin leer», el Centro de Notificaciones debe anunciar mediante la región viva existente qué filtro quedó aplicado, y solo después de recibir una respuesta válida de la primera página. La comunicación debe ser breve, localizada y no anunciar resultados antes de confirmar la carga. La bandera de anuncio se consume una sola vez para evitar mensajes falsos en refrescos, paginación o respuestas obsoletas. Mantener filtros, orden, paginación, contador, acciones de lectura, errores y autorización existentes. No cambiar API, persistencia ni datos remotos.
