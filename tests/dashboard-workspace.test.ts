@@ -890,7 +890,7 @@ test("Hito 234 composes story and order collections as responsive application ca
 
 test("Hito 234 mobile quick navigation exposes support as a first-class destination",()=>{
   assert.match(dashboard,/grid grid-cols-7 gap-0\.5/);
-  assert.match(dashboard,/<Headset size=\{18\}\/>Ayuda/);
+  assert.match(dashboard,/<Headset size=\{18\} aria-hidden="true"\/>Ayuda/);
   assert.ok(dashboard.includes('href="#soporte"'));
   assert.match(dashboard,/id="soporte"/);
 });
