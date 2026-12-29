@@ -1524,3 +1524,8 @@ CI #2250 confirmó 471/471 pruebas, TypeScript estricto, npm audit sin vulnerabi
 ### Hito 245 — fechas semánticas en la conversación del titular
 
 Cada mensaje del Centro de Soporte del titular expone su timestamp mediante `<time dateTime={message.created_at}>`, texto localizado y fallback visible «Fecha no disponible». Mantener intactos el flujo responsive, el orden y la paginación. La prueba de regresión verifica el marcado semántico y el fallback.
+
+
+### Hito 245 — cierre de fechas semánticas en soporte del titular
+
+CI #2251 confirmó 472/472 pruebas, TypeScript estricto, npm audit sin vulnerabilidades y ESLint sin errores. Cada mensaje del titular expone su timestamp con `<time dateTime>` y conserva el fallback visible ante fechas inválidas.
