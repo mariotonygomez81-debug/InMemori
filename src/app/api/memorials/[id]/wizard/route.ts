@@ -27,7 +27,7 @@ export async function PATCH(request: Request, { params }: RouteContext) { const 
 
     const admin = createAdminClient();
     const { data: memorial, error: memorialError } = await admin.from("memorials")
-      .select("id,order_id,user_id,is_preview_draft,is_public")
+      .select("id,order_id,user_id,is_preview_draft,is_public,story_purpose,life_status")
       .eq("id", id).eq("user_id", user.id).maybeSingle();
     if (memorialError) return NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503 });
     if (!memorial || !memorial.order_id || !memorial.is_preview_draft || memorial.is_public) {
@@ -51,8 +51,13 @@ export async function PATCH(request: Request, { params }: RouteContext) { const 
       return NextResponse.json({ error: "El plan o el importe de la orden no coincide con el catálogo." }, { status: 409 });
     }
 
+    const updatePayload = {
+      ...parsed.data,
+      story_purpose: parsed.data.story_purpose ?? memorial.story_purpose,
+      life_status: parsed.data.life_status ?? memorial.life_status
+    };
     const { data: updated, error: updateError } = await admin.from("memorials")
-      .update(parsed.data).eq("id", memorial.id).eq("user_id", user.id)
+      .update(updatePayload).eq("id", memorial.id).eq("user_id", user.id)
       .eq("order_id", order.id).eq("is_preview_draft", true).eq("is_public", false)
       .select("id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,cemetery_name,grave_lat,grave_lng,grave_sector_notes")
       .maybeSingle();
