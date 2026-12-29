@@ -110,7 +110,7 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
     </div>
     <p className="mb-3 text-xs text-slate-500" role="status" aria-live="polite">{loadingFilter ? "Actualizando órdenes…" : `${loadedOrders.length} órdenes cargadas${hasMore ? " · Hay más órdenes en esta vista." : " · Vista completa."}`}</p>
     {loadingFilter && !loadedOrders.length ? <p className="rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">Buscando órdenes…</p>
-      : loadedOrders.length ? <ul className="divide-y divide-slate-100">{loadedOrders.map(order => {
+      : loadedOrders.length ? <ul className="grid min-w-0 gap-3 lg:grid-cols-2 lg:items-start">{loadedOrders.map(order => {
       const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
       return <OrderStatusItem key={order.id} initialOrder={order} planName={plan?.name ?? null} createdAt={order.created_at} />;
     })}</ul> : <p className="rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">{appliedQuery ? "No hay órdenes que coincidan con la búsqueda." : filter === "all" ? "Todavía no tenés órdenes. Podés empezar creando una historia en tu espacio personal." : "No hay órdenes en esta etapa."}</p>}
