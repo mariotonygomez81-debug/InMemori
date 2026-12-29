@@ -1515,3 +1515,12 @@ La ejecución inicial #2247 falló por una aserción de prueba que no coincidía
 ### Hito 244 — semántica temporal accesible en mensajes de soporte
 
 En la conversación de la bandeja administrativa, las fechas de los mensajes deben mostrarse dentro de un elemento `<time>` con `dateTime` enlazado al timestamp original. El texto continúa localizado para Argentina; ante una fecha inválida se conserva el fallback «Fecha no disponible». No alterar la composición visual ni el flujo de lectura, respuesta y paginación. La regresión debe cubrir el marcado semántico y el fallback. La validación automatizada no sustituye una comprobación visual real.
+
+
+### Hito 244 — cierre de fechas semánticas en soporte administrativo
+
+CI #2250 confirmó 471/471 pruebas, TypeScript estricto, npm audit sin vulnerabilidades y ESLint sin errores. La bandeja administrativa conserva formato local y fallback, con `<time dateTime>` por mensaje.
+
+### Hito 245 — fechas semánticas en la conversación del titular
+
+Cada mensaje del Centro de Soporte del titular expone su timestamp mediante `<time dateTime={message.created_at}>`, texto localizado y fallback visible «Fecha no disponible». Mantener intactos el flujo responsive, el orden y la paginación. La prueba de regresión verifica el marcado semántico y el fallback.
