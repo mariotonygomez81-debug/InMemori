@@ -10321,3 +10321,12 @@ El CI automático #2256 (run `52559679419`) finalizó `completed / success`; el 
 - **Límites:** CI valida tipos, pruebas de contrato y lint; no se realizó inspección visual E2E ni despliegue. Sin cambios en APIs, SQL, RLS, roles, permisos, Supabase/Storage remoto, Render, datos remotos o infraestructura.
 
 **Hito 250 queda VALIDADO POR CI #2261.**
+
+
+## HITO 251 — pantallas independientes del espacio del Usuario (2026-12-29)
+
+- Se convierte el dashboard del titular en siete vistas seleccionables: Resumen, Avisos, Mis órdenes, Crear historia, Mis historias, Soporte y Mi cuenta. La selección usa /dashboard?section=...; los valores no reconocidos regresan a Resumen.
+- El menú lateral desktop y la navegación inferior móvil apuntan a las mismas vistas y exponen el estado activo mediante aria-current="page". Se conserva el estilo InMemori en tonos marfil, pizarra, bronce y salvia.
+- Se mantienen componentes existentes, sesión autenticada, consultas de titularidad, gates comerciales y acciones reales. No se modifican APIs, SQL, RLS, roles, permisos, Supabase remoto, Storage ni Render.
+- Commits de implementación: 5d655f57b98c6a4670d3121dfe37e0ae3b5be49d (pantallas independientes), fe66c80ae2a4ce338aad4f3a93c28da184fc78de (estado activo). Regresión: 043cb8d4e3c2839342f8ab7b9b395d23c9e42906.
+- La prueba cubre los siete destinos, el filtrado de vista y el estado de navegación. Validación CI pendiente al momento del registro; no se afirma E2E visual ni despliegue.
