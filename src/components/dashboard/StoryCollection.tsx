@@ -333,7 +333,7 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
       )}
 
       {visibleStories.length ? (
-        <ul className="mt-4 grid gap-4">
+        <ul className="mt-4 grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start">
           {visibleStories.map(story => (
             <li key={story.id} className="inmemori-story-card group relative min-w-0 overflow-hidden rounded-[1.75rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 transition duration-300 hover:-translate-y-0.5 hover:border-[#A66B4B]/50 hover:shadow-[0_22px_60px_-38px_rgba(23,35,43,.5)] sm:p-7">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#17232B]/10 pb-5">
