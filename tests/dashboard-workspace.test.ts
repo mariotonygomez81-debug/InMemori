@@ -27,10 +27,10 @@ test("member workspace exposes responsive navigation to every existing dashboard
   assert.match(dashboard, /aria-label="Accesos rápidos"/);
   assert.match(dashboard, /safe-area-inset-bottom/);
   assert.match(dashboard, /flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain/);
-  assert.match(dashboard, /flex flex-\\[1_0_3\\.25rem\\]/);
-  assert.match(dashboard, /return \\(\\s*<>\\s*<a href="#contenido-principal"/);
-  assert.match(dashboard, /\\[scrollbar-width:none\\]/);
-  assert.match(dashboard, /\\[&::-webkit-scrollbar\\]:hidden/);
+  assert.ok(dashboard.includes("flex flex-[1_0_3.25rem]"));
+  assert.ok(dashboard.includes('return (\\n    <>\\n      <a href="#contenido-principal"'));
+  assert.ok(dashboard.includes("[scrollbar-width:none]"));
+  assert.ok(dashboard.includes("[&::-webkit-scrollbar]:hidden"));
   assert.doesNotMatch(dashboard, /nav aria-label="Navegación de Mi espacio"/);
   assert.match(dashboard, /lg:grid-cols-\[248px_minmax\(0,1fr\)\]/);
 });

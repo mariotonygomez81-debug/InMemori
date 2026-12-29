@@ -10108,3 +10108,11 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Las ejecuciones CI #2224 (run `52510968648`) y #2225 (run `52510975686`) fallaron en TypeScript por una estructura JSX inválida ya presente en el dashboard desde la incorporación del enlace de salto del Hito 236: el enlace y `main` eran hermanos directos del retorno. La corrección agrupa ambos en un fragmento JSX.
 - En la nueva barra móvil se repone explícitamente la clase de presentación `flex` en cada acceso, junto al ancho mínimo flexible; sin ella, la clase `flex-[...]` solo define la propiedad flex y no activa el layout flex.
 - La regresión de dashboard comprueba ahora la estructura JSX agrupada y la presencia de `display:flex` junto al ancho mínimo por elemento. El siguiente CI automático debe confirmar compilación y suite; no se ejecuta manualmente.
+
+
+### Seguimiento CI #2227 — corrección de prueba de regresión (2026-12-29)
+
+- CI #2227 (run `52513328948`) terminó fallido durante TypeScript, antes de ejecutar pruebas o ESLint.
+- Causa exacta: expresiones regulares añadidas en la prueba del Hito 237 contenían escapes incorrectos; TypeScript reportó TS1005 en la línea 31 y TS1517 en la 33.
+- Se reemplazan por aserciones `includes` sobre cadenas literales para verificar display flex, ancho mínimo, fragmento JSX y scrollbar sin sintaxis regex frágil.
+- La corrección requiere nuevo CI automático; hasta entonces el Hito 237 sigue pendiente de validación.

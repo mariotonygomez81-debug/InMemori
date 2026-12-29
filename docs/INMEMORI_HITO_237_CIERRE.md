@@ -31,3 +31,7 @@ Cambio UI-first preparado en `main`. Hito 237 queda pendiente de CI. Progreso gl
 - Ambos runs fallaron en TypeScript con `TS2657`: el enlace de salto y `main` no compartían un único elemento raíz JSX. Se envolvieron en un fragmento.
 - Se detectó también que `flex-[1_0_3.25rem]` establece la propiedad flex, pero no el display; se añadió `flex` explícitamente a los siete accesos.
 - Se añadieron regresiones para la raíz JSX única y la combinación de display flex + ancho mínimo. La validación de estas correcciones queda pendiente del CI automático.
+
+
+### Seguimiento CI #2227
+CI #2227 (run `52513328948`) falló en TypeScript por sintaxis inválida en las expresiones regulares de la prueba de regresión (TS1005, TS1517). Se sustituyeron por comprobaciones de inclusión de cadenas literales equivalentes. La validación posterior queda pendiente.
