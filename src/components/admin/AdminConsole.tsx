@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PartnerCommissionSettlementPanel } from "@/components/admin/PartnerCommissionSettlementPanel";
 import { YoutubeVideoManagementPanel } from "@/components/admin/YoutubeVideoManagementPanel";
 import { RenderUploadReviewPanel } from "@/components/admin/RenderUploadReviewPanel";
@@ -10,6 +11,10 @@ import { SupportInbox } from "@/components/admin/SupportInbox";
 import { OrderShipmentForm } from "@/components/admin/OrderShipmentForm";
 import { AccountDeletionInbox } from "@/components/admin/AccountDeletionInbox";
 import { RuntimeHealthPanel } from "@/components/admin/RuntimeHealthPanel";
+
+type AdminTab = "overview"|"orders"|"memorials"|"commissions"|"videos"|"users"|"access"|"audit"|"render-review"|"plans"|"moderation"|"support"|"privacy"|"tools";
+const OPERATIONS_TABS: AdminTab[] = ["overview","orders","memorials","moderation","support","commissions","videos","tools"];
+const GLOBAL_TABS: AdminTab[] = [...OPERATIONS_TABS,"users","access","audit","render-review","plans","privacy"];
 
 type Metrics = {
   totalOrders:number; verifiedPaidOrders:number; pendingPaymentOrders:number; paymentExceptionOrders:number;
@@ -54,7 +59,10 @@ const orderStatusLabel=(status:string)=>({
 const memorialCategoryLabel=(category:string)=>({person:"Persona",pet:"Mascota",historical:"Histórico"} as Record<string,string>)[category]??"Categoría no reconocida";
 
 
-export function AdminConsole({accessScope,currentUserId}:{accessScope:"operations"|"global";currentUserId:string}) {
+export function AdminConsole({accessScope,currentUserId,initialTab}:{accessScope:"operations"|"global";currentUserId:string;initialTab:AdminTab}) {
+  const router=useRouter();
+  const searchParams=useSearchParams();
+  const allowedTabs=accessScope==="global"?GLOBAL_TABS:OPERATIONS_TABS;
   const [metrics,setMetrics]=useState<Metrics|null>(null);
   const [loading,setLoading]=useState(true);
   const [orders,setOrders]=useState<Order[]>([]);
@@ -91,7 +99,7 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
   const [auditAppliedFilters,setAuditAppliedFilters]=useState({action:"",targetType:"all",targetId:""});
   const auditRequestId=useRef(0);
   const [query,setQuery]=useState("");
-  const [tab,setTab]=useState<"overview"|"orders"|"memorials"|"commissions"|"videos"|"users"|"access"|"audit"|"render-review"|"plans"|"moderation"|"support"|"privacy"|"tools">("overview");
+  const [tab,setTab]=useState<AdminTab>(initialTab);
   const [showAllMetrics,setShowAllMetrics]=useState(false);
   const [selectedUser,setSelectedUser]=useState("");
   const [grantScope,setGrantScope]=useState<"operations"|"global">("operations");
@@ -221,6 +229,20 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
   },[accessScope,currentUserId]);
 
   useEffect(()=>{void load();},[load]);
+
+  useEffect(()=>{
+    const requested=searchParams.get("section");
+    if(!requested){selectTab("overview");return;}
+    if(allowedTabs.includes(requested as AdminTab)){setTab(requested as AdminTab);return;}
+    setTab("overview");
+    router.replace("/admin?section=overview",{scroll:false});
+  },[searchParams,allowedTabs,router]);
+
+  function selectTab(next:AdminTab){
+    if(!allowedTabs.includes(next))return;
+    setTab(next);
+    router.push("/admin?section="+next,{scroll:false});
+  }
 
   async function searchAudit(action=auditActionFilter,targetType=auditTargetTypeFilter,targetId=auditTargetIdFilter) {
     const requestId=++auditRequestId.current;
@@ -498,11 +520,11 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
     <div className="mt-8 grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start">
       <aside className="inmemori-admin-nav rounded-[1.75rem] border border-[#17232B]/10 p-3 shadow-[0_20px_60px_-44px_rgba(23,35,43,.5)] lg:sticky lg:top-5" aria-label="Navegación administrativa">
         <p className="px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-slate/45">Administración</p>
-        <label className="block lg:hidden"><span className="sr-only">Sección de administración</span><select value={tab} onChange={event=>setTab(event.target.value as typeof tab)} className="min-h-12 w-full rounded-xl border border-[#4A5D4E]/20 bg-white px-3 text-sm font-semibold text-[#17232B]">{tabGroups.map(group=><optgroup key={group.label} label={group.label}>{group.items.map(([id,label])=><option key={id} value={id}>{label}</option>)}</optgroup>)}</select></label>
+        <label className="block lg:hidden"><span className="sr-only">Sección de administración</span><select value={tab} onChange={event=>selectTab(event.target.value as AdminTab)} className="min-h-12 w-full rounded-xl border border-[#4A5D4E]/20 bg-white px-3 text-sm font-semibold text-[#17232B]">{tabGroups.map(group=><optgroup key={group.label} label={group.label}>{group.items.map(([id,label])=><option key={id} value={id}>{label}</option>)}</optgroup>)}</select></label>
         <nav className="hidden gap-5 pb-1 lg:flex lg:flex-col" aria-label="Secciones administrativas">
           {tabGroups.map(group=><div key={group.label} className="space-y-1">
             <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[.15em] text-slate/40">{group.label}</p>
-            {group.items.map(([id,label])=><button key={id} type="button" onClick={()=>setTab(id)} aria-current={tab===id?"page":undefined} className={tab===id?"flex min-h-10 w-full items-center justify-between rounded-lg bg-[#17232B] px-3 py-2.5 text-left text-sm font-semibold text-white shadow-sm":"flex min-h-10 w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate/70 transition hover:bg-slate/5 hover:text-slate"}>{label}{tab===id&&<span aria-hidden="true" className="ml-2 h-1.5 w-1.5 rounded-full bg-[#D9B88A]"/>}</button>)}
+            {group.items.map(([id,label])=><button key={id} type="button" onClick={()=>selectTab(id)} aria-current={tab===id?"page":undefined} className={tab===id?"flex min-h-10 w-full items-center justify-between rounded-lg bg-[#17232B] px-3 py-2.5 text-left text-sm font-semibold text-white shadow-sm":"flex min-h-10 w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate/70 transition hover:bg-slate/5 hover:text-slate"}>{label}{tab===id&&<span aria-hidden="true" className="ml-2 h-1.5 w-1.5 rounded-full bg-[#D9B88A]"/>}</button>)}
           </div>)}
         </nav>
         <p className="mt-3 hidden border-t border-[#17232B]/10 px-3 pt-3 text-xs leading-5 text-slate/45 lg:block">Acceso según permisos vigentes de la plataforma.</p>
@@ -527,18 +549,18 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
       </section>
     </div>}
     {tab==="tools"&&<section className="mt-6"><RuntimeHealthPanel /><div className="mb-4"><h2 className="font-display text-2xl font-semibold">Centro de herramientas</h2><p className="mt-1 text-sm text-slate/60">Accesos operativos disponibles según tu nivel de autorización.</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Operación</p><h2 className="mt-2 font-display text-xl font-semibold">Pedidos y producción</h2><p className="mt-2 text-sm text-slate/60">Seguimiento de pedidos, validación de pago, despacho, placas QR y estado de renderizado.</p><button onClick={()=>setTab("orders")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir órdenes →</button></article>
-      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Comunidad</p><h2 className="mt-2 font-display text-xl font-semibold">Homenajes y perfiles</h2><p className="mt-2 text-sm text-slate/60">Consultar el directorio y el estado de publicación sin acceder al contenido privado ni alterar consentimientos.</p><button onClick={()=>setTab("memorials")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir directorio →</button></article>
-      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Comunidad</p><h2 className="mt-2 font-display text-xl font-semibold">Moderación de condolencias</h2><p className="mt-2 text-sm text-slate/60">Revisar denuncias y solicitudes de moderación sin alterar el control de publicación de cada titular.</p><button onClick={()=>setTab("moderation")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir moderación →</button></article>
-      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Atención</p><h2 className="mt-2 font-display text-xl font-semibold">Centro de soporte</h2><p className="mt-2 text-sm text-slate/60">Responder consultas privadas y actualizar su seguimiento.</p><button onClick={()=>setTab("support")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir soporte →</button></article>
-      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Multimedia</p><h2 className="mt-2 font-display text-xl font-semibold">Videos y procesamiento</h2><p className="mt-2 text-sm text-slate/60">Consultar sincronización de videos autorizados y operaciones de renderizado.</p><button onClick={()=>setTab("videos")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir videos →</button></article>
-      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Red comercial</p><h2 className="mt-2 font-display text-xl font-semibold">Aliados y comisiones</h2><p className="mt-2 text-sm text-slate/60">Consultar liquidaciones B2B registradas y sus respaldos de auditoría.</p><button onClick={()=>setTab("commissions")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir comisiones →</button></article>
-      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Gobierno</p><h2 className="mt-2 font-display text-xl font-semibold">Directorio de usuarios</h2><p className="mt-2 text-sm text-slate/60">Consultar cuentas, tipo de perfil y acceso administrativo vigente.</p><button onClick={()=>setTab("users")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir usuarios →</button></article>}
-      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Autorización</p><h2 className="mt-2 font-display text-xl font-semibold">Permisos administrativos</h2><p className="mt-2 text-sm text-slate/60">Conceder o revocar acceso de operaciones o global con motivo y auditoría.</p><button onClick={()=>setTab("access")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Gestionar permisos →</button></article>}
-      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Control</p><h2 className="mt-2 font-display text-xl font-semibold">Auditoría global</h2><p className="mt-2 text-sm text-slate/60">Revisar eventos administrativos y cambios de permisos.</p><button onClick={()=>setTab("audit")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir auditoría →</button></article>}
-      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Producción</p><h2 className="mt-2 font-display text-xl font-semibold">Revisión de archivos MP4</h2><p className="mt-2 text-sm text-slate/60">Revisar entregas de render privadas y registrar decisiones administrativas.</p><button onClick={()=>setTab("render-review")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir revisión MP4 →</button></article>}
-      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Privacidad</p><h2 className="mt-2 font-display text-xl font-semibold">Solicitudes de privacidad</h2><p className="mt-2 text-sm text-slate/60">Consultar solicitudes de exportación y eliminación y su estado de tratamiento.</p><button onClick={()=>setTab("privacy")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir privacidad →</button></article>}
-      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Catálogo</p><h2 className="mt-2 font-display text-xl font-semibold">Planes y precios</h2><p className="mt-2 text-sm text-slate/60">Consultar y actualizar precios para nuevas órdenes, con autorización global y auditoría.</p><button onClick={()=>setTab("plans")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Administrar planes →</button></article>}
+      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Operación</p><h2 className="mt-2 font-display text-xl font-semibold">Pedidos y producción</h2><p className="mt-2 text-sm text-slate/60">Seguimiento de pedidos, validación de pago, despacho, placas QR y estado de renderizado.</p><button onClick={()=>selectTab("orders")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir órdenes →</button></article>
+      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Comunidad</p><h2 className="mt-2 font-display text-xl font-semibold">Homenajes y perfiles</h2><p className="mt-2 text-sm text-slate/60">Consultar el directorio y el estado de publicación sin acceder al contenido privado ni alterar consentimientos.</p><button onClick={()=>selectTab("memorials")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir directorio →</button></article>
+      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Comunidad</p><h2 className="mt-2 font-display text-xl font-semibold">Moderación de condolencias</h2><p className="mt-2 text-sm text-slate/60">Revisar denuncias y solicitudes de moderación sin alterar el control de publicación de cada titular.</p><button onClick={()=>selectTab("moderation")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir moderación →</button></article>
+      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Atención</p><h2 className="mt-2 font-display text-xl font-semibold">Centro de soporte</h2><p className="mt-2 text-sm text-slate/60">Responder consultas privadas y actualizar su seguimiento.</p><button onClick={()=>selectTab("support")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir soporte →</button></article>
+      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Multimedia</p><h2 className="mt-2 font-display text-xl font-semibold">Videos y procesamiento</h2><p className="mt-2 text-sm text-slate/60">Consultar sincronización de videos autorizados y operaciones de renderizado.</p><button onClick={()=>selectTab("videos")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir videos →</button></article>
+      <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Red comercial</p><h2 className="mt-2 font-display text-xl font-semibold">Aliados y comisiones</h2><p className="mt-2 text-sm text-slate/60">Consultar liquidaciones B2B registradas y sus respaldos de auditoría.</p><button onClick={()=>selectTab("commissions")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir comisiones →</button></article>
+      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Gobierno</p><h2 className="mt-2 font-display text-xl font-semibold">Directorio de usuarios</h2><p className="mt-2 text-sm text-slate/60">Consultar cuentas, tipo de perfil y acceso administrativo vigente.</p><button onClick={()=>selectTab("users")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir usuarios →</button></article>}
+      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Autorización</p><h2 className="mt-2 font-display text-xl font-semibold">Permisos administrativos</h2><p className="mt-2 text-sm text-slate/60">Conceder o revocar acceso de operaciones o global con motivo y auditoría.</p><button onClick={()=>selectTab("access")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Gestionar permisos →</button></article>}
+      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Control</p><h2 className="mt-2 font-display text-xl font-semibold">Auditoría global</h2><p className="mt-2 text-sm text-slate/60">Revisar eventos administrativos y cambios de permisos.</p><button onClick={()=>selectTab("audit")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir auditoría →</button></article>}
+      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Producción</p><h2 className="mt-2 font-display text-xl font-semibold">Revisión de archivos MP4</h2><p className="mt-2 text-sm text-slate/60">Revisar entregas de render privadas y registrar decisiones administrativas.</p><button onClick={()=>selectTab("render-review")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir revisión MP4 →</button></article>}
+      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Privacidad</p><h2 className="mt-2 font-display text-xl font-semibold">Solicitudes de privacidad</h2><p className="mt-2 text-sm text-slate/60">Consultar solicitudes de exportación y eliminación y su estado de tratamiento.</p><button onClick={()=>selectTab("privacy")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir privacidad →</button></article>}
+      {accessScope==="global"&&<article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Catálogo</p><h2 className="mt-2 font-display text-xl font-semibold">Planes y precios</h2><p className="mt-2 text-sm text-slate/60">Consultar y actualizar precios para nuevas órdenes, con autorización global y auditoría.</p><button onClick={()=>selectTab("plans")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Administrar planes →</button></article>}
       <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Estado</p><h2 className="mt-2 font-display text-xl font-semibold">Resumen de plataforma</h2><p className="mt-2 text-sm text-slate/60">Indicadores de actividad, órdenes, usuarios, homenajes y trabajos con errores.</p><button onClick={()=>setTab("overview")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Ver indicadores →</button></article>
       <p className="sm:col-span-2 xl:col-span-3 rounded-xl bg-slate/5 p-4 text-xs leading-5 text-slate/60">Las integraciones, credenciales, despliegues, cambios de base de datos y políticas de privacidad no se modifican desde accesos de lectura. Se habilitarán únicamente con herramientas seguras, permisos específicos y auditoría; no se exponen controles simulados.</p>
     </div></section>}
@@ -562,7 +584,7 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
             ["commissions","Comisiones B2B"],
             ["videos","Videos YouTube"],
             ["tools","Herramientas"]
-          ] as const).map(([target,label])=><button key={target} type="button" onClick={()=>setTab(target)} className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-[#4A5D4E]/15 bg-white px-3 py-3 text-left text-xs font-semibold text-[#263A34] transition hover:border-[#4A5D4E]/35 hover:bg-[#F5F2EB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A5D4E]"><span>{label}</span><span aria-hidden="true">→</span></button>)}
+          ] as const).map(([target,label])=><button key={target} type="button" onClick={()=>selectTab(target)} className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-[#4A5D4E]/15 bg-white px-3 py-3 text-left text-xs font-semibold text-[#263A34] transition hover:border-[#4A5D4E]/35 hover:bg-[#F5F2EB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A5D4E]"><span>{label}</span><span aria-hidden="true">→</span></button>)}
         </div>
       </div>
       <div className="rounded-2xl border border-[#4A5D4E]/15 bg-[#FAF9F6] p-4">
