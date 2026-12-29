@@ -232,3 +232,10 @@ test("admin support message timestamps expose machine-readable time semantics wi
   assert.ok(ui.includes('<time dateTime={message.created_at}>{date(message.created_at)??"Fecha no disponible"}</time>'));
   assert.ok(ui.includes('date(message.created_at)??"Fecha no disponible"'));
 });
+
+
+test("owner support message timestamps expose machine-readable time semantics and invalid-date fallback", () => {
+  const ui = read("src/components/dashboard/SupportCenter.tsx");
+  assert.ok(ui.includes('<time dateTime={message.created_at}>{date(message.created_at)??"Fecha no disponible"}</time>'));
+  assert.ok(ui.includes('date(message.created_at)??"Fecha no disponible"'));
+});
