@@ -226,7 +226,7 @@ test("pet and living-story universes have dedicated routes and account entry poi
   assert.match(universe, /href=\{`\/login\?next=/);
   assert.match(universe, /Crear la historia de mi mascota/);
   assert.match(universe, /Tu historia no espera al mañana/);
-  assert.match(adminConsole, /inmemori-admin-nav/);
+  assert.match(adminConsole, /<AdminNavigation/);
   const adminStyles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
   assert.match(adminStyles, /\.inmemori-admin-nav/);
 });
@@ -267,9 +267,9 @@ test("internal workspaces use the Editorial Craft visual system without changing
   assert.match(dashboard, /inmemori-workspace-panel/);
   assert.match(storyEditor, /inmemori-create-form/);
   assert.match(adminConsole, /inmemori-admin-console/);
-  assert.match(adminConsole, /inmemori-admin-nav/);
+  assert.match(adminConsole, /<AdminNavigation/);
   const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
-  for (const token of ["inmemori-workspace-hero", "inmemori-create-card", "inmemori-admin-nav", "prefers-reduced-motion", "focus-visible"]) {
+  for (const token of ["inmemori-workspace-hero", "inmemori-create-card", "inmemori-admin-sidebar", "prefers-reduced-motion", "focus-visible"]) {
     assert.ok(styles.includes(token), `missing internal workspace style: ${token}`);
   }
   assert.match(dashboard, /if \(authError \|\| !user\) redirect\("\/login"\)/);
@@ -888,10 +888,10 @@ test("Hito 221 applies the Figma editorial layout without replacing real data fl
   assert.match(dashboard, /Ver seguimiento/);
   assert.match(dashboard, /Gestionar cuenta/);
   assert.match(dashboard, /<CreateMemorialForm/);
-  assert.match(admin, /inmemori-admin-nav/);
+  assert.match(admin, /<AdminNavigation/);
   assert.match(admin, /RuntimeHealthPanel/);
   assert.match(admin, /PartnerCommissionSettlementPanel/);
-  for (const token of ["#172B29", "inmemori-workspace-sidebar", "inmemori-admin-nav", "prefers-reduced-motion", "focus-visible"]) assert.ok(styles.includes(token), "missing visual contract: " + token);
+  for (const token of ["#172B29", "inmemori-workspace-sidebar", "inmemori-admin-sidebar", "prefers-reduced-motion", "focus-visible"]) assert.ok(styles.includes(token), "missing visual contract: " + token);
 });
 
 test("dashboard order summary uses exact owner-scoped order and verified payment totals", () => {
