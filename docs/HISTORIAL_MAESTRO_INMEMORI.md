@@ -10007,3 +10007,12 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Render fue reconsultado: servicio `srv-dcia3jec6qcc73b60s00`, `autoDeploy=no`, `autoDeployTrigger=off`, previews `off`, servicio activo/no suspendido. No se desplegó ni reinició. Supabase permanece sin escrituras, migraciones ni cambios remotos no justificados.
 - La ruta viable pendiente sigue siendo una sesión de navegador/Computer Use con acceso al checkout exacto, o una URL temporal autorizada servida desde el SHA actual sin tocar Render ni Supabase. Se requieren capturas de dashboard Usuario y Centro de Administración en móvil y escritorio con URL, viewport, SHA servido y fecha.
 - Hito 234 continúa abierto hasta disponer de esas capturas. Progreso global **96% provisional**, sin incremento ni declaración de cierre.
+
+## Hito 234 — accesibilidad de iconos del resumen Usuario (2026-12-29)
+- Se corrigieron tres iconos puramente decorativos de las tarjetas de resumen del dashboard: Heart («Mis historias»), ShoppingBag («Mis órdenes») y UserRound («Tu cuenta») ahora incluyen `aria-hidden="true"`. El texto de cada tarjeta ya identifica el contenido; exponer también el nombre del icono a tecnologías de asistencia sería redundante.
+- Se agregó regresión en `tests/dashboard-workspace.test.ts` para comprobar que los tres iconos mantienen el atributo.
+- Commit de UI: `8bb9d34f0f16747654a51da8ce91aab67af505b8`. Commit de prueba: `a1dd40588763978eac308f351b57a9db834f5376`.
+- Herramienta utilizada: GitHub connector, para lectura del HEAD y archivos, actualización secuencial de código/prueba y documentación. No se utilizó Figma porque esta mejora de markup no requiere diseño externo y no existe preview del HEAD actual que pueda capturarse. No se usó Supabase ni Render; no hubo escrituras remotas, deploy ni reinicio.
+- CI automática del nuevo código pendiente de resultado al registrar esta entrada. No se ejecutaron workflows manualmente.
+- La evidencia visual auténtica del dashboard Usuario y Centro de Administración, en móvil y escritorio, sigue pendiente. No se utilizará el deploy antiguo ni mockups como sustituto. Hito 234 permanece abierto.
+- Progreso global: **96% provisional**, sin incremento por esta corrección incremental.
