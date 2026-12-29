@@ -144,7 +144,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
     def test_worker_imports_and_health_probe_executables_exist_in_runtime_image(self) -> None:
         supervisor = (ROOT / "workers/worker_supervisor.py").read_text(encoding="utf-8")
         render_worker = (ROOT / "workers/queue_worker.py").read_text(encoding="utf-8")
-        health_route = (ROOT / "src/app/api/health/route.ts").read_text(encoding="utf-8")
+        health_route = (ROOT / "src/app/api/health/ready/route.ts").read_text(encoding="utf-8")
         self.assertIn("COPY workers ./workers", (ROOT / "Dockerfile").read_text(encoding="utf-8"))
         self.assertTrue((ROOT / "workers/preview_cleanup.py").is_file())
         self.assertIn('execFileSync("ffmpeg"', health_route)
@@ -296,7 +296,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
     def test_server_only_supabase_and_health_paths_use_runtime_environment(self) -> None:
         env_schema = (ROOT / "src/lib/env.ts").read_text(encoding="utf-8")
         middleware = (ROOT / "middleware.ts").read_text(encoding="utf-8")
-        health = (ROOT / "src/app/api/health/route.ts").read_text(encoding="utf-8")
+        health = (ROOT / "src/app/api/health/ready/route.ts").read_text(encoding="utf-8")
         checkout = (ROOT / "src/app/api/checkout/route.ts").read_text(encoding="utf-8")
         self.assertIn('import "server-only"', env_schema)
         self.assertIn('getRuntimeEnv("SUPABASE_SERVICE_ROLE_KEY")', env_schema)
