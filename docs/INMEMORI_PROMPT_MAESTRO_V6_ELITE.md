@@ -3983,3 +3983,10 @@ Para cada funcionalidad pendiente:
 - Cada informe de etapa debe enumerar los complementos utilizados y explicar de forma breve qué aceleraron o verificaron.
 
 Esta directriz es obligatoria para las etapas restantes de InMemori 1.0 y prevalece sobre cualquier práctica de trabajo que omita deliberadamente herramientas disponibles y pertinentes. No autoriza por sí sola operaciones remotas, despliegues, gastos, publicaciones ni cambios de privacidad que requieran autorización específica.
+
+## Hito 234 — accesibilidad de iconos decorativos del resumen (2026-12-29)
+- Los iconos Heart, ShoppingBag y UserRound de las tres tarjetas de resumen del dashboard Usuario se marcan explícitamente `aria-hidden="true"`, porque el texto adyacente ya comunica su significado y no deben generar anuncios redundantes en lectores de pantalla.
+- Se incorpora una prueba de regresión que verifica los tres atributos en `tests/dashboard-workspace.test.ts`.
+- Implementación y prueba registradas en los commits `8bb9d34f0f16747654a51da8ce91aab67af505b8` y `a1dd40588763978eac308f351b57a9db834f5376`. CI automática pendiente de resultado.
+- Cambio acotado de accesibilidad; no altera datos, permisos, navegación ni lógica de negocio. Hito 234 continúa abierto hasta evidencia visual auténtica móvil y escritorio.
+- Progreso global permanece en **96% provisional**.
