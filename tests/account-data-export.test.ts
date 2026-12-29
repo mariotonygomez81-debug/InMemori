@@ -97,7 +97,7 @@ test("Hito 250 makes temporary account export media links expire visibly and pre
   assert.match(component, /setInterval\(\(\) => setNow\(Date\.now\(\)\), 1000\)/);
   assert.match(component, /role="timer"/);
   assert.match(component, /Vencen en \{remainingLabel\}/);
-  assert.match(component, /mediaExpired\\s*\\?\\s*<span/);
+  assert.match(component, /mediaExpired\s*\?\s*<span/);
   assert.match(component, /Enlace vencido/);
   assert.match(component, /Preparar nuevos enlaces/);
   assert.match(component, /mediaExpired \? "Preparar nuevos enlaces"/);
