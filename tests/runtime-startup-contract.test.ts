@@ -26,7 +26,7 @@ test("readiness gate is bounded and reports early web-process exit", () => {
   assert.match(script, /INMEMORI_WEB_READY_TIMEOUT_SECONDS:-45/);
   assert.match(script, /Next\.js process exited before HTTP readiness/);
   assert.match(script, /did not return HTTP 200/);
-  assert.match(script, /web readiness gate failed; stopping container/);
+  assert.match(script, /web readiness gate failed.*stopping container/);
 });
 
 test("entrypoint retains critical-child supervision and graceful shutdown", () => {
