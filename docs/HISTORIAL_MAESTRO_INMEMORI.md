@@ -10452,3 +10452,7 @@ Aportes: 12,75 + 17,00 + 12,75 + 7,00 + 6,50 + 7,00 + 6,50 + 7,00 = **76,50%**. 
 - Implementación final `3a94bd79aaa10f0da0871a19bdb2181bc86705e6`; PR #2 en borrador. La primera ejecución de aplicación falló por un contrato existente de representación del tipo del filtro, corregido en el commit final.
 - Tres pruebas del selector aprobadas localmente después de reproducir el fallo. CI aplicación run `52597197062` SUCCESS; validación auxiliar de audio run `52597196879` SUCCESS; migraciones run `52597197036` SUCCESS.
 - Sin verificación visual autenticada ni despliegue. Supabase y Render sin modificaciones. Se mantiene el avance ponderado documentado de 76,50%, sin atribuir avance E2E a esta corrección.
+
+### Hito 256 — integración en main
+
+PR #2 fusionada en `418803369e2ebd6a056f9ff87c02749a7f400f59`. CI de aplicación #52597197062 completó 485/485 pruebas, TypeScript y ESLint. La referencia anterior al estado borrador corresponde al momento del registro inicial. Render permanece sin despliegue de este hito.
