@@ -10249,3 +10249,14 @@ El run automático `52555908963` / CI #2250 terminó SUCCESS. El job `app-checks
 ### Hito 245 — cierre confirmado por CI #2251
 
 El run automático `52556357688` / CI #2251 terminó SUCCESS. El job `app-checks` y todos sus pasos finalizaron SUCCESS. TypeScript estricto: SUCCESS. Suite TAP: 472 pruebas, 472 pass, 0 fail, 0 cancelled, 0 skipped. `npm audit`: 0 vulnerabilidades. ESLint: 0 errores y 5 advertencias. La regresión de fechas semánticas y fallback en el Centro de Soporte del titular pasó. Hito 245 validado por CI; sin afirmar E2E visual ni despliegue.
+
+
+## Hito 246 — fechas seguras y semánticas en Notificaciones (2026-12-29)
+
+**Objetivo:** completar el tratamiento accesible y resiliente de fechas en el Centro de Notificaciones del titular, una superficie distinta de las conversaciones de soporte.
+
+**Implementación:** `src/components/dashboard/NotificationCenter.tsx` valida el timestamp antes de formatearlo con `Intl.DateTimeFormat` en locale `es-AR`. Cada aviso utiliza `<time dateTime={item.created_at}>`; ante un valor inválido, la UI muestra «Fecha no disponible» en lugar de lanzar una excepción. Se conserva la paginación, filtros, acciones de lectura y navegación existentes. No se cambian API, persistencia, permisos, roles ni datos remotos.
+
+**Regresión:** `tests/notification-center.test.ts` verifica el elemento semántico, el timestamp original, la localización y el fallback ante fechas inválidas.
+
+**Commits funcionales:** UI `7aa31555b2b4dd570bd5ab6649be4ba55d30a21b`; prueba `fa9058c27e15232d030e2584a7e9dfc3ea42fa60`. CI automático posterior a estos commits debe verificarse antes de declarar el hito validado. Sin E2E visual ni despliegue afirmados.
