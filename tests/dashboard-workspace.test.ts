@@ -886,3 +886,11 @@ test("Hito 234 composes story and order collections as responsive application ca
   assert.match(orderItem, /min-w-0 rounded-2xl border border-\[#17232B\]\/10 bg-\[#FAF9F6\] p-4/);
   assert.match(orderItem, /aria-label="Seguimiento de tu pedido"/);
 });
+
+
+test("Hito 234 mobile quick navigation exposes support as a first-class destination",()=>{
+  assert.match(dashboard,/grid grid-cols-7 gap-0\.5/);
+  assert.match(dashboard,/<Headset size=\{18\} \/>Ayuda/);
+  assert.ok(dashboard.includes('href="#soporte"'));
+  assert.match(dashboard,/id="soporte"/);
+});
