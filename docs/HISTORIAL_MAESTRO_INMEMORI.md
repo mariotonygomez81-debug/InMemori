@@ -10348,3 +10348,10 @@ La ejecución automática #2266 (run `52580532272`) finalizó SUCCESS. TypeScrip
 - Se añadieron pruebas de contrato en `tests/admin-console.test.ts` y se adaptaron las pruebas existentes de accesos rápidos a la función de navegación.
 - Commits de implementación: `053f987defa546b30f44ac2fc4d1215b23a06d1f`, `a93ecb7ee66556cfdfaeff50816aa41c222a19e3`, `4ae5fe34f96b6c3aedda2c1b01c31f3d703f5678`, `f48b60a729e21955bd49a0b86e3f7bb77f14b1b3`, `21d50fbabc4c2c8820756ecbbc3399c0a1c613fe`.
 - CI de Hito 252 pendiente. No se modificaron APIs, SQL, RLS, roles, Supabase remoto, Storage ni Render. No se afirma inspección visual autenticada ni despliegue.
+
+
+### Hito 252 — seguimiento de CI automático
+
+- La ejecución #2272 (run `52581076087`) validó TypeScript estricto, pero la suite terminó con 479/480 pruebas: una aserción heredada del Centro de herramientas esperaba que el acceso a «Resumen de plataforma» cambiara el estado local directamente. Se corrigió el último acceso para usar `selectTab("overview")`, preservando la navegación por URL.
+- Commit de corrección: `9ab933bb019b13810945b79bdce58a8143ea6e78`. La nueva ejecución automática #2273 (run `52581237833`) quedó en cola al registrar este seguimiento; Hito 252 permanece pendiente de aprobación final de CI.
+- Los fallos anteriores #2267/#2269/#2271 corresponden a commits intermedios secuenciales: el primero precedió al paso de la prop inicial; los siguientes detectaron sintaxis en las nuevas aserciones de prueba. Se corrigieron en commits posteriores; no se reintentaron workflows manualmente.
