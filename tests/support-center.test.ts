@@ -225,3 +225,10 @@ test("admin support inbox safely renders invalid activity and message timestamps
   assert.ok(ui.includes("<time dateTime={ticket.last_activity_at}>"));
   assert.ok(ui.includes('date(message.created_at)??"Fecha no disponible"'));
 });
+
+
+test("admin support message timestamps expose machine-readable time semantics with a safe fallback", () => {
+  const ui = read("src/components/admin/SupportInbox.tsx");
+  assert.ok(ui.includes('<time dateTime={message.created_at}>{date(message.created_at)??"Fecha no disponible"}</time>'));
+  assert.ok(ui.includes('date(message.created_at)??"Fecha no disponible"'));
+});
