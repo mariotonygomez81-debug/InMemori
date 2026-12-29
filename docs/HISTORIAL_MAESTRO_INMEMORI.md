@@ -10330,3 +10330,8 @@ El CI automático #2256 (run `52559679419`) finalizó `completed / success`; el 
 - Se mantienen componentes existentes, sesión autenticada, consultas de titularidad, gates comerciales y acciones reales. No se modifican APIs, SQL, RLS, roles, permisos, Supabase remoto, Storage ni Render.
 - Commits de implementación: 5d655f57b98c6a4670d3121dfe37e0ae3b5be49d (pantallas independientes), fe66c80ae2a4ce338aad4f3a93c28da184fc78de (estado activo). Regresión: 043cb8d4e3c2839342f8ab7b9b395d23c9e42906.
 - La prueba cubre los siete destinos, el filtrado de vista y el estado de navegación. Validación CI pendiente al momento del registro; no se afirma E2E visual ni despliegue.
+
+
+### Hito 251 — corrección de contratos heredados de navegación
+
+Las ejecuciones automáticas #2263 (run 52580315804) y #2264 (run 52580346741) detectaron dos aserciones históricas que aún esperaban anclas HTML y una aserción de foco que contaba dos ramas condicionales de clases. TypeScript estricto pasó en ambas ejecuciones; la suite informó 477 PASS y 2 FAIL en #2263 y 477 PASS y 3 FAIL en #2264. Se ajustaron únicamente las aserciones de contrato para reflejar enlaces Next.js, rutas de sección y foco visible en ramas de estilo condicional. Commits de corrección: be65b7b449537cc4c952636253144d7e37aa7be2 y 583ced000ed16eae985ba6aab7a3af7415931ce5. No se reintentaron workflows manualmente. CI de la revisión final pendiente.
