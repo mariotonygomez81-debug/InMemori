@@ -173,7 +173,7 @@ export function OrderStatusItem({ initialOrder, planName, createdAt }: {
 
   const amount = Number(order.amount_ars);
   return (
-    <li className="flex flex-col gap-4 py-5">
+    <li className="min-w-0 rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-4 shadow-[0_8px_24px_-22px_rgba(23,35,43,.5)] sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="font-semibold">{planName ?? "Orden InMemori"}</p>
