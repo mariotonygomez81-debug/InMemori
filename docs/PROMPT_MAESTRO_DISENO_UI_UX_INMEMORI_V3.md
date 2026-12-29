@@ -1450,3 +1450,10 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - El distintivo que alterna «Actualizando datos» y «Datos del servidor» debe exponer `role="status"`, `aria-live="polite"` y `aria-atomic="true"` para comunicar la actualización no urgente a tecnologías de asistencia.
 - Mantener el texto visible y el contraste actual; no sustituir el indicador por un icono sin nombre.
 - Prueba de regresión en `tests/admin-console.test.ts`. Sin cambios de datos ni permisos.
+
+
+## Hito 234 — permisos administrativos con diálogo integrado (2026-12-29)
+- Sustituir prompts nativos del navegador por un diálogo integrado para conceder/revocar permisos. El diálogo debe funcionar en móvil y escritorio, identificar claramente la operación y explicar que el motivo queda en auditoría.
+- Campo con etiqueta visible, patrón de 3–40 caracteres (`[a-z][a-z0-9_]{2,39}`), ayuda contextual y error inline accesible. Botones de confirmar/cancelar con estados disabled durante la operación.
+- Mantener los endpoints, métodos, payloads, alcance y reglas de autorización actuales. No ejecutar acciones hasta confirmación explícita; cerrar el diálogo únicamente después de respuesta satisfactoria.
+- Implementación y regresión registradas en `84a7d39f2b9bfc5dc049754bec41ee05b8a11ee5` y `ac1fb3e0224931695e946b6e3c6c7a58e9141485`. CI pendiente.
