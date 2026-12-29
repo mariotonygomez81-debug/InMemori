@@ -221,5 +221,6 @@ test("admin support inbox safely renders invalid activity and message timestamps
   assert.ok(ui.includes("const date=(value:string)=>{"));
   assert.ok(ui.includes("Number.isNaN(parsed.getTime())?null"));
   assert.ok(ui.includes('date(ticket.last_activity_at)??"Actividad reciente sin fecha disponible"'));
+  assert.ok(ui.includes("<time dateTime={ticket.last_activity_at}>"));
   assert.ok(ui.includes('date(message.created_at)??"Fecha no disponible"'));
 });
