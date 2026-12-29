@@ -33,7 +33,7 @@ test("entrypoint retains critical-child supervision and graceful shutdown", () =
   assert.match(script, /wait -n "\$WEB_PID" "\$WORKER_PID"/);
   assert.match(script, /trap shutdown TERM INT/);
   assert.match(script, /READY_PID=\$!/);
-  assert.match(script, /wait "\\$READY_PID"/);
-  assert.match(script, /for pid in "\\$WEB_PID" "\\$READY_PID" "\\$WORKER_PID"/);
+  assert.match(script, /wait "\$READY_PID"/);
+  assert.match(script, /for pid in "\$WEB_PID" "\$READY_PID" "\$WORKER_PID"/);
   assert.match(script, /graceful container shutdown complete/);
 });
