@@ -302,13 +302,13 @@ test("global-scope grant and revoke require an explicit validated reason and aud
   assert.match(ui,/pattern="\[a-z\]\[a-z0-9_\]\{2,39\}"/);
   assert.match(ui,/openAccessRequest\("grant",selectedUser\)/);
   assert.match(ui,/openAccessRequest\("revoke",u\.id\)/);
-  assert.match(ui,/async function submitAccessRequest\\(\\)/);
-  assert.match(ui,/if\\(accessRequest\\.action==="grant"\\)/);
-  assert.match(ui,/if\\(accessRequest\\.action==="revoke"\\)/);
-  assert.doesNotMatch(ui,/window\\.prompt|window\\.alert/);
+  assert.match(ui,/async function submitAccessRequest\(\)/);
+  assert.match(ui,/if\(accessRequest\.action==="grant"\)/);
+  assert.match(ui,/if\(accessRequest\.action==="revoke"\)/);
+  assert.doesNotMatch(ui,/window\.prompt|window\.alert/);
   assert.doesNotMatch(ui,/admin_console_grant|admin_console_revocation/);
-  assert.match(api,/reasonCode: z\\.string\\(\\)\\.trim\\(\\)\\.regex/);
-  assert.match(api,/p_reason_code: parsed\\.data\\.reasonCode/);
+  assert.match(api,/reasonCode: z\.string\(\)\.trim\(\)\.regex/);
+  assert.match(api,/p_reason_code: parsed\.data\.reasonCode/);
 });
 
 test("global plan pricing is authorized, transactional and audited without changing existing orders",()=>{
