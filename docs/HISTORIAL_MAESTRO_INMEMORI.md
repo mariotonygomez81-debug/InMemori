@@ -10151,3 +10151,12 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 ### Hito 239 — desglose global exacto de historias (2026-12-29)
 
 La tarjeta «Mis historias» del dashboard complementa el total exacto con conteos server-side exactos de borradores privados y publicaciones visibles. Los conteos usan consultas head-only y permanecen acotados al usuario autenticado y a historias no archivadas. Si un conteo auxiliar no está disponible, la interfaz conserva el fallback sobre el conjunto inicial cargado; el total principal mantiene su estado de error independiente. No se modifican permisos, RLS, rutas, publicación ni datos. Se añaden pruebas de contrato para los filtros y fallbacks. Sin escrituras remotas, dependencias, recursos nuevos ni cambios en Render.
+
+
+### Hito 240 — conteo global exacto de pagos verificados en el dashboard (2026-12-29)
+
+**Objetivo:** evitar que el resumen de «Mis órdenes» presente como global un conteo calculado solo sobre las primeras 50 órdenes.
+
+**Implementación:** el dashboard consulta un conteo server-side exacto y head-only de órdenes del usuario autenticado cuyo estado pertenece al ciclo de pago/producción, con paid_at y mp_payment_id presentes y mp_provider_status = approved. La tarjeta utiliza ese conteo global; si el conteo auxiliar no está disponible, conserva el fallback sobre las órdenes iniciales e indica expresamente ese alcance. La verificación de elegibilidad por orden para funciones de plan permanece independiente.
+
+**Límites:** sin cambios en permisos, RLS, APIs mutadoras, datos, Supabase remoto, Storage, dependencias, Docker ni Render. Sin despliegue. CI automático posterior al commit pendiente.
