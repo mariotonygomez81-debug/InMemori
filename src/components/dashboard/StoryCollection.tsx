@@ -125,6 +125,39 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
   const [archiveBusyId, setArchiveBusyId] = useState<string | null>(null);
   const [archiveError, setArchiveError] = useState("");
   const [archiveNotice, setArchiveNotice] = useState("");
+  const [pendingArchiveStory, setPendingArchiveStory] = useState<Story | null>(null);
+  const archiveCancelRef = useRef<HTMLButtonElement | null>(null);
+  const archiveTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!pendingArchiveStory) {
+      if (archiveTriggerRef.current?.isConnected) archiveTriggerRef.current.focus();
+      return;
+    }
+    archiveCancelRef.current?.focus();
+    function handleDialogKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setPendingArchiveStory(null);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const dialog = document.getElementById("archive-story-dialog");
+      const focusable = dialog?.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    window.addEventListener("keydown", handleDialogKeyDown);
+    return () => window.removeEventListener("keydown", handleDialogKeyDown);
+  }, [pendingArchiveStory]);
 
   useEffect(() => {
     storiesRequestId.current += 1;
@@ -224,7 +257,6 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
   }
 
   async function changeArchiveState(story: Story, action: "archive" | "restore") {
-    if (action === "archive" && !window.confirm("¿Archivar este borrador privado? No se eliminará la historia ni sus fotografías.")) return;
     setArchiveBusyId(story.id); setArchiveError(""); setArchiveNotice("");
     try {
       const response = await fetch(`/api/memorials/${story.id}/archive`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
@@ -248,6 +280,21 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
 
   return (
     <div className="inmemori-story-library">
+      {pendingArchiveStory && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#17232B]/55 p-4" onMouseDown={event => { if (event.target === event.currentTarget) setPendingArchiveStory(null); }}>
+          <div id="archive-story-dialog" role="alertdialog" aria-modal="true" aria-labelledby="archive-story-title" aria-describedby="archive-story-description" className="w-full max-w-md rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-2xl">
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Tu biblioteca personal</p>
+            <h2 id="archive-story-title" className="mt-2 font-display text-xl font-semibold text-[#17232B]">¿Archivar este borrador?</h2>
+            <p id="archive-story-description" className="mt-2 text-sm leading-6 text-slate-600">
+              «{pendingArchiveStory.full_name}» dejará de aparecer entre tus historias activas. No se eliminarán la historia ni sus fotografías; podrás recuperarla desde el filtro Archivadas.
+            </p>
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button ref={archiveCancelRef} type="button" onClick={() => setPendingArchiveStory(null)} className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">Cancelar</button>
+              <button type="button" onClick={() => { const story = pendingArchiveStory; setPendingArchiveStory(null); void changeArchiveState(story, "archive"); }} disabled={Boolean(archiveBusyId)} className="min-h-11 rounded-xl bg-[#17232B] px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 disabled:opacity-50">Archivar borrador</button>
+            </div>
+          </div>
+        </div>
+      )}
       <form onSubmit={event => { event.preventDefault(); void searchStories(); }}>
       <div className="inmemori-story-controls mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto_auto]">
         <div className="flex min-w-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-sm focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-amber-100">
@@ -366,7 +413,7 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
               )}
               {story.is_preview_draft && !story.is_public && !story.order_id && (
                 <div className="mt-5 flex flex-wrap gap-3">
-                  {story.archived_at ? <button type="button" onClick={() => changeArchiveState(story, "restore")} disabled={archiveBusyId === story.id} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-emerald-700/30 bg-white px-4 py-2 text-sm font-semibold text-emerald-800 disabled:opacity-50"><RotateCcw size={15} aria-hidden="true" />{archiveBusyId === story.id ? "Recuperando…" : "Recuperar borrador"}</button> : <button type="button" onClick={() => changeArchiveState(story, "archive")} disabled={archiveBusyId === story.id} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"><Archive size={15} aria-hidden="true" />{archiveBusyId === story.id ? "Archivando…" : "Archivar borrador"}</button>}
+                  {story.archived_at ? <button type="button" onClick={() => changeArchiveState(story, "restore")} disabled={archiveBusyId === story.id} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-emerald-700/30 bg-white px-4 py-2 text-sm font-semibold text-emerald-800 disabled:opacity-50"><RotateCcw size={15} aria-hidden="true" />{archiveBusyId === story.id ? "Recuperando…" : "Recuperar borrador"}</button> : <button type="button" onClick={event => { archiveTriggerRef.current = event.currentTarget; setPendingArchiveStory(story); }} disabled={archiveBusyId === story.id} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"><Archive size={15} aria-hidden="true" />{archiveBusyId === story.id ? "Archivando…" : "Archivar borrador"}</button>}
                 </div>
               )}
               {story.is_public && !story.is_preview_draft && (
