@@ -10503,3 +10503,11 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - El destino ahora es el contenido del panel, después de la navegación. Se actualizaron las pruebas de interfaz y la comprobación de foco en navegador.
 - Las comprobaciones de GitHub finalizaron correctamente. PR #8 integrada en `ec7b6c6dd6608cd7d55d13458154f02dd48de67f`. Render informó `dep-dcq288hksfps73fmcfm0` en estado live. La prueba de navegador utilizó el enlace del panel reproducido en el entorno de prueba.
 - Avance ponderado conservado en 76,50%.
+
+## HITO 263 — Menú lateral desplegable de Administración (2026-12-29)
+
+- Se reemplazaron el selector nativo y la tarjeta superior de Administración por navegación lateral agrupada con iconos.
+- En escritorio se muestra una barra lateral fija durante el desplazamiento. En pantallas pequeñas se abre un cajón lateral con grupos desplegables, cierre y navegación por teclado.
+- Se conservaron las secciones existentes y sus grupos según el alcance disponible. La cabecera de contenido muestra la sección activa y la acción de actualizar.
+- Las comprobaciones de aplicación y de navegador aprobaron. Las pruebas visuales usaron un componente aislado a 390, 625 y 1440 px. PR #9 integrada en `b5a7bd7e94012fc232bb07305879a428eae2851d`.
+- Render informó `dep-dcq2hucipgvc73cpn430` en estado live. Avance ponderado conservado en 76,50%.
