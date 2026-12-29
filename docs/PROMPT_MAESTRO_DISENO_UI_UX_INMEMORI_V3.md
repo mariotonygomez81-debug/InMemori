@@ -1550,3 +1550,11 @@ CI #2251 confirmó 472/472 pruebas, TypeScript estricto, npm audit sin vulnerabi
 ## Hito 248 — feedback accesible de filtros de Notificaciones (2026-12-29)
 
 Al cambiar los filtros «Todos» y «Sin leer», la interfaz comunica el filtro aplicado mediante la región viva accesible ya existente. El anuncio se produce solo tras cargar correctamente la primera página y se consume una vez; no debe repetirse al refrescar ni al paginar. Mantener botones con `aria-pressed`, estados de carga, errores, contador y paginación. No anunciar un filtro como aplicado si la consulta falla o queda obsoleta.
+
+
+## Aplicación UI — HITO 249 — historial de solicitudes de privacidad (2026-12-29)
+
+- En el panel «Mi cuenta», las fechas de solicitud y de cada evento de privacidad se presentan con formato localizado `es-AR` y semántica HTML `time`/ `dateTime`.
+- Los valores ausentes o inválidos muestran «Fecha no disponible»; no debe renderizarse «Invalid Date» ni fabricarse un instante.
+- Se conserva el flujo existente de consentimiento, solicitud y cancelación. La mejora no añade permisos ni cambia la persistencia.
+- Regresión en `tests/account-deletion.test.ts`; CI #2257: 477/477 pruebas, TypeScript y ESLint aprobados (0 errores, 5 advertencias), npm audit 0 vulnerabilidades.
