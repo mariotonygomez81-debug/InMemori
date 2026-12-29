@@ -1537,3 +1537,11 @@ CI #2251 confirmó 472/472 pruebas, TypeScript estricto, npm audit sin vulnerabi
 - Los timestamps inválidos muestran «Fecha no disponible» y no deben interrumpir la bandeja.
 - Mantener la composición editorial, filtros, paginación, lectura individual/masiva, navegación y estados existentes. No modificar contratos de API ni permisos para resolver la presentación.
 - Regresión automatizada en `tests/notification-center.test.ts`. CI y validación visual se registran por separado; una prueba de contrato no acredita E2E visual.
+
+
+## Hito 247 — feedback accesible en acciones de Notificaciones (2026-12-29)
+
+- Al marcar un aviso o todos los avisos como leídos, comunicar el resultado confirmado mediante una región de estado no intrusiva: `role="status"`, `aria-live="polite"` y `aria-atomic="true"`.
+- Diferenciar el mensaje individual, el total actualizado y la ausencia de avisos pendientes. No anunciar éxito antes de la confirmación del servidor.
+- Mantener errores en una región `alert` separada, sin alterar filtros, paginación, contador, estilos de estado leído/no leído ni contratos de API.
+- La regresión automatizada cubre los mensajes y atributos de accesibilidad. La aprobación CI no equivale a inspección visual E2E.
