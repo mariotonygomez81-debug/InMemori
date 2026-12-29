@@ -10496,3 +10496,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Se renovaron las superficies de inicio, creación, experiencia y planes con fondos claros y texto oscuro. El encabezado ofrece Ingresar y Crear cuenta. En móvil el registro está disponible en el menú. Se retiró la barra inferior superpuesta.
 - Se añadieron pruebas de navegador en 390, 625 y 1440 px con capturas y comprobación de contraste de títulos y navegación. CI visual y de aplicación aprobadas. PR #7 integrada en `58bfb8826a3b30fd0face73255a83f2bb3d7f29e`.
 - Render informó `dep-dcq1t63l550s73a7blpg` en estado live. La validación visual automatizada se ejecutó en un entorno de prueba. Avance ponderado conservado en 76,50%.
+
+## HITO 262 — Enlace de teclado sin cubrir la marca (2026-12-29)
+
+- Se corrigió el enlace «Saltar al contenido principal» del panel. Permanece visualmente oculto hasta recibir foco visible de teclado y aparece lejos del encabezado.
+- El destino ahora es el contenido del panel, después de la navegación. Se actualizaron las pruebas de interfaz y la comprobación de foco en navegador.
+- Las comprobaciones de GitHub finalizaron correctamente. PR #8 integrada en `ec7b6c6dd6608cd7d55d13458154f02dd48de67f`. Render informó `dep-dcq288hksfps73fmcfm0` en estado live. La prueba de navegador utilizó el enlace del panel reproducido en el entorno de prueba.
+- Avance ponderado conservado en 76,50%.
