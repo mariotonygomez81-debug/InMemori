@@ -1,0 +1,60 @@
+name: InMemori container startup smoke test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "start.sh"
+      - "package*.json"
+      - "next.config.mjs"
+      - "workers/**"
+      - "src/app/api/health/**"
+      - "src/lib/runtime-health*"
+      - ".github/workflows/container-startup-smoke.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "start.sh"
+      - "package*.json"
+      - "next.config.mjs"
+      - "workers/**"
+      - "src/app/api/health/**"
+      - "src/lib/runtime-health*"
+      - ".github/workflows/container-startup-smoke.yml"
+
+jobs:
+  container-startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build -t inmemori-smoke .
+      - name: Verify HTTP liveness and graceful shutdown
+        shell: bash
+        run: |
+          set -euo pipefail
+          cleanup() {
+            result=$?
+            if [ "$result" -ne 0 ]; then docker logs inmemori-smoke || true; fi
+            docker rm -f inmemori-smoke >/dev/null 2>&1 || true
+            exit "$result"
+          }
+          trap cleanup EXIT
+          docker run -d --name inmemori-smoke -p 127.0.0.1:3000:3000 inmemori-smoke
+          ready=0
+          for attempt in $(seq 1 120); do
+            if curl --fail --silent --show-error http://127.0.0.1:3000/api/health/live >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' inmemori-smoke)" != "true" ]; then break; fi
+            sleep 1
+          done
+          [ "$ready" -eq 1 ] || { echo "HTTP liveness did not become ready"; exit 1; }
+          docker stop --time 120 inmemori-smoke >/dev/null
+          [ "$(docker inspect -f '{{.State.ExitCode}}' inmemori-smoke)" = "0" ]
