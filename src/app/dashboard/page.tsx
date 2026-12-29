@@ -101,8 +101,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <a href="#contenido-principal" className="sr-only z-[60] rounded-lg bg-[#17232B] px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9B88A]">Saltar al contenido principal</a>
-    <main id="contenido-principal" tabIndex={-1} className="inmemori-workspace min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] lg:pb-0">
+      <a href="#contenido-principal" className="inmemori-skip-link">Saltar al contenido principal</a>
+    <main className="inmemori-workspace min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] lg:pb-0">
       <header className="inmemori-workspace-header sticky top-0 z-30 border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-7 lg:px-10">
           <div className="lg:hidden"><InMemoriLogo /></div>
@@ -136,7 +136,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </div>
         </aside>
 
-        <div className="min-w-0">
+        <div id="contenido-principal" tabIndex={-1} className="min-w-0 scroll-mt-28">
           {selectedSection === "resumen" && <section id="resumen" className="scroll-mt-36">
             <div className="inmemori-workspace-hero relative isolate overflow-hidden rounded-[2.25rem] bg-[#17232B] p-7 text-[#FAF9F6] shadow-[0_28px_80px_-38px_rgba(23,35,43,.75)] sm:p-11">
               <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full border border-[#D9B88A]/25 bg-[#D9B88A]/10 blur-3xl" />
