@@ -100,7 +100,7 @@ test("admin multimedia filters use server-side render and YouTube status queries
   assert.match(panel, /renderFilter, youtubeFilter/);
   assert.match(panel, /const visibleJobs = jobs/);
   assert.match(panel, /no se genera un render nuevo/);
-  assert.match(panel, /no publica videos o historias/);
+  assert.match(panel, /videos privados anteriores conservan su privacidad/);
 });
 
 
