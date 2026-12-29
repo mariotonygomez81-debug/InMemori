@@ -592,3 +592,12 @@ test("Hito 234 keeps contextual admin navigation groups on compact screens", () 
   assert.match(ui, /group\.items\.map\(\(\[id,label\]\)=>/);
   assert.match(ui, /nav className="hidden gap-5 pb-1 lg:flex lg:flex-col"/);
 });
+
+
+test("Hito 234 renders operational order cards on mobile and keeps the desktop table", () => {
+  const ui = read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui, /grid gap-3 lg:hidden/);
+  assert.match(ui, /hidden overflow-x-auto lg:block/);
+  assert.match(ui, /Seguimiento: \{order\.tracking_code\}/);
+  assert.match(ui, /Marcar impreso/);
+});
