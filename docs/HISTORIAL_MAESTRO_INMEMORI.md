@@ -10489,3 +10489,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Migración 083 aplicada en Supabase. Seis comprobaciones de GitHub finalizaron correctamente, incluidas las pruebas de QR, aplicación, PostgreSQL y arranque del contenedor. PR #6 integrada en `f8e871cf7b48934457a6892be723c64879c571f4`.
 - Render informó despliegue `dep-dcq1l6t9el5s73fgggpg` en estado live el 2026-12-29. No se realizó una subida real de prueba a YouTube ni se verificó la identidad del canal mediante OAuth.
 - Avance ponderado documentado sin cambio, 76,50%. Queda pendiente verificar el flujo completo con un video autorizado en producción.
+
+## HITO 261 — Contraste y acceso visible en la interfaz pública (2026-12-29)
+
+- El titular informó texto ilegible sobre fondos verdes y ausencia de acceso de usuarios en el menú. Se eliminó la regla que aplicaba fondo verde al primer bloque de cada sección pública.
+- Se renovaron las superficies de inicio, creación, experiencia y planes con fondos claros y texto oscuro. El encabezado ofrece Ingresar y Crear cuenta. En móvil el registro está disponible en el menú. Se retiró la barra inferior superpuesta.
+- Se añadieron pruebas de navegador en 390, 625 y 1440 px con capturas y comprobación de contraste de títulos y navegación. CI visual y de aplicación aprobadas. PR #7 integrada en `58bfb8826a3b30fd0face73255a83f2bb3d7f29e`.
+- Render informó `dep-dcq1t63l550s73a7blpg` en estado live. La validación visual automatizada se ejecutó en un entorno de prueba. Avance ponderado conservado en 76,50%.
