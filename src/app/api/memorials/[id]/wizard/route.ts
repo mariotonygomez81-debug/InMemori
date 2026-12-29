@@ -54,7 +54,7 @@ export async function PATCH(request: Request, { params }: RouteContext) { const 
     const { data: updated, error: updateError } = await admin.from("memorials")
       .update(parsed.data).eq("id", memorial.id).eq("user_id", user.id)
       .eq("order_id", order.id).eq("is_preview_draft", true).eq("is_public", false)
-      .select("id,slug,category,full_name,birth_date,death_date,epitaph,cemetery_name,grave_lat,grave_lng,grave_sector_notes")
+      .select("id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,cemetery_name,grave_lat,grave_lng,grave_sector_notes")
       .maybeSingle();
     if (updateError?.code === "23505") return NextResponse.json({ error: "Ese enlace ya está ocupado. Elegí otro." }, { status: 409 });
     if (updateError) return NextResponse.json({ error: "No se pudieron guardar los cambios." }, { status: 503 });
