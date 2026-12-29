@@ -618,3 +618,68 @@ button, input, textarea, select { font: inherit; }
 @media (min-width: 768px) {
   .inmemori-admin-page > header { min-height: 76px; padding-top: .8rem; padding-bottom: .8rem; }
 }
+
+
+/* HITO 234 — compact workspaces: real dashboard and admin hierarchy */
+.inmemori-workspace-header > div { min-height: 58px; padding-top: .55rem; padding-bottom: .55rem; }
+.inmemori-workspace-layout { padding-top: clamp(1rem, 2vw, 1.65rem); padding-bottom: 2.5rem; gap: clamp(1rem, 2vw, 1.75rem); }
+.inmemori-workspace-sidebar { top: 5.25rem; border-radius: 1.25rem; }
+.inmemori-workspace-sidebar > div:first-child { padding-bottom: 1.1rem; }
+.inmemori-workspace-sidebar nav a { min-height: 40px; padding-top: .55rem; padding-bottom: .55rem; }
+.inmemori-workspace-hero { border-radius: 1.5rem; padding: clamp(1.15rem, 2.5vw, 2rem); }
+.inmemori-workspace-hero h1 { margin-top: .55rem; font-size: clamp(1.85rem, 3.2vw, 3rem); line-height: 1.08; max-width: 18ch; }
+.inmemori-workspace-hero p { line-height: 1.65; }
+.inmemori-workspace-hero .relative.flex { gap: 1.25rem; }
+.inmemori-workspace-hero a { min-height: 44px; padding: .7rem 1.1rem; }
+.inmemori-workspace #resumen > .mt-6 { margin-top: .85rem; }
+.inmemori-workspace #resumen article { min-width: 0; border-radius: 1.1rem; padding: 1rem 1.1rem; }
+.inmemori-workspace #resumen article p.mt-3 { margin-top: .55rem; font-size: 1.65rem; }
+.inmemori-workspace-panel { margin-top: 1.25rem !important; border-radius: 1.35rem !important; padding: clamp(1rem, 2vw, 1.5rem) !important; }
+.inmemori-workspace-panel h2 { font-size: clamp(1.35rem, 2vw, 1.8rem); line-height: 1.2; }
+.inmemori-workspace-panel > div:first-child { gap: .75rem; }
+.inmemori-workspace > footer { margin-top: 1.5rem; }
+.inmemori-admin-page > header { min-height: 60px; padding-top: .55rem; padding-bottom: .55rem; }
+.inmemori-admin-page > section { padding-top: clamp(1rem, 2vw, 1.75rem); }
+.inmemori-admin-console { display: grid; gap: 1rem; }
+.inmemori-admin-console > div:first-child { padding: clamp(1rem, 2.2vw, 1.65rem); border-radius: 1.25rem; }
+.inmemori-admin-console > div:first-child h1 { font-size: clamp(1.75rem, 3vw, 2.65rem); }
+.inmemori-admin-console section { border-radius: 1.15rem; }
+.inmemori-admin-console table { font-size: .875rem; }
+.inmemori-admin-console :is(input,select,button) { min-height: 40px; }
+.inmemori-admin-nav { display: flex; flex-wrap: wrap; gap: .4rem; padding: .65rem; border-radius: 1rem; }
+.inmemori-admin-nav button { min-height: 38px; border-radius: .7rem; padding: .55rem .8rem; white-space: nowrap; }
+@media (max-width: 767px) {
+  .inmemori-workspace { padding-bottom: 5.6rem; }
+  .inmemori-workspace-header > div { min-height: 54px; padding-left: .85rem; padding-right: .85rem; }
+  .inmemori-workspace-header .inline-flex { min-height: 36px; padding: .45rem .65rem; font-size: .7rem; }
+  .inmemori-workspace-layout { display: block; padding: .85rem .8rem 1.25rem; }
+  .inmemori-workspace-hero { padding: 1.15rem; border-radius: 1.15rem; }
+  .inmemori-workspace-hero .relative.flex { gap: .9rem; }
+  .inmemori-workspace-hero h1 { margin-top: .35rem; font-size: clamp(1.75rem, 8vw, 2.35rem); line-height: 1.08; }
+  .inmemori-workspace-hero p { font-size: .88rem; line-height: 1.55; }
+  .inmemori-workspace-hero a { width: 100%; min-height: 42px; }
+  .inmemori-workspace #resumen > .mt-6 { grid-template-columns: repeat(3, minmax(0,1fr)); gap: .5rem; margin-top: .65rem; }
+  .inmemori-workspace #resumen article { padding: .7rem; border-radius: .85rem; }
+  .inmemori-workspace #resumen article > div span { font-size: .65rem; }
+  .inmemori-workspace #resumen article > div svg { width: 15px; height: 15px; }
+  .inmemori-workspace #resumen article p.mt-3 { margin-top: .35rem; font-size: 1.35rem; }
+  .inmemori-workspace #resumen article p.mt-1 { font-size: .65rem; line-height: 1.35; }
+  .inmemori-workspace-panel { margin-top: .85rem !important; padding: .95rem !important; border-radius: 1rem !important; }
+  .inmemori-workspace-panel h2 { font-size: 1.35rem; }
+  .inmemori-workspace-panel p { line-height: 1.5; }
+  .inmemori-admin-page > header { padding-left: .9rem; padding-right: .9rem; }
+  .inmemori-admin-page > section { padding-left: .85rem; padding-right: .85rem; padding-bottom: 5rem; }
+  .inmemori-admin-console { gap: .75rem; }
+  .inmemori-admin-console > div:first-child { padding: 1rem; border-radius: 1rem; }
+  .inmemori-admin-console > div:first-child h1 { font-size: 1.8rem; }
+  .inmemori-admin-nav { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  .inmemori-admin-nav button { flex: 0 0 auto; min-height: 40px; }
+  .inmemori-admin-console section { padding: .9rem !important; border-radius: .95rem; }
+  .inmemori-admin-console :is(table, [role="table"]) { display: block; max-width: 100%; overflow-x: auto; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .inmemori-workspace-layout { padding-left: 1.25rem; padding-right: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-admin-nav { scroll-behavior: auto; }
+}
