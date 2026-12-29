@@ -804,6 +804,8 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         api_root = ROOT / "src/app/api"
         route_files = sorted(api_root.rglob("route.ts"))
         self.assertEqual(matrix.count("| /api/"), len(route_files))
+        self.assertIn("| /api/health | GET | Público; liveness inmediato", matrix)
+        self.assertIn("| /api/health/ready | GET | Público; readiness agregado", matrix)
         for route in route_files:
             relative = "/api/" + str(route.relative_to(api_root)).replace("/route.ts", "").replace("route.ts", "")
             with self.subTest(route=relative):
