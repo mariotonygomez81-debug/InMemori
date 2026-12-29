@@ -38,6 +38,7 @@ La copia de compatibilidad `docs/API_SECURITY_MATRIX_HITO036.md` se mantiene ali
 | /api/checkout | POST | Sesión requerida; orden creada/reutilizada con user_id de la sesión; idempotencia y plan/precio validados | Same-origin | JSON 32 KiB | No-store global |
 | /api/health | GET | Público; liveness inmediato, sin dependencias externas ni datos secretos | No aplica | Sin cuerpo | No-store global |
 | /api/health/ready | GET | Público; readiness agregado de Supabase, supervisor local y FFmpeg; solo booleanos de disponibilidad | No aplica | Sin cuerpo; probes con timeout acotado | No-store global |
+| /api/health/live | GET | Público; liveness inmediato del proceso web, independiente de dependencias externas | No aplica | Sin cuerpo | No-store global |
 | /api/internal/time-capsules/release | POST | Bearer secreto interno; RPC libera solo cápsulas vencidas; secreto comparado en tiempo constante | Bearer server-to-server admitido; secreto obligatorio en ruta | Sin cuerpo | No-store global |
 | /api/memorials/[id]/biography-ai | POST, PATCH | Sesión propietaria; consentimiento, cuota y memorial propio | Same-origin | JSON 32 KiB | No-store global |
 | /api/memorials/[id]/condolences | GET, PATCH, DELETE | Sesión propietaria; GET con offset entero validado, páginas de 50 y orden estable created_at/id; consultas y mutaciones limitadas al memorial propio | Mutaciones same-origin | JSON 16 KiB para mutaciones; offset acotado a 100.000 | private/no-store; Vary: Cookie |
