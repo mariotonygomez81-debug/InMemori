@@ -1584,3 +1584,8 @@ Al cambiar los filtros «Todos» y «Sin leer», la interfaz comunica el filtro 
 - La ruta inicial se valida en el servidor con el alcance administrativo efectivo. `operations` solo recibe secciones operativas; `global` también puede acceder a Usuarios, Permisos, Auditoría, Revisión MP4, Planes y Privacidad. Una sección inválida/no autorizada se corrige a Resumen. El parámetro no concede acceso ni reemplaza `getAdminContext`.
 - Se conservan componentes, endpoints, permisos, consultas y acciones existentes; no se realizan cambios de Supabase remoto, Storage o Render.
 - Regresión agregada en `tests/admin-console.test.ts`; CI automático pendiente. Sin afirmación de E2E visual ni despliegue.
+
+
+## HITO 254 — semántica y resiliencia temporal en Administración (2026-12-29)
+
+El directorio de usuarios, el directorio de homenajes y el historial de auditoría presentan sus fechas mediante elementos HTML \`time\` con \`dateTime\` igual al timestamp original. Antes de formatear, se valida que el valor exista y sea una fecha parseable; si no, se muestra «Fecha no disponible» sin interrumpir el panel. Mantener la localización \`es-AR\`, el estilo editorial, las tablas responsive y las consultas/acciones existentes. No fabricar fechas ni alterar el backend. La regresión se registra en \`tests/admin-console.test.ts\`; CI de aplicación #2278/#2279 pendiente al registrar este hito.
