@@ -3996,3 +3996,11 @@ Esta directriz es obligatoria para las etapas restantes de InMemori 1.0 y preval
 - Prueba de regresión agregada en `tests/admin-console.test.ts`.
 - Commits de implementación y prueba: `12ae2b63f4586d68172bd9c7a6fde0d7c14322f1` y `ef638831f2c36b948ecf781a20f92d040e4f4adb`. CI automático pendiente.
 - Sin cambios en lógica de negocio, permisos, datos o backend. Hito 234 permanece abierto por evidencia visual pendiente. Progreso global 96% provisional.
+
+
+## Hito 234 — diálogo accesible para permisos administrativos (2026-12-29)
+- En Centro de Administración, las acciones de conceder y revocar permisos ya no dependen de `window.prompt`/`window.alert`. Abren un diálogo integrado y adaptable a móvil/escritorio que explica el formato requerido y recoge el motivo con etiqueta accesible, patrón HTML y validación inline.
+- El motivo sigue limitado a 3–40 caracteres, empieza con minúscula y admite minúsculas, números y guion bajo. El envío conserva el endpoint y los métodos existentes: POST para concesión (incluye usuario y alcance) y DELETE para revocación (incluye usuario); el motivo se sigue enviando como `reasonCode` para auditoría. No se amplían permisos ni cambia el backend.
+- La operación solo se cierra al confirmar respuesta satisfactoria; los errores del servidor permanecen visibles y el formulario no se descarta ante un fallo.
+- Implementación `84a7d39f2b9bfc5dc049754bec41ee05b8a11ee5`; regresión `ac1fb3e0224931695e946b6e3c6c7a58e9141485`. CI automática pendiente de resultado.
+- Hito 234 sigue abierto por evidencia visual auténtica. Progreso global 96% provisional.
