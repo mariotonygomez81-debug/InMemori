@@ -25,7 +25,7 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
   const [loadedOrders, setLoadedOrders] = useState(orders);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [nextOffset, setNextOffset] = useState(orders.length);
-  const [filter, setFilter] = useState<OrderFilter>("all");
+  const [filter, setFilter] = useState<"all" | "pending" | "confirmed" | "processing" | "shipped">("all");
   const [draftQuery, setDraftQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [loadingFilter, setLoadingFilter] = useState(false);
