@@ -38,6 +38,10 @@ test("member workspace exposes responsive navigation to every existing dashboard
 test("dashboard displays the exact server-side story total when available", () => {
   assert.ok(dashboard.includes("memorialsCount ?? initialStories.length"));
   assert.match(dashboard, /count: "exact"/);
+  assert.match(dashboard, /draftStoriesCount \?\? draftCount/);
+  assert.match(dashboard, /publishedStoriesCount \?\? publishedStoryCount/);
+  assert.match(dashboard, /is_preview_draft", true\)\.eq\("is_public", false\)/);
+  assert.match(dashboard, /is_preview_draft", false\)\.eq\("is_public", true\)/);
 });
 
 test("dashboard keeps existing authenticated and payment-gated actions", () => {

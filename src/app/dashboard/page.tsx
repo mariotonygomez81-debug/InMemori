@@ -36,7 +36,7 @@ export default async function DashboardPage() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  const [{ data: profile }, { data: memorials, error: memorialsError, count: memorialsCount }, { count: initialReviewCount }, { data: orders, error: ordersError, count: ordersCount }] = await Promise.all([
+  const [{ data: profile }, { data: memorials, error: memorialsError, count: memorialsCount }, { count: initialReviewCount }, { count: draftStoriesCount }, { count: publishedStoriesCount }, { data: orders, error: ordersError, count: ordersCount }] = await Promise.all([
     supabase.from("profiles").select("full_name,email,phone,role,created_at").eq("id", user.id).maybeSingle(),
     supabase.from("memorials")
       .select("id,order_id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,created_at,archived_at,is_preview_draft,is_public,published_at", { count: "exact" })
@@ -48,6 +48,12 @@ export default async function DashboardPage() {
     supabase.from("memorials").select("id", { count: "exact", head: true })
       .eq("user_id", user.id).is("archived_at", null)
       .eq("is_preview_draft", true).eq("is_public", true),
+    supabase.from("memorials").select("id", { count: "exact", head: true })
+      .eq("user_id", user.id).is("archived_at", null)
+      .eq("is_preview_draft", true).eq("is_public", false),
+    supabase.from("memorials").select("id", { count: "exact", head: true })
+      .eq("user_id", user.id).is("archived_at", null)
+      .eq("is_preview_draft", false).eq("is_public", true),
     supabase.from("orders")
       .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,tracking_carrier,tracking_url,created_at,plans(name,slug)", { count: "exact" })
       .eq("user_id", user.id)
@@ -140,7 +146,7 @@ export default async function DashboardPage() {
               <article className="flex min-w-0 flex-col rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis historias</span><Heart size={18} className="text-amber-700" aria-hidden="true" /></div>
                 <p className="mt-3 text-3xl font-semibold tabular-nums">{memorialsError ? "—" : memorialsCount ?? initialStories.length}</p>
-                <p className="mt-1 text-xs leading-5 text-slate-500">{memorialsError ? "Estado no disponible; actualizá para volver a consultar" : `${draftCount} borradores y ${publishedStoryCount} publicaciones en las primeras historias cargadas`}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">{memorialsError ? "Estado no disponible; actualizá para volver a consultar" : `${draftStoriesCount ?? draftCount} borradores y ${publishedStoriesCount ?? publishedStoryCount} publicaciones`}</p>
                 <Link href="#historias" className="mt-4 inline-flex min-h-10 items-center gap-2 self-start text-xs font-bold text-[#76502F] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]">Abrir biblioteca <ArrowUpRight size={14} aria-hidden="true" /></Link>
               </article>
               <article className="flex min-w-0 flex-col rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
