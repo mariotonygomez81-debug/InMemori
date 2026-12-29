@@ -40,6 +40,7 @@ export function NotificationCenter() {
   const [statusMessage, setStatusMessage] = useState("");
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const requestSequence = useRef(0);
+  const announceFilterChange = useRef(false);
 
   const load = useCallback(async (offset = 0, append = false, requestedFilter: "all" | "unread" = filter) => {
     const sequence = ++requestSequence.current;
@@ -62,6 +63,12 @@ export function NotificationCenter() {
         setItems(data.notifications);
       }
       setUnreadCount(Number(data.unreadCount ?? 0));
+      if (!append && announceFilterChange.current) {
+        setStatusMessage(requestedFilter === "unread"
+          ? "Filtro aplicado: se muestran las notificaciones sin leer."
+          : "Filtro aplicado: se muestran todas las notificaciones.");
+        announceFilterChange.current = false;
+      }
       setNextOffset(data.hasMore === true && typeof data.nextOffset === "number" ? data.nextOffset : null);
     } catch (cause) {
       if (sequence === requestSequence.current) {
@@ -80,6 +87,8 @@ export function NotificationCenter() {
   function changeFilter(nextFilter: "all" | "unread") {
     if (nextFilter === filter || loading || loadingMore || Boolean(busy)) return;
     requestSequence.current += 1;
+    announceFilterChange.current = true;
+    setStatusMessage("");
     setItems([]);
     setNextOffset(null);
     setError("");
