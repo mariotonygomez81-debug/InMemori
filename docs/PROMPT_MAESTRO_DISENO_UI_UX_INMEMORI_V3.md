@@ -1418,3 +1418,9 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - No cambiar reglas comerciales, permisos ni estados de pago mediante copy. La interfaz debe reflejar el estado real del backend.
 - Hito 231 aplicado en `OrderStatusItem.tsx` y `dashboard/page.tsx`, con regresiones en `dashboard-workspace.test.ts`; CI #2164–#2166 SUCCESS y Render `dep-dcpdb2lckfvc73bds4kg` LIVE sobre `9a82dedef523e7872a90ab391e3e497b6733dc22`.
 - Alcance incremental de claridad; no se declara validación visual autenticada ni rediseño integral. Progreso global 96% provisional.
+
+
+## Hito 232 — evidencia operativa complementaria (2026-12-29)
+- El endpoint público configurado para la experiencia InMemori, `/api/health`, recibió ocho peticiones reales del keepalive automático de GitHub Actions; las ocho respuestas fueron HTTP 200.
+- El workflow terminó SUCCESS y los logs posteriores de Render reflejan salud interna `/healthz` HTTP 200 y RPCs de worker HTTP 200.
+- Esta evidencia complementa la especificación visual/operativa, pero no acredita validación visual autenticada, E2E de pagos ni funcionamiento integral de todas las capacidades UI. No se modificaron componentes ni diseño en este Hito; AutoDeploy permanece OFF y no hubo deploy.
