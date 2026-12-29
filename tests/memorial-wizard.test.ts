@@ -306,7 +306,7 @@ test("paid wizard plan lookup failures are retryable and distinct from catalog c
   const planLookup = route.indexOf('.select("slug,price_ars").eq("id", order.plan_id).maybeSingle()');
   const planError = route.indexOf("if (planError)", planLookup);
   const catalogConflict = route.indexOf("El plan o el importe de la orden no coincide con el catálogo.", planError);
-  const update = route.indexOf(".update(parsed.data)", catalogConflict);
+  const update = route.indexOf(".update(updatePayload)", catalogConflict);
   assert.ok(planLookup >= 0);
   assert.ok(planError > planLookup && planError < catalogConflict);
   assert.match(route.slice(planError, catalogConflict), /status:\s*503/);
@@ -445,8 +445,8 @@ test("paid memorial wizard persists story purpose and vital status on create and
   const form = readFileSync("src/components/memorials/MemorialWizardForm.tsx", "utf8");
   const create = readFileSync("src/app/api/orders/[orderId]/memorial/route.ts", "utf8");
   const edit = readFileSync("src/app/api/memorials/[id]/wizard/route.ts", "utf8");
-  assert.match(schema, /story_purpose: z\.enum\(\[.*?\]\)\.default\("memorial"\)/);
-  assert.match(schema, /life_status: z\.enum\(\[.*?\]\)\.default\("not_specified"\)/);
+  assert.match(schema, /story_purpose: z\.enum\(\[.*?\]\)\.optional\(\)/);
+  assert.match(schema, /life_status: z\.enum\(\[.*?\]\)\.optional\(\)/);
   assert.match(form, /Tipo de historia/);
   assert.match(form, /Estado vital/);
   assert.match(form, /story_purpose: purpose, life_status: lifeStatus/);
@@ -455,6 +455,8 @@ test("paid memorial wizard persists story purpose and vital status on create and
   assert.match(edit, /story_purpose: parsed\.data\.story_purpose \?\? memorial\.story_purpose/);
   assert.match(edit, /life_status: parsed\.data\.life_status \?\? memorial\.life_status/);
   assert.match(edit, /\.update\(updatePayload\)/);
+  assert.match(edit, /story_purpose: parsed\.data\.story_purpose \?\? memorial\.story_purpose/);
+  assert.match(edit, /life_status: parsed\.data\.life_status \?\? memorial\.life_status/);
   assert.match(edit, /story_purpose,life_status/);
   assert.match(form, /Estos datos definen cómo se presenta la historia/);
 });
