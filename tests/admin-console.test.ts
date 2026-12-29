@@ -660,3 +660,11 @@ test("Hito 252 admin sections are deep-linkable, browser-history aware and permi
   assert.ok(ui.includes("const GLOBAL_TABS: AdminTab[]"));
   assert.ok(ui.includes("const OPERATIONS_TABS: AdminTab[]"));
 });
+
+test("admin directory and audit timestamps fail safely and expose semantic time elements",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/const date=\(value:string\|null\|undefined\)=>\{if\(!value\)return "Fecha no disponible";const timestamp=Date\.parse\(value\);if\(!Number\.isFinite\(timestamp\)\)return "Fecha no disponible"/);
+  assert.match(ui,/<time dateTime=\{u\.created_at\}>\{date\(u\.created_at\)\}<\/time>/);
+  assert.match(ui,/<time dateTime=\{m\.created_at\}>\{date\(m\.created_at\)\}<\/time>/);
+  assert.match(ui,/<time dateTime=\{event\.created_at\}>\{date\(event\.created_at\)\}<\/time>/);
+});
