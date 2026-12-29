@@ -21,6 +21,8 @@ test("member workspace exposes responsive navigation to every existing dashboard
     assert.ok(dashboard.includes(`href: "#${section}"`));
   }
   assert.match(dashboard, /aria-label="Secciones de tu espacio"/);
+  assert.match(dashboard, /icon: Headset/);
+  assert.match(dashboard, /href: "#soporte", label: "Soporte"/);
   assert.match(dashboard, /aria-label="Accesos rápidos"/);
   assert.match(dashboard, /safe-area-inset-bottom/);
   assert.match(dashboard, /grid grid-cols-7/);
