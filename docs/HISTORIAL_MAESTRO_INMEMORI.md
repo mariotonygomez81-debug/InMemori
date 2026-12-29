@@ -10192,3 +10192,11 @@ Fecha: 2026-12-29. Rama: main.
 - Archivos: src/components/dashboard/SupportCenter.tsx (commit 0d2443699a210ccb12e211035e2dcce7a115de55) y tests/dashboard-workspace.test.ts (commit 58dc23f64f0e31a524a1e1a7affd3130effe6583).
 - CI automático #2242, run 52527232643, detectado para el HEAD de pruebas; ejecución en curso al documentar. El hito queda PENDIENTE DE VALIDACIÓN CI hasta consultar el resultado final. No se ejecutó ningún workflow manual.
 - No hubo escrituras remotas en Supabase/Storage, despliegues ni cambios en Render; no se añadieron dependencias ni recursos. AutoDeploy permanece OFF. El Prompt Maestro de Mejoras Futuras no se modificó.
+
+
+### Hito 242 — resultado final CI #2242
+- Run 52527232643 terminó completed/success; job app-checks y todos sus pasos SUCCESS.
+- TypeScript estricto: SUCCESS. Suite TAP: 469 pruebas, 469 pass, 0 fail, 0 cancelled, 0 skipped. npm audit: 0 vulnerabilidades. ESLint: 0 errores y 5 advertencias.
+- La prueba nueva Hito 242 aparece aprobada como test 190: «Hito 242 shows the last real activity timestamp on support conversations».
+- Hito 242 queda VALIDADO POR CI. No se ejecutaron pruebas locales, workflows manuales ni inspección visual E2E.
+- No hubo escrituras remotas Supabase/Storage, despliegues, ni cambios Render; AutoDeploy OFF. Backlog futuro intacto.
