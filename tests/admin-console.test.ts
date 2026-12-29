@@ -584,3 +584,11 @@ test("admin visual navigation remains permission-scoped and adopts the dark fore
   assert.match(styles, /\.inmemori-admin-nav\s*\{[\s\S]*?#172B29/);
   assert.match(styles, /\.inmemori-admin-nav nav button\[aria-current="page"\]/);
 });
+
+
+test("Hito 234 keeps contextual admin navigation groups on compact screens", () => {
+  const ui = read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui, /<optgroup key=\{group\.label\} label=\{group\.label\}>/);
+  assert.match(ui, /group\.items\.map\(\(\[id,label\]\)=>/);
+  assert.match(ui, /nav className="hidden gap-5 pb-1 lg:flex lg:flex-col"/);
+});
