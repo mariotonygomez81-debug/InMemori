@@ -968,3 +968,12 @@ test("Hito 241 archives private drafts through an accessible in-app confirmation
   assert.ok(storyCollection.includes("/api/memorials/${story.id}/archive"));
   assert.ok(storyCollection.includes('method: "POST"'));
 });
+
+
+test("Hito 242 shows the last real activity timestamp on support conversations", () => {
+  assert.match(supportCenter, /const date=\(value:string\)=>\{/);
+  assert.match(supportCenter, /Number\.isNaN\(parsed\.getTime\(\)\)\?null/);
+  assert.match(supportCenter, /<time dateTime=\{ticket\.last_activity_at\}/);
+  assert.match(supportCenter, /date\(ticket\.last_activity_at\)\?\?"Actividad reciente sin fecha disponible"/);
+  assert.match(supportCenter, /last_activity_at:string/);
+});
