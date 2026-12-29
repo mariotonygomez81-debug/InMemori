@@ -1589,3 +1589,7 @@ Al cambiar los filtros «Todos» y «Sin leer», la interfaz comunica el filtro 
 ## HITO 254 — semántica y resiliencia temporal en Administración (2026-12-29)
 
 El directorio de usuarios, el directorio de homenajes y el historial de auditoría presentan sus fechas mediante elementos HTML \`time\` con \`dateTime\` igual al timestamp original. Antes de formatear, se valida que el valor exista y sea una fecha parseable; si no, se muestra «Fecha no disponible» sin interrumpir el panel. Mantener la localización \`es-AR\`, el estilo editorial, las tablas responsive y las consultas/acciones existentes. No fabricar fechas ni alterar el backend. La regresión se registra en \`tests/admin-console.test.ts\`; CI de aplicación #2278/#2279 pendiente al registrar este hito.
+
+
+### Hito 254 — validación automatizada
+CI de aplicación #2279 (run \`52582977717\`) finalizó SUCCESS, con TypeScript estricto, suite de aplicación y ESLint completados. La semántica temporal y los fallbacks quedan cubiertos por CI; no declarar inspección visual E2E ni despliegue.
