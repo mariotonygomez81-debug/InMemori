@@ -4128,3 +4128,8 @@ CI automático #2255 (run `52559028226`) terminó `completed / success`. El job 
 ## Hito 248 — anuncio accesible de filtros en Notificaciones (2026-12-29)
 
 Al cambiar entre «Todos» y «Sin leer», el Centro de Notificaciones debe anunciar mediante la región viva existente qué filtro quedó aplicado, y solo después de recibir una respuesta válida de la primera página. La comunicación debe ser breve, localizada y no anunciar resultados antes de confirmar la carga. La bandera de anuncio se consume una sola vez para evitar mensajes falsos en refrescos, paginación o respuestas obsoletas. Mantener filtros, orden, paginación, contador, acciones de lectura, errores y autorización existentes. No cambiar API, persistencia ni datos remotos.
+
+
+### Cierre Hito 248 — CI #2256
+
+CI automático #2256 (run `52559679419`) terminó `completed / success`. Job `app-checks` y todos sus pasos SUCCESS. TypeScript estricto SUCCESS; suite TAP 476/476 pass y 0 fail; `npm audit` 0 vulnerabilidades; ESLint 0 errores y 5 advertencias. La regresión del anuncio de filtros aplicados se ejecutó dentro de la suite. Hito 248 validado por CI; no implica inspección visual E2E ni despliegue.
