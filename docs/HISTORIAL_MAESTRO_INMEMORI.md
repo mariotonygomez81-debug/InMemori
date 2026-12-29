@@ -10024,3 +10024,13 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Se utilizó GitHub connector para verificar CI y HEAD, inspeccionar el panel y registrar el cambio y sus pruebas. No se necesitó Figma para una mejora semántica sin cambio de composición visual.
 - Render permanece sin despliegue ni reinicio, AutoDeploy `no`, trigger `off`; Supabase sin cambios remotos. El documento de mejoras futuras no se modificó.
 - Evidencia visual auténtica de dashboard Usuario y Centro de Administración, móvil y escritorio, sigue pendiente. Hito 234 permanece abierto; progreso global **96% provisional**.
+
+
+## Continuidad Hito 234 — verificación CI y estado Render (2026-12-29)
+- CI #2211, run `52504017147`, terminó `completed / success` en el commit funcional/de pruebas `ef638831f2c36b948ecf781a20f92d040e4f4adb`. Todos los pasos de `app-checks` fueron SUCCESS: instalación, informe npm audit sin autofix, TypeScript estricto, suite de aplicación/Wizard/comercial/IA biográfica y ESLint.
+- HEAD documental actual de `main`: `fb5cd20bc957f659ed73ad4342203eb843eddba2`. Los commits de documentación posteriores al CI no alteraron código ejecutable.
+- Render principal `srv-dcia3jec6qcc73b60s00`: AutoDeploy OFF, rama `main`, plan Free, sin despliegue ni reinicio durante esta continuación. El deploy anterior `dep-dcpdic3tqb8s73agvqg0` (commit `70aa2712520a968f81713dc3cd2ba35cda4137f7`) terminó `update_failed`; el log reportó timeout de escaneo sin puerto abierto. La revisión de `start.sh` en ese commit confirma que todavía no incluía el gate HTTP de readiness añadido después en Hito 233. Por tanto, este fallo no valida ni invalida el gate actual; su comportamiento en Render sigue pendiente de un despliegue autorizado.
+- El servicio live continúa en el commit anterior `9a82dedef523e7872a90ab391e3e497b6733dc22`, no en el HEAD actual. No se utiliza como evidencia visual del código actual.
+- No se realizaron cambios remotos en Supabase/Storage. No se alteró `docs/PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md`.
+- Sigue pendiente obtener capturas auténticas del dashboard Usuario y Centro de Administración, en móvil y escritorio, con URL, viewport, SHA servido y fecha. No hay evidencia disponible de una sesión gráfica que sirva el HEAD actual. Hito 234 permanece abierto; no declarar validación visual ni cierre integral.
+- Progreso global: 96% provisional, sin elevarlo por esta verificación de CI.
