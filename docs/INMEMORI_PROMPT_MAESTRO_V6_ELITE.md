@@ -3922,3 +3922,10 @@ Consulta agregada de Supabase: cero filas en auth.users, profiles, grants admini
 - CI automática #2164, #2165 y #2166: SUCCESS. Render deploy `dep-dcpdb2lckfvc73bds4kg` sobre `9a82dedef523e7872a90ab391e3e497b6733dc22`: build y deploy succeeded; estado final `live`. Servicio principal `srv-dcia3jec6qcc73b60s00`, URL `https://inmemori.onrender.com`, health-check path configurado `/api/health`; no se afirma una petición HTTP independiente al endpoint.
 - Render continúa en plan Free, una instancia y AutoDeploy OFF. No se inició un segundo deploy. No se ejecutaron tests locales ni workflows manuales. No se hicieron escrituras Supabase/Storage ni cambios de configuración.
 - El Hito 231 queda cerrado como ajuste incremental de claridad de experiencia, cubierto por CI y desplegado. No equivale a una validación E2E autenticada ni a rediseño integral. Progreso global permanece en **96% provisional**.
+
+
+## Hito 232 — verificación operativa del keepalive Render (2026-12-29)
+- Run GitHub Actions `52421730739`, workflow Render keepalive, HEAD `8ca122d30a11b4c7dcc1641585347c7e22f393ae`: `completed/success`; job `162160505604`: `completed/success`. Los tres steps finalizaron SUCCESS.
+- Logs finales recuperados: ocho peticiones reales a `https://inmemori.onrender.com/api/health`, todas HTTP 200. El fallo previo 404 al recuperar logs no representó un fallo del workflow.
+- Render `srv-dcia3jec6qcc73b60s00` continúa activo, no suspendido, rama `main`, health-check `/api/health`, AutoDeploy OFF. Logs internos posteriores muestran `/healthz` y RPCs de workers con HTTP 200. Métricas consultadas: memoria aproximada 260–274 MB de 512 MB y CPU baja; series HTTP/instancias vacías, no usadas como evidencia.
+- No se inició/canceló/reintentó workflow manualmente, no hubo deploy/restart/rollback ni cambios de configuración. Hito 232 cerrado como verificación de disponibilidad operativa, no como E2E autenticado ni aceptación completa de 1.0. Progreso global permanece **96% provisional**.
