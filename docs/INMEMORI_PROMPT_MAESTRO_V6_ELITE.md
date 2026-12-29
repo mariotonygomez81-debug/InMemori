@@ -4072,3 +4072,7 @@ CI automático #2241 (run `52526330492`) sobre el código y pruebas del Hito 241
 
 ## HITO 242 — Actividad reciente en conversaciones de soporte (2026-12-29)
 En el Centro de Soporte del usuario, cada conversación muestra su fecha/hora real de última actividad (last_activity_at) con elemento semántico time y dateTime. El formateo usa locale es-AR y falla de forma segura ante una fecha inválida, mostrando un texto neutral en vez de romper el panel. La consulta, paginación, mensajes, envío y autorización existentes permanecen intactos. Regresión en tests/dashboard-workspace.test.ts. CI automático #2242 pendiente al registrar este cambio; no declarar validación hasta comprobar el resultado final.
+
+
+### Hito 242 — cierre de validación CI #2242
+CI automático #2242 (run 52527232643) terminó completed/success para el cambio funcional y su prueba. TypeScript estricto SUCCESS; suite TAP 469/469 pass, 0 fail, 0 cancelled, 0 skipped; npm audit 0 vulnerabilidades; ESLint 0 errores y 5 advertencias. Hito 242 queda validado por CI. Esta evidencia no sustituye inspección visual E2E ni despliegue.
