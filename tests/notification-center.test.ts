@@ -15,3 +15,11 @@ test("notification date formatting handles invalid timestamps without throwing",
   assert.match(source, /new Intl\.DateTimeFormat\("es-AR"/);
   assert.match(source, /\}\)\.format\(parsed\)/);
 });
+
+test("confirmed notification read actions announce their result through a polite live region", () => {
+  assert.match(source, /role="status" aria-live="polite" aria-atomic="true"/);
+  assert.match(source, /Notificación marcada como leída\./);
+  assert.match(source, /\$\{updatedCount\} notificaciones marcadas como leídas\./);
+  assert.match(source, /No había notificaciones pendientes de lectura\./);
+  assert.match(source, /setStatusMessage\(id/);
+});
