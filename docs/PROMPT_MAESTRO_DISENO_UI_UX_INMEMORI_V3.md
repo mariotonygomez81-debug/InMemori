@@ -1457,3 +1457,7 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Campo con etiqueta visible, patrón de 3–40 caracteres (`[a-z][a-z0-9_]{2,39}`), ayuda contextual y error inline accesible. Botones de confirmar/cancelar con estados disabled durante la operación.
 - Mantener los endpoints, métodos, payloads, alcance y reglas de autorización actuales. No ejecutar acciones hasta confirmación explícita; cerrar el diálogo únicamente después de respuesta satisfactoria.
 - Implementación y regresión registradas en `84a7d39f2b9bfc5dc049754bec41ee05b8a11ee5` y `ac1fb3e0224931695e946b6e3c6c7a58e9141485`. CI pendiente.
+
+## Hito 234 — interacción por teclado del diálogo administrativo
+
+El diálogo de motivo de concesión/revocación debe poder cerrarse con Escape cuando no está enviando la operación. Mientras guarda, Escape no cierra el diálogo. Se conserva el diseño responsivo de hoja inferior en móvil y modal centrado en escritorio, con etiqueta visible, ayuda y validación inline. La regresión de teclado debe permanecer automatizada.
