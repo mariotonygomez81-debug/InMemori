@@ -36,7 +36,7 @@ export default async function DashboardPage() {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  const [{ data: profile }, { data: memorials, error: memorialsError, count: memorialsCount }, { count: initialReviewCount }, { count: draftStoriesCount }, { count: publishedStoriesCount }, { data: orders, error: ordersError, count: ordersCount }] = await Promise.all([
+  const [{ data: profile }, { data: memorials, error: memorialsError, count: memorialsCount }, { count: initialReviewCount }, { count: draftStoriesCount }, { count: publishedStoriesCount }, { count: verifiedPaidOrdersCount }, { data: orders, error: ordersError, count: ordersCount }] = await Promise.all([
     supabase.from("profiles").select("full_name,email,phone,role,created_at").eq("id", user.id).maybeSingle(),
     supabase.from("memorials")
       .select("id,order_id,slug,category,story_purpose,life_status,full_name,birth_date,death_date,epitaph,created_at,archived_at,is_preview_draft,is_public,published_at", { count: "exact" })
@@ -54,6 +54,12 @@ export default async function DashboardPage() {
     supabase.from("memorials").select("id", { count: "exact", head: true })
       .eq("user_id", user.id).is("archived_at", null)
       .eq("is_preview_draft", false).eq("is_public", true),
+    supabase.from("orders").select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .in("status", ["paid", "queued_render", "ready_to_print", "printed", "shipped"])
+      .not("paid_at", "is", null)
+      .not("mp_payment_id", "is", null)
+      .eq("mp_provider_status", "approved"),
     supabase.from("orders")
       .select("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,tracking_carrier,tracking_url,created_at,plans(name,slug)", { count: "exact" })
       .eq("user_id", user.id)
@@ -152,7 +158,7 @@ export default async function DashboardPage() {
               <article className="flex min-w-0 flex-col rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis órdenes</span><ShoppingBag size={18} className="text-amber-700" aria-hidden="true" /></div>
                 <p className="mt-3 text-3xl font-semibold tabular-nums">{ordersError ? "—" : ordersCount !== null ? ordersCount : ordersHasMore ? `${initialOrders.length}+` : initialOrders.length}</p>
-                <p className="mt-1 text-xs leading-5 text-slate-500">{ordersError ? "Estado no disponible; actualizá para volver a consultar" : `${paidOrderCount} con pago verificado entre las primeras órdenes cargadas`}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">{ordersError ? "Estado no disponible; actualizá para volver a consultar" : `${verifiedPaidOrdersCount ?? paidOrderCount} pagos verificados${verifiedPaidOrdersCount === null ? " entre las primeras órdenes cargadas" : " en total"}`}</p>
                 <Link href="#ordenes" className="mt-4 inline-flex min-h-10 items-center gap-2 self-start text-xs font-bold text-[#76502F] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]">Ver seguimiento <ArrowUpRight size={14} aria-hidden="true" /></Link>
               </article>
               <article className="flex min-w-0 flex-col rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)] sm:col-span-2 2xl:col-span-1">
