@@ -13,5 +13,5 @@ test("notification date formatting handles invalid timestamps without throwing",
   assert.match(source, /const parsed = new Date\(value\)/);
   assert.match(source, /Number\.isNaN\(parsed\.getTime\(\)\) \? null/);
   assert.match(source, /new Intl\.DateTimeFormat\("es-AR"/);
-  assert.match(source, /\}\.format\(parsed\)/);
+  assert.match(source, /\}\)\.format\(parsed\)/);
 });
