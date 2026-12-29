@@ -5,7 +5,10 @@ type Msg={id:string;sender_role:"user"|"admin";body:string;created_at:string};
 type Ticket={id:string;user_id:string;subject:string;category:string;status:string;last_activity_at:string;profiles:{full_name:string|null;email:string|null}|null};
 type MessagePage={messages:Msg[];hasMore:boolean;nextOffset:number};
 const labels:Record<string,string>={open:"Abierta",in_progress:"En revisión",waiting_user:"Esperando al titular",resolved:"Resuelta",closed:"Cerrada"};
-const date=(value:string)=>{\n  const parsed=new Date(value);\n  return Number.isNaN(parsed.getTime())?null:new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(parsed);\n};
+const date=(value:string)=>{
+  const parsed=new Date(value);
+  return Number.isNaN(parsed.getTime())?null:new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(parsed);
+};
 
 export function SupportInbox(){
   const [tickets,setTickets]=useState<Ticket[]>([]);
