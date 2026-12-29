@@ -631,6 +631,12 @@ test("admin access grants and revocations use an accessible in-app reason dialog
   assert.match(ui,/openAccessRequest\("revoke",u\.id\)/);
   assert.match(ui,/async function submitAccessRequest\(\)/);
   assert.match(ui,/event\.key==="Escape"&&!busy/);
+  assert.ok(ui.includes("const accessDialogRef=useRef<HTMLElement|null>(null);"));
+  assert.ok(ui.includes("const accessReturnFocusRef=useRef<HTMLElement|null>(null);"));
+  assert.match(ui,/event\.key==="Tab"/);
+  assert.match(ui,/event\.shiftKey&&document\.activeElement===first/);
+  assert.match(ui,/document\.activeElement instanceof HTMLElement/);
+  assert.match(ui,/accessReturnFocusRef\.current\?\.focus\(\)/);
   assert.match(ui,/role="alert" className="mt-2 text-xs text-red-700"/);
   assert.doesNotMatch(ui,/window\.prompt|window\.alert/);
 });
