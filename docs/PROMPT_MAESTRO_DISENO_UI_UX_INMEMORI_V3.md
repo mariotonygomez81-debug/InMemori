@@ -1529,3 +1529,11 @@ Cada mensaje del Centro de Soporte del titular expone su timestamp mediante `<ti
 ### Hito 245 — cierre de fechas semánticas en soporte del titular
 
 CI #2251 confirmó 472/472 pruebas, TypeScript estricto, npm audit sin vulnerabilidades y ESLint sin errores. Cada mensaje del titular expone su timestamp con `<time dateTime>` y conserva el fallback visible ante fechas inválidas.
+
+
+## Aplicación UI — HITO 246 — Centro de Notificaciones (2026-12-29)
+
+- Las fechas de los avisos se presentan con semántica HTML `time`, conservando el timestamp original en `dateTime` y el texto localizado `es-AR`.
+- Los timestamps inválidos muestran «Fecha no disponible» y no deben interrumpir la bandeja.
+- Mantener la composición editorial, filtros, paginación, lectura individual/masiva, navegación y estados existentes. No modificar contratos de API ni permisos para resolver la presentación.
+- Regresión automatizada en `tests/notification-center.test.ts`. CI y validación visual se registran por separado; una prueba de contrato no acredita E2E visual.
