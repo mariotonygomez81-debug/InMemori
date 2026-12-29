@@ -69,14 +69,14 @@ test("admin directory is read-only for memorial personal data; role grants are g
 
 test("admin console keeps personal moderation and consent outside administrative capabilities",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
-  assert.match(ui,/Centro de Administración/);
+  assert.match(ui,/InMemori · Administración/);
   assert.match(ui,/Pagos verificados/);
   assert.match(ui,/Órdenes y logística/);
   assert.match(ui,/OrderShipmentForm/);
   assert.match(ui,/Directorio de homenajes/);
   assert.match(ui,/Conceder acceso/);
   assert.match(ui,/Auditoría administrativa/);
-  assert.match(ui,/consentimientos de cada homenaje permanecen bajo control de sus titulares/);
+  assert.match(ui,/currentLabel/);
   assert.doesNotMatch(ui,/Aprobar condolencia|Retirar consentimiento|Editar biografía/);
 });
 
@@ -335,20 +335,16 @@ test("global plan pricing is authorized, transactional and audited without chang
 });
 
 
-test("admin console uses responsive workspace navigation with a desktop sidebar and touch-scroll mobile navigation",()=>{
+test("admin console exposes a collapsible lateral menu",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
-  assert.match(ui,/lg:grid-cols-\[250px_minmax\(0,1fr\)\]/);
-  assert.match(ui,/aria-label="Navegación administrativa"/);
-  assert.match(ui,/aria-label="Secciones administrativas"/);
-  assert.match(ui,/label className="block lg:hidden"/);
-  assert.match(ui,/<select value=\{tab\} onChange=/);
-  assert.match(ui,/nav className="hidden gap-5 pb-1 lg:flex lg:flex-col"/);
-  assert.match(ui,/<optgroup key=\{group\.label\} label=\{group\.label\}>/);
-  assert.match(ui,/group\.items\.map\(\(\[id,label\]\)=>/);
-  assert.match(ui,/lg:sticky lg:top-5/);
-  assert.match(ui,/aria-current=\{tab===id\?"page":undefined\}/);
-  assert.match(ui,/min-w-0/);
-  assert.match(ui,/Acceso según permisos vigentes de la plataforma/);
+  const nav=read("src/components/admin/AdminNavigation.tsx");
+  assert.match(ui,/<AdminNavigation groups=\{tabGroups\} active=\{tab\}/);
+  assert.match(nav,/<aside className="inmemori-admin-sidebar">/);
+  assert.match(nav,/<dialog ref=\{dialogRef\}/);
+  assert.match(nav,/aria-expanded=\{open\} aria-controls=\{panelId\}/);
+  assert.match(nav,/group\.items\.map\(\(\[id, label\]\)/);
+  assert.match(nav,/aria-current=\{active === id \? "page" : undefined\}/);
+  assert.doesNotMatch(nav,/<select|<optgroup/);
 });
 
 
@@ -577,22 +573,22 @@ test("admin runtime endpoint is registered in the route security matrix",()=>{
   assert.match(matrix,/\| \/api\/admin\/runtime \| GET \|/);
 });
 
-test("admin visual navigation remains permission-scoped and adopts the dark forest Figma sidebar", () => {
-  const ui = read("src/components/admin/AdminConsole.tsx");
-  const styles = read("src/app/globals.css");
-  assert.match(ui, /aria-label="Navegación administrativa"/);
-  assert.match(ui, /accessScope==="global"/);
-  assert.match(ui, /RuntimeHealthPanel/);
-  assert.match(styles, /\.inmemori-admin-nav\s*\{[\s\S]*?#172B29/);
-  assert.match(styles, /\.inmemori-admin-nav nav button\[aria-current="page"\]/);
+test("admin visual navigation retains scoped groups and the dark sidebar",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const styles=read("src/app/globals.css");
+  assert.match(ui,/accessScope==="global"/);
+  assert.match(ui,/RuntimeHealthPanel/);
+  assert.match(styles,/\.inmemori-admin-sidebar\s*\{[\s\S]*?linear-gradient/);
+  assert.match(styles,/\.inmemori-admin-item\[aria-current="page"\]/);
 });
 
 
-test("Hito 234 keeps contextual admin navigation groups on compact screens", () => {
-  const ui = read("src/components/admin/AdminConsole.tsx");
-  assert.match(ui, /<optgroup key=\{group\.label\} label=\{group\.label\}>/);
-  assert.match(ui, /group\.items\.map\(\(\[id,label\]\)=>/);
-  assert.match(ui, /nav className="hidden gap-5 pb-1 lg:flex lg:flex-col"/);
+test("Administrative groups expand in the mobile drawer and desktop sidebar",()=>{
+  const nav=read("src/components/admin/AdminNavigation.tsx");
+  assert.match(nav,/navigation\("desktop"\)/);
+  assert.match(nav,/navigation\("drawer"\)/);
+  assert.match(nav,/dialog\.showModal\(\)/);
+  assert.match(nav,/setExpanded\(open \? null : group\.label\)/);
 });
 
 
@@ -654,9 +650,7 @@ test("Hito 252 admin sections are deep-linkable, browser-history aware and permi
   assert.ok(ui.includes('router.push("/admin?section="+next,{scroll:false})'));
   assert.ok(ui.includes('router.replace("/admin?section=overview",{scroll:false})'));
   assert.ok(ui.includes("allowedTabs.includes(next)"));
-  assert.ok(ui.includes("selectTab(event.target.value as AdminTab)"));
-  assert.ok(ui.includes("selectTab(id)"));
-  assert.ok(ui.includes('aria-current={tab===id?"page":undefined}'));
+  assert.ok(ui.includes("onSelect={next=>"));
   assert.ok(ui.includes("const GLOBAL_TABS: AdminTab[]"));
   assert.ok(ui.includes("const OPERATIONS_TABS: AdminTab[]"));
 });
