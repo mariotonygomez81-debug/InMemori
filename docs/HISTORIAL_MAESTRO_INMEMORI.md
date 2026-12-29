@@ -10355,3 +10355,26 @@ La ejecución automática #2266 (run `52580532272`) finalizó SUCCESS. TypeScrip
 - La ejecución #2272 (run `52581076087`) validó TypeScript estricto, pero la suite terminó con 479/480 pruebas: una aserción heredada del Centro de herramientas esperaba que el acceso a «Resumen de plataforma» cambiara el estado local directamente. Se corrigió el último acceso para usar `selectTab("overview")`, preservando la navegación por URL.
 - Commit de corrección: `9ab933bb019b13810945b79bdce58a8143ea6e78`. La nueva ejecución automática #2273 (run `52581237833`) quedó en cola al registrar este seguimiento; Hito 252 permanece pendiente de aprobación final de CI.
 - Los fallos anteriores #2267/#2269/#2271 corresponden a commits intermedios secuenciales: el primero precedió al paso de la prop inicial; los siguientes detectaron sintaxis en las nuevas aserciones de prueba. Se corrigieron en commits posteriores; no se reintentaron workflows manualmente.
+
+
+## HITO 253 — readiness real del servicio web y separación de liveness (2026-12-29)
+
+**Investigación y causa observable**
+- Se verificó el workspace Render `InMemori` (`tea-dci9v3avcj2c73ch2gg0`) y el servicio principal `srv-dcia3jec6qcc73b60s00`, conectado al repositorio InMemori y a `main`. AutoDeploy sigue OFF; health check configurado en `/api/health`.
+- El último deploy LIVE consultado fue `dep-dcpdb2lckfvc73bds4kg`, asociado al commit `9a82dedef523e7872a90ab391e3e497b6733dc22`, anterior a Hitos 251 y 252. El intento siguiente `dep-dcpdic3tqb8s73agvqg0` quedó `update_failed`; los logs muestran `Port scan timeout reached, no open ports detected`. No hay evidencia suficiente para atribuir el fallo a una causa interna concreta.
+- Los nombres de las variables directas principales aparecen en Render; la consulta no revela valores ni variables provenientes de grupos vinculados. No se leyeron ni modificaron secretos.
+- Supabase InMemori (`sxarcjyqrvxbpudgahat`) figura `ACTIVE_HEALTHY`, PostgreSQL 17.12. Los asesores de seguridad y salud consultados devolvieron cero issues en esa consulta. El asesor de performance sí devolvió recomendaciones de índices y otros avisos; no se aplicaron cambios remotos.
+- Los cuatro documentos maestros fueron consultados desde `main`. El Prompt Maestro de Mejoras Futuras quedó sin cambios.
+
+**Implementación en main**
+- Se creó `src/lib/runtime-health-dependencies.ts` para centralizar probes de Supabase, supervisor y FFmpeg.
+- `src/app/api/health/route.ts` ahora utiliza el handler de readiness y responde 200 solo cuando las dependencias críticas están disponibles; los fallos responden 503.
+- Se conserva `/api/health/ready` usando las mismas dependencias compartidas.
+- Se creó `src/app/api/health/live/route.ts` como liveness HTTP inmediata, independiente de dependencias.
+- `start.sh` espera `/api/health/live` antes de iniciar workers. Esto evita esperar la readiness del supervisor antes de haber iniciado los workers.
+- Se actualizaron `tests/runtime-health-http.test.ts` y `tests/runtime-startup-contract.test.ts` para cubrir ambos contratos y la secuencia de arranque.
+- Commits: `ff4d8f5d530a6b44f5bc84b09f35ad0e0d951fc9`, `ae6f10d00e99930ae4d678f23c51fac97b2f0fa7`, `21336416d1be5677bdcdfd95a23440d160f29199`, `44673f74cbc999dd44cc5bf92a27bd153be2828e`, `9d9e18a93a4dcf1e76c98ff6b8eaab4926adab0b`, `dcf70c950939aed422d19631c65261eb82afa2e1`, `a334f89940a08058f84fa7bfef42bf4c0aa09e2d`.
+- CI automática asociada aún no aparece en la consulta de runs ni en el estado combinado del commit final. No se inició ni reintentó workflow manualmente. Hito 253 queda pendiente de CI y de validación real posterior; no se realizó deploy ni se afirma que el cambio resuelva por sí solo el fallo histórico de binding.
+- Complementos: GitHub, Render, Supabase y Context7 utilizados para código/documentación, diagnóstico y verificación read-only. Figma, fal y Automations no se usaron por no ser pertinentes a este cambio.
+
+**Seguimiento porcentual:** se conserva el **96% global provisional** documentado. El Prompt Maestro exige no aumentar por commits o pruebas aisladas. La documentación disponible no define una matriz numérica de pesos por módulo; por tanto, no se inventa un nuevo porcentaje ponderado ni se presenta el 96% provisional como un cálculo actualizado. La evaluación ponderada integral debe establecer pesos explícitos por dominio de alcance y puntuar cada dominio con evidencia funcional/operativa, separando CI, integración y runtime.
