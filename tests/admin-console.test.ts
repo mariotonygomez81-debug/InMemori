@@ -340,7 +340,9 @@ test("admin console uses responsive workspace navigation with a desktop sidebar 
   assert.match(ui,/aria-label="Secciones administrativas"/);
   assert.match(ui,/label className="block lg:hidden"/);
   assert.match(ui,/<select value=\{tab\} onChange=/);
-  assert.match(ui,/nav className="hidden gap-1 pb-1 lg:flex lg:flex-col"/);
+  assert.match(ui,/nav className="hidden gap-5 pb-1 lg:flex lg:flex-col"/);
+  assert.match(ui,/<optgroup key=\{group\.label\} label=\{group\.label\}>/);
+  assert.match(ui,/group\.items\.map\(\(\[id,label\]\)=>/);
   assert.match(ui,/lg:sticky lg:top-5/);
   assert.match(ui,/aria-current=\{tab===id\?"page":undefined\}/);
   assert.match(ui,/min-w-0/);
