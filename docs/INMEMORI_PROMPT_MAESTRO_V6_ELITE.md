@@ -4167,3 +4167,39 @@ El Centro de Administración debe mantener una arquitectura de aplicación con v
 - Complementos utilizados: GitHub para leer los cuatro documentos rectores, código y pruebas, y registrar cambios; Render para inspeccionar el espacio InMemori, servicio, ruta de health check, variables (solo nombres), deploys y logs; Supabase para verificar estado del proyecto y consultar asesores de seguridad/performance; Context7 para confirmar la documentación vigente disponible de Next.js 15.5.x.
 - Figma no se utilizó porque este Hito no modifica pantallas ni necesita editar diseños; fal no se utilizó porque no requiere generar recursos multimedia; Automations no se utilizó porque no hay una tarea programada o evento recurrente que ejecutar. No se inventa uso de complementos irrelevantes.
 - Progreso global: mantener **96% provisional**. No incrementar por commits o pruebas estáticas; el nuevo contrato necesita CI y validación de runtime antes de computar avance funcional ponderado.
+
+
+## HITO 254 — matriz explícita de avance global ponderado (2026-12-29)
+
+La evaluación separa implementación, CI, integración conectada y validación E2E/operativa. La matriz usa dominios del alcance original V6 y pesos que suman 100%; no se pondera por cantidad de commits, hitos o pruebas aisladas.
+
+### Regla de puntuación por dominio
+- 100: recorrido completo verificado de extremo a extremo en entorno real, con evidencia reproducible.
+- 85: implementación sustancial y CI de aplicación aprobada; falta verificación E2E real/autenticada o visual.
+- 70: funcionalidad implementada y cubierta parcialmente, pero una dependencia real, cuenta, credencial o integración bloquea su comprobación completa.
+- 65: implementación existente, con dependencia crítica aún no disponible o sin prueba real de la integración.
+- Entre niveles: solo cuando evidencia adicional documentada lo justifique; todo cambio debe citar la evidencia.
+
+### Matriz de ponderación vigente
+
+| Dominio | Peso | Puntuación | Aporte ponderado | Evidencia y límite |
+|---|---:|---:|---:|---|
+| Experiencia de Usuario y recorridos UI | 15% | 85% | 12,75 | Vistas independientes de dashboard y navegación responsive; CI #2266. Sin E2E visual autenticado completo. |
+| Ciclo de vida de historias/homenajes | 20% | 80% | 16,00 | Creación, borradores, edición, vista previa, publicación/retiro y panel de historias implementados en hitos anteriores; la cadena completa de una cuenta real no está verificada E2E en esta evaluación. |
+| Administración de plataforma | 15% | 85% | 12,75 | Secciones con deep links y alcance autorizado por servidor; CI #2273. No hay evidencia de una cuenta administradora real completando todo el flujo. |
+| Autenticación, cuentas y privacidad | 10% | 70% | 7,00 | Pantallas y controles de cuenta/privacidad implementados; el bootstrap de una cuenta administradora real y el recorrido autenticado completo siguen sin evidencia. |
+| Comercio, planes y pagos | 10% | 65% | 6,50 | Planes, gates de pago y verificación de estados implementados; credenciales de Mercado Pago y transacciones E2E reales no están verificadas en la evidencia disponible. |
+| Portal B2B y conciliación | 10% | 70% | 7,00 | Portal, comisiones y herramientas de conciliación presentes y con contratos automatizados; no se verificó una liquidación real de punta a punta. |
+| Multimedia, almacenamiento y workers | 10% | 65% | 6,50 | Cola, supervisor, render y contratos de workers implementados; credenciales YouTube/servicios IA y subida/render real de extremo a extremo no están confirmados. |
+| Infraestructura e integraciones operativas | 10% | 70% | 7,00 | Supabase ACTIVE_HEALTHY y servicio Render existente; el HEAD actual no está desplegado y el keepalive de documentación sigue separado de la CI de aplicación. |
+
+**Cálculo:** (15×85 + 20×80 + 15×85 + 10×70 + 10×65 + 10×70 + 10×65 + 10×70) / 100 = **75,50%**.
+
+Este 75,50% es el primer avance global ponderado bajo esta matriz, con puntuaciones conservadoras basadas en la evidencia documental y de CI disponible. Sustituye como indicador calculado al 96% manual/provisional anterior; no significa que se haya perdido código ni que el 96% anterior fuera una medición comparable. La diferencia refleja que la estimación anterior no separaba cobertura implementada de recorridos reales, credenciales, E2E y operación. Mantener la matriz fija para comparaciones futuras; modificar pesos solo mediante decisión documentada y sin ajustar retrospectivamente para inflar el resultado.
+
+### Hito 254 — robustez temporal del Centro de Administración
+- El formateador de fechas del directorio de usuarios, directorio de homenajes e historial de auditoría valida valores ausentes o inválidos y presenta «Fecha no disponible», evitando que datos corruptos rompan el render.
+- Las tres fechas se exponen con semántica HTML \`time\` y \`dateTime\` basado en el timestamp original.
+- Implementación: \`459b4568b097e28fc863b6738adf8521d1cc25f8\`. Regresión: \`7c0f8e4f1b215b299b34c23e11f3b3c48f91b9cc\`.
+- CI de aplicación #2278/#2279 en cola al registrar; no declarar validación hasta observar su resultado. Keepalive #236/#237 no es CI de aplicación.
+- Sin cambios de API, SQL, RLS, roles, pagos, Supabase remoto, Storage, Render o despliegue. El backlog de Mejoras Futuras no se ejecuta.
