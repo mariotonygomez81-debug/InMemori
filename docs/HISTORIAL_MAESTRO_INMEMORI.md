@@ -9907,3 +9907,37 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - El run separado de keepalive 52426097225 seguía pendiente y no forma parte de la evidencia de aprobación de CI de aplicación.
 - Resultado: Hito 233 cerrado como diagnóstico, corrección preparada y pruebas CI aprobadas. No se declara validación en Render ni causa raíz confirmada. Progreso global 96% provisional.
 
+
+## Seguimiento de construcción — Hito 234 (2026-12-29, continuación)
+
+**Base de trabajo:** se verificó main desde el HEAD indicado por la continuación. La rama principal quedó en 2846d2dbadb11a7c7de76d559669fc06a0aaa09b tras las mejoras incrementales descritas abajo.
+
+**CI previo confirmado:**
+- GitHub Actions #2197, run 52436367991, job 162208336878: completed / success.
+- TypeScript estricto, pruebas de aplicación y ESLint: SUCCESS.
+
+**Interfaz implementada:**
+- src/components/admin/AdminConsole.tsx: accesos operativos del resumen a Órdenes, Homenajes, Denuncias, Soporte, Comisiones B2B, Videos YouTube y Herramientas, manteniendo la navegación de las secciones existentes.
+- tests/admin-console.test.ts: prueba del bloque, adaptación responsive y destinos de los accesos.
+- src/app/dashboard/page.tsx: acceso directo a Soporte/Ayuda en la navegación inferior móvil; pasa de seis a siete destinos y mantiene Cuenta, Avisos, Órdenes, Historias, Crear e Inicio.
+- tests/dashboard-workspace.test.ts: prueba de presencia y destino del acceso móvil a Soporte.
+- Commits: ccb8b15b5dc3ac0a55284e6220eb307cccae000e, acc991e3f267bf364ddb5f3ee10980683f07cb81, 6cf5ead4ba99f9af1ab4323476459b1e606f209e, 2846d2dbadb11a7c7de76d559669fc06a0aaa09b.
+
+**CI del cambio más reciente:**
+- Run #2200, 52436547442, job 162208935583, para HEAD 2846d2dbadb11a7c7de76d559669fc06a0aaa09b: estaba in_progress durante esta anotación; no se declara aprobado hasta recibir su conclusión final.
+- El workflow automático #2198, run 52436372149, del commit anterior acc991e3 terminó SUCCESS.
+
+**Supabase — revisión de solo lectura:**
+- Proyecto sxarcjyqrvxbpudgahat; el diagnóstico de seguridad identifica una advertencia de protección de contraseñas filtradas desactivada y siete funciones SECURITY DEFINER invocables por authenticated.
+- Se inspeccionaron las definiciones y ACL de las siete funciones. Las funciones de fotos y transferencia de borradores verifican auth.uid() contra el propietario o usuario autenticado; get_current_admin_access() e is_admin() consultan exclusivamente los permisos del usuario autenticado; retry_youtube_upload() comprueba que el homenaje asociado pertenece al usuario autenticado.
+- Los avisos son de exposición/ejecución y no demuestran por sí mismos una escalada de privilegios. No se revocaron permisos ni se alteraron funciones porque son rutas RPC usadas por flujos legítimos y no se encontró evidencia suficiente para una modificación segura. La protección de contraseñas filtradas queda como ajuste de configuración de Auth pendiente de decisión/verificación, sin cambios remotos en este seguimiento.
+- No se aplicaron migraciones, no se escribieron datos y no se modificó Storage.
+
+**Render y evidencia visual:**
+- Servicio principal srv-dcia3jec6qcc73b60s00: activo/no suspendido, plan Free, AutoDeploy no, trigger off, preview deployments off. No se desplegó ni reinició.
+- No hay herramienta de navegador/Playwright disponible para capturar la versión actual de main; Figma screenshot/capture no puede demostrar el HEAD actual sin una sesión o preview de esa versión. No se adjuntan capturas de la versión desplegada antigua como si fueran evidencia del HEAD actual.
+- Hito 234 permanece abierto. No se documenta cierre hasta disponer de evidencia visual auténtica móvil y escritorio de la versión actual.
+
+**Complementos utilizados y resultados:** GitHub (lectura/escritura de archivos, commits, CI y estado de rama); Supabase (estado, issues y consultas SQL de solo lectura para ACL/definiciones); Render (servicio y configuración de AutoDeploy). Figma no se utilizó porque no existía un preview de HEAD actual que pudiera capturarse con fidelidad.
+
+**Progreso:** se conserva 96% provisional como referencia global; no se incrementa por estos cambios incrementales ni se presenta como evaluación integral.
