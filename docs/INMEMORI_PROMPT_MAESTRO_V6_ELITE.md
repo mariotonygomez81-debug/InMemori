@@ -4055,3 +4055,8 @@ La tarjeta «Mis historias» debe mostrar el total exacto devuelto por el conteo
 ### Hito 239 — desglose global exacto de historias (2026-12-29)
 
 La tarjeta «Mis historias» del dashboard complementa el total exacto con conteos server-side exactos de borradores privados y publicaciones visibles. Los conteos usan consultas head-only y permanecen acotados al usuario autenticado y a historias no archivadas. Si un conteo auxiliar no está disponible, la interfaz conserva el fallback sobre el conjunto inicial cargado; el total principal mantiene su estado de error independiente. No se modifican permisos, RLS, rutas, publicación ni datos. Se añaden pruebas de contrato para los filtros y fallbacks. Sin escrituras remotas, dependencias, recursos nuevos ni cambios en Render.
+
+
+### Hito 240 — conteo global exacto de pagos verificados en el dashboard (2026-12-29)
+
+La tarjeta «Mis órdenes» utiliza un conteo server-side exacto y head-only, limitado al usuario autenticado, para órdenes en estados de pago/producción que además tienen paid_at, mp_payment_id y mp_provider_status = approved. Si el conteo auxiliar no está disponible, el resumen conserva el fallback sobre las primeras órdenes cargadas y comunica ese alcance. Se preservan las verificaciones de pago por orden y los gates de plan. No se modifican permisos, RLS, datos ni integraciones remotas.
