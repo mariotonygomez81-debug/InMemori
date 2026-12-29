@@ -1545,3 +1545,8 @@ CI #2251 confirmó 472/472 pruebas, TypeScript estricto, npm audit sin vulnerabi
 - Diferenciar el mensaje individual, el total actualizado y la ausencia de avisos pendientes. No anunciar éxito antes de la confirmación del servidor.
 - Mantener errores en una región `alert` separada, sin alterar filtros, paginación, contador, estilos de estado leído/no leído ni contratos de API.
 - La regresión automatizada cubre los mensajes y atributos de accesibilidad. La aprobación CI no equivale a inspección visual E2E.
+
+
+## Hito 248 — feedback accesible de filtros de Notificaciones (2026-12-29)
+
+Al cambiar los filtros «Todos» y «Sin leer», la interfaz comunica el filtro aplicado mediante la región viva accesible ya existente. El anuncio se produce solo tras cargar correctamente la primera página y se consume una vez; no debe repetirse al refrescar ni al paginar. Mantener botones con `aria-pressed`, estados de carga, errores, contador y paginación. No anunciar un filtro como aplicado si la consulta falla o queda obsoleta.
