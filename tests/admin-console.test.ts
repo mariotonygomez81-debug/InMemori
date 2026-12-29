@@ -303,8 +303,8 @@ test("global-scope grant and revoke require an explicit validated reason and aud
   assert.match(ui,/openAccessRequest\("grant",selectedUser\)/);
   assert.match(ui,/openAccessRequest\("revoke",u\.id\)/);
   assert.match(ui,/async function submitAccessRequest\(\)/);
-  assert.match(ui,/if\(accessRequest\.action==="grant"\)/);
-  assert.match(ui,/if\(accessRequest\.action==="revoke"\)/);
+  assert.match(ui,/accessRequest\.action==="grant"\?"POST":"DELETE"/);
+  assert.match(ui,/accessRequest\.action==="grant"\?\{scope:grantScope\}:\{\}/);
   assert.doesNotMatch(ui,/window\.prompt|window\.alert/);
   assert.doesNotMatch(ui,/admin_console_grant|admin_console_revocation/);
   assert.match(api,/reasonCode: z\.string\(\)\.trim\(\)\.regex/);
