@@ -4089,3 +4089,12 @@ La primera ejecución automática #2247 (run `52551455614`) detectó una única 
 ## Hito 244 — semántica accesible de fechas en mensajes de soporte administrativo
 
 En la bandeja administrativa, las marcas temporales de cada mensaje deben conservar el texto localizado `es-AR` y exponerse mediante un elemento HTML `<time>` con `dateTime` igual al `created_at` original. Si el valor no se puede parsear, se conserva el fallback visible «Fecha no disponible» y no se genera una fecha artificial. No cambiar contratos API, persistencia, permisos ni orden del historial. Mantener el panel responsive y la carga paginada existente. La prueba de regresión debe comprobar el atributo `dateTime` y el fallback. No declarar validación visual E2E ni despliegue por el solo hecho de superar CI.
+
+
+## Cierre Hito 244 — CI #2250
+
+El CI automático #2250 (run `52555908963`) terminó `completed / success`. Evidencia del job `app-checks`: TypeScript estricto SUCCESS; suite TAP 471/471 pass, 0 fail, 0 cancelled, 0 skipped; `npm audit` reportó 0 vulnerabilidades; ESLint SUCCESS con 0 errores y 5 advertencias. La regresión `admin support message timestamps expose machine-readable time semantics with a safe fallback` pasó. Hito 244 queda validado por CI, sin afirmar E2E visual ni despliegue.
+
+## Hito 245 — semántica y fallback de fechas en el Centro de Soporte del titular
+
+Extender la misma corrección de accesibilidad y resiliencia a la conversación del Centro de Soporte del titular: renderizar cada timestamp de mensaje dentro de `<time dateTime={message.created_at}>`, conservar el formato `es-AR` y mostrar «Fecha no disponible» cuando la fecha no sea válida. Mantener el orden cronológico, el diseño existente y la carga incremental. Agregar regresión específica de titular. No alterar API, permisos ni persistencia.
