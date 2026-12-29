@@ -10124,3 +10124,16 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Las tres fallas eran aserciones históricas de `tests/dashboard-workspace.test.ts` que seguían exigiendo `grid-cols-7`, aunque el Hito 237 sustituyó deliberadamente esa cuadrícula por navegación horizontal desplazable. Una cuarta aserción verificaba el fragmento JSX usando secuencias escapadas `\\n` en vez de saltos de línea reales.
 - Se actualizan las aserciones para verificar el contrato actual de navegación flexible y la estructura JSX real. Se conservan las verificaciones de siete destinos, etiquetas, iconos, foco visible y safe-area.
 - CI automático posterior pendiente; no se inicia manualmente. Sin escrituras remotas, despliegues ni cambios de Render.
+
+
+### Hito 238 — conteo exacto de historias en el dashboard (2026-12-29)
+
+**Objetivo:** hacer más preciso el resumen de Mi espacio sin alterar permisos, consultas de colección ni paginación.
+
+**Implementación:** la tarjeta «Mis historias» ahora muestra el valor memorialsCount devuelto por Supabase con count exact; usa la longitud de los registros cargados solo como fallback si el conteo no está disponible. Se mantiene el mensaje de error cuando falla la consulta y el desglose de borradores/publicaciones continúa explicitando que corresponde a las primeras historias cargadas.
+
+**Archivos:** src/app/dashboard/page.tsx, tests/dashboard-workspace.test.ts, Prompt Maestro V6 y Prompt Maestro UI/UX V3.
+
+**Verificación previa:** Hito 237 validado por CI #2229 (run 52517679312): TypeScript estricto, suite de aplicación y ESLint SUCCESS. La validación de Hito 238 queda a cargo del CI automático posterior al commit.
+
+**Límites:** no se modifican datos, RLS, APIs, permisos, Supabase remoto, Storage ni Render. No se añaden dependencias ni recursos.

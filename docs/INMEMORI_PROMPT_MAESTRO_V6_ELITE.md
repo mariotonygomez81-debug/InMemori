@@ -4036,3 +4036,8 @@ La navegación inferior de Mi espacio debe seguir siendo usable en teléfonos es
 ### Corrección Hito 237 — estructura JSX y layout de accesos
 
 El enlace «Saltar al contenido principal» y el elemento `main` deben quedar agrupados dentro de un fragmento JSX para mantener un único elemento raíz del retorno. En la navegación inferior desplazable, cada enlace necesita tanto `display:flex` como su ancho mínimo flexible; la utilidad de la propiedad `flex` no sustituye la clase de display. Mantener pruebas que detecten ambas regresiones.
+
+
+### Hito 238 — precisión del resumen de historias en Mi espacio
+
+La tarjeta «Mis historias» debe mostrar el total exacto devuelto por el conteo server-side de Supabase (count: exact), en lugar de estimar el total como «51+» cuando la consulta paginada supera los 50 registros. Mantener la paginación de las colecciones y aclarar que los desgloses de borradores/publicaciones corresponden al conjunto cargado cuando no se calcula un desglose global. Si la consulta falla, conservar el estado no disponible y no mostrar un cero engañoso.

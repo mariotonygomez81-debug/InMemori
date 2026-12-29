@@ -35,6 +35,11 @@ test("member workspace exposes responsive navigation to every existing dashboard
   assert.match(dashboard, /lg:grid-cols-\[248px_minmax\(0,1fr\)\]/);
 });
 
+test("dashboard displays the exact server-side story total when available", () => {
+  assert.match(dashboard, /memorialsCount \\?\\? initialStories\\.length/);
+  assert.match(dashboard, /count: "exact"/);
+});
+
 test("dashboard keeps existing authenticated and payment-gated actions", () => {
   assert.match(dashboard, /if \(authError \|\| !user\) redirect\("\/login"\)/);
   assert.match(dashboard, /Abrir Centro de Administración/);

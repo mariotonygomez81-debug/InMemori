@@ -1471,3 +1471,8 @@ En anchos móviles estrechos, la barra de siete accesos de Mi espacio utiliza de
 ### Hito 237 — detalle de implementación responsive
 
 Cada acceso de la barra inferior móvil combina explícitamente `display:flex` con una base flexible mínima de 3.25rem. El enlace de salto y el contenido principal se agrupan en un fragmento JSX válido. Preservar estas dos condiciones al modificar el dashboard.
+
+
+## Hito 238 — resumen exacto de la biblioteca personal
+
+La tarjeta «Mis historias» del dashboard debe priorizar el total exacto que ya entrega la consulta server-side de Supabase (count exact), evitando presentar un valor aproximado «51+» cuando existe un conteo exacto disponible. Mantener el fallback acotado al total cargado si el conteo es nulo y preservar el estado de error. Los subtotales de borradores y publicaciones deben seguir identificándose como relativos al conjunto cargado, salvo que se implemente un conteo global real.
