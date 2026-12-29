@@ -23,3 +23,12 @@ test("confirmed notification read actions announce their result through a polite
   assert.match(source, /No había notificaciones pendientes de lectura\./);
   assert.match(source, /setStatusMessage\(id/);
 });
+
+test("notification filter changes announce the applied filter after a successful first-page load", () => {
+  assert.match(source, /const announceFilterChange = useRef\(false\)/);
+  assert.match(source, /if \(!append && announceFilterChange\.current\)/);
+  assert.match(source, /Filtro aplicado: se muestran las notificaciones sin leer\./);
+  assert.match(source, /Filtro aplicado: se muestran todas las notificaciones\./);
+  assert.match(source, /announceFilterChange\.current = false/);
+  assert.match(source, /announceFilterChange\.current = true/);
+});
