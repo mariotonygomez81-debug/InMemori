@@ -6,7 +6,7 @@ import { slugifyMemorialName } from "@/lib/memorial-wizard";
 import { GraveLocationCapture } from "@/components/memorials/GraveLocationCapture";
 
 type WizardMemorial = {
-  id: string; slug: string; category: "person" | "pet"; full_name: string;
+  id: string; slug: string; category: "person" | "pet"; story_purpose: "memorial" | "personal_story" | "pet_profile" | "family_album" | "celebration" | "legacy"; life_status: "alive" | "deceased" | "not_specified"; full_name: string;
   birth_date: string | null; death_date: string | null; epitaph: string | null;
   biography_raw?: string | null; biography_ai_enhanced?: string | null;
   cemetery_name: string | null; grave_lat: number | null; grave_lng: number | null;
@@ -19,6 +19,8 @@ export function MemorialWizardForm({ orderId, initialMemorial, published = false
   const router = useRouter();
   const [memorialId, setMemorialId] = useState(initialMemorial?.id ?? null);
   const [category, setCategory] = useState<"person" | "pet">(initialMemorial?.category ?? "person");
+  const [purpose, setPurpose] = useState<WizardMemorial["story_purpose"]>(initialMemorial?.story_purpose ?? "memorial");
+  const [lifeStatus, setLifeStatus] = useState<WizardMemorial["life_status"]>(initialMemorial?.life_status ?? "not_specified");
   const [fullName, setFullName] = useState(initialMemorial?.full_name ?? "");
   const [slug, setSlug] = useState(initialMemorial?.slug ?? "");
   const [slugEdited, setSlugEdited] = useState(Boolean(initialMemorial));
@@ -45,7 +47,7 @@ export function MemorialWizardForm({ orderId, initialMemorial, published = false
       grave_lng: longitude.trim() ? Number(longitude) : null,
       grave_sector_notes: sectorNotes || null
     };
-    const payload = published ? { ...details, biography: biography.trim() || null } : { category, slug, ...details };
+    const payload = published ? { ...details, biography: biography.trim() || null } : { category, slug, story_purpose: purpose, life_status: lifeStatus, ...details };
     try {
       const response = await fetch(
         published && memorialId ? `/api/memorials/${memorialId}/details` : memorialId ? `/api/memorials/${memorialId}/wizard` : `/api/orders/${orderId}/memorial`,
@@ -75,7 +77,7 @@ export function MemorialWizardForm({ orderId, initialMemorial, published = false
 
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block text-sm font-medium">¿A quién recordamos?
-          <select value={category} disabled={published} onChange={e => setCategory(e.target.value as "person" | "pet")} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3 disabled:bg-slate-50 disabled:text-slate-500">
+          <select value={category} disabled={published} onChange={e => { const next = e.target.value as "person" | "pet"; setCategory(next); if (next === "pet" && purpose === "personal_story") setPurpose("pet_profile"); if (next === "person" && purpose === "pet_profile") setPurpose("memorial"); }} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3 disabled:bg-slate-50 disabled:text-slate-500">
             <option value="person">Persona</option><option value="pet">Mascota</option>
           </select>
         </label>
@@ -85,6 +87,22 @@ export function MemorialWizardForm({ orderId, initialMemorial, published = false
           }} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3" placeholder="Nombre completo" />
         </label>
       </div>
+
+      {!published && <div className="grid gap-5 rounded-2xl border border-slate/10 bg-[#FAF9F6] p-4 sm:grid-cols-2">
+        <label className="block text-sm font-medium">Tipo de historia
+          <select value={purpose} onChange={event => setPurpose(event.target.value as WizardMemorial["story_purpose"])} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3">
+            <option value="memorial">Homenaje conmemorativo</option>
+            {category === "person" ? <option value="personal_story">Historia personal</option> : <option value="pet_profile">Perfil de mascota</option>}
+            <option value="family_album">Álbum familiar</option><option value="celebration">Celebración de vida</option><option value="legacy">Legado</option>
+          </select>
+        </label>
+        <label className="block text-sm font-medium">Estado vital
+          <select value={lifeStatus} onChange={event => setLifeStatus(event.target.value as WizardMemorial["life_status"])} className="mt-2 w-full rounded-xl border border-slate/15 bg-white px-3 py-3">
+            <option value="not_specified">Sin especificar</option><option value="alive">En vida</option><option value="deceased">Falleció</option>
+          </select>
+        </label>
+        <p className="text-xs leading-5 text-slate-500 sm:col-span-2">Estos datos definen cómo se presenta la historia. No publican el contenido ni cambian su privacidad.</p>
+      </div>}
 
       <label className="block text-sm font-medium">{published ? "Enlace QR (se conserva al editar)" : "Enlace corto del homenaje"}
         <div className="mt-2 flex items-center rounded-xl border border-slate/15 bg-white px-3">
