@@ -640,3 +640,23 @@ test("admin access grants and revocations use an accessible in-app reason dialog
   assert.match(ui,/role="alert" className="mt-2 text-xs text-red-700"/);
   assert.doesNotMatch(ui,/window\.prompt|window\.alert/);
 });
+
+
+test("Hito 252 admin sections are deep-linkable, browser-history aware and permission scoped", () => {
+  const page = read("src/app/admin/page.tsx");
+  const ui = read("src/components/admin/AdminConsole.tsx");
+  assert.match(page, /searchParams: Promise</);
+  assert.match(page, /availableSections.includes(params.section ?? "")/);
+  assert.match(page, /initialTab={initialTab as/);
+  assert.match(ui, /useRouter, useSearchParams/);
+  assert.match(ui, /useState<AdminTab>(initialTab)/);
+  assert.match(ui, /searchParams.get("section")/);
+  assert.match(ui, /router.push("\/admin\?section="\+next/);
+  assert.match(ui, /router.replace("\/admin\?section=overview"/);
+  assert.match(ui, /allowedTabs.includes(next)/);
+  assert.match(ui, /selectTab(event.target.value as AdminTab)/);
+  assert.match(ui, /selectTab(id)/);
+  assert.match(ui, /aria-current={tab===id?"page":undefined}/);
+  assert.match(ui, /const GLOBAL_TABS: AdminTab\[\]/);
+  assert.match(ui, /const OPERATIONS_TABS: AdminTab\[\]/);
+});
