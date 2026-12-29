@@ -10480,3 +10480,12 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Se añadió `.github/workflows/container-startup-smoke.yml` para construir la imagen Docker, arrancarla en un runner aislado, comprobar HTTP `/api/health/live` y verificar salida 0 al detenerla.
 - CI run `52602723936` SUCCESS sobre `fc037edf85f18a0b3731edd80c8d220b273c50d7`. Se ejecutó el contenedor real sin credenciales externas.
 - Esta prueba acredita construcción y liveness, además del cierre ordenado. La disponibilidad de Supabase, workers con servicios reales y readiness de producción requieren un entorno configurado. Sin cambios en Render ni Supabase. Avance ponderado 76,50%.
+
+## HITO 260 — Videos no listados y QR de YouTube (2026-12-29)
+
+- El titular autorizó que cualquier persona con el enlace pueda reproducir los nuevos videos de los QR. La cuenta prevista es soporte.inmemori@gmail.com.
+- El worker solicita visibilidad no listada y confirma la visibilidad antes de completar la subida. Las subidas privadas anteriores no se modifican automáticamente.
+- Las placas STL de planes con video enlazan directamente al video de YouTube confirmado como no listado. Los planes sin video conservan el enlace al memorial. Las placas anteriores no se reemplazan automáticamente.
+- Migración 083 aplicada en Supabase. Seis comprobaciones de GitHub finalizaron correctamente, incluidas las pruebas de QR, aplicación, PostgreSQL y arranque del contenedor. PR #6 integrada en `f8e871cf7b48934457a6892be723c64879c571f4`.
+- Render informó despliegue `dep-dcq1l6t9el5s73fgggpg` en estado live el 2026-12-29. No se realizó una subida real de prueba a YouTube ni se verificó la identidad del canal mediante OAuth.
+- Avance ponderado documentado sin cambio, 76,50%. Queda pendiente verificar el flujo completo con un video autorizado en producción.
