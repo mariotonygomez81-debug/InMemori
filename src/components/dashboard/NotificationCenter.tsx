@@ -37,6 +37,7 @@ export function NotificationCenter() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const requestSequence = useRef(0);
 
@@ -90,6 +91,7 @@ export function NotificationCenter() {
     const key = id ?? "all";
     setBusy(key);
     setError("");
+    setStatusMessage("");
     try {
       const response = await fetch("/api/notifications", {
         method: "PATCH",
@@ -101,7 +103,13 @@ export function NotificationCenter() {
       if (!response.ok) throw new Error(data.error || "No se pudo actualizar la bandeja.");
       // A read request started before this confirmed mutation must not restore stale read state.
       requestSequence.current += 1;
-      setUnreadCount(current => Math.max(0, current - Number(data.updated ?? 0)));
+      const updatedCount = Number(data.updated ?? 0);
+      setUnreadCount(current => Math.max(0, current - updatedCount));
+      setStatusMessage(id
+        ? "Notificación marcada como leída."
+        : updatedCount > 0
+          ? `${updatedCount} notificaciones marcadas como leídas.`
+          : "No había notificaciones pendientes de lectura.");
       if (filter === "unread") {
         await load(0, false, "unread");
       } else {
@@ -141,6 +149,7 @@ export function NotificationCenter() {
       </div>
 
       {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {statusMessage && <p role="status" aria-live="polite" aria-atomic="true" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-900">{statusMessage}</p>}
       {loading && !items.length ? <p className="mt-5 text-sm text-slate-500">Cargando tus avisos…</p>
         : items.length === 0 && !error ? <div className="mt-5 rounded-2xl bg-[#F4F0E8] p-5"><p className="text-sm font-semibold text-slate-800">{filter === "unread" ? "No tenés avisos pendientes de lectura." : "Todavía no hay novedades."}</p><p className="mt-1 text-sm text-slate-500">{filter === "unread" ? "Cuando llegue un aviso nuevo, va a aparecer acá." : "Cuando haya un cambio en tus pedidos o una respuesta de soporte, lo vas a encontrar acá."}</p></div>
         : <ul className="mt-5 space-y-2">
