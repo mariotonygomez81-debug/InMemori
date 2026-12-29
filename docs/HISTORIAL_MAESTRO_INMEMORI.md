@@ -10172,3 +10172,11 @@ La tarjeta «Mis historias» del dashboard complementa el total exacto con conte
 - Archivos de código/prueba: `src/components/dashboard/StoryCollection.tsx` y `tests/dashboard-workspace.test.ts`. HEAD de código y pruebas: `030d86dfca1d34b6f0cb8b59e3958a5536dd4152`.
 - CI #2236 falló en TypeScript por una assertion de prueba con escapes inválidos; CI #2238 pasó TypeScript pero falló una assertion que no reconocía la expresión de restauración de foco. Ambas causas eran de las nuevas assertions, no de la implementación. Se simplificaron las comprobaciones a cadenas literales y se preservaron las regresiones históricas. CI automático #2240 está en curso para el HEAD corregido; el hito permanece **pendiente de validación CI** hasta su resultado final.
 - No se ejecutaron pruebas ni workflows manuales. No hubo escrituras remotas en Supabase/Storage, despliegues ni cambios en Render. AutoDeploy permanece OFF. El Prompt Maestro de Mejoras Futuras no se modificó.
+
+
+### Hito 241 — resultado final de CI #2241
+- CI automático #2241, run `52526330492`, asociado al HEAD funcional/de pruebas `53b94939a44af4bbcf8c3909ab240d8cb881e9f6`, terminó `completed / success`. Todos los pasos del job `app-checks` fueron SUCCESS.
+- TypeScript estricto: SUCCESS. Suite TAP: 468 pruebas, 468 pass, 0 fail, 0 cancelled, 0 skipped. npm audit: 0 vulnerabilidades. ESLint: 0 errores y 5 advertencias existentes en componentes ajenos al cambio.
+- La ejecución #2240 anterior había fallado únicamente en la assertion de restauración de foco, que esperaba optional chaining en `focus()` cuando el código comprueba primero `isConnected`. Se corrigió la prueba para reflejar el contrato real sin alterar el componente; #2241 confirma la corrección.
+- Hito 241 queda **validado por CI**. No se ejecutaron pruebas locales ni workflows manuales; no se realizó inspección visual E2E.
+- No hubo escrituras remotas en Supabase/Storage, despliegues ni reinicios de Render. AutoDeploy permanece OFF. El backlog de mejoras futuras no se modificó.
