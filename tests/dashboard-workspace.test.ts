@@ -851,7 +851,8 @@ test("Hito 221 applies the Figma editorial layout without replacing real data fl
   assert.match(landing, /Navegación principal/);
   assert.match(dashboard, /inmemori-workspace-sidebar/);
   assert.match(dashboard, /Tus historias, siempre cerca/);
-  assert.match(dashboard, /grid-cols-5/);
+  assert.match(dashboard, /grid-cols-6/);
+  assert.match(dashboard, /href="#ordenes".*Órdenes/);
   assert.match(dashboard, /<StoryCollection/);
   assert.match(dashboard, /<OrderCollection/);
   assert.match(dashboard, /sm:grid-cols-2 2xl:grid-cols-3/);
