@@ -44,6 +44,17 @@ test("dashboard displays the exact server-side story total when available", () =
   assert.match(dashboard, /is_preview_draft", false\)\.eq\("is_public", true\)/);
 });
 
+test("dashboard shows an exact server-side count of verified paid orders", () => {
+  assert.match(dashboard, /count: verifiedPaidOrdersCount/);
+  assert.match(dashboard, /head: true/);
+  assert.match(dashboard, /\.in\("status", \["paid", "queued_render", "ready_to_print", "printed", "shipped"\]\)/);
+  assert.match(dashboard, /\.not\("paid_at", "is", null\)/);
+  assert.match(dashboard, /\.not\("mp_payment_id", "is", null\)/);
+  assert.match(dashboard, /\.eq\("mp_provider_status", "approved"\)/);
+  assert.match(dashboard, /verifiedPaidOrdersCount \?\? paidOrderCount/);
+  assert.match(dashboard, /pagos verificados/);
+});
+
 test("dashboard keeps existing authenticated and payment-gated actions", () => {
   assert.match(dashboard, /if \(authError \|\| !user\) redirect\("\/login"\)/);
   assert.match(dashboard, /Abrir Centro de Administración/);
