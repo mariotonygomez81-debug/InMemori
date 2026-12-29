@@ -617,3 +617,17 @@ test("admin overview politely announces when its server data is refreshing",()=>
   const ui=read("src/components/admin/AdminConsole.tsx");
   assert.match(ui,/<span role="status" aria-live="polite" aria-atomic="true" className="rounded-full border border-\[#4A5D4E\]\/15 bg-white\/70 px-3 py-1\.5 text-xs font-semibold text-slate\/60">\{loading\?"Actualizando datos":"Datos del servidor"\}<\/span>/);
 });
+
+test("admin access grants and revocations use an accessible in-app reason dialog",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/role="dialog" aria-modal="true"/);
+  assert.match(ui,/aria-labelledby="access-reason-title"/);
+  assert.match(ui,/aria-describedby="access-reason-help"/);
+  assert.match(ui,/id="admin-access-reason"/);
+  assert.match(ui,/pattern="\[a-z\]\[a-z0-9_\]\{2,39\}"/);
+  assert.match(ui,/openAccessRequest\("grant",selectedUser\)/);
+  assert.match(ui,/openAccessRequest\("revoke",u\.id\)/);
+  assert.match(ui,/async function submitAccessRequest\(\)/);
+  assert.match(ui,/role="alert" className="mt-2 text-xs text-red-700"/);
+  assert.doesNotMatch(ui,/window\.prompt|window\.alert/);
+});
