@@ -18,6 +18,9 @@ const valid = {
 
 test("wizard accepts person and pet records with optional cemetery location", () => {
   assert.equal(memorialWizardSchema.safeParse(valid).success, true);
+  assert.deepEqual({ purpose: memorialWizardSchema.parse(valid).story_purpose, lifeStatus: memorialWizardSchema.parse(valid).life_status }, { purpose: "memorial", lifeStatus: "not_specified" });
+  assert.equal(memorialWizardSchema.safeParse({ ...valid, story_purpose: "pet_profile" }).success, true);
+  assert.equal(memorialWizardSchema.safeParse({ ...valid, life_status: "alive" }).success, true);
   assert.equal(memorialWizardSchema.safeParse({ ...valid, category: "pet", grave_lat: null, grave_lng: null }).success, true);
   assert.equal(memorialWizardSchema.safeParse({ ...valid, category: "historical" }).success, false);
 });
@@ -238,7 +241,7 @@ test("paid order memorial retries persist the latest wizard fields before acknow
   const updateIndex = route.indexOf(".update({", rpcIndex);
   const responseIndex = route.indexOf("return NextResponse.json({ memorialId: savedMemorial.id }", updateIndex);
   assert.ok(rpcIndex >= 0 && updateIndex > rpcIndex && responseIndex > updateIndex);
-  for (const field of ["slug", "category", "full_name", "birth_date", "death_date", "epitaph", "cemetery_name", "grave_lat", "grave_lng", "grave_sector_notes"]) {
+  for (const field of ["slug", "category", "story_purpose", "life_status", "full_name", "birth_date", "death_date", "epitaph", "cemetery_name", "grave_lat", "grave_lng", "grave_sector_notes"]) {
     assert.ok(route.slice(updateIndex, responseIndex).includes(field + ": input." + field));
   }
   const guardedUpdate = route.slice(updateIndex, responseIndex);
@@ -261,7 +264,7 @@ test("paid order wizard locks every editable field while a save is in flight", (
 
   const guardedForm = form.slice(formStart, formEnd);
   assert.match(guardedForm, /<fieldset disabled=\{busy\}/);
-  for (const field of ["value={category}", "value={fullName}", "value={slug}", "value={birthDate}", "value={deathDate}", "value={epitaph}", "value={cemeteryName}", "value={latitude}", "value={longitude}", "value={sectorNotes}"]) {
+  for (const field of ["value={category}", "value={purpose}", "value={lifeStatus}", "value={fullName}", "value={slug}", "value={birthDate}", "value={deathDate}", "value={epitaph}", "value={cemeteryName}", "value={latitude}", "value={longitude}", "value={sectorNotes}"]) {
     assert.ok(guardedForm.includes(field), "expected editable field inside the busy fieldset: " + field);
   }
   assert.match(guardedForm, /disabled=\{busy \|\| !fullName\.trim\(\) \|\| !slug\.trim\(\)\}/);
@@ -278,6 +281,7 @@ test("paid owner dashboard mounts family and condolence management, and gates ti
   assert.match(page, /content: <MemorialCondolencesManager memorialId=\{memorial\.id\} published=\{published\} \/>/);
   assert.match(page, /\.\.\.\(plan\?\.slug === "legado" \? \[\{\s*id: "capsulas"/);
   assert.match(page, /content: <MemorialTimeCapsulesManager memorialId=\{memorial\.id\} published=\{published\} \/>/);
+  assert.match(page, /story_purpose,life_status/);
   assert.match(page, /is_public,is_preview_draft,published_at/);
   assert.match(page, /const published = Boolean\(memorial\?\.is_public && !memorial\.is_preview_draft && memorial\.published_at\)/);
 });
@@ -433,4 +437,21 @@ test("creation flow models living stories and explicit purposes without publishi
 test("private draft edit persists story purpose and life status without publishing", () => {
  const api=readFileSync("src/app/api/memorials/[id]/route.ts","utf8"); const schema=readFileSync("src/lib/memorial-wizard.ts","utf8"); const form=readFileSync("src/components/memorials/EditMemorialForm.tsx","utf8"); const page=readFileSync("src/app/dashboard/memorials/[id]/page.tsx","utf8");
  assert.match(schema,/story_purpose: z\.enum\(/); assert.match(schema,/life_status: z\.enum\(/); assert.match(form,/story_purpose: purpose, life_status: lifeStatus/); assert.match(form,/Tipo de historia/); assert.match(form,/Estado vital/); assert.match(page,/story_purpose,life_status/); assert.match(api,/\.eq\("is_preview_draft", true\)/); assert.match(api,/\.eq\("is_public", false\)/); assert.match(api,/\.select\("id,slug,category,story_purpose,life_status/);
+});
+
+test("paid memorial wizard persists story purpose and vital status on create and edit", () => {
+  const schema = readFileSync("src/lib/memorial-wizard.ts", "utf8");
+  const form = readFileSync("src/components/memorials/MemorialWizardForm.tsx", "utf8");
+  const create = readFileSync("src/app/api/orders/[orderId]/memorial/route.ts", "utf8");
+  const edit = readFileSync("src/app/api/memorials/[id]/wizard/route.ts", "utf8");
+  assert.match(schema, /story_purpose: z\.enum\(\[.*?\]\)\.default\("memorial"\)/);
+  assert.match(schema, /life_status: z\.enum\(\[.*?\]\)\.default\("not_specified"\)/);
+  assert.match(form, /Tipo de historia/);
+  assert.match(form, /Estado vital/);
+  assert.match(form, /story_purpose: purpose, life_status: lifeStatus/);
+  assert.match(create, /story_purpose: input\.story_purpose/);
+  assert.match(create, /life_status: input\.life_status/);
+  assert.match(edit, /\.update\(parsed\.data\)/);
+  assert.match(edit, /story_purpose,life_status/);
+  assert.match(form, /Estos datos definen cómo se presenta la historia/);
 });
