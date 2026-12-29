@@ -27,7 +27,7 @@ const navigationGroups = [
   ] },
   { label: "Cuenta", items: [
     { href: "#cuenta", label: "Mi cuenta", icon: UserRound },
-    { href: "#soporte", label: "Soporte", icon: UserRound }
+    { href: "#soporte", label: "Soporte", icon: Headset }
   ] }
 ];
 
