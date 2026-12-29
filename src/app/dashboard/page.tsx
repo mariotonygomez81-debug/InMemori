@@ -196,13 +196,13 @@ export default async function DashboardPage() {
         </div>
       </div>
       <nav aria-label="Accesos rápidos" className="fixed inset-x-2 bottom-3 z-40 grid grid-cols-7 gap-0.5 rounded-[1.4rem] border border-white/80 bg-[#FBF9F5]/95 p-2 pb-[max(.5rem,env(safe-area-inset-bottom))] shadow-[0_18px_55px_-20px_rgba(25,31,29,.45)] backdrop-blur-2xl lg:hidden">
-        <a href="#resumen" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><LayoutDashboard size={18}/>Inicio</a>
-        <a href="#historias" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><FileText size={18}/>Historias</a>
-        <a href="#ordenes" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><ShoppingBag size={18}/>Órdenes</a>
-        <a href="#crear" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-[#26352F] text-[9px] font-bold text-[#F8E9D2]"><Heart size={18}/>Crear</a>
-        <a href="#avisos" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><Bell size={18}/>Avisos</a>
-        <a href="#soporte" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><Headset size={18}/>Ayuda</a>
-        <a href="#cuenta" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><UserRound size={18}/>Cuenta</a>
+        <a href="#resumen" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><LayoutDashboard size={18} aria-hidden="true"/>Inicio</a>
+        <a href="#historias" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><FileText size={18} aria-hidden="true"/>Historias</a>
+        <a href="#ordenes" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><ShoppingBag size={18} aria-hidden="true"/>Órdenes</a>
+        <a href="#crear" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-[#26352F] text-[9px] font-bold text-[#F8E9D2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><Heart size={18} aria-hidden="true"/>Crear</a>
+        <a href="#avisos" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><Bell size={18} aria-hidden="true"/>Avisos</a>
+        <a href="#soporte" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><Headset size={18} aria-hidden="true"/>Ayuda</a>
+        <a href="#cuenta" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><UserRound size={18} aria-hidden="true"/>Cuenta</a>
       </nav>
     </main>
   );
