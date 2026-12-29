@@ -232,7 +232,7 @@ export function AdminConsole({accessScope,currentUserId,initialTab}:{accessScope
 
   useEffect(()=>{
     const requested=searchParams.get("section");
-    if(!requested){selectTab("overview");return;}
+    if(!requested){setTab("overview");return;}
     if(allowedTabs.includes(requested as AdminTab)){setTab(requested as AdminTab);return;}
     setTab("overview");
     router.replace("/admin?section=overview",{scroll:false});
