@@ -10016,3 +10016,11 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - CI automática del nuevo código pendiente de resultado al registrar esta entrada. No se ejecutaron workflows manualmente.
 - La evidencia visual auténtica del dashboard Usuario y Centro de Administración, en móvil y escritorio, sigue pendiente. No se utilizará el deploy antiguo ni mockups como sustituto. Hito 234 permanece abierto.
 - Progreso global: **96% provisional**, sin incremento por esta corrección incremental.
+
+## Hito 234 — anuncio accesible de actualización del resumen administrativo (2026-12-29)
+- Resultado final de CI #2209, run ID `52503108232`, commit probado `a1dd40588763978eac308f351b57a9db834f5376`: `completed / success`. El job `app-checks` y todos sus pasos finalizaron SUCCESS: instalación, reporte npm audit, TypeScript estricto, pruebas de aplicación/Wizard/comercio/biografía AI, ESLint y cierre. No hubo fallos reales que corregir.
+- Nueva mejora UI-first: el indicador del resumen del Centro de Administración que alterna «Actualizando datos» y «Datos del servidor» incorpora `role="status"`, `aria-live="polite"` y `aria-atomic="true"`, anunciando los cambios de estado de forma no intrusiva a lectores de pantalla.
+- Prueba de regresión agregada en `tests/admin-console.test.ts`. Commits de código y prueba: `12ae2b63f4586d68172bd9c7a6fde0d7c14322f1` y `ef638831f2c36b948ecf781a20f92d040e4f4adb`. CI automático de esta nueva corrección pendiente de resultado.
+- Se utilizó GitHub connector para verificar CI y HEAD, inspeccionar el panel y registrar el cambio y sus pruebas. No se necesitó Figma para una mejora semántica sin cambio de composición visual.
+- Render permanece sin despliegue ni reinicio, AutoDeploy `no`, trigger `off`; Supabase sin cambios remotos. El documento de mejoras futuras no se modificó.
+- Evidencia visual auténtica de dashboard Usuario y Centro de Administración, móvil y escritorio, sigue pendiente. Hito 234 permanece abierto; progreso global **96% provisional**.
