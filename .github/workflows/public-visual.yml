@@ -5,6 +5,8 @@ on:
     paths:
       - "src/components/marketing/**"
       - "src/app/globals.css"
+      - "src/components/admin/AdminNavigation.tsx"
+      - "src/components/admin/AdminConsole.tsx"
       - "src/app/dashboard/**"
       - "tests/visual/**"
       - ".github/workflows/public-visual.yml"
@@ -13,6 +15,8 @@ on:
     paths:
       - "src/components/marketing/**"
       - "src/app/globals.css"
+      - "src/components/admin/AdminNavigation.tsx"
+      - "src/components/admin/AdminConsole.tsx"
       - "src/app/dashboard/**"
       - "tests/visual/**"
       - ".github/workflows/public-visual.yml"
@@ -41,7 +45,9 @@ jobs:
           cat /tmp/inmemori-visual.log
           exit 1
       - name: Check navigation and contrast at three widths
-        run: node tests/visual/public-navigation.mjs
+        run: |
+          node tests/visual/public-navigation.mjs
+          node tests/visual/admin-navigation.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
