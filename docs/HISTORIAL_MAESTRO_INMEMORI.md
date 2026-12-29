@@ -10335,3 +10335,16 @@ El CI automático #2256 (run `52559679419`) finalizó `completed / success`; el 
 ### Hito 251 — corrección de contratos heredados de navegación
 
 Las ejecuciones automáticas #2263 (run 52580315804) y #2264 (run 52580346741) detectaron dos aserciones históricas que aún esperaban anclas HTML y una aserción de foco que contaba dos ramas condicionales de clases. TypeScript estricto pasó en ambas ejecuciones; la suite informó 477 PASS y 2 FAIL en #2263 y 477 PASS y 3 FAIL en #2264. Se ajustaron únicamente las aserciones de contrato para reflejar enlaces Next.js, rutas de sección y foco visible en ramas de estilo condicional. Commits de corrección: be65b7b449537cc4c952636253144d7e37aa7be2 y 583ced000ed16eae985ba6aab7a3af7415931ce5. No se reintentaron workflows manualmente. CI de la revisión final pendiente.
+
+
+## HITO 251 — cierre de CI #2266
+
+La ejecución automática #2266 (run `52580532272`) finalizó SUCCESS. TypeScript estricto pasó; pruebas 479/479 PASS y 0 FAIL; `npm audit` registró 0 vulnerabilidades; ESLint terminó con 0 errores y 5 advertencias. Esto valida la implementación y las correcciones de contratos de Hito 251. No acredita inspección visual autenticada ni despliegue.
+
+## HITO 252 — rutas estables para las pantallas administrativas (2026-12-29)
+
+- Se incorporó navegación de sección mediante `/admin?section=...` en `src/components/admin/AdminConsole.tsx`, conservando el menú lateral desktop y selector compacto móvil. Los cambios de sección actualizan el historial de navegación y `useSearchParams` restaura la selección al usar Atrás/Adelante.
+- `src/app/admin/page.tsx` valida la sección solicitada contra el alcance real obtenido mediante `getAdminContext()`. Las secciones globales no quedan disponibles para el alcance `operations`; URL desconocida o no permitida vuelve a Resumen. La ruta no sustituye autorización server-side.
+- Se añadieron pruebas de contrato en `tests/admin-console.test.ts` y se adaptaron las pruebas existentes de accesos rápidos a la función de navegación.
+- Commits de implementación: `053f987defa546b30f44ac2fc4d1215b23a06d1f`, `a93ecb7ee66556cfdfaeff50816aa41c222a19e3`, `4ae5fe34f96b6c3aedda2c1b01c31f3d703f5678`, `f48b60a729e21955bd49a0b86e3f7bb77f14b1b3`, `21d50fbabc4c2c8820756ecbbc3399c0a1c613fe`.
+- CI de Hito 252 pendiente. No se modificaron APIs, SQL, RLS, roles, Supabase remoto, Storage ni Render. No se afirma inspección visual autenticada ni despliegue.
