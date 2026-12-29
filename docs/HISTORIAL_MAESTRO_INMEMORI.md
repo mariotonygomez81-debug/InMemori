@@ -9895,3 +9895,15 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Sin deploy, restart, rollback, cambios de variables, plan, recursos o configuración.
 
 **Resultado y límites:** Hito 232 cerrado como verificación operativa del endpoint público y estabilidad observable del servicio. No equivale a E2E autenticado, prueba de pagos ni validación completa de integraciones comerciales. Progreso global **96% provisional**, sin incremento. Prompt Maestro de Mejoras Futuras permanece intacto.
+
+
+## Cierre verificado — Hito 233 (2026-12-29)
+
+- HEAD de main: a7d1ef1cc9a5e9fd5ef377db945130aa1bf5dbf5.
+- GitHub Actions push #2181, run 52426097247, job 162173871218: completed / success. Instalación y auditoría npm completadas; TypeScript strict SUCCESS; pruebas de aplicación/wizard/comercio/biografía IA SUCCESS (incluye test:preview y el contrato de arranque); ESLint SUCCESS.
+- El fallo Render anterior muestra SIGTERM antes de cualquier log de disponibilidad Next.js; no se obtuvo una razón definitiva del evento ni evidencia para atribuirlo a los workers. Causa raíz no demostrada.
+- Se preparó readiness gate en start.sh para iniciar workers solo tras HTTP 200 de /api/health, con timeout y diagnóstico, y se añadieron cuatro pruebas de contrato en tests/runtime-startup-contract.test.ts. Es una defensa preventiva, no una corrección de causa raíz verificada en producción.
+- Render principal srv-dcia3jec6qcc73b60s00: activo/no suspendido, autoDeploy=no, autoDeployTrigger=off, health-check /api/health. No se desplegó ni reinició por instrucción expresa. No se modificó Supabase/Storage ni configuración de Render.
+- El run separado de keepalive 52426097225 seguía pendiente y no forma parte de la evidencia de aprobación de CI de aplicación.
+- Resultado: Hito 233 cerrado como diagnóstico, corrección preparada y pruebas CI aprobadas. No se declara validación en Render ni causa raíz confirmada. Progreso global 96% provisional.
+
