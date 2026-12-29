@@ -2,6 +2,8 @@
 
 **Alcance:** inventario estático de 66 rutas src/app/api/**/route.ts vigentes en la rama de construcción. Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
 
+La copia de compatibilidad `docs/API_SECURITY_MATRIX_HITO036.md` se mantiene alineada en el conteo de rutas para el contrato estático de CI.
+
 ## Controles transversales verificados
 
 - **CSRF:** middleware.ts aplica isCrossSiteMutation a todos los métodos mutadores bajo /api/**. Rechaza Sec-Fetch-Site: cross-site, Origin/Referer de otro origen y mutaciones de navegador sin metadatos same-origin. Solo permite ausencia de Origin/Referer a solicitudes server-to-server que presenten bearer o metadatos de webhook firmado; cada endpoint valida además su secreto/firma.
