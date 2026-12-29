@@ -949,3 +949,21 @@ test("Hito 236 dashboard provides a visible-on-focus skip link to the main conte
   assert.match(dashboard, /<main id="contenido-principal" tabIndex=\{-1\}/);
   assert.match(dashboard, /focus:not-sr-only focus:fixed focus:left-4 focus:top-4/);
 });
+
+
+test("Hito 241 archives private drafts through an accessible in-app confirmation dialog", () => {
+  assert.doesNotMatch(storyCollection, /window\\.confirm\\(/);
+  assert.match(storyCollection, /pendingArchiveStory/);
+  assert.match(storyCollection, /role="alertdialog" aria-modal="true"/);
+  assert.match(storyCollection, /aria-labelledby="archive-story-title"/);
+  assert.match(storyCollection, /aria-describedby="archive-story-description"/);
+  assert.match(storyCollection, /No se eliminarán la historia ni sus fotografías/);
+  assert.match(storyCollection, /onClick=\{\(\) => setPendingArchiveStory\(null\)\}/);
+  assert.match(storyCollection, /changeArchiveState\(story, "archive"\)/);
+  assert.match(storyCollection, /archiveCancelRef\.current\?\.focus\(\)/);
+  assert.match(storyCollection, /event\.key === "Escape"/);
+  assert.match(storyCollection, /event\.shiftKey && document\.activeElement === first/);
+  assert.match(storyCollection, /window\.addEventListener\("keydown", handleDialogKeyDown\)/);
+  assert.match(storyCollection, /archiveTriggerRef\.current\.focus\(\)/);
+  assert.match(storyCollection, /fetch\(\`\\/api\\/memorials\\/\\$\{story\.id\}\\/archive\`, \{ method: "POST"/);
+});
