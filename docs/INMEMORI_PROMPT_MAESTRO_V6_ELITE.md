@@ -4012,3 +4012,11 @@ El diálogo integrado de concesión/revocación de accesos administrativos debe 
  
 ## Continuidad operativa — Hito 235 (2026-12-29)
 La implementación de accesibilidad del diálogo de permisos administrativos y la corrección de sus pruebas se documentan cronológicamente en `docs/HISTORIAL_MAESTRO_INMEMORI.md`. No declarar CI verde por pruebas parciales: el run #2221 falló (462 pass, 1 fail; ESLint omitido). El commit posterior `a90527c03e188984b2b7dba38a343802d3c7eda4` alinea las aserciones con el contrato actual (POST/DELETE y scope solo en concesión), pero debe verificarse una ejecución CI completa asociada antes de cerrar. Mantener el trabajo UI-first sobre `main`, preservar seguridad/privacidad y evitar despliegues o cambios remotos no necesarios. El Prompt Maestro de Mejoras Futuras es un backlog y no debe ejecutarse mientras se completa InMemori 1.0.
+
+
+## Continuidad de construcción — Hito 236 (2026-12-29)
+
+- Prioridad de interfaz: mantener el Centro de soporte cómodo en móvil. La lista de conversaciones y el detalle permanecen apilados en pantallas estrechas; el diseño de dos columnas se activa desde `lg`.
+- La regresión correspondiente vive en `tests/dashboard-workspace.test.ts`. No ampliar alcance con propuestas del backlog: el archivo de mejoras futuras continúa bloqueado para implementación hasta autorización posterior a InMemori 1.0.
+- Criterio de evidencia: CI #2222 confirmó el HEAD anterior (`a90527c03e188984b2b7dba38a343802d3c7eda4`) con TypeScript, 463/463 pruebas y ESLint sin errores; la nueva mejora responsive requiere su propia ejecución CI satisfactoria.
+- Mantener diseño mobile-first, navegación accesible, contenido privado y acciones reales; no sustituir evidencia visual de la aplicación por mockups.
