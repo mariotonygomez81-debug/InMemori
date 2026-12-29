@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight, LayoutDashboard, Heart, Sparkles, CreditCard, Handshake,
-  Menu, X, ShieldCheck, QrCode, MapPin, Image as ImageIcon, LogIn, UserPlus
+  Menu, X, ShieldCheck, QrCode, MapPin, LogIn, UserPlus
 } from "lucide-react";
 import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 import { FreePreviewForm } from "@/components/memorials/FreePreviewForm";
@@ -91,13 +91,13 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
                       <button type="button" onClick={() => navigate("crear")} className="inline-flex min-h-14 items-center justify-center rounded-full bg-[#263A34] px-7 py-4 text-sm font-bold text-[#FFFFFF] shadow-[0_12px_35px_-16px_rgba(217,184,138,.75)] transition hover:-translate-y-0.5 hover:bg-[#354D42] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D9B88A]">
                         Crear vista previa gratis <ArrowRight className="ml-3" size={17} />
                       </button>
-                      <button type="button" onClick={() => navigate("experiencia")} className="inline-flex min-h-14 items-center justify-center rounded-full border border-[#A9B2A6] px-7 py-4 text-sm font-semibold text-[#263A34] transition hover:border-[#D9B88A]/70 hover:bg-[#E9E5DB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                      <button type="button" onClick={() => navigate("experiencia")} className="inline-flex min-h-14 items-center justify-center rounded-full border border-[#A9B2A6] px-7 py-4 text-sm font-semibold text-[#263A34] transition hover:border-[#D9B88A]/70 hover:bg-[#E9E5DB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#805438]">
                         Descubrir InMemori
                       </button>
                     </div>
                     <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[#CFC7B9] pt-5 text-xs font-medium text-[#45554D]">
-                      <span className="inline-flex items-center gap-2"><ShieldCheck size={15} className="text-[#D9B88A]" /> Privado desde el inicio</span>
-                      <span className="inline-flex items-center gap-2"><QrCode size={15} className="text-[#D9B88A]" /> Conexión con QR</span>
+                      <span className="inline-flex items-center gap-2"><ShieldCheck size={15} className="text-[#805438]" /> Privado desde el inicio</span>
+                      <span className="inline-flex items-center gap-2"><QrCode size={15} className="text-[#805438]" /> Conexión con QR</span>
                     </div>
                   </div>
                   <div className="relative mx-auto w-full max-w-[540px]">
@@ -120,7 +120,7 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
 
               <div className="grid gap-8 border-b border-[#D8D0C3] pb-9 md:grid-cols-[.8fr_1.2fr] md:items-end">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[.25em] text-[#A66B4B]">Más que un recuerdo</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[.25em] text-[#805438]">Más que un recuerdo</p>
                   <h3 className="mt-3 max-w-sm font-display text-3xl leading-tight tracking-[-.03em] text-[#17232B] sm:text-4xl">La memoria también merece diseño.</h3>
                 </div>
                 <p className="max-w-2xl text-base leading-8 text-[#626A68] sm:text-lg">Cada homenaje se construye alrededor de una vida real. No es un perfil más: es un lugar propio donde las imágenes, las historias y las voces encuentran su espacio.</p>
@@ -131,25 +131,25 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
                   <span className="font-display text-4xl italic text-[#B77B52]">01</span>
                   <h3 className="mt-4 font-display text-2xl text-[#172B29]">Personas</h3>
                   <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Historias, fotografías y momentos que merecen permanecer.</p>
-                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#A66B4B]">Crear historia <ArrowRight className="ml-2" size={14}/></span>
+                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#805438]">Crear historia <ArrowRight className="ml-2" size={14}/></span>
                 </button>
                 <Link href="/mascotas" className="group border-b border-[#D8D0C3] py-6 text-left transition hover:bg-white/40 md:border-b-0 md:border-r md:px-6">
                   <span className="font-display text-4xl italic text-[#B77B52]">02</span>
                   <h3 className="mt-4 font-display text-2xl text-[#172B29]">Mascotas</h3>
                   <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Un lugar para celebrar esos vínculos que dejan huella.</p>
-                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#A66B4B]">Conocer este espacio <ArrowRight className="ml-2" size={14}/></span>
+                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#805438]">Conocer este espacio <ArrowRight className="ml-2" size={14}/></span>
                 </Link>
                 <Link href="/historias-en-vida" className="group py-6 text-left transition hover:bg-white/40 md:px-6 md:pr-0">
                   <span className="font-display text-4xl italic text-[#B77B52]">03</span>
                   <h3 className="mt-4 font-display text-2xl text-[#172B29]">Familias</h3>
                   <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Un legado compartido para las próximas generaciones.</p>
-                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#A66B4B]">Explorar historias <ArrowRight className="ml-2" size={14}/></span>
+                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#805438]">Explorar historias <ArrowRight className="ml-2" size={14}/></span>
                 </Link>
               </div>
 
               <div className="grid overflow-hidden rounded-[1.8rem] bg-[#E8E1D5] md:grid-cols-[1.1fr_.9fr]">
                 <div className="p-7 sm:p-10">
-                  <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#A66B4B]">Tecnología con propósito</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#805438]">Tecnología con propósito</p>
                   <h3 className="mt-4 max-w-lg font-display text-3xl leading-tight tracking-[-.03em] text-[#17232B] sm:text-4xl">Un pequeño código. Un universo de recuerdos.</h3>
                   <p className="mt-4 max-w-lg text-sm leading-7 text-[#626A68] sm:text-base">La placa con QR abre la historia desde cualquier teléfono. Así, el homenaje acompaña a la familia también fuera de la pantalla.</p>
                 </div>
@@ -169,7 +169,7 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
             {active === "experiencia" && <section className="space-y-6">
               <div className="inmemori-section-intro"><p className="text-xs font-bold uppercase tracking-[.18em] text-[#805438]">Simple, cercano y significativo</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">La memoria merece un lugar para permanecer.</h2><p className="mt-3 text-sm leading-7 text-slate-500">Una experiencia que une el homenaje físico con un espacio digital privado y accesible.</p></div>
               <div className="grid gap-4 md:grid-cols-3">
-                {[{icon:QrCode,title:"Una placa, muchas historias",body:"Un código QR conecta el homenaje físico con un espacio digital dedicado."},{icon:MapPin,title:"Encontrar el lugar",body:"La ubicación de la parcela puede orientar a familiares y visitantes."},{icon:ShieldCheck,title:"Recuerdos protegidos",body:"El acceso y la privacidad se diseñan para cuidar cada historia compartida."}].map(({icon:Icon,title,body},i)=><article key={title} className="rounded-2xl border border-slate-200 bg-white p-6"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F1E7D8] text-[#A66B4B]"><Icon size={22}/></span><p className="mt-5 text-xs font-bold text-slate-400">0{i+1}</p><h3 className="mt-1 font-display text-xl font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{body}</p></article>)}
+                {[{icon:QrCode,title:"Una placa, muchas historias",body:"Un código QR conecta el homenaje físico con un espacio digital dedicado."},{icon:MapPin,title:"Encontrar el lugar",body:"La ubicación de la parcela puede orientar a familiares y visitantes."},{icon:ShieldCheck,title:"Recuerdos protegidos",body:"El acceso y la privacidad se diseñan para cuidar cada historia compartida."}].map(({icon:Icon,title,body},i)=><article key={title} className="rounded-2xl border border-slate-200 bg-white p-6"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F1E7D8] text-[#805438]"><Icon size={22}/></span><p className="mt-5 text-xs font-bold text-[#58645D]">0{i+1}</p><h3 className="mt-1 font-display text-xl font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{body}</p></article>)}
               </div>
               <div className="rounded-2xl bg-slate-950 p-7 text-white sm:p-9"><h3 className="font-display text-2xl font-semibold">Empezá por una vista previa.</h3><p className="mt-2 text-sm text-white/60">No necesitás contratar un plan para explorar el primer borrador.</p><button onClick={()=>navigate("crear")} className="mt-5 inline-flex items-center rounded-xl bg-[#D9B88A] px-5 py-3 text-sm font-bold text-slate-950">Crear gratis <ArrowRight className="ml-2" size={16}/></button></div>
             </section>}
@@ -179,12 +179,12 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
               {plans.length ? <div className="mt-8 grid items-stretch gap-4 lg:grid-cols-3">
                 {plans.map((plan)=><article key={plan.slug} className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${plan.slug==="homenaje"?"border-[#D9B88A] ring-2 ring-amber-100":"border-slate-200"}`}>
                   <div className="flex items-center justify-between gap-2"><h3 className="font-display text-2xl font-semibold">{plan.name}</h3>{plan.slug==="homenaje"&&<span className="rounded-full bg-[#F1E7D8] px-2.5 py-1 text-[10px] font-bold text-[#85543B]">DESTACADO</span>}</div>
-                  <p className="mt-5 text-3xl font-bold tracking-tight">{money(plan.priceArs)}</p><p className="mt-1 text-xs text-slate-400">ARS · precio vigente del catálogo</p><p className="mt-4 text-sm font-semibold text-slate-700">{plan.plaques} placa(s) 3D · hasta {plan.maxPhotos} fotografías</p>
-                  <ul className="mt-5 flex-1 space-y-3 text-sm text-slate-600">{plan.features.map((feature)=><li key={feature} className="flex gap-2"><span className="font-bold text-[#A66B4B]">✓</span>{feature}</li>)}</ul>
+                  <p className="mt-5 text-3xl font-bold tracking-tight">{money(plan.priceArs)}</p><p className="mt-1 text-xs text-[#58645D]">ARS · precio vigente del catálogo</p><p className="mt-4 text-sm font-semibold text-slate-700">{plan.plaques} placa(s) 3D · hasta {plan.maxPhotos} fotografías</p>
+                  <ul className="mt-5 flex-1 space-y-3 text-sm text-slate-600">{plan.features.map((feature)=><li key={feature} className="flex gap-2"><span className="font-bold text-[#805438]">✓</span>{feature}</li>)}</ul>
                   <Link href={`/checkout/${plan.slug}`} className="mt-7 inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white hover:bg-slate-700">Elegir plan <ArrowRight className="ml-2" size={15}/></Link>
                 </article>)}
               </div> : <p role="status" className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-center text-sm text-amber-950">El catálogo de planes no está disponible en este momento. No mostramos precios desactualizados; intentá nuevamente más tarde.</p>}
-              <p className="mt-5 text-center text-xs text-slate-400">La vista previa gratuita no activa un plan ni genera cargos.</p>
+              <p className="mt-5 text-center text-xs text-[#58645D]">La vista previa gratuita no activa un plan ni genera cargos.</p>
             </section>}
 
             {active === "aliados" && <section className="space-y-6">
@@ -266,7 +266,7 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
               </div>
             </section>}
 
-            <footer className="mt-10 flex flex-col gap-2 border-t border-slate-200 pt-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>© InMemori · Sus historias viven para siempre.</span><span>Homenajes digitales · Memorias que trascienden</span></footer>
+            <footer className="mt-10 flex flex-col gap-2 border-t border-slate-200 pt-5 text-xs text-[#58645D] sm:flex-row sm:items-center sm:justify-between"><span>© InMemori · Sus historias viven para siempre.</span><span>Homenajes digitales · Memorias que trascienden</span></footer>
           </div>
         </div>
       </div>
