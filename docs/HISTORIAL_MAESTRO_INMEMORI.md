@@ -10456,3 +10456,9 @@ Aportes: 12,75 + 17,00 + 12,75 + 7,00 + 6,50 + 7,00 + 6,50 + 7,00 = **76,50%**. 
 ### Hito 256 — integración en main
 
 PR #2 fusionada en `418803369e2ebd6a056f9ff87c02749a7f400f59`. CI de aplicación #52597197062 completó 485/485 pruebas, TypeScript y ESLint. La referencia anterior al estado borrador corresponde al momento del registro inicial. Render permanece sin despliegue de este hito.
+
+## HITO 257 — compilación de producción en CI (2026-12-29)
+
+- Se añadió `npm run build` al job de aplicación en `.github/workflows/preview-tests.yml`, después de TypeScript, pruebas y ESLint.
+- Implementación `061233d8855ff4275bdc2be1e96cf7f4e78f18ac`. CI run `52598195615` SUCCESS; la etapa «Next.js production build» terminó correctamente.
+- Esta validación compila la aplicación en CI. Quedan pendientes la validación del contenedor y los recorridos reales de producción. No se modificaron Supabase ni Render. El avance ponderado permanece en 76,50%.
