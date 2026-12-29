@@ -916,3 +916,10 @@ test("Hito 236 keeps support conversations stacked on narrow screens", () => {
   assert.match(supportCenter, /grid gap-3 lg:grid-cols-\[minmax\(150px,\.7fr\)_minmax\(0,1\.3fr\)\]/);
   assert.doesNotMatch(supportCenter, /grid gap-3 sm:grid-cols-\[minmax\(150px,\.7fr\)_minmax\(0,1\.3fr\)\]/);
 });
+
+
+test("Hito 236 dashboard provides a visible-on-focus skip link to the main content", () => {
+  assert.match(dashboard, /href="#contenido-principal"[^>]*>Saltar al contenido principal<\/a>/);
+  assert.match(dashboard, /<main id="contenido-principal" tabIndex=\{-1\}/);
+  assert.match(dashboard, /focus:not-sr-only focus:fixed focus:left-4 focus:top-4/);
+});
