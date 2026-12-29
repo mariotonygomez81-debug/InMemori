@@ -10307,3 +10307,17 @@ El CI automático #2256 (run `52559679419`) finalizó `completed / success`; el 
 - **Límites:** validación automatizada de contrato/código; no se realizó inspección visual E2E ni despliegue. Sin cambios de API, SQL, RLS, roles, permisos, datos remotos, Supabase/Storage, Render o recursos. No se modificó el Prompt Maestro de Mejoras Futuras.
 
 **Hito 249 queda VALIDADO POR CI.**
+
+
+## Hito 250 — vencimiento visible y renovación de enlaces de exportación
+
+**Fecha:** 2026-12-29. **Rama:** `main`.
+
+- **Necesidad:** los enlaces privados de fotos, audios, videos y artefactos QR de la exportación vencen a los diez minutos, pero la UI anterior los seguía mostrando sin indicar cuánto tiempo quedaba ni impedir que se intentaran usar después del vencimiento.
+- **Implementación UI-first:** `src/components/auth/AccountDataExport.tsx` usa `generatedAt` y `mediaDownloadExpiresInSeconds` del payload para calcular el vencimiento. Muestra un contador accesible `role=timer`, actualiza el tiempo restante, oculta las acciones de descarga una vez vencidos los enlaces, indica «Enlace vencido» y ofrece «Preparar nuevos enlaces». Se conserva la descarga JSON y el backend mantiene TTL de 600 segundos, URLs firmadas, alcance de cuenta y permisos sin cambios.
+- **Regresión:** `tests/account-data-export.test.ts` cubre el cálculo de expiración, contador, estado vencido, renovación y ausencia de enlaces descargables tras el vencimiento.
+- **Commits:** UI `fa39f71b3a9d050008f2bbb07a8beefdaaeb183f`; prueba final `bde8c5b0fc82b51a882d0de64fc8fdc8e50e6428`.
+- **CI:** las ejecuciones automáticas #2258, #2259 y #2260 detectaron fallos en aserciones de la prueba nueva (la implementación y TypeScript pasaron en #2258); se ajustó únicamente el contrato de prueba. CI automático #2261, run `52562561844`, terminó `completed / success` sobre el commit de prueba final. Job `app-checks` y todos sus pasos SUCCESS; TypeScript estricto SUCCESS; suite TAP 478 pass, 0 fail, 0 cancelled, 0 skipped; npm audit 0 vulnerabilidades; ESLint 0 errores y 5 advertencias.
+- **Límites:** CI valida tipos, pruebas de contrato y lint; no se realizó inspección visual E2E ni despliegue. Sin cambios en APIs, SQL, RLS, roles, permisos, Supabase/Storage remoto, Render, datos remotos o infraestructura.
+
+**Hito 250 queda VALIDADO POR CI #2261.**
