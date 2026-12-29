@@ -10260,3 +10260,8 @@ El run automático `52556357688` / CI #2251 terminó SUCCESS. El job `app-checks
 **Regresión:** `tests/notification-center.test.ts` verifica el elemento semántico, el timestamp original, la localización y el fallback ante fechas inválidas.
 
 **Commits funcionales:** UI `7aa31555b2b4dd570bd5ab6649be4ba55d30a21b`; prueba `fa9058c27e15232d030e2584a7e9dfc3ea42fa60`. CI automático posterior a estos commits debe verificarse antes de declarar el hito validado. Sin E2E visual ni despliegue afirmados.
+
+
+### Cierre Hito 246 — CI #2254
+
+La regresión de timestamps de Notificaciones quedó incluida en el comando `test:preview` de `package.json`. La ejecución automática #2253 (run `52557933870`) identificó una aserción mal alineada con la expresión de formateo; la implementación TypeScript pasó, pero la suite quedó 473/474 y ESLint no se ejecutó por el fallo previo. Se ajustó la aserción en `06ab7a6694498634b6e9fc638551f439e28e75ef`, sin alterar el comportamiento UI. CI automático #2254 (run `52558131492`) terminó `completed / success`: job `app-checks` y todos sus pasos SUCCESS; TypeScript estricto SUCCESS; suite TAP 474/474 pass, 0 fail; `npm audit` 0 vulnerabilidades; ESLint 0 errores y 5 advertencias. La regresión nueva pasó como parte de la suite. Hito 246 validado por CI, sin afirmar inspección visual E2E ni despliegue.
