@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 
 const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
 const storyCollection = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");
+const supportCenter = readFileSync(join(process.cwd(), "src/components/dashboard/SupportCenter.tsx"), "utf8");
 const orderStatusItem = readFileSync(join(process.cwd(), "src/components/dashboard/OrderStatusItem.tsx"), "utf8");
 const landing = readFileSync(join(process.cwd(), "src/components/marketing/LifeFirstLanding.tsx"), "utf8");
 const adminConsole = readFileSync(join(process.cwd(), "src/components/admin/AdminConsole.tsx"), "utf8");
@@ -908,4 +909,10 @@ test("dashboard summary card icons are decorative and hidden from assistive tech
   for (const icon of ["Heart", "ShoppingBag", "UserRound"]) {
     assert.match(dashboard, new RegExp(`<${icon} size=\\{18\\} className="text-amber-700" aria-hidden="true" />`));
   }
+});
+
+
+test("Hito 236 keeps support conversations stacked on narrow screens", () => {
+  assert.match(supportCenter, /grid gap-3 lg:grid-cols-\[minmax\(150px,\.7fr\)_minmax\(0,1\.3fr\)\]/);
+  assert.doesNotMatch(supportCenter, /grid gap-3 sm:grid-cols-\[minmax\(150px,\.7fr\)_minmax\(0,1\.3fr\)\]/);
 });
