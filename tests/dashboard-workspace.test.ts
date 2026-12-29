@@ -964,7 +964,7 @@ test("Hito 241 archives private drafts through an accessible in-app confirmation
   assert.match(storyCollection, /event\.key === "Escape"/);
   assert.match(storyCollection, /event\.shiftKey && document\.activeElement === first/);
   assert.match(storyCollection, /window\.addEventListener\("keydown", handleDialogKeyDown\)/);
-  assert.ok(storyCollection.includes("archiveTriggerRef.current?.focus()"));
+  assert.ok(storyCollection.includes("archiveTriggerRef.current.focus()"));
   assert.ok(storyCollection.includes("/api/memorials/${story.id}/archive"));
   assert.ok(storyCollection.includes('method: "POST"'));
 });
