@@ -9995,3 +9995,15 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - No se realizaron llamadas de escritura a Supabase ni cambios remotos en sus recursos.
 - Próximo paso válido para desbloquear evidencia: facilitar una sesión de navegador/Computer Use con acceso al checkout de `main`, o un mecanismo local/temporal autorizado que pueda servir exactamente el SHA actual sin tocar Render ni Supabase. Capturar dashboard Usuario y Centro de Administración en móvil y escritorio y registrar URL, viewport, SHA servido y fecha.
 - Hito 234 sigue abierto; progreso global **96% provisional**. CI #2205 permanece confirmado en SUCCESS según el addendum inmediatamente anterior.
+
+
+## Hito 234 — coherencia de navegación Soporte y CI SUCCESS (2026-12-29)
+
+- Se corrigió la iconografía de la barra lateral de escritorio del dashboard Usuario: «Soporte» ahora utiliza `Headset`, en coherencia con «Ayuda» en el dock móvil; «Mi cuenta» conserva `UserRound`. No se modificaron rutas ni comportamiento de backend.
+- Prueba añadida en `tests/dashboard-workspace.test.ts` para comprobar la asociación de Soporte con `Headset` y su destino. Commits: UI `ba95af101c078a2d21cdcdca6adc11cab178dfcb`; test `7d66263c3fb49b1ce98724df062b126c5a239ec1`.
+- CI automático sobre el commit funcional `7d66263c3fb49b1ce98724df062b126c5a239ec1`: run `52502693275`, job `162428349646`, terminó `completed / success`. Instalación, reporte npm audit, TypeScript estricto, pruebas de aplicación/Wizard/comercio/biografía AI, ESLint y pasos de cierre: todos SUCCESS.
+- La especificación UI/UX se actualizó con esta mejora en el commit documental `b664a2ccec79ef39bdf908954ec9e91183880951`. El HEAD de `main` antes de este nuevo registro histórico era ese SHA; los commits documentales no alteran el código probado.
+- **Evidencia visual:** se volvió a intentar un checkout real de `main` en el entorno local para construir y servir la app sin Render. `git clone --depth 1 --branch main https://github.com/mariotonygomez81-debug/InMemori.git` falló porque el entorno no pudo resolver `github.com`. Por tanto, no se pudo construir/servir el SHA ni generar capturas auténticas. No se usó el sitio Render antiguo, mockups ni imágenes generadas como sustitutos.
+- Render fue reconsultado: servicio `srv-dcia3jec6qcc73b60s00`, `autoDeploy=no`, `autoDeployTrigger=off`, previews `off`, servicio activo/no suspendido. No se desplegó ni reinició. Supabase permanece sin escrituras, migraciones ni cambios remotos no justificados.
+- La ruta viable pendiente sigue siendo una sesión de navegador/Computer Use con acceso al checkout exacto, o una URL temporal autorizada servida desde el SHA actual sin tocar Render ni Supabase. Se requieren capturas de dashboard Usuario y Centro de Administración en móvil y escritorio con URL, viewport, SHA servido y fecha.
+- Hito 234 continúa abierto hasta disponer de esas capturas. Progreso global **96% provisional**, sin incremento ni declaración de cierre.
