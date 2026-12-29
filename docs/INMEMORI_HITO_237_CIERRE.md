@@ -35,3 +35,9 @@ Cambio UI-first preparado en `main`. Hito 237 queda pendiente de CI. Progreso gl
 
 ### Seguimiento CI #2227
 CI #2227 (run `52513328948`) falló en TypeScript por sintaxis inválida en las expresiones regulares de la prueba de regresión (TS1005, TS1517). Se sustituyeron por comprobaciones de inclusión de cadenas literales equivalentes. La validación posterior queda pendiente.
+
+
+### Seguimiento CI #2228 — corrección de regresiones de contrato
+- CI #2228 confirmó que TypeScript estricto pasó, pero fallaron tres aserciones obsoletas en `tests/dashboard-workspace.test.ts`: dos todavía esperaban la cuadrícula rígida `grid-cols-7` y otra buscaba secuencias escapadas en vez de saltos de línea reales.
+- Las aserciones se alinean con la navegación horizontal flexible implementada y con el JSX real. No se cambia la interfaz ni sus siete destinos.
+- La validación final queda pendiente del siguiente CI automático. No declarar Hito 237 cerrado hasta que ese CI termine SUCCESS.

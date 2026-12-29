@@ -28,7 +28,7 @@ test("member workspace exposes responsive navigation to every existing dashboard
   assert.match(dashboard, /safe-area-inset-bottom/);
   assert.match(dashboard, /flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain/);
   assert.ok(dashboard.includes("flex flex-[1_0_3.25rem]"));
-  assert.ok(dashboard.includes('return (\\n    <>\\n      <a href="#contenido-principal"'));
+  assert.ok(dashboard.includes("return (\n    <>\n      <a href=\"#contenido-principal\""));
   assert.ok(dashboard.includes("[scrollbar-width:none]"));
   assert.ok(dashboard.includes("[&::-webkit-scrollbar]:hidden"));
   assert.doesNotMatch(dashboard, /nav aria-label="Navegación de Mi espacio"/);
@@ -858,7 +858,7 @@ test("Hito 221 applies the Figma editorial layout without replacing real data fl
   assert.match(landing, /Navegación principal/);
   assert.match(dashboard, /inmemori-workspace-sidebar/);
   assert.match(dashboard, /Tus historias, siempre cerca/);
-  assert.match(dashboard, /grid-cols-7/);
+  assert.match(dashboard, /flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain/);
   assert.ok(dashboard.includes('href="#ordenes"'));
   assert.ok(dashboard.includes(">Órdenes</a>"));
   assert.match(dashboard, /<StoryCollection/);
@@ -896,7 +896,7 @@ test("Hito 234 composes story and order collections as responsive application ca
 
 
 test("Hito 234 mobile quick navigation exposes support as a first-class destination",()=>{
-  assert.match(dashboard,/grid grid-cols-7 gap-0\.5/);
+  assert.match(dashboard,/flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain/);
   assert.match(dashboard,/<Headset size=\{18\} aria-hidden="true"\/>Ayuda/);
   assert.ok(dashboard.includes('href="#soporte"'));
   assert.match(dashboard,/id="soporte"/);

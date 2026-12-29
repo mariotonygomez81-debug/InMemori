@@ -10116,3 +10116,11 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Causa exacta: expresiones regulares añadidas en la prueba del Hito 237 contenían escapes incorrectos; TypeScript reportó TS1005 en la línea 31 y TS1517 en la 33.
 - Se reemplazan por aserciones `includes` sobre cadenas literales para verificar display flex, ancho mínimo, fragmento JSX y scrollbar sin sintaxis regex frágil.
 - La corrección requiere nuevo CI automático; hasta entonces el Hito 237 sigue pendiente de validación.
+
+
+### Seguimiento CI #2228 — ajuste de regresiones históricas (2026-12-29)
+
+- CI #2228 (run `52517302876`) terminó fallido: TypeScript estricto pasó y npm audit informó cero vulnerabilidades; la suite ejecutó 465 pruebas, con 462 aprobadas y tres fallidas.
+- Las tres fallas eran aserciones históricas de `tests/dashboard-workspace.test.ts` que seguían exigiendo `grid-cols-7`, aunque el Hito 237 sustituyó deliberadamente esa cuadrícula por navegación horizontal desplazable. Una cuarta aserción verificaba el fragmento JSX usando secuencias escapadas `\\n` en vez de saltos de línea reales.
+- Se actualizan las aserciones para verificar el contrato actual de navegación flexible y la estructura JSX real. Se conservan las verificaciones de siete destinos, etiquetas, iconos, foco visible y safe-area.
+- CI automático posterior pendiente; no se inicia manualmente. Sin escrituras remotas, despliegues ni cambios de Render.
