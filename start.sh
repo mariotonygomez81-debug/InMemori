@@ -5,6 +5,7 @@ APP_DIR="${INMEMORI_APP_DIR:-/app}"
 cd "$APP_DIR"
 WEB_PID=""
 WORKER_PID=""
+READY_PID=""
 SHUTTING_DOWN=0
 
 shutdown() {
@@ -13,7 +14,7 @@ shutdown() {
   fi
   SHUTTING_DOWN=1
   echo "[inmemori-entrypoint] stopping web and worker supervisor"
-  for pid in "$WEB_PID" "$WORKER_PID"; do
+  for pid in "$WEB_PID" "$READY_PID" "$WORKER_PID"; do
     if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
       kill -TERM "$pid" 2>/dev/null || true
     fi
@@ -37,7 +38,7 @@ npm run start -- --hostname "$WEB_HOST" --port "$WEB_PORT" &
 WEB_PID=$!
 
 echo "[inmemori-entrypoint] waiting for Next.js HTTP readiness before starting workers"
-if ! INMEMORI_WEB_PID="$WEB_PID" PORT="$WEB_PORT" INMEMORI_WEB_READY_TIMEOUT_SECONDS="$WEB_READY_TIMEOUT_SECONDS" INMEMORI_WEB_READY_INTERVAL_MS="$WEB_READY_INTERVAL_MS" node --input-type=module -e '
+INMEMORI_WEB_PID="$WEB_PID" PORT="$WEB_PORT" INMEMORI_WEB_READY_TIMEOUT_SECONDS="$WEB_READY_TIMEOUT_SECONDS" INMEMORI_WEB_READY_INTERVAL_MS="$WEB_READY_INTERVAL_MS" node --input-type=module -e '
 const pid = Number(process.env.INMEMORI_WEB_PID);
 const port = Number(process.env.PORT || 3000);
 const timeoutSeconds = Number(process.env.INMEMORI_WEB_READY_TIMEOUT_SECONDS || 45);
@@ -74,8 +75,21 @@ while (Date.now() < deadline) {
 
 console.error(`[inmemori-entrypoint] Next.js did not return HTTP 200 from ${url} within ${timeoutSeconds}s`);
 process.exit(1);
-'; then
-  echo "[inmemori-entrypoint] web readiness gate failed; stopping container"
+' &
+READY_PID=$!
+set +e
+wait "$READY_PID"
+READY_EXIT_CODE=$?
+set -e
+READY_PID=""
+
+if [[ "$SHUTTING_DOWN" -eq 1 ]]; then
+  echo "[inmemori-entrypoint] graceful container shutdown complete"
+  exit 0
+fi
+
+if [[ "$READY_EXIT_CODE" -ne 0 ]]; then
+  echo "[inmemori-entrypoint] web readiness gate failed (code=$READY_EXIT_CODE); stopping container"
   shutdown
   exit 1
 fi
