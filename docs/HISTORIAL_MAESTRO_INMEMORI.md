@@ -10470,3 +10470,13 @@ PR #2 fusionada en `418803369e2ebd6a056f9ff87c02749a7f400f59`. CI de aplicación
 - Archivos: `workers/generate_qr_plate.py`, las dos rutas `qr-plate`, `workers/tests/test_qr_plate_origin.py` y `.github/workflows/qr-plate-tests.yml`.
 - Implementación `e7d7ec2a6236c337dee41686f49da3f8230f278f`. La prueba nueva falló antes de la implementación. CI QR `52602020955` y CI aplicación `52602020937` SUCCESS, incluida compilación de producción.
 - Pendiente confirmar el dominio público definitivo antes de fabricar placas físicas. Sin cambios remotos en Supabase ni Render; no se regeneraron placas existentes. Avance ponderado sin cambio, 76,50%.
+
+### Hito 258 — integración
+
+PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
+
+## HITO 259 — arranque real del contenedor (2026-12-29)
+
+- Se añadió `.github/workflows/container-startup-smoke.yml` para construir la imagen Docker, arrancarla en un runner aislado, comprobar HTTP `/api/health/live` y verificar salida 0 al detenerla.
+- CI run `52602723936` SUCCESS sobre `fc037edf85f18a0b3731edd80c8d220b273c50d7`. Se ejecutó el contenedor real sin credenciales externas.
+- Esta prueba acredita construcción y liveness, además del cierre ordenado. La disponibilidad de Supabase, workers con servicios reales y readiness de producción requieren un entorno configurado. Sin cambios en Render ni Supabase. Avance ponderado 76,50%.
