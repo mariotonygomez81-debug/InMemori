@@ -1558,3 +1558,11 @@ Al cambiar los filtros «Todos» y «Sin leer», la interfaz comunica el filtro 
 - Los valores ausentes o inválidos muestran «Fecha no disponible»; no debe renderizarse «Invalid Date» ni fabricarse un instante.
 - Se conserva el flujo existente de consentimiento, solicitud y cancelación. La mejora no añade permisos ni cambia la persistencia.
 - Regresión en `tests/account-deletion.test.ts`; CI #2257: 477/477 pruebas, TypeScript y ESLint aprobados (0 errores, 5 advertencias), npm audit 0 vulnerabilidades.
+
+
+## Aplicación UI — HITO 250 — vencimiento de enlaces de exportación (2026-12-29)
+
+- El panel «Una copia de tus datos» muestra el tiempo restante de los enlaces firmados de archivos multimedia mediante un contador accesible y actualizado.
+- Al vencer, sustituye cada acción «Descargar» por el estado «Enlace vencido» y ofrece preparar una nueva copia para renovar los enlaces; nunca debe aparentar que un enlace vencido sigue disponible.
+- El cálculo usa `generatedAt` y `mediaDownloadExpiresInSeconds` del payload real. Se mantiene el diseño responsive, la descarga JSON y el TTL de diez minutos definido por backend.
+- Regresión en `tests/account-data-export.test.ts`. CI #2261: 478/478 pruebas, TypeScript estricto, npm audit 0 vulnerabilidades, ESLint 0 errores y 5 advertencias. CI no equivale a inspección visual E2E.
