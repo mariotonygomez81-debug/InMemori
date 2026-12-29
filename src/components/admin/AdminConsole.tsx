@@ -476,7 +476,7 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
     <div className="mt-8 grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start">
       <aside className="inmemori-admin-nav rounded-[1.75rem] border border-[#17232B]/10 p-3 shadow-[0_20px_60px_-44px_rgba(23,35,43,.5)] lg:sticky lg:top-5" aria-label="Navegación administrativa">
         <p className="px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-slate/45">Administración</p>
-        <label className="block lg:hidden"><span className="sr-only">Sección de administración</span><select value={tab} onChange={event=>setTab(event.target.value as typeof tab)} className="min-h-12 w-full rounded-xl border border-[#4A5D4E]/20 bg-white px-3 text-sm font-semibold text-[#17232B]">{tabs.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+        <label className="block lg:hidden"><span className="sr-only">Sección de administración</span><select value={tab} onChange={event=>setTab(event.target.value as typeof tab)} className="min-h-12 w-full rounded-xl border border-[#4A5D4E]/20 bg-white px-3 text-sm font-semibold text-[#17232B]">{tabGroups.map(group=><optgroup key={group.label} label={group.label}>{group.items.map(([id,label])=><option key={id} value={id}>{label}</option>)}</optgroup>)}</select></label>
         <nav className="hidden gap-5 pb-1 lg:flex lg:flex-col" aria-label="Secciones administrativas">
           {tabGroups.map(group=><div key={group.label} className="space-y-1">
             <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[.15em] text-slate/40">{group.label}</p>
