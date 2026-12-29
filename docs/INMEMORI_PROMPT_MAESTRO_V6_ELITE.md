@@ -4098,3 +4098,8 @@ El CI automático #2250 (run `52555908963`) terminó `completed / success`. Evid
 ## Hito 245 — semántica y fallback de fechas en el Centro de Soporte del titular
 
 Extender la misma corrección de accesibilidad y resiliencia a la conversación del Centro de Soporte del titular: renderizar cada timestamp de mensaje dentro de `<time dateTime={message.created_at}>`, conservar el formato `es-AR` y mostrar «Fecha no disponible» cuando la fecha no sea válida. Mantener el orden cronológico, el diseño existente y la carga incremental. Agregar regresión específica de titular. No alterar API, permisos ni persistencia.
+
+
+## Cierre Hito 245 — CI #2251
+
+El CI automático #2251 (run `52556357688`) terminó `completed / success`. El job `app-checks` y todos sus pasos finalizaron SUCCESS. TypeScript estricto SUCCESS; suite TAP 472/472 pass, 0 fail, 0 cancelled, 0 skipped; `npm audit` reportó 0 vulnerabilidades; ESLint SUCCESS con 0 errores y 5 advertencias. La regresión `owner support message timestamps expose machine-readable time semantics and invalid-date fallback` pasó. Hito 245 queda validado por CI, sin afirmar E2E visual ni despliegue.
