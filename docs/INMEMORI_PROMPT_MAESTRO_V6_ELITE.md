@@ -4207,3 +4207,43 @@ Este 75,50% es el primer avance global ponderado bajo esta matriz, con puntuacio
 
 ### Hito 254 — cierre de CI de la mejora temporal administrativa
 La ejecución automática de aplicación #2279 (run \`52582977717\`), asociada al commit de pruebas \`7c0f8e4f1b215b299b34c23e11f3b3c48f91b9cc\`, finalizó SUCCESS. El job \`app-checks\` terminó correctamente, incluidos TypeScript estricto, suite de aplicación y ESLint. El cambio de fechas seguras y semántica \`time/dateTime\` queda VALIDADO POR CI. No equivale a inspección visual E2E ni a despliegue. El keepalive #237 fue cancelado y no se utiliza como evidencia de validación de aplicación.
+
+
+## HITO 255 — propósito y estado vital en el asistente de órdenes pagadas (2026-12-29)
+
+### Brecha P0 y evidencia
+La inspección read-only del proyecto Supabase InMemori confirmó un usuario autenticado con perfil \`admin\`, grant \`admin/global\` activo; por tanto, no se repite el bootstrap administrativo. El proyecto está \`ACTIVE_HEALTHY\`. Los conteos actuales observados son 1 usuario Auth, 1 perfil, 1 administrador global y cero historias, órdenes y cuentas B2B. Esto no se usa como prueba de recorridos E2E.
+
+La brecha P0 elegida fue la inconsistencia entre el editor privado (que ya admite \`story_purpose\` y \`life_status\`) y el asistente de historias vinculadas a órdenes pagadas, cuyo esquema, formulario y persistencia omitían ambos campos. Se completó el flujo sin inferir el estado vital ni publicar automáticamente.
+
+### Entrega
+- El asistente pagado incorpora selectores «Tipo de historia» y «Estado vital» en el primer paso.
+- Las opciones de propósito se adaptan a persona/mascota; el cambio de categoría ajusta propósitos incompatibles.
+- \`memorialWizardSchema\` valida los dos campos y conserva defaults seguros para clientes existentes: \`memorial\` y \`not_specified\`.
+- El alta y la edición del borrador pagado guardan ambos campos; la lectura de la página los recupera para que el formulario se rehidrate correctamente.
+- Las modificaciones de historias ya publicadas no incluyen estos campos en el payload de detalles; se preservan las rutas y consentimientos existentes para cambios de estado vital público.
+- Se añadieron regresiones de schema, formulario, persistencia de alta/edición y lectura. No se cambió esquema/migraciones ni se escribieron datos remotos.
+
+### CI y contratos
+- CI aplicación #2285, run \`52587437081\`, SUCCESS sobre \`19848bbbd1d824241ca9c05aab40b98246f8858e\`: TypeScript estricto SUCCESS; 482/482 pruebas PASS; npm audit 0 vulnerabilidades; ESLint 0 errores y 5 warnings.
+- El workflow de contrato Docker detectó inicialmente expectativas estáticas obsoletas desde la separación liveness/readiness del Hito 253: comando de arranque, ubicación de probes y nueva ruta \`/api/health/live\` ausente en la matriz. Se alinearon las pruebas de runtime con \`start.sh\` y \`runtime-health-dependencies.ts\`, y se añadieron la ruta liveness a las dos matrices de seguridad. CI Docker #1745, run \`52587675367\`, SUCCESS.
+- No se ejecutaron workflows manuales, tests locales ni Docker local. Los workflows automáticos fallidos intermedios #1741, #1743 y #1744 fueron corregidos por ajuste de contratos/documentación; el cierre final es #1745 SUCCESS.
+- Sin cambios Render, despliegue, AutoDeploy, Supabase remoto, Storage, proveedores, cobros, RLS o permisos.
+
+### Matriz ponderada — revisión vigente
+Se conserva la ponderación del Hito 254 (15/20/15/10/10/10/10/10). Solo cambia «Ciclo de vida de historias/homenajes», de 80% a 85%: el recorrido pagado ahora conserva el propósito y estado vital en creación/edición, con CI de aplicación aprobada; falta prueba E2E real de una orden pagada y cuenta titular.
+
+| Dominio | Peso | Avance vigente | Aporte |
+|---|---:|---:|---:|
+| Experiencia UI | 15% | 85% | 12,75 |
+| Historias y homenajes | 20% | 85% | 17,00 |
+| Administración | 15% | 85% | 12,75 |
+| Autenticación y privacidad | 10% | 70% | 7,00 |
+| Comercio y pagos | 10% | 65% | 6,50 |
+| B2B y conciliación | 10% | 70% | 7,00 |
+| Multimedia y workers | 10% | 65% | 6,50 |
+| Infraestructura e integraciones | 10% | 70% | 7,00 |
+| **Total** | **100%** |  | **76,50%** |
+
+Cálculo: (15×85 + 20×85 + 15×85 + 10×70 + 10×65 + 10×70 + 10×65 + 10×70) / 100 = **76,50%**. Frente a la línea base de 75,50%, el cambio es +1,00 punto porcentual. No se incrementa el avance de comercio ni infraestructura porque no se verificó una transacción real ni se desplegó el HEAD. La matriz se conserva sin cambiar pesos.
+
