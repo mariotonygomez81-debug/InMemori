@@ -10052,3 +10052,11 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Siguiente mejora UI-first del mismo diálogo: la tecla Escape lo cierra cuando está inactivo y no lo interrumpe durante el envío. Código: `666e8e279406949c61fdedf149f4561c486dddc2`; regresión: `eae4a78ac00631bb52126f0a9c3e803cc6bfa305`. CI del HEAD final pendiente.
 - No se modificaron endpoints, roles, permisos, RLS ni SQL. No se realizaron escrituras en Supabase, despliegues ni reinicios de Render. El backlog de mejoras futuras permanece intacto.
 - Hito 234 sigue abierto por falta de capturas auténticas del dashboard Usuario y Centro de Administración en móvil y escritorio. Progreso global **96% provisional**.
+
+
+## Hito 234 — ajuste de assertion del patrón de motivo (2026-12-29)
+
+- CI #2214 (run `52506741345`) falló en la única regresión de permisos porque la nueva assertion del patrón quedó sobreescapada y buscaba barras invertidas literales en el JSX. La prueba no estaba expresando correctamente el patrón real `[a-z][a-z0-9_]{2,39}`; no era un fallo de la validación del diálogo.
+- Se corrigió el escape de la expresión regular de la prueba, manteniendo el patrón de producción sin cambios. Commit: `5853a794bfc2cd2db7ba52307de92d9c268c1919`. El CI automático de ese HEAD debe completar para confirmar la corrección.
+- La mejora de teclado Escape del diálogo está implementada y cubierta por regresión en `666e8e279406949c61fdedf149f4561c486dddc2` y `eae4a78ac00631bb52126f0a9c3e803cc6bfa305`; se conserva y se verificará junto con la corrección.
+- Sin cambios en backend, permisos, SQL, Supabase o Render. Hito 234 abierto por evidencia visual pendiente. Progreso global **96% provisional**.
