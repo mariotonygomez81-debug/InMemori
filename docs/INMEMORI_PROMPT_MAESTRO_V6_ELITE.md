@@ -4004,3 +4004,7 @@ Esta directriz es obligatoria para las etapas restantes de InMemori 1.0 y preval
 - La operación solo se cierra al confirmar respuesta satisfactoria; los errores del servidor permanecen visibles y el formulario no se descarta ante un fallo.
 - Implementación `84a7d39f2b9bfc5dc049754bec41ee05b8a11ee5`; regresión `ac1fb3e0224931695e946b6e3c6c7a58e9141485`. CI automática pendiente de resultado.
 - Hito 234 sigue abierto por evidencia visual auténtica. Progreso global 96% provisional.
+
+## HITO 234 — diálogo de permisos administrativos: cierre por teclado
+
+El diálogo integrado de concesión/revocación de accesos administrativos debe permitir el cierre con la tecla Escape cuando no exista una operación en curso. Durante el envío, Escape no debe interrumpir la acción ni cerrar el diálogo; Cancelar y el cierre por fondo también permanecen bloqueados mientras la operación está ocupada. Mantener confirmación explícita, validación del motivo, mensaje accesible y cierre tras éxito.
