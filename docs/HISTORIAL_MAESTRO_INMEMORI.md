@@ -10081,3 +10081,14 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - El CI automático del nuevo HEAD debe completar antes de considerar validada esta mejora. No se ejecutaron workflows manualmente.
 - No se realizaron despliegues ni escrituras remotas en Supabase/Storage; no se modificó Render. El backlog de mejoras futuras permanece sin cambios.
 - El porcentaje global se mantiene en **96% provisional**. La evidencia visual auténtica de los paneles Usuario y Administración en móvil y escritorio continúa pendiente; no se declara cierre integral ni validación visual.
+
+
+## Hito 236 — Validación CI #2223 y accesibilidad de navegación por teclado (2026-12-29)
+
+- CI #2223, run `52509942222`, probó el commit `363a40a8e879722a6b28b6760c39b7a45e96b5f3` y concluyó `completed / success`. El job `app-checks` y todos sus pasos terminaron SUCCESS.
+- Evidencia de logs: `npm run typecheck` aprobado; `npm run test:preview` reportó 464 pruebas, 464 pass, 0 fail, 0 cancelled, 0 skipped; `npm run lint` completó con 0 errores y 5 advertencias; `npm audit` reportó 0 vulnerabilidades. Advertencias ESLint: tres usos de `<img>` y dos dependencias de hooks en componentes existentes.
+- Nueva mejora UI-first: enlace de salto por teclado «Saltar al contenido principal» antes del encabezado, visible al recibir foco, con destino `main#contenido-principal` enfocable. Esto permite omitir la navegación repetitiva del dashboard y llegar directamente al contenido.
+- Implementación: `src/app/dashboard/page.tsx`, commit `d3872a11844db12dc297344c49228d2b1248b08c`; regresión en `tests/dashboard-workspace.test.ts`, commit `4a11b82eed31632c37f5f91270a7947bb8526229`.
+- El CI automático de esta última mejora queda pendiente de ejecución/completitud; no declarar validación hasta verificarlo.
+- No hubo despliegues ni escrituras remotas en Supabase/Storage; no se modificó Render. El backlog de mejoras futuras no se ejecutó.
+- Avance global: 96% provisional, sin incremento hasta validar la última mejora y completar evidencia visual funcional.
