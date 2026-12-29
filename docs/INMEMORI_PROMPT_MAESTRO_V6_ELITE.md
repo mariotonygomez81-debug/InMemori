@@ -4203,3 +4203,7 @@ Este 75,50% es el primer avance global ponderado bajo esta matriz, con puntuacio
 - Implementación: \`459b4568b097e28fc863b6738adf8521d1cc25f8\`. Regresión: \`7c0f8e4f1b215b299b34c23e11f3b3c48f91b9cc\`.
 - CI de aplicación #2278/#2279 en cola al registrar; no declarar validación hasta observar su resultado. Keepalive #236/#237 no es CI de aplicación.
 - Sin cambios de API, SQL, RLS, roles, pagos, Supabase remoto, Storage, Render o despliegue. El backlog de Mejoras Futuras no se ejecuta.
+
+
+### Hito 254 — cierre de CI de la mejora temporal administrativa
+La ejecución automática de aplicación #2279 (run \`52582977717\`), asociada al commit de pruebas \`7c0f8e4f1b215b299b34c23e11f3b3c48f91b9cc\`, finalizó SUCCESS. El job \`app-checks\` terminó correctamente, incluidos TypeScript estricto, suite de aplicación y ESLint. El cambio de fechas seguras y semántica \`time/dateTime\` queda VALIDADO POR CI. No equivale a inspección visual E2E ni a despliegue. El keepalive #237 fue cancelado y no se utiliza como evidencia de validación de aplicación.
