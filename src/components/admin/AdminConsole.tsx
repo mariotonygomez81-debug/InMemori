@@ -514,6 +514,20 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
         ].map(([label,value,tone])=><article key={String(label)} className="min-w-0 rounded-2xl border border-[#4A5D4E]/15 bg-[#FAF9F6] p-3 shadow-[0_14px_35px_-30px_rgba(23,35,43,.5)] sm:p-4"><p className="min-h-9 text-xs font-semibold leading-5 text-slate/60">{label}</p><p className="mt-1 text-3xl font-semibold tabular-nums" style={{color:String(tone)}}>{value??(loading?"…":"—")}</p></article>)}
       </div>
       <div className="rounded-2xl border border-[#4A5D4E]/15 bg-[#FAF9F6] p-4">
+        <div><h3 className="font-display text-lg font-semibold">Accesos operativos</h3><p className="text-xs text-slate/55">Abrí directamente las áreas de trabajo más utilizadas.</p></div>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+          {([
+            ["orders","Órdenes"],
+            ["memorials","Homenajes"],
+            ["moderation","Denuncias"],
+            ["support","Soporte"],
+            ["commissions","Comisiones B2B"],
+            ["videos","Videos YouTube"],
+            ["tools","Herramientas"]
+          ] as const).map(([target,label])=><button key={target} type="button" onClick={()=>setTab(target)} className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-[#4A5D4E]/15 bg-white px-3 py-3 text-left text-xs font-semibold text-[#263A34] transition hover:border-[#4A5D4E]/35 hover:bg-[#F5F2EB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A5D4E]"><span>{label}</span><span aria-hidden="true">→</span></button>)}
+        </div>
+      </div>
+      <div className="rounded-2xl border border-[#4A5D4E]/15 bg-[#FAF9F6] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-display text-lg font-semibold">Más indicadores</h3><p className="text-xs text-slate/55">Pagos, publicaciones y procesos de contenido.</p></div><button type="button" onClick={()=>setShowAllMetrics(value=>!value)} aria-expanded={showAllMetrics} className="min-h-10 rounded-full border border-[#4A5D4E]/20 bg-white px-4 py-2 text-xs font-bold text-[#263A34]">{showAllMetrics?"Ocultar indicadores":"Ver indicadores"}</button></div>
         {showAllMetrics&&<div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-3">
           {[
