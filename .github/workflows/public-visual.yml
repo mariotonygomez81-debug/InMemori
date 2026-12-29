@@ -1,0 +1,48 @@
+name: Public navigation and visual contrast
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/components/marketing/**"
+      - "src/app/globals.css"
+      - "tests/visual/**"
+      - ".github/workflows/public-visual.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/components/marketing/**"
+      - "src/app/globals.css"
+      - "tests/visual/**"
+      - ".github/workflows/public-visual.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci --no-audit --no-fund
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Start application
+        run: |
+          npm run dev > /tmp/inmemori-visual.log 2>&1 &
+          for attempt in $(seq 1 120); do
+            if curl --silent --fail http://127.0.0.1:3000 >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/inmemori-visual.log
+          exit 1
+      - name: Check navigation and contrast at three widths
+        run: node tests/visual/public-navigation.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-visual
+          path: visual-results/
+          if-no-files-found: warn
