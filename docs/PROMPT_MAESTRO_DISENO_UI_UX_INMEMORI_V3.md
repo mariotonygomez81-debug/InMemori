@@ -1432,3 +1432,11 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - CI push #2181 sobre a7d1ef1cc9a5e9fd5ef377db945130aa1bf5dbf5: TypeScript, test:preview y ESLint SUCCESS.
 - El análisis de Render no identificó la causa del SIGTERM en la instancia fallida. No afirmar que el gate la resuelve sin un deploy controlado.
 - No se desplegó ni se reinició Render; AutoDeploy OFF. Sin cambios en Supabase/Storage. Hito 233 cerrado con evidencia CI, manteniendo pendiente la validación de arranque en Render.
+
+
+## Hito 234 — coherencia iconográfica de navegación de Soporte (2026-12-29)
+- En la barra lateral de escritorio del dashboard Usuario, el destino «Soporte» utiliza el icono `Headset`, coherente con el acceso «Ayuda» del dock móvil. «Mi cuenta» conserva `UserRound`.
+- Se añade una regresión en `tests/dashboard-workspace.test.ts` para verificar la asociación del destino Soporte con `Headset`.
+- Cambio estrictamente visual/navegacional: no altera rutas, permisos, roles, backend, consultas ni estados de negocio. Mantener navegación mobile-first, foco visible y destinos funcionales.
+- Commits de código y prueba: `ba95af101c078a2d21cdcdca6adc11cab178dfcb` y `7d66263c3fb49b1ce98724df062b126c5a239ec1`. CI automático asociado pendiente de conclusión al momento de esta anotación.
+- La captura auténtica del dashboard y Centro de Administración en móvil/escritorio sigue pendiente; no usar Render antiguo ni mockups como prueba del HEAD actual.
