@@ -1,0 +1,17 @@
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const source = readFileSync("src/components/dashboard/NotificationCenter.tsx", "utf8");
+
+test("notification timestamps use semantic time elements and preserve their original machine value", () => {
+  assert.match(source, /<time dateTime=\{item\.created_at\}/);
+  assert.match(source, /formatDate\(item\.created_at\) \?\? "Fecha no disponible"/);
+});
+
+test("notification date formatting handles invalid timestamps without throwing", () => {
+  assert.match(source, /const parsed = new Date\(value\)/);
+  assert.match(source, /Number\.isNaN\(parsed\.getTime\(\)\) \? null/);
+  assert.match(source, /new Intl\.DateTimeFormat\("es-AR"/);
+  assert.match(source, /\}\.format\(parsed\)/);
+});
