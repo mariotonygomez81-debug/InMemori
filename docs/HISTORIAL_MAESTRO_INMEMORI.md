@@ -10293,3 +10293,17 @@ El CI automático #2255 (run `52559028226`) asociado a la implementación y regr
 ### Cierre Hito 248 — CI #2256
 
 El CI automático #2256 (run `52559679419`) finalizó `completed / success`; el job `app-checks` y todos sus pasos terminaron SUCCESS. TypeScript estricto SUCCESS; suite TAP 476 pruebas, 476 pass, 0 fail; `npm audit` con 0 vulnerabilidades; ESLint con 0 errores y 5 advertencias. La prueba de anuncio accesible de filtros se ejecutó dentro de `test:preview` y pasó. Hito 248 validado por CI. Sin afirmar E2E visual ni despliegue.
+
+
+## Hito 249 — fechas seguras y semánticas en el historial de solicitudes de privacidad
+
+**Fecha:** 2026-12-29. **Rama:** `main`.
+
+- **Necesidad identificada:** el historial de solicitudes de eliminación de cuenta mostraba timestamps mediante `toLocaleString` sin validar el valor y sin exponer semántica temporal. Un dato inválido podía aparecer como «Invalid Date» en el panel de privacidad.
+- **Implementación UI-first:** `src/components/auth/AccountDeletionRequest.tsx` centraliza el formateo con locale `es-AR`, valida `Date.getTime()` y presenta «Fecha no disponible» ante valores nulos o inválidos. La fecha de solicitud y cada evento del historial usan `<time dateTime>` con el timestamp original. Se preservan íntegramente los flujos de consentimiento, solicitud, cancelación y estado del tratamiento.
+- **Regresión:** `tests/account-deletion.test.ts` verifica el guard de fecha, el formato regional, los dos elementos `time`, el fallback y la ausencia del formateo inseguro previo.
+- **Commits:** UI `6d78c3b9a54ca77e8d7416c6ce47ba576638ea1f`; prueba `00ec559467d1f772dd16ba08dfb038fab9305418`.
+- **CI automático #2257**, run `52561384399`, terminó `completed / success` sobre el commit de prueba. Job `app-checks` y todos sus pasos SUCCESS; TypeScript estricto SUCCESS; suite TAP 477/477 pass, 0 fail, 0 cancelled, 0 skipped; npm audit 0 vulnerabilidades; ESLint 0 errores y 5 advertencias.
+- **Límites:** validación automatizada de contrato/código; no se realizó inspección visual E2E ni despliegue. Sin cambios de API, SQL, RLS, roles, permisos, datos remotos, Supabase/Storage, Render o recursos. No se modificó el Prompt Maestro de Mejoras Futuras.
+
+**Hito 249 queda VALIDADO POR CI.**
