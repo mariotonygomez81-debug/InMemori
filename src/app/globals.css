@@ -540,3 +540,81 @@ button, input, textarea, select { font: inherit; }
 .inmemori-admin-console section { border-color: rgb(74 93 78 / 16%); background: linear-gradient(150deg, #FFFEFC, #F8F5EF); }
 @media (max-width: 1023px) { .inmemori-workspace-sidebar { min-height: 0; } .inmemori-admin-nav { background: linear-gradient(160deg, #172B29 0%, #203B32 100%); } }
 @media (prefers-reduced-motion: reduce) { .inmemori-app-shell *, .inmemori-workspace *, .inmemori-admin-page * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+
+/* HITO 234 — compact app workspace layout, prioritizing the mobile viewport. */
+.inmemori-workspace-header > div { min-height: 64px; }
+.inmemori-workspace-header .inmemori-logo,
+.inmemori-admin-page > header .inmemori-logo { max-width: min(100%, 220px); }
+.inmemori-workspace-layout { padding-top: clamp(1rem, 2.2vw, 2rem); }
+.inmemori-workspace-hero {
+  border-radius: 1.65rem;
+  padding: clamp(1.2rem, 2.8vw, 2.1rem);
+  box-shadow: 0 18px 48px -36px rgb(23 42 43 / 58%);
+}
+.inmemori-workspace-hero h1 {
+  max-width: 17ch;
+  margin-top: .65rem;
+  font-size: clamp(1.9rem, 3.5vw, 3rem);
+  line-height: 1.04;
+  letter-spacing: -.045em;
+}
+.inmemori-workspace-hero p:not(:first-child) {
+  max-width: 58ch;
+  margin-top: .75rem;
+  font-size: clamp(.9rem, 1.2vw, 1.02rem);
+  line-height: 1.6;
+}
+.inmemori-workspace-hero a { min-height: 44px; padding: .7rem 1.2rem; }
+.inmemori-workspace-layout > div > section:not(:first-child) { scroll-margin-top: 5.5rem; }
+.inmemori-workspace-layout > div > section.inmemori-workspace-panel { margin-top: 1.15rem; }
+.inmemori-workspace-layout > div > section.inmemori-workspace-panel > div:first-child { margin-bottom: 1rem; }
+.inmemori-workspace-layout > div > section.inmemori-workspace-panel h2 { font-size: clamp(1.35rem, 2.4vw, 1.8rem); }
+.inmemori-admin-console { margin-top: .85rem; }
+.inmemori-admin-console > div:first-child {
+  align-items: center;
+  gap: 1rem;
+  border-radius: 1.4rem;
+  padding: clamp(1rem, 2.4vw, 1.65rem);
+}
+.inmemori-admin-console > div:first-child h1 {
+  max-width: 18ch;
+  margin-top: .45rem;
+  font-size: clamp(1.75rem, 3.4vw, 2.65rem);
+  line-height: 1.04;
+}
+.inmemori-admin-console > div:first-child p:not(:first-child) {
+  max-width: 66ch;
+  font-size: .9rem;
+  line-height: 1.55;
+}
+.inmemori-admin-console > div:nth-child(2) { margin-top: 1rem; gap: 1rem; }
+.inmemori-admin-nav { border-radius: 1.25rem; }
+.inmemori-admin-console section { border-radius: 1.35rem; }
+.inmemori-admin-console > div:first-child button { min-height: 40px; }
+@media (max-width: 767px) {
+  .inmemori-workspace-header > div { min-height: 58px; gap: .5rem; padding-top: .55rem; padding-bottom: .55rem; }
+  .inmemori-workspace-header .inmemori-logo { max-width: 168px; }
+  .inmemori-workspace-layout { gap: 1rem; padding-inline: .85rem; padding-bottom: 6.5rem; }
+  .inmemori-workspace-hero { border-radius: 1.35rem; padding: 1.2rem; }
+  .inmemori-workspace-hero h1 { max-width: 14ch; font-size: clamp(1.85rem, 8vw, 2.45rem); }
+  .inmemori-workspace-hero p:not(:first-child) { max-width: 42ch; font-size: .92rem; line-height: 1.55; }
+  .inmemori-workspace-hero > div.relative { gap: 1rem; }
+  .inmemori-workspace-hero a { width: 100%; justify-content: center; }
+  .inmemori-workspace-layout > div > section.inmemori-workspace-panel { margin-top: .9rem; padding: 1rem; border-radius: 1.2rem; }
+  .inmemori-workspace-layout > div > section.inmemori-workspace-panel h2 { font-size: 1.4rem; }
+  .inmemori-admin-page > header { min-height: 64px; gap: .6rem; padding: .65rem .85rem; }
+  .inmemori-admin-page > header .inmemori-logo { max-width: 155px; }
+  .inmemori-admin-page > header > div { gap: .5rem; }
+  .inmemori-admin-page > header > div a { font-size: .75rem; }
+  .inmemori-admin-console > div:first-child { align-items: flex-start; border-radius: 1.2rem; padding: 1rem; }
+  .inmemori-admin-console > div:first-child h1 { font-size: clamp(1.75rem, 8vw, 2.25rem); }
+  .inmemori-admin-console > div:first-child p:not(:first-child) { font-size: .84rem; line-height: 1.5; }
+  .inmemori-admin-console > div:first-child button { width: 100%; justify-content: center; }
+  .inmemori-admin-console > div:nth-child(2) { margin-top: .8rem; gap: .8rem; }
+  .inmemori-admin-nav { padding: .65rem; }
+  .inmemori-admin-console section { padding: 1rem; }
+}
+@media (min-width: 768px) {
+  .inmemori-admin-page > header { min-height: 76px; padding-top: .8rem; padding-bottom: .8rem; }
+}
