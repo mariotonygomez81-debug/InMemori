@@ -211,3 +211,16 @@ test("privacy inbox fetches request history only when a global administrator ope
   assert.match(ui, /Verificaciones del procesador/);
   assert.match(ui, /Retenciones/);
 });
+
+
+test("Hito 249 renders account deletion request history with safe localized machine-readable dates", () => {
+  const account = read("src/components/auth/AccountDeletionRequest.tsx");
+  assert.match(account, /const formatTimestamp = \(value: string \| null \| undefined\): string \| null =>/);
+  assert.match(account, /Number\.isNaN\(parsed\.getTime\(\)\)/);
+  assert.match(account, /new Intl\.DateTimeFormat\("es-AR", \{ dateStyle: "medium", timeStyle: "short" \}\)/);
+  assert.match(account, /<time dateTime=\{request\.requested_at\}>\{requestedAt\}<\/time>/);
+  assert.match(account, /<time dateTime=\{event\.created_at\}>\{eventAt\}<\/time>/);
+  assert.match(account, /Fecha no disponible/);
+  assert.doesNotMatch(account, /new Date\(request\.requested_at\)\.toLocaleString/);
+  assert.doesNotMatch(account, /new Date\(event\.created_at\)\.toLocaleString/);
+});
