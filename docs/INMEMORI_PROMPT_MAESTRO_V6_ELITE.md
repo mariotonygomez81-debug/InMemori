@@ -4008,3 +4008,7 @@ Esta directriz es obligatoria para las etapas restantes de InMemori 1.0 y preval
 ## HITO 234 — diálogo de permisos administrativos: cierre por teclado
 
 El diálogo integrado de concesión/revocación de accesos administrativos debe permitir el cierre con la tecla Escape cuando no exista una operación en curso. Durante el envío, Escape no debe interrumpir la acción ni cerrar el diálogo; Cancelar y el cierre por fondo también permanecen bloqueados mientras la operación está ocupada. Mantener confirmación explícita, validación del motivo, mensaje accesible y cierre tras éxito.
+
+ 
+## Continuidad operativa — Hito 235 (2026-12-29)
+La implementación de accesibilidad del diálogo de permisos administrativos y la corrección de sus pruebas se documentan cronológicamente en `docs/HISTORIAL_MAESTRO_INMEMORI.md`. No declarar CI verde por pruebas parciales: el run #2221 falló (462 pass, 1 fail; ESLint omitido). El commit posterior `a90527c03e188984b2b7dba38a343802d3c7eda4` alinea las aserciones con el contrato actual (POST/DELETE y scope solo en concesión), pero debe verificarse una ejecución CI completa asociada antes de cerrar. Mantener el trabajo UI-first sobre `main`, preservar seguridad/privacidad y evitar despliegues o cambios remotos no necesarios. El Prompt Maestro de Mejoras Futuras es un backlog y no debe ejecutarse mientras se completa InMemori 1.0.
