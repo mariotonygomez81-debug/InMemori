@@ -4247,3 +4247,9 @@ Se conserva la ponderación del Hito 254 (15/20/15/10/10/10/10/10). Solo cambia 
 
 Cálculo: (15×85 + 20×85 + 15×85 + 10×70 + 10×65 + 10×70 + 10×65 + 10×70) / 100 = **76,50%**. Frente a la línea base de 75,50%, el cambio es +1,00 punto porcentual. No se incrementa el avance de comercio ni infraestructura porque no se verificó una transacción real ni se desplegó el HEAD. La matriz se conserva sin cambiar pesos.
 
+
+
+### Hito 255 — cierre final y compatibilidad retroactiva
+La validación final de la aplicación #2292 (run \`52588395909\`) sobre el commit \`5edc1017c9e2cb4e985d14ac51958828b8b9e97f\` terminó SUCCESS: TypeScript estricto SUCCESS, 482/482 pruebas PASS, npm audit 0 vulnerabilidades y ESLint 0 errores/5 warnings. El contrato Docker #1747 (run \`52587981520\`) también terminó SUCCESS.
+
+Refinamiento de compatibilidad: los campos \`story_purpose\` y \`life_status\` del schema pagado son opcionales para clientes anteriores. La creación aplica defaults en el servidor (\`memorial\` y \`not_specified\`); la edición conserva los valores existentes si una petición antigua no incluye esos campos. Así, un cliente anterior no borra silenciosamente el propósito/estado al guardar. Las matrices API de seguridad reflejan las 67 rutas, incluida \`/api/health/live\`. La puntuación vigente se mantiene en **76,50%**.
