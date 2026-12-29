@@ -4060,3 +4060,7 @@ La tarjeta «Mis historias» del dashboard complementa el total exacto con conte
 ### Hito 240 — conteo global exacto de pagos verificados en el dashboard (2026-12-29)
 
 La tarjeta «Mis órdenes» utiliza un conteo server-side exacto y head-only, limitado al usuario autenticado, para órdenes en estados de pago/producción que además tienen paid_at, mp_payment_id y mp_provider_status = approved. Si el conteo auxiliar no está disponible, el resumen conserva el fallback sobre las primeras órdenes cargadas y comunica ese alcance. Se preservan las verificaciones de pago por orden y los gates de plan. No se modifican permisos, RLS, datos ni integraciones remotas.
+
+
+## HITO 241 — Confirmación accesible al archivar borradores (2026-12-29)
+La biblioteca personal sustituye la confirmación nativa del navegador por un diálogo integrado y accesible antes de archivar borradores privados. El diálogo explica que la acción no elimina la historia ni sus fotografías, permite cancelar, admite Escape, contiene el foco por teclado y lo devuelve al control de origen. La mutación conserva el endpoint autenticado existente; no cambia permisos, roles, RLS ni persistencia. La regresión se incorpora a `tests/dashboard-workspace.test.ts`. CI automático #2240 en curso al registrar esta entrada; no declarar validación hasta consultar su resultado.
