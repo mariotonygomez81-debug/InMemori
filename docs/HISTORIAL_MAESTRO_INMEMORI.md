@@ -10092,3 +10092,12 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - El CI automático de esta última mejora queda pendiente de ejecución/completitud; no declarar validación hasta verificarlo.
 - No hubo despliegues ni escrituras remotas en Supabase/Storage; no se modificó Render. El backlog de mejoras futuras no se ejecutó.
 - Avance global: 96% provisional, sin incremento hasta validar la última mejora y completar evidencia visual funcional.
+
+
+## Hito 237 — Navegación móvil accesible del dashboard (2026-12-29)
+
+- Mejora UI-first sobre `main`: la barra inferior de siete accesos del dashboard deja de comprimir todos los destinos en siete columnas rígidas. Ahora permite desplazamiento horizontal táctil, conserva un ancho mínimo legible por acceso y oculta la barra de scroll visual sin eliminar el desplazamiento nativo.
+- Se preservan las siete rutas, etiquetas, orden, iconos, navegación por anclas, áreas seguras inferiores, estados y lógica de cuenta. El cambio no altera APIs, persistencia, roles, permisos ni datos.
+- Se amplía `tests/dashboard-workspace.test.ts` para fijar el contrato de overflow horizontal, ancho mínimo por elemento y ocultación visual de scrollbar. La validación CI automática de esta mejora queda pendiente; no se ejecutaron pruebas locales ni workflows manuales.
+- No se realizaron escrituras remotas en Supabase/Storage, despliegues ni reinicios de Render. AutoDeploy no se modificó. El backlog de mejoras futuras permanece sin ejecutar ni modificar.
+- Progreso global: **96% provisional**. No se eleva por una mejora de interfaz aislada ni se declara validación visual E2E.

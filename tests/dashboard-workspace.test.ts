@@ -26,7 +26,10 @@ test("member workspace exposes responsive navigation to every existing dashboard
   assert.match(dashboard, /href: "#soporte", label: "Soporte"/);
   assert.match(dashboard, /aria-label="Accesos rápidos"/);
   assert.match(dashboard, /safe-area-inset-bottom/);
-  assert.match(dashboard, /grid grid-cols-7/);
+  assert.match(dashboard, /flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain/);
+  assert.match(dashboard, /flex-\\[1_0_3\\.25rem\\]/);
+  assert.match(dashboard, /\\[scrollbar-width:none\\]/);
+  assert.match(dashboard, /\\[&::-webkit-scrollbar\\]:hidden/);
   assert.doesNotMatch(dashboard, /nav aria-label="Navegación de Mi espacio"/);
   assert.match(dashboard, /lg:grid-cols-\[248px_minmax\(0,1fr\)\]/);
 });

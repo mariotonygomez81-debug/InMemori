@@ -1461,3 +1461,8 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 ## Hito 234 — interacción por teclado del diálogo administrativo
 
 El diálogo de motivo de concesión/revocación debe poder cerrarse con Escape cuando no está enviando la operación. Mientras guarda, Escape no cierra el diálogo. Se conserva el diseño responsivo de hoja inferior en móvil y modal centrado en escritorio, con etiqueta visible, ayuda y validación inline. La regresión de teclado debe permanecer automatizada.
+
+
+## Hito 237 — navegación inferior móvil del dashboard
+
+En anchos móviles estrechos, la barra de siete accesos de Mi espacio utiliza desplazamiento horizontal nativo y un ancho mínimo de 3.25rem por elemento. Mantener todas las etiquetas y destinos, foco visible y safe-area inferior. No comprimir siete columnas hasta volver ilegibles sus rótulos. La navegación debe seguir siendo operable por teclado y tacto.

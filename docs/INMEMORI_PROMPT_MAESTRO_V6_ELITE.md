@@ -4026,3 +4026,8 @@ La implementación de accesibilidad del diálogo de permisos administrativos y l
 
 - El dashboard incorpora un enlace de salto por teclado, visible al recibir foco, que dirige a `main#contenido-principal`. Mantenerlo en cambios futuros de encabezado y navegación para preservar accesibilidad por teclado.
 - La implementación y su prueba de regresión se encuentran en `d3872a11844db12dc297344c49228d2b1248b08c` y `4a11b82eed31632c37f5f91270a7947bb8526229`. El CI del cambio debe verificarse antes de declararlo validado.
+
+
+## Continuidad Hito 237 — navegación móvil del dashboard (2026-12-29)
+
+La navegación inferior de Mi espacio debe seguir siendo usable en teléfonos estrechos: los siete destinos se presentan en una fila desplazable horizontalmente con ancho mínimo táctil/legible por acceso. No reducir las etiquetas hasta hacerlas ambiguas ni ocultar destinos; conservar desplazamiento nativo, foco visible, safe-area y el orden actual. La regresión automatizada debe verificar el contrato responsive. No cambiar rutas ni lógica de negocio para resolver el layout.
