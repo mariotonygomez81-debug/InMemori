@@ -4103,3 +4103,8 @@ Extender la misma corrección de accesibilidad y resiliencia a la conversación 
 ## Cierre Hito 245 — CI #2251
 
 El CI automático #2251 (run `52556357688`) terminó `completed / success`. El job `app-checks` y todos sus pasos finalizaron SUCCESS. TypeScript estricto SUCCESS; suite TAP 472/472 pass, 0 fail, 0 cancelled, 0 skipped; `npm audit` reportó 0 vulnerabilidades; ESLint SUCCESS con 0 errores y 5 advertencias. La regresión `owner support message timestamps expose machine-readable time semantics and invalid-date fallback` pasó. Hito 245 queda validado por CI, sin afirmar E2E visual ni despliegue.
+
+
+## Hito 246 — fechas seguras y semánticas en Notificaciones (2026-12-29)
+
+El Centro de Notificaciones del titular debe representar las fechas de cada aviso mediante un elemento HTML `<time>` con `dateTime` igual al `created_at` original. El texto se localiza en `es-AR`; si el timestamp es inválido, mostrar «Fecha no disponible» sin interrumpir la bandeja. Mantener filtros, paginación, lectura individual/masiva, navegación y autorización existentes. La regresión cubre el marcado semántico y el fallback. No se modifican API, persistencia, permisos ni datos remotos. No declarar E2E visual ni despliegue por superar CI.
