@@ -4064,3 +4064,7 @@ La tarjeta «Mis órdenes» utiliza un conteo server-side exacto y head-only, li
 
 ## HITO 241 — Confirmación accesible al archivar borradores (2026-12-29)
 La biblioteca personal sustituye la confirmación nativa del navegador por un diálogo integrado y accesible antes de archivar borradores privados. El diálogo explica que la acción no elimina la historia ni sus fotografías, permite cancelar, admite Escape, contiene el foco por teclado y lo devuelve al control de origen. La mutación conserva el endpoint autenticado existente; no cambia permisos, roles, RLS ni persistencia. La regresión se incorpora a `tests/dashboard-workspace.test.ts`. CI automático #2240 en curso al registrar esta entrada; no declarar validación hasta consultar su resultado.
+
+
+### Hito 241 — cierre de validación CI
+CI automático #2241 (run `52526330492`) sobre el código y pruebas del Hito 241 terminó `completed / success`: TypeScript estricto SUCCESS; suite de aplicación `468/468` pruebas aprobadas, 0 fallidas; ESLint SUCCESS con 0 errores y 5 advertencias preexistentes; npm audit con 0 vulnerabilidades. La assertion final se alineó con la restauración de foco protegida por `isConnected`. Hito 241 validado por CI; no implica validación visual E2E ni despliegue.
