@@ -601,3 +601,14 @@ test("Hito 234 renders operational order cards on mobile and keeps the desktop t
   assert.match(ui, /Seguimiento: \{order\.tracking_code\}/);
   assert.match(ui, /Marcar impreso/);
 });
+
+
+test("admin overview exposes responsive shortcuts to operational work areas",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/Accesos operativos/);
+  assert.match(ui,/grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4/);
+  for(const target of ["orders","memorials","moderation","support","commissions","videos","tools"]){
+    assert.ok(ui.includes(`["${target}",`),`overview shortcut should open ${target}`);
+  }
+  assert.match(ui,/onClick=\{\(\)=>setTab\(target\)\}/);
+});
