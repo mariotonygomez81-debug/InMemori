@@ -8,7 +8,10 @@ type TicketFilter="all"|"active"|"waiting_user"|"resolved";
 const ticketFilters:{value:TicketFilter;label:string}[]=[{value:"all",label:"Todas"},{value:"active",label:"Activas"},{value:"waiting_user",label:"Esperando tu respuesta"},{value:"resolved",label:"Resueltas"}];
 const states:Record<string,string>={open:"Abierta",in_progress:"En revisión",waiting_user:"Esperando tu respuesta",resolved:"Resuelta",closed:"Cerrada"};
 const topics:Record<string,string>={account:"Cuenta",stories:"Historias",orders:"Pedidos",payments:"Pagos",technical:"Problema técnico",other:"Otra consulta"};
-const date=(value:string)=>new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
+const date=(value:string)=>{
+  const parsed=new Date(value);
+  return Number.isNaN(parsed.getTime())?null:new Intl.DateTimeFormat("es-AR",{dateStyle:"medium",timeStyle:"short"}).format(parsed);
+};
 
 export function SupportCenter(){
   const [tickets,setTickets]=useState<Ticket[]>([]);
@@ -138,7 +141,7 @@ export function SupportCenter(){
       </form>
       <div className="min-w-0"><h3 className="font-semibold">Tus conversaciones</h3>
         {loading&&!tickets.length?<p className="mt-3 text-sm text-slate-500">Cargando solicitudes…</p>:!tickets.length&&!error?<p className="mt-3 rounded-xl bg-[#F4F0E8] p-4 text-sm text-slate-600">Todavía no abriste solicitudes de soporte.</p>:tickets.length>0&&<div className="mt-3 grid gap-3 lg:grid-cols-[minmax(150px,.7fr)_minmax(0,1.3fr)]">
-          <div className="space-y-2">{tickets.map(ticket=><button type="button" key={ticket.id} onClick={()=>setSelectedId(ticket.id)} aria-pressed={selectedId===ticket.id} className={selectedId===ticket.id?"w-full rounded-xl border border-[#A66B4B] bg-[#F4F0E8] p-3 text-left":"w-full rounded-xl border border-slate-200 bg-white p-3 text-left"}><span className="block text-sm font-semibold">{ticket.subject}</span><span className="mt-1 block text-xs text-slate-500">{states[ticket.status]??"Estado desconocido"} · {topics[ticket.category]??ticket.category}</span></button>)}
+          <div className="space-y-2">{tickets.map(ticket=><button type="button" key={ticket.id} onClick={()=>setSelectedId(ticket.id)} aria-pressed={selectedId===ticket.id} className={selectedId===ticket.id?"w-full rounded-xl border border-[#A66B4B] bg-[#F4F0E8] p-3 text-left":"w-full rounded-xl border border-slate-200 bg-white p-3 text-left"}><span className="block text-sm font-semibold">{ticket.subject}</span><span className="mt-1 block text-xs text-slate-500">{states[ticket.status]??"Estado desconocido"} · {topics[ticket.category]??ticket.category}</span><time dateTime={ticket.last_activity_at} className="mt-2 block text-[11px] text-slate-500">{date(ticket.last_activity_at)??"Actividad reciente sin fecha disponible"}</time></button>)}
             {hasMore&&<button type="button" onClick={()=>void loadMore()} disabled={loadingMore||loading} className="min-h-10 w-full rounded-full border border-slate-300 px-4 text-xs font-semibold disabled:opacity-50">{loadingMore?"Cargando…":"Cargar más conversaciones"}</button>}
             <p className="text-xs text-slate-500">{tickets.length} conversaciones cargadas.</p>
           </div>
