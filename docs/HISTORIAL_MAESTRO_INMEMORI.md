@@ -10231,3 +10231,16 @@ Fecha: 2026-12-29. Rama: main.
 - No se modificaron endpoints, esquemas, permisos, datos, dependencias, Supabase ni Render.
 
 **Verificación:** cambio de código `c89fbc41ee1bf86ccadc3351433b1e58f544d73b`; prueba `4dc6c4946513a6bf2ce721582daa25a75436ddbf`. CI automático de aplicación #2250 quedó en ejecución al momento de este registro; completar el cierre con el resultado real del run. No afirmar E2E visual ni despliegue.
+
+
+### Hito 244 — cierre confirmado por CI #2250
+
+El run automático `52555908963` / CI #2250 terminó SUCCESS. El job `app-checks` y todos sus pasos terminaron SUCCESS. TypeScript estricto: SUCCESS. Suite TAP: 471 pruebas, 471 pass, 0 fail, 0 cancelled, 0 skipped. `npm audit`: 0 vulnerabilidades. ESLint: 0 errores y 5 advertencias. La prueba nueva de semántica temporal administrativa pasó. Hito 244 validado por CI; sin afirmar E2E visual ni despliegue.
+
+### Hito 245 — timestamps accesibles en mensajes del Centro de Soporte del titular
+
+**Objetivo:** alinear la conversación privada del titular con el tratamiento semántico y el fallback seguro incorporados a la bandeja administrativa en Hito 244.
+
+**Implementación:** `src/components/dashboard/SupportCenter.tsx` envuelve el timestamp de cada mensaje en `<time dateTime={message.created_at}>`, conserva formato `es-AR` y muestra «Fecha no disponible» ante una fecha inválida. `tests/support-center.test.ts` incorpora regresión específica del marcado y fallback. No se modifican API, permisos, persistencia ni paginación.
+
+**Commits:** UI `0e2b33e4b17d882069082fe9034eca4fcb50df72`; test `d17841ab15e7a8933cac26ead72eaa2c32826857`. CI automático #2251 (run `52556357688`) pendiente al registrar este hito. No declarar validación hasta consultar su conclusión.
