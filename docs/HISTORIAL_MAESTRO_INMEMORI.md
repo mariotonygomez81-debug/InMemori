@@ -9941,3 +9941,26 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 **Complementos utilizados y resultados:** GitHub (lectura/escritura de archivos, commits, CI y estado de rama); Supabase (estado, issues y consultas SQL de solo lectura para ACL/definiciones); Render (servicio y configuración de AutoDeploy). Figma no se utilizó porque no existía un preview de HEAD actual que pudiera capturarse con fidelidad.
 
 **Progreso:** se conserva 96% provisional como referencia global; no se incrementa por estos cambios incrementales ni se presenta como evaluación integral.
+
+
+
+## Hito 234 — actualización de CI y continuidad visual (2026-12-29)
+
+**CI final del HEAD `14f60c93125d2c8f3e6e76f9d91260bd46a03aa6`:**
+- GitHub Actions #2202, run [52436670175](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/52436670175), job 162209358120: `completed / success`.
+- Instalación de dependencias, reporte npm audit, TypeScript estricto, pruebas de aplicación/wizard/comercio/biografía IA y ESLint: todos los pasos SUCCESS.
+- El run #2200 (52436547442) y #2199 tuvieron fallos de assertions de tests desactualizadas durante los cambios de navegación; se corrigieron las expectativas y el run #2202 verifica el HEAD final. No quedan fallos de CI de aplicación conocidos en ese HEAD.
+- HEAD de `main` confirmado: `14f60c93125d2c8f3e6e76f9d91260bd46a03aa6`.
+
+**Estado operativo:**
+- Render `srv-dcia3jec6qcc73b60s00`: servicio no suspendido, rama main, plan Free, AutoDeploy `no`, trigger `off`, previews desactivadas. No se desplegó ni reinició.
+- Supabase permanece sin cambios remotos: no se aplicaron migraciones ni se escribieron datos o Storage durante esta continuación.
+- Las mejoras de accesos operativos del Administrador y acceso móvil a Soporte se mantienen en el HEAD descrito en la entrada anterior.
+
+**Evidencia visual auténtica — bloqueo vigente:**
+- No se obtuvo captura real móvil ni escritorio de la versión correspondiente al HEAD actual.
+- El sitio público de Render no se considera evidencia del HEAD actual porque AutoDeploy está desactivado y no se desplegó este HEAD. No se reutilizan capturas antiguas ni se presentan mockups como prueba de ejecución.
+- La conexión Figma disponible puede capturar páginas web externas solo si existe un destino servido por el HEAD actual; no se encontró un preview actual habilitado. No se activaron previews ni se cambió AutoDeploy para forzar esa evidencia.
+- Siguiente vía válida: disponer de una sesión de navegador/Computer Use que pueda abrir una vista temporal construida desde el HEAD exacto sin desplegar ni modificar recursos, o habilitar por decisión expresa un mecanismo temporal permitido. Capturar al menos dashboard Usuario y Centro de Administración en móvil y escritorio, guardando URL, viewport, SHA servido y fecha.
+
+**Resultado:** CI #2202 aprobado; Hito 234 continúa abierto por falta de evidencia visual móvil y escritorio. Progreso global **96% provisional**, sin incremento ni declaración de cierre.
