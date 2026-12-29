@@ -67,7 +67,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
 
     def test_entrypoint_starts_web_and_supervisor_and_propagates_shutdown(self) -> None:
         script = (ROOT / "start.sh").read_text(encoding="utf-8")
-        self.assertIn('npm run start -- --hostname "${NEXT_HOST:-0.0.0.0}"', script)
+        self.assertIn('npm run start -- --hostname "$WEB_HOST" --port "$WEB_PORT"', script)
         self.assertIn("python -m workers.worker_supervisor", script)
         self.assertIn('wait -n "$WEB_PID" "$WORKER_PID"', script)
         self.assertIn("trap shutdown TERM INT", script)
@@ -144,7 +144,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
     def test_worker_imports_and_health_probe_executables_exist_in_runtime_image(self) -> None:
         supervisor = (ROOT / "workers/worker_supervisor.py").read_text(encoding="utf-8")
         render_worker = (ROOT / "workers/queue_worker.py").read_text(encoding="utf-8")
-        health_route = (ROOT / "src/app/api/health/ready/route.ts").read_text(encoding="utf-8")
+        health_route = (ROOT / "src/lib/runtime-health-dependencies.ts").read_text(encoding="utf-8")
         self.assertIn("COPY workers ./workers", (ROOT / "Dockerfile").read_text(encoding="utf-8"))
         self.assertTrue((ROOT / "workers/preview_cleanup.py").is_file())
         self.assertIn('execFileSync("ffmpeg"', health_route)
@@ -296,7 +296,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
     def test_server_only_supabase_and_health_paths_use_runtime_environment(self) -> None:
         env_schema = (ROOT / "src/lib/env.ts").read_text(encoding="utf-8")
         middleware = (ROOT / "middleware.ts").read_text(encoding="utf-8")
-        health = (ROOT / "src/app/api/health/ready/route.ts").read_text(encoding="utf-8")
+        health = (ROOT / "src/lib/runtime-health-dependencies.ts").read_text(encoding="utf-8")
         checkout = (ROOT / "src/app/api/checkout/route.ts").read_text(encoding="utf-8")
         self.assertIn('import "server-only"', env_schema)
         self.assertIn('getRuntimeEnv("SUPABASE_SERVICE_ROLE_KEY")', env_schema)
@@ -806,6 +806,7 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertEqual(matrix.count("| /api/"), len(route_files))
         self.assertIn("| /api/health | GET | Público; liveness inmediato", matrix)
         self.assertIn("| /api/health/ready | GET | Público; readiness agregado", matrix)
+        self.assertIn("| /api/health/live | GET | Público; liveness inmediato", matrix)
         for route in route_files:
             relative = "/api/" + str(route.relative_to(api_root)).replace("/route.ts", "").replace("route.ts", "")
             with self.subTest(route=relative):
