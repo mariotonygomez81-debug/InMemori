@@ -3939,3 +3939,47 @@ Consulta agregada de Supabase: cero filas en auth.users, profiles, grants admini
 - Render principal verificado activo/no suspendido, AutoDeploy OFF (autoDeploy=no, trigger=off). No deploy/restart/rollback; Supabase y Storage sin cambios. Workflow Render keepalive separado 52426097225 estaba pendiente y no se usó como evidencia de CI de aplicación.
 - Hito 233 cerrado como diagnóstico + corrección preparada + pruebas CI aprobadas. Producción no probada con esta corrección; causa raíz no confirmada. Progreso global permanece 96% provisional.
 - Cierre detallado: docs/INMEMORI_HITO_233_CIERRE.md.
+
+
+## DIRECTRIZ PERMANENTE — USO ACTIVO DE COMPLEMENTOS E INTEGRACIONES PARA ACELERAR INMEMORI 1.0 (28-12-2026)
+
+### Objetivo
+Aprovechar de forma proactiva y coordinada los complementos, conectores, herramientas y servicios ya disponibles en ChatGPT y en el ecosistema de InMemori para acelerar la construcción, integración, validación y terminación de InMemori 1.0. No limitar el trabajo a editar código cuando una integración disponible pueda ejecutar o verificar directamente una tarea.
+
+### Reglas obligatorias de selección y uso
+1. Antes de cada etapa, identificar qué tareas pueden resolverse mejor mediante herramientas o complementos disponibles: repositorio/código, base de datos, hosting, diseño, pruebas, archivos, documentación, medios o integraciones externas.
+2. Consultar las capacidades y esquemas reales de las herramientas disponibles antes de utilizarlas. No inventar complementos, nombres de acciones, parámetros, disponibilidad, permisos ni resultados.
+3. Utilizar directamente los complementos ya conectados cuando sean pertinentes y estén autorizados. Si un complemento útil no está conectado, explicar brevemente su utilidad y solicitar/esperar la conexión o autorización explícita; nunca afirmar que se instaló o conectó por cuenta del usuario.
+4. Priorizar herramientas que permitan completar una tarea de extremo a extremo y verificar su resultado, evitando pasos manuales repetidos, consultas redundantes y trabajo duplicado.
+5. Usar herramientas en paralelo solo cuando las operaciones sean independientes y seguras. Las escrituras sobre el mismo recurso, archivo, rama, tabla o configuración deben realizarse secuencialmente y con comprobación de versión/estado para evitar conflictos.
+6. No confundir disponibilidad de una integración con autorización para ejecutar una acción. Respetar permisos, consentimiento, seguridad, privacidad, costes y restricciones operativas vigentes.
+7. Para cada uso relevante, registrar en el informe de etapa: complemento/integración utilizado, objetivo, acción efectuada, resultado comprobado y cualquier bloqueo. Si no se utilizó ninguno, indicar por qué no era necesario o por qué no estaba disponible.
+8. No introducir nuevas dependencias, proveedores, planes de pago, recursos paralelos ni costes sin necesidad demostrada y autorización correspondiente. Preferir los recursos principales existentes y reutilizar las integraciones ya configuradas.
+9. Los complementos aceleran la ejecución, pero no sustituyen la revisión del código, las pruebas, la validación de permisos, las comprobaciones reales de funcionamiento ni la evidencia visual cuando corresponda.
+10. No declarar completada una integración por haber escrito su código o por haber recibido una respuesta parcial. Confirmar el estado final en el sistema correspondiente y diferenciar claramente entre preparado, conectado, ejecutado y verificado.
+
+### Integraciones prioritarias del proyecto
+- **GitHub:** repositorio principal InMemori, rama de trabajo vigente, lectura de los documentos maestros, cambios de código/documentación, commits, pull requests cuando proceda, CI automática, inspección de logs y evidencias. Comprobar HEAD y estado real antes y después de cambios.
+- **Supabase:** PostgreSQL, Auth, RLS, Storage, Realtime, migraciones, funciones/RPC y datos operativos. Utilizar el conector disponible para inspección y operaciones autorizadas; validar esquema, permisos y resultados. No exponer secretos ni datos personales. Las migraciones y escrituras remotas deben seguir la autorización y el procedimiento operativo vigente.
+- **Render:** servicio principal existente, deploys, estado, logs, métricas, variables por nombre (nunca revelar valores secretos), health checks y workers. Utilizar su integración para diagnosticar y verificar el servicio. No cambiar AutoDeploy, desplegar, reiniciar ni alterar configuración fuera de la autorización específica de la etapa.
+- **Figma:** aprovecharlo para consultar diseños, especificaciones, componentes y referencias visuales, y para transferir/implementar diseños cuando los permisos y herramientas disponibles lo permitan. No afirmar que un diseño fue editado o validado si el acceso es solo de lectura o la operación no se completó.
+- **Complementos de desarrollo, pruebas y medios:** descubrir y utilizar las herramientas disponibles que sean adecuadas para código, documentación, automatización, generación/edición de recursos visuales, vídeo, audio, modelos 3D y pruebas. Seleccionar el proveedor/modelo por capacidad, calidad, coste, derechos de uso y compatibilidad; no agregar integraciones que no aporten valor concreto a la versión 1.0.
+- **Servicios externos de producto:** integrar Mercado Pago, YouTube y otros proveedores ya previstos en el blueprint mediante sus APIs/conectores oficiales, manteniendo OAuth, secretos, idempotencia, cuotas, consentimiento, privacidad y reconciliación. Nunca realizar transacciones, publicaciones o cambios de privacidad reales sin autorización explícita.
+
+### Secuencia de trabajo acelerada
+Para cada funcionalidad pendiente:
+1. Identificar el resultado funcional requerido y el sistema responsable.
+2. Comprobar si ya existe código, integración o herramienta reutilizable.
+3. Seleccionar el complemento más directo y consultar su esquema/capacidades reales.
+4. Ejecutar el trabajo en el recurso principal existente, con cambios acotados y seguros.
+5. Verificar el resultado mediante la fuente autoritativa: CI/GitHub para código; Supabase para esquema/datos; Render para runtime/deploy; proveedor correspondiente para integraciones externas; navegador/dispositivo real para validación visual.
+6. Resolver fallos observados y volver a verificar; no sustituir evidencia por suposiciones.
+7. Registrar el uso de complementos, resultado y estado de la funcionalidad en el informe y en el Historial Maestro cuando corresponda.
+
+### Seguimiento de avance
+- La última referencia documental disponible conserva el **96% de progreso global provisional** de InMemori 1.0 (Hitos 231–233). Mantener ese valor como referencia de continuidad hasta que una evaluación integral, basada en el estado actual de los módulos y sus evidencias, justifique actualizarlo.
+- No rebajar ni elevar el porcentaje por intuición, número de commits, cantidad de hitos o uso de complementos.
+- Informar por separado progreso global, módulos terminados, módulos pendientes y funcionalidades verificadas en entorno real. Distinguir código implementado, CI aprobada, integración conectada, operación ejecutada y validación visual/E2E.
+- Cada informe de etapa debe enumerar los complementos utilizados y explicar de forma breve qué aceleraron o verificaron.
+
+Esta directriz es obligatoria para las etapas restantes de InMemori 1.0 y prevalece sobre cualquier práctica de trabajo que omita deliberadamente herramientas disponibles y pertinentes. No autoriza por sí sola operaciones remotas, despliegues, gastos, publicaciones ni cambios de privacidad que requieran autorización específica.
