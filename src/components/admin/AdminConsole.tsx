@@ -96,6 +96,8 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
   const [selectedUser,setSelectedUser]=useState("");
   const [grantScope,setGrantScope]=useState<"operations"|"global">("operations");
   const [accessRequest,setAccessRequest]=useState<{action:"grant"|"revoke";userId:string}|null>(null);
+  const accessDialogRef=useRef<HTMLElement|null>(null);
+  const accessReturnFocusRef=useRef<HTMLElement|null>(null);
   const [accessReason,setAccessReason]=useState("");
   const [accessReasonError,setAccessReasonError]=useState("");
   const [busy,setBusy]=useState(false);
@@ -422,7 +424,17 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
     finally{setBusy(false);}
   }
 
+  useEffect(()=>{
+    if(accessRequest){
+      accessDialogRef.current?.querySelector<HTMLElement>("#admin-access-reason")?.focus();
+      return;
+    }
+    accessReturnFocusRef.current?.focus();
+    accessReturnFocusRef.current=null;
+  },[accessRequest]);
+
   function openAccessRequest(action:"grant"|"revoke",userId:string){
+    accessReturnFocusRef.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     setAccessRequest({action,userId});
     setAccessReason("");
     setAccessReasonError("");
@@ -499,13 +511,13 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
     {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice&&<p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {accessRequest&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-[#17232B]/55 p-3 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)setAccessRequest(null);}}>
-      <section role="dialog" aria-modal="true" aria-labelledby="access-reason-title" aria-describedby="access-reason-help" className="w-full max-w-md rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-2xl sm:p-6" onKeyDown={event=>{if(event.key==="Escape"&&!busy){event.stopPropagation();setAccessRequest(null);}}}>
+      <section ref={accessDialogRef} role="dialog" aria-modal="true" aria-labelledby="access-reason-title" aria-describedby="access-reason-help" className="w-full max-w-md rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-2xl sm:p-6" onKeyDown={event=>{if(event.key==="Escape"&&!busy){event.stopPropagation();setAccessRequest(null);return;}if(event.key==="Tab"){const focusable=Array.from(event.currentTarget.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(element=>!element.hasAttribute("hidden")&&element.getAttribute("aria-hidden")!=="true");const first=focusable[0];const last=focusable[focusable.length-1];if(!first){event.preventDefault();return;}if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}}}>
         <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#A66B4B]">Seguridad de la plataforma</p>
         <h2 id="access-reason-title" className="mt-2 font-display text-2xl font-semibold">{accessRequest.action==="grant"?"Conceder acceso administrativo":"Revocar acceso administrativo"}</h2>
         <p id="access-reason-help" className="mt-2 text-sm leading-6 text-slate/65">El motivo se guardará en la auditoría. Escribí entre 3 y 40 caracteres: minúsculas, números y guion bajo; debe comenzar con una letra minúscula.</p>
         <form className="mt-5" onSubmit={event=>{event.preventDefault();void submitAccessRequest();}}>
           <label htmlFor="admin-access-reason" className="block text-sm font-semibold">Motivo de la operación</label>
-          <input id="admin-access-reason" autoFocus required minLength={3} maxLength={40} pattern="[a-z][a-z0-9_]{2,39}" value={accessReason} onChange={event=>{setAccessReason(event.target.value);setAccessReasonError("");}} aria-invalid={Boolean(accessReasonError)} aria-describedby={accessReasonError?"admin-access-reason-error":"access-reason-help"} className="mt-2 min-h-12 w-full rounded-xl border border-slate/20 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#8B6845]" placeholder="ejemplo: soporte_operativo"/>
+          <input id="admin-access-reason" required minLength={3} maxLength={40} pattern="[a-z][a-z0-9_]{2,39}" value={accessReason} onChange={event=>{setAccessReason(event.target.value);setAccessReasonError("");}} aria-invalid={Boolean(accessReasonError)} aria-describedby={accessReasonError?"admin-access-reason-error":"access-reason-help"} className="mt-2 min-h-12 w-full rounded-xl border border-slate/20 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#8B6845]" placeholder="ejemplo: soporte_operativo"/>
           {accessReasonError&&<p id="admin-access-reason-error" role="alert" className="mt-2 text-xs text-red-700">{accessReasonError}</p>}
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button type="button" disabled={busy} onClick={()=>setAccessRequest(null)} className="min-h-11 rounded-xl border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">Cancelar</button>
