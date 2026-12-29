@@ -296,18 +296,20 @@ test("admin user pagination discards responses from an older directory refresh",
 test("global-scope grant and revoke require an explicit validated reason and audit that exact reason",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   const api=read("src/app/api/admin/access/route.ts");
-  assert.match(ui,/function requestAccessReason\(action:"grant"\|"revoke"\)/);
-  assert.match(ui,/window\.prompt\(action==="grant"/);
-  assert.match(ui,/if\(raw===null\)return null/);
-  assert.ok(ui.includes("^[a-z][a-z0-9_]{2,39}$"),"the UI validates the same bounded reason format as the server");
-  assert.match(ui,/reasonCode=requestAccessReason\("grant"\)/);
-  assert.match(ui,/reasonCode=requestAccessReason\("revoke"\)/);
-  assert.match(ui,/if\(reasonCode\)void runAction/);
+  assert.match(ui,/role="dialog" aria-modal="true"/);
+  assert.match(ui,/aria-labelledby="access-reason-title"/);
+  assert.match(ui,/aria-describedby="access-reason-help"/);
+  assert.match(ui,/pattern="\\[a-z\\]\\[a-z0-9_\\]\\{2,39\\}"/);
+  assert.match(ui,/openAccessRequest\\("grant",selectedUser\\)/);
+  assert.match(ui,/openAccessRequest\\("revoke",u\\.id\\)/);
+  assert.match(ui,/async function submitAccessRequest\\(\\)/);
+  assert.match(ui,/if\\(accessRequest\\.action==="grant"\\)/);
+  assert.match(ui,/if\\(accessRequest\\.action==="revoke"\\)/);
+  assert.doesNotMatch(ui,/window\\.prompt|window\\.alert/);
   assert.doesNotMatch(ui,/admin_console_grant|admin_console_revocation/);
-  assert.match(api,/reasonCode: z\.string\(\)\.trim\(\)\.regex/);
-  assert.match(api,/p_reason_code: parsed\.data\.reasonCode/);
+  assert.match(api,/reasonCode: z\\.string\\(\\)\\.trim\\(\\)\\.regex/);
+  assert.match(api,/p_reason_code: parsed\\.data\\.reasonCode/);
 });
-
 
 test("global plan pricing is authorized, transactional and audited without changing existing orders",()=>{
   const sql=read("supabase/migrations/055_admin_plan_price_management.sql");
