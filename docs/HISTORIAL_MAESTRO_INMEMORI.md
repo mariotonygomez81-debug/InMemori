@@ -10034,3 +10034,13 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - No se realizaron cambios remotos en Supabase/Storage. No se alteró `docs/PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md`.
 - Sigue pendiente obtener capturas auténticas del dashboard Usuario y Centro de Administración, en móvil y escritorio, con URL, viewport, SHA servido y fecha. No hay evidencia disponible de una sesión gráfica que sirva el HEAD actual. Hito 234 permanece abierto; no declarar validación visual ni cierre integral.
 - Progreso global: 96% provisional, sin elevarlo por esta verificación de CI.
+
+
+## Hito 234 — diálogo accesible para motivos de permisos administrativos (2026-12-29)
+- Revisión previa: se leyeron Prompt Maestro V6, Historial Maestro, backlog de mejoras futuras (solo lectura) y especificación UI/UX V3. Se confirmó `main` como rama principal; HEAD antes del cambio documental `c572bbc6aedcf1fc13c6c9be7f88ea08df4cb661`; el último código previo era `ef638831f2c36b948ecf781a20f92d040e4f4adb`. Se revisaron `AdminConsole.tsx`, `dashboard/page.tsx` y sus pruebas existentes.
+- Mejora UI-first: conceder/revocar acceso administrativo deja de usar `window.prompt` y `window.alert`; abre un diálogo integrado, responsivo, con título contextual, explicación del motivo auditado, campo etiquetado y validación inline. El patrón de motivo no cambia: 3–40 caracteres, primera letra minúscula, resto minúsculas/números/guion bajo.
+- Se mantienen intactos endpoints y semántica: POST con `userId`, `scope` y `reasonCode` para concesión; DELETE con `userId` y `reasonCode` para revocación. No se alteraron middleware, roles, grants, RLS, SQL ni permisos. El diálogo solo se cierra tras respuesta exitosa.
+- Commit UI: `84a7d39f2b9bfc5dc049754bec41ee05b8a11ee5`. Prueba de regresión: `ac1fb3e0224931695e946b6e3c6c7a58e9141485`, que verifica semántica del diálogo, asociación de acciones, validación y ausencia de prompts nativos.
+- Complemento utilizado: GitHub connector para lectura de los documentos/archivos y cambios secuenciales directamente en `main`. Figma no se usó porque no había una vista live del HEAD actual para validar y el cambio se implementó como componente accesible en código. No se usó Supabase ni Render; no hubo escrituras remotas, despliegues ni reinicios. Backlog de mejoras futuras no modificado.
+- CI automática asociada al commit de prueba pendiente de resultado al registrar esta entrada. Si falla, inspeccionar y corregir solo el defecto observado.
+- Capturas auténticas pendientes: dashboard Usuario y Centro de Administración, ambos en móvil y escritorio, con URL, viewport, SHA servido y fecha. Hito 234 permanece abierto. Progreso global **96% provisional**.
