@@ -9964,3 +9964,13 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Siguiente vía válida: disponer de una sesión de navegador/Computer Use que pueda abrir una vista temporal construida desde el HEAD exacto sin desplegar ni modificar recursos, o habilitar por decisión expresa un mecanismo temporal permitido. Capturar al menos dashboard Usuario y Centro de Administración en móvil y escritorio, guardando URL, viewport, SHA servido y fecha.
 
 **Resultado:** CI #2202 aprobado; Hito 234 continúa abierto por falta de evidencia visual móvil y escritorio. Progreso global **96% provisional**, sin incremento ni declaración de cierre.
+
+
+## Hito 234 — corrección de regresión de test de accesibilidad (2026-12-29)
+
+- El run CI #2204 (`52437180164`) del commit `495ef888082af8884428a0ced3e8b2522f4c0498` terminó en FAILURE. TypeScript estricto pasó; falló una única prueba (`Hito 234 mobile quick navigation exposes support as a first-class destination`) porque la expresión regular esperaba el icono `Headset` sin el atributo `aria-hidden="true"` que se agregó correctamente como mejora de accesibilidad. Las otras 459 pruebas pasaron; ESLint fue omitido por la detención tras el fallo.
+- Se actualizó la expectativa de prueba para reflejar el markup accesible real. No se retiró el atributo ni se debilitó la comprobación de funcionalidad.
+- Corrección registrada en `tests/dashboard-workspace.test.ts`, commit `6a2d222d99ce784d273f58877c8980ad023f2478`. El CI del nuevo HEAD está pendiente de ejecución/verificación.
+- Render permanece con AutoDeploy `no`, trigger `off` y previews desactivadas; no hubo despliegue ni reinicio. Supabase no recibió escrituras ni migraciones.
+- Evidencia visual real del HEAD actual, en móvil y escritorio, sigue pendiente. No se considera válida una captura del despliegue antiguo ni una imagen de diseño. Hito 234 sigue abierto.
+- Progreso global conservado en **96% provisional**.
