@@ -10060,3 +10060,14 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Se corrigió el escape de la expresión regular de la prueba, manteniendo el patrón de producción sin cambios. Commit: `5853a794bfc2cd2db7ba52307de92d9c268c1919`. El CI automático de ese HEAD debe completar para confirmar la corrección.
 - La mejora de teclado Escape del diálogo está implementada y cubierta por regresión en `666e8e279406949c61fdedf149f4561c486dddc2` y `eae4a78ac00631bb52126f0a9c3e803cc6bfa305`; se conserva y se verificará junto con la corrección.
 - Sin cambios en backend, permisos, SQL, Supabase o Render. Hito 234 abierto por evidencia visual pendiente. Progreso global **96% provisional**.
+
+## Hito 235 — Accesibilidad del diálogo de permisos administrativos y corrección de CI
+**Fecha:** 2026-12-29. **Rama:** `main`.
+
+- Se corrigieron aserciones de `tests/admin-console.test.ts` que habían quedado desalineadas con la implementación real del diálogo de acceso administrativo. El run #2213 había fallado en la prueba 40; la primera corrección no cubrió todas las expresiones regulares antiguas. El run #2221 (52508466490) volvió a fallar en la misma prueba: primero por expresiones regulares doblemente escapadas y, tras corregirlas, por dos expectativas de ramas `if` que ya no existen porque el código usa una expresión ternaria para seleccionar método HTTP y scope.
+- Se actualizó la prueba para verificar el contrato vigente: método POST/DELETE según acción y scope solo al conceder acceso. La corrección quedó en el commit `a90527c03e188984b2b7dba38a343802d3c7eda4`.
+- En `src/components/admin/AdminConsole.tsx` se incorporó gestión de foco: foco inicial en el campo de motivo, contención de Tab/Shift+Tab, cierre con Escape cuando no hay operación ocupada y restauración del foco al control que abrió el diálogo. Se añadieron aserciones específicas.
+- Evidencia CI #2221: instalación, auditoría npm y TypeScript completados correctamente; suite de pruebas falló (462 pass, 1 fail); ESLint quedó omitido por dependencia del paso anterior. **No se declara CI aprobado.**
+- El nuevo commit de corrección `a90527c` aún no tiene una ejecución CI identificada en la consulta disponible; debe verificarse el run asociado antes de cerrar el hito.
+- No se hicieron despliegues ni escrituras remotas en Supabase/Render. No se alteró infraestructura.
+- Próximo paso: verificar CI completo del commit `a90527c`; resolver cualquier fallo real y solo entonces avanzar con otra mejora UI-first de los paneles de usuario. Mantener el backlog de mejoras futuras sin ejecución durante 1.0.
