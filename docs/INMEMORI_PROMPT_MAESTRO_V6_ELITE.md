@@ -4084,3 +4084,8 @@ La bandeja administrativa de soporte debe tolerar fechas inválidas o ausentes e
 ### Hito 243 — cierre de validación CI #2248
 
 La primera ejecución automática #2247 (run `52551455614`) detectó una única aserción desalineada con el renderizado condicional del elemento `time`: 469/470 pruebas; TypeScript estricto había pasado y ESLint se omitió por el fallo previo. Se corrigió únicamente la aserción en `3268e8a1fbd7c43bcce64e7e32bbe8162196397b`. CI automático #2248 (run `52551640648`) terminó `completed / success`: TypeScript estricto SUCCESS, suite TAP 470/470 pass y 0 fail, npm audit 0 vulnerabilidades, ESLint SUCCESS con 0 errores y 5 advertencias. Hito 243 queda validado por CI. Esto no acredita inspección visual E2E ni despliegue.
+
+
+## Hito 244 — semántica accesible de fechas en mensajes de soporte administrativo
+
+En la bandeja administrativa, las marcas temporales de cada mensaje deben conservar el texto localizado `es-AR` y exponerse mediante un elemento HTML `<time>` con `dateTime` igual al `created_at` original. Si el valor no se puede parsear, se conserva el fallback visible «Fecha no disponible» y no se genera una fecha artificial. No cambiar contratos API, persistencia, permisos ni orden del historial. Mantener el panel responsive y la carga paginada existente. La prueba de regresión debe comprobar el atributo `dateTime` y el fallback. No declarar validación visual E2E ni despliegue por el solo hecho de superar CI.
