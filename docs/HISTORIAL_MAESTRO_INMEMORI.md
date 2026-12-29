@@ -10200,3 +10200,14 @@ Fecha: 2026-12-29. Rama: main.
 - La prueba nueva Hito 242 aparece aprobada como test 190: «Hito 242 shows the last real activity timestamp on support conversations».
 - Hito 242 queda VALIDADO POR CI. No se ejecutaron pruebas locales, workflows manuales ni inspección visual E2E.
 - No hubo escrituras remotas Supabase/Storage, despliegues, ni cambios Render; AutoDeploy OFF. Backlog futuro intacto.
+
+## Hito 243 — Fechas robustas y semánticas en la bandeja administrativa de soporte
+
+**Fecha:** 2026-12-29. **Rama:** `main`.
+
+- **Necesidad identificada:** el Hito 242 protegió el formato de fechas en el Centro de Soporte del usuario, pero la bandeja administrativa `SupportInbox` todavía llamaba a `Intl.DateTimeFormat` directamente con fechas sin validar. Una fecha inválida podía lanzar una excepción durante el render y afectar la conversación.
+- **Implementación UI-first:** se valida `Date.getTime()` antes de formatear. La actividad de cada conversación muestra un fallback neutral cuando el dato no es válido; los mensajes muestran «Fecha no disponible». Las fechas válidas de actividad usan `<time dateTime>` para semántica temporal.
+- **Archivos:** `src/components/admin/SupportInbox.tsx`; regresión en `tests/support-center.test.ts`.
+- **Commits:** implementación UI `1eae4c430d8f7ab3c80f9e3e7c9e2efff0a9094b`; regresión final `4268e8d0659d2d9aebee53146a0bad761a85333a`. HEAD localizado de `main`: `4268e8d0659d2d9aebee53146a0bad761a85333a`.
+- **Verificación:** se añadió una prueba de contrato para el guard de fecha, el fallback de actividad, el fallback de mensajes y el elemento temporal. No se ejecutaron pruebas locales. No se encontró todavía un workflow CI automático asociado a este HEAD; Hito 243 permanece **PENDIENTE DE VALIDACIÓN CI**. No se inició ni reintentó ningún workflow manual.
+- **Límites:** sin cambios en endpoints, payloads, SQL, RLS, roles, permisos, persistencia, Supabase/Storage remoto, Render o despliegues. No se añadieron dependencias. Se conserva el backlog de mejoras futuras sin modificaciones.
