@@ -10219,3 +10219,15 @@ Fecha: 2026-12-29. Rama: main.
 - CI automático #2248, run `52551640648`, terminó `completed / success`; job `app-checks` y todos sus pasos SUCCESS. TypeScript estricto: SUCCESS. Suite TAP: 470 pruebas, 470 pass, 0 fail, 0 cancelled, 0 skipped. npm audit: 0 vulnerabilidades. ESLint: 0 errores y 5 advertencias.
 - Hito 243 queda **VALIDADO POR CI**. No se ejecutaron pruebas locales ni workflows manuales; no se realizó inspección visual E2E ni despliegue.
 - HEAD de código/prueba validado: `3268e8a1fbd7c43bcce64e7e32bbe8162196397b`. Los cierres documentales posteriores quedan registrados en commits separados.
+
+
+### 2026-12-29 — Hito 244: semántica accesible de fechas en la bandeja administrativa de soporte
+
+**Objetivo:** hacer que la fecha de creación de cada mensaje administrativo sea legible tanto para personas como para tecnologías que interpretan semántica temporal, preservando el fallback ante fechas inválidas.
+
+**Implementación en `main`:**
+- `src/components/admin/SupportInbox.tsx`: cada fecha de mensaje se representa con `<time dateTime={message.created_at}>`; el contenido visible sigue usando el formato local `es-AR` y mantiene «Fecha no disponible» cuando la fecha no es válida.
+- `tests/support-center.test.ts`: regresión para el elemento `time`, el atributo `dateTime` y el fallback.
+- No se modificaron endpoints, esquemas, permisos, datos, dependencias, Supabase ni Render.
+
+**Verificación:** cambio de código `c89fbc41ee1bf86ccadc3351433b1e58f544d73b`; prueba `4dc6c4946513a6bf2ce721582daa25a75436ddbf`. CI automático de aplicación #2250 quedó en ejecución al momento de este registro; completar el cierre con el resultado real del run. No afirmar E2E visual ni despliegue.
