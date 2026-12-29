@@ -53,18 +53,6 @@ const orderStatusLabel=(status:string)=>({
 } as Record<string,string>)[status]??"Estado no reconocido";
 const memorialCategoryLabel=(category:string)=>({person:"Persona",pet:"Mascota",historical:"Histórico"} as Record<string,string>)[category]??"Categoría no reconocida";
 
-function requestAccessReason(action:"grant"|"revoke") {
-  const raw=window.prompt(action==="grant"
-    ?"Motivo para conceder el acceso (3 a 40 caracteres: minúsculas, números y guion bajo)."
-    :"Motivo para revocar el acceso (3 a 40 caracteres: minúsculas, números y guion bajo).");
-  if(raw===null)return null;
-  const reason=raw.trim();
-  if(!/^[a-z][a-z0-9_]{2,39}$/.test(reason)){
-    window.alert("El motivo debe tener entre 3 y 40 caracteres: empezar con minúscula y contener solo minúsculas, números o guion bajo.");
-    return null;
-  }
-  return reason;
-}
 
 export function AdminConsole({accessScope,currentUserId}:{accessScope:"operations"|"global";currentUserId:string}) {
   const [metrics,setMetrics]=useState<Metrics|null>(null);
@@ -107,6 +95,9 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
   const [showAllMetrics,setShowAllMetrics]=useState(false);
   const [selectedUser,setSelectedUser]=useState("");
   const [grantScope,setGrantScope]=useState<"operations"|"global">("operations");
+  const [accessRequest,setAccessRequest]=useState<{action:"grant"|"revoke";userId:string}|null>(null);
+  const [accessReason,setAccessReason]=useState("");
+  const [accessReasonError,setAccessReasonError]=useState("");
   const [busy,setBusy]=useState(false);
   const [plateBusyIds,setPlateBusyIds]=useState<Record<string,boolean>>({});
   const plateInFlightIds=useRef(new Set<string>());
@@ -419,15 +410,34 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
     }
   }
 
-  async function runAction(url:string,method:string,body:unknown){
+  async function runAction(url:string,method:string,body:unknown):Promise<boolean>{
     setBusy(true);setError("");setNotice("");
     try{
       const response=await fetch(url,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store"});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"La operación no se pudo completar.");
       setNotice("Cambios guardados y registrados en auditoría.");await load();
-    }catch(e){setError(e instanceof Error?e.message:"No se pudo completar la operación.");}
+      return true;
+    }catch(e){setError(e instanceof Error?e.message:"No se pudo completar la operación.");return false;}
     finally{setBusy(false);}
+  }
+
+  function openAccessRequest(action:"grant"|"revoke",userId:string){
+    setAccessRequest({action,userId});
+    setAccessReason("");
+    setAccessReasonError("");
+    setError("");
+  }
+
+  async function submitAccessRequest(){
+    if(!accessRequest)return;
+    const reasonCode=accessReason.trim();
+    if(!/^[a-z][a-z0-9_]{2,39}$/.test(reasonCode)){
+      setAccessReasonError("Usá entre 3 y 40 caracteres: empezá con minúscula y utilizá solo minúsculas, números o guion bajo.");
+      return;
+    }
+    const succeeded=await runAction("/api/admin/access",accessRequest.action==="grant"?"POST":"DELETE",{userId:accessRequest.userId,...(accessRequest.action==="grant"?{scope:grantScope}:{}),reasonCode});
+    if(succeeded)setAccessRequest(null);
   }
 
   async function generateQrPlate(memorialId:string) {
@@ -488,6 +498,22 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
       <div className="min-w-0">
     {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice&&<p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+    {accessRequest&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-[#17232B]/55 p-3 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)setAccessRequest(null);}}>
+      <section role="dialog" aria-modal="true" aria-labelledby="access-reason-title" aria-describedby="access-reason-help" className="w-full max-w-md rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-2xl sm:p-6">
+        <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#A66B4B]">Seguridad de la plataforma</p>
+        <h2 id="access-reason-title" className="mt-2 font-display text-2xl font-semibold">{accessRequest.action==="grant"?"Conceder acceso administrativo":"Revocar acceso administrativo"}</h2>
+        <p id="access-reason-help" className="mt-2 text-sm leading-6 text-slate/65">El motivo se guardará en la auditoría. Escribí entre 3 y 40 caracteres: minúsculas, números y guion bajo; debe comenzar con una letra minúscula.</p>
+        <form className="mt-5" onSubmit={event=>{event.preventDefault();void submitAccessRequest();}}>
+          <label htmlFor="admin-access-reason" className="block text-sm font-semibold">Motivo de la operación</label>
+          <input id="admin-access-reason" autoFocus required minLength={3} maxLength={40} pattern="[a-z][a-z0-9_]{2,39}" value={accessReason} onChange={event=>{setAccessReason(event.target.value);setAccessReasonError("");}} aria-invalid={Boolean(accessReasonError)} aria-describedby={accessReasonError?"admin-access-reason-error":"access-reason-help"} className="mt-2 min-h-12 w-full rounded-xl border border-slate/20 bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#8B6845]" placeholder="ejemplo: soporte_operativo"/>
+          {accessReasonError&&<p id="admin-access-reason-error" role="alert" className="mt-2 text-xs text-red-700">{accessReasonError}</p>}
+          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" disabled={busy} onClick={()=>setAccessRequest(null)} className="min-h-11 rounded-xl border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">Cancelar</button>
+            <button type="submit" disabled={busy||!accessReason.trim()} className="min-h-11 rounded-xl bg-[#17232B] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy?"Guardando…":accessRequest.action==="grant"?"Confirmar concesión":"Confirmar revocación"}</button>
+          </div>
+        </form>
+      </section>
+    </div>}
     {tab==="tools"&&<section className="mt-6"><RuntimeHealthPanel /><div className="mb-4"><h2 className="font-display text-2xl font-semibold">Centro de herramientas</h2><p className="mt-1 text-sm text-slate/60">Accesos operativos disponibles según tu nivel de autorización.</p></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Operación</p><h2 className="mt-2 font-display text-xl font-semibold">Pedidos y producción</h2><p className="mt-2 text-sm text-slate/60">Seguimiento de pedidos, validación de pago, despacho, placas QR y estado de renderizado.</p><button onClick={()=>setTab("orders")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir órdenes →</button></article>
       <article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><p className="text-xs font-bold uppercase tracking-wider text-[#A66B4B]">Comunidad</p><h2 className="mt-2 font-display text-xl font-semibold">Homenajes y perfiles</h2><p className="mt-2 text-sm text-slate/60">Consultar el directorio y el estado de publicación sin acceder al contenido privado ni alterar consentimientos.</p><button onClick={()=>setTab("memorials")} className="mt-4 text-sm font-semibold text-amber-800 hover:underline">Abrir directorio →</button></article>
@@ -548,7 +574,7 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
     {tab==="privacy"&&accessScope==="global"&&<AccountDeletionInbox />}
     {tab==="commissions"&&<PartnerCommissionSettlementPanel canManagePartners={accessScope==="global"} />}
     {tab==="videos"&&<YoutubeVideoManagementPanel />}
-    {tab==="access"&&accessScope==="global"&&<section className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"><article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><h2 className="font-display text-2xl font-semibold">Conceder acceso</h2><p className="mt-2 text-sm text-slate/60">Solo usuarios existentes. El acceso operativo no incluye facultades sobre consentimientos ni pagos.</p><label className="mt-5 block text-sm font-medium">Usuario</label><select value={selectedUser} onChange={e=>setSelectedUser(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 p-3 text-sm">{users.filter(u=>u.id!==currentUserId).map(u=><option key={u.id} value={u.id}>{u.full_name||u.email||u.id} · {u.email||u.id}</option>)}</select><p className="mt-2 text-xs text-slate/50">{users.length} usuarios cargados{usersHasMore?" · hay más usuarios por consultar":" · directorio completo"}. El selector incluye las páginas cargadas.</p><label className="mt-4 block text-sm font-medium">Alcance</label><select value={grantScope} onChange={e=>setGrantScope(e.target.value as "operations"|"global")} className="mt-2 w-full rounded-xl border border-slate/15 p-3 text-sm"><option value="operations">Operaciones de plataforma</option><option value="global">Alcance global · Todas las herramientas</option></select><button disabled={busy||!selectedUser} onClick={()=>{const reasonCode=requestAccessReason("grant");if(reasonCode)void runAction("/api/admin/access","POST",{userId:selectedUser,scope:grantScope,reasonCode});}} className="mt-5 rounded-full bg-[#17232B] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">Conceder acceso</button></article><article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><h2 className="font-display text-2xl font-semibold">Usuarios y permisos activos</h2><p className="mt-1 text-xs text-slate/50">Se muestran los permisos de los usuarios cargados; podés ampliar el directorio para consultar el resto.</p><div className="mt-4 space-y-3">{users.filter(u=>u.adminAccess&&!u.adminAccess.revoked_at).map(u=><div key={u.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#17232B]/10 pb-3"><div><p className="font-semibold">{u.full_name||"Usuario"}</p><p className="text-xs text-slate/55">{u.email} · {u.adminAccess?.scope==="global"?"Global":"Operaciones"}</p><p className="font-mono text-[10px] text-slate/45">{u.id}</p></div><button disabled={busy||u.id===currentUserId} onClick={()=>{const reasonCode=requestAccessReason("revoke");if(reasonCode)void runAction("/api/admin/access","DELETE",{userId:u.id,reasonCode});}} className="rounded-full border border-red-200 px-3 py-2 text-xs font-semibold text-red-800 disabled:opacity-40">{u.id===currentUserId?"Tu acceso": "Revocar"}</button></div>)}{!users.some(u=>u.adminAccess&&!u.adminAccess.revoked_at)&&<p className="text-sm text-slate/55">No hay accesos administrativos activos en los usuarios cargados.</p>}</div></article><div className="lg:col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate/10 bg-white/70 p-3"><p className="text-xs text-slate/55">{users.length} usuarios consultados en esta sesión de administración.</p>{usersHasMore&&<button type="button" onClick={()=>void loadMoreUsers()} disabled={usersLoadingMore||loading} className="min-h-10 rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">{usersLoadingMore?"Cargando usuarios…":"Cargar más usuarios para gestionar permisos"}</button>}</div></section>}
+    {tab==="access"&&accessScope==="global"&&<section className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"><article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><h2 className="font-display text-2xl font-semibold">Conceder acceso</h2><p className="mt-2 text-sm text-slate/60">Solo usuarios existentes. El acceso operativo no incluye facultades sobre consentimientos ni pagos.</p><label className="mt-5 block text-sm font-medium">Usuario</label><select value={selectedUser} onChange={e=>setSelectedUser(e.target.value)} className="mt-2 w-full rounded-xl border border-slate/15 p-3 text-sm">{users.filter(u=>u.id!==currentUserId).map(u=><option key={u.id} value={u.id}>{u.full_name||u.email||u.id} · {u.email||u.id}</option>)}</select><p className="mt-2 text-xs text-slate/50">{users.length} usuarios cargados{usersHasMore?" · hay más usuarios por consultar":" · directorio completo"}. El selector incluye las páginas cargadas.</p><label className="mt-4 block text-sm font-medium">Alcance</label><select value={grantScope} onChange={e=>setGrantScope(e.target.value as "operations"|"global")} className="mt-2 w-full rounded-xl border border-slate/15 p-3 text-sm"><option value="operations">Operaciones de plataforma</option><option value="global">Alcance global · Todas las herramientas</option></select><button disabled={busy||!selectedUser} onClick={()=>openAccessRequest("grant",selectedUser)} className="mt-5 rounded-full bg-[#17232B] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">Conceder acceso</button></article><article className="rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5"><h2 className="font-display text-2xl font-semibold">Usuarios y permisos activos</h2><p className="mt-1 text-xs text-slate/50">Se muestran los permisos de los usuarios cargados; podés ampliar el directorio para consultar el resto.</p><div className="mt-4 space-y-3">{users.filter(u=>u.adminAccess&&!u.adminAccess.revoked_at).map(u=><div key={u.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#17232B]/10 pb-3"><div><p className="font-semibold">{u.full_name||"Usuario"}</p><p className="text-xs text-slate/55">{u.email} · {u.adminAccess?.scope==="global"?"Global":"Operaciones"}</p><p className="font-mono text-[10px] text-slate/45">{u.id}</p></div><button disabled={busy||u.id===currentUserId} onClick={()=>openAccessRequest("revoke",u.id)} className="rounded-full border border-red-200 px-3 py-2 text-xs font-semibold text-red-800 disabled:opacity-40">{u.id===currentUserId?"Tu acceso": "Revocar"}</button></div>)}{!users.some(u=>u.adminAccess&&!u.adminAccess.revoked_at)&&<p className="text-sm text-slate/55">No hay accesos administrativos activos en los usuarios cargados.</p>}</div></article><div className="lg:col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate/10 bg-white/70 p-3"><p className="text-xs text-slate/55">{users.length} usuarios consultados en esta sesión de administración.</p>{usersHasMore&&<button type="button" onClick={()=>void loadMoreUsers()} disabled={usersLoadingMore||loading} className="min-h-10 rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">{usersLoadingMore?"Cargando usuarios…":"Cargar más usuarios para gestionar permisos"}</button>}</div></section>}
     {tab==="render-review"&&accessScope==="global"&&<RenderUploadReviewPanel />}
     {tab==="plans"&&accessScope==="global"&&<PlanPricingPanel />}
     {tab==="audit"&&accessScope==="global"&&<section className="mt-6 rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5">
