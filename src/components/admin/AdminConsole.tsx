@@ -499,7 +499,7 @@ export function AdminConsole({accessScope,currentUserId}:{accessScope:"operation
     {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice&&<p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {accessRequest&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-[#17232B]/55 p-3 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)setAccessRequest(null);}}>
-      <section role="dialog" aria-modal="true" aria-labelledby="access-reason-title" aria-describedby="access-reason-help" className="w-full max-w-md rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-2xl sm:p-6">
+      <section role="dialog" aria-modal="true" aria-labelledby="access-reason-title" aria-describedby="access-reason-help" className="w-full max-w-md rounded-2xl border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-2xl sm:p-6" onKeyDown={event=>{if(event.key==="Escape"&&!busy){event.stopPropagation();setAccessRequest(null);}}}>
         <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#A66B4B]">Seguridad de la plataforma</p>
         <h2 id="access-reason-title" className="mt-2 font-display text-2xl font-semibold">{accessRequest.action==="grant"?"Conceder acceso administrativo":"Revocar acceso administrativo"}</h2>
         <p id="access-reason-help" className="mt-2 text-sm leading-6 text-slate/65">El motivo se guardará en la auditoría. Escribí entre 3 y 40 caracteres: minúsculas, números y guion bajo; debe comenzar con una letra minúscula.</p>
