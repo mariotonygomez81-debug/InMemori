@@ -6,6 +6,8 @@ const nullableText = (max: number) => z.string().trim().max(max).nullable();
 export const memorialWizardSchema = z.object({
   slug: z.string().trim().min(3).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   category: z.enum(["person", "pet"]),
+  story_purpose: z.enum(["memorial","personal_story","pet_profile","family_album","celebration","legacy"]).default("memorial"),
+  life_status: z.enum(["alive","deceased","not_specified"]).default("not_specified"),
   full_name: z.string().trim().min(2).max(120),
   birth_date: dateField,
   death_date: dateField,
