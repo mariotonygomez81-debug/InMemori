@@ -18,7 +18,8 @@ const valid = {
 
 test("wizard accepts person and pet records with optional cemetery location", () => {
   assert.equal(memorialWizardSchema.safeParse(valid).success, true);
-  assert.deepEqual({ purpose: memorialWizardSchema.parse(valid).story_purpose, lifeStatus: memorialWizardSchema.parse(valid).life_status }, { purpose: "memorial", lifeStatus: "not_specified" });
+  assert.equal(memorialWizardSchema.parse(valid).story_purpose, undefined);
+  assert.equal(memorialWizardSchema.parse(valid).life_status, undefined);
   assert.equal(memorialWizardSchema.safeParse({ ...valid, story_purpose: "pet_profile" }).success, true);
   assert.equal(memorialWizardSchema.safeParse({ ...valid, life_status: "alive" }).success, true);
   assert.equal(memorialWizardSchema.safeParse({ ...valid, category: "pet", grave_lat: null, grave_lng: null }).success, true);
@@ -449,9 +450,11 @@ test("paid memorial wizard persists story purpose and vital status on create and
   assert.match(form, /Tipo de historia/);
   assert.match(form, /Estado vital/);
   assert.match(form, /story_purpose: purpose, life_status: lifeStatus/);
-  assert.match(create, /story_purpose: input\.story_purpose/);
-  assert.match(create, /life_status: input\.life_status/);
-  assert.match(edit, /\.update\(parsed\.data\)/);
+  assert.match(create, /story_purpose: input\.story_purpose \?\? "memorial"/);
+  assert.match(create, /life_status: input\.life_status \?\? "not_specified"/);
+  assert.match(edit, /story_purpose: parsed\.data\.story_purpose \?\? memorial\.story_purpose/);
+  assert.match(edit, /life_status: parsed\.data\.life_status \?\? memorial\.life_status/);
+  assert.match(edit, /\.update\(updatePayload\)/);
   assert.match(edit, /story_purpose,life_status/);
   assert.match(form, /Estos datos definen cómo se presenta la historia/);
 });
