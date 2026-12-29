@@ -1491,3 +1491,10 @@ La tarjeta «Mis historias» del dashboard complementa el total exacto con conte
 ### Hito 240 — conteo global exacto de pagos verificados en el dashboard (2026-12-29)
 
 La tarjeta «Mis órdenes» utiliza un conteo server-side exacto y head-only, limitado al usuario autenticado, para órdenes en estados de pago/producción que además tienen paid_at, mp_payment_id y mp_provider_status = approved. Si el conteo auxiliar no está disponible, el resumen conserva el fallback sobre las primeras órdenes cargadas y comunica ese alcance. Se preservan las verificaciones de pago por orden y los gates de plan. No se modifican permisos, RLS, datos ni integraciones remotas.
+
+
+## HITO 242 — Centro de Soporte: última actividad visible — 29/12/2026
+- En las tarjetas de conversación se presenta la marca temporal real last_activity_at mediante <time dateTime>, en formato local es-AR. Se diferencia el instante de actividad reciente del estado de la solicitud.
+- Si el backend entrega una fecha inválida, el panel muestra un fallback neutral en lugar de lanzar una excepción de formato.
+- Se preservan la consulta privada, filtros, paginación, lectura y envío de mensajes, y las autorizaciones existentes. No se simulan acciones ni se altera el backend.
+- Implementación 0d2443699a210ccb12e211035e2dcce7a115de55; regresión 58dc23f64f0e31a524a1e1a7affd3130effe6583. CI #2242 pendiente al momento del registro.
