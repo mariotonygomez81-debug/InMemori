@@ -10071,3 +10071,13 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - El nuevo commit de corrección `a90527c` aún no tiene una ejecución CI identificada en la consulta disponible; debe verificarse el run asociado antes de cerrar el hito.
 - No se hicieron despliegues ni escrituras remotas en Supabase/Render. No se alteró infraestructura.
 - Próximo paso: verificar CI completo del commit `a90527c`; resolver cualquier fallo real y solo entonces avanzar con otra mejora UI-first de los paneles de usuario. Mantener el backlog de mejoras futuras sin ejecución durante 1.0.
+
+
+## Hito 236 — CI #2222 y ajuste responsive del Centro de soporte (2026-12-29)
+
+- CI #2222, run `52508847160`, commit probado `a90527c03e188984b2b7dba38a343802d3c7eda4`: `completed / success`. El job `app-checks` y todos sus pasos terminaron SUCCESS. TypeScript estricto aprobado; suite TAP: 463 pruebas, 463 pass, 0 fail, 0 cancelled, 0 skipped; ESLint ejecutado con 0 errores y 5 advertencias preexistentes (tres usos de `<img>` y dos dependencias de hooks); npm audit reportó 0 vulnerabilidades. No fue necesaria corrección de código por este run.
+- Siguiente mejora UI-first implementada en `src/components/dashboard/SupportCenter.tsx`: el listado de conversaciones y el panel de conversación ahora permanecen apilados en pantallas estrechas y pasan a dos columnas desde el breakpoint `lg`, evitando comprimir la lectura y la respuesta en móviles/tablets pequeños.
+- Se añadió regresión en `tests/dashboard-workspace.test.ts` para fijar el breakpoint responsive. Commits: componente `a740406906cca0ce2a9fbb257e429d8856e5863d`; prueba `363a40a8e879722a6b28b6760c39b7a45e96b5f3`.
+- El CI automático del nuevo HEAD debe completar antes de considerar validada esta mejora. No se ejecutaron workflows manualmente.
+- No se realizaron despliegues ni escrituras remotas en Supabase/Storage; no se modificó Render. El backlog de mejoras futuras permanece sin cambios.
+- El porcentaje global se mantiene en **96% provisional**. La evidencia visual auténtica de los paneles Usuario y Administración en móvil y escritorio continúa pendiente; no se declara cierre integral ni validación visual.
