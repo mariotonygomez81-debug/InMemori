@@ -1440,3 +1440,8 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Cambio estrictamente visual/navegacional: no altera rutas, permisos, roles, backend, consultas ni estados de negocio. Mantener navegación mobile-first, foco visible y destinos funcionales.
 - Commits de código y prueba: `ba95af101c078a2d21cdcdca6adc11cab178dfcb` y `7d66263c3fb49b1ce98724df062b126c5a239ec1`. CI automático asociado pendiente de conclusión al momento de esta anotación.
 - La captura auténtica del dashboard y Centro de Administración en móvil/escritorio sigue pendiente; no usar Render antiguo ni mockups como prueba del HEAD actual.
+
+## Hito 234 — accesibilidad del resumen del dashboard (2026-12-29)
+- Los iconos decorativos de las tarjetas «Mis historias», «Mis órdenes» y «Tu cuenta» deben incluir `aria-hidden="true"`; el texto visible aporta el nombre y evita anuncios duplicados.
+- Mantener los iconos decorativos ocultos también en accesos rápidos móviles; los controles conservan etiquetas textuales y foco visible.
+- Regresión cubierta en `tests/dashboard-workspace.test.ts`. No cambia jerarquía visual, interacción ni datos.
