@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, Bell, FileText, Heart, LayoutDashboard, ShoppingBag, UserRound } from "lucide-react";
+import { ArrowUpRight, Bell, FileText, Heart, Headset, LayoutDashboard, ShoppingBag, UserRound } from "lucide-react";
 import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { AccountProfileForm } from "@/components/auth/AccountProfileForm";
@@ -195,12 +195,13 @@ export default async function DashboardPage() {
           <footer className="mt-8 flex flex-col gap-2 border-t border-slate-200 py-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>© InMemori · Sus historias viven para siempre.</span><Link href="/" className="font-semibold text-amber-800 hover:underline">Volver al sitio público</Link></footer>
         </div>
       </div>
-      <nav aria-label="Accesos rápidos" className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-6 gap-1 rounded-[1.4rem] border border-white/80 bg-[#FBF9F5]/95 p-2 pb-[max(.5rem,env(safe-area-inset-bottom))] shadow-[0_18px_55px_-20px_rgba(25,31,29,.45)] backdrop-blur-2xl lg:hidden">
+      <nav aria-label="Accesos rápidos" className="fixed inset-x-2 bottom-3 z-40 grid grid-cols-7 gap-0.5 rounded-[1.4rem] border border-white/80 bg-[#FBF9F5]/95 p-2 pb-[max(.5rem,env(safe-area-inset-bottom))] shadow-[0_18px_55px_-20px_rgba(25,31,29,.45)] backdrop-blur-2xl lg:hidden">
         <a href="#resumen" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><LayoutDashboard size={18}/>Inicio</a>
         <a href="#historias" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><FileText size={18}/>Historias</a>
         <a href="#ordenes" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><ShoppingBag size={18}/>Órdenes</a>
         <a href="#crear" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-[#26352F] text-[9px] font-bold text-[#F8E9D2]"><Heart size={18}/>Crear</a>
         <a href="#avisos" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><Bell size={18}/>Avisos</a>
+        <a href="#soporte" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><Headset size={18}/>Ayuda</a>
         <a href="#cuenta" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A]"><UserRound size={18}/>Cuenta</a>
       </nav>
     </main>
