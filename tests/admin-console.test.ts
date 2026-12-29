@@ -299,7 +299,7 @@ test("global-scope grant and revoke require an explicit validated reason and aud
   assert.match(ui,/role="dialog" aria-modal="true"/);
   assert.match(ui,/aria-labelledby="access-reason-title"/);
   assert.match(ui,/aria-describedby="access-reason-help"/);
-  assert.match(ui,/pattern="\\[a-z\\]\\[a-z0-9_\\]\\{2,39\\}"/);
+  assert.match(ui,/pattern="\[a-z\]\[a-z0-9_\]\{2,39\}"/);
   assert.match(ui,/openAccessRequest\\("grant",selectedUser\\)/);
   assert.match(ui,/openAccessRequest\\("revoke",u\\.id\\)/);
   assert.match(ui,/async function submitAccessRequest\\(\\)/);
