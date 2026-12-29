@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { qrPlateEligibility, qrPlateStoragePaths } from "../src/lib/qr-plate";
+import { qrPlateEligibility, qrPlateStoragePaths, qrPlateDestination, qrPlateMatchesDestination } from "../src/lib/qr-plate";
 
 const valid = {
   memorialUserId: "owner-a",
@@ -40,4 +40,22 @@ test("storage object names are deterministic and reject path injection", () => {
   });
   assert.deepEqual(qrPlateStoragePaths(orderId, memorialId), paths);
   assert.throws(() => qrPlateStoragePaths("../order", memorialId));
+});
+
+test("video plans require a confirmed unlisted YouTube destination", () => {
+  const id = "AbCdEf123_-";
+  assert.deepEqual(qrPlateDestination(true, id, "unlisted"), { kind: "youtube", videoId: id });
+  assert.deepEqual(qrPlateDestination(true, id, "private"), { kind: "pending" });
+  assert.deepEqual(qrPlateDestination(true, "invalid", "unlisted"), { kind: "pending" });
+  assert.deepEqual(qrPlateDestination(false, null, null), { kind: "memorial" });
+});
+
+test("video plate replaces the legacy memorial destination only on generation", () => {
+  const target = { kind: "youtube", videoId: "AbCdEf123_-" } as const;
+  assert.equal(qrPlateMatchesDestination({}, target), false);
+  assert.equal(qrPlateMatchesDestination({ destination: "youtube", youtube_video_id: target.videoId }, target), true);
+  assert.equal(qrPlateMatchesDestination({ destination: "youtube", youtube_video_id: "OtherId123_" }, target), false);
+  assert.equal(qrPlateMatchesDestination({}, { kind: "memorial" }), true);
+  const paths = qrPlateStoragePaths("11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "v2");
+  assert.ok(paths.stl.endsWith("/v2/plate.stl"));
 });

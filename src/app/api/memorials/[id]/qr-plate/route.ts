@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { qrPlateEligibility, qrPlateStoragePaths } from "@/lib/qr-plate";
+import { qrPlateEligibility, qrPlateStoragePaths, qrPlateDestination, qrPlateMatchesDestination } from "@/lib/qr-plate";
 import { getRuntimeEnv } from "@/lib/runtime-env";
 
 export const runtime = "nodejs";
@@ -20,9 +20,9 @@ const NO_STORE = { "Cache-Control": "private, no-store, max-age=0, must-revalida
 type OwnerContext = {
   userId: string;
   admin: ReturnType<typeof createAdminClient>;
-  memorial: { id: string; slug: string; user_id: string; order_id: string };
+  memorial: { id: string; slug: string; user_id: string; order_id: string; youtube_video_id: string | null; youtube_video_privacy: string | null };
   order: { id: string };
-  plan: { slug: string; plaques_count: number };
+  plan: { slug: string; plaques_count: number; includes_ai_video: boolean };
 };
 
 async function getOwnerContext(id: string): Promise<OwnerContext | NextResponse> {
@@ -31,7 +31,7 @@ async function getOwnerContext(id: string): Promise<OwnerContext | NextResponse>
   if (authError || !user) return NextResponse.json({ error: "Iniciá sesión." }, { status: 401, headers: NO_STORE });
   const admin = createAdminClient();
   const { data: memorial, error: memorialError } = await admin.from("memorials")
-    .select("id,slug,user_id,order_id").eq("id", id).eq("user_id", user.id).maybeSingle();
+    .select("id,slug,user_id,order_id,youtube_video_id,youtube_video_privacy").eq("id", id).eq("user_id", user.id).maybeSingle();
   if (memorialError) return NextResponse.json({ error: "No se pudo verificar el homenaje." }, { status: 503, headers: NO_STORE });
   if (!memorial || memorial.user_id !== user.id || !memorial.order_id) {
     return NextResponse.json({ error: "No se encontró un homenaje propio vinculado a una orden." }, { status: 404, headers: NO_STORE });
@@ -41,7 +41,7 @@ async function getOwnerContext(id: string): Promise<OwnerContext | NextResponse>
     .eq("id", memorial.order_id).eq("user_id", user.id).maybeSingle();
   if (orderError) return NextResponse.json({ error: "No se pudo verificar el pago." }, { status: 503, headers: NO_STORE });
   const { data: plan, error: planError } = order ? await admin.from("plans")
-    .select("slug,price_ars,plaques_count").eq("id", order.plan_id).maybeSingle() : { data: null, error: null };
+    .select("slug,price_ars,plaques_count,includes_ai_video").eq("id", order.plan_id).maybeSingle() : { data: null, error: null };
   if (planError) return NextResponse.json({ error: "No se pudo verificar el plan." }, { status: 503, headers: NO_STORE });
   const eligibility = qrPlateEligibility({
     memorialUserId: memorial.user_id, memorialOrderId: memorial.order_id,
@@ -57,7 +57,8 @@ async function getOwnerContext(id: string): Promise<OwnerContext | NextResponse>
 }
 
 async function getDownloads(context: OwnerContext, row: Record<string, unknown>) {
-  const expected = qrPlateStoragePaths(context.order.id, context.memorial.id);
+  const geometry = row.geometry as { destination?: string } | null;
+  const expected = qrPlateStoragePaths(context.order.id, context.memorial.id, geometry?.destination === "youtube" ? "v2" : "v1");
   if (row.storage_bucket !== "memorial-plates" || row.stl_path !== expected.stl || row.svg_path !== expected.svg) {
     throw new Error("PLATE_STORAGE_IDENTITY_MISMATCH");
   }
@@ -88,7 +89,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const { data: row, error } = await context.admin.from("memorial_qr_plates")
       .select("*").eq("memorial_id", id).eq("order_id", context.order.id).maybeSingle();
     if (error) return NextResponse.json({ error: "No se pudo consultar la placa." }, { status: 503, headers: NO_STORE });
-    if (!row) return NextResponse.json({ generated: false }, { headers: NO_STORE });
+    const target = qrPlateDestination(context.plan.includes_ai_video, context.memorial.youtube_video_id, context.memorial.youtube_video_privacy);
+    if (!row || !qrPlateMatchesDestination(row.geometry, target)) return NextResponse.json({ generated: false, awaitingVideo: target.kind === "pending" }, { headers: NO_STORE });
     return NextResponse.json(await getDownloads(context, row), { headers: NO_STORE });
   } catch {
     return NextResponse.json({ error: "No se pudo preparar la descarga privada." }, { status: 503, headers: NO_STORE });
@@ -101,10 +103,12 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   try {
     const context = await getOwnerContext(id);
     if (context instanceof NextResponse) return context;
+    const target = qrPlateDestination(context.plan.includes_ai_video, context.memorial.youtube_video_id, context.memorial.youtube_video_privacy);
+    if (target.kind === "pending") return NextResponse.json({ error: "El video de YouTube debe estar disponible como no listado antes de generar su QR." }, { status: 409, headers: NO_STORE });
     const { data: existing, error: existingError } = await context.admin.from("memorial_qr_plates")
       .select("*").eq("memorial_id", context.memorial.id).eq("order_id", context.order.id).maybeSingle();
     if (existingError) return NextResponse.json({ error: "No se pudo consultar la placa existente." }, { status: 503, headers: NO_STORE });
-    if (existing) {
+    if (existing && qrPlateMatchesDestination(existing.geometry, target)) {
       try { return NextResponse.json(await getDownloads(context, existing), { headers: NO_STORE }); }
       catch { /* A missing private object is regenerated deterministically below. */ }
     }
@@ -112,7 +116,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     tempDir = await mkdtemp(join(tmpdir(), "inmemori-qr-owner-"));
     const { stdout } = await execFileAsync(process.env.PYTHON_BIN || "python3", [
       "workers/generate_qr_plate.py", "--slug", context.memorial.slug, "--output-dir", tempDir,
-      "--public-origin", getRuntimeEnv("NEXT_PUBLIC_APP_URL") || "https://inmemori.ar"
+      "--public-origin", getRuntimeEnv("NEXT_PUBLIC_APP_URL") || "https://inmemori.ar",
+      ...(target.kind === "youtube" ? ["--youtube-video-id", target.videoId] : [])
     ], { cwd: process.cwd(), timeout: 90000, maxBuffer: 1024 * 1024 });
     const generated = JSON.parse(stdout.trim()) as Record<string, any>;
     if (generated.validation?.watertight !== true || generated.validation?.manifold !== true ||
@@ -122,7 +127,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       throw new Error("GEOMETRY_VALIDATION_FAILED");
     }
     const [stl, svg] = await Promise.all([readFile(generated.stl_path), readFile(generated.svg_path)]);
-    const paths = qrPlateStoragePaths(context.order.id, context.memorial.id);
+    const paths = qrPlateStoragePaths(context.order.id, context.memorial.id, target.kind === "youtube" ? "v2" : "v1");
     const storage = context.admin.storage.from("memorial-plates");
     const [stlUpload, svgUpload] = await Promise.all([
       storage.upload(paths.stl, stl, { contentType: "model/stl", upsert: true, cacheControl: "0" }),
@@ -138,7 +143,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       geometry: {
         dimensions_mm: [80,80,3.2], corner_radius_mm: 3, base_z_mm: [0,2], relief_z_mm: [2,3.2],
         pause_z_mm: 2.2, quiet_zone_mm: 5, qr_error_correction: "H",
-        domain: generated.domain, public_origin: generated.public_origin, plan_slug: context.plan.slug, entitled_plaques: context.plan.plaques_count,
+        domain: generated.domain, public_origin: generated.public_origin, destination: generated.destination, youtube_video_id: generated.youtube_video_id, plan_slug: context.plan.slug, entitled_plaques: context.plan.plaques_count,
         units: "mm", watertight: true, manifold: true
       }
     };

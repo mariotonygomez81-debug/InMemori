@@ -28,11 +28,29 @@ export function qrPlateEligibility(input: QrPlateEligibilityInput):
   return null;
 }
 
-export function qrPlateStoragePaths(orderId: string, memorialId: string) {
+export type QrPlateDestination = { kind: "memorial" } | { kind: "pending" } | { kind: "youtube"; videoId: string };
+
+export function qrPlateDestination(includesVideo: boolean, videoId: unknown, privacy: unknown): QrPlateDestination {
+  if (!includesVideo) return { kind: "memorial" };
+  if (privacy === "unlisted" && typeof videoId === "string" && /^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+    return { kind: "youtube", videoId };
+  }
+  return { kind: "pending" };
+}
+
+export function qrPlateMatchesDestination(geometry: unknown, target: QrPlateDestination): boolean {
+  if (target.kind === "pending") return false;
+  const data = geometry && typeof geometry === "object" ? geometry as Record<string, unknown> : {};
+  return target.kind === "youtube"
+    ? data.destination === "youtube" && data.youtube_video_id === target.videoId
+    : data.destination !== "youtube";
+}
+
+export function qrPlateStoragePaths(orderId: string, memorialId: string, version: "v1" | "v2" = "v1") {
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   if (!uuid.test(orderId) || !uuid.test(memorialId)) throw new Error("Invalid QR plate storage identity");
   return {
-    stl: orderId + "/" + memorialId + "/v1/plate.stl",
-    svg: orderId + "/" + memorialId + "/v1/plate.svg"
+    stl: orderId + "/" + memorialId + "/" + version + "/plate.stl",
+    svg: orderId + "/" + memorialId + "/" + version + "/plate.svg"
   };
 }

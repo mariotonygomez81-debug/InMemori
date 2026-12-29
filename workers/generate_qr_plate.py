@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import math
+import re
 import struct
 from collections import Counter
 from pathlib import Path
@@ -303,12 +304,15 @@ def write_svg(path: Path, payload: str, relief_mask: np.ndarray) -> None:
     path.write_text("\n".join(parts), encoding="utf-8")
 
 
-def generate(slug: str, output_dir: Path, public_origin: str = DEFAULT_PUBLIC_ORIGIN) -> dict:
+def generate(slug: str, output_dir: Path, public_origin: str = DEFAULT_PUBLIC_ORIGIN, youtube_video_id: str | None = None) -> dict:
     if not slug or len(slug) > 80 or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in slug):
         raise ValueError("Invalid memorial slug")
     origin = normalize_public_origin(public_origin)
+    if youtube_video_id is not None and not re.fullmatch(r"[A-Za-z0-9_-]{11}", youtube_video_id):
+        raise ValueError("Invalid YouTube video ID")
     output_dir.mkdir(parents=True, exist_ok=True)
-    payload = f"{origin}/m/{slug}"
+    target_origin = "https://www.youtube.com" if youtube_video_id else origin
+    payload = f"{target_origin}/watch?v={youtube_video_id}" if youtube_video_id else f"{origin}/m/{slug}"
     solid, matrix = build_occupancy(payload)
     base_shape = _base_shape()
     relief_shape = _relief_shape(solid[1])
@@ -333,8 +337,10 @@ def generate(slug: str, output_dir: Path, public_origin: str = DEFAULT_PUBLIC_OR
         "base_z_mm": [0, 2],
         "relief_z_mm": [2, 3.2],
         "pause_z_mm": PAUSE_Z_MM,
-        "domain": urlsplit(origin).hostname,
-        "public_origin": origin,
+        "domain": urlsplit(target_origin).hostname,
+        "public_origin": target_origin,
+        "destination": "youtube" if youtube_video_id else "memorial",
+        "youtube_video_id": youtube_video_id,
         "validation": validation,
         "stl_path": str(stl_path),
         "svg_path": str(svg_path),
@@ -346,12 +352,15 @@ def main() -> None:
     parser.add_argument("--slug", required=True)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--public-origin", default=DEFAULT_PUBLIC_ORIGIN)
+    parser.add_argument("--youtube-video-id")
     args = parser.parse_args()
     try:
         origin = normalize_public_origin(args.public_origin)
+        if args.youtube_video_id is not None and not re.fullmatch(r"[A-Za-z0-9_-]{11}", args.youtube_video_id):
+            raise ValueError("Invalid YouTube video ID")
     except ValueError as error:
         parser.error(str(error))
-    result = generate(args.slug, Path(args.output_dir), origin)
+    result = generate(args.slug, Path(args.output_dir), origin, args.youtube_video_id)
     import json
     print(json.dumps(result))
 
