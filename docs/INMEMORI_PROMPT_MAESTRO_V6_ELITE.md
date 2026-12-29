@@ -4118,3 +4118,8 @@ La primera ejecución automática #2253 (run `52557933870`) detectó una aserci�
 ## Hito 247 — confirmación accesible de lectura de notificaciones (2026-12-29)
 
 Cuando el titular marca una notificación individual o todas como leídas, el Centro de Notificaciones debe comunicar el resultado confirmado por el servidor mediante una región de estado accesible (`role="status"`, `aria-live="polite"`, `aria-atomic="true"`). El mensaje debe distinguir lectura individual, cantidad de avisos actualizados y ausencia de pendientes. No anunciar éxito antes de la respuesta satisfactoria del PATCH. Mantener el estado de error en su región `alert`, el conteo de no leídas, los filtros y la invalidación de consultas antiguas. No cambiar API, autorización, persistencia ni datos remotos.
+
+
+### Cierre Hito 247 — CI #2255
+
+CI automático #2255 (run `52559028226`) terminó `completed / success`. El job `app-checks` y todos sus pasos finalizaron SUCCESS. TypeScript estricto SUCCESS; suite TAP 475/475 pass y 0 fail; `npm audit` 0 vulnerabilidades; ESLint 0 errores y 5 advertencias. La prueba de la región viva y de los tres mensajes de confirmación se ejecutó dentro de la suite. Hito 247 validado por CI. No implica inspección visual E2E ni despliegue.
