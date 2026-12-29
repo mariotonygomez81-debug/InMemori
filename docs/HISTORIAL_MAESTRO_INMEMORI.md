@@ -10244,3 +10244,8 @@ El run automático `52555908963` / CI #2250 terminó SUCCESS. El job `app-checks
 **Implementación:** `src/components/dashboard/SupportCenter.tsx` envuelve el timestamp de cada mensaje en `<time dateTime={message.created_at}>`, conserva formato `es-AR` y muestra «Fecha no disponible» ante una fecha inválida. `tests/support-center.test.ts` incorpora regresión específica del marcado y fallback. No se modifican API, permisos, persistencia ni paginación.
 
 **Commits:** UI `0e2b33e4b17d882069082fe9034eca4fcb50df72`; test `d17841ab15e7a8933cac26ead72eaa2c32826857`. CI automático #2251 (run `52556357688`) pendiente al registrar este hito. No declarar validación hasta consultar su conclusión.
+
+
+### Hito 245 — cierre confirmado por CI #2251
+
+El run automático `52556357688` / CI #2251 terminó SUCCESS. El job `app-checks` y todos sus pasos finalizaron SUCCESS. TypeScript estricto: SUCCESS. Suite TAP: 472 pruebas, 472 pass, 0 fail, 0 cancelled, 0 skipped. `npm audit`: 0 vulnerabilidades. ESLint: 0 errores y 5 advertencias. La regresión de fechas semánticas y fallback en el Centro de Soporte del titular pasó. Hito 245 validado por CI; sin afirmar E2E visual ni despliegue.
