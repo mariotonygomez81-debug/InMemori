@@ -1,0 +1,53 @@
+name: Render keepalive
+
+on:
+  push:
+    branches: [main]
+  # To pause scheduled keepalive and retain only the post-push loop,
+  # comment out the schedule block below.
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-keepalive
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      RENDER_HEALTH_URL: https://inmemori.onrender.com/api/health
+    steps:
+      - name: Send real inbound HTTP traffic to Render
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          ping_render() {
+            local status
+            status="$(curl --silent --show-error --connect-timeout 10 --max-time 20 \
+              --output /dev/null --write-out '%{http_code}' "$RENDER_HEALTH_URL")"
+            echo "Render health endpoint responded with HTTP $status"
+            # Any HTTP response proves the request reached the service; a 503
+            # is still inbound traffic, while readiness is checked separately.
+            [[ "$status" != "000" ]]
+          }
+
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            echo "Running the 8-minute post-push keepalive loop."
+            for minute in {1..8}; do
+              echo "Keepalive request $minute/8"
+              ping_render
+              if [[ "$minute" -lt 8 ]]; then
+                sleep 60
+              fi
+            done
+          else
+            echo "Running a single scheduled/manual keepalive request."
+            ping_render
+          fi
