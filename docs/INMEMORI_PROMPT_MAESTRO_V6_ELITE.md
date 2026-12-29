@@ -3929,3 +3929,13 @@ Consulta agregada de Supabase: cero filas en auth.users, profiles, grants admini
 - Logs finales recuperados: ocho peticiones reales a `https://inmemori.onrender.com/api/health`, todas HTTP 200. El fallo previo 404 al recuperar logs no representó un fallo del workflow.
 - Render `srv-dcia3jec6qcc73b60s00` continúa activo, no suspendido, rama `main`, health-check `/api/health`, AutoDeploy OFF. Logs internos posteriores muestran `/healthz` y RPCs de workers con HTTP 200. Métricas consultadas: memoria aproximada 260–274 MB de 512 MB y CPU baja; series HTTP/instancias vacías, no usadas como evidencia.
 - No se inició/canceló/reintentó workflow manualmente, no hubo deploy/restart/rollback ni cambios de configuración. Hito 232 cerrado como verificación de disponibilidad operativa, no como E2E autenticado ni aceptación completa de 1.0. Progreso global permanece **96% provisional**.
+
+
+## Hito 233 — endurecimiento del arranque web y diagnóstico Render (2026-12-29)
+- Se investigó el deploy fallido dep-dcpdic3tqb8s73agvqg0 comparando instancias 6zrw9 (saludable) y wtwgz (fallida). La instancia fallida recibió SIGTERM unos segundos después de npm run start, sin logs Next.js de bind/Starting/Ready ni excepción. No se identificó quién envió SIGTERM; no atribuirlo a workers. La causa raíz queda no demostrada.
+- start.sh inicia Next.js primero, espera HTTP 200 de /api/health con timeout configurable (45 s por defecto) y solo entonces inicia workers; agrega diagnóstico de timeout/exit temprano y supervisión/apagado graceful. Corrección defensiva, aún no validada mediante deploy.
+- Se añadió tests/runtime-startup-contract.test.ts con cuatro contratos y se incorporó a test:preview. Se corrigió la aserción de rutas que impedía compilar TypeScript.
+- HEAD a7d1ef1cc9a5e9fd5ef377db945130aa1bf5dbf5, CI push #2181/run 52426097247, job 162173871218: SUCCESS. TypeScript strict, test:preview y ESLint: SUCCESS.
+- Render principal verificado activo/no suspendido, AutoDeploy OFF (autoDeploy=no, trigger=off). No deploy/restart/rollback; Supabase y Storage sin cambios. Workflow Render keepalive separado 52426097225 estaba pendiente y no se usó como evidencia de CI de aplicación.
+- Hito 233 cerrado como diagnóstico + corrección preparada + pruebas CI aprobadas. Producción no probada con esta corrección; causa raíz no confirmada. Progreso global permanece 96% provisional.
+- Cierre detallado: docs/INMEMORI_HITO_233_CIERRE.md.
