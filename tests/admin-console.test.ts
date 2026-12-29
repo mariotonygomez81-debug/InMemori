@@ -540,7 +540,7 @@ test("admin tools center exposes every operational section and gates platform-wi
     ["Solicitudes de privacidad","privacy"]
   ] as const){
     assert.ok(panel.includes(label),`the tools center must expose ${label}`);
-    assert.ok(panel.includes(`setTab("${tab}")`),`the ${label} action must open its matching section`);
+    assert.ok(panel.includes(`selectTab("${tab}")`),`the ${label} action must open its matching section`);
   }
   assert.match(panel,/accessScope==="global"&&<article/);
   assert.match(panel,/no se exponen controles simulados/i);
@@ -612,7 +612,7 @@ test("admin overview exposes responsive shortcuts to operational work areas",()=
   for(const target of ["orders","memorials","moderation","support","commissions","videos","tools"]){
     assert.ok(ui.includes(`["${target}",`),`overview shortcut should open ${target}`);
   }
-  assert.match(ui,/onClick=\{\(\)=>setTab\(target\)\}/);
+  assert.match(ui,/onClick=\{\(\)=>selectTab\(target\)\}/);
 });
 
 test("admin overview politely announces when its server data is refreshing",()=>{
