@@ -10160,3 +10160,15 @@ La tarjeta «Mis historias» del dashboard complementa el total exacto con conte
 **Implementación:** el dashboard consulta un conteo server-side exacto y head-only de órdenes del usuario autenticado cuyo estado pertenece al ciclo de pago/producción, con paid_at y mp_payment_id presentes y mp_provider_status = approved. La tarjeta utiliza ese conteo global; si el conteo auxiliar no está disponible, conserva el fallback sobre las órdenes iniciales e indica expresamente ese alcance. La verificación de elegibilidad por orden para funciones de plan permanece independiente.
 
 **Límites:** sin cambios en permisos, RLS, APIs mutadoras, datos, Supabase remoto, Storage, dependencias, Docker ni Render. Sin despliegue. CI automático posterior al commit pendiente.
+
+
+## Hito 241 — Confirmación accesible al archivar borradores privados
+**Fecha:** 2026-12-29. **Rama:** `main`.
+
+- Se consultaron antes de construir los cuatro documentos rectores: Prompt Maestro V6 Élite, Historial Maestro, Prompt Maestro de Mejoras Futuras (solo lectura) y Diseño UI/UX InMemori V3. Se verificó el estado de `main`; Hito 240 ya estaba validado por CI #2235.
+- Se reemplazó `window.confirm` al archivar borradores sin orden por un diálogo integrado en la biblioteca personal. El mensaje contextualiza el nombre de la historia y explica que archivar no elimina la historia ni sus fotografías; el borrador puede recuperarse desde el filtro Archivadas.
+- Accesibilidad: `role=alertdialog`, `aria-modal`, título y descripción asociados, foco inicial en Cancelar, contención de Tab/Shift+Tab, cierre con Escape y restauración del foco al botón que abrió el diálogo. El cierre por backdrop también cancela sin mutar datos.
+- La acción confirmada conserva el POST autenticado existente a `/api/memorials/[id]/archive`; no se cambiaron contrato API, permisos, roles, RLS, SQL, datos ni Storage. No se añadieron dependencias.
+- Archivos de código/prueba: `src/components/dashboard/StoryCollection.tsx` y `tests/dashboard-workspace.test.ts`. HEAD de código y pruebas: `030d86dfca1d34b6f0cb8b59e3958a5536dd4152`.
+- CI #2236 falló en TypeScript por una assertion de prueba con escapes inválidos; CI #2238 pasó TypeScript pero falló una assertion que no reconocía la expresión de restauración de foco. Ambas causas eran de las nuevas assertions, no de la implementación. Se simplificaron las comprobaciones a cadenas literales y se preservaron las regresiones históricas. CI automático #2240 está en curso para el HEAD corregido; el hito permanece **pendiente de validación CI** hasta su resultado final.
+- No se ejecutaron pruebas ni workflows manuales. No hubo escrituras remotas en Supabase/Storage, despliegues ni cambios en Render. AutoDeploy permanece OFF. El Prompt Maestro de Mejoras Futuras no se modificó.
