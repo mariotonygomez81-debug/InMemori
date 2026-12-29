@@ -894,11 +894,13 @@ test("Hito 221 applies the Figma editorial layout without replacing real data fl
   for (const token of ["#172B29", "inmemori-workspace-sidebar", "inmemori-admin-nav", "prefers-reduced-motion", "focus-visible"]) assert.ok(styles.includes(token), "missing visual contract: " + token);
 });
 
-test("dashboard order summary uses the exact owner-scoped total instead of the first page size", () => {
+test("dashboard order summary uses exact owner-scoped order and verified payment totals", () => {
   assert.match(dashboard, /count: ordersCount/);
   assert.match(dashboard, /\.select\("id,status,amount_ars,paid_at,mp_payment_id,mp_provider_status,tracking_code,tracking_carrier,tracking_url,created_at,plans\(name,slug\)", \{ count: "exact" \}\)/);
   assert.match(dashboard, /ordersCount !== null \? ordersCount : ordersHasMore \? `\$\{initialOrders\.length\}\+` : initialOrders\.length/);
-  assert.match(dashboard, /pago verificado entre las primeras órdenes cargadas/);
+  assert.match(dashboard, /verifiedPaidOrdersCount \?\? paidOrderCount/);
+  assert.match(dashboard, /entre las primeras órdenes cargadas/);
+  assert.match(dashboard, /pagos verificados/);
   assert.match(dashboard, /vista previa privada sin pagar/);
   assert.match(dashboard, /herramientas completas de tu plan se habilitan al confirmar el pago/);
 });
