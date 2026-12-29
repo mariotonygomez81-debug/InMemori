@@ -520,7 +520,7 @@ button, input, textarea, select { font: inherit; }
 .inmemori-app-shell { background: radial-gradient(ellipse at 78% 4%, rgb(184 134 85 / 10%), transparent 32rem), radial-gradient(ellipse at 5% 48%, rgb(74 93 78 / 7%), transparent 34rem), #FAF8F5; }
 .inmemori-app-shell .inmemori-topbar { background: rgb(250 248 245 / 94%); border-color: rgb(74 93 78 / 15%); }
 .inmemori-app-shell .inmemori-content { max-width: 1520px; padding-top: clamp(1.25rem, 3vw, 2.5rem); }
-.inmemori-app-shell .inmemori-content > section:first-child > div:first-child { background-color: #172B29; border-radius: 1.75rem; }
+
 .inmemori-app-shell .inmemori-mobile-nav { padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
 .inmemori-workspace-sidebar { min-height: min(720px, calc(100vh - 7rem)); border-color: rgb(255 255 255 / 12%); background: radial-gradient(circle at 10% 0%, rgb(217 184 138 / 15%), transparent 17rem), linear-gradient(160deg, #172B29 0%, #203B32 100%); color: #FAF8F5; box-shadow: 0 24px 70px -48px rgb(23 43 41 / 72%), inset 0 1px 0 rgb(255 255 255 / 8%); }
 .inmemori-workspace-sidebar nav a { color: rgb(250 248 245 / 78%); border-color: transparent; }
@@ -682,4 +682,77 @@ button, input, textarea, select { font: inherit; }
 }
 @media (prefers-reduced-motion: reduce) {
   .inmemori-admin-nav { scroll-behavior: auto; }
+}
+
+/* Public navigation and editorial surfaces */
+.inmemori-app-shell .inmemori-topbar {
+  background: #FAF8F3;
+  border-color: #D9D2C5;
+  box-shadow: 0 6px 24px -18px rgb(25 45 38 / 35%);
+}
+.inmemori-brand-link { display: inline-flex; border-radius: 12px; text-align: left; }
+.inmemori-account-login, .inmemori-account-register {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  border: 1px solid #AAB4A9;
+  border-radius: 12px;
+  padding: .65rem .95rem;
+  font-size: .875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.inmemori-account-login { background: #FFFEFA; color: #23372E; }
+.inmemori-account-login:hover { background: #EEECE3; }
+.inmemori-account-register { background: #263A34; border-color: #263A34; color: #FFFFFF; }
+.inmemori-account-register:hover { background: #354D42; }
+.inmemori-mobile-menu { margin-top: .75rem; padding-bottom: .25rem; }
+.inmemori-home-hero {
+  background: radial-gradient(ellipse at 90% 8%, #E5D4B6 0%, transparent 38%),
+    linear-gradient(120deg, #FFFCF5 0%, #F2EBDD 64%, #E5DAC8 100%);
+  border: 1px solid #D7CBB8;
+  box-shadow: 0 24px 65px -42px rgb(49 54 40 / 45%), inset 0 1px 0 #FFFFFF;
+}
+.inmemori-home-hero h1 {
+  font-size: clamp(2.65rem, 5.4vw, 4.8rem);
+  text-wrap: balance;
+}
+.inmemori-home-hero .text-\[\#D9B88A\] { color: #805438; }
+.inmemori-section-intro {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #D7CBB8;
+  border-left: 5px solid #916447;
+  border-radius: 22px;
+  padding: clamp(1.4rem, 3.5vw, 2.8rem);
+  background: radial-gradient(ellipse at 100% 0%, #E8D9BF, transparent 38%),
+    linear-gradient(125deg, #FFFCF5, #F2EBDD);
+  box-shadow: 0 16px 42px -32px rgb(49 54 40 / 42%);
+  color: #23372E;
+}
+.inmemori-content .inmemori-section-intro h2 {
+  color: #23372E;
+  font-size: clamp(2rem, 4.5vw, 3.5rem);
+  line-height: 1.12;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.inmemori-content .inmemori-section-intro p:last-child {
+  color: #45554D;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+@media (max-width: 767px) {
+  .inmemori-topbar > div { gap: .5rem; }
+  .inmemori-topbar .inmemori-brand-link svg { width: 42px; height: 42px; }
+  .inmemori-topbar .inmemori-brand-link > span { gap: .45rem; }
+  .inmemori-topbar .inmemori-brand-link > span > span > span:first-child { font-size: 1.55rem; }
+  .inmemori-topbar .inmemori-brand-link > span > span > span:last-child { display: none; }
+  .inmemori-topbar .inmemori-account-register { display: none; }
+  .inmemori-mobile-menu .inmemori-account-register { display: inline-flex; }
+  .inmemori-account-login { padding-inline: .75rem; }
+  .inmemori-home-hero > div:nth-child(4) { min-height: auto; }
+  .inmemori-home-hero > div > .relative.mx-auto { max-width: 380px; }
 }
