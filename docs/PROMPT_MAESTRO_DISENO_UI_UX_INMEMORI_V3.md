@@ -1566,3 +1566,12 @@ Al cambiar los filtros «Todos» y «Sin leer», la interfaz comunica el filtro 
 - Al vencer, sustituye cada acción «Descargar» por el estado «Enlace vencido» y ofrece preparar una nueva copia para renovar los enlaces; nunca debe aparentar que un enlace vencido sigue disponible.
 - El cálculo usa `generatedAt` y `mediaDownloadExpiresInSeconds` del payload real. Se mantiene el diseño responsive, la descarga JSON y el TTL de diez minutos definido por backend.
 - Regresión en `tests/account-data-export.test.ts`. CI #2261: 478/478 pruebas, TypeScript estricto, npm audit 0 vulnerabilidades, ESLint 0 errores y 5 advertencias. CI no equivale a inspección visual E2E.
+
+
+## HITO 251 — pantallas diferenciadas y navegación activa del espacio del Usuario (2026-12-29)
+
+- El espacio autenticado utiliza siete vistas independientes: Resumen, Avisos, Mis órdenes, Crear historia, Mis historias, Soporte y Mi cuenta. La selección se realiza por el parámetro de navegación section de /dashboard; valores desconocidos vuelven a Resumen.
+- El menú lateral de escritorio y el dock inferior móvil conservan destinos equivalentes, resaltan la vista activa y exponen aria-current="page".
+- La composición mantiene la identidad InMemori (marfil, pizarra, bronce y salvia), superficies editoriales, foco visible y navegación táctil. Solo se renderiza el contenido de la sección elegida; no se apilan las siete vistas en una única página larga.
+- Se conservan los componentes y flujos existentes, sesión, consultas, permisos, pagos y APIs. No se añaden dependencias ni se cambian contratos backend.
+- La regresión de contrato está en tests/dashboard-workspace.test.ts. CI automático pendiente de resultado; no afirmar inspección visual E2E ni despliegue.
