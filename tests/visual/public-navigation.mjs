@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 
 const browser = await chromium.launch();
 await mkdir("visual-results", { recursive: true });
@@ -13,6 +13,29 @@ function contrast(a, b) {
   return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
 }
 try {
+  // Exercise the workspace skip link with the same markup used by the dashboard.
+  const dashboard = await readFile("src/app/dashboard/page.tsx", "utf8");
+  assert.match(dashboard, /id="contenido-principal" tabIndex=\{-1\}/);
+  const match = dashboard.match(/<a href="#contenido-principal" className="inmemori-skip-link">([^<]+)<\/a>/);
+  assert.ok(match, "Workspace skip link must target the content");
+  const keyboardPage = await browser.newPage({ viewport: { width: 625, height: 850 } });
+  await keyboardPage.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 120000 });
+  await keyboardPage.evaluate(label => {
+    const link = document.createElement("a");
+    link.href = "#contenido-principal";
+    link.className = "inmemori-skip-link";
+    link.textContent = label;
+    document.body.prepend(link);
+  }, match[1]);
+  const skip = keyboardPage.locator(".inmemori-skip-link");
+  assert.ok((await skip.boundingBox()).width <= 1, "Skip link must be visually hidden initially");
+  await keyboardPage.keyboard.press("Tab");
+  assert.equal(await skip.evaluate(el => el.matches(":focus-visible")), true);
+  const focusedBox = await skip.boundingBox();
+  const headerBox = await keyboardPage.locator("header").first().boundingBox();
+  assert.ok(focusedBox.width > 100 && focusedBox.y > headerBox.y + headerBox.height, "Focused link must not cover the header");
+  await keyboardPage.close();
+
   for (const width of [390, 625, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 850 } });
     await page.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 120000 });
