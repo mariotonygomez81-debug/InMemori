@@ -9974,3 +9974,14 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Render permanece con AutoDeploy `no`, trigger `off` y previews desactivadas; no hubo despliegue ni reinicio. Supabase no recibió escrituras ni migraciones.
 - Evidencia visual real del HEAD actual, en móvil y escritorio, sigue pendiente. No se considera válida una captura del despliegue antiguo ni una imagen de diseño. Hito 234 sigue abierto.
 - Progreso global conservado en **96% provisional**.
+
+
+## Hito 234 — resultado final CI #2205 (2026-12-29)
+
+- Se verificó el run GitHub Actions #2205, ID `52437854006`, sobre el commit de código `6a2d222d99ce784d273f58877c8980ad023f2478`. Resultado final: `completed / success`.
+- El job único `app-checks` terminó en `success`. Pasaron instalación de dependencias, reporte exacto de hallazgos npm audit (sin aplicar fixes), TypeScript strict, pruebas de aplicación/Wizard/comercio/biografía AI y ESLint. Todos los pasos posteriores y de cierre también finalizaron correctamente.
+- Esto confirma que la corrección de la expectativa obsoleta del icono Headset (incluyendo `aria-hidden="true"`) resolvió la única regresión de CI #2204. No se identificaron fallos reales adicionales en #2205.
+- La rama `main` estaba en `7d4d268ed7b2e8cb1773aaa293185ef131bfb072` al iniciar esta verificación; el commit probado es el padre funcional inmediato y el HEAD incorpora el registro documental previo. Esta entrada es exclusivamente documental y no modifica el código probado.
+- Render debe permanecer con AutoDeploy OFF; no se realizó despliegue ni reinicio. Supabase permanece sin escrituras, migraciones ni cambios remotos no justificados.
+- La evidencia visual auténtica de la aplicación servida desde el HEAD actual, en móvil y escritorio, continúa pendiente. No se sustituye por capturas antiguas, mockups ni imágenes generadas. Hito 234 permanece abierto hasta disponer de capturas verificables del dashboard Usuario y Centro de Administración, con URL, dimensiones de viewport, SHA servido y fecha.
+- Progreso global: **96% provisional**, sin incremento ni declaración de cierre.
