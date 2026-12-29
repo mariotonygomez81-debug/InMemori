@@ -9876,3 +9876,22 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 **Límites:** no se ejecutaron tests locales ni workflows manuales; no se hicieron cambios de Supabase, Storage, permisos, roles, pagos ni configuración Render. No se declara E2E autenticado ni inspección visual en dispositivo real. Figma permanece View-only y sin modificaciones.
 
 **Resultado:** Hito 231 cerrado como ajuste incremental, con regresiones cubiertas por CI y despliegue LIVE. Progreso global **96% provisional**, sin incremento, porque aún faltan demostraciones E2E autenticadas e integraciones comerciales de extremo a extremo.
+
+
+## Cierre verificado — Hito 232 (2026-12-29)
+
+**Objetivo:** comprobar que el keepalive post-push concluyó y que Render recibió tráfico público saludable, sin ejecutar operaciones manuales de workflow ni desplegar.
+
+**GitHub Actions:**
+- Run `52421730739` (`Render keepalive`, evento `push`, HEAD `8ca122d30a11b4c7dcc1641585347c7e22f393ae`) terminó `completed / success`.
+- Job `162160505604` (`keepalive`) terminó `completed / success`. Setup, envío de tráfico HTTP y cierre del job: los tres steps SUCCESS.
+- El log final completo registró ocho peticiones a `https://inmemori.onrender.com/api/health`, con HTTP 200 en todas (01:05:08Z–01:12:14Z). El 404 BlobNotFound anterior fue un fallo de recuperación del log, no del job.
+- No se inició, canceló ni reintentó ningún workflow manualmente.
+
+**Render:**
+- Servicio principal `srv-dcia3jec6qcc73b60s00`, activo y no suspendido; rama `main`, Docker, health-check `/api/health`, AutoDeploy OFF.
+- Logs posteriores de Render muestran `GET /healthz` interno HTTP 200 y llamadas de workers `claim_next_render_job` y `claim_next_youtube_upload` HTTP 200.
+- Memoria observada aproximadamente 260–274 MB / 512 MB; CPU aproximadamente 1.2–3.2%. La consulta no devolvió series de HTTP request count ni instance count; no se infiere tráfico de esas series.
+- Sin deploy, restart, rollback, cambios de variables, plan, recursos o configuración.
+
+**Resultado y límites:** Hito 232 cerrado como verificación operativa del endpoint público y estabilidad observable del servicio. No equivale a E2E autenticado, prueba de pagos ni validación completa de integraciones comerciales. Progreso global **96% provisional**, sin incremento. Prompt Maestro de Mejoras Futuras permanece intacto.
