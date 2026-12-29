@@ -10434,3 +10434,12 @@ La ejecución automática de aplicación #2279 (run \`52582977717\`), sobre el c
 Se mantiene la matriz y los pesos del Hito 254. El dominio «Historias y homenajes» sube de 80% a 85% por la cobertura completa del propósito/estado vital en el wizard pagado y su validación CI; el E2E con orden pagada real sigue pendiente. Los demás dominios no cambian.
 
 Aportes: 12,75 + 17,00 + 12,75 + 7,00 + 6,50 + 7,00 + 6,50 + 7,00 = **76,50%**. Línea base Hito 254: 75,50%. Variación: +1,00 punto porcentual. No equivale a deploy ni a verificación E2E real.
+
+
+### HITO 255 — validación final y compatibilidad (2026-12-29)
+- Se ajustó el contrato para que clientes anteriores puedan omitir \`story_purpose\` y \`life_status\`: creación aplica defaults en el servidor; edición conserva los valores existentes cuando no llegan en la petición. Evita que un cliente antiguo borre esos datos accidentalmente.
+- Los tests de ambas matrices de seguridad se alinearon con 67 rutas e incluyen \`/api/health/live\`.
+- CI final de aplicación #2292 / run \`52588395909\`, commit \`5edc1017c9e2cb4e985d14ac51958828b8b9e97f\`: **SUCCESS**, TypeScript estricto SUCCESS, **482/482 PASS**, npm audit **0 vulnerabilidades**, ESLint **0 errores y 5 warnings**.
+- CI de contrato Docker #1747 / run \`52587981520\`: **SUCCESS**.
+- Los fallos de CI intermedios se debieron a expectativas de tests/matrices que quedaron desfasadas mientras se actualizaban en commits secuenciales. Se corrigieron sin relajar los controles de producto; el resultado final #2292 y #1747 es verde.
+- Avance ponderado vigente: **76,50%**; no cambia respecto del cálculo Hito255. No hay despliegue ni prueba E2E real de pago.
