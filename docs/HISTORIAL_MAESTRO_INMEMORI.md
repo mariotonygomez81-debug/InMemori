@@ -10211,3 +10211,11 @@ Fecha: 2026-12-29. Rama: main.
 - **Commits:** implementación UI `1eae4c430d8f7ab3c80f9e3e7c9e2efff0a9094b`; regresión final `4268e8d0659d2d9aebee53146a0bad761a85333a`. HEAD localizado de `main`: `4268e8d0659d2d9aebee53146a0bad761a85333a`.
 - **Verificación:** se añadió una prueba de contrato para el guard de fecha, el fallback de actividad, el fallback de mensajes y el elemento temporal. No se ejecutaron pruebas locales. No se encontró todavía un workflow CI automático asociado a este HEAD; Hito 243 permanece **PENDIENTE DE VALIDACIÓN CI**. No se inició ni reintentó ningún workflow manual.
 - **Límites:** sin cambios en endpoints, payloads, SQL, RLS, roles, permisos, persistencia, Supabase/Storage remoto, Render o despliegues. No se añadieron dependencias. Se conserva el backlog de mejoras futuras sin modificaciones.
+
+### Hito 243 — resultado final de CI #2248
+
+- La primera ejecución automática #2247 (run `52551455614`) falló únicamente en la nueva aserción de la prueba, que esperaba una expresión `??` mientras la interfaz usa un renderizado condicional `?` para mostrar `<time dateTime>` o el fallback. TypeScript estricto pasó; 469/470 pruebas; ESLint quedó omitido.
+- Se ajustó la aserción para reflejar el contrato real sin modificar la lógica funcional: commit `3268e8a1fbd7c43bcce64e7e32bbe8162196397b`.
+- CI automático #2248, run `52551640648`, terminó `completed / success`; job `app-checks` y todos sus pasos SUCCESS. TypeScript estricto: SUCCESS. Suite TAP: 470 pruebas, 470 pass, 0 fail, 0 cancelled, 0 skipped. npm audit: 0 vulnerabilidades. ESLint: 0 errores y 5 advertencias.
+- Hito 243 queda **VALIDADO POR CI**. No se ejecutaron pruebas locales ni workflows manuales; no se realizó inspección visual E2E ni despliegue.
+- HEAD de código/prueba validado: `3268e8a1fbd7c43bcce64e7e32bbe8162196397b`. Los cierres documentales posteriores quedan registrados en commits separados.
