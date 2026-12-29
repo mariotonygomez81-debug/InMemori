@@ -869,3 +869,14 @@ test("dashboard order summary uses the exact owner-scoped total instead of the f
   assert.match(dashboard, /vista previa privada sin pagar/);
   assert.match(dashboard, /herramientas completas de tu plan se habilitan al confirmar el pago/);
 });
+
+
+test("Hito 234 composes story and order collections as responsive application cards", () => {
+  const stories = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");
+  const orders = readFileSync(join(process.cwd(), "src/components/dashboard/OrderCollection.tsx"), "utf8");
+  const orderItem = readFileSync(join(process.cwd(), "src/components/dashboard/OrderStatusItem.tsx"), "utf8");
+  assert.match(stories, /grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start/);
+  assert.match(orders, /grid min-w-0 gap-3 lg:grid-cols-2 lg:items-start/);
+  assert.match(orderItem, /min-w-0 rounded-2xl border border-\[#17232B\]\/10 bg-\[#FAF9F6\] p-4/);
+  assert.match(orderItem, /aria-label="Seguimiento de tu pedido"/);
+});
