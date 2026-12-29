@@ -1506,3 +1506,7 @@ CI automático #2242 (run 52527232643): SUCCESS. TypeScript estricto aprobado, 4
 ## Hito 243 — robustez temporal de la bandeja administrativa de soporte (2026-12-29)
 
 La bandeja administrativa debe representar con seguridad la fecha de última actividad y las fechas de mensajes. Validar el valor antes de formatearlo con `Intl.DateTimeFormat`; si es inválido, mostrar «Actividad reciente sin fecha disponible» o «Fecha no disponible» sin interrumpir el panel. Para actividad válida, utilizar un elemento `time` con `dateTime`. Mantener el diseño actual mobile-first, los estados, filtros, búsqueda, paginación, selección y acciones reales. No cambiar contratos de API ni persistencia. La regresión queda en `tests/support-center.test.ts`. Implementación `1eae4c430d8f7ab3c80f9e3e7c9e2efff0a9094b`; prueba `4268e8d0659d2d9aebee53146a0bad761a85333a`. Validación CI pendiente; no afirmar E2E visual.
+
+### Hito 243 — validación final CI #2248
+
+La ejecución inicial #2247 falló por una aserción de prueba que no coincidía con el renderizado condicional; la implementación y TypeScript pasaron. La aserción se corrigió sin alterar la UI. CI #2248 (run `52551640648`) terminó SUCCESS: TypeScript estricto, 470/470 pruebas, npm audit 0 vulnerabilidades y ESLint 0 errores (5 advertencias). Hito validado por CI, sin afirmar E2E visual ni despliegue.
