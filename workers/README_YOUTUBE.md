@@ -1,10 +1,17 @@
-# Worker de subida privada a YouTube
+# Worker de subida a YouTube
+
+## Configuración vigente para QR
+
+Los videos nuevos se suben como **no listados** (`unlisted`) con la cuenta autorizada por OAuth. Cualquiera que tenga el enlace del QR puede reproducirlos. Los videos privados anteriores mantienen su privacidad y requieren revisión manual si se desea migrarlos. Los planes sin video conservan el QR al memorial. La cuenta prevista para la operación es soporte.inmemori@gmail.com; la identidad del canal debe comprobarse al autorizar OAuth.
+
+Las secciones históricas siguientes describen la configuración anterior cuando mencionan subidas privadas.
+
 
 ## Contrato con el renderizador
 1. Renderizar el MP4 fuera del ciclo HTTP.
 2. Subir el MP4 al bucket **privado** `memorial-videos` en Supabase Storage.
 3. Actualizar el registro `render_jobs` con `generated_video_storage_path=<ruta>` y `youtube_upload_status='pending'`.
-4. El worker reclama la fila mediante `claim_next_youtube_upload()`, descarga el MP4 con service role y lo sube a YouTube como `privacyStatus=private`.
+4. El worker reclama la fila mediante `claim_next_youtube_upload()`, descarga el MP4 con service role y lo sube a YouTube como `privacyStatus=unlisted`.
 5. El worker guarda ID, URL, fecha y estado en `render_jobs` y `memorials`.
 
 El bucket es privado y no se genera URL pública. Si YouTube falla, el MP4 permanece en Storage y el trabajo pasa a reintento exponencial; tras el máximo de intentos queda en `error` para intervención/reintento controlado.
