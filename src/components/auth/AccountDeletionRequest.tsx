@@ -10,6 +10,12 @@ const labels: Record<string,string> = {
   verification_failed: "Verificación pendiente de corrección", completed: "Tratamiento verificado",
   withdrawn: "Solicitud cancelada"
 };
+const formatTimestamp = (value: string | null | undefined): string | null => {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", timeStyle: "short" }).format(parsed);
+};
 
 export function AccountDeletionRequest({ email }: { email: string }) {
   const [request, setRequest] = useState<RequestState | null>(null);
@@ -56,6 +62,8 @@ export function AccountDeletionRequest({ email }: { email: string }) {
     } finally { setBusy(false); }
   }
 
+  const requestedAt = formatTimestamp(request?.requested_at);
+
   return <section className="mt-6 rounded-2xl border border-amber-900/15 bg-[#FBF7EF] p-4 sm:p-5" aria-labelledby="account-deletion-title">
     <div className="max-w-3xl">
       <p className="text-[10px] font-bold uppercase tracking-[.18em] text-amber-800">Privacidad y control de tus datos</p>
@@ -65,8 +73,15 @@ export function AccountDeletionRequest({ email }: { email: string }) {
     </div>
     {!loaded ? <p className="mt-4 text-sm text-slate-500">Consultando el estado…</p> : request && !["withdrawn","completed"].includes(request.status) ? <div className="mt-4 rounded-xl border border-[#17232B]/10 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold text-[#17232B]">{labels[request.status] ?? "Estado en revisión"}</p><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{request.status}</span></div>
-      <p className="mt-2 text-xs text-slate-500">Solicitud registrada: {new Date(request.requested_at).toLocaleString("es-AR")}</p>
-      {events.length > 0 && <div className="mt-3 border-t border-slate-100 pt-3"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Historial de la solicitud</p><ol className="mt-2 space-y-2">{events.map((event,index)=><li key={event.event_type+event.created_at+index} className="flex flex-wrap justify-between gap-2 text-xs text-slate-600"><span>{event.event_type.replace(/_/g," ")}</span><time>{new Date(event.created_at).toLocaleString("es-AR")}</time></li>)}</ol></div>}
+      <p className="mt-2 text-xs text-slate-500">Solicitud registrada: {requestedAt
+        ? <time dateTime={request.requested_at}>{requestedAt}</time>
+        : "Fecha no disponible"}</p>
+      {events.length > 0 && <div className="mt-3 border-t border-slate-100 pt-3"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Historial de la solicitud</p><ol className="mt-2 space-y-2">{events.map((event,index) => {
+        const eventAt = formatTimestamp(event.created_at);
+        return <li key={event.event_type + event.created_at + index} className="flex flex-wrap justify-between gap-2 text-xs text-slate-600"><span>{event.event_type.replace(/_/g," ")}</span>{eventAt
+          ? <time dateTime={event.created_at}>{eventAt}</time>
+          : <span>Fecha no disponible</span>}</li>;
+      })}</ol></div>}
       {request.status === "approved" && <p className="mt-3 text-sm text-amber-900">{request.canWithdraw
         ? "La solicitud fue aprobada, pero el tratamiento todavía no comenzó. Podés cancelar y retirar tu consentimiento hasta que el worker inicie el procesamiento."
         : "La solicitud fue aprobada y el tratamiento ya tomó estado durable. La aprobación por sí sola no confirma que los datos hayan sido eliminados."}</p>}
