@@ -111,7 +111,7 @@ class FakeQuery:
         if self.table_name == "render_jobs":
             self.db.updates.append(dict(self.fields))
             self.db.job.update(self.fields)
-        return FakeResponse(None)
+        return FakeResponse([{"id": self.db.job["id"]}] if self.table_name == "render_jobs" else None)
 
 
 class FakeRpc:
@@ -244,7 +244,7 @@ class FakeVideos:
 
 
 class FakeYoutube:
-    def __init__(self, insert_results=None, existing_id=None, privacy="private"):
+    def __init__(self, insert_results=None, existing_id=None, privacy="unlisted"):
         self.search_args = []
         self.insert_args = []
         self.update_args = []
@@ -252,7 +252,7 @@ class FakeYoutube:
         self.video_details = {}
         self.insert_request = FakeRequest(insert_results or [
             (None, None),
-            (None, {"id": "video-new", "status": {"privacyStatus": "private"}}),
+            (None, {"id": "video-new", "status": {"privacyStatus": "unlisted"}}),
         ])
         if existing_id:
             self.search_items = [{"id": {"videoId": existing_id}}]
@@ -293,18 +293,18 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
             ("claim_next_youtube_upload", {"p_max_attempts": 7}),
         )
 
-    def test_upload_is_resumable_and_private_and_keeps_full_idempotency_marker(self):
+    def test_upload_is_resumable_and_unlisted_and_keeps_full_idempotency_marker(self):
         with tempfile.NamedTemporaryFile(suffix=".mp4") as video:
             video.write(b"mp4")
             video.flush()
-            video_id = worker.upload_private_video(
+            video_id = worker.upload_unlisted_video(
                 self.youtube, video.name, "Nombre muy largo " * 20, worker_job_id()
             )
 
         self.assertEqual(video_id, "video-new")
         insert = self.youtube.insert_args[0]
         self.assertEqual(insert["part"], "snippet,status")
-        self.assertEqual(insert["body"]["status"]["privacyStatus"], "private")
+        self.assertEqual(insert["body"]["status"]["privacyStatus"], "unlisted")
         self.assertLessEqual(len(insert["body"]["snippet"]["title"]), 100)
         self.assertIn(f"InMemori-{worker_job_id()}", insert["body"]["snippet"]["title"])
         media = insert["media_body"]
@@ -312,10 +312,10 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
         self.assertEqual(media.kwargs["chunksize"], 8 * 1024 * 1024)
         self.assertEqual(media.kwargs["mimetype"], "video/mp4")
 
-    def test_existing_private_video_is_reused_without_duplicate_insert(self):
-        self.youtube = FakeYoutube(existing_id="video-existing", privacy="private")
+    def test_existing_unlisted_video_is_reused_without_duplicate_insert(self):
+        self.youtube = FakeYoutube(existing_id="video-existing", privacy="unlisted")
         with tempfile.NamedTemporaryFile(suffix=".mp4") as video:
-            result = worker.upload_private_video(
+            result = worker.upload_unlisted_video(
                 self.youtube, video.name, "Memorial", worker_job_id()
             )
         self.assertEqual(result, "video-existing")
@@ -326,19 +326,27 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
         self.youtube = FakeYoutube(existing_id="video-public", privacy="public")
         with tempfile.NamedTemporaryFile(suffix=".mp4") as video:
             with self.assertRaisesRegex(RuntimeError, "automatic privacy changes are forbidden"):
-                worker.upload_private_video(
+                worker.upload_unlisted_video(
                     self.youtube, video.name, "Memorial", worker_job_id()
                 )
         self.assertEqual(self.youtube.insert_args, [])
         self.assertEqual(self.youtube.update_args, [])
 
-    def test_upload_response_must_confirm_private_privacy(self):
+    def test_existing_private_video_is_not_automatically_made_unlisted(self):
+        self.youtube = FakeYoutube(existing_id="video-private", privacy="private")
+        with tempfile.NamedTemporaryFile(suffix=".mp4") as video:
+            with self.assertRaisesRegex(RuntimeError, "automatic privacy changes are forbidden"):
+                worker.upload_unlisted_video(self.youtube, video.name, "Memorial", worker_job_id())
+        self.assertEqual(self.youtube.insert_args, [])
+        self.assertEqual(self.youtube.update_args, [])
+
+    def test_upload_response_must_confirm_unlisted_privacy(self):
         self.youtube.insert_request = FakeRequest([
-            (None, {"id": "video-unconfirmed", "status": {"privacyStatus": "unlisted"}})
+            (None, {"id": "video-unconfirmed", "status": {"privacyStatus": "private"}})
         ])
         with tempfile.NamedTemporaryFile(suffix=".mp4") as video:
-            with self.assertRaisesRegex(RuntimeError, "did not confirm privacyStatus=private"):
-                worker.upload_private_video(
+            with self.assertRaisesRegex(RuntimeError, "did not confirm privacyStatus=unlisted"):
+                worker.upload_unlisted_video(
                     self.youtube, video.name, "Memorial", worker_job_id()
                 )
 
@@ -378,7 +386,7 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
             self.youtube.search_items = [{"id": {"videoId": "video-recovered"}}]
             self.youtube.video_details["video-recovered"] = {
                 "snippet": {"title": f"Homenaje [InMemori-{worker_job_id()}]"},
-                "status": {"privacyStatus": "private"},
+                "status": {"privacyStatus": "unlisted"},
             }
             retry_job = dict(self.db.job)
             retry_job.update({"youtube_upload_status": "processing", "youtube_upload_claim_token": "22222222-2222-4222-8222-222222222222", "youtube_upload_lease_expires_at": "2099-01-01T00:00:00+00:00", "youtube_upload_attempts": 3})
@@ -401,7 +409,7 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
         self.youtube.search_items = [{"id": {"videoId": "video-persist-recovery"}}]
         self.youtube.video_details["video-persist-recovery"] = {
             "snippet": {"title": f"Homenaje [InMemori-{worker_job_id()}]"},
-            "status": {"privacyStatus": "private"},
+            "status": {"privacyStatus": "unlisted"},
         }
         retry_job = dict(self.db.job)
         retry_job.update({"youtube_upload_status": "processing", "youtube_upload_claim_token": "22222222-2222-4222-8222-222222222222", "youtube_upload_lease_expires_at": "2099-01-01T00:00:00+00:00", "youtube_upload_attempts": 3})
@@ -440,6 +448,7 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
 
     def test_known_video_id_skips_storage_and_api_upload_but_persists_completion(self):
         self.db.job["youtube_video_id"] = "video-already-known"
+        self.youtube.video_details["video-already-known"] = {"status": {"privacyStatus": "unlisted"}}
         self.process()
         self.assertEqual(self.db.downloads, [])
         self.assertEqual(self.youtube.insert_args, [])
@@ -493,10 +502,10 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
     def test_resumable_chunk_retries_connection_interruption_on_same_request(self):
         self.youtube.insert_request = FakeRequest([
             ConnectionError("connection reset during resumable chunk"),
-            (None, {"id": "video-after-retry", "status": {"privacyStatus": "private"}}),
+            (None, {"id": "video-after-retry", "status": {"privacyStatus": "unlisted"}}),
         ])
         with tempfile.NamedTemporaryFile(suffix=".mp4") as video:
-            video_id = worker.upload_private_video(
+            video_id = worker.upload_unlisted_video(
                 self.youtube, video.name, "Memorial", worker_job_id()
             )
         self.assertEqual(video_id, "video-after-retry")

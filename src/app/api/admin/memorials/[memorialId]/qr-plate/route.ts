@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
 import { getAdminContext } from "@/lib/admin/server";
-import { qrPlateEligibility, qrPlateStoragePaths } from "@/lib/qr-plate";
+import { qrPlateEligibility, qrPlateStoragePaths, qrPlateDestination, qrPlateMatchesDestination } from "@/lib/qr-plate";
 import { getRuntimeEnv } from "@/lib/runtime-env";
 
 export const runtime = "nodejs";
@@ -19,7 +19,7 @@ type Context = Awaited<ReturnType<typeof getAdminContext>>;
 
 async function resolvePaidMemorial(context: NonNullable<Context>, memorialId: string) {
   const { data: memorial, error: memorialError } = await context.admin.from("memorials")
-    .select("id,slug,user_id,order_id").eq("id", memorialId).maybeSingle();
+    .select("id,slug,user_id,order_id,youtube_video_id,youtube_video_privacy").eq("id", memorialId).maybeSingle();
   if (memorialError) throw new Error("MEMORIAL_LOOKUP_FAILED");
   if (!memorial || !memorial.order_id) throw new Error("MEMORIAL_NOT_ORDER_BACKED");
   const { data: order, error: orderError } = await context.admin.from("orders")
@@ -27,7 +27,7 @@ async function resolvePaidMemorial(context: NonNullable<Context>, memorialId: st
     .eq("id", memorial.order_id).maybeSingle();
   if (orderError || !order) throw new Error("ORDER_OWNER_MISMATCH");
   const { data: plan, error: planError } = await context.admin.from("plans")
-    .select("slug,price_ars,plaques_count").eq("id", order.plan_id).maybeSingle();
+    .select("slug,price_ars,plaques_count,includes_ai_video").eq("id", order.plan_id).maybeSingle();
   if (planError) throw new Error("ORDER_PLAN_MISMATCH");
   const eligibility = qrPlateEligibility({
     memorialUserId: memorial.user_id, memorialOrderId: memorial.order_id,
@@ -70,11 +70,12 @@ export async function GET(_request: Request, { params }: RouteParams) {
   const context = await getAdminContext();
   if (!context) return NextResponse.json({ error: "Acceso administrativo no autorizado." }, { status: 403, headers: NO_STORE });
   try {
-    await resolvePaidMemorial(context, memorialId);
+    const { memorial, plan } = await resolvePaidMemorial(context, memorialId);
+    const target = qrPlateDestination(plan.includes_ai_video, memorial.youtube_video_id, memorial.youtube_video_privacy);
     const { data: row, error } = await context.admin.from("memorial_qr_plates")
       .select("*").eq("memorial_id", memorialId).maybeSingle();
     if (error) return NextResponse.json({ error: "No se pudo consultar el estado de la placa." }, { status: 503, headers: NO_STORE });
-    if (!row) return NextResponse.json({ generated: false }, { headers: NO_STORE });
+    if (!row || !qrPlateMatchesDestination(row.geometry, target)) return NextResponse.json({ generated: false, awaitingVideo: target.kind === "pending" }, { headers: NO_STORE });
     return NextResponse.json(await signedArtifacts(context, row), { headers: NO_STORE });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
@@ -96,10 +97,12 @@ export async function POST(_request: Request, { params }: RouteParams) {
   let tempDir = "";
   try {
     const { memorial, order, plan } = await resolvePaidMemorial(context, memorialId);
+    const target = qrPlateDestination(plan.includes_ai_video, memorial.youtube_video_id, memorial.youtube_video_privacy);
+    if (target.kind === "pending") return NextResponse.json({ error: "El video de YouTube debe estar disponible como no listado antes de generar su QR." }, { status: 409, headers: NO_STORE });
     const { data: existing, error: existingError } = await context.admin.from("memorial_qr_plates")
       .select("*").eq("memorial_id", memorial.id).maybeSingle();
     if (existingError) return NextResponse.json({ error: "No se pudo consultar la placa existente." }, { status: 503, headers: NO_STORE });
-    if (existing) {
+    if (existing && qrPlateMatchesDestination(existing.geometry, target)) {
       try { return NextResponse.json(await signedArtifacts(context, existing), { headers: NO_STORE }); }
       catch { /* Missing object: regenerate deterministically below. */ }
     }
@@ -108,7 +111,8 @@ export async function POST(_request: Request, { params }: RouteParams) {
     const python = process.env.PYTHON_BIN || "python3";
     const { stdout } = await execFileAsync(python, [
       "workers/generate_qr_plate.py", "--slug", memorial.slug, "--output-dir", tempDir,
-      "--public-origin", getRuntimeEnv("NEXT_PUBLIC_APP_URL") || "https://inmemori.ar"
+      "--public-origin", getRuntimeEnv("NEXT_PUBLIC_APP_URL") || "https://inmemori.ar",
+      ...(target.kind === "youtube" ? ["--youtube-video-id", target.videoId] : [])
     ], { cwd: process.cwd(), timeout: 90000, maxBuffer: 1024 * 1024 });
     const generated = JSON.parse(stdout.trim()) as Record<string, any>;
     if (generated.validation?.watertight !== true || generated.validation?.manifold !== true ||
@@ -120,7 +124,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
     }
     const stl = await readFile(generated.stl_path);
     const svg = await readFile(generated.svg_path);
-    const paths = qrPlateStoragePaths(order.id, memorial.id);
+    const paths = qrPlateStoragePaths(order.id, memorial.id, target.kind === "youtube" ? "v2" : "v1");
     const stlPath = paths.stl;
     const svgPath = paths.svg;
     const storage = context.admin.storage.from("memorial-plates");
@@ -139,7 +143,7 @@ export async function POST(_request: Request, { params }: RouteParams) {
       geometry: {
         dimensions_mm: [80,80,3.2], corner_radius_mm: 3, base_z_mm: [0,2], relief_z_mm: [2,3.2],
         pause_z_mm: 2.2, quiet_zone_mm: 5, qr_error_correction: "H",
-        domain: generated.domain, public_origin: generated.public_origin, plan_slug: plan.slug, entitled_plaques: plan.plaques_count,
+        domain: generated.domain, public_origin: generated.public_origin, destination: generated.destination, youtube_video_id: generated.youtube_video_id, plan_slug: plan.slug, entitled_plaques: plan.plaques_count,
         units: "mm", watertight: true, manifold: true
       }
     };

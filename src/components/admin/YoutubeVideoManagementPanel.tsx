@@ -29,7 +29,7 @@ const labels: Record<YoutubeStatus, string> = {
   pending: "En cola",
   processing: "Subiendo",
   retry: "Reintento programado",
-  uploaded: "Subido como privado",
+  uploaded: "Subido a YouTube",
   error: "Requiere intervención"
 };
 const renderLabels: Record<RenderStatus, string> = {
@@ -167,7 +167,7 @@ export function YoutubeVideoManagementPanel() {
     <section className="mt-6 space-y-4 rounded-2xl border border-slate/10 bg-white p-5" aria-busy={loading}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-semibold">Producción multimedia y videos privados</h2>
+          <h2 className="font-display text-2xl font-semibold">Producción multimedia y videos YouTube</h2>
           <p className="mt-1 text-sm text-slate/60">Seguimiento paginado y filtrado en servidor de renders y sincronización de MP4, incluidos los trabajos que todavía no tienen MP4 privado. Los indicadores resumen los trabajos cargados con los filtros actuales.</p>
         </div>
         <button type="button" onClick={() => void load()} disabled={loading || Boolean(busyId)} aria-busy={loading} className="rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">
@@ -176,7 +176,7 @@ export function YoutubeVideoManagementPanel() {
       </div>
 
       <p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-        La sincronización usa el canal autorizado y privacidad <strong>private</strong>. El video solo puede verlo el propietario del canal y las cuentas que este autorice. El panel no publica videos o historias ni cambia su privacidad.
+        Las nuevas subidas usan el canal autorizado y visibilidad <strong>no listada</strong>. Cualquier persona con el enlace puede verlas. Los videos privados anteriores conservan su privacidad.
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="Resumen de trabajos recientes">
@@ -185,7 +185,7 @@ export function YoutubeVideoManagementPanel() {
           ["Renders fallidos", counts.failedRender],
           ["Sincronizaciones activas", counts.waitingUpload],
           ["Errores de sincronización", counts.uploadErrors],
-          ["Videos privados subidos", counts.uploaded]
+          ["Videos sincronizados", counts.uploaded]
         ].map(([label, value]) => (
           <article key={String(label)} className="rounded-xl border border-slate/10 bg-[#FAF9F6] p-3">
             <p className="text-xs text-slate/60">{label}</p>
@@ -202,7 +202,7 @@ export function YoutubeVideoManagementPanel() {
             <option value="pending">En cola</option>
             <option value="processing">Subiendo</option>
             <option value="retry">Reintento programado</option>
-            <option value="uploaded">Subido como privado</option>
+            <option value="uploaded">Subido a YouTube</option>
             <option value="error">Requiere intervención</option>
             <option value="not_required">No solicitada</option>
           </select>
@@ -252,7 +252,7 @@ export function YoutubeVideoManagementPanel() {
                   <td className="p-3 max-w-[280px] break-words text-xs">
                     {job.render_error && <p className="mb-1 text-amber-800">Render: {job.render_error}</p>}
                     {job.youtube_upload_status === "uploaded" && job.youtube_video_url
-                      ? <a href={job.youtube_video_url} target="_blank" rel="noreferrer" className="font-semibold underline">Abrir video privado</a>
+                      ? <a href={job.youtube_video_url} target="_blank" rel="noreferrer" className="font-semibold underline">Abrir video en YouTube</a>
                       : youtubeErrorLabel(job.youtube_upload_error) || (!job.render_error ? "—" : null)}
                     {job.youtube_uploaded_at && <p className="mt-1 text-slate/50">Subido: {date(job.youtube_uploaded_at)}</p>}
                   </td>

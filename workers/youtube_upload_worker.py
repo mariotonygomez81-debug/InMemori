@@ -1,4 +1,4 @@
-"""Uploads rendered memorial MP4 files to the connected YouTube channel as PRIVATE videos.
+"""Uploads rendered memorial MP4 files to the connected YouTube channel as UNLISTED videos.
 
 The renderer must first upload the MP4 to the private Supabase Storage bucket
 `memorial-videos`, then set render_jobs.generated_video_storage_path and
@@ -149,16 +149,16 @@ def find_existing_video(youtube, job_id: str) -> str | None:
             title = video.get("snippet", {}).get("title", "")
             if marker in title:
                 privacy = video.get("status", {}).get("privacyStatus")
-                if privacy != "private":
+                if privacy != "unlisted":
                     raise RuntimeError(
-                        f"Existing YouTube video {video_id} is not private; "
+                        f"Existing YouTube video {video_id} is not unlisted; "
                         "automatic privacy changes are forbidden"
                     )
                 return video_id
     return None
 
 
-def upload_private_video(youtube, file_path: str, memorial_name: str, job_id: str, on_progress=None) -> str:
+def upload_unlisted_video(youtube, file_path: str, memorial_name: str, job_id: str, on_progress=None) -> str:
     marker = f"InMemori-{job_id}"
     existing = find_existing_video(youtube, job_id)
     if existing:
@@ -169,7 +169,7 @@ def upload_private_video(youtube, file_path: str, memorial_name: str, job_id: st
     title = title_prefix[: max(1, 100 - len(marker_suffix))] + marker_suffix
     description = (
         "Video homenaje creado con InMemori. "
-        "Este video está configurado como privado. "
+         "Este video está configurado como no listado. "
         f"Referencia interna: {marker}"
     )
     request = youtube.videos().insert(
@@ -181,7 +181,7 @@ def upload_private_video(youtube, file_path: str, memorial_name: str, job_id: st
                 "categoryId": "22",
             },
             "status": {
-                "privacyStatus": "private",
+                "privacyStatus": "unlisted",
                 "selfDeclaredMadeForKids": False,
             },
         },
@@ -202,9 +202,9 @@ def upload_private_video(youtube, file_path: str, memorial_name: str, job_id: st
     if not video_id:
         raise RuntimeError("YouTube accepted the upload without returning a video ID")
     privacy = result.get("status", {}).get("privacyStatus")
-    if privacy != "private":
+    if privacy != "unlisted":
         raise RuntimeError(
-            "YouTube upload response did not confirm privacyStatus=private"
+            "YouTube upload response did not confirm privacyStatus=unlisted"
         )
     return video_id
 
@@ -239,10 +239,13 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
     write_heartbeat("youtube", job_id=job_id, state="processing")
     try:
         renew_youtube_upload_lease(db, job)
+        youtube = youtube_client()
         if job.get("youtube_video_id"):
             video_id = str(job["youtube_video_id"])
+            details = youtube.videos().list(part="status", id=video_id).execute().get("items", [])
+            if not details or details[0].get("status", {}).get("privacyStatus") != "unlisted":
+                raise RuntimeError("Existing YouTube video is not unlisted; automatic privacy changes are forbidden")
         else:
-            youtube = youtube_client()
             storage_path = str(job["generated_video_storage_path"])
             payload = db.storage.from_(BUCKET).download(storage_path)
             renew_youtube_upload_lease(db, job)
@@ -257,7 +260,7 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
                     .execute()
                 )
                 memorial = memorial_response.data or {}
-                video_id = upload_private_video(
+                video_id = upload_unlisted_video(
                     youtube,
                     str(local_file),
                     str(memorial.get("full_name") or "Homenaje"),
@@ -265,14 +268,19 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
                     on_progress=lambda: renew_youtube_upload_lease(db, job),
                 )
 
-        # Both records are finalized atomically by a service-role-only, token-fenced SQL function.
+        # Record the confirmed visibility before finalizing the current claim.
         renew_youtube_upload_lease(db, job)
+        confirmed = (db.table("render_jobs").update({"youtube_confirmed_privacy": "unlisted"})
+                     .eq("id", job_id).eq("youtube_upload_claim_token", str(job["youtube_upload_claim_token"]))
+                     .eq("youtube_upload_status", "processing").execute())
+        if not confirmed.data:
+            raise RuntimeError("YOUTUBE_UPLOAD_CLAIM_STALE")
         db.rpc("complete_youtube_upload", {
             "p_job_id": job_id, "p_video_id": video_id,
             "p_claim_token": str(job["youtube_upload_claim_token"]),
         }).execute()
         write_heartbeat("youtube", job_id=job_id, state="idle", video_id=video_id)
-        LOG.info("Uploaded memorial job %s as private YouTube video %s", job_id, video_id)
+        LOG.info("Uploaded memorial job %s as unlisted YouTube video %s", job_id, video_id)
     except Exception as error:  # noqa: BLE001 - persist all recoverable API/storage failures
         stale_claim = "YOUTUBE_UPLOAD_CLAIM_STALE" in str(error)
         write_heartbeat("youtube", job_id=job_id, state="stale" if stale_claim else "error", error=str(error)[:500])
@@ -292,7 +300,7 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: STOP_REQUESTED.set())
     signal.signal(signal.SIGINT, lambda *_: STOP_REQUESTED.set())
     write_heartbeat("youtube", state="starting")
-    LOG.info("InMemori YouTube private-upload worker started")
+    LOG.info("InMemori YouTube unlisted-upload worker started")
     while not STOP_REQUESTED.is_set():
         try:
             write_heartbeat("youtube", state="polling")
