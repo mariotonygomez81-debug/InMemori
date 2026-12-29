@@ -37,14 +37,14 @@ echo "[inmemori-entrypoint] starting Next.js on port $WEB_PORT"
 npm run start -- --hostname "$WEB_HOST" --port "$WEB_PORT" &
 WEB_PID=$!
 
-echo "[inmemori-entrypoint] waiting for Next.js HTTP readiness before starting workers"
+echo "[inmemori-entrypoint] waiting for Next.js HTTP liveness before starting workers"
 INMEMORI_WEB_PID="$WEB_PID" PORT="$WEB_PORT" INMEMORI_WEB_READY_TIMEOUT_SECONDS="$WEB_READY_TIMEOUT_SECONDS" INMEMORI_WEB_READY_INTERVAL_MS="$WEB_READY_INTERVAL_MS" node --input-type=module -e '
 const pid = Number(process.env.INMEMORI_WEB_PID);
 const port = Number(process.env.PORT || 3000);
 const timeoutSeconds = Number(process.env.INMEMORI_WEB_READY_TIMEOUT_SECONDS || 45);
 const intervalMs = Number(process.env.INMEMORI_WEB_READY_INTERVAL_MS || 250);
 const deadline = Date.now() + timeoutSeconds * 1000;
-const url = `http://127.0.0.1:${port}/api/health`;
+const url = `http://127.0.0.1:${port}/api/health/live`;
 
 if (!Number.isInteger(pid) || pid <= 0 || !Number.isInteger(port) || port <= 0 ||
     !Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0 ||
@@ -57,7 +57,7 @@ while (Date.now() < deadline) {
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(1500), cache: "no-store" });
     if (response.status === 200) {
-      console.log("[inmemori-entrypoint] Next.js HTTP readiness confirmed");
+      console.log("[inmemori-entrypoint] Next.js HTTP liveness confirmed");
       process.exit(0);
     }
   } catch {
@@ -67,7 +67,7 @@ while (Date.now() < deadline) {
   try {
     process.kill(pid, 0);
   } catch {
-    console.error("[inmemori-entrypoint] Next.js process exited before HTTP readiness");
+    console.error("[inmemori-entrypoint] Next.js process exited before HTTP liveness");
     process.exit(1);
   }
   await new Promise((resolve) => setTimeout(resolve, intervalMs));
@@ -89,7 +89,7 @@ if [[ "$SHUTTING_DOWN" -eq 1 ]]; then
 fi
 
 if [[ "$READY_EXIT_CODE" -ne 0 ]]; then
-  echo "[inmemori-entrypoint] web readiness gate failed (code=$READY_EXIT_CODE); stopping container"
+  echo "[inmemori-entrypoint] web liveness gate failed (code=$READY_EXIT_CODE); stopping container"
   shutdown
   exit 1
 fi
