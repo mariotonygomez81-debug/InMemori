@@ -1575,3 +1575,12 @@ Al cambiar los filtros «Todos» y «Sin leer», la interfaz comunica el filtro 
 - La composición mantiene la identidad InMemori (marfil, pizarra, bronce y salvia), superficies editoriales, foco visible y navegación táctil. Solo se renderiza el contenido de la sección elegida; no se apilan las siete vistas en una única página larga.
 - Se conservan los componentes y flujos existentes, sesión, consultas, permisos, pagos y APIs. No se añaden dependencias ni se cambian contratos backend.
 - La regresión de contrato está en tests/dashboard-workspace.test.ts. CI automático pendiente de resultado; no afirmar inspección visual E2E ni despliegue.
+
+
+## HITO 252 — vistas administrativas con rutas estables (2026-12-29)
+
+- Las secciones del Centro de Administración se representan como vistas seleccionables con `/admin?section=...`, admitiendo enlaces directos, recarga y navegación Atrás/Adelante.
+- El menú lateral de escritorio y el selector móvil comparten el mismo estado y actualizan la URL. La sección activa mantiene `aria-current="page"` en el menú.
+- La ruta inicial se valida en el servidor con el alcance administrativo efectivo. `operations` solo recibe secciones operativas; `global` también puede acceder a Usuarios, Permisos, Auditoría, Revisión MP4, Planes y Privacidad. Una sección inválida/no autorizada se corrige a Resumen. El parámetro no concede acceso ni reemplaza `getAdminContext`.
+- Se conservan componentes, endpoints, permisos, consultas y acciones existentes; no se realizan cambios de Supabase remoto, Storage o Render.
+- Regresión agregada en `tests/admin-console.test.ts`; CI automático pendiente. Sin afirmación de E2E visual ni despliegue.
