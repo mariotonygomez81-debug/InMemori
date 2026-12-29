@@ -612,3 +612,8 @@ test("admin overview exposes responsive shortcuts to operational work areas",()=
   }
   assert.match(ui,/onClick=\{\(\)=>setTab\(target\)\}/);
 });
+
+test("admin overview politely announces when its server data is refreshing",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/<span role="status" aria-live="polite" aria-atomic="true" className="rounded-full border border-\[#4A5D4E\]\/15 bg-white\/70 px-3 py-1\.5 text-xs font-semibold text-slate\/60">\{loading\?"Actualizando datos":"Datos del servidor"\}<\/span>/);
+});
