@@ -1481,3 +1481,8 @@ La tarjeta «Mis historias» del dashboard debe priorizar el total exacto que ya
 ### Hito 238 — precisión del resumen y regresión de prueba (2026-12-29)
 
 La prueba del conteo exacto debe comprobar la expresión de fallback mediante cadena literal (`includes`) y conservar una aserción independiente de `count: "exact"`. Evitar doble escape de operadores `??` en expresiones regulares, que puede producir falsos negativos aunque el dashboard esté correctamente implementado.
+
+
+### Hito 239 — desglose global exacto de historias (2026-12-29)
+
+La tarjeta «Mis historias» del dashboard complementa el total exacto con conteos server-side exactos de borradores privados y publicaciones visibles. Los conteos usan consultas head-only y permanecen acotados al usuario autenticado y a historias no archivadas. Si un conteo auxiliar no está disponible, la interfaz conserva el fallback sobre el conjunto inicial cargado; el total principal mantiene su estado de error independiente. No se modifican permisos, RLS, rutas, publicación ni datos. Se añaden pruebas de contrato para los filtros y fallbacks. Sin escrituras remotas, dependencias, recursos nuevos ni cambios en Render.

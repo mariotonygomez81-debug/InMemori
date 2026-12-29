@@ -4050,3 +4050,8 @@ La tarjeta «Mis historias» debe mostrar el total exacto devuelto por el conteo
 - Se sustituye esa expresión regular frágil por una comparación literal con `includes`, conservando la comprobación de `count: "exact"`. No se cambia la lógica de producto.
 - El CI automático posterior al commit debe confirmar la corrección. No se inicia ni reintenta ningún workflow manualmente; ESLint del run fallido quedó omitido porque la suite detuvo el job.
 - Sin escrituras remotas en Supabase/Storage, despliegues ni cambios en Render.
+
+
+### Hito 239 — desglose global exacto de historias (2026-12-29)
+
+La tarjeta «Mis historias» del dashboard complementa el total exacto con conteos server-side exactos de borradores privados y publicaciones visibles. Los conteos usan consultas head-only y permanecen acotados al usuario autenticado y a historias no archivadas. Si un conteo auxiliar no está disponible, la interfaz conserva el fallback sobre el conjunto inicial cargado; el total principal mantiene su estado de error independiente. No se modifican permisos, RLS, rutas, publicación ni datos. Se añaden pruebas de contrato para los filtros y fallbacks. Sin escrituras remotas, dependencias, recursos nuevos ni cambios en Render.
