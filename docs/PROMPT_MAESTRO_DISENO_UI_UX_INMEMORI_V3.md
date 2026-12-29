@@ -1424,3 +1424,11 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - El endpoint público configurado para la experiencia InMemori, `/api/health`, recibió ocho peticiones reales del keepalive automático de GitHub Actions; las ocho respuestas fueron HTTP 200.
 - El workflow terminó SUCCESS y los logs posteriores de Render reflejan salud interna `/healthz` HTTP 200 y RPCs de worker HTTP 200.
 - Esta evidencia complementa la especificación visual/operativa, pero no acredita validación visual autenticada, E2E de pagos ni funcionamiento integral de todas las capacidades UI. No se modificaron componentes ni diseño en este Hito; AutoDeploy permanece OFF y no hubo deploy.
+
+
+## Hito 233 — robustez de arranque (2026-12-29)
+- Se incorporó un gate de readiness HTTP (/api/health) en start.sh: Next.js debe responder 200 antes de iniciar workers; timeout configurable, diagnóstico de fallos y supervisión/apagado graceful.
+- Se especificaron cuatro pruebas de contrato para sintaxis Bash, orden de inicio, timeout/diagnóstico y supervisión/apagado. Se incluyeron en test:preview.
+- CI push #2181 sobre a7d1ef1cc9a5e9fd5ef377db945130aa1bf5dbf5: TypeScript, test:preview y ESLint SUCCESS.
+- El análisis de Render no identificó la causa del SIGTERM en la instancia fallida. No afirmar que el gate la resuelve sin un deploy controlado.
+- No se desplegó ni se reinició Render; AutoDeploy OFF. Sin cambios en Supabase/Storage. Hito 233 cerrado con evidencia CI, manteniendo pendiente la validación de arranque en Render.
