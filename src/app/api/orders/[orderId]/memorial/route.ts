@@ -79,6 +79,8 @@ export async function POST(request: Request, { params }: RouteContext) { const {
       .update({
         slug: input.slug,
         category: input.category,
+        story_purpose: input.story_purpose,
+        life_status: input.life_status,
         full_name: input.full_name,
         birth_date: input.birth_date,
         death_date: input.death_date,
