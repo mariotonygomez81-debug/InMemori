@@ -10443,3 +10443,12 @@ Aportes: 12,75 + 17,00 + 12,75 + 7,00 + 6,50 + 7,00 + 6,50 + 7,00 = **76,50%**. 
 - CI de contrato Docker #1747 / run \`52587981520\`: **SUCCESS**.
 - Los fallos de CI intermedios se debieron a expectativas de tests/matrices que quedaron desfasadas mientras se actualizaban en commits secuenciales. Se corrigieron sin relajar los controles de producto; el resultado final #2292 y #1747 es verde.
 - Avance ponderado vigente: **76,50%**; no cambia respecto del cálculo Hito255. No hay despliegue ni prueba E2E real de pago.
+
+
+## HITO 256 — reintento de búsqueda de órdenes (2026-12-29)
+
+- Se corrigió el recorrido de búsqueda del titular cuando falla una solicitud: se muestra el error y una acción para reintentar con el mismo estado y consulta. Se conserva el comportamiento de paginación y se evitan solicitudes duplicadas mientras carga.
+- Archivos: `src/components/dashboard/OrderCollection.tsx`, `src/lib/order-filter-request.ts`, `tests/order-filter-request.test.ts` y `package.json`.
+- Implementación final `3a94bd79aaa10f0da0871a19bdb2181bc86705e6`; PR #2 en borrador. La primera ejecución de aplicación falló por un contrato existente de representación del tipo del filtro, corregido en el commit final.
+- Tres pruebas del selector aprobadas localmente después de reproducir el fallo. CI aplicación run `52597197062` SUCCESS; validación auxiliar de audio run `52597196879` SUCCESS; migraciones run `52597197036` SUCCESS.
+- Sin verificación visual autenticada ni despliegue. Supabase y Render sin modificaciones. Se mantiene el avance ponderado documentado de 76,50%, sin atribuir avance E2E a esta corrección.
