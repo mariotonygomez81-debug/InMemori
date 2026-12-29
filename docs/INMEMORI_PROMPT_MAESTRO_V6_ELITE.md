@@ -4108,3 +4108,8 @@ El CI automático #2251 (run `52556357688`) terminó `completed / success`. El j
 ## Hito 246 — fechas seguras y semánticas en Notificaciones (2026-12-29)
 
 El Centro de Notificaciones del titular debe representar las fechas de cada aviso mediante un elemento HTML `<time>` con `dateTime` igual al `created_at` original. El texto se localiza en `es-AR`; si el timestamp es inválido, mostrar «Fecha no disponible» sin interrumpir la bandeja. Mantener filtros, paginación, lectura individual/masiva, navegación y autorización existentes. La regresión cubre el marcado semántico y el fallback. No se modifican API, persistencia, permisos ni datos remotos. No declarar E2E visual ni despliegue por superar CI.
+
+
+### Cierre Hito 246 — CI #2254
+
+La primera ejecución automática #2253 (run `52557933870`) detectó una aserción de contrato demasiado estricta en la nueva prueba; TypeScript había pasado y la suite quedó en 473/474, por lo que ESLint se omitió. Se corrigió la aserción para reflejar el encadenamiento real `}).format(parsed)`, sin modificar la implementación. La prueba nueva se incorporó explícitamente a `test:preview` para que CI la ejecute. CI automático #2254 (run `52558131492`) terminó SUCCESS: TypeScript estricto SUCCESS; suite TAP 474/474 pass y 0 fail; npm audit 0 vulnerabilidades; ESLint 0 errores y 5 advertencias. Hito 246 validado por CI. No implica E2E visual ni despliegue.
