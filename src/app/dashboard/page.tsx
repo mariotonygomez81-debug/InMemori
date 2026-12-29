@@ -134,21 +134,24 @@ export default async function DashboardPage() {
               </div>
             </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-3">
-              <article className="rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+              <article className="flex min-w-0 flex-col rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis historias</span><Heart size={18} className="text-amber-700" /></div>
                 <p className="mt-3 text-3xl font-semibold tabular-nums">{memorialsError ? "—" : storiesHasMore ? `${initialStories.length}+` : initialStories.length}</p>
-                <p className="mt-1 text-xs text-slate-500">{memorialsError ? "Estado no disponible; actualizá para volver a consultar" : `${draftCount} borradores y ${publishedStoryCount} publicaciones en las primeras historias cargadas`}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">{memorialsError ? "Estado no disponible; actualizá para volver a consultar" : `${draftCount} borradores y ${publishedStoryCount} publicaciones en las primeras historias cargadas`}</p>
+                <Link href="#historias" className="mt-4 inline-flex min-h-10 items-center gap-2 self-start text-xs font-bold text-[#76502F] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]">Abrir biblioteca <ArrowUpRight size={14} aria-hidden="true" /></Link>
               </article>
-              <article className="rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
+              <article className="flex min-w-0 flex-col rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis órdenes</span><ShoppingBag size={18} className="text-amber-700" /></div>
                 <p className="mt-3 text-3xl font-semibold tabular-nums">{ordersError ? "—" : ordersCount !== null ? ordersCount : ordersHasMore ? `${initialOrders.length}+` : initialOrders.length}</p>
-                <p className="mt-1 text-xs text-slate-500">{ordersError ? "Estado no disponible; actualizá para volver a consultar" : `${paidOrderCount} con pago verificado entre las primeras órdenes cargadas`}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">{ordersError ? "Estado no disponible; actualizá para volver a consultar" : `${paidOrderCount} con pago verificado entre las primeras órdenes cargadas`}</p>
+                <Link href="#ordenes" className="mt-4 inline-flex min-h-10 items-center gap-2 self-start text-xs font-bold text-[#76502F] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]">Ver seguimiento <ArrowUpRight size={14} aria-hidden="true" /></Link>
               </article>
-              <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <article className="flex min-w-0 flex-col rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)] sm:col-span-2 2xl:col-span-1">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Tu cuenta</span><UserRound size={18} className="text-amber-700" /></div>
                 <p className="mt-3 truncate text-lg font-semibold">{profile?.full_name || "Completá tu perfil"}</p>
-                <p className="mt-1 text-xs text-slate-500">Datos personales y contacto</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">Datos personales y contacto</p>
+                <Link href="#cuenta" className="mt-4 inline-flex min-h-10 items-center gap-2 self-start text-xs font-bold text-[#76502F] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]">Gestionar cuenta <ArrowUpRight size={14} aria-hidden="true" /></Link>
               </article>
             </div>
           </section>
