@@ -4133,3 +4133,8 @@ Al cambiar entre «Todos» y «Sin leer», el Centro de Notificaciones debe anun
 ### Cierre Hito 248 — CI #2256
 
 CI automático #2256 (run `52559679419`) terminó `completed / success`. Job `app-checks` y todos sus pasos SUCCESS. TypeScript estricto SUCCESS; suite TAP 476/476 pass y 0 fail; `npm audit` 0 vulnerabilidades; ESLint 0 errores y 5 advertencias. La regresión del anuncio de filtros aplicados se ejecutó dentro de la suite. Hito 248 validado por CI; no implica inspección visual E2E ni despliegue.
+
+
+## HITO 249 — trazabilidad temporal accesible de solicitudes de privacidad (2026-12-29)
+
+En «Mi cuenta», la solicitud de eliminación y su historial deben presentar fechas localizadas en es-AR, con semántica HTML `time` y `dateTime` basado en el valor original. La interfaz valida cada instante antes de formatearlo; ante fecha ausente o inválida, muestra «Fecha no disponible» sin interrumpir la consulta ni el resto del panel. Se preservan consentimiento, solicitud, cancelación, estados de tratamiento e historial existente. Regresión en `tests/account-deletion.test.ts`. CI #2257: TypeScript estricto SUCCESS; 477/477 pruebas PASS; npm audit 0 vulnerabilidades; ESLint 0 errores y 5 advertencias. No implica inspección visual E2E ni despliegue.
