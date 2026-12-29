@@ -3990,3 +3990,9 @@ Esta directriz es obligatoria para las etapas restantes de InMemori 1.0 y preval
 - Implementación y prueba registradas en los commits `8bb9d34f0f16747654a51da8ce91aab67af505b8` y `a1dd40588763978eac308f351b57a9db834f5376`. CI automática pendiente de resultado.
 - Cambio acotado de accesibilidad; no altera datos, permisos, navegación ni lógica de negocio. Hito 234 continúa abierto hasta evidencia visual auténtica móvil y escritorio.
 - Progreso global permanece en **96% provisional**.
+
+## Hito 234 — anuncio accesible de actualización del Centro de Administración (2026-12-29)
+- El indicador de frescura del resumen administrativo comunica «Actualizando datos» o «Datos del servidor» mediante `role="status"`, `aria-live="polite"` y `aria-atomic="true"`. Los cambios de carga se anuncian sin interrumpir al usuario.
+- Prueba de regresión agregada en `tests/admin-console.test.ts`.
+- Commits de implementación y prueba: `12ae2b63f4586d68172bd9c7a6fde0d7c14322f1` y `ef638831f2c36b948ecf781a20f92d040e4f4adb`. CI automático pendiente.
+- Sin cambios en lógica de negocio, permisos, datos o backend. Hito 234 permanece abierto por evidencia visual pendiente. Progreso global 96% provisional.
