@@ -1510,3 +1510,8 @@ La bandeja administrativa debe representar con seguridad la fecha de última act
 ### Hito 243 — validación final CI #2248
 
 La ejecución inicial #2247 falló por una aserción de prueba que no coincidía con el renderizado condicional; la implementación y TypeScript pasaron. La aserción se corrigió sin alterar la UI. CI #2248 (run `52551640648`) terminó SUCCESS: TypeScript estricto, 470/470 pruebas, npm audit 0 vulnerabilidades y ESLint 0 errores (5 advertencias). Hito validado por CI, sin afirmar E2E visual ni despliegue.
+
+
+### Hito 244 — semántica temporal accesible en mensajes de soporte
+
+En la conversación de la bandeja administrativa, las fechas de los mensajes deben mostrarse dentro de un elemento `<time>` con `dateTime` enlazado al timestamp original. El texto continúa localizado para Argentina; ante una fecha inválida se conserva el fallback «Fecha no disponible». No alterar la composición visual ni el flujo de lectura, respuesta y paginación. La regresión debe cubrir el marcado semántico y el fallback. La validación automatizada no sustituye una comprobación visual real.
