@@ -4020,3 +4020,9 @@ La implementación de accesibilidad del diálogo de permisos administrativos y l
 - La regresión correspondiente vive en `tests/dashboard-workspace.test.ts`. No ampliar alcance con propuestas del backlog: el archivo de mejoras futuras continúa bloqueado para implementación hasta autorización posterior a InMemori 1.0.
 - Criterio de evidencia: CI #2222 confirmó el HEAD anterior (`a90527c03e188984b2b7dba38a343802d3c7eda4`) con TypeScript, 463/463 pruebas y ESLint sin errores; la nueva mejora responsive requiere su propia ejecución CI satisfactoria.
 - Mantener diseño mobile-first, navegación accesible, contenido privado y acciones reales; no sustituir evidencia visual de la aplicación por mockups.
+
+
+## Continuidad Hito 236 — accesibilidad del panel de usuario (2026-12-29)
+
+- El dashboard incorpora un enlace de salto por teclado, visible al recibir foco, que dirige a `main#contenido-principal`. Mantenerlo en cambios futuros de encabezado y navegación para preservar accesibilidad por teclado.
+- La implementación y su prueba de regresión se encuentran en `d3872a11844db12dc297344c49228d2b1248b08c` y `4a11b82eed31632c37f5f91270a7947bb8526229`. El CI del cambio debe verificarse antes de declararlo validado.
