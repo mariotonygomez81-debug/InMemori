@@ -4068,3 +4068,7 @@ La biblioteca personal sustituye la confirmación nativa del navegador por un di
 
 ### Hito 241 — cierre de validación CI
 CI automático #2241 (run `52526330492`) sobre el código y pruebas del Hito 241 terminó `completed / success`: TypeScript estricto SUCCESS; suite de aplicación `468/468` pruebas aprobadas, 0 fallidas; ESLint SUCCESS con 0 errores y 5 advertencias preexistentes; npm audit con 0 vulnerabilidades. La assertion final se alineó con la restauración de foco protegida por `isConnected`. Hito 241 validado por CI; no implica validación visual E2E ni despliegue.
+
+
+## HITO 242 — Actividad reciente en conversaciones de soporte (2026-12-29)
+En el Centro de Soporte del usuario, cada conversación muestra su fecha/hora real de última actividad (last_activity_at) con elemento semántico time y dateTime. El formateo usa locale es-AR y falla de forma segura ante una fecha inválida, mostrando un texto neutral en vez de romper el panel. La consulta, paginación, mensajes, envío y autorización existentes permanecen intactos. Regresión en tests/dashboard-workspace.test.ts. CI automático #2242 pendiente al registrar este cambio; no declarar validación hasta comprobar el resultado final.
