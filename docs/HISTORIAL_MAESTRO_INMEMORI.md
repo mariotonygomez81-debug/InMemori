@@ -10402,3 +10402,7 @@ Aporte ponderado: 12,75 + 16,00 + 12,75 + 7,00 + 6,50 + 7,00 + 6,50 + 7,00 = **7
 - No se ejecutaron tests/workflows manuales, no se alteraron endpoints, SQL, RLS, permisos, Supabase remoto, Storage ni Render. No hubo deploy.
 - El trabajo se hizo mediante GitHub conectado para leer \`main\`, inspeccionar evidencia CI y aplicar los cambios de código/prueba/documentación. No se usó Figma porque no se cambió el diseño; no se usó fal porque no se requerían assets; no se usó Automations porque no se solicitó programación recurrente.
 - El Prompt Maestro de Mejoras Futuras permanece intacto.
+
+
+### HITO 254 — cierre de CI
+La ejecución automática de aplicación #2279 (run \`52582977717\`), sobre el commit \`7c0f8e4f1b215b299b34c23e11f3b3c48f91b9cc\`, terminó **SUCCESS**. El job \`app-checks\` completó TypeScript estricto, pruebas de aplicación y ESLint sin fallos de job. Hito 254 queda **VALIDADO POR CI** para la mejora temporal del panel administrativo. No se afirma E2E visual autenticado ni despliegue. El keepalive #237 quedó cancelado y no se cuenta como validación de producto.
