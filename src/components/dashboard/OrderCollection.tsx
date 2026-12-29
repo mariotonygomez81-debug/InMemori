@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { shouldRequestOrderFilter, type OrderFilter } from "@/lib/order-filter-request";
 import { OrderStatusItem } from "@/components/dashboard/OrderStatusItem";
 type Order = {
   id: string; status: string; amount_ars: number | string; paid_at: string | null;
@@ -24,24 +25,25 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
   const [loadedOrders, setLoadedOrders] = useState(orders);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [nextOffset, setNextOffset] = useState(orders.length);
-  const [filter, setFilter] = useState<"all" | "pending" | "confirmed" | "processing" | "shipped">("all");
+  const [filter, setFilter] = useState<OrderFilter>("all");
   const [draftQuery, setDraftQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [loadingFilter, setLoadingFilter] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState("");
+  const [filterError, setFilterError] = useState("");
   const loadingRef = useRef(false);
   const requestRef = useRef(0);
   useEffect(() => {
     requestRef.current += 1; loadingRef.current = false; setLoadedOrders(orders); setFilter("all"); setDraftQuery(""); setAppliedQuery("");
-    setHasMore(initialHasMore); setNextOffset(orders.length); setLoadingFilter(false); setLoadingMore(false); setLoadMoreError("");
+    setHasMore(initialHasMore); setNextOffset(orders.length); setLoadingFilter(false); setLoadingMore(false); setLoadMoreError(""); setFilterError("");
   }, [orders, initialHasMore]);
-  async function changeFilter(nextFilter: "all" | "pending" | "confirmed" | "processing" | "shipped", nextQuery = appliedQuery) {
-    if ((nextFilter === filter && nextQuery === appliedQuery) || loadingFilter) return;
+  async function changeFilter(nextFilter: OrderFilter, nextQuery = appliedQuery, retry = false) {
+    if (!shouldRequestOrderFilter({ status: filter, query: appliedQuery }, { status: nextFilter, query: nextQuery }, loadingFilter, retry)) return;
     const requestId = ++requestRef.current;
     loadingRef.current = false;
     setFilter(nextFilter); setAppliedQuery(nextQuery); setLoadedOrders([]); setHasMore(false); setNextOffset(0);
-    setLoadingFilter(true); setLoadingMore(false); setLoadMoreError("");
+    setLoadingFilter(true); setLoadingMore(false); setLoadMoreError(""); setFilterError("");
     try {
       const params = new URLSearchParams({ offset: "0", status: nextFilter, q: nextQuery });
       const response = await fetch("/api/dashboard/orders?" + params.toString(), { cache: "no-store", headers: { Accept: "application/json" } });
@@ -59,7 +61,7 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
       setLoadedOrders(result.orders as Order[]); setHasMore(result.page.hasMore);
       setNextOffset(typeof result.page.nextOffset === "number" ? result.page.nextOffset : result.orders.length);
     } catch (error) {
-      if (requestId === requestRef.current) setLoadMoreError(error instanceof Error ? error.message : "No se pudo filtrar el historial de órdenes.");
+      if (requestId === requestRef.current) setFilterError(error instanceof Error ? error.message : "No se pudo filtrar el historial de órdenes.");
     } finally {
       if (requestId === requestRef.current) setLoadingFilter(false);
     }
@@ -108,8 +110,11 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
     <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar órdenes por estado">
       {filters.map(option => <button key={option.value} type="button" onClick={() => void changeFilter(option.value)} aria-pressed={filter === option.value} disabled={loadingFilter} className={filter === option.value ? "min-h-10 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white disabled:opacity-60" : "min-h-10 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"}>{option.label}</button>)}
     </div>
-    <p className="mb-3 text-xs text-slate-500" role="status" aria-live="polite">{loadingFilter ? "Actualizando órdenes…" : `${loadedOrders.length} órdenes cargadas${hasMore ? " · Hay más órdenes en esta vista." : " · Vista completa."}`}</p>
-    {loadingFilter && !loadedOrders.length ? <p className="rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">Buscando órdenes…</p>
+    <p className="mb-3 text-xs text-slate-500" role="status" aria-live="polite">{loadingFilter ? "Actualizando órdenes…" : filterError ? "Búsqueda pendiente de reintento." : `${loadedOrders.length} órdenes cargadas${hasMore ? " · Hay más órdenes en esta vista." : " · Vista completa."}`}</p>
+    {filterError ? <div className="rounded-xl bg-[#F7F3EB] p-4">
+      <p role="alert" className="text-sm text-red-700">{filterError}</p>
+      <button type="button" onClick={() => void changeFilter(filter, appliedQuery, true)} disabled={loadingFilter} className="mt-3 min-h-11 rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-800 disabled:opacity-50">Reintentar búsqueda</button>
+    </div> : loadingFilter && !loadedOrders.length ? <p className="rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">Buscando órdenes…</p>
       : loadedOrders.length ? <ul className="grid min-w-0 gap-3 lg:grid-cols-2 lg:items-start">{loadedOrders.map(order => {
       const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
       return <OrderStatusItem key={order.id} initialOrder={order} planName={plan?.name ?? null} createdAt={order.created_at} />;
