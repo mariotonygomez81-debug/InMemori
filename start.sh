@@ -27,9 +27,58 @@ shutdown() {
 
 trap shutdown TERM INT
 
-echo "[inmemori-entrypoint] starting Next.js on port ${PORT:-3000}"
-npm run start -- --hostname "${NEXT_HOST:-0.0.0.0}" --port "${PORT:-3000}" &
+WEB_PORT="${PORT:-3000}"
+WEB_HOST="${NEXT_HOST:-0.0.0.0}"
+WEB_READY_TIMEOUT_SECONDS="${INMEMORI_WEB_READY_TIMEOUT_SECONDS:-45}"
+WEB_READY_INTERVAL_MS="${INMEMORI_WEB_READY_INTERVAL_MS:-250}"
+
+echo "[inmemori-entrypoint] starting Next.js on port $WEB_PORT"
+npm run start -- --hostname "$WEB_HOST" --port "$WEB_PORT" &
 WEB_PID=$!
+
+echo "[inmemori-entrypoint] waiting for Next.js HTTP readiness before starting workers"
+if ! INMEMORI_WEB_PID="$WEB_PID" PORT="$WEB_PORT" INMEMORI_WEB_READY_TIMEOUT_SECONDS="$WEB_READY_TIMEOUT_SECONDS" INMEMORI_WEB_READY_INTERVAL_MS="$WEB_READY_INTERVAL_MS" node --input-type=module -e '
+const pid = Number(process.env.INMEMORI_WEB_PID);
+const port = Number(process.env.PORT || 3000);
+const timeoutSeconds = Number(process.env.INMEMORI_WEB_READY_TIMEOUT_SECONDS || 45);
+const intervalMs = Number(process.env.INMEMORI_WEB_READY_INTERVAL_MS || 250);
+const deadline = Date.now() + timeoutSeconds * 1000;
+const url = `http://127.0.0.1:${port}/api/health`;
+
+if (!Number.isInteger(pid) || pid <= 0 || !Number.isInteger(port) || port <= 0 ||
+    !Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0 ||
+    !Number.isFinite(intervalMs) || intervalMs <= 0) {
+  console.error("[inmemori-entrypoint] invalid web readiness configuration");
+  process.exit(2);
+}
+
+while (Date.now() < deadline) {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(1500), cache: "no-store" });
+    if (response.status === 200) {
+      console.log("[inmemori-entrypoint] Next.js HTTP readiness confirmed");
+      process.exit(0);
+    }
+  } catch {
+    // Next.js is still binding or warming up; retry until the bounded deadline.
+  }
+
+  try {
+    process.kill(pid, 0);
+  } catch {
+    console.error("[inmemori-entrypoint] Next.js process exited before HTTP readiness");
+    process.exit(1);
+  }
+  await new Promise((resolve) => setTimeout(resolve, intervalMs));
+}
+
+console.error(`[inmemori-entrypoint] Next.js did not return HTTP 200 from ${url} within ${timeoutSeconds}s`);
+process.exit(1);
+'; then
+  echo "[inmemori-entrypoint] web readiness gate failed; stopping container"
+  shutdown
+  exit 1
+fi
 
 echo "[inmemori-entrypoint] starting supervised background workers"
 python -m workers.worker_supervisor &
