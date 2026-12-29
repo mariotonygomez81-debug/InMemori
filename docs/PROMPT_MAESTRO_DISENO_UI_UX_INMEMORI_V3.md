@@ -1445,3 +1445,8 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Los iconos decorativos de las tarjetas «Mis historias», «Mis órdenes» y «Tu cuenta» deben incluir `aria-hidden="true"`; el texto visible aporta el nombre y evita anuncios duplicados.
 - Mantener los iconos decorativos ocultos también en accesos rápidos móviles; los controles conservan etiquetas textuales y foco visible.
 - Regresión cubierta en `tests/dashboard-workspace.test.ts`. No cambia jerarquía visual, interacción ni datos.
+
+## Hito 234 — estado de actualización accesible del resumen administrativo (2026-12-29)
+- El distintivo que alterna «Actualizando datos» y «Datos del servidor» debe exponer `role="status"`, `aria-live="polite"` y `aria-atomic="true"` para comunicar la actualización no urgente a tecnologías de asistencia.
+- Mantener el texto visible y el contraste actual; no sustituir el indicador por un icono sin nombre.
+- Prueba de regresión en `tests/admin-console.test.ts`. Sin cambios de datos ni permisos.
