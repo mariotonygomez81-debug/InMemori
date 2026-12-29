@@ -8,6 +8,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { qrPlateEligibility, qrPlateStoragePaths } from "@/lib/qr-plate";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -110,7 +111,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
 
     tempDir = await mkdtemp(join(tmpdir(), "inmemori-qr-owner-"));
     const { stdout } = await execFileAsync(process.env.PYTHON_BIN || "python3", [
-      "workers/generate_qr_plate.py", "--slug", context.memorial.slug, "--output-dir", tempDir
+      "workers/generate_qr_plate.py", "--slug", context.memorial.slug, "--output-dir", tempDir,
+      "--public-origin", getRuntimeEnv("NEXT_PUBLIC_APP_URL") || "https://inmemori.ar"
     ], { cwd: process.cwd(), timeout: 90000, maxBuffer: 1024 * 1024 });
     const generated = JSON.parse(stdout.trim()) as Record<string, any>;
     if (generated.validation?.watertight !== true || generated.validation?.manifold !== true ||
@@ -136,7 +138,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       geometry: {
         dimensions_mm: [80,80,3.2], corner_radius_mm: 3, base_z_mm: [0,2], relief_z_mm: [2,3.2],
         pause_z_mm: 2.2, quiet_zone_mm: 5, qr_error_correction: "H",
-        domain: "inmemori.ar", plan_slug: context.plan.slug, entitled_plaques: context.plan.plaques_count,
+        domain: generated.domain, public_origin: generated.public_origin, plan_slug: context.plan.slug, entitled_plaques: context.plan.plaques_count,
         units: "mm", watertight: true, manifold: true
       }
     };
