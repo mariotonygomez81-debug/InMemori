@@ -5,6 +5,7 @@ on:
     paths:
       - "src/components/marketing/**"
       - "src/app/globals.css"
+      - "src/app/dashboard/**"
       - "tests/visual/**"
       - ".github/workflows/public-visual.yml"
   push:
@@ -12,6 +13,7 @@ on:
     paths:
       - "src/components/marketing/**"
       - "src/app/globals.css"
+      - "src/app/dashboard/**"
       - "tests/visual/**"
       - ".github/workflows/public-visual.yml"
   workflow_dispatch:
