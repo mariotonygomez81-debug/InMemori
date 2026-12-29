@@ -88,3 +88,18 @@ test("account export includes owner-scoped notifications, AI consent audits and 
   assert.match(route, /select\("id,event_type,created_at"\)/);
   assert.doesNotMatch(route, /requester_email_sha256|provider_payload|SUPABASE_SERVICE_ROLE_KEY|access_token|refresh_token/i);
 });
+
+
+test("Hito 250 makes temporary account export media links expire visibly and prevents stale downloads", () => {
+  const component = read("src/components/auth/AccountDataExport.tsx");
+  assert.match(component, /mediaDownloadExpiresInSeconds/);
+  assert.match(component, /generatedAt/);
+  assert.match(component, /setInterval\(\(\) => setNow\(Date\.now\(\)\), 1000\)/);
+  assert.match(component, /role="timer"/);
+  assert.match(component, /Vencen en \{remainingLabel\}/);
+  assert.match(component, /mediaExpired \? <span/);
+  assert.match(component, /Enlace vencido/);
+  assert.match(component, /Preparar nuevos enlaces/);
+  assert.match(component, /if \(mediaExpired\)/);
+  assert.match(component, /setMediaExpiresAt\(links\.length \? expiresAt : null\)/);
+});
