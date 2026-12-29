@@ -31,7 +31,7 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 | /api/admin/render-upload-reviews | GET, POST | Sesión + contexto admin | Administrador global; RPC vuelve a validar grant vigente, exclusión de ruta referenciada, versión/lease y auditoría append-only | M en POST | GET sin cuerpo; POST JSON 4 KiB | no-store |
 | /api/checkout | POST | Sesión Supabase | Usuario autenticado; orden propia, catálogo e idempotencia | M | JSON 32 KiB | no-store |
 | /api/health | GET | Público; liveness inmediato | Sin dependencias externas; solo status ok | — | — | no-store |
-| /api/health/ready | GET | Público | Readiness agregado de Supabase, supervisor local y FFmpeg; solo booleanos de disponibilidad | No aplica | Sin cuerpo; probes con timeout acotado | no-store |
+| /api/health/ready | GET | Público; readiness agregado de Supabase, supervisor local y FFmpeg; solo booleanos de disponibilidad | No aplica | Sin cuerpo; probes con timeout acotado | no-store |
 | /api/internal/time-capsules/release | POST | Bearer secreto | Tarea interna; secreto comparado en tiempo constante | M; excepción Bearer | — | no-store |
 | /api/memorials/[id]/biography-ai | POST, PATCH | Sesión Supabase | Titular; consentimiento y cuota IA | M | JSON 32 KiB | no-store |
 | /api/memorials/[id]/condolences | GET, PATCH, DELETE | Sesión Supabase Auth; GET offset entero no negativo acotado a 100.000, páginas de 50 con orden estable created_at/id; titular/moderador y filas limitadas al memorial propio | M en mutaciones | JSON 16 KiB en PATCH/DELETE; offset acotado | private/no-store; Vary: Cookie |
