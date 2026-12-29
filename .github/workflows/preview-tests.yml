@@ -136,3 +136,5 @@ jobs:
         run: npm run test:preview
       - name: ESLint
         run: npm run lint
+      - name: Next.js production build
+        run: npm run build
