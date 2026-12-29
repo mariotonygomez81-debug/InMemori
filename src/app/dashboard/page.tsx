@@ -84,7 +84,8 @@ export default async function DashboardPage() {
   const verifiedPaidOrderIds = new Set(entitlementOrders.filter(isVerifiedPaid).map(order => order.id));
 
   return (
-    <main className="inmemori-workspace min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] lg:pb-0">
+    <a href="#contenido-principal" className="sr-only z-[60] rounded-lg bg-[#17232B] px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9B88A]">Saltar al contenido principal</a>
+    <main id="contenido-principal" tabIndex={-1} className="inmemori-workspace min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] lg:pb-0">
       <header className="inmemori-workspace-header sticky top-0 z-30 border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-7 lg:px-10">
           <div className="lg:hidden"><InMemoriLogo /></div>
