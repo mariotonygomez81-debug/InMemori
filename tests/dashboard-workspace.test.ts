@@ -945,10 +945,12 @@ test("Hito 236 keeps support conversations stacked on narrow screens", () => {
 });
 
 
-test("Hito 236 dashboard provides a visible-on-focus skip link to the main content", () => {
-  assert.match(dashboard, /href="#contenido-principal"[^>]*>Saltar al contenido principal<\/a>/);
-  assert.match(dashboard, /<main id="contenido-principal" tabIndex=\{-1\}/);
-  assert.match(dashboard, /focus:not-sr-only focus:fixed focus:left-4 focus:top-4/);
+test("Workspace skip link targets content and stays clear of the brand header", () => {
+  assert.match(dashboard, /href="#contenido-principal" className="inmemori-skip-link">Saltar al contenido principal<\/a>/);
+  assert.match(dashboard, /<div id="contenido-principal" tabIndex=\{-1\}/);
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(styles, /\.inmemori-skip-link\s*\{[^}]*clip-path: inset\(50%\)/);
+  assert.match(styles, /\.inmemori-skip-link:focus-visible\s*\{[^}]*bottom:/);
 });
 
 
