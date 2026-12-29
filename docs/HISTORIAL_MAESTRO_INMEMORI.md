@@ -9985,3 +9985,13 @@ Esta sección prevalece sobre cualquier instrucción histórica contradictoria e
 - Render debe permanecer con AutoDeploy OFF; no se realizó despliegue ni reinicio. Supabase permanece sin escrituras, migraciones ni cambios remotos no justificados.
 - La evidencia visual auténtica de la aplicación servida desde el HEAD actual, en móvil y escritorio, continúa pendiente. No se sustituye por capturas antiguas, mockups ni imágenes generadas. Hito 234 permanece abierto hasta disponer de capturas verificables del dashboard Usuario y Centro de Administración, con URL, dimensiones de viewport, SHA servido y fecha.
 - Progreso global: **96% provisional**, sin incremento ni declaración de cierre.
+
+
+## Hito 234 — comprobación adicional de vía local para evidencia visual (2026-12-29)
+
+- Se comprobó una vía de navegador local sin usar Render: el entorno de trabajo dispone de Chromium y Playwright, pero no contiene un checkout del repositorio. Se intentó obtener el repositorio público `mariotonygomez81-debug/InMemori` en `/tmp`; la conexión saliente del entorno no pudo resolver `github.com` (`Could not resolve host`). Por ello no fue posible construir ni servir el HEAD actual desde esta sesión.
+- No se generaron capturas sustitutivas, no se fabricaron páginas estáticas y no se usó una captura del despliegue antiguo. Tampoco se activó Render AutoDeploy ni previews. La opción Figma de captura requiere una URL de una página ya servida, que no está disponible para este HEAD.
+- Render fue consultado nuevamente: servicio `srv-dcia3jec6qcc73b60s00`, `autoDeploy=no`, `autoDeployTrigger=off`, previews `off`, servicio activo/no suspendido. No se desplegó ni reinició.
+- No se realizaron llamadas de escritura a Supabase ni cambios remotos en sus recursos.
+- Próximo paso válido para desbloquear evidencia: facilitar una sesión de navegador/Computer Use con acceso al checkout de `main`, o un mecanismo local/temporal autorizado que pueda servir exactamente el SHA actual sin tocar Render ni Supabase. Capturar dashboard Usuario y Centro de Administración en móvil y escritorio y registrar URL, viewport, SHA servido y fecha.
+- Hito 234 sigue abierto; progreso global **96% provisional**. CI #2205 permanece confirmado en SUCCESS según el addendum inmediatamente anterior.
