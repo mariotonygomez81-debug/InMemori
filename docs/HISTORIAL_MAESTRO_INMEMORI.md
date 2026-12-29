@@ -10274,3 +10274,8 @@ La regresión de timestamps de Notificaciones quedó incluida en el comando `tes
 **Implementación:** `src/components/dashboard/NotificationCenter.tsx` incorpora un mensaje de estado anunciado mediante `role="status"`, `aria-live="polite"` y `aria-atomic="true"`. El mensaje solo se establece después de que el PATCH devuelve una respuesta satisfactoria. Distingue la lectura de un aviso, el número de avisos marcados al usar «Leer todas» y el caso sin pendientes. Los errores continúan en `role="alert"`. Se conserva el conteo, los filtros, la paginación, la autorización y la invalidación de consultas obsoletas.
 
 **Regresión:** `tests/notification-center.test.ts` comprueba la región viva y los tres resultados anunciados. La prueba ya forma parte del comando `test:preview` en CI. No se modificaron API, SQL, RLS, permisos, persistencia ni datos remotos. Sin despliegue ni afirmación de E2E visual. CI automático posterior pendiente de cierre.
+
+
+### Cierre Hito 247 — CI #2255
+
+El CI automático #2255 (run `52559028226`) asociado a la implementación y regresión terminó `completed / success`. Evidencia del job `app-checks`: TypeScript estricto SUCCESS; suite TAP 475 pruebas, 475 pass, 0 fail; `npm audit` con 0 vulnerabilidades; ESLint con 0 errores y 5 advertencias. La regresión `confirmed notification read actions announce their result through a polite live region` quedó incluida en `test:preview` y pasó. Hito 247 validado por CI; no se afirma E2E visual ni despliegue.
