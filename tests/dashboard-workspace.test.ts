@@ -23,7 +23,7 @@ test("member workspace exposes responsive navigation to every existing dashboard
   assert.match(dashboard, /aria-label="Secciones de tu espacio"/);
   assert.match(dashboard, /aria-label="Accesos rápidos"/);
   assert.match(dashboard, /safe-area-inset-bottom/);
-  assert.match(dashboard, /grid grid-cols-6/);
+  assert.match(dashboard, /grid grid-cols-7/);
   assert.doesNotMatch(dashboard, /nav aria-label="Navegación de Mi espacio"/);
   assert.match(dashboard, /lg:grid-cols-\[248px_minmax\(0,1fr\)\]/);
 });
@@ -851,7 +851,7 @@ test("Hito 221 applies the Figma editorial layout without replacing real data fl
   assert.match(landing, /Navegación principal/);
   assert.match(dashboard, /inmemori-workspace-sidebar/);
   assert.match(dashboard, /Tus historias, siempre cerca/);
-  assert.match(dashboard, /grid-cols-6/);
+  assert.match(dashboard, /grid-cols-7/);
   assert.ok(dashboard.includes('href="#ordenes"'));
   assert.ok(dashboard.includes(">Órdenes</a>"));
   assert.match(dashboard, /<StoryCollection/);
