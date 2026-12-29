@@ -4113,3 +4113,8 @@ El Centro de Notificaciones del titular debe representar las fechas de cada avis
 ### Cierre Hito 246 — CI #2254
 
 La primera ejecución automática #2253 (run `52557933870`) detectó una aserción de contrato demasiado estricta en la nueva prueba; TypeScript había pasado y la suite quedó en 473/474, por lo que ESLint se omitió. Se corrigió la aserción para reflejar el encadenamiento real `}).format(parsed)`, sin modificar la implementación. La prueba nueva se incorporó explícitamente a `test:preview` para que CI la ejecute. CI automático #2254 (run `52558131492`) terminó SUCCESS: TypeScript estricto SUCCESS; suite TAP 474/474 pass y 0 fail; npm audit 0 vulnerabilidades; ESLint 0 errores y 5 advertencias. Hito 246 validado por CI. No implica E2E visual ni despliegue.
+
+
+## Hito 247 — confirmación accesible de lectura de notificaciones (2026-12-29)
+
+Cuando el titular marca una notificación individual o todas como leídas, el Centro de Notificaciones debe comunicar el resultado confirmado por el servidor mediante una región de estado accesible (`role="status"`, `aria-live="polite"`, `aria-atomic="true"`). El mensaje debe distinguir lectura individual, cantidad de avisos actualizados y ausencia de pendientes. No anunciar éxito antes de la respuesta satisfactoria del PATCH. Mantener el estado de error en su región `alert`, el conteo de no leídas, los filtros y la invalidación de consultas antiguas. No cambiar API, autorización, persistencia ni datos remotos.
