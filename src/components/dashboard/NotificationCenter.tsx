@@ -22,9 +22,12 @@ type NotificationPage = {
 };
 const PAGE_SIZE = 50;
 
-const formatDate = (value: string) => new Intl.DateTimeFormat("es-AR", {
-  dateStyle: "medium", timeStyle: "short"
-}).format(new Date(value));
+const formatDate = (value: string) => {
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : new Intl.DateTimeFormat("es-AR", {
+    dateStyle: "medium", timeStyle: "short"
+  }).format(parsed);
+};
 
 export function NotificationCenter() {
   const [items, setItems] = useState<Notification[]>([]);
@@ -149,7 +152,7 @@ export function NotificationCenter() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold text-[#17232B]">{item.title}</h3>{!item.read_at && <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-950">Nueva</span>}</div>
                   <p className="mt-1 text-sm leading-6 text-slate-600">{item.body}</p>
-                  <p className="mt-2 text-xs text-slate-400">{formatDate(item.created_at)}</p>
+                  <time dateTime={item.created_at} className="mt-2 block text-xs text-slate-400">{formatDate(item.created_at) ?? "Fecha no disponible"}</time>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <Link href={item.href} className="text-xs font-bold text-amber-800 underline-offset-4 hover:underline">{item.notification_type === "support_reply" ? "Ver conversación" : "Ver pedido"}</Link>
                     {!item.read_at && <button type="button" onClick={() => void markRead(item.id)} disabled={Boolean(busy) || loadingMore} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 underline-offset-4 hover:underline disabled:opacity-50">{busy === item.id ? "Actualizando…" : <><Check size={13}/>Marcar como leída</>}</button>}
