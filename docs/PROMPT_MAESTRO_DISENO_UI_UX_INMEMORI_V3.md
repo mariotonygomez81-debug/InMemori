@@ -1498,3 +1498,7 @@ La tarjeta «Mis órdenes» utiliza un conteo server-side exacto y head-only, li
 - Si el backend entrega una fecha inválida, el panel muestra un fallback neutral en lugar de lanzar una excepción de formato.
 - Se preservan la consulta privada, filtros, paginación, lectura y envío de mensajes, y las autorizaciones existentes. No se simulan acciones ni se altera el backend.
 - Implementación 0d2443699a210ccb12e211035e2dcce7a115de55; regresión 58dc23f64f0e31a524a1e1a7affd3130effe6583. CI #2242 pendiente al momento del registro.
+
+
+### Hito 242 — validación CI #2242
+CI automático #2242 (run 52527232643): SUCCESS. TypeScript estricto aprobado, 469/469 pruebas aprobadas, npm audit 0 vulnerabilidades y ESLint 0 errores (5 advertencias). El cambio UI queda validado por CI; no se afirma validación visual E2E.
