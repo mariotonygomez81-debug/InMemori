@@ -10288,3 +10288,8 @@ El CI automático #2255 (run `52559028226`) asociado a la implementación y regr
 **Implementación:** `src/components/dashboard/NotificationCenter.tsx` reutiliza la región viva accesible introducida en Hito 247. Al seleccionar «Todos» o «Sin leer», registra una única notificación pendiente de anuncio. El mensaje se emite únicamente cuando la primera página del filtro seleccionado se carga correctamente: «Filtro aplicado: se muestran todas las notificaciones» o «Filtro aplicado: se muestran las notificaciones sin leer». El indicador se consume una vez y no anuncia falsos éxitos en refresh, paginación ni respuestas obsoletas. Se mantienen intactos filtros, paginación, contador, acciones de lectura, errores, endpoint y autorización.
 
 **Regresión:** `tests/notification-center.test.ts` comprueba la activación y consumo del anuncio, así como los mensajes de ambos filtros. No se modificaron API, SQL, RLS, permisos, persistencia ni datos remotos. Sin E2E visual ni despliegue afirmados. CI automático posterior pendiente.
+
+
+### Cierre Hito 248 — CI #2256
+
+El CI automático #2256 (run `52559679419`) finalizó `completed / success`; el job `app-checks` y todos sus pasos terminaron SUCCESS. TypeScript estricto SUCCESS; suite TAP 476 pruebas, 476 pass, 0 fail; `npm audit` con 0 vulnerabilidades; ESLint con 0 errores y 5 advertencias. La prueba de anuncio accesible de filtros se ejecutó dentro de `test:preview` y pasó. Hito 248 validado por CI. Sin afirmar E2E visual ni despliegue.
