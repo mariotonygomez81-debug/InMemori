@@ -30,7 +30,7 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 | /api/support/tickets/[ticketId]/messages | GET, POST | Sesión Supabase; GET verifica titularidad del ticket y devuelve 50 mensajes por página; POST verifica titularidad y estado replyable antes de añadir mensaje mediante RPC | POST same-origin | GET offset entero acotado; POST JSON 8 KiB | private/no-store; Vary: Cookie |
 | /api/admin/render-upload-reviews | GET, POST | Sesión + contexto admin | Administrador global; RPC vuelve a validar grant vigente, exclusión de ruta referenciada, versión/lease y auditoría append-only | M en POST | GET sin cuerpo; POST JSON 4 KiB | no-store |
 | /api/checkout | POST | Sesión Supabase | Usuario autenticado; orden propia, catálogo e idempotencia | M | JSON 32 KiB | no-store |
-| /api/health | GET | Sin sesión | Estado técnico booleano, sin secretos | — | — | no-store |
+| /api/health | GET | Público; liveness inmediato | Sin dependencias externas; solo status ok | — | — | no-store |
 | /api/health/ready | GET | Público | Readiness agregado de Supabase, supervisor local y FFmpeg; solo booleanos de disponibilidad | No aplica | Sin cuerpo; probes con timeout acotado | no-store |
 | /api/internal/time-capsules/release | POST | Bearer secreto | Tarea interna; secreto comparado en tiempo constante | M; excepción Bearer | — | no-store |
 | /api/memorials/[id]/biography-ai | POST, PATCH | Sesión Supabase | Titular; consentimiento y cuota IA | M | JSON 32 KiB | no-store |
