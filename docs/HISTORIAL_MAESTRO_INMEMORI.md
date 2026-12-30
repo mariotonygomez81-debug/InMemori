@@ -10540,3 +10540,12 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - El formulario reintenta una vez la creación ante un error de transporte y conserva la información ingresada. Los errores de conexión durante la carga de fotos se muestran en español y permiten reanudar el borrador. Una respuesta perdida puede dejar un borrador temporal sin vincular hasta su vencimiento.
 - CI de aplicación y navegador aprobadas, incluida una interrupción simulada y tres fotos. PR #13 integrada en `26013b58d7847222435ad38b95dc0d0f62525d09`. Render informó `dep-dcq69p7lot8c73f92s50` en estado live.
 - Avance ponderado conservado en 76,50%.
+
+
+## HITO 268 — Progreso y selección de fotos en vista previa
+
+- Se valida la selección de hasta tres fotos JPG, PNG o WebP de hasta 5 MB antes de crear el borrador. Se informa si un archivo está vacío y se permite quitar la selección.
+- La creación muestra el progreso por pasos confirmados y la foto en curso, también al reanudar.
+- Pruebas de GitHub Actions aprobadas. PR 14 integrado en main mediante f9e12862fb35a29887929bdc6a04af06fc2d4167.
+- Render confirmó el despliegue live dep-dcq6o7h42hec73an0460. La comprobación HTTP directa desde el entorno local quedó limitada por permisos de red.
+- Avance global de referencia: 76,50 %; no se modificó la ponderación del plan.
