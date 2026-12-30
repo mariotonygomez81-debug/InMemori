@@ -3,6 +3,7 @@
 import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_RENDER_AUDIO_OPTIONS, visualStyleSchema, type VisualStyle, type RenderAudioOptions } from "@/lib/render-audio-options";
+import { VideoPreviewPlayer } from "./VideoPreviewPlayer";
 import PrivateMemorialVideoPlayback from "@/components/memorials/PrivateMemorialVideoPlayback";
 
 type RenderJob = {
@@ -208,7 +209,7 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
   }
 
   async function openVideoPreview() {
-    if (!job) return;
+    if (!job) return null;
     const contextId = memorialContext.current;
     const version = ++previewVersion.current;
     setPreviewBusy(true); setError("");
@@ -218,12 +219,13 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
         body: JSON.stringify({ action: "preview", jobId: job.id })
       });
       const result = await response.json();
-      if (contextId !== memorialContext.current || version !== previewVersion.current) return;
+      if (contextId !== memorialContext.current || version !== previewVersion.current) return null;
       if (!response.ok || typeof result.url !== "string") {
-        setError(result.error || "No se pudo abrir el video."); return;
+        setError(result.error || "No se pudo abrir el video."); return null;
       }
       setPreviewUrl(result.url);
-    } catch { if (contextId === memorialContext.current && version === previewVersion.current) setError("No se pudo conectar con la vista previa."); }
+      return result.url as string;
+    } catch { if (contextId === memorialContext.current && version === previewVersion.current) setError("No se pudo conectar con la vista previa."); return null; }
     finally { if (contextId === memorialContext.current && version === previewVersion.current) setPreviewBusy(false); }
   }
 
@@ -351,13 +353,10 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
       {!published && job?.status === "completed" && <section className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4" aria-labelledby="video-review-title">
         <h3 id="video-review-title" className="font-semibold text-slate">Vista previa del video</h3>
         <p className="text-sm text-slate-700">Reproducí el MP4 guardado en InMemori. La subida a YouTube mantiene su estado independiente.</p>
-        <button type="button" onClick={() => void openVideoPreview()} disabled={previewBusy} className="rounded-full border border-slate/25 px-4 py-2 text-sm font-semibold disabled:opacity-50">
-          {previewBusy ? "Abriendo video…" : previewUrl ? "Renovar vista previa" : "Ver video generado"}
-        </button>
-        {previewUrl && <video controls playsInline preload="metadata" src={previewUrl} className="w-full rounded-xl bg-black"
-          onError={() => { setPreviewUrl(""); setError("No se pudo reproducir el video. Volvé a abrir la vista previa."); }}>
-          Tu navegador no puede reproducir este video.
-        </video>}
+        {!previewUrl && <button type="button" onClick={() => void openVideoPreview()} disabled={previewBusy} className="rounded-full border border-slate/25 px-4 py-2 text-sm font-semibold disabled:opacity-50">
+          {previewBusy ? "Abriendo video…" : "Ver video generado"}
+        </button>}
+        {previewUrl && <VideoPreviewPlayer src={previewUrl} onRenew={openVideoPreview} renewing={previewBusy} />}
       </section>}
 
       {published && <p className="rounded-xl border border-slate/10 bg-slate-50 p-4 text-sm text-slate-600">El homenaje está publicado. La configuración y generación del video quedan en modo de solo lectura; podés reproducir el MP4 privado desde esta cuenta.</p>}
