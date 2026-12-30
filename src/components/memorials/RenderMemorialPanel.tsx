@@ -384,8 +384,8 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
           </p>
         ) : ["pending", "retry", "error"].includes(job.youtube_upload_status) ? (
           <div className="space-y-2 rounded-lg border border-amber-200 bg-white p-3">
-            <p className="text-sm text-slate-700">La vista previa es privada. Confirmá que el resultado está correcto para autorizar una única subida a YouTube como video no listado.</p>
-            <button type="button" disabled={busy || previewBusy || !previewUrl} onClick={() => void approveYouTube()} className="rounded-full bg-[#263A34] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+            <p id="youtube-owner-approval-explanation" className="text-sm text-slate-700">La vista previa es privada. Confirmá que el resultado está correcto para autorizar una única subida a YouTube como video no listado.</p>
+            <button type="button" disabled={busy || previewBusy || !previewUrl} aria-describedby="youtube-owner-approval-explanation" onClick={() => void approveYouTube()} className="rounded-full bg-[#263A34] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
               {busy ? "Registrando aprobación…" : previewUrl ? "Aprobar envío a YouTube" : "Primero abrí la vista previa"}
             </button>
           </div>
