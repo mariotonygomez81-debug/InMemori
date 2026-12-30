@@ -10533,3 +10533,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Se conservaron los efectos visuales del Hito 265. Se retiró el cajón móvil de usuario que había sustituido la barra inferior.
 - Las pruebas de aplicación y navegador aprobaron, incluida la navegación inferior a 390 y 625 px y su ausencia en escritorio. PR #12 integrada en `55c1901c1655ae9c3d14994b3d8c72ff707991e8`.
 - Render informó `dep-dcq5ua8473hc739ver3g` en estado live. Avance ponderado conservado en 76,50%.
+
+## HITO 267 — Recuperación de conexión de vista previa (2026-12-30)
+
+- El titular informó «Failed to fetch» al crear una vista previa con tres fotografías. Una prueba controlada en producción abrió la vista previa con tres imágenes sintéticas; no se pudo establecer la causa exacta del fallo original.
+- El formulario reintenta una vez la creación ante un error de transporte y conserva la información ingresada. Los errores de conexión durante la carga de fotos se muestran en español y permiten reanudar el borrador. Una respuesta perdida puede dejar un borrador temporal sin vincular hasta su vencimiento.
+- CI de aplicación y navegador aprobadas, incluida una interrupción simulada y tres fotos. PR #13 integrada en `26013b58d7847222435ad38b95dc0d0f62525d09`. Render informó `dep-dcq69p7lot8c73f92s50` en estado live.
+- Avance ponderado conservado en 76,50%.
