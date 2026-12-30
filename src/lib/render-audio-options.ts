@@ -5,6 +5,7 @@ export type VisualStyle = z.infer<typeof visualStyleSchema>;
 
 const sharedAudioOptions = {
   visual_style: visualStyleSchema.optional(),
+  new_version: z.boolean().optional(),
   voice_id: z.enum(["es-AR-ElenaNeural", "es-AR-TomasNeural"]),
   include_narration: z.boolean(),
 };
