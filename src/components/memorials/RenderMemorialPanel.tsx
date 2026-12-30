@@ -2,7 +2,7 @@
 
 import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { DEFAULT_RENDER_AUDIO_OPTIONS, type RenderAudioOptions } from "@/lib/render-audio-options";
+import { DEFAULT_RENDER_AUDIO_OPTIONS, visualStyleSchema, type VisualStyle, type RenderAudioOptions } from "@/lib/render-audio-options";
 import PrivateMemorialVideoPlayback from "@/components/memorials/PrivateMemorialVideoPlayback";
 
 type RenderJob = {
@@ -38,6 +38,7 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
   const [statusError, setStatusError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [visualStyle, setVisualStyle] = useState<VisualStyle>("auto");
   const [audioOptions, setAudioOptions] = useState<RenderAudioOptions>(DEFAULT_RENDER_AUDIO_OPTIONS);
   const [audioTracks, setAudioTracks] = useState<MemorialAudioTrack[]>([]);
   const [audioTracksLoading, setAudioTracksLoading] = useState(false);
@@ -68,6 +69,8 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
     setLoading(false);
     if (nextJob?.options) {
       const stored = nextJob.options;
+      const style = visualStyleSchema.safeParse(stored.visual_style);
+      setVisualStyle(style.success ? style.data : "auto");
       const trackId = nextJob.music_track_id ?? (typeof stored.music_track_id === "string" ? stored.music_track_id : null);
       if (stored.music_track === "memorial_track" && trackId) {
         setAudioOptions({ voice_id: stored.voice_id === "es-AR-TomasNeural" ? "es-AR-TomasNeural" : "es-AR-ElenaNeural",
@@ -101,6 +104,7 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
     setJob(null);
     setAudioTracks([]);
     setAudioOptions(DEFAULT_RENDER_AUDIO_OPTIONS);
+    setVisualStyle("auto");
     setAudioTracksLoading(false);
     setAudioUploadBusy(false);
     setAudioRetireBusy(false);
@@ -182,7 +186,7 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
     setBusy(true); setError("");
     try {
       const response = await fetch(`/api/memorials/${memorialId}/render`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(audioOptions),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...audioOptions, visual_style: visualStyle }),
       });
       const result = await response.json();
       if (contextId !== memorialContext.current) return;
@@ -273,6 +277,16 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
       </section>}
 
       {!published && !active && job?.status !== "completed" && <fieldset disabled={busy} className="space-y-3 rounded-xl border border-slate/10 bg-white p-4">
+        <legend className="px-1 text-sm font-semibold">Presentación automática</legend>
+        <p className="text-sm text-slate-600">InMemori elige movimientos y tiempos automáticamente. Si el servicio de IA está disponible, recibe solo la cantidad y proporciones de las fotos. Las imágenes permanecen en InMemori.</p>
+        <label className="block text-sm">Estilo visual
+          <select value={visualStyle} onChange={event => setVisualStyle(event.target.value as VisualStyle)} className="mt-1 w-full rounded-lg border border-slate/20 bg-white px-3 py-2">
+            <option value="auto">Automático · Combinación suave</option><option value="delicate">Delicado · Más pausado</option><option value="warm">Cercano · Desplazamientos suaves</option><option value="classic">Clásico · Fotografías estáticas</option>
+          </select>
+        </label>
+      </fieldset>}
+
+      {!published && !active && job?.status !== "completed" && <fieldset disabled={busy} className="space-y-3 rounded-xl border border-slate/10 bg-white p-4">
         <legend className="px-1 text-sm font-semibold">Opciones de audio por trabajo</legend>
         <label className="block text-sm">Voz de narración
           <select value={audioOptions.voice_id} onChange={event => setAudioOptions(current => ({ ...current, voice_id: event.target.value as RenderAudioOptions["voice_id"] }))} className="mt-1 w-full rounded-lg border border-slate/20 bg-white px-3 py-2">
@@ -312,7 +326,7 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
       {published && <p className="rounded-xl border border-slate/10 bg-slate-50 p-4 text-sm text-slate-600">El homenaje está publicado. La configuración y generación del video quedan en modo de solo lectura; podés reproducir el MP4 privado desde esta cuenta.</p>}
       {published && job?.status === "completed" && <PrivateMemorialVideoPlayback slug={slug} />}
       {!published && <button type="button" disabled={busy || active || job?.status === "completed"} onClick={enqueueRender} className="rounded-full bg-slate px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
-        {busy ? "Procesando solicitud…" : active ? "Video en proceso" : job?.status === "completed" ? "Video renderizado" : job?.status === "failed" ? "Reintentar render" : "Generar video homenaje"}
+        {busy ? "Procesando solicitud…" : active ? "Video en proceso" : job?.status === "completed" ? "Video renderizado" : job?.status === "failed" ? "Reintentar render" : "Generar video automáticamente"}
       </button>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
       <p className="text-xs leading-5 text-slate-500">Las opciones de voz, narración y música se guardan por trabajo y se conservan en los reintentos. La subida de YouTube queda privada: solo el propietario del canal y las cuentas que autorice podrán reproducirla. Si falla, el MP4 permanece en el bucket privado para permitir reintentos.</p>
