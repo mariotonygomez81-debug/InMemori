@@ -24,6 +24,7 @@ from workers.paid_photo_cleanup import cleanup_paid_photo_storage
 from workers.private_memorial_audio import download_memorial_audio_track
 from workers.memorial_audio_cleanup import cleanup_private_memorial_audio
 from workers.runtime_config import positive_int
+from workers.visual_composition import automatic_visual_plan, scene_filter, STYLES
 
 LOG = logging.getLogger("inmemori.renderer")
 PHOTO_BUCKET = os.getenv("RENDER_PHOTO_BUCKET", "memorial-uploads")
@@ -167,19 +168,22 @@ def render_slideshow(
     narration: Path | None,
     folder: Path,
     music: Path | None = None,
+    visual_style: str = "auto",
 ) -> None:
     if not photos:
         raise RuntimeError("El homenaje no contiene fotografías.")
 
+    ratios = []
+    for photo in photos:
+        with Image.open(photo) as image:
+            ratios.append(round(image.width / max(1, image.height), 2))
+    plan = automatic_visual_plan(ratios, visual_style)
     segments: list[Path] = []
     for index, photo in enumerate(photos):
         segment = folder / f"segment-{index:03d}.mp4"
         run([
-            "ffmpeg", "-y", "-loop", "1", "-i", str(photo), "-t", "5",
-            "-vf",
-            "scale=1600:900:force_original_aspect_ratio=increase,crop=1600:900,"
-            "zoompan=z='min(zoom+0.0008,1.08)':d=125:s=1280x720:fps=25,"
-            "fade=t=in:st=0:d=0.5,fade=t=out:st=4.5:d=0.5,format=yuv420p",
+            "ffmpeg", "-y", "-loop", "1", "-i", str(photo), "-t", str(plan[index]["seconds"]),
+            "-vf", scene_filter(plan[index]),
             "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
             str(segment),
         ])
@@ -437,7 +441,8 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
                 music = download_memorial_audio_track(db, job, str(data.get("user_id") or ""), folder)
             else:
                 music = None
-            render_slideshow(photos, output, narration if has_audio else None, folder, music)
+            style = (job.get("options") or {}).get("visual_style", "auto")
+            render_slideshow(photos, output, narration if has_audio else None, folder, music, style if style in STYLES else "auto")
             if not output.exists() or output.stat().st_size < 1024:
                 raise RuntimeError("FFmpeg no produjo un MP4 válido.")
 
