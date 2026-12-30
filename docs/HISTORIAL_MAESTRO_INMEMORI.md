@@ -10690,3 +10690,13 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - CI automático de esos cambios pendiente; no declarar validación final hasta comprobar el run.
 - Matriz ponderada conservada: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total 76,50%.
 - Sin migraciones ni escrituras remotas Supabase; sin cambios/deploy Render. Mejoras Futuras permanece intacto.
+
+
+## HITO 282 — conservar órdenes visibles ante fallos de filtrado (2026-12-30)
+
+- Se corrigió un defecto de resiliencia en «Mis órdenes»: al iniciar una búsqueda o cambiar el filtro, la UI vaciaba la lista anterior antes de recibir respuesta. Si la API fallaba, el titular perdía temporalmente de vista sus órdenes aunque los datos anteriores seguían siendo válidos.
+- La lista y la paginación ahora se reemplazan solo después de validar una respuesta HTTP y su estructura. Durante la consulta se conserva la vista vigente; ante error, se muestra el aviso y el reintento sin descartar las órdenes previas. El filtro aplicado solo cambia cuando la nueva respuesta se confirma.
+- Implementación en `src/components/dashboard/OrderCollection.tsx`; regresión en `tests/dashboard-workspace.test.ts`.
+- Commits: implementación `78701067455ace297e40c2b431eb6f2608539817`; prueba `9beee0f801da6d880c4568d3e41794e9a3c76dbc`.
+- CI automático del Hito 282 pendiente de resultado. No se declara prueba visual E2E ni despliegue.
+- Matriz ponderada sin incremento: 76,50%. No se cambia Supabase, no se realizan escrituras remotas de datos ni migraciones; Render permanece intacto y sin deploy. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no se modifica.
