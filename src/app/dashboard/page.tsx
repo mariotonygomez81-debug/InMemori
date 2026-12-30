@@ -13,7 +13,6 @@ import { StoryCollection } from "@/components/dashboard/StoryCollection";
 import { OrderCollection } from "@/components/dashboard/OrderCollection";
 import { SupportCenter } from "@/components/dashboard/SupportCenter";
 import { NotificationCenter } from "@/components/dashboard/NotificationCenter";
-import { WorkspaceMenuDrawer } from "@/components/dashboard/WorkspaceMenuDrawer";
 import { createClient } from "@/lib/supabase/server";
 
 const navigationGroups = [
@@ -103,27 +102,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <a href="#contenido-principal" className="inmemori-skip-link">Saltar al contenido principal</a>
-    <main className="inmemori-workspace min-h-screen bg-[#F2EEE6] text-[#17232B]">
+    <main className="inmemori-workspace min-h-screen bg-[#F2EEE6] pb-24 text-[#17232B] lg:pb-0">
       <header className="inmemori-workspace-header sticky top-0 z-30 border-b border-[#17232B]/10 bg-[#FAF9F6]/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-7 lg:px-10">
-          <div className="inmemori-workspace-brand flex items-center gap-2 lg:hidden">
-            <WorkspaceMenuDrawer selectedSection={selectedSection}>
-              <nav className="inmemori-workspace-drawer-nav" aria-label="Secciones de tu espacio">
-                {navigationGroups.map(group => <details key={group.label} open={group.items.some(item => item.href.endsWith("section=" + selectedSection))}>
-                  <summary>{group.label}</summary>
-                  <div>{group.items.map(({ href, label, icon: Icon }) => <Link key={href} href={href}
-                    aria-current={href.endsWith("section=" + selectedSection) ? "page" : undefined}>
-                    <Icon size={18} aria-hidden="true"/>{label}
-                  </Link>)}</div>
-                </details>)}
-                {adminAccess && <Link href="/admin" className="inmemori-workspace-drawer-admin">Administración</Link>}
-              </nav>
-            </WorkspaceMenuDrawer>
-            <InMemoriLogo />
-          </div>
+          <div className="lg:hidden"><InMemoriLogo /></div>
           <div className="hidden lg:block"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#A66B4B]">MI ESPACIO / {sectionTitles[selectedSection].toUpperCase()}</p><p className="mt-1 text-sm font-semibold text-[#172B29]">Tus historias, siempre cerca</p></div>
           <div className="flex items-center gap-2 sm:gap-3">
-            {adminAccess && <Link href="/admin" className="hidden sm:inline-flex min-h-10 items-center rounded-xl border border-[#4A5D4E]/20 bg-[#F8F6F1] px-3 py-2 text-xs font-semibold text-[#263A34] transition hover:border-[#B88655]/50 hover:bg-[#EEEAE2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]" aria-label="Abrir Centro de Administración">Administración</Link>}
+            {adminAccess && <Link href="/admin" className="inline-flex min-h-10 items-center rounded-xl border border-[#4A5D4E]/20 bg-[#F8F6F1] px-3 py-2 text-xs font-semibold text-[#263A34] transition hover:border-[#B88655]/50 hover:bg-[#EEEAE2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]" aria-label="Abrir Centro de Administración">Administración</Link>}
             <LogoutButton />
           </div>
         </div>
@@ -228,7 +213,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <footer className="mt-8 flex flex-col gap-2 border-t border-slate-200 py-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between"><span>© InMemori · Sus historias viven para siempre.</span><Link href="/" className="font-semibold text-amber-800 hover:underline">Volver al sitio público</Link></footer>
         </div>
       </div>
-
+      <nav aria-label="Accesos rápidos" className="inmemori-workspace-bottom-nav fixed inset-x-2 bottom-3 z-40 flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-[1.4rem] border border-white/80 bg-[#FBF9F5]/95 p-2 pb-[max(.5rem,env(safe-area-inset-bottom))] shadow-[0_18px_55px_-20px_rgba(25,31,29,.45)] backdrop-blur-2xl lg:hidden">
+        <Link href="/dashboard?section=resumen" aria-current={selectedSection === "resumen" ? "page" : undefined} className={selectedSection === "resumen" ? "flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-[#26352F] text-[9px] font-bold text-[#F8E9D2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]" : "flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"}><LayoutDashboard size={18} aria-hidden="true"/>Inicio</Link>
+        <Link href="/dashboard?section=historias" aria-current={selectedSection === "historias" ? "page" : undefined} className={selectedSection === "historias" ? "flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-[#26352F] text-[9px] font-bold text-[#F8E9D2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]" : "flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"}><FileText size={18} aria-hidden="true"/>Historias</Link>
+        <Link href="/dashboard?section=ordenes" aria-current={selectedSection === "ordenes" ? "page" : undefined} className={selectedSection === "ordenes" ? "flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-[#26352F] text-[9px] font-bold text-[#F8E9D2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]" : "flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"}><ShoppingBag size={18} aria-hidden="true"/>Órdenes</Link>
+        <Link href="/dashboard?section=crear" aria-current={selectedSection === "crear" ? "page" : undefined} className={selectedSection === "crear" ? "flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-[#26352F] text-[9px] font-bold text-[#F8E9D2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]" : "flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"}><Heart size={18} aria-hidden="true"/>Crear</Link>
+        <Link href="/dashboard?section=avisos" aria-current={selectedSection === "avisos" ? "page" : undefined} className={selectedSection === "avisos" ? "flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-[#26352F] text-[9px] font-bold text-[#F8E9D2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]" : "flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"}><Bell size={18} aria-hidden="true"/>Avisos</Link>
+        <Link href="/dashboard?section=soporte" aria-current={selectedSection === "soporte" ? "page" : undefined} className={selectedSection === "soporte" ? "flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-[#26352F] text-[9px] font-bold text-[#F8E9D2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]" : "flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"}><Headset size={18} aria-hidden="true"/>Ayuda</Link>
+        <Link href="/dashboard?section=cuenta" aria-current={selectedSection === "cuenta" ? "page" : undefined} className={selectedSection === "cuenta" ? "flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl bg-[#26352F] text-[9px] font-bold text-[#F8E9D2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]" : "flex flex-[1_0_3.25rem] min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold text-[#53615A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"}><UserRound size={18} aria-hidden="true"/>Cuenta</Link>
+      </nav>
     </main>
     </>
   );
