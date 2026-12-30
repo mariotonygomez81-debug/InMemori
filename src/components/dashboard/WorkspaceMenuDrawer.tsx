@@ -8,6 +8,11 @@ export function WorkspaceMenuDrawer({ selectedSection, children }: { selectedSec
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
 
+  function closeDrawer() {
+    dialogRef.current?.close();
+    setOpen(false);
+  }
+
   useEffect(() => {
     if (dialogRef.current?.open) dialogRef.current.close();
   }, [selectedSection]);
@@ -27,14 +32,14 @@ export function WorkspaceMenuDrawer({ selectedSection, children }: { selectedSec
     </button>
     <dialog ref={dialogRef} className="inmemori-workspace-drawer" aria-label="Menú de mi espacio"
       onClose={() => { setOpen(false); triggerRef.current?.focus({ preventScroll: true }); }}
-      onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+      onClick={event => { if (event.target === event.currentTarget) closeDrawer(); }}>
       <div className="inmemori-workspace-drawer-inner">
         <div className="inmemori-workspace-drawer-heading">
           <div><p>InMemori</p><h2>Mi espacio</h2></div>
-          <button type="button" aria-label="Cerrar menú" onClick={() => dialogRef.current?.close()}><X size={20}/></button>
+          <button type="button" aria-label="Cerrar menú" onClick={closeDrawer}><X size={20}/></button>
         </div>
         <div onClick={event => {
-          if (event.target instanceof Element && event.target.closest("a[href]")) dialogRef.current?.close();
+          if (event.target instanceof Element && event.target.closest("a[href]")) closeDrawer();
         }}>{children}</div>
       </div>
     </dialog>
