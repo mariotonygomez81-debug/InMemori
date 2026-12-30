@@ -40,7 +40,7 @@ try {
     await page.screenshot({ path: `visual-results/workspace-drawer-${width}.png` });
     await dialog.getByRole("link", { name: "Mis historias" }).click();
     await dialog.waitFor({ state: "hidden" });
-    assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+    await page.waitForFunction(() => document.querySelector(".inmemori-workspace-menu-trigger")?.getAttribute("aria-expanded") === "false");
     await trigger.click();
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
