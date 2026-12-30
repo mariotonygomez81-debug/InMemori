@@ -24,3 +24,9 @@ test("audio options reject arbitrary voices, types, URLs and extra fields", () =
     {...DEFAULT_RENDER_AUDIO_OPTIONS,local_path:"/tmp/music.mp3"},
   ]) assert.equal(renderAudioOptionsSchema.safeParse(value).success,false);
 });
+
+
+test("accepts only explicit boolean requests for a new video version", () => {
+  assert.equal(renderAudioOptionsSchema.safeParse({ ...DEFAULT_RENDER_AUDIO_OPTIONS, new_version: true }).success, true);
+  assert.equal(renderAudioOptionsSchema.safeParse({ ...DEFAULT_RENDER_AUDIO_OPTIONS, new_version: "true" }).success, false);
+});
