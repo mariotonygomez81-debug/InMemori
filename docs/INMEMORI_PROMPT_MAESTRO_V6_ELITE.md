@@ -4342,3 +4342,13 @@ La generación automática y los estilos se incorporan en Hito 270. La revisión
 - Se agregaron aserciones de regresión para impedir que reaparezca el rótulo abreviado “Crear historia”.
 - CI automático de los commits nuevos pendiente de resultado. Matriz ponderada conservada en 76,50%; sin incremento por consistencia de etiquetas aislada.
 - Sin migraciones Supabase, escrituras remotas, cambios/deploy Render. Mejoras Futuras no se modifica.
+
+
+## HITO 282 — conservar órdenes visibles ante fallos de filtrado (2026-12-30)
+
+- Se corrigió un defecto de resiliencia en «Mis órdenes»: al iniciar una búsqueda o cambiar el filtro, la UI vaciaba la lista anterior antes de recibir respuesta. Si la API fallaba, el titular perdía temporalmente de vista sus órdenes aunque los datos anteriores seguían siendo válidos.
+- La lista y la paginación ahora se reemplazan solo después de validar una respuesta HTTP y su estructura. Durante la consulta se conserva la vista vigente; ante error, se muestra el aviso y el reintento sin descartar las órdenes previas. El filtro aplicado solo cambia cuando la nueva respuesta se confirma.
+- Implementación en `src/components/dashboard/OrderCollection.tsx`; regresión en `tests/dashboard-workspace.test.ts`.
+- Commits: implementación `78701067455ace297e40c2b431eb6f2608539817`; prueba `9beee0f801da6d880c4568d3e41794e9a3c76dbc`.
+- CI automático del Hito 282 pendiente de resultado. No se declara prueba visual E2E ni despliegue.
+- Matriz ponderada sin incremento: 76,50%. No se cambia Supabase, no se realizan escrituras remotas de datos ni migraciones; Render permanece intacto y sin deploy. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no se modifica.
