@@ -1638,3 +1638,10 @@ La vista de titular debe comunicar por separado la autorización persistida y el
 
 - El contenedor interno de NotificationCenter debe abrir y cerrar como el mismo elemento. Si se elimina el landmark `section` duplicado, reemplazar también su etiqueta de cierre; no conservar cierres residuales al refactorizar la jerarquía.
 - CI #2359 detectó TS17002 en la línea 184 por `<div>...</section>`. Se corrigió a `<div>...</div>` en el commit `792367f7720f290464257ab420b206c7dbe24603`. La validación final queda pendiente del CI automático de ese HEAD.
+
+
+## HITO 278 — cobertura automática de componentes Dashboard (2026-12-30)
+
+- El filtro de rutas del workflow de aplicación ahora incluye `src/components/dashboard/**` además de `src/app/dashboard/**`. Así, las modificaciones en componentes internos —como `NotificationCenter.tsx`— no quedan fuera del CI por un filtro incompleto.
+- Se mantiene el flujo automático `push` a `main`: TypeScript estricto, pruebas de aplicación, ESLint y build. No se usa ejecución manual. El CI resultante debe validar el cierre JSX del Hito 277 antes de considerar cerrada la corrección.
+- Sin inspección visual E2E, migraciones Supabase, escrituras remotas ni cambios/deploy Render. El avance ponderado permanece en 76,50%.
