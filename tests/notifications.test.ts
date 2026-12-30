@@ -68,6 +68,9 @@ test("customer dashboard exposes persistent order and support notifications", ()
   assert.match(dashboard, /<h1 id="avisos-heading" className="sr-only">Avisos<\/h1>/);
   assert.match(dashboard, /<h1 className="mt-1 font-display text-2xl font-semibold">Mis órdenes<\/h1>/);
   assert.match(dashboard, /<h1 className="mt-1 font-display text-2xl font-semibold">Crear una historia<\/h1>/);
+  assert.match(dashboard, /label: "Crear una historia"/);
+  assert.match(dashboard, /crear: "Crear una historia"/);
+  assert.doesNotMatch(dashboard, /label: "Crear historia"|crear: "Crear historia"/);
   assert.match(dashboard, /<h1 className="mt-1 font-display text-2xl font-semibold">Mis historias<\/h1>/);
   assert.match(dashboard, /<h1 className="mt-1 font-display text-2xl font-semibold">Tu cuenta<\/h1>/);
   assert.doesNotMatch(dashboard, /<h2 className="mt-1 font-display text-2xl font-semibold">(Mis órdenes|Crear una historia|Mis historias|Tu cuenta)<\/h2>/);
