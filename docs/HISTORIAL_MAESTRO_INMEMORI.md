@@ -10518,3 +10518,11 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - El acceso a Administración sigue disponible en el menú cuando corresponde. El cajón admite cierre con teclado y devuelve el foco al botón de apertura.
 - CI de aplicación y navegación aprobadas, con pruebas de navegador del componente aislado a 390 y 625 px. PR #10 integrada en `282b83aae0399b3b6bfc98305611c0a51c37dec4`.
 - Render informó `dep-dcq5hq8473hc739u2igg` en estado live. Avance ponderado conservado en 76,50%.
+
+## HITO 265 — Movimiento visual e interacción QR (2026-12-30)
+
+- Se incorporaron iluminación ambiental en inicio y resumen del usuario, transiciones de entrada en secciones y cajones, y respuesta visual al pasar sobre tarjetas.
+- La demostración QR permite ver el escaneo y abrir una vista ilustrada del homenaje digital. Es una simulación local y permite volver a la placa.
+- Los efectos respetan la preferencia de movimiento reducido. El escaneo ilustrado se omite cuando esa preferencia está activa.
+- CI de aplicación y navegador aprobadas, incluida la simulación QR y el movimiento reducido. PR #11 integrada en `e26d0dc053ddbfdd5fb131b635cdc47d11486940`. Render informó `dep-dcq5n8g8v5cc7382he8g` en estado live.
+- Avance ponderado conservado en 76,50%.
