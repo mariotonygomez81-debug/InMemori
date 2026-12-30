@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { countUploadedPreviewPhotos, pendingPreviewPhotos } from "@/lib/preview-upload-progress";
-import { validatePreviewPhotoSelection } from "@/lib/preview-photo-selection";
+import { movePreviewPhoto, validatePreviewPhotoSelection } from "@/lib/preview-photo-selection";
+import { PreviewPhotoOrganizer } from "./PreviewPhotoOrganizer";
 import { createPreviewDraftRequest, uploadPreviewPhotoRequest } from "@/lib/preview-requests";
 
 const DRAFT_STORAGE_KEY = "inmemori:pending-preview-draft";
@@ -35,7 +36,7 @@ export function FreePreviewForm() {
   const [death, setDeath] = useState("");
   const [epitaph, setEpitaph] = useState("");
   const [story, setStory] = useState("");
-  const [photos, setPhotos] = useState<FileList | null>(null);
+  const [photos, setPhotos] = useState<File[] | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ completed: number; total: number; label: string } | null>(null);
@@ -222,8 +223,9 @@ export function FreePreviewForm() {
     <label className="block text-sm font-medium">{lifeStatus === "deceased" ? "Frase o dedicatoria (opcional)" : "Frase que la representa (opcional)"}<input disabled={draftStarted || recovering || recoveryFailed} maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Una frase significativa"/></label>
     <label className="block text-sm font-medium">{category === "pet" ? "Su personalidad y aventuras (opcional)" : lifeStatus === "alive" ? "Su historia en vida (opcional)" : "Su historia (opcional)"}<textarea disabled={draftStarted || recovering || recoveryFailed} rows={4} maxLength={10000} value={story} onChange={e => setStory(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder={category === "pet" ? "Compartí su personalidad, costumbres y aventuras..." : lifeStatus === "alive" ? "Compartí momentos, aprendizajes y aquello que querés dejar registrado..." : "Compartí recuerdos y momentos importantes..."}/></label>
     <label className="block text-sm font-medium">Fotografías (hasta 3, JPG/PNG/WebP, 5 MB cada una)
-      <input ref={photoInput} type="file" disabled={busy || recovering || recoveryFailed} accept="image/jpeg,image/png,image/webp" multiple onChange={e => { setPhotos(e.target.files); setPhotoError(validatePreviewPhotoSelection(Array.from(e.target.files ?? []))); }} className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-amber-50 file:px-4 file:py-2 file:font-semibold file:text-amber-900"/>
+      <input ref={photoInput} type="file" disabled={busy || recovering || recoveryFailed} accept="image/jpeg,image/png,image/webp" multiple onChange={e => { const files = Array.from(e.target.files ?? []); setPhotos(files); setPhotoError(validatePreviewPhotoSelection(files)); }} className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-amber-50 file:px-4 file:py-2 file:font-semibold file:text-amber-900"/>
     </label>
+    {photos && photos.length > 0 && !photoError && <PreviewPhotoOrganizer files={photos} canReorder={!draftStarted && !busy} onMove={(index, destination) => setPhotos(current => current ? movePreviewPhoto(current, index, destination) : current)} />}
     {photoError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{photoError}</p>}
     {photos && photos.length > 0 && <button type="button" disabled={busy} onClick={() => { if (photoInput.current) photoInput.current.value = ""; setPhotos(null); setPhotoError(null); }} className="text-sm font-semibold text-amber-900 underline underline-offset-4 disabled:opacity-50">Quitar selección de fotos</button>}
     {photos && <p className="text-xs text-slate/55">{photos.length} fotografía(s) seleccionada(s).{draftStarted ? ` ${uploadedPhotoCount} ya guardada(s); seleccioná nuevamente las mismas fotos y en el mismo orden para omitirlas.` : ""}</p>}
