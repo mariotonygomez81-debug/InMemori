@@ -181,6 +181,6 @@ export function NotificationCenter() {
           })}
         </ul>}
       {nextOffset !== null && <div className="mt-5 flex justify-center"><button type="button" onClick={() => void load(nextOffset, true, filter)} disabled={loading || loadingMore || Boolean(busy)} className="min-h-11 rounded-full border border-[#17232B]/20 bg-white px-5 text-sm font-semibold text-[#17232B] disabled:opacity-50">{loadingMore ? "Cargando…" : "Cargar más avisos"}</button></div>}
-    </section>
+    </div>
   );
 }
