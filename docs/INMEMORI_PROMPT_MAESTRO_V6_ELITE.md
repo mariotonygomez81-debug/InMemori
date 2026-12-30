@@ -4314,3 +4314,12 @@ La generación automática y los estilos se incorporan en Hito 270. La revisión
 - Se amplía el filtro con `src/components/dashboard/**`, de modo que cambios de componentes del espacio de usuario (incluida la bandeja Avisos) ejecuten automáticamente TypeScript estricto, pruebas, ESLint y build mediante `preview-tests.yml`. No se habilita ni ejecuta `workflow_dispatch`.
 - El cambio del filtro genera un push a main que debe disparar el CI automático; su resultado se verificará en el siguiente registro. No se declara todavía CI verde ni se inicia otra funcionalidad P0.
 - No se modificó Render ni se realizó deploy; no se aplicaron migraciones ni escrituras remotas Supabase. La matriz permanece en 76,50%.
+
+
+## HITO 279 — destinos funcionales desde Avisos (2026-12-30)
+
+- CI #2360 / run `52803833024` confirmó SUCCESS para el commit `3642b40faf3eae5559ef2e1ebc2cbe460e7a93a4`: instalación, auditoría informativa, TypeScript estricto, pruebas, ESLint y build Next.js. Este run validó el arreglo JSX de Hito 277 y el nuevo filtro de rutas del workflow.
+- Siguiente defecto P0 UI-first detectado en la inspección del dashboard: los avisos persistidos apuntan a `/dashboard#ordenes` y `/dashboard#soporte`, pero la pantalla se selecciona mediante `?section=`. Los anchors no cambian `selectedSection`, por lo que «Ver pedido» y «Ver conversación» podían dejar al usuario en Resumen sin mostrar el destino.
+- `NotificationCenter` traduce los dos destinos persistidos a `/dashboard?section=ordenes` y `/dashboard?section=soporte` al renderizar. Se conserva el contrato de base de datos y la API; no se requiere migración ni escritura remota. Se agregaron aserciones de contrato para ambas rutas y el enlace.
+- Cambios de código/pruebas en main: `8a65bc79cb1aa96d898e3936d7cede3c8ef48d04` y `40a0ec4bfa2404af246862298cc3e2e0128e9293`. CI automático posterior pendiente al cierre de este registro; no declarar validación verde de esta nueva corrección hasta comprobarlo.
+- Sin cambios ni despliegue Render; sin migraciones ni escrituras remotas Supabase. Matriz ponderada conservada en 76,50% hasta CI y validación adicional.
