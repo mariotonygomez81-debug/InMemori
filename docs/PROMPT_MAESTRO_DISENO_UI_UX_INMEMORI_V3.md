@@ -1615,3 +1615,9 @@ En el panel de video, ofrecer una acción principal «Generar video automáticam
 - Mostrar confirmación persistida con fecha de aprobación; no confundir el estado de aprobación con el estado de subida. Si aún no hay aprobación, no ofrecer reintento de subida.
 - La acción debe ser accesible, responsive y conservar la identidad visual de InMemori. Los errores de autorización, pago o estado deben mostrarse sin filtrar datos técnicos.
 - La API y la base de datos son la autoridad; ocultar el botón no es un control de seguridad. CI del Hito 274 pendiente; sin validación visual E2E ni despliegue.
+
+### Cierre Hito 274 — verificación funcional de interfaz
+
+- La interfaz incorpora la vista previa como paso previo y una acción diferenciada de aprobación del titular. El botón queda deshabilitado sin vista previa, comunica que el video se publicará como no listado y enlaza la explicación accesible mediante aria-describedby.
+- La aplicación y su build pasan en CI #52800208260. La verificación es de código/build/tests automatizados; no hay captura ni prueba visual E2E móvil/desktop de este cambio.
+- No se aplicó migración ni se desplegó. Mantener estado de aprobación pendiente hasta que la base de datos tenga la migración autorizada y el titular confirme el video.

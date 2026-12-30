@@ -10607,3 +10607,14 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - La migración queda en GitHub para CI y revisión; NO se aplicó al Supabase remoto. No se desplegó ni modificó Render y no se hicieron escrituras remotas.
 - Matriz ponderada: conserva 76,50% como línea base hasta confirmar CI. Sin evidencia E2E ni producción, no incrementar aún Multimedia/Workers.
 - CI automático pendiente. Hito abierto a validación CI y revisión de la migración; Mejoras Futuras permanece intacto.
+
+### HITO 274 — cierre de CI y límites de validación (2026-12-30)
+
+- HEAD 404f20c1e95e177b585df41f48523149216ca9d9.
+- App CI run 52800208260: SUCCESS; TypeScript strict, pruebas de aplicación/wizard/comercial/biografía IA, ESLint y build Next.js, todos verdes. URL: https://github.com/mariotonygomez81-debug/InMemori/actions/runs/52800208260
+- Docker runtime contract run 52799754729: SUCCESS; comprobaciones estáticas de contrato, sin ejecución de contenedores.
+- Se corrigieron fallos automáticos intermedios: inventario de rutas API y expectativas del contrato de aprobación accesible. No se lanzaron workflows manualmente.
+- Supabase sxarcjyqrvxbpudgahat ACTIVE_HEALTHY; listado de migraciones no contiene 20261230170000_youtube_owner_upload_approval, por lo que sigue pendiente de autorización. Render service srv-dcia3jec6qcc73b60s00 consultado en lectura: autoDeploy=no, branch main, plan Free, sin cambios ni deploy.
+- El worker tiene un guard fail-closed verificado por contrato de código, pero no hay evidencia de ejecución de su suite Python en este CI. Tampoco hay evidencia de migración aplicada ni de subida real a YouTube.
+- Matriz ponderada sin incremento: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total 76,50%.
+- Mejoras Futuras no se modificó.

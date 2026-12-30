@@ -4271,3 +4271,11 @@ La generación automática y los estilos se incorporan en Hito 270. La revisión
 - La interfaz del titular reproduce la vista previa privada y presenta «Aprobar envío a YouTube» como decisión separada; la visibilidad se explica como no listada (cualquier persona con enlace puede verla). El panel administrativo solo expone metadatos de aprobación.
 - Migración versionada 20261230170000_youtube_owner_upload_approval.sql añadida al repositorio. No aplicada al proyecto Supabase conectado; sin escrituras remotas, despliegue ni cambios Render.
 - CI automático pendiente al registrar este hito. No declarar generación real, aprobación operativa ni envío E2E hasta que CI pase, la migración sea autorizada/aplicada y se valide con un MP4 de prueba.
+
+### Cierre verificable Hito 274 — 2026-12-30
+
+- Validación automática final en main HEAD 404f20c1e95e177b585df41f48523149216ca9d9: workflow «Anonymous preview, commercial landing and partner portal checks», run 52800208260, SUCCESS. Pasaron TypeScript strict, tests de aplicación/wizard/comercial/biografía IA, ESLint y build de Next.js. El run Docker runtime contract independiente anterior #52799754729 fue SUCCESS, pero no ejecutó contenedores.
+- Los intentos automáticos previos fallaron en contratos de inventario de rutas y fueron corregidos; la ejecución posterior quedó verde. Render keepalive está pendiente y no constituye un deploy.
+- Supabase conectado permanece ACTIVE_HEALTHY; list_migrations confirma que 20261230170000_youtube_owner_upload_approval no está aplicada. Render InMemori se verificó en modo lectura: rama main, AutoDeploy OFF, plan Free, sin cambio ni despliegue.
+- La suite verde de aplicación valida contratos estáticos y de interfaz. No se afirma que la suite Python del worker o la migración SQL se hayan ejecutado en PostgreSQL real. La migración debe revisarse y aplicarse con autorización, y luego probarse con MP4 de prueba antes de habilitar el flujo.
+- Por falta de migración aplicada y prueba end-to-end real, la matriz ponderada conserva 76,50%. La categoría Multimedia/Workers se mantiene en 65/100.
