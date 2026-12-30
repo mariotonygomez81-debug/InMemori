@@ -10568,3 +10568,12 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Migración automatic_visual_style aplicada en Supabase. CI de aplicación, composición FFmpeg, PostgreSQL, cola y arranque aprobada. PR 16 integrada en ee5ce9c39d23739036b0ddc96575392d7608f2b5. Render confirmó live para dep-dcq7cjo8v5cc7388jhrg.
 - Pendiente implementar revisión del MP4 y aprobación explícita antes del envío externo, así como comprobar una generación real con Gemini y YouTube en producción. El flujo de subida existente permanece activo.
 - Avance ponderado de referencia sin cambios: 76,50 %.
+
+
+## HITO 271 — Vista previa del MP4 generado
+
+- El panel de un borrador terminado ofrece «Ver video generado» y reproduce el MP4 mediante un enlace temporal renovable.
+- La prueba de integración de la propuesta de aprobación rechazó la transición con YOUTUBE_UPLOAD_CLAIM_REQUIRED. Esa modificación se retiró antes de integrar; no se aplicó ninguna migración de este hito.
+- La vista previa es independiente del estado de YouTube. La aprobación previa al envío y la generación de otra versión siguen pendientes. El flujo de subida existente continúa activo.
+- CI de aplicación aprobada. PR 17 integrada en eae83304e58e4ce328a60862d036ea27d255353a. Render confirmó live para dep-dcq7ntnlk1mc73bcmr40. No se verificó reproducción con un MP4 real en producción.
+- Avance ponderado de referencia sin cambios, 76,50 %.
