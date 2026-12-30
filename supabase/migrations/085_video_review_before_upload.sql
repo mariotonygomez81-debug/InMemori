@@ -8,7 +8,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   perform 1
   from public.render_jobs
@@ -59,7 +59,7 @@ begin
   where job_id = p_job_id and storage_path = p_storage_path
     and status = 'verified' and verified_by_claim_token = p_claim_token;
 end;
-$;
+$$;
 
 create or replace function public.retry_youtube_upload(p_job_id uuid)
 returns public.render_jobs
