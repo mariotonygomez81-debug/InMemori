@@ -569,7 +569,7 @@ test("admin tools expose authenticated per-worker runtime health without leaking
 
 test("admin runtime endpoint is registered in the route security matrix",()=>{
   const matrix=read("docs/API_SECURITY_MATRIX_HITO_036.md");
-  assert.ok(matrix.includes("66 rutas src/app/api"));
+  assert.ok(matrix.includes("68 rutas src/app/api"));
   assert.match(matrix,/\| \/api\/admin\/runtime \| GET \|/);
 });
 
