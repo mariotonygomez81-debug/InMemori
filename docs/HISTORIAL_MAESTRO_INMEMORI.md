@@ -10558,3 +10558,13 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Pruebas de orden y contrato de interfaz incluidas. GitHub Actions aprobó las comprobaciones de aplicación. PR 15 integrada en d224a214f7533f59f2aa722ac9492f4f3caa37ac.
 - Render confirmó live para dep-dcq6trhksfps73865vqg. No se verificó un recorrido visual completo en producción.
 - Avance global ponderado sin cambios, 76,50 %.
+
+
+## HITO 270 — Video automático con IA y FFmpeg
+
+- Se incorporó el requisito de video automático al Prompt Maestro V6 y a la guía UI/UX.
+- El worker genera un plan de movimientos y duración por foto. Gemini recibe únicamente cantidad y proporciones cuando GEMINI_API_KEY está disponible en el worker; si falla o falta la clave, se usa un plan local. FFmpeg renderiza movimientos y fundidos.
+- El panel ofrece estilo automático, delicado, cercano y clásico. La preferencia se guarda por trabajo; se conservan los controles existentes de orden y audio.
+- Migración automatic_visual_style aplicada en Supabase. CI de aplicación, composición FFmpeg, PostgreSQL, cola y arranque aprobada. PR 16 integrada en ee5ce9c39d23739036b0ddc96575392d7608f2b5. Render confirmó live para dep-dcq7cjo8v5cc7388jhrg.
+- Pendiente implementar revisión del MP4 y aprobación explícita antes del envío externo, así como comprobar una generación real con Gemini y YouTube en producción. El flujo de subida existente permanece activo.
+- Avance ponderado de referencia sin cambios: 76,50 %.
