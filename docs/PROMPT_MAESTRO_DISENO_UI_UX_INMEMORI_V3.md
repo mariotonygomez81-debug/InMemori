@@ -1662,3 +1662,11 @@ La vista de titular debe comunicar por separado la autorización persistida y el
 - Resumen, Avisos y Soporte ya cuentan con encabezado principal. Evitar h1 duplicados dentro de una misma vista y conservar el nombre accesible del landmark.
 - Pruebas de contrato exigen los cuatro h1 y detectan la regresión a h2. CI automático del hito pendiente; no afirmar auditoría de lector de pantalla ni E2E visual.
 - Sin cambios de API, base de datos, migraciones Supabase, escrituras remotas ni Render. Avance ponderado permanece en 76,50%.
+
+
+## HITO 281 — etiquetas coherentes para la navegación de creación
+
+- El rótulo de navegación lateral y el encabezado contextual de la pantalla Crear una historia deben coincidir exactamente con su h1 visible.
+- Mantener la ruta /dashboard?section=crear y el acceso móvil; no alterar la funcionalidad de creación ni su jerarquía visual.
+- Incluir pruebas que detecten la reaparición de etiquetas divergentes.
+- Validación automática del cambio pendiente. Sin migraciones Supabase, escrituras remotas ni cambios/deploy Render. Mantener 76,50% hasta evidencia adicional.
