@@ -4306,3 +4306,11 @@ La generación automática y los estilos se incorporan en Hito 270. La revisión
 - Se corrigió el cierre a `</div>` en `src/components/dashboard/NotificationCenter.tsx`, commit `792367f7720f290464257ab420b206c7dbe24603` sobre main. Esperar el CI automático posterior antes de dar por cerrada la corrección.
 - CI #2358 (run 52802682365) SUCCESS para el commit previo de dashboard; no sustituye la verificación del HEAD corregido. No se aplicaron migraciones, no hubo escrituras Supabase ni cambios/deploy Render.
 - La matriz ponderada sigue en 76,50% hasta CI final y siguiente validación funcional.
+
+
+## HITO 278 — cobertura CI de componentes del dashboard (2026-12-30)
+
+- La investigación de Actions confirmó que el workflow `preview-tests.yml` solo se dispara en `push` a `main` cuando cambia una ruta incluida en `paths`. El commit correctivo `792367f7720f290464257ab420b206c7dbe24603` modificó únicamente `src/components/dashboard/NotificationCenter.tsx`, ruta que no estaba incluida; el commit documental posterior tampoco coincidía con los paths. Por eso no se generó CI de aplicación. No fue un fallo de ejecución ni una cancelación.
+- Se amplía el filtro con `src/components/dashboard/**`, de modo que cambios de componentes del espacio de usuario (incluida la bandeja Avisos) ejecuten automáticamente TypeScript estricto, pruebas, ESLint y build mediante `preview-tests.yml`. No se habilita ni ejecuta `workflow_dispatch`.
+- El cambio del filtro genera un push a main que debe disparar el CI automático; su resultado se verificará en el siguiente registro. No se declara todavía CI verde ni se inicia otra funcionalidad P0.
+- No se modificó Render ni se realizó deploy; no se aplicaron migraciones ni escrituras remotas Supabase. La matriz permanece en 76,50%.
