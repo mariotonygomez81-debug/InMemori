@@ -41,6 +41,8 @@ export function NotificationCenter() {
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const requestSequence = useRef(0);
   const announceFilterChange = useRef(false);
+  const appliedFilterRef = useRef<"all" | "unread">("all");
+  const skipFilterLoadRef = useRef(false);
 
   const load = useCallback(async (offset = 0, append = false, requestedFilter: "all" | "unread" = filter) => {
     const sequence = ++requestSequence.current;
@@ -63,6 +65,7 @@ export function NotificationCenter() {
         setItems(data.notifications);
       }
       setUnreadCount(Number(data.unreadCount ?? 0));
+      if (!append) appliedFilterRef.current = requestedFilter;
       if (!append && announceFilterChange.current) {
         setStatusMessage(requestedFilter === "unread"
           ? "Filtro aplicado: se muestran las notificaciones sin leer."
@@ -72,7 +75,15 @@ export function NotificationCenter() {
       setNextOffset(data.hasMore === true && typeof data.nextOffset === "number" ? data.nextOffset : null);
     } catch (cause) {
       if (sequence === requestSequence.current) {
-        setError(cause instanceof Error ? cause.message : "La bandeja no está disponible.");
+        const message = cause instanceof Error ? cause.message : "La bandeja no está disponible.";
+        if (!append && requestedFilter !== appliedFilterRef.current) {
+          announceFilterChange.current = false;
+          skipFilterLoadRef.current = true;
+          setFilter(appliedFilterRef.current);
+          setError(`No se pudo aplicar el filtro. Se conserva la bandeja anterior. ${message}`);
+        } else {
+          setError(message);
+        }
       }
     } finally {
       if (sequence === requestSequence.current) {
@@ -82,17 +93,20 @@ export function NotificationCenter() {
     }
   }, [filter]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (skipFilterLoadRef.current) {
+      skipFilterLoadRef.current = false;
+      return;
+    }
+    void load();
+  }, [load]);
 
   function changeFilter(nextFilter: "all" | "unread") {
     if (nextFilter === filter || loading || loadingMore || Boolean(busy)) return;
     requestSequence.current += 1;
     announceFilterChange.current = true;
     setStatusMessage("");
-    setItems([]);
-    setNextOffset(null);
     setError("");
-    setLoading(true);
     setFilter(nextFilter);
   }
 
@@ -159,6 +173,7 @@ export function NotificationCenter() {
 
       {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {statusMessage && <p role="status" aria-live="polite" aria-atomic="true" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-900">{statusMessage}</p>}
+      {loading && items.length > 0 && <p role="status" className="mt-4 text-xs text-slate-500">Actualizando el filtro; mantenemos visibles tus avisos actuales hasta confirmar la respuesta…</p>}
       {loading && !items.length ? <p className="mt-5 text-sm text-slate-500">Cargando tus avisos…</p>
         : items.length === 0 && !error ? <div className="mt-5 rounded-2xl bg-[#F4F0E8] p-5"><p className="text-sm font-semibold text-slate-800">{filter === "unread" ? "No tenés avisos pendientes de lectura." : "Todavía no hay novedades."}</p><p className="mt-1 text-sm text-slate-500">{filter === "unread" ? "Cuando llegue un aviso nuevo, va a aparecer acá." : "Cuando haya un cambio en tus pedidos o una respuesta de soporte, lo vas a encontrar acá."}</p></div>
         : <ul className="mt-5 space-y-2">
