@@ -1757,3 +1757,10 @@ La vista de titular debe comunicar por separado la autorización persistida y el
 - En el run 52853767240, el error TAP atribuye a `tests/support-center.test.ts:152` una expresión `api.indexOf('.ilike("subject",buildSupportSubjectPattern(search.query))')`. Sin embargo, el archivo de prueba que corresponde al SHA efectivamente ejecutado `dcf4502e...` muestra en esa línea la aserción `owner.includes(...)` dentro de la prueba de filtros del titular; las expresiones `api.indexOf` aparecen en pruebas administrativas posteriores. Esta discordancia de atribución/source maps continúa sin reproducción aislada y no demuestra por sí sola una causa del código ni autoriza a alterar o debilitar cobertura.
 - Por ello, Hito 284 queda implementado y sus pruebas específicas pasan, pero el cierre global queda pendiente del desbloqueo del fallo de Hito 283. No se realizaron reintentos ni despachos manuales. No se modificó código adicional por una causa no demostrada.
 - No se tocaron Supabase ni Render. Matriz ponderada sin cambio: 76,50%. 
+
+
+## DECISIÓN DE CONTINUIDAD — HITO 283 POSTERGADO (2026-12-30)
+
+- El usuario posterga Hito 283 hasta la comercialización para preservar el costo cero. No crear Codespaces, runners ni recursos adicionales.
+- Hito 284 conserva las mejoras UI de resiliencia y sus pruebas específicas pasaron en el run `52853767240`, pero la suite global sigue en `503 passed / 1 failed` por el test de Soporte pendiente de diagnóstico. No afirmar CI global verde ni reducir cobertura.
+- Mantener el avance ponderado en 76,50%. Sin cambios de interfaz adicionales ni cierre artificial hasta identificar un siguiente corte P0 independiente con evidencia verificable. No tocar Supabase ni Render; el backlog Mejoras Futuras no se modifica.
