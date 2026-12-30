@@ -36,6 +36,14 @@ try {
   assert.ok(focusedBox.width > 100 && focusedBox.y > headerBox.y + headerBox.height, "Focused link must not cover the header");
   await keyboardPage.close();
 
+  const reduced = await browser.newPage({ reducedMotion: "reduce" });
+  await reduced.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 120000 });
+  const heroAnimation = await reduced.locator(".inmemori-home-hero").evaluate(el => getComputedStyle(el, "::before").animationName);
+  assert.equal(heroAnimation, "none");
+  await reduced.getByRole("button", { name: "Simular escaneo QR" }).click();
+  await reduced.getByText("Ejemplo de homenaje digital", { exact: true }).waitFor();
+  await reduced.close();
+
   for (const width of [390, 625, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 850 } });
     await page.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 120000 });
@@ -43,6 +51,12 @@ try {
     assert.equal(await login.isVisible(), true);
     assert.equal(await login.getAttribute("href"), "/login");
     await page.screenshot({ path: `visual-results/home-${width}.png`, fullPage: true });
+    const scan = page.getByRole("button", { name: "Simular escaneo QR" });
+    await scan.click();
+    await page.getByText("Ejemplo de homenaje digital", { exact: true }).waitFor();
+    assert.equal(await page.locator(".inmemori-demo-landscape").isVisible(), true);
+    await page.getByRole("button", { name: "Volver a mostrar la placa" }).click();
+    await scan.waitFor();
     for (const [label, heading] of [
       ["Crear homenaje", "Creá un homenaje con calma."],
       ["Cómo funciona", "La memoria merece un lugar para permanecer."],
