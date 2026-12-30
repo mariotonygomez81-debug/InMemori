@@ -10651,3 +10651,11 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Sin migraciones Supabase, escrituras remotas, cambios ni despliegues Render. Mejoras Futuras permanece sin cambios.
 - Matriz ponderada conservada: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total 76,50%.
 - CI del commit correctivo: pendiente de resultado final.
+
+
+## HITO 278 — causa raíz de CI de aplicación ausente (2026-12-30)
+
+- Se verificó main HEAD `8a4cc11b4c58caf84d3af317639038c53ff6f60e`; para `8a4cc11…` y `792367f…`, Actions devolvió solo Render keepalive y ningún run del workflow de aplicación.
+- La causa quedó demostrada en `.github/workflows/preview-tests.yml`: el trigger `push` a `main` usa `paths`, incluía `src/app/dashboard/**` y `tests/**`, pero omitía `src/components/dashboard/**`. El commit correctivo cambió exclusivamente `src/components/dashboard/NotificationCenter.tsx`; por tanto GitHub filtró el push y no creó el run de aplicación.
+- Se añadió `src/components/dashboard/**` al filtro de paths. Esta modificación de configuración es el cambio autorizado en main que permite al push de la corrección y a futuras modificaciones del dashboard disparar el CI de aplicación. No se lanzó workflow manualmente.
+- El CI verde queda pendiente de la ejecución automática generada por el commit de configuración. No avanzar a la siguiente función P0 hasta confirmarlo. Sin cambios/deploy Render, migraciones ni escrituras remotas Supabase. Matriz 76,50%.
