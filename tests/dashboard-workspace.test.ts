@@ -987,7 +987,7 @@ test("Hito 251 renders one authenticated workspace screen at a time with persist
   assert.match(dashboard, /searchParams: Promise<\{ section\?: string \}>/);
   assert.match(dashboard, /sectionIds\.includes\(params\.section as typeof sectionIds\[number\]\)/);
   assert.match(dashboard, /aria-current=\{href\.endsWith\("section=" \+ selectedSection\) \? "page" : undefined\}/);
-  assert.match(dashboard, /aria-current=\{selectedSection === "historias" \? "page" : undefined\}/);
+  assert.ok(dashboard.includes('href: "/dashboard?section=historias", label: "Mis historias"'));
   assert.match(dashboard, /selectedSection === "avisos" && <section id="avisos"/);
   assert.match(dashboard, /selectedSection === "cuenta" && <section id="cuenta"/);
 });
