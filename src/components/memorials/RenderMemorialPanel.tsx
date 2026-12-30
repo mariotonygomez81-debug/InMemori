@@ -185,13 +185,13 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
 
   useEffect(() => { previewVersion.current += 1; setPreviewUrl(""); setPreviewBusy(false); }, [job?.id]);
 
-  async function enqueueRender(newVersion = false) {
+  async function enqueueRender() {
     if (published) return;
     const contextId = memorialContext.current;
     setBusy(true); setError("");
     try {
       const response = await fetch(`/api/memorials/${memorialId}/render`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...audioOptions, visual_style: visualStyle, new_version: newVersion }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...audioOptions, visual_style: visualStyle }),
       });
       const result = await response.json();
       if (contextId !== memorialContext.current) return;
@@ -227,27 +227,6 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
     finally { if (contextId === memorialContext.current && version === previewVersion.current) setPreviewBusy(false); }
   }
 
-  async function approveVideo() {
-    if (!job || job.youtube_upload_status !== "not_required" || !previewUrl) return;
-    const contextId = memorialContext.current;
-    setBusy(true); setError("");
-    try {
-      const { data, error: approvalError } = await supabase.rpc("retry_youtube_upload", { p_job_id: job.id });
-      if (contextId !== memorialContext.current) return;
-      if (approvalError || !data) {
-        await loadLatest();
-        if (contextId === memorialContext.current) setError("No se pudo confirmar la aprobación. Revisá el estado antes de reintentar.");
-      } else {
-        setJob(data as RenderJob); setPreviewUrl("");
-      }
-    } catch {
-      if (contextId === memorialContext.current) {
-        await loadLatest();
-        if (contextId === memorialContext.current) setError("No se pudo confirmar la aprobación. Revisá el estado antes de reintentar.");
-      }
-    } finally { if (contextId === memorialContext.current) setBusy(false); }
-  }
-
   async function retryYouTube() {
     const contextId = memorialContext.current;
     if (!job) return;
@@ -273,7 +252,6 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
     finally { if (contextId === memorialContext.current) setBusy(false); }
   }
 
-  const awaitingReview = Boolean(job?.status === "completed" && job.youtube_upload_status === "not_required");
   const active = Boolean(job && (job.status === "pending" || job.status === "processing" ||
     (job.status === "completed" && ["pending", "processing", "retry", "error"].includes(job.youtube_upload_status))));
 
@@ -290,7 +268,7 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
   return (
     <section className="space-y-4 border-t border-slate/10 pt-7" aria-live="polite">
       <div><h2 className="font-display text-2xl font-semibold">Video homenaje</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">El video se procesa en segundo plano. Podés revisarlo en InMemori y aprobar su envío a YouTube cuando esté listo.</p></div>
+        <p className="mt-2 text-sm leading-6 text-slate-600">El video se procesa en segundo plano. Primero se guarda en almacenamiento privado y luego se intenta subir al canal autorizado de YouTube con privacidad privada.</p></div>
 
       {!published && <section className="space-y-3 rounded-xl border border-slate/10 bg-white p-4" aria-labelledby="memorial-audio-title">
         <div><h3 id="memorial-audio-title" className="font-semibold">Música del homenaje</h3>
@@ -323,7 +301,7 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
         {audioError && <p role="alert" className="text-sm text-red-700">{audioError}</p>}
       </section>}
 
-      {!published && !active && (job?.status !== "completed" || awaitingReview) && <fieldset disabled={busy} className="space-y-3 rounded-xl border border-slate/10 bg-white p-4">
+      {!published && !active && job?.status !== "completed" && <fieldset disabled={busy} className="space-y-3 rounded-xl border border-slate/10 bg-white p-4">
         <legend className="px-1 text-sm font-semibold">Presentación automática</legend>
         <p className="text-sm text-slate-600">InMemori elige movimientos y tiempos automáticamente. Si el servicio de IA está disponible, recibe solo la cantidad y proporciones de las fotos. Las imágenes permanecen en InMemori.</p>
         <label className="block text-sm">Estilo visual
@@ -333,7 +311,7 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
         </label>
       </fieldset>}
 
-      {!published && !active && (job?.status !== "completed" || awaitingReview) && <fieldset disabled={busy} className="space-y-3 rounded-xl border border-slate/10 bg-white p-4">
+      {!published && !active && job?.status !== "completed" && <fieldset disabled={busy} className="space-y-3 rounded-xl border border-slate/10 bg-white p-4">
         <legend className="px-1 text-sm font-semibold">Opciones de audio por trabajo</legend>
         <label className="block text-sm">Voz de narración
           <select value={audioOptions.voice_id} onChange={event => setAudioOptions(current => ({ ...current, voice_id: event.target.value as RenderAudioOptions["voice_id"] }))} className="mt-1 w-full rounded-lg border border-slate/20 bg-white px-3 py-2">
@@ -362,35 +340,30 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
         <div className="rounded-xl border border-slate/10 bg-slate-50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><strong>{statusLabels[job.status]}</strong><span className="text-slate-500">{job.progress}%</span></div>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-amber-600 transition-all" style={{ width: `${job.progress}%` }} /></div>
-          <p className="mt-3 text-sm text-slate-700">{job.current_step}</p><p className="mt-1 text-xs text-slate-500">YouTube: {awaitingReview ? "Pendiente de tu aprobación" : youtubeLabels[job.youtube_upload_status]}</p>
+          <p className="mt-3 text-sm text-slate-700">{job.current_step}</p><p className="mt-1 text-xs text-slate-500">YouTube: {youtubeLabels[job.youtube_upload_status]}</p>
           <p className="mt-1 text-xs text-slate-400">Actualización en tiempo real: {realtimeState === "SUBSCRIBED" ? "conectada" : "reconectando"}</p>
-          {job.youtube_video_url && job.youtube_upload_status === "uploaded" && <a href={job.youtube_video_url} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-semibold text-amber-800 underline">Abrir video en YouTube</a>}
+          {job.youtube_video_url && job.youtube_upload_status === "uploaded" && <a href={job.youtube_video_url} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-semibold text-amber-800 underline">Abrir video privado en YouTube</a>}
           {job.error_log && <p role="alert" className="mt-3 break-words text-xs text-red-700">{job.error_log}</p>}
           {job.youtube_upload_status === "error" && <button type="button" disabled={busy} onClick={retryYouTube} className="mt-3 rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">Reintentar subida privada</button>}
         </div>
       ) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Todavía no se generó un video para este homenaje.</p>}
 
-      {!published && awaitingReview && <section className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4" aria-labelledby="video-review-title">
-        <h3 id="video-review-title" className="font-semibold text-slate">Revisá tu video</h3>
-        <p className="text-sm text-slate-700">El MP4 está guardado en InMemori. Miralo antes de aprobar su envío a YouTube.</p>
-        <button type="button" onClick={() => void openVideoPreview()} disabled={previewBusy || busy} className="rounded-full border border-slate/25 px-4 py-2 text-sm font-semibold disabled:opacity-50">
+      {!published && job?.status === "completed" && <section className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4" aria-labelledby="video-review-title">
+        <h3 id="video-review-title" className="font-semibold text-slate">Vista previa del video</h3>
+        <p className="text-sm text-slate-700">Reproducí el MP4 guardado en InMemori. La subida a YouTube mantiene su estado independiente.</p>
+        <button type="button" onClick={() => void openVideoPreview()} disabled={previewBusy} className="rounded-full border border-slate/25 px-4 py-2 text-sm font-semibold disabled:opacity-50">
           {previewBusy ? "Abriendo video…" : previewUrl ? "Renovar vista previa" : "Ver video generado"}
         </button>
-        {previewUrl && <>
-          <video controls playsInline preload="metadata" src={previewUrl} className="w-full rounded-xl bg-black"
-            onError={() => { setPreviewUrl(""); setError("No se pudo reproducir el video. Volvé a abrir la vista previa."); }}>
-            Tu navegador no puede reproducir este video.
-          </video>
-          <button type="button" onClick={() => void approveVideo()} disabled={busy} className="rounded-full bg-slate px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
-            {busy ? "Aprobando…" : "Aprobar y enviar a YouTube"}
-          </button>
-        </>}
+        {previewUrl && <video controls playsInline preload="metadata" src={previewUrl} className="w-full rounded-xl bg-black"
+          onError={() => { setPreviewUrl(""); setError("No se pudo reproducir el video. Volvé a abrir la vista previa."); }}>
+          Tu navegador no puede reproducir este video.
+        </video>}
       </section>}
 
       {published && <p className="rounded-xl border border-slate/10 bg-slate-50 p-4 text-sm text-slate-600">El homenaje está publicado. La configuración y generación del video quedan en modo de solo lectura; podés reproducir el MP4 privado desde esta cuenta.</p>}
       {published && job?.status === "completed" && <PrivateMemorialVideoPlayback slug={slug} />}
-      {!published && <button type="button" disabled={busy || active || (job?.status === "completed" && !awaitingReview)} onClick={() => void enqueueRender(awaitingReview)} className="rounded-full bg-slate px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
-        {busy ? "Procesando solicitud…" : active ? "Video en proceso" : awaitingReview ? "Generar otra versión" : job?.status === "completed" ? "Video renderizado" : job?.status === "failed" ? "Reintentar render" : "Generar video automáticamente"}
+      {!published && <button type="button" disabled={busy || active || job?.status === "completed"} onClick={enqueueRender} className="rounded-full bg-slate px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+        {busy ? "Procesando solicitud…" : active ? "Video en proceso" : job?.status === "completed" ? "Video renderizado" : job?.status === "failed" ? "Reintentar render" : "Generar video automáticamente"}
       </button>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
       <p className="text-xs leading-5 text-slate-500">Las opciones de voz, narración y música se guardan por trabajo y se conservan en los reintentos. La subida de YouTube queda privada: solo el propietario del canal y las cuentas que autorice podrán reproducirla. Si falla, el MP4 permanece en el bucket privado para permitir reintentos.</p>
