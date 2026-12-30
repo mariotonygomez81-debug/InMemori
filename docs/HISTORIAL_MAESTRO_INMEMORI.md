@@ -10640,3 +10640,14 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Sin migraciones Supabase, escrituras remotas, cambios ni despliegues Render. Sin afirmación de E2E visual.
 - Matriz ponderada: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total 76,50%. Se conserva la línea base por ser una corrección de estructura/accesibilidad sin evidencia E2E ni producción.
 - CI Hito 276: pendiente de resultado final al registrar esta entrada.
+
+## HITO 277 — reparación de JSX tras fallo de CI (2026-12-30)
+
+- Se verificaron los dos runs solicitados: #2359 / 52802694724 FAILURE en TypeScript strict; #2358 / 52802682365 SUCCESS con TypeScript, suite de pruebas, ESLint y build Next.js.
+- Log del job 163444003370 confirmó el defecto real: `src/components/dashboard/NotificationCenter.tsx(184,7): TS17002: Expected corresponding JSX closing tag for 'div'`. La raíz se había cambiado a `<div>` para quitar el landmark duplicado, pero su cierre permanecía como `</section>`.
+- Corrección en main: cierre JSX cambiado a `</div>`; commit `792367f7720f290464257ab420b206c7dbe24603`. El CI automático del nuevo HEAD debe confirmar TypeScript, pruebas, ESLint y build antes de cerrar el hito.
+- CI #2358 SUCCESS corresponde al commit anterior `5eb73c01603436c2be3538406fc1a921cc9ba077`; #2359 corresponde a `3afdd69384d23761b3c542af56595840540cffcb` y falló solo en TypeScript antes de ejecutar pruebas/ESLint/build.
+- La auditoría informativa del #2359 detectó 1 vulnerabilidad moderada indirecta en minimatch (rango 11.0.0–11.0.24, fixAvailable true); no se aplicaron fixes de dependencias en este parche.
+- Sin migraciones Supabase, escrituras remotas, cambios ni despliegues Render. Mejoras Futuras permanece sin cambios.
+- Matriz ponderada conservada: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total 76,50%.
+- CI del commit correctivo: pendiente de resultado final.
