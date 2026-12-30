@@ -13,9 +13,9 @@ test("published dashboard video panel is read-only and receives the verified mem
   assert.match(draftEditor, /RenderMemorialPanel memorialId=\{memorial\.id\} slug=\{memorial\.slug\}/);
   assert.match(panel, /published = false/);
   assert.match(panel, /if \(published\) return;/);
-  assert.match(panel, /!published && <button type="button" disabled=\{busy \|\| active \|\| job\?\.status === "completed"\}/);
+  assert.ok(panel.includes('!published && <button type="button" disabled={busy || active || (job?.status === "completed" && !awaitingReview)}'));
   assert.match(panel, /!published && <section[\s\S]*?memorial-audio-title/);
-  assert.match(panel, /!published && !active && job\?\.status !== "completed" && <fieldset/);
+  assert.ok(panel.includes('!published && !active && (job?.status !== "completed" || awaitingReview) && <fieldset'));
 });
 
 test("published dashboard offers owner-only private MP4 playback without caching signed URLs", () => {
