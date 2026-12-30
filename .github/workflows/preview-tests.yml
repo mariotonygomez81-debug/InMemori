@@ -37,6 +37,7 @@ on:
       - "supabase/migrations/046_admin_youtube_upload_retry.sql"
       - "supabase/migrations/052_render_storage_upload_manual_review.sql"
       - "src/app/dashboard/**"
+      - "src/components/dashboard/**"
       - "src/components/memorials/MemorialWizardForm.tsx"
       - "src/lib/memorial-wizard.ts"
       - "src/lib/render-audio-options.ts"
