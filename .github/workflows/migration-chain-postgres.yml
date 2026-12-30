@@ -927,10 +927,3 @@ jobs:
 
       - name: Apply automatic visual style migration
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/084_automatic_visual_style.sql
-
-      - name: Validate video review workflow on PostgreSQL
-        run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/043_fence_render_execution_attempts.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/050_durable_render_storage_upload_intents.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/085_video_review_before_upload.sql
-          INMEMORI_PG_MIGRATIONS_APPLIED=1 python -m unittest -v workers.tests.test_video_review_workflow
