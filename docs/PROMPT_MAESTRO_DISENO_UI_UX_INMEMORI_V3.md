@@ -1772,3 +1772,11 @@ La vista de titular debe comunicar por separado la autorización persistida y el
 - No se introducen cambios visuales aislados ni funcionalidades no sustentadas por el alcance y evidencia. Se conserva el requisito de UI-first, pero no se utiliza para eludir los controles de calidad.
 - Hito 283 sigue postergado hasta comercialización; Hito 284 conserva su implementación, con pruebas específicas aprobadas y cierre global pendiente. Sin nuevos recursos pagos, sin cambios Supabase/Render y sin reintentos manuales de CI.
 - Avance ponderado sin cambio: **76,50%**.
+
+
+## HITO 286 — CI disponible y límites de validación UI (2026-12-30)
+
+- Revisión de `.github/workflows/preview-tests.yml`: ya existe CI automático de aplicación sobre push a `main` para rutas UI, API y `tests/**`; ejecuta typecheck, suite `test:preview`, ESLint y build en GitHub-hosted runner. No se crea otro workflow ni se alteran filtros.
+- El run funcional conocido `52853767240` permanece fallido (503 pruebas aprobadas y una fallida en Centro de Soporte). No hay run posterior que permita declarar verde la suite. Los workflows especializados no acreditan regresión UI general ni sustituyen `test:preview`.
+- No se implementa otro cambio UI P0 porque no existe un corte independiente validable sin excluir/ocultar la prueba fallida. Se preserva cobertura y se mantiene Hito 283 postergado hasta comercialización.
+- GitHub Actions utiliza cuota incluida de minutos; no se crean recursos adicionales y se evita dispatch/retry manual para preservar costos. Sin Supabase ni Render. Avance ponderado: **76,50%**.
