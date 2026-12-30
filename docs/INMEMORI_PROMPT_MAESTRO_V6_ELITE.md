@@ -4437,3 +4437,12 @@ La generación automática y los estilos se incorporan en Hito 270. La revisión
 - La postergación no declara resuelto el problema de atribución TAP/source maps. La evidencia conocida del run `52853767240` sigue siendo `503 passed / 1 failed`; el único fallo reportado pertenece al test de Soporte del Hito 283. Las pruebas específicas de Avisos del Hito 284 pasaron, pero no hay CI global verde para el HEAD funcional.
 - No se debe debilitar, omitir ni excluir la prueba fallida para forzar CI verde. No realizar reintentos o dispatch manual. Mantener 76,50% y no contabilizar la postergación como cierre funcional.
 - Antes de seleccionar una nueva funcionalidad P0, la siguiente revisión debe comprobar si existe un corte independiente que pueda validarse sin ocultar el fallo global; si no puede obtenerse evidencia fiable de CI, mantenerlo explícitamente abierto. No tocar Supabase ni Render; Mejoras Futuras permanece de solo lectura.
+
+
+## HITO 285 — evaluación de corte P0 independiente (2026-12-30)
+
+- Se revisó `main` (`d508edc6ea440a8aff1d28acae1efc519db050b1`) y los cuatro documentos rectores. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` se leyó únicamente como referencia y no se modificó.
+- No se encontró un corte P0 de producto que pueda declararse seguro y cerrado con la evidencia disponible: el único CI global conocido del HEAD funcional (`52853767240`, checkout `dcf4502e78871a19af03b284f3225c3020741e64`) sigue `failure` con 503 pruebas aprobadas y 1 fallida. El paso de pruebas falla antes de ESLint y build, que aparecen omitidos. La discordancia TAP/source-map del test de Soporte no tiene causa raíz reproducida.
+- Los workflows separados de validación de composición audiovisual no constituyen evidencia de regresión para una funcionalidad UI/P0 distinta y no justifican introducir cambios ajenos al bloqueo. No se modifica código ni se debilita, excluye o relaja ninguna prueba.
+- Decisión: no inventar ni iniciar una funcionalidad P0 hasta que exista una vía de validación independiente, gratuita y fiable que no oculte el fallo global. Hito 283 continúa postergado hasta comercialización; Hito 284 permanece implementado, pero sin cierre global de CI.
+- No se dispararon ni reintentaron workflows; no se crearon recursos de ejecución ni se incurrió en costos. Sin Supabase ni Render. Matriz ponderada sin evidencia nueva: **76,50%**.
