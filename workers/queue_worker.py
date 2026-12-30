@@ -446,7 +446,7 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
             else:
                 music = None
             style = (job.get("options") or {}).get("visual_style", "auto")
-            render_slideshow(photos, output, narration if has_audio else None, folder, music, style if style in STYLES else "auto")
+            render_slideshow(photos, output, narration if has_audio else None, folder, music, visual_style=style if style in STYLES else "auto")
             if not output.exists() or output.stat().st_size < 1024:
                 raise RuntimeError("FFmpeg no produjo un MP4 válido.")
 
