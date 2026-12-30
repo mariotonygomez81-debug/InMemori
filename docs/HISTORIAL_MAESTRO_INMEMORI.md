@@ -10669,3 +10669,14 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - CI #2360 valida el Hito 277/278, no la modificación posterior del Hito 279. No atribuirle cobertura a commits posteriores.
 - Matriz ponderada: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total 76,50%. Sin incremento por corrección pendiente de CI.
 - Sin migraciones ni escrituras remotas Supabase; sin cambios ni deploy Render. Mejoras Futuras no se modificó.
+
+
+## HITO 280 — encabezado principal accesible por vista (2026-12-30)
+
+- CI #2361 (run 52804289251) y CI #2363 (run 52804326298) confirmados SUCCESS. Ambos ejecutaron y aprobaron TypeScript estricto, suite de aplicación, ESLint y build Next.js.
+- La revisión de src/app/dashboard/page.tsx detectó que cuatro pantallas independientes presentaban su título como h2 aunque eran el encabezado principal de la vista seleccionada: Mis órdenes, Crear una historia, Mis historias y Mi cuenta.
+- Se cambió cada título a h1 sin alterar su estilo visual, navegación ni contenido. Resumen ya usa h1, Soporte ya usa h1 y Avisos mantiene su h1 sr-only asociado al landmark.
+- Se añadieron pruebas en tests/notifications.test.ts para comprobar los cuatro h1 y rechazar el patrón anterior de h2.
+- Commits de código y prueba en main: 8f1c7560f649f0bca03e509d28b6483e827d65e0 y 3755a159c6d5638bed6dc940803fbe03af0c10d3. CI automático posterior pendiente.
+- Sin migraciones Supabase ni escrituras remotas; sin cambios/deploy Render. Mejoras Futuras permanece intacto.
+- Matriz conservada: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total 76,50%.
