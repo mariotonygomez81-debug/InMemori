@@ -10618,3 +10618,13 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - El worker tiene un guard fail-closed verificado por contrato de código, pero no hay evidencia de ejecución de su suite Python en este CI. Tampoco hay evidencia de migración aplicada ni de subida real a YouTube.
 - Matriz ponderada sin incremento: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total 76,50%.
 - Mejoras Futuras no se modificó.
+
+
+## HITO 275 — claridad del consentimiento y estado de subida (2026-12-30)
+
+- Se revisó la brecha de comunicación posterior a la aprobación: la UI anterior decía «Se enviará» incluso cuando el worker aún no había iniciado, o cuando la subida ya había terminado/fallado.
+- RenderMemorialPanel ahora muestra la fecha de aprobación en un elemento `time`, tolera timestamps inválidos y distingue estado pendiente, en curso, subido, reintento/error y no requerido.
+- El mensaje de reintento confirma que la autorización existente se conserva, evitando pedir una aprobación duplicada. Se mantiene la advertencia de privacidad: no listado significa que cualquiera con el enlace puede verlo.
+- Pruebas de contrato agregadas en `tests/admin-youtube.test.ts` para el render de fecha y los estados.
+- Cambios en GitHub únicamente; sin migración Supabase, escrituras remotas, cambios/deploy Render ni prueba visual E2E. CI automático pendiente.
+- Matriz ponderada conservada en 76,50% hasta comprobar migración autorizada y flujo real completo.

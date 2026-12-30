@@ -4279,3 +4279,14 @@ La generación automática y los estilos se incorporan en Hito 270. La revisión
 - Supabase conectado permanece ACTIVE_HEALTHY; list_migrations confirma que 20261230170000_youtube_owner_upload_approval no está aplicada. Render InMemori se verificó en modo lectura: rama main, AutoDeploy OFF, plan Free, sin cambio ni despliegue.
 - La suite verde de aplicación valida contratos estáticos y de interfaz. No se afirma que la suite Python del worker o la migración SQL se hayan ejecutado en PostgreSQL real. La migración debe revisarse y aplicarse con autorización, y luego probarse con MP4 de prueba antes de habilitar el flujo.
 - Por falta de migración aplicada y prueba end-to-end real, la matriz ponderada conserva 76,50%. La categoría Multimedia/Workers se mantiene en 65/100.
+
+
+## HITO 275 — claridad del estado de aprobación y subida de YouTube (2026-12-30)
+
+- Se mejora la sección de revisión del titular para separar visualmente la aprobación persistida del estado operativo de YouTube. La confirmación ya no afirma que el envío futuro ocurrirá inmediatamente: informa si está pendiente, en curso, finalizado o requiere reintento.
+- La fecha de aprobación se representa con elemento semántico `time` y conserva el timestamp original en `dateTime`. Un timestamp inválido muestra «fecha no disponible» en lugar de romper el render.
+- Los mensajes de error/reintento aclaran que la aprobación se conserva y que no es necesario volver a autorizar el mismo trabajo. La visibilidad no listada se mantiene explícita.
+- Se agregan pruebas de contrato UI para los estados del ciclo de vida y la tolerancia a fechas inválidas.
+- Alcance exclusivamente de código y documentación en GitHub. No se modifica el worker, no se aplica la migración 20261230170000_youtube_owner_upload_approval.sql, no se escriben datos remotos y no se cambia ni despliega Render.
+- CI automático pendiente tras el commit. La validación automatizada del código debe completarse antes de cerrar el hito; no se afirma prueba visual E2E ni operación real en YouTube.
+- La matriz ponderada conserva **76,50%** hasta disponer de evidencia de migración aplicada y recorrido E2E real. No se altera el backlog Mejoras Futuras.

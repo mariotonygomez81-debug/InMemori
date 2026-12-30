@@ -1621,3 +1621,8 @@ En el panel de video, ofrecer una acción principal «Generar video automáticam
 - La interfaz incorpora la vista previa como paso previo y una acción diferenciada de aprobación del titular. El botón queda deshabilitado sin vista previa, comunica que el video se publicará como no listado y enlaza la explicación accesible mediante aria-describedby.
 - La aplicación y su build pasan en CI #52800208260. La verificación es de código/build/tests automatizados; no hay captura ni prueba visual E2E móvil/desktop de este cambio.
 - No se aplicó migración ni se desplegó. Mantener estado de aprobación pendiente hasta que la base de datos tenga la migración autorizada y el titular confirme el video.
+
+
+## HITO 275 — estado de aprobación YouTube comprensible y accesible
+
+La vista de titular debe comunicar por separado la autorización persistida y el avance de la subida. Presentar fecha semántica de aprobación y estados diferenciados: pendiente, en curso, subido y reintento requerido. No afirmar que una subida futura ya ocurrió ni pedir una segunda aprobación cuando la primera sigue vigente. Los timestamps inválidos deben degradar a «fecha no disponible» sin romper la pantalla. Mantener explicación de privacidad no listada, lectura clara y responsive. Pruebas de contrato cubren estados y fechas inválidas. Sin migración, escritura de datos remotos, despliegue ni E2E visual no se declara operación real.

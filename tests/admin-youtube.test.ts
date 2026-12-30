@@ -199,3 +199,16 @@ test("owner approval is explicit, owner-scoped, payment-checked and required by 
   assert.ok(ownerUi.includes("disabled={busy || previewBusy || !previewUrl}"));
   assert.match(worker, /approval_required/);
 });
+
+
+test("owner approval UI distinguishes durable approval from YouTube upload lifecycle and handles invalid timestamps", () => {
+  const ownerUi = read("src/components/memorials/RenderMemorialPanel.tsx");
+  assert.match(ownerUi, /function formatOwnerApprovalDate/);
+  assert.match(ownerUi, /Number\.isNaN\(date\.getTime\(\)\)/);
+  assert.match(ownerUi, /function ownerApprovalStatusMessage/);
+  assert.match(ownerUi, /La subida está en curso/);
+  assert.match(ownerUi, /La subida terminó/);
+  assert.match(ownerUi, /Tu aprobación se conserva/);
+  assert.match(ownerUi, /<time dateTime=\{job\.youtube_owner_approved_at\}>/);
+  assert.match(ownerUi, /Aprobación registrada/);
+});

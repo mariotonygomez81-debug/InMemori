@@ -28,6 +28,24 @@ const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 const MIN_AUDIO_BYTES = 1024 * 1024;
 const formatAudioSize = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 
+function formatOwnerApprovalDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "fecha no disponible";
+  return new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+function ownerApprovalStatusMessage(status: RenderJob["youtube_upload_status"]): string {
+  switch (status) {
+    case "processing": return "La subida está en curso. No necesitás aprobar nuevamente.";
+    case "uploaded": return "La subida terminó. El video permanece como no listado en YouTube.";
+    case "retry":
+    case "error": return "La subida necesita un reintento. Tu aprobación se conserva y no hace falta repetirla.";
+    case "not_required": return "La aprobación está registrada, pero este trabajo no requiere una subida a YouTube.";
+    case "pending":
+    default: return "La aprobación está registrada. La subida todavía no comenzó o el worker aún no confirmó su inicio.";
+  }
+}
+
 export function RenderMemorialPanel({ memorialId, slug, published = false, audioFeatureEnabled = false }: { memorialId: string; slug: string; published?: boolean; audioFeatureEnabled?: boolean }) {
   const [supabase] = useState(() => createClient());
   const latestRequest = useRef(0);
@@ -379,9 +397,14 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
         </button>}
         {previewUrl && <VideoPreviewPlayer src={previewUrl} onRenew={openVideoPreview} renewing={previewBusy} />}
         {job.youtube_owner_approved_at ? (
-          <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
-            Aprobaste este video el {new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(job.youtube_owner_approved_at))}. Se enviará como no listado; cualquier persona con el enlace podrá verlo.
-          </p>
+          <div role="status" className="space-y-1 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950">
+            <p className="font-semibold">Aprobación registrada</p>
+            <p><span className="font-medium">Fecha:</span>{" "}
+              <time dateTime={job.youtube_owner_approved_at}>{formatOwnerApprovalDate(job.youtube_owner_approved_at)}</time>
+            </p>
+            <p>{ownerApprovalStatusMessage(job.youtube_upload_status)}</p>
+            <p className="text-xs text-emerald-800">Destino autorizado: YouTube no listado. Cualquier persona con el enlace podrá verlo.</p>
+          </div>
         ) : ["pending", "retry", "error"].includes(job.youtube_upload_status) ? (
           <div className="space-y-2 rounded-lg border border-amber-200 bg-white p-3">
             <p id="youtube-owner-approval-explanation" className="text-sm text-slate-700">La vista previa es privada. Confirmá que el resultado está correcto para autorizar una única subida a YouTube como video no listado.</p>
