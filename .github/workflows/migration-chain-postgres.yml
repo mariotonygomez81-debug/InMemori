@@ -924,3 +924,6 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222170200_designated_admin_access_grant.sql
       - name: Assert designated global admin bootstrap and reject client metadata escalation
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f workers/tests/sql/designated_admin_bootstrap_assertions.sql
+
+      - name: Apply automatic visual style migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/084_automatic_visual_style.sql
