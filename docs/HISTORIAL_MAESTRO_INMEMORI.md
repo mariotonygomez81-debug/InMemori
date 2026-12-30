@@ -10526,3 +10526,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Los efectos respetan la preferencia de movimiento reducido. El escaneo ilustrado se omite cuando esa preferencia está activa.
 - CI de aplicación y navegador aprobadas, incluida la simulación QR y el movimiento reducido. PR #11 integrada en `e26d0dc053ddbfdd5fb131b635cdc47d11486940`. Render informó `dep-dcq5n8g8v5cc7382he8g` en estado live.
 - Avance ponderado conservado en 76,50%.
+
+## HITO 266 — Restauración del menú inferior del usuario (2026-12-30)
+
+- A pedido del titular se restauró la navegación inferior del panel de usuario en móviles. Se mantiene la barra lateral de escritorio y el menú lateral de Administración.
+- Se conservaron los efectos visuales del Hito 265. Se retiró el cajón móvil de usuario que había sustituido la barra inferior.
+- Las pruebas de aplicación y navegador aprobaron, incluida la navegación inferior a 390 y 625 px y su ausencia en escritorio. PR #12 integrada en `55c1901c1655ae9c3d14994b3d8c72ff707991e8`.
+- Render informó `dep-dcq5ua8473hc739ver3g` en estado live. Avance ponderado conservado en 76,50%.
