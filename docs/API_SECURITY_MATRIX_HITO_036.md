@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-**Alcance:** inventario estático de 66 rutas src/app/api/**/route.ts vigentes en la rama de construcción. Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
+**Alcance:** inventario estático de 68 rutas src/app/api/**/route.ts vigentes en la rama de construcción. Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
 
 La copia de compatibilidad `docs/API_SECURITY_MATRIX_HITO036.md` se mantiene alineada en el conteo de rutas para el contrato estático de CI.
 

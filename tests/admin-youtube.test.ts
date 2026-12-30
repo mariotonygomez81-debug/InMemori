@@ -196,6 +196,6 @@ test("owner approval is explicit, owner-scoped, payment-checked and required by 
   assert.match(ownerUi, /Aprobar envío a YouTube/);
   assert.match(ownerUi, /youtube-approval/);
   assert.match(ownerUi, /youtube_owner_approved_at/);
-  assert.match(ownerUi, /disabled=\\{busy \\|\\| previewBusy \\|\\| !previewUrl\\}/);
+  assert.ok(ownerUi.includes("disabled={busy || previewBusy || !previewUrl}"));
   assert.match(worker, /approval_required/);
 });
