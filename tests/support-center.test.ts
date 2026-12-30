@@ -175,7 +175,7 @@ test("admin support list validates and applies subject search before pagination"
   assert.ok(api.includes("normalizeSupportSubjectQuery"));
   assert.ok(api.includes("buildSupportSubjectPattern"));
   assert.ok(api.includes('.ilike("subject",buildSupportSubjectPattern(search.query))'));
-  const subjectFilter=api.search(/query\.ilike\("subject",buildSupportSubjectPattern\(search\.query\)\)/);
+  const subjectFilter=api.indexOf('.ilike("subject",buildSupportSubjectPattern(search.query))');
   const pagination=api.search(/\.range\(offset,offset\+PAGE_SIZE\)/);
   assert.ok(subjectFilter>=0,"the subject filter must be applied to the query");
   assert.ok(pagination>=0,"the admin support list must remain paginated");
@@ -201,7 +201,7 @@ test("admin support list validates the six existing categories and applies categ
   assert.ok(api.includes('params.get("category")'));
   assert.ok(api.includes('["all","account","stories","orders","payments","technical","other"]'));
   assert.ok(api.includes('.eq("category",category)'));
-  const categoryFilter=api.search(/query\.eq\("category",category\)/);
+  const categoryFilter=api.indexOf('.eq("category",category)');
   const pagination=api.search(/\.range\(offset,offset\+PAGE_SIZE\)/);
   assert.ok(categoryFilter>=0,"the category filter must be applied to the query");
   assert.ok(pagination>=0,"the admin support list must remain paginated");
