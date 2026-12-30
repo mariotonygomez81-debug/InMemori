@@ -1019,3 +1019,20 @@ test("Hito 282 retries the exact failed order filter without changing the visibl
   assert.match(orderCollection, /changeFilter\(pendingFilter \?\? filter, pendingQuery \?\? appliedQuery, true\)/);
   assert.match(orderCollection, /setPendingFilter\(null\); setPendingQuery\(null\)/);
 });
+
+
+test("Hito 283 preserves the current support conversations when a filter request fails", () => {
+  const loadStart = supportCenter.indexOf("const load=useCallback");
+  const filterStart = supportCenter.indexOf("function changeFilter");
+  const effectStart = supportCenter.indexOf("useEffect(()=>{if(skipFilterLoadRef.current)");
+  const load = supportCenter.slice(loadStart, filterStart);
+  const changeFilter = supportCenter.slice(filterStart, supportCenter.indexOf("async function loadMore", filterStart));
+  assert.match(supportCenter, /const appliedFilterRef=useRef<TicketFilter>\("all"\)/);
+  assert.match(supportCenter, /const skipFilterLoadRef=useRef\(false\)/);
+  assert.match(load, /appliedFilterRef\.current=filter/);
+  assert.match(load, /setFilter\(appliedFilterRef\.current\)/);
+  assert.doesNotMatch(load, /setTickets\(\[\]\)/);
+  assert.doesNotMatch(changeFilter, /setTickets\(\[\]\)/);
+  assert.doesNotMatch(changeFilter, /setHasMore\(false\)/);
+  assert.ok(effectStart > filterStart, "the rollback must suppress a duplicate reload of the previously applied filter");
+});
