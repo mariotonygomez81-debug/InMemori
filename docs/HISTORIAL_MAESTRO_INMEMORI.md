@@ -10511,3 +10511,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Se conservaron las secciones existentes y sus grupos según el alcance disponible. La cabecera de contenido muestra la sección activa y la acción de actualizar.
 - Las comprobaciones de aplicación y de navegador aprobaron. Las pruebas visuales usaron un componente aislado a 390, 625 y 1440 px. PR #9 integrada en `b5a7bd7e94012fc232bb07305879a428eae2851d`.
 - Render informó `dep-dcq2hucipgvc73cpn430` en estado live. Avance ponderado conservado en 76,50%.
+
+## HITO 264 — Menú lateral del espacio de usuario (2026-12-30)
+
+- Se sustituyó la barra inferior desplazable en móviles por un cajón lateral con grupos desplegables. Se conservaron los destinos de usuario y la barra de escritorio.
+- El acceso a Administración sigue disponible en el menú cuando corresponde. El cajón admite cierre con teclado y devuelve el foco al botón de apertura.
+- CI de aplicación y navegación aprobadas, con pruebas de navegador del componente aislado a 390 y 625 px. PR #10 integrada en `282b83aae0399b3b6bfc98305611c0a51c37dec4`.
+- Render informó `dep-dcq5hq8473hc739u2igg` en estado live. Avance ponderado conservado en 76,50%.
