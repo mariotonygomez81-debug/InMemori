@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { countUploadedPreviewPhotos, pendingPreviewPhotos } from "@/lib/preview-upload-progress";
+import { validatePreviewPhotoSelection } from "@/lib/preview-photo-selection";
 import { createPreviewDraftRequest, uploadPreviewPhotoRequest } from "@/lib/preview-requests";
 
 const DRAFT_STORAGE_KEY = "inmemori:pending-preview-draft";
@@ -35,6 +36,9 @@ export function FreePreviewForm() {
   const [epitaph, setEpitaph] = useState("");
   const [story, setStory] = useState("");
   const [photos, setPhotos] = useState<FileList | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ completed: number; total: number; label: string } | null>(null);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [uploadedPhotoCount, setUploadedPhotoCount] = useState(0);
   const [pendingPhotoCount, setPendingPhotoCount] = useState(0);
@@ -122,7 +126,8 @@ export function FreePreviewForm() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    if (photos && photos.length > 3) { setError("Podés cargar hasta 3 fotografías."); return; }
+    const selectionError = validatePreviewPhotoSelection(Array.from(photos ?? []));
+    if (selectionError) { setPhotoError(selectionError); return; }
     if (!draftId && birth && death && birth > death) { setError("La fecha de fallecimiento no puede ser anterior al nacimiento."); return; }
     if (!draftId && lifeStatus === "alive" && death) { setError("Una historia marcada como viva no puede incluir fecha de fallecimiento."); return; }
     if (draftId && uploadedPhotoCount > (photos?.length ?? 0)) {
@@ -139,6 +144,8 @@ export function FreePreviewForm() {
     let activeDraftId = draftId;
     let recoveryToken: string | null = null;
     let completedPhotoCount = uploadedPhotoCount;
+    const totalSteps = 2 + (photos?.length ?? 0);
+    setProgress({ completed: activeDraftId ? 1 + completedPhotoCount : 0, total: totalSteps, label: activeDraftId ? "Reanudando la carga…" : "Creando tu borrador…" });
     try {
       if (!activeDraftId) {
         const response = await createPreviewDraftRequest(JSON.stringify({
@@ -150,18 +157,21 @@ export function FreePreviewForm() {
         activeDraftId = result.id as string;
         recoveryToken = typeof result.recovery_token === "string" ? result.recovery_token : null;
         setDraftId(activeDraftId);
+        setProgress({ completed: 1, total: totalSteps, label: "Preparando las fotografías…" });
         try { window.localStorage.setItem(DRAFT_STORAGE_KEY, activeDraftId); } catch { /* in-memory retry remains available */ }
       }
 
       const selectedPhotos = Array.from(photos ?? []);
       const remainingPhotos = pendingPreviewPhotos(selectedPhotos, completedPhotoCount);
       for (const photo of remainingPhotos) {
+        setProgress({ completed: 1 + completedPhotoCount, total: totalSteps, label: `Cargando fotografía ${completedPhotoCount + 1} de ${selectedPhotos.length}…` });
         const upload = await uploadPreviewPhotoRequest(activeDraftId, photo);
         const uploaded = await upload.json();
         if (!upload.ok) throw new Error(uploaded.error || "No se pudo cargar una fotografía.");
         completedPhotoCount += 1;
         setUploadedPhotoCount(completedPhotoCount);
       }
+      setProgress({ completed: totalSteps - 1, total: totalSteps, label: "Preparando tu vista previa…" });
       if (!recoveryToken) {
         const recovery = await fetch(`/api/preview-drafts/${activeDraftId}/recovery-link`, {
           method: "POST", cache: "no-store"
@@ -180,6 +190,7 @@ export function FreePreviewForm() {
     } finally {
       submitInFlight.current = false;
       setBusy(false);
+      setProgress(null);
     }
   }
 
@@ -211,13 +222,16 @@ export function FreePreviewForm() {
     <label className="block text-sm font-medium">{lifeStatus === "deceased" ? "Frase o dedicatoria (opcional)" : "Frase que la representa (opcional)"}<input disabled={draftStarted || recovering || recoveryFailed} maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Una frase significativa"/></label>
     <label className="block text-sm font-medium">{category === "pet" ? "Su personalidad y aventuras (opcional)" : lifeStatus === "alive" ? "Su historia en vida (opcional)" : "Su historia (opcional)"}<textarea disabled={draftStarted || recovering || recoveryFailed} rows={4} maxLength={10000} value={story} onChange={e => setStory(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder={category === "pet" ? "Compartí su personalidad, costumbres y aventuras..." : lifeStatus === "alive" ? "Compartí momentos, aprendizajes y aquello que querés dejar registrado..." : "Compartí recuerdos y momentos importantes..."}/></label>
     <label className="block text-sm font-medium">Fotografías (hasta 3, JPG/PNG/WebP, 5 MB cada una)
-      <input type="file" disabled={recovering || recoveryFailed} accept="image/jpeg,image/png,image/webp" multiple onChange={e => setPhotos(e.target.files)} className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-amber-50 file:px-4 file:py-2 file:font-semibold file:text-amber-900"/>
+      <input ref={photoInput} type="file" disabled={busy || recovering || recoveryFailed} accept="image/jpeg,image/png,image/webp" multiple onChange={e => { setPhotos(e.target.files); setPhotoError(validatePreviewPhotoSelection(Array.from(e.target.files ?? []))); }} className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-amber-50 file:px-4 file:py-2 file:font-semibold file:text-amber-900"/>
     </label>
+    {photoError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{photoError}</p>}
+    {photos && photos.length > 0 && <button type="button" disabled={busy} onClick={() => { if (photoInput.current) photoInput.current.value = ""; setPhotos(null); setPhotoError(null); }} className="text-sm font-semibold text-amber-900 underline underline-offset-4 disabled:opacity-50">Quitar selección de fotos</button>}
     {photos && <p className="text-xs text-slate/55">{photos.length} fotografía(s) seleccionada(s).{draftStarted ? ` ${uploadedPhotoCount} ya guardada(s); seleccioná nuevamente las mismas fotos y en el mismo orden para omitirlas.` : ""}</p>}
     {draftStarted && pendingPhotoCount > 0 && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{pendingPhotoCount} fotografía(s) tienen una carga pendiente. Volvé a seleccionar los mismos archivos y en el mismo orden; InMemori verificará el objeto existente y continuará sin crear otra reserva.</p>}
+    {progress && <div role="status" aria-live="polite" className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"><p>{progress.label}</p><progress aria-label="Progreso de creación de vista previa" value={progress.completed} max={progress.total} className="h-2 w-full accent-amber-800"/><p className="text-xs">Paso {progress.completed} de {progress.total} completados</p></div>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {recoveryFailed && <button type="button" onClick={retryDraftRecovery} disabled={recovering || busy} className="w-full rounded-full border border-amber-300 px-5 py-3 font-semibold text-amber-950 disabled:opacity-50">Reintentar recuperación del borrador guardado</button>}
-    <button disabled={busy || recovering || recoveryFailed || name.trim().length < 2} className="w-full rounded-full bg-slate px-5 py-3.5 font-semibold text-white disabled:opacity-50">{busy ? "Preparando tu homenaje..." : recovering ? "Recuperando borrador..." : draftStarted ? "Reintentar y abrir vista previa" : "Crear mi vista previa gratis"}</button>
+    <button disabled={busy || recovering || recoveryFailed || Boolean(photoError) || name.trim().length < 2} className="w-full rounded-full bg-slate px-5 py-3.5 font-semibold text-white disabled:opacity-50">{busy ? "Preparando tu homenaje..." : recovering ? "Recuperando borrador..." : draftStarted ? "Reintentar y abrir vista previa" : "Crear mi vista previa gratis"}</button>
     <p className="text-xs leading-5 text-slate/50">El borrador y sus fotos son privados y se eliminan automáticamente después de 48 horas si no los vinculás a una cuenta.</p>
   </form>;
 }
