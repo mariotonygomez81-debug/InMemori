@@ -1,3 +1,4 @@
+import { createPreviewDraftRequest, uploadPreviewPhotoRequest } from "../src/lib/preview-requests";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { anonymousPreviewSchema, isPreviewClaimLeaseActive, validImageHeader } from "../src/lib/preview-validation";
@@ -324,4 +325,31 @@ test("expired preview claim leases no longer block portable recovery, while acti
   assert.match(recover, /isPreviewClaimLeaseActive\(data\.claim_lease_token, data\.claim_lease_expires_at\)/);
   assert.match(recoveryLink, /claim_lease_expires_at\.lte\.\$\{claimLeaseCutoff\}/);
   assert.match(recoveryLink, /cleanup_lease_token", null/);
+});
+
+test("preview creation retries a single transport failure and keeps the same payload", async () => {
+  const calls: RequestInit[] = [];
+  const fetcher = (async (_url: RequestInfo | URL, options?: RequestInit) => {
+    calls.push(options ?? {});
+    if (calls.length === 1) throw new TypeError("network");
+    return new Response(JSON.stringify({ id: "example" }), { status: 201 });
+  }) as typeof fetch;
+  const response = await createPreviewDraftRequest('{"full_name":"Ejemplo"}', fetcher, async () => {});
+  assert.equal(response.status, 201);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].body, calls[1].body);
+});
+
+test("preview creation does not retry HTTP errors", async () => {
+  let calls = 0;
+  const fetcher = (async () => { calls++; return new Response("{}", { status: 503 }); }) as typeof fetch;
+  assert.equal((await createPreviewDraftRequest("{}", fetcher, async () => {})).status, 503);
+  assert.equal(calls, 1);
+});
+
+test("preview transport failures are described in Spanish", async () => {
+  const offline = (async () => { throw new TypeError("Failed to fetch"); }) as typeof fetch;
+  await assert.rejects(createPreviewDraftRequest("{}", offline, async () => {}), /No pudimos conectar/);
+  const photo = new File(["example"], "example.png", { type: "image/png" });
+  await assert.rejects(uploadPreviewPhotoRequest("example", photo, offline), /Se interrumpió la carga/);
 });
