@@ -46,6 +46,7 @@ La copia de compatibilidad `docs/API_SECURITY_MATRIX_HITO036.md` se mantiene ali
 | /api/memorials/[id]/photos | GET, POST, PATCH, DELETE | Sesión propietaria; borrador propio, plan/pago/cupo; IDs y Storage path cotejados con memorial y propietario | Mutaciones same-origin | POST multipart 6 MiB total / 5 MiB por archivo; PATCH/DELETE JSON 8 KiB | No-store global |
 | /api/memorials/[id]/publication | GET, POST, DELETE | Sesión propietaria; pago aprobado y plan verificados; consentimiento explícito; revocación limitada al propietario | POST/DELETE same-origin | POST JSON 32 KiB; GET/DELETE sin cuerpo | No-store global |
 | /api/memorials/[id]/render | POST | Sesión propietaria; orden paga y memorial propio, encola trabajo | Same-origin | Sin cuerpo | No-store global |
+| /api/memorials/[id]/youtube-approval | POST | Sesión Supabase; auth.getUser(); memorial limitado al user_id autenticado; RPC vuelve a comprobar titularidad, render terminado, MP4 privado y pago aprobado | M | JSON 2 KiB; jobId UUID estricto | private/no-store; Vary: Cookie |
 | /api/memorials/[id] | PATCH | Sesión propietaria; solo borrador propio editable | Same-origin | JSON 16 KiB | No-store global |
 | /api/memorials/[id]/time-capsules | GET, POST, PATCH, DELETE | Sesión propietaria; cápsulas del memorial y permisos de participantes validados | Mutaciones same-origin | JSON 16 KiB para mutaciones | No-store global |
 | /api/memorials/[id]/wizard | PATCH | Sesión propietaria; memorial ligado a orden paga y plan/importe verificados | Same-origin | JSON 16 KiB | No-store global |

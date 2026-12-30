@@ -4262,3 +4262,12 @@ El titular puede crear un video a partir de sus fotografías con una sola acció
 El usuario puede elegir un estilo automático, delicado, cercano o clásico, ordenar fotos y configurar narración y música autorizada. Debe poder revisar el video resultante, pedir otra versión y aprobarlo antes de enviarlo a YouTube o vincularlo al QR. Conservar originales y evitar alterar rostros. Los errores deben permitir reintentar sin perder preferencias.
 
 La generación automática y los estilos se incorporan en Hito 270. La revisión y aprobación explícita antes del envío externo quedan pendientes de implementación y verificación. Verificar la disponibilidad de GEMINI_API_KEY en el worker y el procesamiento FFmpeg real antes de declarar el recorrido completo.
+
+## HITO 274 — aprobación explícita del titular antes de YouTube
+
+- Cada trabajo de render completado permanece en almacenamiento privado y no puede ser reclamado por el worker de YouTube hasta que el titular autenticado del memorial apruebe ese trabajo concreto.
+- La aprobación requiere titularidad del memorial, MP4 generado disponible y pago de la orden verificado dentro de una transacción con bloqueo de la fila del trabajo. La RPC se revoca a PUBLIC/anon/authenticated y se concede únicamente a service_role; la API valida sesión y propiedad antes de invocarla.
+- La función de claim, renovación de lease, finalización y reintento administrativo verifican que la aprobación exista y corresponda al titular actual. El worker añade una defensa fail-closed antes de consultar credenciales, Storage o YouTube.
+- La interfaz del titular reproduce la vista previa privada y presenta «Aprobar envío a YouTube» como decisión separada; la visibilidad se explica como no listada (cualquier persona con enlace puede verla). El panel administrativo solo expone metadatos de aprobación.
+- Migración versionada 20261230170000_youtube_owner_upload_approval.sql añadida al repositorio. No aplicada al proyecto Supabase conectado; sin escrituras remotas, despliegue ni cambios Render.
+- CI automático pendiente al registrar este hito. No declarar generación real, aprobación operativa ni envío E2E hasta que CI pase, la migración sea autorizada/aplicada y se valide con un MP4 de prueba.

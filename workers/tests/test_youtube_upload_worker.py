@@ -170,6 +170,8 @@ class FakeDatabase:
             "memorial_id": "memorial-456",
             "generated_video_storage_path": "memorial-456/job-123.mp4",
             "youtube_upload_status": "processing",
+            "youtube_owner_approved_at": "2026-12-30T16:00:00+00:00",
+            "youtube_owner_approved_by": "owner-123",
             "youtube_upload_attempts": 2,
             "youtube_upload_claim_token": "11111111-1111-4111-8111-111111111111",
             "youtube_upload_lease_expires_at": "2099-01-01T00:00:00+00:00",
@@ -283,6 +285,16 @@ class YoutubeUploadLifecycleTests(unittest.TestCase):
     def process(self, job=None):
         with mock.patch.object(worker, "youtube_client", return_value=self.youtube):
             worker.process_job(self.db, dict(job or self.db.job))
+
+    def test_unapproved_job_is_blocked_before_youtube_or_storage_access(self):
+        job = dict(self.db.job)
+        job["youtube_owner_approved_at"] = None
+        job["youtube_owner_approved_by"] = None
+        with mock.patch.object(worker, "youtube_client") as youtube_client:
+            worker.process_job(self.db, job)
+        youtube_client.assert_not_called()
+        self.assertEqual(self.db.downloads, [])
+        self.assertEqual(self.db.rpc_calls, [])
 
     def test_claim_passes_configured_attempt_ceiling_to_atomic_rpc(self):
         with mock.patch.object(worker, "MAX_ATTEMPTS", 7):

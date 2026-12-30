@@ -174,3 +174,25 @@ test("admin YouTube retry is blocked in the database and UI when payment require
   assert.match(panel, /PAYMENT_REQUIRES_MANUAL_REVIEW/);
   assert.match(panel, /reintento bloqueado/);
 });
+
+test("owner approval is explicit, owner-scoped, payment-checked and required by the YouTube claim fence", () => {
+  const sql = read("supabase/migrations/20261230170000_youtube_owner_upload_approval.sql");
+  const api = read("src/app/api/memorials/[id]/youtube-approval/route.ts");
+  const ownerUi = read("src/components/memorials/RenderMemorialPanel.tsx");
+  const worker = read("workers/youtube_upload_worker.py");
+  assert.match(sql, /youtube_owner_approved_at/);
+  assert.match(sql, /youtube_owner_approved_by/);
+  assert.match(sql, /m\.user_id=p_actor_id/);
+  assert.match(sql, /render_job_has_verified_payment\(p_job_id\)/);
+  assert.match(sql, /for update of rj/);
+  assert.match(sql, /youtube_owner_approved_at is not null/);
+  assert.match(sql, /revoke all on function public\.approve_youtube_upload\(uuid,uuid\) from public,anon,authenticated/);
+  assert.match(sql, /grant execute on function public\.approve_youtube_upload\(uuid,uuid\) to service_role/);
+  assert.match(api, /auth\.getUser\(\)/);
+  assert.match(api, /\.eq\("user_id", user\.id\)/);
+  assert.match(api, /approve_youtube_upload/);
+  assert.match(ownerUi, /Aprobar envío a YouTube/);
+  assert.match(ownerUi, /youtube-approval/);
+  assert.match(ownerUi, /youtube_owner_approved_at/);
+  assert.match(worker, /approval_required/);
+});

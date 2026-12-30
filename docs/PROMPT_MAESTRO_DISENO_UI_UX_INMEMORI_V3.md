@@ -1607,3 +1607,11 @@ El schema acepta opcionalmente \`story_purpose\` y \`life_status\` para no rompe
 ## Video automático — requisitos de interfaz
 
 En el panel de video, ofrecer una acción principal «Generar video automáticamente» y un estilo preseleccionado. Los controles de estilo, voz y música son opcionales y comprensibles. Informar que la IA recibe únicamente cantidad y proporciones de fotos. El titular debe poder revisar el resultado, solicitar otra versión y aprobar antes del envío externo. Esta última etapa requiere implementación y prueba de extremo a extremo.
+
+## HITO 274 — revisión y aprobación del video por su titular
+
+- Dentro de «Video homenaje», cuando el MP4 del trabajo actual esté terminado, mostrar primero la vista previa privada. La subida externa no debe comenzar por defecto.
+- Después de revisar, el titular autenticado dispone de una acción explícita «Aprobar envío a YouTube». Mostrar claramente que el destino será un video no listado y que cualquier persona con el enlace podrá verlo.
+- Mostrar confirmación persistida con fecha de aprobación; no confundir el estado de aprobación con el estado de subida. Si aún no hay aprobación, no ofrecer reintento de subida.
+- La acción debe ser accesible, responsive y conservar la identidad visual de InMemori. Los errores de autorización, pago o estado deben mostrarse sin filtrar datos técnicos.
+- La API y la base de datos son la autoridad; ocultar el botón no es un control de seguridad. CI del Hito 274 pendiente; sin validación visual E2E ni despliegue.

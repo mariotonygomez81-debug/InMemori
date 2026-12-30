@@ -10595,3 +10595,15 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - CI de composición, cola, PostgreSQL, contrato Docker y arranque aprobadas. PR 19 integrada en ba271363e0cd590c1ca98325a8d3270c2145d26e. Render confirmó live para dep-dcqiqu5g1s2s738gnh80.
 - No se generó un homenaje real en producción para verificarlo visualmente. La aprobación previa a YouTube y otra versión siguen pendientes. El envío automático existente continúa activo.
 - Avance ponderado de referencia sin cambios, 76,50 %.
+
+## HITO 274 — aprobación explícita del titular para videos YouTube (2026-12-30)
+
+- Brecha P0 verificada: el panel ya permitía reproducir el MP4 privado, pero el worker reclamaba trabajos pendientes y los enviaba al canal YouTube sin aprobación del titular. La tabla render_jobs carecía de columnas de aprobación.
+- Se incorporó la migración versionada 20261230170000_youtube_owner_upload_approval.sql con marca de tiempo y actor de aprobación, RPC de titularidad/pago bloqueados transaccionalmente y filtro de claim. Renovación de lease, finalización y reintento administrativo también quedan sujetos a aprobación vigente del titular.
+- Nueva API POST /api/memorials/[id]/youtube-approval: exige auth.getUser(), memorial propio, trabajo terminado con MP4 privado y body estricto. La RPC solo puede ejecutarse con service_role; no se expone al Data API.
+- RenderMemorialPanel incorpora revisión y botón de aprobación explícita; el panel administrativo recibe metadatos de aprobación. El worker bloquea cualquier trabajo que llegue sin actor y timestamp aprobados.
+- Pruebas de contrato agregadas para API, migración, UI y guard del worker; prueba Python confirma que un trabajo sin aprobación no llega a credenciales de YouTube ni descarga Storage.
+- Supabase InMemori permanece ACTIVE_HEALTHY. La lectura de render_jobs en el servicio conectado devolvió cero trabajos; por tanto no hay MP4 real para probar. El asesor de seguridad reporta siete funciones SECURITY DEFINER ya advertidas; esta migración restringe su nueva RPC a service_role y no amplía permisos de usuario.
+- La migración queda en GitHub para CI y revisión; NO se aplicó al Supabase remoto. No se desplegó ni modificó Render y no se hicieron escrituras remotas.
+- Matriz ponderada: conserva 76,50% como línea base hasta confirmar CI. Sin evidencia E2E ni producción, no incrementar aún Multimedia/Workers.
+- CI automático pendiente. Hito abierto a validación CI y revisión de la migración; Mejoras Futuras permanece intacto.

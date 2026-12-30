@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de los handlers agregados en la rama de construcción; el inventario actual contiene 66 rutas API. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
+Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de los handlers agregados en la rama de construcción; el inventario actual contiene 68 rutas API. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
 
 ## Convenciones
 - CSRF M: middleware aplica a métodos mutadores. Rechaza Sec-Fetch-Site cross-site, Origin distinto y Referer distinto. Sin Origin/Referer exige Bearer o x-signature + x-request-id (firma verificada por el webhook). GET/HEAD/OPTIONS no requieren CSRF.
@@ -40,6 +40,7 @@ Base revisada: main, 2026-12-17. Matriz estática del inventario histórico y de
 | /api/memorials/[id]/photos | GET, POST, PATCH, DELETE | Sesión Supabase | Titular; preview propio o memorial pago con orden/plan verificados | M en mutaciones | POST multipart 6 MiB total/5 MiB archivo; PATCH/DELETE JSON 8 KiB | no-store |
 | /api/memorials/[id]/publication | GET, POST, DELETE | Sesión Supabase | Titular; publicación requiere pago verificado, consentimiento y fotos propias; DELETE revoca | M en POST/DELETE | POST JSON 32 KiB; resto — | no-store |
 | /api/memorials/[id]/render | POST | Sesión Supabase | Titular; RPC verifica memorial y orden paga | M | — | no-store |
+| /api/memorials/[id]/youtube-approval | POST | Sesión Supabase; auth.getUser(); memorial limitado al user_id autenticado; RPC vuelve a comprobar titularidad, render terminado, MP4 privado y pago aprobado | M | JSON 2 KiB; jobId UUID estricto | private/no-store; Vary: Cookie |
 | /api/memorials/[id] | PATCH | Sesión Supabase | Titular; solo borrador propio editable | M | JSON 16 KiB | no-store |
 | /api/memorials/[id]/time-capsules | GET, POST, PATCH, DELETE | Sesión Supabase | Titular; cápsulas filtradas por memorial/propietario; RPC valida transiciones | M en mutaciones | JSON 16 KiB en POST/PATCH/DELETE; GET — | no-store |
 | /api/memorials/[id]/wizard | PATCH | Sesión Supabase | Titular; orden propia, pago y wizard verificados | M | JSON 16 KiB | no-store |

@@ -63,7 +63,7 @@ export async function GET(request: Request) {
 
   try {
     let query = context.admin.from("render_jobs")
-      .select("id,memorial_id,status,progress,current_step,error_log,render_attempts,render_next_attempt_at,youtube_upload_status,youtube_video_id,youtube_video_url,youtube_uploaded_at,youtube_upload_error,youtube_upload_attempts,youtube_next_attempt_at,created_at,updated_at")
+      .select("id,memorial_id,status,progress,current_step,error_log,render_attempts,render_next_attempt_at,youtube_upload_status,youtube_video_id,youtube_video_url,youtube_uploaded_at,youtube_upload_error,youtube_upload_attempts,youtube_next_attempt_at,youtube_owner_approved_at,youtube_owner_approved_by,created_at,updated_at")
       .order("updated_at", { ascending: false })
       .order("id", { ascending: false })
       .range(offset, offset + PAGE_SIZE);
@@ -97,6 +97,8 @@ export async function GET(request: Request) {
       youtube_upload_error: safeError(job.youtube_upload_error),
       youtube_upload_attempts: job.youtube_upload_attempts,
       youtube_next_attempt_at: job.youtube_next_attempt_at,
+      youtube_owner_approved_at: job.youtube_owner_approved_at,
+      youtube_owner_approved_by: job.youtube_owner_approved_by,
       created_at: job.created_at,
       updated_at: job.updated_at
     }));

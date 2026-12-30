@@ -236,6 +236,10 @@ def mark_retry_or_error(db: Client, job: dict[str, Any], error: Exception) -> No
 
 def process_job(db: Client, job: dict[str, Any]) -> None:
     job_id = str(job["id"])
+    if not job.get("youtube_owner_approved_at") or not job.get("youtube_owner_approved_by"):
+        LOG.warning("Blocking YouTube upload for job %s: owner approval is missing", job_id)
+        write_heartbeat("youtube", job_id=job_id, state="approval_required")
+        return
     write_heartbeat("youtube", job_id=job_id, state="processing")
     try:
         renew_youtube_upload_lease(db, job)
