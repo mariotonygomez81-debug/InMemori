@@ -24,10 +24,14 @@ test("member workspace exposes responsive navigation to every existing dashboard
   assert.match(dashboard, /aria-label="Secciones de tu espacio"/);
   assert.match(dashboard, /icon: Headset/);
   assert.match(dashboard, /href: "\/dashboard\?section=soporte", label: "Soporte"/);
-  assert.match(dashboard, /<WorkspaceMenuDrawer selectedSection=\{selectedSection\}>/);
-  assert.match(dashboard, /inmemori-workspace-drawer-nav/);
-  assert.doesNotMatch(dashboard, /aria-label="Accesos rápidos"/);
+  assert.match(dashboard, /aria-label="Accesos rápidos"/);
+  assert.match(dashboard, /safe-area-inset-bottom/);
+  assert.match(dashboard, /flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain/);
+  assert.ok(dashboard.includes("flex flex-[1_0_3.25rem]"));
   assert.ok(dashboard.includes("return (\n    <>\n      <a href=\"#contenido-principal\""));
+  assert.ok(dashboard.includes("[scrollbar-width:none]"));
+  assert.ok(dashboard.includes("[&::-webkit-scrollbar]:hidden"));
+  assert.doesNotMatch(dashboard, /nav aria-label="Navegación de Mi espacio"/);
   assert.match(dashboard, /lg:grid-cols-\[248px_minmax\(0,1fr\)\]/);
 });
 
@@ -874,9 +878,9 @@ test("Hito 221 applies the Figma editorial layout without replacing real data fl
   assert.match(landing, /Navegación principal/);
   assert.match(dashboard, /inmemori-workspace-sidebar/);
   assert.match(dashboard, /Tus historias, siempre cerca/);
-  assert.match(dashboard, /<WorkspaceMenuDrawer/);
+  assert.match(dashboard, /flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain/);
   assert.ok(dashboard.includes('href="/dashboard?section=ordenes"'));
-  assert.ok(dashboard.includes('label: "Mis órdenes"'));
+  assert.ok(dashboard.includes(">Órdenes</Link>"));
   assert.match(dashboard, /<StoryCollection/);
   assert.match(dashboard, /<OrderCollection/);
   assert.match(dashboard, /sm:grid-cols-2 2xl:grid-cols-3/);
@@ -913,20 +917,19 @@ test("Hito 234 composes story and order collections as responsive application ca
 });
 
 
-test("Mobile workspace navigation exposes support as a destination",()=>{
-  assert.match(dashboard, /<WorkspaceMenuDrawer/);
-  assert.ok(dashboard.includes('href: "/dashboard?section=soporte", label: "Soporte"'));
+test("Hito 234 mobile quick navigation exposes support as a first-class destination",()=>{
+  assert.match(dashboard,/flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain/);
+  assert.match(dashboard,/<Headset size=\{18\} aria-hidden="true"\/>Ayuda/);
+  assert.ok(dashboard.includes('href="/dashboard?section=soporte"'));
   assert.match(dashboard,/id="soporte"/);
 });
 
 
-test("Workspace drawer exposes keyboard controls and current destination", () => {
-  const drawer = readFileSync(join(process.cwd(), "src/components/dashboard/WorkspaceMenuDrawer.tsx"), "utf8");
-  assert.match(drawer, /dialogRef\.current\?\.showModal\(\)/);
-  assert.match(drawer, /aria-expanded=\{open\}/);
-  assert.match(drawer, /aria-label="Cerrar menú"/);
-  assert.match(dashboard, /aria-current=\{href\.endsWith\("section=" \+ selectedSection\) \? "page" : undefined\}/);
-  assert.match(dashboard, /<Icon size=\{18\} aria-hidden="true"\/>/);
+test("Hito 234 mobile quick navigation exposes keyboard focus and hides decorative icons", () => {
+  const mobileNav = dashboard.slice(dashboard.indexOf('<nav aria-label="Accesos rápidos"'), dashboard.indexOf("</nav>", dashboard.indexOf('<nav aria-label="Accesos rápidos"')));
+  assert.equal((mobileNav.match(/aria-current=\{/g) ?? []).length, 7);
+  assert.ok((mobileNav.match(/focus-visible:outline-2/g) ?? []).length >= 7);
+  assert.equal((mobileNav.match(/aria-hidden="true"/g) ?? []).length, 7);
 });
  
 test("dashboard summary card icons are decorative and hidden from assistive technology", () => {
@@ -987,7 +990,12 @@ test("Hito 251 renders one authenticated workspace screen at a time with persist
   assert.match(dashboard, /searchParams: Promise<\{ section\?: string \}>/);
   assert.match(dashboard, /sectionIds\.includes\(params\.section as typeof sectionIds\[number\]\)/);
   assert.match(dashboard, /aria-current=\{href\.endsWith\("section=" \+ selectedSection\) \? "page" : undefined\}/);
-  assert.ok(dashboard.includes('href: "/dashboard?section=historias", label: "Mis historias"'));
+  assert.match(dashboard, /aria-current=\{selectedSection === "historias" \? "page" : undefined\}/);
   assert.match(dashboard, /selectedSection === "avisos" && <section id="avisos"/);
   assert.match(dashboard, /selectedSection === "cuenta" && <section id="cuenta"/);
+});
+
+test("User workspace restores bottom navigation without a mobile drawer", () => {
+  assert.match(dashboard, /<nav aria-label="Accesos rápidos"/);
+  assert.doesNotMatch(dashboard, /WorkspaceMenuDrawer/);
 });
