@@ -10777,3 +10777,14 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - En el run 52853767240, el error TAP atribuye a `tests/support-center.test.ts:152` una expresión `api.indexOf('.ilike("subject",buildSupportSubjectPattern(search.query))')`. Sin embargo, el archivo de prueba que corresponde al SHA efectivamente ejecutado `dcf4502e...` muestra en esa línea la aserción `owner.includes(...)` dentro de la prueba de filtros del titular; las expresiones `api.indexOf` aparecen en pruebas administrativas posteriores. Esta discordancia de atribución/source maps continúa sin reproducción aislada y no demuestra por sí sola una causa del código ni autoriza a alterar o debilitar cobertura.
 - Por ello, Hito 284 queda implementado y sus pruebas específicas pasan, pero el cierre global queda pendiente del desbloqueo del fallo de Hito 283. No se realizaron reintentos ni despachos manuales. No se modificó código adicional por una causa no demostrada.
 - No se tocaron Supabase ni Render. Matriz ponderada sin cambio: 76,50%. 
+
+
+## DECISIÓN — HITO 283 POSTERGADO POR COSTO CERO (2026-12-30)
+
+- El usuario decidió postergar el Hito 283 hasta la comercialización, cuando exista justificación para contratar infraestructura de ejecución. Se descarta crear Codespaces o cualquier recurso que pueda generar costos durante la construcción.
+- Se releyeron desde `main` los cuatro documentos rectores: Prompt Maestro V6, Historial Maestro, Mejoras Futuras (solo lectura) y Diseño UI/UX V3. No se modificó Mejoras Futuras.
+- Estado de evidencia: el run automático `52853767240`, sobre `dcf4502e78871a19af03b284f3225c3020741e64`, terminó `failure` con 503 pruebas aprobadas y una fallida. El fallo informado es la prueba del Centro de Soporte cuya atribución de línea/expresión no coincide con el archivo versionado; no existe reproducción aislada ni causa raíz demostrada. Las pruebas nuevas específicas de Avisos pasaron. Hito 284 está implementado, pero no tiene cierre de CI global.
+- La decisión de postergar Hito 283 no equivale a corregir el fallo, ni autoriza a eliminar/relajar cobertura, reintentar workflows manualmente o declarar CI verde. Se mantiene como deuda técnica documentada para la etapa de comercialización.
+- No se creó Codespace, runner ni recurso externo. Sin costos, sin cambios ni despliegues Render, sin migraciones ni escrituras remotas Supabase. No se modifica código en este registro.
+- Matriz ponderada: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total **76,50%**; sin evidencia nueva que justifique incremento.
+- Próximo control: revisar CI automático existente y seleccionar un corte P0 independiente solo si puede verificarse sin ocultar la falla conocida. No se declara iniciado un nuevo hito funcional en esta decisión.
