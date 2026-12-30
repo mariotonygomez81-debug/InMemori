@@ -186,6 +186,8 @@ test("owner approval is explicit, owner-scoped, payment-checked and required by 
   assert.match(sql, /render_job_has_verified_payment\(p_job_id\)/);
   assert.match(sql, /for update of rj/);
   assert.match(sql, /youtube_owner_approved_at is not null/);
+  assert.match(sql, /youtube_confirmed_privacy into memorial_uuid,video_privacy/);
+  assert.match(sql, /youtube_video_privacy=video_privacy/);
   assert.match(sql, /revoke all on function public\.approve_youtube_upload\(uuid,uuid\) from public,anon,authenticated/);
   assert.match(sql, /grant execute on function public\.approve_youtube_upload\(uuid,uuid\) to service_role/);
   assert.match(api, /auth\.getUser\(\)/);
@@ -194,5 +196,6 @@ test("owner approval is explicit, owner-scoped, payment-checked and required by 
   assert.match(ownerUi, /Aprobar envío a YouTube/);
   assert.match(ownerUi, /youtube-approval/);
   assert.match(ownerUi, /youtube_owner_approved_at/);
+  assert.match(ownerUi, /disabled=\\{busy \\|\\| previewBusy \\|\\| !previewUrl\\}/);
   assert.match(worker, /approval_required/);
 });

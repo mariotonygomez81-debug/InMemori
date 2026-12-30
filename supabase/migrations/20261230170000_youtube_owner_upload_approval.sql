@@ -93,11 +93,11 @@ $$;
 
 create or replace function public.complete_youtube_upload(p_job_id uuid,p_video_id text,p_claim_token uuid)
 returns void language plpgsql security definer set search_path=public as $$
-declare memorial_uuid uuid; uploaded_url text;
+declare memorial_uuid uuid; uploaded_url text; video_privacy text;
 begin
   if p_video_id is null or length(trim(p_video_id))=0 or p_claim_token is null then raise exception 'YOUTUBE_VIDEO_ID_REQUIRED'; end if;
   uploaded_url:='https://www.youtube.com/watch?v='||p_video_id;
-  select rj.memorial_id into memorial_uuid from public.render_jobs rj
+  select rj.memorial_id,rj.youtube_confirmed_privacy into memorial_uuid,video_privacy from public.render_jobs rj
   where rj.id=p_job_id and rj.youtube_upload_status='processing'
     and rj.youtube_upload_claim_token=p_claim_token and rj.youtube_upload_lease_expires_at>now()
     and rj.youtube_owner_approved_at is not null and rj.youtube_owner_approved_by is not null
@@ -114,7 +114,7 @@ begin
     and youtube_upload_lease_expires_at>now();
   if not found then raise exception 'YOUTUBE_UPLOAD_CLAIM_STALE'; end if;
   update public.memorials set youtube_video_id=p_video_id,youtube_video_url=uploaded_url,
-    youtube_video_privacy='private',youtube_uploaded_at=now() where id=memorial_uuid;
+    youtube_video_privacy=video_privacy,youtube_uploaded_at=now() where id=memorial_uuid;
 end;
 $$;
 
