@@ -10549,3 +10549,12 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Pruebas de GitHub Actions aprobadas. PR 14 integrado en main mediante f9e12862fb35a29887929bdc6a04af06fc2d4167.
 - Render confirmó el despliegue live dep-dcq6o7h42hec73an0460. La comprobación HTTP directa desde el entorno local quedó limitada por permisos de red.
 - Avance global de referencia: 76,50 %; no se modificó la ponderación del plan.
+
+
+## HITO 269 — Miniaturas y orden de fotografías
+
+- La selección válida muestra miniaturas locales y controles accesibles para ordenar fotos antes de crear la vista previa. Los archivos se cargan en el orden elegido.
+- El orden queda bloqueado durante la carga y después de iniciar el borrador para mantener la reanudación. Las URL locales se liberan al cambiar la selección o desmontar el componente.
+- Pruebas de orden y contrato de interfaz incluidas. GitHub Actions aprobó las comprobaciones de aplicación. PR 15 integrada en d224a214f7533f59f2aa722ac9492f4f3caa37ac.
+- Render confirmó live para dep-dcq6trhksfps73865vqg. No se verificó un recorrido visual completo en producción.
+- Avance global ponderado sin cambios, 76,50 %.
