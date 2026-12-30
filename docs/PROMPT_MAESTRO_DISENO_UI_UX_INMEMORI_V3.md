@@ -1633,3 +1633,8 @@ La vista de titular debe comunicar por separado la autorización persistida y el
 - Evitar superficies/tarjetas duplicadas entre el layout de la ruta y el componente funcional. El componente interno aporta contenido, filtros, lista, paginación y feedback; el layout define la superficie de pantalla.
 - Mantener navegación por teclado, anuncios de estado, errores accesibles, responsive y la identidad editorial InMemori. No modificar contratos de API ni persistencia para resolver un defecto de composición visual.
 - Prueba de contrato en `tests/notifications.test.ts`. CI automático pendiente; sin E2E visual ni despliegue acreditado.
+
+## HITO 277 — integridad JSX de la bandeja de Avisos (2026-12-30)
+
+- El contenedor interno de NotificationCenter debe abrir y cerrar como el mismo elemento. Si se elimina el landmark `section` duplicado, reemplazar también su etiqueta de cierre; no conservar cierres residuales al refactorizar la jerarquía.
+- CI #2359 detectó TS17002 en la línea 184 por `<div>...</section>`. Se corrigió a `<div>...</div>` en el commit `792367f7720f290464257ab420b206c7dbe24603`. La validación final queda pendiente del CI automático de ese HEAD.
