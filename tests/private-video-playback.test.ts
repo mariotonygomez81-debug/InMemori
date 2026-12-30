@@ -35,7 +35,7 @@ test("public profile keeps the signed URL out of SSR/PWA cache and offers an own
   assert.match(page, /memorial\.has_private_video/);
   assert.match(component, /credentials: "same-origin"/);
   assert.match(component, /cache: "no-store"/);
-  assert.match(component, /<video controls playsInline preload="none"/);
+  assert.match(component, /<VideoPreviewPlayer src=\{url\} onRenew=\{requestPlayback\}/);
   assert.match(component, /solo el titular autenticado/i);
   assert.match(component, /response\.status === 401/);
   assert.match(component, /loginRequired && loginSlug === slug && <Link href=/);
@@ -65,7 +65,10 @@ test("private video playback links expire after 60 seconds and can be renewed on
   const ttl = read("src/lib/private-video-playback.ts");
   const component = read("src/components/memorials/PrivateMemorialVideoPlayback.tsx");
   assert.ok(ttl.includes("PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS = 60;"));
-  assert.match(component, /url \? "Renovar acceso temporal" : "Reproducir MP4 privado"/);
+  assert.match(component, /Reproducir MP4 privado/);
+  assert.match(component, /onRenew=\{requestPlayback\}/);
+  const player = read("src/components/memorials/VideoPreviewPlayer.tsx");
+  assert.match(player, /Renovar enlace y conservar posición/);
   assert.match(component, /setUrl\(""/);
   assert.match(component, /cache: "no-store"/);
 });
