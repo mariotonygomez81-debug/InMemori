@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "workers/visual_composition.py"
+      - "workers/video_title_cards.py"
       - "workers/queue_worker.py"
       - "workers/tests/test_visual_composition.py"
       - ".github/workflows/visual-composition.yml"
@@ -11,6 +12,7 @@ on:
     branches: [main]
     paths:
       - "workers/visual_composition.py"
+      - "workers/video_title_cards.py"
       - "workers/queue_worker.py"
       - "workers/tests/test_visual_composition.py"
       - ".github/workflows/visual-composition.yml"
@@ -26,6 +28,6 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install FFmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core && python -m pip install 'Pillow>=11,<13'
       - name: Validate composition and FFmpeg filters
         run: python -m unittest -v workers.tests.test_visual_composition
