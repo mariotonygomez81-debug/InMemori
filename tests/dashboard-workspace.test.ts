@@ -1011,3 +1011,11 @@ test("Hito 282 keeps the current order list visible until a replacement filter s
   assert.match(orderCollection, /loadingFilter \? "Actualizando órdenes…"/);
   assert.match(orderCollection, /Búsqueda pendiente de reintento/);
 });
+
+
+test("Hito 282 retries the exact failed order filter without changing the visible list", () => {
+  assert.match(orderCollection, /pendingFilter/);
+  assert.match(orderCollection, /pendingQuery/);
+  assert.match(orderCollection, /changeFilter\(pendingFilter \?\? filter, pendingQuery \?\? appliedQuery, true\)/);
+  assert.match(orderCollection, /setPendingFilter\(null\); setPendingQuery\(null\)/);
+});
