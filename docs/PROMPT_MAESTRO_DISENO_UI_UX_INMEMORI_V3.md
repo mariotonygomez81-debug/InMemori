@@ -1645,3 +1645,11 @@ La vista de titular debe comunicar por separado la autorización persistida y el
 - El filtro de rutas del workflow de aplicación ahora incluye `src/components/dashboard/**` además de `src/app/dashboard/**`. Así, las modificaciones en componentes internos —como `NotificationCenter.tsx`— no quedan fuera del CI por un filtro incompleto.
 - Se mantiene el flujo automático `push` a `main`: TypeScript estricto, pruebas de aplicación, ESLint y build. No se usa ejecución manual. El CI resultante debe validar el cierre JSX del Hito 277 antes de considerar cerrada la corrección.
 - Sin inspección visual E2E, migraciones Supabase, escrituras remotas ni cambios/deploy Render. El avance ponderado permanece en 76,50%.
+
+
+## HITO 279 — navegación contextual de notificaciones
+
+- Los links de avisos deben navegar a la sección real del dashboard mediante `?section=ordenes` o `?section=soporte`. Los anchors `#ordenes` y `#soporte` no seleccionan la pantalla, porque la ruta resuelve el contenido a partir del parámetro `section`.
+- La UI traduce los hrefs heredados de persistencia al destino contextual correcto sin cambiar el contrato de datos ni requerir migración. Mantener enlaces accesibles y pruebas de regresión para ambos destinos.
+- CI #2360 SUCCESS valida el baseline anterior, pero no esta modificación posterior. Esperar CI automático del commit del Hito 279 antes de considerar la corrección cerrada. Sin E2E visual acreditado, migraciones, escrituras remotas o cambios/deploy Render.
+- Mantener avance ponderado 76,50% hasta contar con validación del cambio y evidencia adicional de producto.
