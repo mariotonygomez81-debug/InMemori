@@ -4446,3 +4446,13 @@ La generación automática y los estilos se incorporan en Hito 270. La revisión
 - Los workflows separados de validación de composición audiovisual no constituyen evidencia de regresión para una funcionalidad UI/P0 distinta y no justifican introducir cambios ajenos al bloqueo. No se modifica código ni se debilita, excluye o relaja ninguna prueba.
 - Decisión: no inventar ni iniciar una funcionalidad P0 hasta que exista una vía de validación independiente, gratuita y fiable que no oculte el fallo global. Hito 283 continúa postergado hasta comercialización; Hito 284 permanece implementado, pero sin cierre global de CI.
 - No se dispararon ni reintentaron workflows; no se crearon recursos de ejecución ni se incurrió en costos. Sin Supabase ni Render. Matriz ponderada sin evidencia nueva: **76,50%**.
+
+
+## HITO 286 — revisión de CI automático y alternativas gratuitas (2026-12-30)
+
+- Se releen desde `main` los cuatro documentos rectores. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece de solo lectura y no se modifica.
+- HEAD inicial revisado: `e73e4911513ecc0b21dd6c07d26658b2fe5f2cdd` (continuación de registros documentales del Hito 285). No se encontraron nuevos runs de aplicación posteriores que sustituyan la evidencia de `52853767240` para el código funcional del Hito 284: sigue `failure` con 503 pruebas aprobadas y una fallida.
+- Se inspeccionó `.github/workflows/preview-tests.yml`: el workflow automático de aplicación ya existente corre en `ubuntu-latest` para cambios `main` que coincidan con rutas configuradas, incluye `tests/**` y ejecuta typecheck, `npm run test:preview`, lint y build. Por tanto, existe una vía de CI automática sin crear Codespaces ni infraestructura propia, pero consume la cuota/minutos de GitHub Actions disponible en la cuenta; no se garantiza costo cero si se supera la cuota incluida. No se debe crear un workflow adicional ni ejecutar `workflow_dispatch` para aislar la prueba.
+- Los workflows específicos (startup, visual composition y otros) solo validan sus rutas y contratos concretos; no reemplazan la suite de aplicación ni certifican una funcionalidad UI independiente. No se encontró una vía existente que valide aisladamente el test de Soporte sin ejecutar el conjunto que contiene el fallo. No se cambia filtro de rutas, no se excluye prueba y no se debilita cobertura.
+- No hay corte P0 nuevo demostrable y validable de forma independiente. Se mantiene el bloqueo de avance funcional, Hito 283 postergado hasta comercialización, Hito 284 implementado pero sin CI global verde. Sin cambios de código, sin dispatch/retry, sin Codespaces, sin costos nuevos, sin Supabase ni Render.
+- Matriz ponderada sin evidencia funcional nueva: **76,50%**.
