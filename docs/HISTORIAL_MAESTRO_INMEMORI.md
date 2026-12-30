@@ -10659,3 +10659,13 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - La causa quedó demostrada en `.github/workflows/preview-tests.yml`: el trigger `push` a `main` usa `paths`, incluía `src/app/dashboard/**` y `tests/**`, pero omitía `src/components/dashboard/**`. El commit correctivo cambió exclusivamente `src/components/dashboard/NotificationCenter.tsx`; por tanto GitHub filtró el push y no creó el run de aplicación.
 - Se añadió `src/components/dashboard/**` al filtro de paths. Esta modificación de configuración es el cambio autorizado en main que permite al push de la corrección y a futuras modificaciones del dashboard disparar el CI de aplicación. No se lanzó workflow manualmente.
 - El CI verde queda pendiente de la ejecución automática generada por el commit de configuración. No avanzar a la siguiente función P0 hasta confirmarlo. Sin cambios/deploy Render, migraciones ni escrituras remotas Supabase. Matriz 76,50%.
+
+
+## HITO 279 — CI verde y corrección de navegación de Avisos (2026-12-30)
+
+- Se verificó CI #2360, run `52803833024`, workflow `Anonymous preview, commercial landing and partner portal checks`, para el commit `3642b40faf3eae5559ef2e1ebc2cbe460e7a93a4`: `success`. Job `app-checks` completo: instalación, auditoría informativa, TypeScript estricto, pruebas de aplicación/wizard/comercial/biografía IA, ESLint y build Next.js, todos `success`.
+- La inspección UI-first posterior identificó enlaces de notificación incompatibles con la navegación real del dashboard. El feed persistía anchors `#ordenes` / `#soporte`, pero la vista se elige con `?section=`; los CTA podían no cambiar de pantalla.
+- Se corrigió `NotificationCenter` para mapear esos destinos al query param correspondiente y se añadieron aserciones de regresión. Commits: `8a65bc79cb1aa96d898e3936d7cede3c8ef48d04` (componente) y `40a0ec4bfa2404af246862298cc3e2e0128e9293` (tests). La ejecución automática del código nuevo queda pendiente; no se avanza a otra funcionalidad hasta verificarla.
+- CI #2360 valida el Hito 277/278, no la modificación posterior del Hito 279. No atribuirle cobertura a commits posteriores.
+- Matriz ponderada: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total 76,50%. Sin incremento por corrección pendiente de CI.
+- Sin migraciones ni escrituras remotas Supabase; sin cambios ni deploy Render. Mejoras Futuras no se modificó.
