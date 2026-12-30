@@ -10586,3 +10586,12 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - CI de aplicación aprobada, incluidas pruebas de formato y límites de tiempo. PR 18 integrada en 27e95dbc37c5ec8f01c17efcc658dea7b3f3e80d. Render confirmó live para dep-dcqie87b9u1s73ct1a7g.
 - No se verificó la reproducción con un MP4 real en producción. La aprobación antes de YouTube y la generación de otra versión siguen pendientes; el envío automático existente continúa activo.
 - Avance ponderado de referencia sin cambios, 76,50 %.
+
+
+## HITO 273 — Fotografías completas en videos
+
+- La composición coloca la fotografía nítida completa sobre un fondo desenfocado de la misma imagen. El recorte se aplica al fondo, y los movimientos se limitan para conservar el primer plano.
+- Se añadió una prueba FFmpeg con una fotografía vertical de bordes distinguibles y se mantienen las pruebas de los cinco movimientos.
+- CI de composición, cola, PostgreSQL, contrato Docker y arranque aprobadas. PR 19 integrada en ba271363e0cd590c1ca98325a8d3270c2145d26e. Render confirmó live para dep-dcqiqu5g1s2s738gnh80.
+- No se generó un homenaje real en producción para verificarlo visualmente. La aprobación previa a YouTube y otra versión siguen pendientes. El envío automático existente continúa activo.
+- Avance ponderado de referencia sin cambios, 76,50 %.
