@@ -1680,3 +1680,10 @@ La vista de titular debe comunicar por separado la autorización persistida y el
 - Commits: implementación `78701067455ace297e40c2b431eb6f2608539817`; prueba `9beee0f801da6d880c4568d3e41794e9a3c76dbc`.
 - CI automático del Hito 282 pendiente de resultado. No se declara prueba visual E2E ni despliegue.
 - Matriz ponderada sin incremento: 76,50%. No se cambia Supabase, no se realizan escrituras remotas de datos ni migraciones; Render permanece intacto y sin deploy. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` no se modifica.
+
+
+### Hito 282 — precisión del reintento y regresión adicional
+
+- El reintento conserva exactamente los filtros que fallaron, sin sustituirlos por los filtros previos que siguen aplicados visualmente. `pendingFilter` y `pendingQuery` se limpian únicamente tras validar la respuesta correcta.
+- Corrección de implementación `e4174f98931d32d7764b511b4846a01de16b6b81`; prueba adicional `0477f3acd2e62fdcfd16d09db53c74af937e3382`.
+- CI automático de la corrección pendiente; no se declara cierre técnico hasta verificarlo.
