@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { countUploadedPreviewPhotos, pendingPreviewPhotos } from "@/lib/preview-upload-progress";
+import { createPreviewDraftRequest, uploadPreviewPhotoRequest } from "@/lib/preview-requests";
 
 const DRAFT_STORAGE_KEY = "inmemori:pending-preview-draft";
 type StoryPurpose = "memorial" | "personal_story" | "pet_profile" | "family_album" | "celebration" | "legacy";
@@ -140,10 +141,10 @@ export function FreePreviewForm() {
     let completedPhotoCount = uploadedPhotoCount;
     try {
       if (!activeDraftId) {
-        const response = await fetch("/api/preview-drafts", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ category, story_purpose: storyPurpose, life_status: lifeStatus, full_name: name, birth_date: birth || null, death_date: death || null, epitaph: epitaph || null, biography_raw: story || null })
-        });
+        const response = await createPreviewDraftRequest(JSON.stringify({
+          category, story_purpose: storyPurpose, life_status: lifeStatus, full_name: name,
+          birth_date: birth || null, death_date: death || null, epitaph: epitaph || null, biography_raw: story || null
+        }));
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "No se pudo crear el borrador.");
         activeDraftId = result.id as string;
@@ -155,8 +156,7 @@ export function FreePreviewForm() {
       const selectedPhotos = Array.from(photos ?? []);
       const remainingPhotos = pendingPreviewPhotos(selectedPhotos, completedPhotoCount);
       for (const photo of remainingPhotos) {
-        const form = new FormData(); form.append("file", photo);
-        const upload = await fetch(`/api/preview-drafts/${activeDraftId}/photos`, { method: "POST", body: form });
+        const upload = await uploadPreviewPhotoRequest(activeDraftId, photo);
         const uploaded = await upload.json();
         if (!upload.ok) throw new Error(uploaded.error || "No se pudo cargar una fotografía.");
         completedPhotoCount += 1;
@@ -176,7 +176,7 @@ export function FreePreviewForm() {
       router.push("/preview/" + activeDraftId + "#recover=" + encodeURIComponent(recoveryToken!));
     } catch (cause) {
       if (activeDraftId) await refreshUploadedPhotoCount(activeDraftId);
-      setError(cause instanceof Error ? cause.message : "No se pudo crear la vista previa.");
+      setError(cause instanceof TypeError ? "Se interrumpió la conexión. Tu formulario se conserva; intentá nuevamente." : cause instanceof Error ? cause.message : "No se pudo crear la vista previa.");
     } finally {
       submitInFlight.current = false;
       setBusy(false);
