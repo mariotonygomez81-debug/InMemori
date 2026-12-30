@@ -25,6 +25,7 @@ from workers.private_memorial_audio import download_memorial_audio_track
 from workers.memorial_audio_cleanup import cleanup_private_memorial_audio
 from workers.runtime_config import positive_int
 from workers.visual_composition import automatic_visual_plan, scene_filter, STYLES
+from workers.video_title_cards import dedication_pages, write_title_card
 
 LOG = logging.getLogger("inmemori.renderer")
 PHOTO_BUCKET = os.getenv("RENDER_PHOTO_BUCKET", "memorial-uploads")
@@ -177,12 +178,29 @@ def render_slideshow(
     folder: Path,
     music: Path | None = None,
     visual_style: str = "auto",
+    title: str | None = None,
+    dedication: str | None = None,
 ) -> None:
     if not photos:
         raise RuntimeError("El homenaje no contiene fotografías.")
 
     plan = automatic_visual_plan(photo_aspect_ratios(photos), visual_style)
     segments: list[Path] = []
+
+    def add_card(kind: str, text: str, seconds: int) -> None:
+        image = folder / f"card-{kind}.png"
+        segment = folder / f"card-{kind}.mp4"
+        write_title_card(text, image, dedication=kind.startswith("dedication"))
+        run([
+            "ffmpeg", "-y", "-loop", "1", "-i", str(image), "-t", str(seconds),
+            "-filter_threads", "1", "-vf",
+            f"scale=1280:720,setsar=1,fade=t=in:st=0:d=0.5,fade=t=out:st={seconds - 0.5}:d=0.5,format=yuv420p",
+            "-r", "25", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", str(segment),
+        ])
+        segments.append(segment)
+
+    if title and title.strip():
+        add_card("opening", title, 3)
     for index, photo in enumerate(photos):
         segment = folder / f"segment-{index:03d}.mp4"
         run([
@@ -192,6 +210,10 @@ def render_slideshow(
             str(segment),
         ])
         segments.append(segment)
+
+    if dedication and dedication.strip():
+        for index, page in enumerate(dedication_pages(dedication)):
+            add_card(f"dedication-{index}", page, min(12, max(4, 2 + len(page.split()) // 3)))
 
     concat = folder / "concat.txt"
     concat.write_text(
@@ -223,7 +245,7 @@ def render_slideshow(
     elif narration:
         run([
             "ffmpeg", "-y", "-i", str(silent), "-i", str(narration),
-            "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
+            "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-af", "apad",
             "-c:a", "aac", "-b:a", "160k", "-shortest",
             "-movflags", "+faststart", str(output),
         ])
@@ -446,7 +468,9 @@ def process_job(db: Client, job: dict[str, Any]) -> None:
             else:
                 music = None
             style = (job.get("options") or {}).get("visual_style", "auto")
-            render_slideshow(photos, output, narration if has_audio else None, folder, music, visual_style=style if style in STYLES else "auto")
+            render_slideshow(photos, output, narration if has_audio else None, folder, music,
+                             visual_style=style if style in STYLES else "auto",
+                             title=data.get("full_name"), dedication=data.get("epitaph"))
             if not output.exists() or output.stat().st_size < 1024:
                 raise RuntimeError("FFmpeg no produjo un MP4 válido.")
 

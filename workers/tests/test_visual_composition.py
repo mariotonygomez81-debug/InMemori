@@ -79,6 +79,26 @@ class VisualCompositionTests(unittest.TestCase):
             self.assertGreater(top[0], top[2] + 80)
             self.assertGreater(bottom[2], bottom[0] + 80)
 
+    def test_title_and_dedication_cards(self):
+        from PIL import Image, ImageDraw, ImageFont
+        from workers.video_title_cards import dedication_pages, wrap_card_text, write_title_card
+        with tempfile.TemporaryDirectory() as folder:
+            opening = Path(folder) / "opening.png"
+            closing = Path(folder) / "closing.png"
+            write_title_card("María González", opening)
+            write_title_card("Siempre en nuestros recuerdos", closing, dedication=True)
+            with Image.open(opening) as image:
+                self.assertEqual(image.size, (1280, 720))
+            self.assertNotEqual(opening.read_bytes(), closing.read_bytes())
+        text = " ".join(["Una dedicatoria muy especial"] * 30)
+        pages = dedication_pages(text)
+        self.assertGreater(len(pages), 1)
+        self.assertEqual(" ".join(pages), text)
+        draw = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        font = ImageFont.truetype("DejaVuSerif.ttf", 32)
+        wrapped = wrap_card_text(draw, "A" * 100, font, 200)
+        self.assertTrue(all(draw.textlength(line, font=font) <= 200 for line in wrapped.splitlines()))
+
 
 if __name__ == "__main__":
     unittest.main()

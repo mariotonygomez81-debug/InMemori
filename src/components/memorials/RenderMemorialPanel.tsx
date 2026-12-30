@@ -270,7 +270,7 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
   return (
     <section className="space-y-4 border-t border-slate/10 pt-7" aria-live="polite">
       <div><h2 className="font-display text-2xl font-semibold">Video homenaje</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">El video se procesa en segundo plano. Primero se guarda en almacenamiento privado y luego se intenta subir al canal autorizado de YouTube con privacidad privada.</p></div>
+        <p className="mt-2 text-sm leading-6 text-slate-600">Los videos nuevos incluyen el nombre al inicio y, si escribiste una frase, una dedicatoria al final. El video se procesa en segundo plano. Primero se guarda en almacenamiento privado y luego se intenta subir al canal autorizado de YouTube con privacidad privada.</p></div>
 
       {!published && <section className="space-y-3 rounded-xl border border-slate/10 bg-white p-4" aria-labelledby="memorial-audio-title">
         <div><h3 id="memorial-audio-title" className="font-semibold">Música del homenaje</h3>
