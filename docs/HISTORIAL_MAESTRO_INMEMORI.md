@@ -10628,3 +10628,15 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Pruebas de contrato agregadas en `tests/admin-youtube.test.ts` para el render de fecha y los estados.
 - Cambios en GitHub únicamente; sin migración Supabase, escrituras remotas, cambios/deploy Render ni prueba visual E2E. CI automático pendiente.
 - Matriz ponderada conservada en 76,50% hasta comprobar migración autorizada y flujo real completo.
+
+## HITO 276 — consolidación del landmark de Avisos (2026-12-30)
+
+- Verificación previa: CI Hito 275 run 52801752519 SUCCESS sobre main HEAD `1e49fe3771a2491b62cc4827d837095a856237b7`. Job app-checks completó TypeScript estricto, suite de pruebas, ESLint y build Next.js en verde.
+- Hallazgo P0 UI/accesibilidad: `/dashboard?section=avisos` envolvía `NotificationCenter` en otra sección con el mismo `id="avisos"`; el componente repetía el landmark, margen y tarjeta, generando IDs duplicados y superficies anidadas.
+- Corrección en `src/app/dashboard/page.tsx`: landmark único con `aria-labelledby` y encabezado accesible. Corrección en `src/components/dashboard/NotificationCenter.tsx`: el componente ahora aporta solo contenido interior, sin segundo landmark ni tarjeta duplicada.
+- Regresión añadida en `tests/notifications.test.ts` para verificar el landmark único y la ausencia de una segunda sección con ese ID.
+- Commits de código/prueba: `5eb73c01603436c2be3538406fc1a921cc9ba077`, `0cc2832b1dfc7bd9d026017f91779ba55933176a`, `3afdd69384d23761b3c542af56595840540cffcb` (todos sobre main; CI automático se dispara con cada push).
+- Documentación actualizada append-only. Mejoras Futuras se leyó y no se modificó.
+- Sin migraciones Supabase, escrituras remotas, cambios ni despliegues Render. Sin afirmación de E2E visual.
+- Matriz ponderada: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total 76,50%. Se conserva la línea base por ser una corrección de estructura/accesibilidad sin evidencia E2E ni producción.
+- CI Hito 276: pendiente de resultado final al registrar esta entrada.
