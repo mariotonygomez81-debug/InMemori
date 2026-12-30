@@ -1,3 +1,4 @@
+import { movePreviewPhoto } from "../src/lib/preview-photo-selection";
 import { validatePreviewPhotoSelection } from "../src/lib/preview-photo-selection";
 import { createPreviewDraftRequest, uploadPreviewPhotoRequest } from "../src/lib/preview-requests";
 import test from "node:test";
@@ -372,4 +373,24 @@ test("shows accessible progress for acknowledged preview steps", () => {
   assert.ok(form.includes("value={progress.completed} max={progress.total}"));
   assert.ok(form.includes("Boolean(photoError)"));
   assert.ok(form.includes("setProgress(null)"));
+});
+
+
+test("reorders preview photos without mutating the original selection", () => {
+  const files = ["a.jpg", "b.png", "c.webp"];
+  assert.deepEqual(movePreviewPhoto(files, 2, 0), ["c.webp", "a.jpg", "b.png"]);
+  assert.deepEqual(movePreviewPhoto(files, 0, 1), ["b.png", "a.jpg", "c.webp"]);
+  assert.deepEqual(movePreviewPhoto(files, -1, 0), files);
+  assert.deepEqual(movePreviewPhoto(files, 0, 3), files);
+  assert.deepEqual(movePreviewPhoto(files, 0.5, 1), files);
+  assert.deepEqual(files, ["a.jpg", "b.png", "c.webp"]);
+});
+
+test("keeps preview photo ordering visible and locked once a draft starts", () => {
+  const form = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
+  const organizer = readFileSync("src/components/memorials/PreviewPhotoOrganizer.tsx", "utf8");
+  assert.ok(form.includes("canReorder={!draftStarted && !busy}"));
+  assert.ok(form.includes("movePreviewPhoto(current, index, destination)"));
+  assert.ok(organizer.includes("URL.revokeObjectURL"));
+  assert.ok(organizer.includes("Mover foto"));
 });
