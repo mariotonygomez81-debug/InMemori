@@ -168,19 +168,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </div>
 
             <div className="mt-6 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
-              <article className="flex min-w-0 flex-col rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
+              <article className="inmemori-workspace-stat flex min-w-0 flex-col rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis historias</span><Heart size={18} className="text-amber-700" aria-hidden="true" /></div>
                 <p className="mt-3 text-3xl font-semibold tabular-nums">{memorialsError ? "—" : memorialsCount ?? initialStories.length}</p>
                 <p className="mt-1 text-xs leading-5 text-slate-500">{memorialsError ? "Estado no disponible; actualizá para volver a consultar" : `${draftStoriesCount ?? draftCount} borradores y ${publishedStoriesCount ?? publishedStoryCount} publicaciones`}</p>
                 <Link href="/dashboard?section=historias" className="mt-4 inline-flex min-h-10 items-center gap-2 self-start text-xs font-bold text-[#76502F] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]">Abrir biblioteca <ArrowUpRight size={14} aria-hidden="true" /></Link>
               </article>
-              <article className="flex min-w-0 flex-col rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
+              <article className="inmemori-workspace-stat flex min-w-0 flex-col rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis órdenes</span><ShoppingBag size={18} className="text-amber-700" aria-hidden="true" /></div>
                 <p className="mt-3 text-3xl font-semibold tabular-nums">{ordersError ? "—" : ordersCount !== null ? ordersCount : ordersHasMore ? `${initialOrders.length}+` : initialOrders.length}</p>
                 <p className="mt-1 text-xs leading-5 text-slate-500">{ordersError ? "Estado no disponible; actualizá para volver a consultar" : `${verifiedPaidOrdersCount ?? paidOrderCount} pagos verificados${verifiedPaidOrdersCount === null ? " entre las primeras órdenes cargadas" : " en total"}`}</p>
                 <Link href="/dashboard?section=ordenes" className="mt-4 inline-flex min-h-10 items-center gap-2 self-start text-xs font-bold text-[#76502F] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]">Ver seguimiento <ArrowUpRight size={14} aria-hidden="true" /></Link>
               </article>
-              <article className="flex min-w-0 flex-col rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)] sm:col-span-2 2xl:col-span-1">
+              <article className="inmemori-workspace-stat flex min-w-0 flex-col rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)] sm:col-span-2 2xl:col-span-1">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Tu cuenta</span><UserRound size={18} className="text-amber-700" aria-hidden="true" /></div>
                 <p className="mt-3 truncate text-lg font-semibold">{profile?.full_name || "Completá tu perfil"}</p>
                 <p className="mt-1 text-xs leading-5 text-slate-500">Datos personales y contacto</p>
