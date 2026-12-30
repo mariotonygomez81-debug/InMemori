@@ -4299,3 +4299,10 @@ La generación automática y los estilos se incorporan en Hito 270. La revisión
 - Prueba de contrato ampliada para impedir la regresión de estructura duplicada.
 - Cambios solo en GitHub. Sin migraciones ni escrituras remotas Supabase, sin cambios/deploy Render. CI automático pendiente.
 - Matriz ponderada conservada en 76,50%: una corrección estructural sin E2E visual ni evidencia de operación no justifica elevar el avance.
+
+## HITO 277 — corrección de cierre JSX detectado por CI (2026-12-30)
+
+- El CI #2359 (run 52802694724) falló en TypeScript estricto: `NotificationCenter.tsx(184,7): TS17002 Expected corresponding JSX closing tag for 'div'`. El cambio de Hito 276 había sustituido el elemento raíz `section` por `div`, pero dejó el cierre `</section>`.
+- Se corrigió el cierre a `</div>` en `src/components/dashboard/NotificationCenter.tsx`, commit `792367f7720f290464257ab420b206c7dbe24603` sobre main. Esperar el CI automático posterior antes de dar por cerrada la corrección.
+- CI #2358 (run 52802682365) SUCCESS para el commit previo de dashboard; no sustituye la verificación del HEAD corregido. No se aplicaron migraciones, no hubo escrituras Supabase ni cambios/deploy Render.
+- La matriz ponderada sigue en 76,50% hasta CI final y siguiente validación funcional.
