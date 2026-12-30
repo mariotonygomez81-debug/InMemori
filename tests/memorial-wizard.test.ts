@@ -183,7 +183,7 @@ test("linked memorial editor locks every editable field during an in-flight save
 
 test("render enqueue reconciles durable job state after an ambiguous network response", () => {
   const panel = readFileSync("src/components/memorials/RenderMemorialPanel.tsx", "utf8");
-  const enqueueStart = panel.indexOf("async function enqueueRender()");
+  const enqueueStart = panel.indexOf("async function enqueueRender(");
   const enqueueEnd = panel.indexOf("async function retryYouTube()", enqueueStart);
   assert.ok(enqueueStart >= 0 && enqueueEnd > enqueueStart);
   const enqueue = panel.slice(enqueueStart, enqueueEnd);
