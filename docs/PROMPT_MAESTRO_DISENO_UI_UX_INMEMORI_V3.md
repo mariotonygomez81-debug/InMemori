@@ -1626,3 +1626,10 @@ En el panel de video, ofrecer una acción principal «Generar video automáticam
 ## HITO 275 — estado de aprobación YouTube comprensible y accesible
 
 La vista de titular debe comunicar por separado la autorización persistida y el avance de la subida. Presentar fecha semántica de aprobación y estados diferenciados: pendiente, en curso, subido y reintento requerido. No afirmar que una subida futura ya ocurrió ni pedir una segunda aprobación cuando la primera sigue vigente. Los timestamps inválidos deben degradar a «fecha no disponible» sin romper la pantalla. Mantener explicación de privacidad no listada, lectura clara y responsive. Pruebas de contrato cubren estados y fechas inválidas. Sin migración, escritura de datos remotos, despliegue ni E2E visual no se declara operación real.
+
+## HITO 276 — landmark único para Avisos (2026-12-30)
+
+- La pantalla Avisos debe tener un único landmark de sección con nombre accesible. El contenedor de la página conserva `id="avisos"`; el componente `NotificationCenter` no debe repetir el identificador ni anidar otra sección equivalente.
+- Evitar superficies/tarjetas duplicadas entre el layout de la ruta y el componente funcional. El componente interno aporta contenido, filtros, lista, paginación y feedback; el layout define la superficie de pantalla.
+- Mantener navegación por teclado, anuncios de estado, errores accesibles, responsive y la identidad editorial InMemori. No modificar contratos de API ni persistencia para resolver un defecto de composición visual.
+- Prueba de contrato en `tests/notifications.test.ts`. CI automático pendiente; sin E2E visual ni despliegue acreditado.
