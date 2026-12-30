@@ -10,3 +10,13 @@ export function validatePreviewPhotoSelection(files: readonly Pick<File, "type" 
   }
   return null;
 }
+
+/** Devuelve una nueva selección en el orden en que se cargarán las fotos. */
+export function movePreviewPhoto<T>(files: readonly T[], index: number, destination: number): T[] {
+  const result = [...files];
+  if (!Number.isInteger(index) || !Number.isInteger(destination) ||
+      index < 0 || destination < 0 || index >= result.length || destination >= result.length) return result;
+  const [file] = result.splice(index, 1);
+  result.splice(destination, 0, file);
+  return result;
+}
