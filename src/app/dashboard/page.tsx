@@ -178,7 +178,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
           {selectedSection === "ordenes" && <section id="ordenes" className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Compras y seguimiento</p><h2 className="mt-1 font-display text-2xl font-semibold">Mis órdenes</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">Podés crear una vista previa privada sin pagar; las herramientas completas de tu plan se habilitan al confirmar el pago.</p></div>
+              <div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Compras y seguimiento</p><h1 className="mt-1 font-display text-2xl font-semibold">Mis órdenes</h1><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">Podés crear una vista previa privada sin pagar; las herramientas completas de tu plan se habilitan al confirmar el pago.</p></div>
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{ordersError ? "Órdenes no disponibles" : `${initialOrders.length} órdenes cargadas`}</span>
             </div>
             {ordersError ? <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">No se pudieron cargar tus órdenes. Volvé a intentar más tarde.</p> : (
@@ -187,13 +187,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </section>}
 
           {selectedSection === "crear" && <section id="crear" className="inmemori-workspace-panel inmemori-workspace-create mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
-            <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Empezá por una historia</p><h2 className="mt-1 font-display text-2xl font-semibold">Crear una historia</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Elegí el propósito de tu historia y guardá una vista previa privada. Podés revisar y editar antes de decidir si querés publicarla.</p></div>
+            <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Empezá por una historia</p><h1 className="mt-1 font-display text-2xl font-semibold">Crear una historia</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Elegí el propósito de tu historia y guardá una vista previa privada. Podés revisar y editar antes de decidir si querés publicarla.</p></div>
             <CreateMemorialForm />
           </section>}
 
           {selectedSection === "historias" && <section id="historias" className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Tu biblioteca personal</p><h2 className="mt-1 font-display text-2xl font-semibold">Mis historias</h2><p className="mt-1 text-sm text-slate-500">Encontrá, filtrá y administrá tus borradores y publicaciones.</p></div>
+              <div><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Tu biblioteca personal</p><h1 className="mt-1 font-display text-2xl font-semibold">Mis historias</h1><p className="mt-1 text-sm text-slate-500">Encontrá, filtrá y administrá tus borradores y publicaciones.</p></div>
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{memorialsError ? "No disponible" : `${memorials?.length ?? 0} historias`}</span>
             </div>
             {memorialsError ? <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">No se pudieron cargar tus historias. Volvé a intentar más tarde.</p> : (
@@ -204,7 +204,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           {selectedSection === "soporte" && <section id="soporte" className="inmemori-workspace-panel mt-8 scroll-mt-36 p-6 sm:p-8"><h1 className="mb-5 font-display text-3xl font-semibold">Soporte</h1><SupportCenter /></section>}
 
           {selectedSection === "cuenta" && <section id="cuenta" className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-            <div className="mb-5"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Preferencias personales</p><h2 className="mt-1 font-display text-2xl font-semibold">Tu cuenta</h2><p className="mt-1 text-sm text-slate-500">Mantené actualizados tus datos de contacto.</p></div>
+            <div className="mb-5"><p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Preferencias personales</p><h1 className="mt-1 font-display text-2xl font-semibold">Tu cuenta</h1><p className="mt-1 text-sm text-slate-500">Mantené actualizados tus datos de contacto.</p></div>
             <div className="max-w-xl"><AccountProfileForm userId={user.id} initialFullName={profile?.full_name ?? ""} initialPhone={profile?.phone ?? ""} email={user.email ?? ""} role={profile?.role ?? "user"} /></div>
             <AccountDataExport />
             <AccountDeletionRequest email={user.email ?? ""} />
