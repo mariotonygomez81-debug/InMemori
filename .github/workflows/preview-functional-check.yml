@@ -40,7 +40,7 @@ jobs:
             await page.getByRole("button", { name: "Crear mi vista previa gratis" }).click();
             await Promise.race([
               page.waitForURL("**/preview/**", { timeout: 120000 }),
-              page.getByRole("alert").waitFor({ timeout: 120000 }).then(async () => { throw new Error("Formulario: " + await page.getByRole("alert").innerText()); })
+              page.locator("form [role=alert]").waitFor({ timeout: 120000 }).then(async () => { throw new Error("Formulario: " + await page.locator("form [role=alert]").innerText()); })
             ]);
             console.log("Vista previa abierta correctamente.");
           } finally { await browser.close(); }
