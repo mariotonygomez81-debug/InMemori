@@ -42,7 +42,6 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
     if (!shouldRequestOrderFilter({ status: filter, query: appliedQuery }, { status: nextFilter, query: nextQuery }, loadingFilter, retry)) return;
     const requestId = ++requestRef.current;
     loadingRef.current = false;
-    setFilter(nextFilter); setAppliedQuery(nextQuery); setLoadedOrders([]); setHasMore(false); setNextOffset(0);
     setLoadingFilter(true); setLoadingMore(false); setLoadMoreError(""); setFilterError("");
     try {
       const params = new URLSearchParams({ offset: "0", status: nextFilter, q: nextQuery });
@@ -58,6 +57,7 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
         || (result.page.hasMore && (!Number.isSafeInteger(result.page.nextOffset) || Number(result.page.nextOffset) <= 0))
         || (!result.page.hasMore && result.page.nextOffset !== null)) throw new Error("La respuesta del historial está incompleta. Volvé a intentar.");
       if (requestId !== requestRef.current) return;
+      setFilter(nextFilter); setAppliedQuery(nextQuery);
       setLoadedOrders(result.orders as Order[]); setHasMore(result.page.hasMore);
       setNextOffset(typeof result.page.nextOffset === "number" ? result.page.nextOffset : result.orders.length);
     } catch (error) {
