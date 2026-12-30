@@ -47,7 +47,7 @@ test("enabled UI uploads, lists and retires private tracks without exposing stor
 });
 
 test("render request binds per-job custom music to the selected track UUID and stays gated off", () => {
-  assert.match(component, /JSON\.stringify\(\{ \.\.\.audioOptions, visual_style: visualStyle, new_version: newVersion \}\)/);
+  assert.match(component, /JSON\.stringify\(\{ \.\.\.audioOptions, visual_style: visualStyle \}\)/);
   assert.match(component, /music_track_id: track\.id/);
   assert.match(renderRoute, /audioOptions\.music_track === "memorial_track" && !isMemorialAudioFeatureEnabled\(\)/);
   assert.equal(renderAudioOptionsSchema.safeParse({voice_id:"es-AR-ElenaNeural",include_narration:true,music_track:"memorial_track",music_track_id:"123e4567-e89b-42d3-a456-426614174000"}).success,true);
