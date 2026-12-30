@@ -174,7 +174,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </div>
           </section>}
 
-          {selectedSection === "avisos" && <section id="avisos" className="inmemori-workspace-panel mt-8 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 sm:p-8"><h1 className="mb-5 font-display text-3xl font-semibold">Avisos</h1><NotificationCenter /></section>}
+          {selectedSection === "avisos" && <section id="avisos" aria-labelledby="avisos-heading" className="scroll-mt-36"><h1 id="avisos-heading" className="sr-only">Avisos</h1><NotificationCenter /></section>}
 
           {selectedSection === "ordenes" && <section id="ordenes" className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
