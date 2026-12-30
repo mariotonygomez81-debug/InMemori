@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { VideoPreviewPlayer } from "./VideoPreviewPlayer";
 import { PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS } from "@/lib/private-video-playback";
 
 export default function PrivateMemorialVideoPlayback({ slug }: { slug: string }) {
@@ -26,8 +27,6 @@ export default function PrivateMemorialVideoPlayback({ slug }: { slug: string })
     const version = ++requestVersion.current;
     setBusy(true);
     setError("");
-    setUrl("");
-    setExpiresIn(null);
     setLoginRequired(false);
     try {
       const response = await fetch(`/api/memorials/by-slug/${encodeURIComponent(requestedSlug)}/private-video`, {
@@ -36,7 +35,7 @@ export default function PrivateMemorialVideoPlayback({ slug }: { slug: string })
         credentials: "same-origin"
       });
       const result = await response.json();
-      if (version !== requestVersion.current) return;
+      if (version !== requestVersion.current) return null;
       if (response.status === 401) { setLoginRequired(true); setLoginSlug(requestedSlug); }
       if (!response.ok || typeof result.url !== "string" || result.expiresIn !== PRIVATE_VIDEO_SIGNED_URL_TTL_SECONDS) {
         throw new Error(result.error || "No se pudo habilitar el video privado.");
@@ -44,8 +43,10 @@ export default function PrivateMemorialVideoPlayback({ slug }: { slug: string })
       setUrl(result.url);
       setPlaybackSlug(requestedSlug);
       setExpiresIn(result.expiresIn);
+      return result.url as string;
     } catch (reason) {
       if (version === requestVersion.current) setError(reason instanceof Error ? reason.message : "No se pudo habilitar el video privado.");
+      return null;
     } finally {
       if (version === requestVersion.current) setBusy(false);
     }
@@ -57,17 +58,15 @@ export default function PrivateMemorialVideoPlayback({ slug }: { slug: string })
       <p className="mt-2 text-sm leading-6 text-amber-950">
         La copia MP4 permanece en almacenamiento privado. Solo el titular autenticado puede solicitar una reproducción temporal; los visitantes no reciben acceso al archivo.
       </p>
-      <button type="button" onClick={() => void requestPlayback()} disabled={busy} className="mt-3 rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
-        {busy ? "Verificando titularidad…" : url ? "Renovar acceso temporal" : "Reproducir MP4 privado"}
-      </button>
+      {!url && <button type="button" onClick={() => void requestPlayback()} disabled={busy} className="mt-3 rounded-full bg-[#0F172A] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
+        {busy ? "Verificando titularidad…" : "Reproducir MP4 privado"}
+      </button>}
       {error && <p role="alert" className="mt-3 text-sm text-red-800">{error}</p>}
       {loginRequired && loginSlug === slug && <Link href={`/login?next=${encodeURIComponent(`/m/${slug}`)}`} className="mt-3 inline-flex rounded-full border border-amber-800 px-4 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-100">
         Iniciar sesión como titular y volver al homenaje
       </Link>}
       {url && playbackSlug === slug && <div className="mt-4 space-y-2">
-        <video controls playsInline preload="none" src={url} className="w-full rounded-xl bg-black" onError={() => setError("El enlace temporal venció o el archivo no pudo reproducirse. Solicitá un acceso nuevo.")}>
-          Tu navegador no puede reproducir este video.
-        </video>
+        <VideoPreviewPlayer src={url} onRenew={requestPlayback} renewing={busy} />
         <p className="text-xs text-slate-600">Acceso temporal válido durante {expiresIn} segundos. No se guarda en la copia sin conexión ni se publica en YouTube.</p>
       </div>}
     </section>
