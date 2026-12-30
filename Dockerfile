@@ -15,7 +15,7 @@ ENV NODE_ENV=production \
     PORT=3000 \
     NEXT_HOST=0.0.0.0
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ffmpeg python3 python3-venv ca-certificates tini bash \
+      ffmpeg fonts-dejavu-core python3 python3-venv ca-certificates tini bash \
     && rm -rf /var/lib/apt/lists/* \
     && python3 -m venv /opt/inmemori-venv
 ENV PATH="/opt/inmemori-venv/bin:${PATH}"
