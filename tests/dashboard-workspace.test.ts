@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 
 const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
 const storyCollection = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");
+const orderCollection = readFileSync(join(process.cwd(), "src/components/dashboard/OrderCollection.tsx"), "utf8");
 const supportCenter = readFileSync(join(process.cwd(), "src/components/dashboard/SupportCenter.tsx"), "utf8");
 const orderStatusItem = readFileSync(join(process.cwd(), "src/components/dashboard/OrderStatusItem.tsx"), "utf8");
 const landing = readFileSync(join(process.cwd(), "src/components/marketing/LifeFirstLanding.tsx"), "utf8");
@@ -998,4 +999,15 @@ test("Hito 251 renders one authenticated workspace screen at a time with persist
 test("User workspace restores bottom navigation without a mobile drawer", () => {
   assert.match(dashboard, /<nav aria-label="Accesos rápidos"/);
   assert.doesNotMatch(dashboard, /WorkspaceMenuDrawer/);
+});
+
+
+test("Hito 282 keeps the current order list visible until a replacement filter succeeds", () => {
+  const filterStart = orderCollection.slice(orderCollection.indexOf("async function changeFilter"), orderCollection.indexOf("async function loadMore"));
+  assert.doesNotMatch(filterStart, /setLoadedOrders\(\[\]\)/);
+  assert.doesNotMatch(filterStart, /setHasMore\(false\)/);
+  assert.match(filterStart, /setFilter\(nextFilter\); setAppliedQuery\(nextQuery\);/);
+  assert.match(filterStart, /if \(requestId === requestRef.current\) setFilterError/);
+  assert.match(orderCollection, /loadingFilter \? "Actualizando órdenes…"/);
+  assert.match(orderCollection, /Búsqueda pendiente de reintento/);
 });
