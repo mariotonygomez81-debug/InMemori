@@ -1,6 +1,10 @@
 import { z } from "zod";
 
+export const visualStyleSchema = z.enum(["auto", "delicate", "warm", "classic"]);
+export type VisualStyle = z.infer<typeof visualStyleSchema>;
+
 const sharedAudioOptions = {
+  visual_style: visualStyleSchema.optional(),
   voice_id: z.enum(["es-AR-ElenaNeural", "es-AR-TomasNeural"]),
   include_narration: z.boolean(),
 };

@@ -4253,3 +4253,12 @@ Cálculo: (15×85 + 20×85 + 15×85 + 10×70 + 10×65 + 10×70 + 10×65 + 10×70
 La validación final de la aplicación #2292 (run \`52588395909\`) sobre el commit \`5edc1017c9e2cb4e985d14ac51958828b8b9e97f\` terminó SUCCESS: TypeScript estricto SUCCESS, 482/482 pruebas PASS, npm audit 0 vulnerabilidades y ESLint 0 errores/5 warnings. El contrato Docker #1747 (run \`52587981520\`) también terminó SUCCESS.
 
 Refinamiento de compatibilidad: los campos \`story_purpose\` y \`life_status\` del schema pagado son opcionales para clientes anteriores. La creación aplica defaults en el servidor (\`memorial\` y \`not_specified\`); la edición conserva los valores existentes si una petición antigua no incluye esos campos. Así, un cliente anterior no borra silenciosamente el propósito/estado al guardar. Las matrices API de seguridad reflejan las 67 rutas, incluida \`/api/health/live\`. La puntuación vigente se mantiene en **76,50%**.
+
+
+## Requisito 1.0 — Generación automática de videos de homenaje
+
+El titular puede crear un video a partir de sus fotografías con una sola acción. InMemori propone tiempos, movimientos suaves y transiciones mediante planificación asistida por IA y genera el MP4 con FFmpeg. El planificador local mantiene el flujo cuando la IA no está disponible. La IA recibe solo cantidad y proporciones de imágenes, sin fotografías ni datos personales.
+
+El usuario puede elegir un estilo automático, delicado, cercano o clásico, ordenar fotos y configurar narración y música autorizada. Debe poder revisar el video resultante, pedir otra versión y aprobarlo antes de enviarlo a YouTube o vincularlo al QR. Conservar originales y evitar alterar rostros. Los errores deben permitir reintentar sin perder preferencias.
+
+La generación automática y los estilos se incorporan en Hito 270. La revisión y aprobación explícita antes del envío externo quedan pendientes de implementación y verificación. Verificar la disponibilidad de GEMINI_API_KEY en el worker y el procesamiento FFmpeg real antes de declarar el recorrido completo.

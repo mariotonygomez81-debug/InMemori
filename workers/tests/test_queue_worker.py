@@ -358,7 +358,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, mock.patch.object(
             worker, "download_photos", return_value=[Path("photo.jpg")]
         ), mock.patch.object(worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)), mock.patch.object(
-            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"x" * 2048)
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None, **_kwargs: output.write_bytes(b"x" * 2048)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
             first_update = dict(db.updates[-1])
@@ -380,7 +380,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         ), mock.patch.object(
             worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)
         ), mock.patch.object(
-            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"x" * 2048)
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None, **_kwargs: output.write_bytes(b"x" * 2048)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
         self.assertEqual(db.job["status"], "completed")
@@ -407,7 +407,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         ), mock.patch.object(
             worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)
         ), mock.patch.object(
-            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(content)
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None, **_kwargs: output.write_bytes(content)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, job)
         self.assertEqual(db.job["status"], "completed")
@@ -433,7 +433,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         ), mock.patch.object(
             worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)
         ), mock.patch.object(
-            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"new mp4" * 300)
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None, **_kwargs: output.write_bytes(b"new mp4" * 300)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
         self.assertEqual(db.job["status"], "completed")
@@ -449,7 +449,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         ), mock.patch.object(
             worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)
         ), mock.patch.object(
-            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"late mp4" * 300)
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None, **_kwargs: output.write_bytes(b"late mp4" * 300)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
         self.assertEqual(db.job["status"], "pending")
@@ -463,7 +463,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         with mock.patch.object(worker, "download_photos", return_value=[Path("photo.jpg")]), mock.patch.object(
             worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)
         ), mock.patch.object(
-            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"late mp4" * 300)
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None, **_kwargs: output.write_bytes(b"late mp4" * 300)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
         self.assertEqual(db.job["status"], "completed")
@@ -478,7 +478,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         ), mock.patch.object(
             worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)
         ), mock.patch.object(
-            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"uncertain mp4" * 200)
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None, **_kwargs: output.write_bytes(b"uncertain mp4" * 200)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
         self.assertEqual(db.job["status"], "processing")
@@ -494,7 +494,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         ), mock.patch.object(
             worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)
         ), mock.patch.object(
-            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"retry mp4" * 300)
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None, **_kwargs: output.write_bytes(b"retry mp4" * 300)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
         self.assertEqual(len(db.uploads), 1)
@@ -502,7 +502,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         with mock.patch.object(worker, "download_photos", return_value=[Path("photo.jpg")]), mock.patch.object(
             worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)
         ), mock.patch.object(
-            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"retry mp4" * 300)
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None, **_kwargs: output.write_bytes(b"retry mp4" * 300)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
         self.assertEqual(db.job["status"], "completed")
@@ -516,7 +516,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         ), mock.patch.object(
             worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)
         ), mock.patch.object(
-            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"absent mp4" * 300)
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None, **_kwargs: output.write_bytes(b"absent mp4" * 300)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
         self.assertEqual(db.job["status"], "pending")
@@ -541,7 +541,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         ), mock.patch.object(
             worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)
         ), mock.patch.object(
-            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(content)
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None, **_kwargs: output.write_bytes(content)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
         self.assertEqual(db.job["status"], "completed")
@@ -558,7 +558,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         ), mock.patch.object(
             worker, "synthesize_narration", new=mock.AsyncMock(return_value=False)
         ), mock.patch.object(
-            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"completion mp4" * 200)
+            worker, "render_slideshow", side_effect=lambda _photos, output, _audio, _folder, _music=None, **_kwargs: output.write_bytes(b"completion mp4" * 200)
         ), mock.patch.object(worker, "write_heartbeat"):
             worker.process_job(db, dict(db.job))
         self.assertEqual(db.job["status"], "completed")
@@ -608,7 +608,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
             worker, "download_memorial_audio_track", return_value=private_track
         ) as download_track, mock.patch.object(
             worker, "render_slideshow",
-            side_effect=lambda _photos, output, _audio, _folder, _music=None: output.write_bytes(b"x" * 2048),
+            side_effect=lambda _photos, output, _audio, _folder, _music=None, **_kwargs: output.write_bytes(b"x" * 2048),
         ) as render, mock.patch.object(worker, "write_heartbeat"), mock.patch.object(
             worker, "MEMORIAL_AUDIO_WORKER_RELEASED", True
         ):
@@ -652,7 +652,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
             narration = folder / "voice.mp3"; narration.write_bytes(b"voice")
             music = folder / "music.mp3"; music.write_bytes(b"music")
             output = folder / "output.mp4"
-            with mock.patch.object(worker, "run") as run_mock:
+            with mock.patch.object(worker, "run") as run_mock, mock.patch.object(worker, "photo_aspect_ratios", return_value=[1.5]):
                 worker.render_slideshow([photo], output, narration, folder, music)
             final_command = run_mock.call_args_list[-1].args[0]
             filter_graph = final_command[final_command.index("-filter_complex") + 1]
@@ -669,7 +669,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
             photo = folder / "photo.jpg"; photo.write_bytes(b"photo")
             music = folder / "music.mp3"; music.write_bytes(b"music")
             output = folder / "output.mp4"
-            with mock.patch.object(worker, "run") as run_mock:
+            with mock.patch.object(worker, "run") as run_mock, mock.patch.object(worker, "photo_aspect_ratios", return_value=[1.5]):
                 worker.render_slideshow([photo], output, None, folder, music)
             final_command = run_mock.call_args_list[-1].args[0]
             self.assertIn("[1:a]volume=0.18[aout]", final_command)
@@ -682,7 +682,7 @@ class RenderQueueLifecycleTests(unittest.TestCase):
             photo = folder / "photo.jpg"; photo.write_bytes(b"photo")
             narration = folder / "voice.mp3"; narration.write_bytes(b"voice")
             output = folder / "output.mp4"
-            with mock.patch.object(worker, "run") as run_mock:
+            with mock.patch.object(worker, "run") as run_mock, mock.patch.object(worker, "photo_aspect_ratios", return_value=[1.5]):
                 worker.render_slideshow([photo], output, narration, folder)
             final_command = run_mock.call_args_list[-1].args[0]
             self.assertIn("1:a:0", final_command)

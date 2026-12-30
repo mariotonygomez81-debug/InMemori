@@ -1,0 +1,31 @@
+name: Automatic visual composition
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "workers/visual_composition.py"
+      - "workers/queue_worker.py"
+      - "workers/tests/test_visual_composition.py"
+      - ".github/workflows/visual-composition.yml"
+  push:
+    branches: [main]
+    paths:
+      - "workers/visual_composition.py"
+      - "workers/queue_worker.py"
+      - "workers/tests/test_visual_composition.py"
+      - ".github/workflows/visual-composition.yml"
+permissions:
+  contents: read
+jobs:
+  composition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Validate composition and FFmpeg filters
+        run: python -m unittest -v workers.tests.test_visual_composition

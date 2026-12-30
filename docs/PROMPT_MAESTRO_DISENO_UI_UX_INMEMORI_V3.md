@@ -1602,3 +1602,8 @@ El primer paso del asistente vinculado a una orden pagada debe incluir controles
 
 ### Hito 255 — preservación de propósito y estado en actualizaciones antiguas
 El schema acepta opcionalmente \`story_purpose\` y \`life_status\` para no romper clientes existentes. El servidor aplica los valores predeterminados al crear una historia pagada y, al editar, conserva el propósito y estado almacenados cuando el payload anterior no los envía. La prueba de contrato también verifica el inventario actualizado de 67 rutas API, incluida la ruta de liveness. CI final #2292: 482/482 PASS; TypeScript y ESLint aprobados (0 errores, 5 warnings); contrato Docker #1747 SUCCESS. No equivale a E2E visual ni a despliegue.
+
+
+## Video automático — requisitos de interfaz
+
+En el panel de video, ofrecer una acción principal «Generar video automáticamente» y un estilo preseleccionado. Los controles de estilo, voz y música son opcionales y comprensibles. Informar que la IA recibe únicamente cantidad y proporciones de fotos. El titular debe poder revisar el resultado, solicitar otra versión y aprobar antes del envío externo. Esta última etapa requiere implementación y prueba de extremo a extremo.
