@@ -50,8 +50,34 @@ class VisualCompositionTests(unittest.TestCase):
             for motion in ("zoom_in", "zoom_out", "pan_left", "pan_right", "still"):
                 with self.subTest(motion=motion):
                     subprocess.run(["ffmpeg", "-v", "error", "-loop", "1", "-i", str(image),
-                                    "-vf", scene_filter({"seconds": 4, "motion": motion}),
+                                    "-filter_threads", "1", "-vf", scene_filter({"seconds": 4, "motion": motion}),
                                     "-frames:v", "2", "-f", "null", "-"], check=True, capture_output=True)
+
+
+    def test_portrait_keeps_top_and_bottom_in_frame(self):
+        import shutil
+        if not shutil.which("ffmpeg"):
+            self.skipTest("FFmpeg no disponible")
+        with tempfile.TemporaryDirectory() as folder:
+            image = Path(folder) / "portrait.ppm"
+            width, height = 60, 180
+            rows = [bytes(([255, 0, 0] if y < 10 else [0, 0, 255] if y >= height - 10 else [0, 180, 0]) * width)
+                    for y in range(height)]
+            image.write_bytes(f"P6\n{width} {height}\n255\n".encode() + b"".join(rows))
+            result = subprocess.run([
+                "ffmpeg", "-v", "error", "-loop", "1", "-i", str(image), "-filter_threads", "1",
+                "-vf", scene_filter({"seconds": 4, "motion": "still"}, fps=1) + ",scale=160:90",
+                "-frames:v", "2", "-fps_mode", "passthrough", "-threads:v", "1", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"
+            ], check=True, capture_output=True)
+            frame_size = 160 * 90 * 3
+            self.assertEqual(len(result.stdout), frame_size * 2)
+            frame = result.stdout[frame_size:]
+            def pixel(x, y):
+                offset = (y * 160 + x) * 3
+                return frame[offset:offset + 3]
+            top, bottom = pixel(80, 6), pixel(80, 83)
+            self.assertGreater(top[0], top[2] + 80)
+            self.assertGreater(bottom[2], bottom[0] + 80)
 
 
 if __name__ == "__main__":

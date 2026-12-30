@@ -187,7 +187,7 @@ def render_slideshow(
         segment = folder / f"segment-{index:03d}.mp4"
         run([
             "ffmpeg", "-y", "-loop", "1", "-i", str(photo), "-t", str(plan[index]["seconds"]),
-            "-vf", scene_filter(plan[index]),
+            "-filter_threads", "1", "-vf", scene_filter(plan[index]),
             "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
             str(segment),
         ])

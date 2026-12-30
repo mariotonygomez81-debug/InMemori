@@ -85,13 +85,20 @@ def scene_filter(scene: dict[str, Any], fps: int = 25) -> str:
         "pan_right": "1.08",
         "still": "1",
     }[motion]
+    # Restrict the camera travel so the foreground remains inside the frame.
+    center = "(iw-iw/zoom)/2"
     x = {
-        "pan_left": f"(iw-iw/zoom)*(1-on/{last})",
-        "pan_right": f"(iw-iw/zoom)*on/{last}",
-    }.get(motion, "iw/2-iw/zoom/2")
+        "pan_left": f"{center}+(iw-iw/zoom)*0.15*(1-2*on/{last})",
+        "pan_right": f"{center}+(iw-iw/zoom)*0.15*(2*on/{last}-1)",
+    }.get(motion, center)
     fade = min(0.5, scene["seconds"] / 4)
     return (
-        "scale=1600:900:force_original_aspect_ratio=increase,crop=1600:900,"
+        # The sharp foreground fits completely; only the blurred backdrop is cropped.
+        "split=2[bg][fg];"
+        "[bg]scale=1600:900:force_original_aspect_ratio=increase,crop=1600:900,setsar=1,"
+        "boxblur=20:2,eq=brightness=-0.10:saturation=0.75[blurred];"
+        "[fg]scale=1440:810:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[fit];"
+        "[blurred][fit]overlay=(W-w)/2:(H-h)/2,"
         f"zoompan=z='{zoom}':x='{x}':y='ih/2-ih/zoom/2':d={frames}:s=1280x720:fps={fps},"
         f"fade=t=in:st=0:d={fade},fade=t=out:st={scene['seconds'] - fade}:d={fade},format=yuv420p"
     )
