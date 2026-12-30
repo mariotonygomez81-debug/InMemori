@@ -162,6 +162,14 @@ def resolve_music_track(configured_path: str | None) -> Path | None:
     return resolved
 
 
+def photo_aspect_ratios(photos: list[Path]) -> list[float]:
+    ratios = []
+    for photo in photos:
+        with Image.open(photo) as image:
+            ratios.append(round(image.width / max(1, image.height), 2))
+    return ratios
+
+
 def render_slideshow(
     photos: list[Path],
     output: Path,
@@ -173,11 +181,7 @@ def render_slideshow(
     if not photos:
         raise RuntimeError("El homenaje no contiene fotografías.")
 
-    ratios = []
-    for photo in photos:
-        with Image.open(photo) as image:
-            ratios.append(round(image.width / max(1, image.height), 2))
-    plan = automatic_visual_plan(ratios, visual_style)
+    plan = automatic_visual_plan(photo_aspect_ratios(photos), visual_style)
     segments: list[Path] = []
     for index, photo in enumerate(photos):
         segment = folder / f"segment-{index:03d}.mp4"
