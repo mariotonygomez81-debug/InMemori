@@ -60,6 +60,10 @@ test("customer dashboard exposes persistent order and support notifications", ()
   assert.match(ui, /Marcar como leída/);
   assert.match(ui, /Ver conversación/);
   assert.match(ui, /Ver pedido/);
+  assert.match(ui, /item\\.href === "\/dashboard#ordenes"/);
+  assert.match(ui, /dashboard\\?section=ordenes/);
+  assert.match(ui, /dashboard\\?section=soporte/);
+  assert.match(ui, /Link href=\\{destination\\}/);
   assert.match(dashboard, /<section id="avisos" aria-labelledby="avisos-heading"/);
   assert.match(dashboard, /<h1 id="avisos-heading" className="sr-only">Avisos<\/h1>/);
   assert.match(ui, /<div aria-busy=\{loading \|\| loadingMore\} className="min-w-0">/);
