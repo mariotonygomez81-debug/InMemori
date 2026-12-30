@@ -4290,3 +4290,12 @@ La generación automática y los estilos se incorporan en Hito 270. La revisión
 - Alcance exclusivamente de código y documentación en GitHub. No se modifica el worker, no se aplica la migración 20261230170000_youtube_owner_upload_approval.sql, no se escriben datos remotos y no se cambia ni despliega Render.
 - CI automático pendiente tras el commit. La validación automatizada del código debe completarse antes de cerrar el hito; no se afirma prueba visual E2E ni operación real en YouTube.
 - La matriz ponderada conserva **76,50%** hasta disponer de evidencia de migración aplicada y recorrido E2E real. No se altera el backlog Mejoras Futuras.
+
+## HITO 276 — estructura única y accesible de Avisos (2026-12-30)
+
+- Se corrige la composición del espacio autenticado: la sección Avisos tenía dos landmarks `section#avisos` anidados, un identificador duplicado y dos superficies de tarjeta superpuestas.
+- El dashboard conserva un único landmark `section#avisos` con nombre accesible; `NotificationCenter` queda como contenido interno y no vuelve a declarar el mismo identificador ni una segunda tarjeta.
+- Se mantienen consultas autenticadas, filtros, paginación, lectura individual/masiva, mensajes de estado y errores. No cambia la API ni la persistencia.
+- Prueba de contrato ampliada para impedir la regresión de estructura duplicada.
+- Cambios solo en GitHub. Sin migraciones ni escrituras remotas Supabase, sin cambios/deploy Render. CI automático pendiente.
+- Matriz ponderada conservada en 76,50%: una corrección estructural sin E2E visual ni evidencia de operación no justifica elevar el avance.
