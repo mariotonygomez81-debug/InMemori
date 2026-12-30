@@ -150,6 +150,11 @@ test("owner support center exposes accessible server-side status filters for eve
   assert.ok(owner.includes('Resueltas'));
   assert.ok(owner.split('status=${filter}').length - 1 >= 2);
   assert.ok(owner.includes('setNextOffset(0)'));
+  const filterChange=owner.slice(owner.indexOf("function changeFilter"),owner.indexOf("async function loadMore"));
+  assert.ok(filterChange.includes("requestId.current+=1"),"changing filters invalidates any in-flight page request");
+  assert.doesNotMatch(filterChange,/setTickets\(\[\]\)/,"the previous conversations remain visible until the new filter succeeds");
+  assert.ok(owner.includes("appliedFilterRef.current=filter"),"the last successfully applied filter is tracked for rollback");
+  assert.ok(owner.includes("setFilter(appliedFilterRef.current)"),"a failed filter request restores the last successful filter");
 });
 
 test("support subject search normalizes empty, trimmed and bounded queries", () => {
