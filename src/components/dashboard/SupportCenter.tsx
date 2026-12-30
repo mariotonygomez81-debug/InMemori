@@ -29,6 +29,8 @@ export function SupportCenter(){
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const requestId=useRef(0);
+  const appliedFilterRef=useRef<TicketFilter>("all");
+  const skipFilterLoadRef=useRef(false);
   const messageRequestId=useRef(0);
   const [messages,setMessages]=useState<Msg[]>([]);
   const [messagesLoading,setMessagesLoading]=useState(false);
@@ -47,17 +49,17 @@ export function SupportCenter(){
       if(id!==requestId.current)return;
       if(!response.ok)throw new Error(data.error||"No se pudieron cargar tus solicitudes.");
       const next=(data.tickets??[]) as Ticket[];
-      setTickets(next);setHasMore(Boolean(data.hasMore));setNextOffset(Number(data.nextOffset??next.length));
+      setTickets(next);setHasMore(Boolean(data.hasMore));setNextOffset(Number(data.nextOffset??next.length));appliedFilterRef.current=filter;
       setSelectedId(current=>preferred&&next.some(ticket=>ticket.id===preferred)?preferred:next.some(ticket=>ticket.id===current)?current:next[0]?.id??"");
     }catch(cause){
       if(id!==requestId.current)return;
-      setTickets([]);setHasMore(false);setNextOffset(0);
+      if(filter!==appliedFilterRef.current){skipFilterLoadRef.current=true;setFilter(appliedFilterRef.current);}
       setError(cause instanceof Error?cause.message:"No se pudo cargar soporte.");
     }finally{if(id===requestId.current)setLoading(false);}
   },[filter]);
   function changeFilter(nextFilter:TicketFilter){
     if(nextFilter===filter||loading||loadingMore||busy)return;
-    requestId.current+=1;setTickets([]);setSelectedId("");setHasMore(false);setNextOffset(0);setError("");setFilter(nextFilter);
+    requestId.current+=1;setError("");setFilter(nextFilter);
   }
   async function loadMore(){
     if(loadingMore||!hasMore)return;
@@ -74,7 +76,7 @@ export function SupportCenter(){
     finally{if(id===requestId.current)setLoadingMore(false);}
   }
 
-  useEffect(()=>{void load();return()=>{requestId.current+=1;};},[load]);
+  useEffect(()=>{if(skipFilterLoadRef.current){skipFilterLoadRef.current=false;return;}void load();return()=>{requestId.current+=1;};},[load]);
 
   useEffect(()=>{
     const ticketId=selectedId;
