@@ -21,8 +21,8 @@ const statusLabels: Record<RenderJob["status"], string> = {
   pending: "En cola", processing: "Renderizando", completed: "Render terminado", failed: "Render con error",
 };
 const youtubeLabels: Record<RenderJob["youtube_upload_status"], string> = {
-  not_required: "No solicitado", pending: "Esperando subida privada", processing: "Subiendo a YouTube",
-  retry: "Reintento programado", uploaded: "Subido como privado", error: "Error de subida",
+  not_required: "No solicitado", pending: "Pendiente de aprobación", processing: "Subiendo a YouTube",
+  retry: "Reintento programado", uploaded: "Subido como no listado", error: "Error de subida",
 };
 const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 const MIN_AUDIO_BYTES = 1024 * 1024;
@@ -115,6 +115,7 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
     setAudioRetireBusy(false);
     setAudioError("");
     setAudioMessage("");
+    setApprovalNotice("");
     setConfirmRetireTrackId(null);
     setBusy(false);
     setError("");
@@ -290,7 +291,7 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
   return (
     <section className="space-y-4 border-t border-slate/10 pt-7" aria-live="polite">
       <div><h2 className="font-display text-2xl font-semibold">Video homenaje</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">El video se procesa en segundo plano. Primero se guarda en almacenamiento privado y luego se intenta subir al canal autorizado de YouTube con privacidad privada.</p></div>
+        <p className="mt-2 text-sm leading-6 text-slate-600">El video se procesa en segundo plano. Primero se guarda en almacenamiento privado y luego, únicamente después de tu aprobación, se sube al canal autorizado de YouTube como no listado.</p></div>
 
       {!published && <section className="space-y-3 rounded-xl border border-slate/10 bg-white p-4" aria-labelledby="memorial-audio-title">
         <div><h3 id="memorial-audio-title" className="font-semibold">Música del homenaje</h3>
@@ -398,7 +399,7 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
         {busy ? "Procesando solicitud…" : active ? "Video en proceso" : job?.status === "completed" ? "Video renderizado" : job?.status === "failed" ? "Reintentar render" : "Generar video automáticamente"}
       </button>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
-      <p className="text-xs leading-5 text-slate-500">Las opciones de voz, narración y música se guardan por trabajo y se conservan en los reintentos. La subida de YouTube queda privada: solo el propietario del canal y las cuentas que autorice podrán reproducirla. Si falla, el MP4 permanece en el bucket privado para permitir reintentos.</p>
+      <p className="text-xs leading-5 text-slate-500">Las opciones de voz, narración y música se guardan por trabajo y se conservan en los reintentos. La subida de YouTube queda no listada: cualquier persona con el enlace podrá verla. No se envía antes de tu aprobación explícita. Si falla, el MP4 permanece en el bucket privado para permitir reintentos.</p>
     </section>
   );
 }
