@@ -10707,3 +10707,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - El reintento conserva exactamente los filtros que fallaron, sin sustituirlos por los filtros previos que siguen aplicados visualmente. `pendingFilter` y `pendingQuery` se limpian únicamente tras validar la respuesta correcta.
 - Corrección de implementación `e4174f98931d32d7764b511b4846a01de16b6b81`; prueba adicional `0477f3acd2e62fdcfd16d09db53c74af937e3382`.
 - CI automático de la corrección pendiente; no se declara cierre técnico hasta verificarlo.
+
+
+### Hito 282 — ajuste del contrato de regresión
+
+- Los primeros CI de Hito 282 detectaron que una aserción histórica de Hito 215 exigía vaciar la lista (`setLoadedOrders([])`), comportamiento que justamente se eliminó para preservar las órdenes ante errores. TypeScript pasó; la suite falló por esa expectativa obsoleta, no por un fallo de compilación.
+- Se actualizó la aserción histórica para exigir que la lista no se vacíe y se mantuvo una prueba separada del reintento con filtros pendientes. Commit de prueba `a3e9ab6291167d92e505bd55a4ffef4fe527f13e`.
+- CI automático posterior pendiente. Sin migraciones ni escrituras remotas; Render sin cambios/deploy.
