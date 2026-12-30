@@ -1,3 +1,4 @@
+import { validatePreviewPhotoSelection } from "../src/lib/preview-photo-selection";
 import { createPreviewDraftRequest, uploadPreviewPhotoRequest } from "../src/lib/preview-requests";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -259,7 +260,7 @@ test("free preview validation failures do not acquire the submit in-flight guard
   const submit = component.slice(start, end);
   const guard = submit.indexOf("submitInFlight.current = true;");
   const validations = [
-    'if (photos && photos.length > 3)',
+    'const selectionError = validatePreviewPhotoSelection(Array.from(photos ?? []))',
     'if (!draftId && birth && death && birth > death)',
     'if (draftId && uploadedPhotoCount > (photos?.length ?? 0))',
     'if (draftId && pendingPhotoCount > 0 && (photos?.length ?? 0) <= uploadedPhotoCount)'
@@ -352,4 +353,23 @@ test("preview transport failures are described in Spanish", async () => {
   await assert.rejects(createPreviewDraftRequest("{}", offline, async () => {}), /No pudimos conectar/);
   const photo = new File(["example"], "example.png", { type: "image/png" });
   await assert.rejects(uploadPreviewPhotoRequest("example", photo, offline), /Se interrumpió la carga/);
+});
+
+
+test("validates preview photo selection before creating a draft", () => {
+  const photo = (type: string, size: number) => ({ type, size });
+  assert.equal(validatePreviewPhotoSelection([]), null);
+  assert.equal(validatePreviewPhotoSelection([photo("image/jpeg", 1), photo("image/png", 5 * 1024 * 1024), photo("image/webp", 42)]), null);
+  assert.match(validatePreviewPhotoSelection(Array(4).fill(photo("image/png", 1)))!, /hasta 3/);
+  assert.match(validatePreviewPhotoSelection([photo("image/gif", 1)])!, /formato/);
+  assert.match(validatePreviewPhotoSelection([photo("image/jpeg", 0)])!, /vacía/);
+  assert.match(validatePreviewPhotoSelection([photo("image/png", 5 * 1024 * 1024 + 1)])!, /5 MB/);
+});
+
+test("shows accessible progress for acknowledged preview steps", () => {
+  const form = readFileSync("src/components/memorials/FreePreviewForm.tsx", "utf8");
+  assert.ok(form.includes('aria-label="Progreso de creación de vista previa"'));
+  assert.ok(form.includes("value={progress.completed} max={progress.total}"));
+  assert.ok(form.includes("Boolean(photoError)"));
+  assert.ok(form.includes("setProgress(null)"));
 });
