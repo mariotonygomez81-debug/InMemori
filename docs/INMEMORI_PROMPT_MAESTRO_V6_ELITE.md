@@ -4323,3 +4323,13 @@ La generación automática y los estilos se incorporan en Hito 270. La revisión
 - `NotificationCenter` traduce los dos destinos persistidos a `/dashboard?section=ordenes` y `/dashboard?section=soporte` al renderizar. Se conserva el contrato de base de datos y la API; no se requiere migración ni escritura remota. Se agregaron aserciones de contrato para ambas rutas y el enlace.
 - Cambios de código/pruebas en main: `8a65bc79cb1aa96d898e3936d7cede3c8ef48d04` y `40a0ec4bfa2404af246862298cc3e2e0128e9293`. CI automático posterior pendiente al cierre de este registro; no declarar validación verde de esta nueva corrección hasta comprobarlo.
 - Sin cambios ni despliegue Render; sin migraciones ni escrituras remotas Supabase. Matriz ponderada conservada en 76,50% hasta CI y validación adicional.
+
+
+## HITO 280 — jerarquía semántica de encabezados en el espacio del Usuario (2026-12-30)
+
+- Verificación de Hito 279: CI #2361 / run 52804289251 y CI #2363 / run 52804326298 finalizaron SUCCESS. En ambos pasaron instalación, auditoría informativa, TypeScript estricto, pruebas de aplicación, ESLint y build Next.js.
+- Hallazgo P0 UI/accesibilidad: las vistas independientes Mis órdenes, Crear una historia, Mis historias y Mi cuenta se renderizaban con encabezados de nivel h2 como título principal de pantalla, sin h1 propio. Esto debilitaba la navegación por encabezados y la identificación semántica de cada vista.
+- Se corrigieron esos cuatro títulos a h1, manteniendo texto, jerarquía visual, layout, rutas y comportamiento. Resumen y Soporte ya tenían encabezado principal; Avisos conserva su h1 accesible.
+- Se agregaron aserciones de regresión para exigir un h1 en cada vista y evitar que los cuatro títulos vuelvan a h2.
+- Solo cambios de código, pruebas y documentación en GitHub/main. No migraciones ni escrituras remotas Supabase; no cambios ni deploy Render. CI automático de este hito pendiente de resultado.
+- Matriz ponderada sin cambios: 76,50%. La mejora semántica debe validarse por CI; no equivale a auditoría de lector de pantalla ni E2E visual.
