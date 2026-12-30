@@ -1764,3 +1764,11 @@ La vista de titular debe comunicar por separado la autorización persistida y el
 - El usuario posterga Hito 283 hasta la comercialización para preservar el costo cero. No crear Codespaces, runners ni recursos adicionales.
 - Hito 284 conserva las mejoras UI de resiliencia y sus pruebas específicas pasaron en el run `52853767240`, pero la suite global sigue en `503 passed / 1 failed` por el test de Soporte pendiente de diagnóstico. No afirmar CI global verde ni reducir cobertura.
 - Mantener el avance ponderado en 76,50%. Sin cambios de interfaz adicionales ni cierre artificial hasta identificar un siguiente corte P0 independiente con evidencia verificable. No tocar Supabase ni Render; el backlog Mejoras Futuras no se modifica.
+
+
+## HITO 285 — sin corte UI P0 validable de forma independiente (2026-12-30)
+
+- Se revisó el estado actual de `main` y la evidencia de CI. No se encontró una mejora UI P0 que pueda cerrarse con confianza mientras el workflow de aplicación conocido termina en `503 passed / 1 failed` y omite ESLint/build tras el fallo de Soporte.
+- No se introducen cambios visuales aislados ni funcionalidades no sustentadas por el alcance y evidencia. Se conserva el requisito de UI-first, pero no se utiliza para eludir los controles de calidad.
+- Hito 283 sigue postergado hasta comercialización; Hito 284 conserva su implementación, con pruebas específicas aprobadas y cierre global pendiente. Sin nuevos recursos pagos, sin cambios Supabase/Render y sin reintentos manuales de CI.
+- Avance ponderado sin cambio: **76,50%**.
