@@ -10730,3 +10730,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Implementación en `src/components/dashboard/SupportCenter.tsx`; regresión en `tests/dashboard-workspace.test.ts`.
 - Commits: implementación `439efdb9e3399919ca5658f78699c6d54d3592f9`; prueba `4ad31c9712d320f3d711e1c49b88e180fec7c419`. CI automático posterior pendiente. No declarar el hito cerrado hasta verificar el resultado final.
 - Sin cambios de API, permisos o persistencia. Sin migraciones Supabase, escrituras remotas de datos, cambios ni despliegues Render. Matriz ponderada conservada en 76,50%.
+
+
+### Hito 283 — diagnóstico CI y ajuste de regresión (2026-12-30)
+
+- Runs automáticos `52822978564` y `52822984284` terminaron `failure` en el paso de pruebas; TypeScript estricto había pasado. Logs descargados de ambos jobs identificaron una aserción sobre invalidación de peticiones del Centro de Soporte (`requestId.current+=1`).
+- Se contrastó el código exacto del commit `439efdb9e3399919ca5658f78699c6d54d3592f9`: el cambio de filtro invalida la petición en curso y conserva la lista anterior. Se reforzó la prueba fuente `tests/support-center.test.ts` para comprobar explícitamente invalidación, conservación de conversaciones y rollback del filtro al último estado exitoso. Commit de prueba `1dfee890226f6ce46d9c968d2a0674412d96a2f5`.
+- CI automático de esta corrección pendiente. Hito 283 no cerrado hasta que app-checks pase. Sin migraciones Supabase, escrituras remotas de datos ni cambios/despliegues Render. Matriz permanece 76,50%.
