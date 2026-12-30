@@ -4333,3 +4333,12 @@ La generación automática y los estilos se incorporan en Hito 270. La revisión
 - Se agregaron aserciones de regresión para exigir un h1 en cada vista y evitar que los cuatro títulos vuelvan a h2.
 - Solo cambios de código, pruebas y documentación en GitHub/main. No migraciones ni escrituras remotas Supabase; no cambios ni deploy Render. CI automático de este hito pendiente de resultado.
 - Matriz ponderada sin cambios: 76,50%. La mejora semántica debe validarse por CI; no equivale a auditoría de lector de pantalla ni E2E visual.
+
+
+## HITO 281 — consistencia de navegación para Crear una historia (2026-12-30)
+
+- Cierre Hito 280: CI run 52807583203 y 52807593694 finalizaron SUCCESS. En ambos aprobaron instalación, reporte de auditoría, TypeScript estricto, pruebas de aplicación, ESLint y build de producción.
+- Siguiente ajuste UI-first: se unificó el nombre de la pantalla Crear una historia en el encabezado contextual superior y en la navegación lateral con el h1 de la pantalla. Se mantiene el destino /dashboard?section=crear y el acceso móvil.
+- Se agregaron aserciones de regresión para impedir que reaparezca el rótulo abreviado “Crear historia”.
+- CI automático de los commits nuevos pendiente de resultado. Matriz ponderada conservada en 76,50%; sin incremento por consistencia de etiquetas aislada.
+- Sin migraciones Supabase, escrituras remotas, cambios/deploy Render. Mejoras Futuras no se modifica.
