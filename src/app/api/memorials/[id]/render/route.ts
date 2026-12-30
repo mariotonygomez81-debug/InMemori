@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCommercialPlan, planIncludesVideo } from "@/lib/commercial";
 import { isPaidOrder } from "@/lib/memorial-wizard";
-import { renderAudioOptionsSchema } from "@/lib/render-audio-options";
+import { DEFAULT_RENDER_AUDIO_OPTIONS, renderAudioOptionsSchema } from "@/lib/render-audio-options";
 import { isMemorialAudioFeatureEnabled } from "@/lib/memorial-audio-feature";
 import { readJsonBodyLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 
@@ -26,7 +26,8 @@ export async function POST(request: Request, { params }: Context) { const { id }
     let body: unknown;
     try { body = await readJsonBodyLimited(request, 4096); }
     catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "La configuración de audio debe enviarse como JSON válido." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
-    const parsedOptions = renderAudioOptionsSchema.safeParse(body);
+    const previewRequest = z.object({ action: z.literal("preview"), jobId: z.string().uuid() }).strict().safeParse(body);
+    const parsedOptions = renderAudioOptionsSchema.safeParse(previewRequest.success ? DEFAULT_RENDER_AUDIO_OPTIONS : body);
     if (!parsedOptions.success) return NextResponse.json({ error: "Revisá las opciones de audio.", fields: parsedOptions.error.flatten().fieldErrors }, { status: 400, headers: { "Cache-Control": "no-store" } });
     const audioOptions = parsedOptions.data;
     if (audioOptions.music_track === "memorial_track" && !isMemorialAudioFeatureEnabled()) {
@@ -72,6 +73,19 @@ export async function POST(request: Request, { params }: Context) { const { id }
       .eq("media_type", "photo").eq("upload_status", "ready");
     if (photoError) return NextResponse.json({ error: "No se pudo comprobar la galería." }, { status: 503 });
     if (!count) return NextResponse.json({ error: "Agregá al menos una fotografía lista en la galería." }, { status: 409 });
+
+    if (previewRequest.success) {
+      const { data: completed, error: previewError } = await admin.from("render_jobs")
+        .select("generated_video_storage_path")
+        .eq("id", previewRequest.data.jobId).eq("memorial_id", memorial.id)
+        .eq("status", "completed").maybeSingle();
+      if (previewError) return NextResponse.json({ error: "No se pudo consultar el video." }, { status: 503 });
+      if (!completed?.generated_video_storage_path) return NextResponse.json({ error: "El video todavía no está disponible." }, { status: 404 });
+      const { data: signed, error: storageError } = await admin.storage.from("memorial-videos")
+        .createSignedUrl(completed.generated_video_storage_path, 60);
+      if (storageError || !signed?.signedUrl) return NextResponse.json({ error: "No se pudo abrir la vista previa." }, { status: 503 });
+      return NextResponse.json({ url: signed.signedUrl, expiresIn: 60 }, { headers: { "Cache-Control": "private, no-store" } });
+    }
 
     const { data: job, error: enqueueError } = await admin.rpc("enqueue_memorial_render_with_audio", {
       p_memorial_id: memorial.id, p_user_id: user.id, p_audio_options: audioOptions

@@ -37,6 +37,9 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
   const [loading, setLoading] = useState(true);
   const [statusError, setStatusError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [previewBusy, setPreviewBusy] = useState(false);
+  const previewVersion = useRef(0);
   const [error, setError] = useState("");
   const [visualStyle, setVisualStyle] = useState<VisualStyle>("auto");
   const [audioOptions, setAudioOptions] = useState<RenderAudioOptions>(DEFAULT_RENDER_AUDIO_OPTIONS);
@@ -180,6 +183,8 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
     finally { if (contextId === memorialContext.current) setAudioRetireBusy(false); }
   }
 
+  useEffect(() => { previewVersion.current += 1; setPreviewUrl(""); setPreviewBusy(false); }, [job?.id]);
+
   async function enqueueRender() {
     if (published) return;
     const contextId = memorialContext.current;
@@ -200,6 +205,26 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
       if (contextId === memorialContext.current) setError("No pudimos confirmar la respuesta. Actualizamos el estado del trabajo; revisá si ya está en cola antes de volver a solicitarlo.");
     }
     finally { if (contextId === memorialContext.current) setBusy(false); }
+  }
+
+  async function openVideoPreview() {
+    if (!job) return;
+    const contextId = memorialContext.current;
+    const version = ++previewVersion.current;
+    setPreviewBusy(true); setError("");
+    try {
+      const response = await fetch(`/api/memorials/${memorialId}/render`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "preview", jobId: job.id })
+      });
+      const result = await response.json();
+      if (contextId !== memorialContext.current || version !== previewVersion.current) return;
+      if (!response.ok || typeof result.url !== "string") {
+        setError(result.error || "No se pudo abrir el video."); return;
+      }
+      setPreviewUrl(result.url);
+    } catch { if (contextId === memorialContext.current && version === previewVersion.current) setError("No se pudo conectar con la vista previa."); }
+    finally { if (contextId === memorialContext.current && version === previewVersion.current) setPreviewBusy(false); }
   }
 
   async function retryYouTube() {
@@ -322,6 +347,18 @@ export function RenderMemorialPanel({ memorialId, slug, published = false, audio
           {job.youtube_upload_status === "error" && <button type="button" disabled={busy} onClick={retryYouTube} className="mt-3 rounded-full border border-slate/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">Reintentar subida privada</button>}
         </div>
       ) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Todavía no se generó un video para este homenaje.</p>}
+
+      {!published && job?.status === "completed" && <section className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4" aria-labelledby="video-review-title">
+        <h3 id="video-review-title" className="font-semibold text-slate">Vista previa del video</h3>
+        <p className="text-sm text-slate-700">Reproducí el MP4 guardado en InMemori. La subida a YouTube mantiene su estado independiente.</p>
+        <button type="button" onClick={() => void openVideoPreview()} disabled={previewBusy} className="rounded-full border border-slate/25 px-4 py-2 text-sm font-semibold disabled:opacity-50">
+          {previewBusy ? "Abriendo video…" : previewUrl ? "Renovar vista previa" : "Ver video generado"}
+        </button>
+        {previewUrl && <video controls playsInline preload="metadata" src={previewUrl} className="w-full rounded-xl bg-black"
+          onError={() => { setPreviewUrl(""); setError("No se pudo reproducir el video. Volvé a abrir la vista previa."); }}>
+          Tu navegador no puede reproducir este video.
+        </video>}
+      </section>}
 
       {published && <p className="rounded-xl border border-slate/10 bg-slate-50 p-4 text-sm text-slate-600">El homenaje está publicado. La configuración y generación del video quedan en modo de solo lectura; podés reproducir el MP4 privado desde esta cuenta.</p>}
       {published && job?.status === "completed" && <PrivateMemorialVideoPlayback slug={slug} />}

@@ -27,3 +27,16 @@ test("published dashboard offers owner-only private MP4 playback without caching
   assert.match(playback, /response\.status === 401/);
   assert.match(playback, /<video controls playsInline preload="none"/);
 });
+
+
+test("unpublished completed videos can be reviewed in the editor", () => {
+  const panel = read("src/components/memorials/RenderMemorialPanel.tsx");
+  const route = read("src/app/api/memorials/[id]/render/route.ts");
+  assert.ok(panel.includes('!published && job?.status === "completed"'));
+  assert.ok(panel.includes('body: JSON.stringify({ action: "preview", jobId: job.id })'));
+  assert.ok(panel.includes("<video controls playsInline"));
+  assert.ok(panel.includes("previewVersion.current"));
+  assert.ok(route.includes('action: z.literal("preview")'));
+  assert.ok(route.includes('.eq("id", previewRequest.data.jobId).eq("memorial_id", memorial.id)'));
+  assert.ok(route.includes('createSignedUrl(completed.generated_video_storage_path, 60)'));
+});
