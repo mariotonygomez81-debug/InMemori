@@ -134,7 +134,7 @@ export function NotificationCenter() {
   }
 
   return (
-    <section id="avisos" aria-busy={loading || loadingMore} className="inmemori-workspace-panel mt-8 scroll-mt-36 rounded-[2rem] border border-[#17232B]/10 bg-[#FAF9F6] p-6 shadow-[0_18px_60px_-44px_rgba(23,35,43,.5)] sm:p-8">
+    <div aria-busy={loading || loadingMore} className="min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-[.16em] text-amber-700">Novedades de tu espacio</p>
