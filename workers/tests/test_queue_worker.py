@@ -789,5 +789,26 @@ class RenderQueueLifecycleTests(unittest.TestCase):
         cleanup.assert_called_once_with(db, limit=100)
 
 
+class TitleCardRenderingTests(unittest.TestCase):
+    def test_cards_surround_photos_and_narration_is_padded(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            photo = folder / "photo.jpg"
+            with mock.patch.object(worker, "run") as run, \
+                 mock.patch.object(worker, "write_title_card") as card, \
+                 mock.patch.object(worker, "photo_aspect_ratios", return_value=[1.5]), \
+                 mock.patch.object(worker, "automatic_visual_plan", return_value=[{"seconds": 5, "motion": "still"}]):
+                worker.render_slideshow([photo], folder / "out.mp4", folder / "voice.mp3", folder,
+                                        title="María", dedication="Siempre presente")
+            self.assertEqual(card.call_args_list, [
+                mock.call("María", folder / "card-opening.png", dedication=False),
+                mock.call("Siempre presente", folder / "card-dedication-0.png", dedication=True),
+            ])
+            concat = (folder / "concat.txt").read_text()
+            self.assertLess(concat.index("card-opening"), concat.index("segment-000"))
+            self.assertLess(concat.index("segment-000"), concat.index("card-dedication-0"))
+            self.assertIn("apad", run.call_args.args[0])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
