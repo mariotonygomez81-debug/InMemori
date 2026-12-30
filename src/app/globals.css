@@ -1021,3 +1021,88 @@ button, input, textarea, select { font: inherit; }
 @media (min-width: 1024px) {
   .inmemori-workspace-menu-trigger { display: none; }
 }
+
+/* Motion and interaction */
+.inmemori-demo-landscape { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; }
+.inmemori-home-hero::before,
+.inmemori-workspace-hero::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+}
+.inmemori-home-hero::before {
+  inset: -30% auto -30% -45%;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 48%), transparent);
+  transform: skewX(-16deg);
+}
+.inmemori-home-hero > :not([aria-hidden="true"]),
+.inmemori-workspace-hero > :not([aria-hidden="true"]) { position: relative; z-index: 1; }
+.inmemori-workspace-hero::before {
+  inset: -45% -15% auto auto;
+  width: 48%;
+  height: 140%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgb(217 184 138 / 18%), transparent 68%);
+  transform: translate(0, 0);
+}
+@keyframes inmemori-light-pass {
+  0%, 12% { transform: translateX(0) skewX(-16deg); opacity: 0; }
+  20% { opacity: 1; }
+  42% { transform: translateX(410%) skewX(-16deg); opacity: 0; }
+  100% { transform: translateX(410%) skewX(-16deg); opacity: 0; }
+}
+@keyframes inmemori-light-drift {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-12%, 8%); }
+}
+@keyframes inmemori-content-in {
+  from { transform: translateY(10px); opacity: .9; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes inmemori-preview-in {
+  from { transform: perspective(800px) rotateY(-10deg) translateY(6px); opacity: .85; }
+  to { transform: perspective(800px) rotateY(0) translateY(0); opacity: 1; }
+}
+@keyframes inmemori-drawer-in {
+  from { transform: translateX(-24px); opacity: .8; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .inmemori-home-hero::before { animation: inmemori-light-pass 18s ease-in-out infinite; }
+  .inmemori-workspace-hero::before { animation: inmemori-light-drift 12s ease-in-out infinite; }
+  .inmemori-content > section,
+  .inmemori-workspace-layout > div > section,
+  .inmemori-admin-content > section { animation: inmemori-content-in 320ms ease-out both; }
+  .inmemori-demo-preview { animation: inmemori-preview-in 480ms ease-out both; }
+  .inmemori-workspace-drawer[open],
+  .inmemori-admin-drawer[open] { animation: inmemori-drawer-in 220ms ease-out both; }
+  .inmemori-workspace-stat,
+  .inmemori-content article {
+    transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .inmemori-workspace-stat:hover,
+  .inmemori-content article:hover {
+    transform: translateY(-4px);
+    border-color: #B88655;
+    box-shadow: 0 22px 50px -32px rgb(23 43 41 / 50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-home-hero::before,
+  .inmemori-workspace-hero::before,
+  .inmemori-content > section,
+  .inmemori-workspace-layout > div > section,
+  .inmemori-admin-content > section,
+  .inmemori-demo-preview,
+  .inmemori-workspace-drawer[open],
+  .inmemori-admin-drawer[open] { animation: none; }
+  .inmemori-workspace-stat, .inmemori-content article { transition: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .memorial-plaque:hover { transform: none; }
+}
