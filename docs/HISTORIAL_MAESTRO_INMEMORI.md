@@ -10577,3 +10577,12 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - La vista previa es independiente del estado de YouTube. La aprobación previa al envío y la generación de otra versión siguen pendientes. El flujo de subida existente continúa activo.
 - CI de aplicación aprobada. PR 17 integrada en eae83304e58e4ce328a60862d036ea27d255353a. Render confirmó live para dep-dcq7ntnlk1mc73bcmr40. No se verificó reproducción con un MP4 real en producción.
 - Avance ponderado de referencia sin cambios, 76,50 %.
+
+
+## HITO 272 — Controles del reproductor de video
+
+- La vista previa y el reproductor privado ofrecen saltos de 10 segundos, velocidad y tiempo transcurrido/total.
+- Al renovar el enlace se conserva la posición y se intenta reanudar si el video estaba reproduciéndose. Si la renovación falla, se mantiene el enlace anterior y se informa el error.
+- CI de aplicación aprobada, incluidas pruebas de formato y límites de tiempo. PR 18 integrada en 27e95dbc37c5ec8f01c17efcc658dea7b3f3e80d. Render confirmó live para dep-dcqie87b9u1s73ct1a7g.
+- No se verificó la reproducción con un MP4 real en producción. La aprobación antes de YouTube y la generación de otra versión siguen pendientes; el envío automático existente continúa activo.
+- Avance ponderado de referencia sin cambios, 76,50 %.
