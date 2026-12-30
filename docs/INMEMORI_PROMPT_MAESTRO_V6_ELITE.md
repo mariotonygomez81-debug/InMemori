@@ -4366,3 +4366,19 @@ La generación automática y los estilos se incorporan en Hito 270. La revisión
 - Los primeros CI de Hito 282 detectaron que una aserción histórica de Hito 215 exigía vaciar la lista (`setLoadedOrders([])`), comportamiento que justamente se eliminó para preservar las órdenes ante errores. TypeScript pasó; la suite falló por esa expectativa obsoleta, no por un fallo de compilación.
 - Se actualizó la aserción histórica para exigir que la lista no se vacíe y se mantuvo una prueba separada del reintento con filtros pendientes. Commit de prueba `a3e9ab6291167d92e505bd55a4ffef4fe527f13e`.
 - CI automático posterior pendiente. Sin migraciones ni escrituras remotas; Render sin cambios/deploy.
+
+
+### Hito 282 — cierre CI (2026-12-30)
+
+- CI automático run `52816545571` terminó `success` en el commit de prueba `a3e9ab6291167d92e505bd55a4ffef4fe527f13e`. Job `app-checks`: instalación, auditoría informativa, TypeScript estricto, suite de aplicación, ESLint y build Next.js, todos `success`.
+- La prueba histórica obsoleta del Hito 215 quedó actualizada para validar la conservación de órdenes. Hito 282 cerrado con CI verde; no hubo despliegue ni validación visual E2E.
+- La matriz permanece en 76,50%; no se incrementa por una corrección acotada de resiliencia.
+
+
+## HITO 283 — conservar conversaciones de soporte ante fallos de filtro (2026-12-30)
+
+- Se detectó el mismo patrón de pérdida temporal de contexto en «Soporte»: al seleccionar otro filtro, el cliente vaciaba inmediatamente la lista de conversaciones. Si la consulta fallaba, también se vaciaban tickets, paginación y selección, aunque la vista anterior seguía siendo válida.
+- La UI conserva las conversaciones actuales mientras consulta el filtro nuevo. Solo confirma el filtro después de una respuesta válida. Ante error, restaura el filtro previamente aplicado y conserva la lista, la selección y la paginación anteriores; se evita una segunda consulta redundante al restaurar el filtro.
+- Implementación en `src/components/dashboard/SupportCenter.tsx`; regresión en `tests/dashboard-workspace.test.ts`.
+- Commits: implementación `439efdb9e3399919ca5658f78699c6d54d3592f9`; prueba `4ad31c9712d320f3d711e1c49b88e180fec7c419`. CI automático posterior pendiente. No declarar el hito cerrado hasta verificar el resultado final.
+- Sin cambios de API, permisos o persistencia. Sin migraciones Supabase, escrituras remotas de datos, cambios ni despliegues Render. Matriz ponderada conservada en 76,50%.
