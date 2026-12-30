@@ -28,6 +28,8 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
   const [filter, setFilter] = useState<"all" | "pending" | "confirmed" | "processing" | "shipped">("all");
   const [draftQuery, setDraftQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
+  const [pendingFilter, setPendingFilter] = useState<OrderFilter | null>(null);
+  const [pendingQuery, setPendingQuery] = useState<string | null>(null);
   const [loadingFilter, setLoadingFilter] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState("");
@@ -42,6 +44,7 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
     if (!shouldRequestOrderFilter({ status: filter, query: appliedQuery }, { status: nextFilter, query: nextQuery }, loadingFilter, retry)) return;
     const requestId = ++requestRef.current;
     loadingRef.current = false;
+    setPendingFilter(nextFilter); setPendingQuery(nextQuery);
     setLoadingFilter(true); setLoadingMore(false); setLoadMoreError(""); setFilterError("");
     try {
       const params = new URLSearchParams({ offset: "0", status: nextFilter, q: nextQuery });
@@ -57,7 +60,7 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
         || (result.page.hasMore && (!Number.isSafeInteger(result.page.nextOffset) || Number(result.page.nextOffset) <= 0))
         || (!result.page.hasMore && result.page.nextOffset !== null)) throw new Error("La respuesta del historial está incompleta. Volvé a intentar.");
       if (requestId !== requestRef.current) return;
-      setFilter(nextFilter); setAppliedQuery(nextQuery);
+      setFilter(nextFilter); setAppliedQuery(nextQuery); setPendingFilter(null); setPendingQuery(null);
       setLoadedOrders(result.orders as Order[]); setHasMore(result.page.hasMore);
       setNextOffset(typeof result.page.nextOffset === "number" ? result.page.nextOffset : result.orders.length);
     } catch (error) {
@@ -113,7 +116,7 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
     <p className="mb-3 text-xs text-slate-500" role="status" aria-live="polite">{loadingFilter ? "Actualizando órdenes…" : filterError ? "Búsqueda pendiente de reintento." : `${loadedOrders.length} órdenes cargadas${hasMore ? " · Hay más órdenes en esta vista." : " · Vista completa."}`}</p>
     {filterError ? <div className="rounded-xl bg-[#F7F3EB] p-4">
       <p role="alert" className="text-sm text-red-700">{filterError}</p>
-      <button type="button" onClick={() => void changeFilter(filter, appliedQuery, true)} disabled={loadingFilter} className="mt-3 min-h-11 rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-800 disabled:opacity-50">Reintentar búsqueda</button>
+      <button type="button" onClick={() => void changeFilter(pendingFilter ?? filter, pendingQuery ?? appliedQuery, true)} disabled={loadingFilter} className="mt-3 min-h-11 rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-800 disabled:opacity-50">Reintentar búsqueda</button>
     </div> : loadingFilter && !loadedOrders.length ? <p className="rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">Buscando órdenes…</p>
       : loadedOrders.length ? <ul className="grid min-w-0 gap-3 lg:grid-cols-2 lg:items-start">{loadedOrders.map(order => {
       const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
