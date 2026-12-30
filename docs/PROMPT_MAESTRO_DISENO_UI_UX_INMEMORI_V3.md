@@ -1653,3 +1653,12 @@ La vista de titular debe comunicar por separado la autorización persistida y el
 - La UI traduce los hrefs heredados de persistencia al destino contextual correcto sin cambiar el contrato de datos ni requerir migración. Mantener enlaces accesibles y pruebas de regresión para ambos destinos.
 - CI #2360 SUCCESS valida el baseline anterior, pero no esta modificación posterior. Esperar CI automático del commit del Hito 279 antes de considerar la corrección cerrada. Sin E2E visual acreditado, migraciones, escrituras remotas o cambios/deploy Render.
 - Mantener avance ponderado 76,50% hasta contar con validación del cambio y evidencia adicional de producto.
+
+
+## HITO 280 — encabezado semántico por pantalla (2026-12-30)
+
+- Cada vista independiente del espacio del Usuario debe exponer un encabezado principal h1, visible y coherente con su título: Mis órdenes, Crear una historia, Mis historias y Mi cuenta.
+- Mantener la composición, tipografía, tamaños, identidad visual y responsive existentes; el cambio de nivel semántico no debe alterar la apariencia.
+- Resumen, Avisos y Soporte ya cuentan con encabezado principal. Evitar h1 duplicados dentro de una misma vista y conservar el nombre accesible del landmark.
+- Pruebas de contrato exigen los cuatro h1 y detectan la regresión a h2. CI automático del hito pendiente; no afirmar auditoría de lector de pantalla ni E2E visual.
+- Sin cambios de API, base de datos, migraciones Supabase, escrituras remotas ni Render. Avance ponderado permanece en 76,50%.
