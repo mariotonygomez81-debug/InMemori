@@ -66,6 +66,11 @@ test("customer dashboard exposes persistent order and support notifications", ()
   assert.ok(ui.includes("<Link href={destination}"));
   assert.match(dashboard, /<section id="avisos" aria-labelledby="avisos-heading"/);
   assert.match(dashboard, /<h1 id="avisos-heading" className="sr-only">Avisos<\/h1>/);
+  assert.match(dashboard, /<h1 className="mt-1 font-display text-2xl font-semibold">Mis órdenes<\/h1>/);
+  assert.match(dashboard, /<h1 className="mt-1 font-display text-2xl font-semibold">Crear una historia<\/h1>/);
+  assert.match(dashboard, /<h1 className="mt-1 font-display text-2xl font-semibold">Mis historias<\/h1>/);
+  assert.match(dashboard, /<h1 className="mt-1 font-display text-2xl font-semibold">Tu cuenta<\/h1>/);
+  assert.doesNotMatch(dashboard, /<h2 className="mt-1 font-display text-2xl font-semibold">(Mis órdenes|Crear una historia|Mis historias|Tu cuenta)<\/h2>/);
   assert.match(ui, /<div aria-busy=\{loading \|\| loadingMore\} className="min-w-0">/);
   assert.doesNotMatch(ui, /<section id="avisos"/);
   assert.match(ui, /no-store/);
