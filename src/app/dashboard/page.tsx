@@ -22,7 +22,7 @@ const navigationGroups = [
     { href: "/dashboard?section=ordenes", label: "Mis órdenes", icon: ShoppingBag }
   ] },
   { label: "Tus historias", items: [
-    { href: "/dashboard?section=crear", label: "Crear historia", icon: Heart },
+    { href: "/dashboard?section=crear", label: "Crear una historia", icon: Heart },
     { href: "/dashboard?section=historias", label: "Mis historias", icon: FileText }
   ] },
   { label: "Cuenta", items: [
@@ -35,7 +35,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const params = await searchParams;
   const sectionIds = ["resumen", "avisos", "ordenes", "crear", "historias", "soporte", "cuenta"] as const;
   const selectedSection = sectionIds.includes(params.section as typeof sectionIds[number]) ? params.section as typeof sectionIds[number] : "resumen";
-  const sectionTitles = { resumen: "Resumen", avisos: "Avisos", ordenes: "Mis órdenes", crear: "Crear historia", historias: "Mis historias", soporte: "Soporte", cuenta: "Mi cuenta" } as const;
+  const sectionTitles = { resumen: "Resumen", avisos: "Avisos", ordenes: "Mis órdenes", crear: "Crear una historia", historias: "Mis historias", soporte: "Soporte", cuenta: "Mi cuenta" } as const;
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
