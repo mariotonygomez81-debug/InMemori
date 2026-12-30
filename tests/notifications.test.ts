@@ -120,16 +120,26 @@ test("notification feed validates server-side status filters without changing ow
   assert.match(api, /headers: noStore/);
 });
 
-test("notification center switches server filters, resets pagination, and refreshes unread items after a confirmed read", () => {
+test("notification filter changes preserve the last confirmed feed and roll back after a failed request", () => {
   const ui = read("src/components/dashboard/NotificationCenter.tsx");
   assert.match(ui, /useState<"all" \| "unread">\("all"\)/);
   assert.match(ui, /status=\$\{requestedFilter\}/);
   assert.match(ui, /aria-pressed=\{filter === "all"\}/);
   assert.match(ui, /aria-pressed=\{filter === "unread"\}/);
-  assert.match(ui, /setNextOffset\(null\)/);
   assert.match(ui, /function changeFilter\(nextFilter: "all" \| "unread"\)/);
   assert.match(ui, /setFilter\(nextFilter\)/);
-  assert.match(ui, /setItems\(\[\]\)/);
+  assert.match(ui, /appliedFilterRef\.current = requestedFilter/);
+  assert.match(ui, /skipFilterLoadRef\.current = true/);
+  assert.match(ui, /setFilter\(appliedFilterRef\.current\)/);
+  assert.match(ui, /Se conserva la bandeja anterior/);
+  const changeFilter = ui.slice(ui.indexOf("function changeFilter"), ui.indexOf("async function markRead"));
+  assert.doesNotMatch(changeFilter, /setItems\(\[\]\)/);
+  assert.doesNotMatch(changeFilter, /setNextOffset\(null\)/);
+  assert.match(ui, /mantenemos visibles tus avisos actuales hasta confirmar la respuesta/);
+});
+
+test("notification center switches server filters and refreshes unread items after a confirmed read", () => {
+  const ui = read("src/components/dashboard/NotificationCenter.tsx");
   const mutation = ui.slice(ui.indexOf("async function markRead"));
   const confirmed = mutation.indexOf("if (!response.ok)");
   const refresh = mutation.indexOf('await load(0, false, "unread")');
