@@ -10788,3 +10788,13 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - No se creó Codespace, runner ni recurso externo. Sin costos, sin cambios ni despliegues Render, sin migraciones ni escrituras remotas Supabase. No se modifica código en este registro.
 - Matriz ponderada: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total **76,50%**; sin evidencia nueva que justifique incremento.
 - Próximo control: revisar CI automático existente y seleccionar un corte P0 independiente solo si puede verificarse sin ocultar la falla conocida. No se declara iniciado un nuevo hito funcional en esta decisión.
+
+
+## HITO 285 — revisión de viabilidad P0 sin costos (2026-12-30)
+
+- Revisión de `main` en SHA `d508edc6ea440a8aff1d28acae1efc519db050b1`; se releen Prompt Maestro V6, Historial Maestro, Mejoras Futuras y Diseño UI/UX V3. El documento Mejoras Futuras permanece de solo lectura y sin cambios.
+- Evidencia CI vigente disponible: run automático `52853767240`, checkout `dcf4502e78871a19af03b284f3225c3020741e64`, conclusión `failure`; TypeScript estricto pasó, pruebas `503 passed / 1 failed`, y ESLint/build quedaron omitidos después del fallo. El único fallo reportado corresponde al test de filtros server-side del Centro de Soporte; la atribución TAP/source-map no coincide con el contenido versionado y no se ha reproducido aisladamente.
+- Se evaluó si había un corte P0 independiente que pudiera implementarse y verificarse sin crear recursos pagos, sin tocar Supabase/Render y sin ocultar la prueba fallida. No se encontró una ruta de cierre fiable: los workflows especializados de composición audiovisual no validan una funcionalidad UI/P0 y no se usan como sustituto de la suite de aplicación. Por tanto, no se inventó ni implementó una funcionalidad adicional y no se alteró el código.
+- No se despachó ni reintentó ningún workflow; no se crearon Codespaces/runners ni recursos facturables. Sin escrituras remotas Supabase, sin cambios ni despliegues Render. El Hito 283 queda postergado hasta comercialización; Hito 284 sigue implementado con sus pruebas específicas aprobadas, pero sin CI global verde.
+- Matriz ponderada: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total **76,50%**, sin incremento por una evaluación sin cambio funcional validado.
+- Próximo paso: mantener el bloqueo documentado hasta que pueda investigarse el fallo de CI con una vía gratuita y reproducible o hasta la etapa de comercialización, sin relajar cobertura.
