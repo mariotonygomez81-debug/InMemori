@@ -10680,3 +10680,13 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Commits de código y prueba en main: 8f1c7560f649f0bca03e509d28b6483e827d65e0 y 3755a159c6d5638bed6dc940803fbe03af0c10d3. CI automático posterior pendiente.
 - Sin migraciones Supabase ni escrituras remotas; sin cambios/deploy Render. Mejoras Futuras permanece intacto.
 - Matriz conservada: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total 76,50%.
+
+
+## HITO 281 — consistencia del nombre de la pantalla de creación (2026-12-30)
+
+- Después de cerrar CI #2361/#2363, se detectó que la navegación lateral y el encabezado contextual superior decían “Crear historia”, mientras el título visible de pantalla decía “Crear una historia”.
+- Se normalizaron ambos rótulos para que coincidan con el h1, sin cambiar ruta, componente, permisos ni comportamiento de creación.
+- Commit de implementación en main: 410221991d53ce8fefc4bb6272c6b5784ad122cc. Prueba de regresión: 304aee8d9499d0cec5b9384a2171c9bfbf85b859.
+- CI automático de esos cambios pendiente; no declarar validación final hasta comprobar el run.
+- Matriz ponderada conservada: UI 85×15%=12,75; Historias 85×20%=17,00; Administración 85×15%=12,75; Auth/privacidad 70×10%=7,00; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65×10%=6,50; Infraestructura 70×10%=7,00. Total 76,50%.
+- Sin migraciones ni escrituras remotas Supabase; sin cambios/deploy Render. Mejoras Futuras permanece intacto.
