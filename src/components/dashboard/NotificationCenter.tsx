@@ -164,6 +164,9 @@ export function NotificationCenter() {
         : <ul className="mt-5 space-y-2">
           {items.map(item => {
             const Icon = item.notification_type === "support_reply" ? MessageCircle : Package;
+            const destination = item.href === "/dashboard#ordenes"
+              ? "/dashboard?section=ordenes"
+              : "/dashboard?section=soporte";
             return <li key={item.id} className={item.read_at ? "rounded-2xl border border-slate-200 bg-white p-4" : "rounded-2xl border border-amber-200 bg-amber-50/70 p-4"}>
               <div className="flex items-start gap-3">
                 <span className="mt-1 rounded-xl bg-white p-2 text-[#A66B4B]"><Icon size={18} aria-hidden="true"/></span>
@@ -172,7 +175,7 @@ export function NotificationCenter() {
                   <p className="mt-1 text-sm leading-6 text-slate-600">{item.body}</p>
                   <time dateTime={item.created_at} className="mt-2 block text-xs text-slate-400">{formatDate(item.created_at) ?? "Fecha no disponible"}</time>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <Link href={item.href} className="text-xs font-bold text-amber-800 underline-offset-4 hover:underline">{item.notification_type === "support_reply" ? "Ver conversación" : "Ver pedido"}</Link>
+                    <Link href={destination} className="text-xs font-bold text-amber-800 underline-offset-4 hover:underline">{item.notification_type === "support_reply" ? "Ver conversación" : "Ver pedido"}</Link>
                     {!item.read_at && <button type="button" onClick={() => void markRead(item.id)} disabled={Boolean(busy) || loadingMore} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 underline-offset-4 hover:underline disabled:opacity-50">{busy === item.id ? "Actualizando…" : <><Check size={13}/>Marcar como leída</>}</button>}
                   </div>
                 </div>
