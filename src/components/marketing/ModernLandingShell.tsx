@@ -165,26 +165,29 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
                 <p className="max-w-2xl text-base leading-8 text-[#626A68] sm:text-lg">Cada homenaje se construye alrededor de una vida real. No es un perfil más: es un lugar propio donde las imágenes, las historias y las voces encuentran su espacio.</p>
               </div>
 
-              <div className="grid gap-0 md:grid-cols-3">
-                <button onClick={() => navigate("crear")} className="group border-b border-[#D8D0C3] py-6 text-left transition hover:bg-white/40 md:border-b-0 md:border-r md:px-6 md:first:pl-0">
-                  <span className="font-display text-4xl italic text-[#B77B52]">01</span>
-                  <h3 className="mt-4 font-display text-2xl text-[#172B29]">Personas</h3>
-                  <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Historias, fotografías y momentos que merecen permanecer.</p>
-                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#805438]">Crear historia <ArrowRight className="ml-2" size={14}/></span>
-                </button>
-                <Link href="/mascotas" className="group border-b border-[#D8D0C3] py-6 text-left transition hover:bg-white/40 md:border-b-0 md:border-r md:px-6">
-                  <span className="font-display text-4xl italic text-[#B77B52]">02</span>
-                  <h3 className="mt-4 font-display text-2xl text-[#172B29]">Mascotas</h3>
-                  <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Un lugar para celebrar esos vínculos que dejan huella.</p>
-                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#805438]">Conocer este espacio <ArrowRight className="ml-2" size={14}/></span>
-                </Link>
-                <Link href="/historias-en-vida" className="group py-6 text-left transition hover:bg-white/40 md:px-6 md:pr-0">
-                  <span className="font-display text-4xl italic text-[#B77B52]">03</span>
-                  <h3 className="mt-4 font-display text-2xl text-[#172B29]">Familias</h3>
-                  <p className="mt-2 max-w-xs text-sm leading-6 text-[#626A68]">Un legado compartido para las próximas generaciones.</p>
-                  <span className="mt-5 inline-flex items-center text-xs font-bold uppercase tracking-[.14em] text-[#805438]">Explorar historias <ArrowRight className="ml-2" size={14}/></span>
-                </Link>
-              </div>
+              <section className="inmemori-creation-showcase" aria-labelledby="inmemori-creation-heading">
+                <div className="inmemori-creation-intro">
+                  <div>
+                    <p className="inmemori-story-eyebrow">Un lugar para cada historia</p>
+                    <h2 id="inmemori-creation-heading">Lo que amas merece <em>su propio espacio.</em></h2>
+                  </div>
+                  <p>Elige cómo quieres comenzar. Cada recorrido te acerca a crear un recuerdo con identidad, cuidado y significado.</p>
+                </div>
+                <div className="inmemori-creation-grid">
+                  <button type="button" onClick={() => navigate("crear")} className="inmemori-creation-card group text-left">
+                    <span className="inmemori-creation-image"><img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1100&q=90" alt="Familia compartiendo un abrazo y un momento de cercanía" loading="lazy" /><span className="inmemori-creation-number">01</span></span>
+                    <span className="inmemori-creation-copy"><span className="inmemori-creation-kicker">Historias y homenajes</span><strong>Personas</strong><span>Una vida, sus momentos y todo aquello que merece ser contado.</span><span className="inmemori-creation-action">Crear una historia <ArrowRight size={15}/></span></span>
+                  </button>
+                  <Link href="/mascotas" className="inmemori-creation-card group">
+                    <span className="inmemori-creation-image"><img src="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1100&q=90" alt="Dos perros jugando juntos en un parque" loading="lazy" /><span className="inmemori-creation-number">02</span></span>
+                    <span className="inmemori-creation-copy"><span className="inmemori-creation-kicker">Compañía y cariño</span><strong>Mascotas</strong><span>Un vínculo único también merece un lugar para permanecer.</span><span className="inmemori-creation-action">Celebrar su historia <ArrowRight size={15}/></span></span>
+                  </Link>
+                  <Link href="/historias-en-vida" className="inmemori-creation-card group">
+                    <span className="inmemori-creation-image"><img src="https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?auto=format&fit=crop&w=1100&q=90" alt="Familia reunida al aire libre durante un momento compartido" loading="lazy" /><span className="inmemori-creation-number">03</span></span>
+                    <span className="inmemori-creation-copy"><span className="inmemori-creation-kicker">Memoria compartida</span><strong>Familias</strong><span>Construye hoy un legado que pueda acompañar a otras generaciones.</span><span className="inmemori-creation-action">Explorar historias <ArrowRight size={15}/></span></span>
+                  </Link>
+                </div>
+              </section>
 
               <div className="grid overflow-hidden rounded-[1.8rem] bg-[#E8E1D5] md:grid-cols-[1.1fr_.9fr]">
                 <div className="p-7 sm:p-10">
