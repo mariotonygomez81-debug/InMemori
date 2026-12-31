@@ -1086,3 +1086,12 @@ test("Hito 306 offers a direct way back to the complete order list after an empt
   assert.match(emptyState, /Ver todas las órdenes/);
   assert.match(emptyState, /focus-visible:outline/);
 });
+
+test("Hito 307 exposes visible keyboard focus for notification filters and actions", () => {
+  const notificationCenter = readFileSync(join(process.cwd(), "src/components/dashboard/NotificationCenter.tsx"), "utf8");
+  assert.match(notificationCenter, /aria-label="Filtrar notificaciones"/);
+  assert.ok((notificationCenter.match(/focus-visible:outline/g) ?? []).length >= 5);
+  assert.match(notificationCenter, /aria-pressed=\{filter === "all"\}/);
+  assert.match(notificationCenter, /aria-pressed=\{filter === "unread"\}/);
+  assert.match(notificationCenter, /Cargar más avisos/);
+});
