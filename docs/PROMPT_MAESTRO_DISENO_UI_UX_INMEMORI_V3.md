@@ -2146,3 +2146,12 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Responsive: secciones a ancho completo, padding reducido en móvil, inputs sin overflow, foco visible y contraste suficiente. Prueba contractual cubre estructura semántica, títulos, payload y organizador de fotos.
 - Criterio de cierre: CI completo y Visual Playwright en 390/625/1440, inspección de capturas reales. No aumentar matriz hasta evidencia verde. Base vigente 76,96%.
 - Dirección de marca: Canva Dirección visual InMemori y Dashboard web de InMemori; Figma solo cuando haya asiento de edición habilitado para el archivo original. No crear archivos alternativos.
+
+
+### Hito 321 — navegación interna del formulario de creación
+- Incorporar una navegación breve y accesible a las cuatro etapas existentes: Datos principales, Momentos, Recuerdos y Galería. Usar anclas nativas a los encabezados semánticos ya existentes, sin lógica JS de navegación ni cambios de estado.
+- Escritorio: cuatro opciones equilibradas; móvil: dos columnas sin overflow, con objetivos táctiles cómodos. Contraste de marca verde/bronce, foco visible, texto claro y estados hover discretos.
+- Evitar que la navegación inferior fija o encabezados del shell tapen el destino: quitar sticky del header público cuando genere superposición y añadir scroll-margin al formulario/secciones; respetar safe area móvil.
+- Mantener campos, validaciones, borradores, payload, API, persistencia, privacidad y pagos sin cambios. Prueba contractual cubre los cuatro destinos, responsive, foco y continuidad de payload.
+- Evidencia requerida: CI completo y Visual Playwright a 390/625/1440, capturas reales inspeccionadas, sin solapamientos de encabezado ni destinos inaccesibles. No aumentar porcentaje hasta verde.
+- Dirección visual: Canva Dirección visual InMemori; Figma solo con permiso de edición habilitado en el archivo original. No crear archivos paralelos.
