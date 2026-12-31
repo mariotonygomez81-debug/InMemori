@@ -1172,3 +1172,23 @@ test("Hito 318 keeps the mobile hero compact without removing the interactive QR
   assert.match(qrDemo, /Simulá cómo el QR abre un homenaje digital/);
   assert.match(qrDemo, /Simular escaneo QR/);
 });
+
+
+test("Hito 319 presents accessible editorial choices for people, pets and family stories", () => {
+  const previewForm = readFileSync(join(process.cwd(), "src/components/memorials/FreePreviewForm.tsx"), "utf8");
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(previewForm, /fieldset className="inmemori-preview-category"/);
+  assert.match(previewForm, /legend className="inmemori-preview-category-legend">¿Qué historia querés comenzar\?/);
+  assert.match(previewForm, /aria-pressed=\{category === "person" && storyPurpose !== "family_album"\}/);
+  assert.match(previewForm, /aria-pressed=\{category === "pet"\}/);
+  assert.match(previewForm, /aria-pressed=\{category === "person" && storyPurpose === "family_album"\}/);
+  assert.match(previewForm, /setCategory\("person"\); setStoryPurpose\("family_album"\)/);
+  assert.match(previewForm, /setCategory\("pet"\); setStoryPurpose\("pet_profile"\)/);
+  assert.match(previewForm, /disabled=\{draftStarted \|\| recovering \|\| recoveryFailed\}/);
+  assert.match(previewForm, /category, story_purpose: storyPurpose, life_status: lifeStatus/);
+  assert.match(styles, /Hito 319 — creation begins with three clear, editorial story paths/);
+  assert.match(styles, /\.inmemori-preview-category-card\[aria-pressed="true"\]/);
+  assert.match(styles, /\.inmemori-preview-category-card:focus-visible/);
+  assert.match(styles, /@media \(max-width: 700px\)[\s\S]*?\.inmemori-preview-category-grid \{ grid-template-columns: 1fr;/);
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.inmemori-preview-category-card \{ transition: none;/);
+});

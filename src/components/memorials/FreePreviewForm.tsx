@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Heart, PawPrint, UsersRound, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { countUploadedPreviewPhotos, pendingPreviewPhotos } from "@/lib/preview-upload-progress";
 import { movePreviewPhoto, validatePreviewPhotoSelection } from "@/lib/preview-photo-selection";
@@ -199,9 +200,27 @@ export function FreePreviewForm() {
   return <form onSubmit={submit} className="space-y-4 rounded-3xl border border-slate/10 bg-white p-6 shadow-sm sm:p-8">
     <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Sin registro ni tarjeta</p><h2 className="mt-2 font-display text-2xl font-semibold">Crear vista previa gratis</h2><p className="mt-2 text-sm text-slate/60">Creá una historia privada para una persona o mascota, esté viva o sea un recuerdo, y mirá cómo quedaría antes de decidir.</p></div>
     {draftStarted && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Tu borrador está guardado. Podés continuar sin crear otro; los datos originales quedan protegidos mientras terminás de cargar las fotografías.</p>}
-    <label className="block text-sm font-medium">¿Para quién es esta historia?
-      <select disabled={draftStarted || recovering || recoveryFailed} value={category} onChange={e => { const next = e.target.value as "person" | "pet"; setCategory(next); setStoryPurpose(next === "pet" ? "pet_profile" : "memorial"); }} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"><option value="person">Persona</option><option value="pet">Mascota</option></select>
-    </label>
+    <fieldset className="inmemori-preview-category" disabled={draftStarted || recovering || recoveryFailed}>
+      <legend className="inmemori-preview-category-legend">¿Qué historia querés comenzar?</legend>
+      <p className="inmemori-preview-category-help">Elegí el vínculo que querés celebrar. Podés preparar una historia personal, un homenaje o un recuerdo familiar.</p>
+      <div className="inmemori-preview-category-grid">
+        <button type="button" aria-pressed={category === "person" && storyPurpose !== "family_album"} onClick={() => { setCategory("person"); setStoryPurpose("memorial"); }} className="inmemori-preview-category-card">
+          <span className="inmemori-preview-category-icon"><Heart size={21} aria-hidden="true" /></span>
+          <span className="inmemori-preview-category-copy"><strong>Personas</strong><span>Una vida, sus momentos y su historia.</span></span>
+          <Check className="inmemori-preview-category-check" size={18} aria-hidden="true" />
+        </button>
+        <button type="button" aria-pressed={category === "pet"} onClick={() => { setCategory("pet"); setStoryPurpose("pet_profile"); }} className="inmemori-preview-category-card">
+          <span className="inmemori-preview-category-icon"><PawPrint size={21} aria-hidden="true" /></span>
+          <span className="inmemori-preview-category-copy"><strong>Mascotas</strong><span>Ese amor y compañía que dejan huella.</span></span>
+          <Check className="inmemori-preview-category-check" size={18} aria-hidden="true" />
+        </button>
+        <button type="button" aria-pressed={category === "person" && storyPurpose === "family_album"} onClick={() => { setCategory("person"); setStoryPurpose("family_album"); }} className="inmemori-preview-category-card">
+          <span className="inmemori-preview-category-icon"><UsersRound size={21} aria-hidden="true" /></span>
+          <span className="inmemori-preview-category-copy"><strong>Familias</strong><span>Recuerdos que conectan generaciones.</span></span>
+          <Check className="inmemori-preview-category-check" size={18} aria-hidden="true" />
+        </button>
+      </div>
+    </fieldset>
     <label className="block text-sm font-medium">¿Qué tipo de historia querés crear?
       <select disabled={draftStarted || recovering || recoveryFailed} value={storyPurpose} onChange={e => setStoryPurpose(e.target.value as StoryPurpose)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60">
         <option value="memorial">Homenaje</option>{category === "person" ? <option value="personal_story">Historia personal</option> : <option value="pet_profile">Perfil de mascota</option>}
