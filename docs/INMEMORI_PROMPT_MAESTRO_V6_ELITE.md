@@ -4797,3 +4797,10 @@ El resumen del Centro de Administración mantiene los cuatro indicadores princip
 - Se implementaron tarjetas accesibles con estructura semántica, textos alternativos, carga diferida, foco visible, adaptación responsive (tres columnas en escritorio, dos en tablet y una en móvil) y movimiento sutil respetando `prefers-reduced-motion`.
 - Commits: `9bc24832f9571e2051112270a86fd3f708b59954` (componente), `0bd59bb98ffdcc55c3ca0edeb1c27cb36b8c64a9` (estilos), `03e4d61b6a58d628003cb8a4a52416af71e1cb06` (pruebas).
 - Hito 313 validado: CI #2421 SUCCESS, CI #2422 SUCCESS, Visual #37 SUCCESS y Visual #38 SUCCESS. Hito 314: CI #2423 y Visual #39 en ejecución; CI #2424 en cola al registrar esta nota. Se conserva 76,76% hasta resultado definitivo y evidencia visual. No desplegar ni modificar Render o Supabase; Mejoras Futuras solo lectura.
+
+
+#### Hito 315 — recorrido de creación premium y orientado a la confianza (2026-12-31)
+- Se elevó `src/components/memorials/MemorialPlanWorkspace.tsx` con una estructura editorial de dos áreas: navegación lateral de etapas en verde profundo/marfil y panel de trabajo con cabecera cálida, tipografía de marca, progreso visual y controles de navegación coherentes.
+- El indicador comunica posición recorrida (paso actual / total), no etapas completadas ni guardado; usa `role=progressbar` y valores accesibles. Se mantiene navegación por etapas, controles de foco y el mensaje explícito de que cambiar de etapa no publica ni comparte contenido.
+- Prueba de contrato añadida en `tests/dashboard-workspace.test.ts`. Commits: `06fce7552972127bb5dbd02243a2236d33071e2a` (workspace) y `d02355eeb1cf79f7f5cb5b2348bbec0a7dbce09a` (prueba).
+- Cierre Hito 314: CI #2423, #2424, #2425 y Visual #39/#40 SUCCESS. Hito 315: CI #2426 queued al registrar. Se conserva 76,76% hasta evidencia automática y visual final. No desplegar ni modificar Render/Supabase; Mejoras Futuras solo lectura.
