@@ -11227,3 +11227,14 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Canva: referencia existente Dirección visual InMemori (6 láminas) localizada y revisada. Figma: asiento View Starter confirmado; edición no disponible, sin archivo duplicado.
 - Se eleva UI de 86,2 a 87,0 por mejora responsive comprobada; demás áreas se mantienen. Matriz: UI 87,0×15%=13,050; Historias 85,0×20%=17,000; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70,0×10%=7,000. Total **76,88%** (76,880% antes de redondeo), frente a 76,76%.
 - Commit de implementación: 6e87c09cf698f8d88ab5fc563a3ef46c20ac71df. Registro documental: 8b43c06050fefa460beaa232f0c3c6d2e4d8faa8. No deploy ni cambios en Render/Supabase; Mejoras Futuras permanece sin cambios.
+
+
+#### Hito 319 — selector de creación para Personas, Mascotas y Familias (2026-12-31)
+- Se leyeron los cuatro documentos maestros desde main; Mejoras Futuras permanece en solo lectura, sin modificaciones.
+- Se implementó un selector editorial de tres tarjetas en FreePreviewForm.tsx. Personas → person/memorial; Mascotas → pet/pet_profile; Familias → person/family_album, usando exclusivamente el modelo y valores ya admitidos. No se añadieron endpoints ni se alteraron persistencia, pagos, roles o privacidad.
+- El selector tiene estado aria-pressed, iconografía de Lucide, foco visible, deshabilitación durante recuperación/continuación de borrador y layout responsive. La animación se elimina con prefers-reduced-motion.
+- Prueba de contrato añadida en tests/dashboard-workspace.test.ts para comprobar opciones, mapeos, payload existente, estado disabled y estilos accesibles/responsive. Commit 5ee557af38222dc546815a19483bfcf192670b64.
+- Canva: se consultó el diseño original Dirección visual InMemori (6 láminas); la lámina de selector respalda expresamente Personas/Mascotas/Familias y el dashboard privado. Figma: asiento View Starter confirmado, edición no habilitada; no se creó un archivo alternativo.
+- CI #2430 (run 53030917524) y Visual #43 (run 53030917625) iniciados automáticamente y todavía IN_PROGRESS al registrar el avance. No se registra incremento ponderado antes del cierre verde.
+- Base conservada: UI 87,0×15%=13,050; Historias 85,0×20%=17,000; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70,0×10%=7,000. Total 76,88%.
+- Sin despliegue ni cambios de Render/Supabase; Mejoras Futuras intacto.

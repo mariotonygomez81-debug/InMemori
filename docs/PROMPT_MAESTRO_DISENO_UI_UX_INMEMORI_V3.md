@@ -2129,3 +2129,11 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - En móvil se conserva primero la narrativa fotográfica de Personas/Mascotas y se reduce el espacio del QR demo sin quitar interacción, estado accesible ni CTA. En escritorio la composición editorial de dos columnas permanece intacta.
 - Criterio de calidad: la mejora se registra como incremento UI solo tras TypeScript, suite, ESLint, build y visual checks verdes. Matriz actualizada: UI 87,0×15%=13,05; Historias 85,0×20%=17,00; Administración 85,2×15%=12,78; Auth/privacidad 70,4×10%=7,04; Comercio/pagos 65,0×10%=6,50; B2B 70,0×10%=7,00; Multimedia/workers 65,1×10%=6,51; Infraestructura 70,0×10%=7,00; global **76,88%**.
 - Dirección visual de referencia: Canva Dirección visual InMemori. Figma solo se usará para edición cuando el asiento del equipo permita editar el archivo original; no duplicar archivos.
+
+
+### Hito 319 — selector visual accesible de tipo de historia
+- El inicio de creación debe presentar tres opciones visuales claras: Personas, Mascotas y Familias, siguiendo la referencia Canva aprobada. Cada opción usa iconografía coherente, título editorial, microcopy breve, estado seleccionado evidente y objetivo táctil cómodo.
+- Mapear Familias al propósito de historia ya existente family_album con categoría técnica person, sin crear una categoría de datos nueva ni sugerir que existe un modelo familiar independiente. Mantener el resto de propósitos y los flujos de borrador.
+- Accesibilidad: grupo con fieldset/legend, botones nativos, aria-pressed, foco visible, estados disabled durante recuperación o carga, contraste AA y reducción de movimiento. En móvil usar una columna; en escritorio tres columnas equilibradas.
+- Aceptación: pruebas de contrato sin reducir cobertura, CI completo (TypeScript, suite, ESLint, build) y Visual Playwright con capturas reales en 390, 625 y 1440 px. El porcentaje ponderado solo aumenta con evidencia completa y comparada.
+- Referencia: Canva Dirección visual InMemori, selector Personas/Mascotas/Familias y sistema visual editorial. Figma solo cuando se habilite asiento de edición para el archivo original; no crear copias paralelas.
