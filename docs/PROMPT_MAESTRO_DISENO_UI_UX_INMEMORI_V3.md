@@ -1895,3 +1895,11 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - En móvil, la portada debe eliminar alturas mínimas de escritorio que produzcan espacio vacío o desplacen excesivamente los CTA; el hero debe apilar texto y composición visual, y los CTA primarios deben ocupar el ancho disponible.
 - Mantener contraste, foco visible, textos alternativos, movimiento reducido y la identidad inclusiva de personas y mascotas. Añadir pruebas automatizadas a 390, 625 y 1440 px.
 - Corregir la aserción de exportación de datos para validar `mediaDownloadLinksGeneratedAt`, que es el contrato vigente de expiración de enlaces; no reintroducir `generatedAt` ni cambiar la lógica segura de expiración.
+
+
+## HITO 300 — espacios autenticados: orientación contextual y resumen administrativo
+
+- Dashboard: en móvil/tablet, debajo de la cabecera de marca, mostrar el nombre de la sección activa validada por sectionTitles junto a una etiqueta discreta de espacio privado. No competir con la barra inferior ni crear una segunda navegación.
+- Administración: la cabecera de cada pantalla distingue sección, grupo y alcance efectivo autorizado. Incorporar indicadores compactos de órdenes, pagos verificados, historias y usuarios a partir de métricas existentes. Usar placeholders neutrales durante carga o ausencia de dato; nunca ceros ficticios.
+- Diseño responsive: 2 columnas en móvil y 4 en pantallas medianas/escritorio; evitar desbordamiento horizontal. Mantener superficies marfil, verde bosque/salvia y bronce, targets táctiles, contraste AA, foco y movimiento reducido.
+- Pruebas: contrato de etiqueta de sección móvil y contexto/alcance/indicadores administrativos. No alterar permisos, datos, pagos ni endpoints; no añadir migraciones, dependencias o servicios.

@@ -67,6 +67,18 @@ test("admin directory is read-only for memorial personal data; role grants are g
   assert.match(users,/scope !== "global"/);
 });
 
+test("admin console presents scoped context and live operational indicators",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/Centro de Administración/);
+  assert.match(ui,/inmemori-admin-section-context/);
+  assert.match(ui,/Acceso global autorizado/);
+  assert.match(ui,/Acceso operativo autorizado/);
+  assert.match(ui,/inmemori-admin-overview-strip/);
+  assert.match(ui,/metrics\?\.verifiedPaidOrders/);
+  assert.match(ui,/metrics\?\.totalMemorials/);
+  assert.match(ui,/aria-label="Indicadores operativos"/);
+});
+
 test("admin console keeps personal moderation and consent outside administrative capabilities",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
   assert.match(ui,/InMemori · Administración/);

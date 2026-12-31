@@ -17,6 +17,13 @@ const storyEditor = readFileSync(join(process.cwd(), "src/components/memorials/C
 const createMemorialRoute = readFileSync(join(process.cwd(), "src/app/api/memorials/route.ts"), "utf8");
 const editMemorialEditor = readFileSync(join(process.cwd(), "src/components/memorials/EditMemorialForm.tsx"), "utf8");
 
+test("member workspace identifies the current section on compact screens", () => {
+  assert.match(dashboard, /aria-label="Sección actual"/);
+  assert.match(dashboard, /\{sectionTitles\[selectedSection\]\}/);
+  assert.match(dashboard, /lg:hidden/);
+  assert.match(dashboard, />Privado<\/span>/);
+});
+
 test("member workspace exposes responsive navigation to every existing dashboard flow", () => {
   for (const section of ["resumen", "ordenes", "crear", "historias", "cuenta"]) {
     assert.ok(dashboard.includes(`id="${section}"`));

@@ -523,14 +523,24 @@ export function AdminConsole({accessScope,currentUserId,initialTab}:{accessScope
     }} />
     <div className="inmemori-admin-content min-w-0" id="admin-section-content" tabIndex={-1}>
       <header className="inmemori-admin-content-heading">
-        <div>
-          <p>InMemori · Administración</p>
+        <div className="min-w-0">
+          <p>InMemori · Centro de Administración</p>
           <h1>{currentLabel}</h1>
+          <p className="inmemori-admin-section-context">{tabGroups.find(group=>group.items.some(([id])=>id===tab))?.label} · {accessScope==="global"?"Acceso global autorizado":"Acceso operativo autorizado"}</p>
         </div>
-        <button type="button" onClick={()=>void load()} disabled={busy||loading} aria-busy={loading}>
-          {loading?"Actualizando…":"↻ Actualizar"}
-        </button>
+        <div className="inmemori-admin-heading-actions">
+          <span className="inmemori-admin-scope-pill">{accessScope==="global"?"Gobierno global":"Operaciones"}</span>
+          <button type="button" onClick={()=>void load()} disabled={busy||loading} aria-busy={loading}>
+            {loading?"Actualizando…":"↻ Actualizar"}
+          </button>
+        </div>
       </header>
+      <section className="inmemori-admin-overview-strip" aria-label="Indicadores operativos" aria-live="polite">
+        <article><span>Órdenes registradas</span><strong>{loading&&metrics===null?"…":metrics?.totalOrders??"—"}</strong></article>
+        <article><span>Pagos verificados</span><strong>{loading&&metrics===null?"…":metrics?.verifiedPaidOrders??"—"}</strong></article>
+        <article><span>Historias registradas</span><strong>{loading&&metrics===null?"…":metrics?.totalMemorials??"—"}</strong></article>
+        <article><span>Usuarios registrados</span><strong>{loading&&metrics===null?"…":metrics?.registeredUsers??"—"}</strong></article>
+      </section>
     {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice&&<p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {accessRequest&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-[#17232B]/55 p-3 backdrop-blur-sm sm:items-center sm:p-6" onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)setAccessRequest(null);}}>

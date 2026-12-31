@@ -1176,3 +1176,21 @@ button, input, textarea, select { font: inherit; }
   .inmemori-public-bottom-nav button { min-height: 3.45rem; }
 }
 @media (prefers-reduced-motion: reduce) { .inmemori-public-bottom-nav button { transition: none; } }
+
+
+/* Hito 300 — authenticated workspaces: clear section context and operational overview */
+.inmemori-admin-content-heading { align-items: flex-start; gap: 1rem; }
+.inmemori-admin-content-heading > div:first-child { min-width: 0; }
+.inmemori-admin-content-heading > div:first-child > p:first-child { color: #8B6845; font-size: .68rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+.inmemori-admin-content-heading h1 { margin-top: .35rem; color: #20342C; font-family: var(--font-display, inherit); font-size: clamp(1.65rem, 3vw, 2.45rem); font-weight: 650; letter-spacing: -.045em; line-height: 1.1; }
+.inmemori-admin-section-context { margin-top: .45rem; color: #66736B; font-size: .78rem; line-height: 1.5; letter-spacing: 0; text-transform: none; }
+.inmemori-admin-heading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .6rem; }
+.inmemori-admin-scope-pill { display: inline-flex; min-height: 2.35rem; align-items: center; border: 1px solid rgb(74 93 78 / 20%); border-radius: 999px; background: #F1EEE6; padding: .45rem .8rem; color: #40564A; font-size: .7rem; font-weight: 750; white-space: nowrap; }
+.inmemori-admin-overview-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin-top: 1rem; }
+.inmemori-admin-overview-strip article { display: flex; min-width: 0; flex-direction: column; gap: .35rem; border: 1px solid rgb(74 93 78 / 15%); border-radius: 1.1rem; background: linear-gradient(145deg, #FFFEFC, #F4F0E8); padding: .85rem 1rem; box-shadow: 0 14px 35px -30px rgb(23 35 43 / 35%); }
+.inmemori-admin-overview-strip span { color: #69746D; font-size: .68rem; font-weight: 650; line-height: 1.35; }
+.inmemori-admin-overview-strip strong { color: #20342C; font-size: clamp(1.35rem, 3vw, 1.8rem); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.inmemori-workspace > .mx-auto[aria-label="Sección actual"] { min-height: 3.5rem; }
+@media (min-width: 760px) { .inmemori-admin-overview-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; } .inmemori-admin-overview-strip article { padding: 1rem 1.15rem; } }
+@media (max-width: 639px) { .inmemori-admin-content-heading { flex-direction: column; } .inmemori-admin-heading-actions { width: 100%; justify-content: space-between; } .inmemori-admin-heading-actions button { min-height: 2.75rem; } }
+@media (prefers-reduced-motion: reduce) { .inmemori-admin-overview-strip article { transition: none; } }

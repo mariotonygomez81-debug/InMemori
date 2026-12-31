@@ -4599,3 +4599,11 @@ Al preparar la exportación de datos, registrar `mediaDownloadLinksGeneratedAt` 
 ## HITO 299 — experiencia de navegación pública responsive
 
 La portada pública debe ofrecer una navegación directa y accesible también en móvil/tablet: barra inferior fija con Inicio, Crear y Planes hasta 1023 px; estado actual semántico; safe-area inset; contenido con espacio inferior suficiente; menú completo accesible y CTA sin recortes. Reducir las alturas mínimas de escritorio heredadas en el hero móvil y adaptar botones a ancho disponible. Validar al menos 390, 625 y 1440 px con Playwright, incluyendo interacción y estado activo. Mantener identidad visual inclusiva (personas y mascotas), contraste, foco visible y `prefers-reduced-motion`. Registrar con precisión los workflows activados por filtros de rutas. No modificar Render ni desplegar sin autorización específica.
+
+
+## HITO 300 — dashboard de usuario y centro de administración
+
+- En el dashboard autenticado, identificar de forma persistente la sección activa también en móvil/tablet, con el nombre derivado de la sección validada por la ruta. No inferir estados de cuenta ni permisos.
+- En el Centro de Administración, presentar título, grupo de navegación y alcance de acceso efectivo (operativo/global) en la cabecera de cada sección. Mostrar un resumen compacto de órdenes, pagos verificados, historias y usuarios usando exclusivamente métricas del endpoint administrativo existente. Durante carga o ausencia de dato, usar estado neutral; no presentar cero como resultado confirmado.
+- Mantener paneles editoriales, jerarquía responsive, contraste, foco visible, objetivos táctiles y movimiento reducido. Conservar rutas, autenticación, permisos, gates y lógica de negocio existentes.
+- Añadir pruebas de contrato para el contexto de sección móvil y para el alcance/indicadores administrativos. No introducir APIs, tablas, migraciones, dependencias, escrituras Supabase ni cambios Render.

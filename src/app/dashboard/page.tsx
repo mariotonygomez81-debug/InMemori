@@ -113,6 +113,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </div>
         </div>
       </header>
+      <div className="mx-auto flex max-w-[1480px] items-center justify-between gap-3 px-4 pb-2 pt-3 sm:px-7 lg:hidden" aria-label="Sección actual">
+        <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#8B6845]">Mi espacio</p><h1 className="mt-0.5 truncate font-display text-xl font-semibold text-[#17232B]">{sectionTitles[selectedSection]}</h1></div>
+        <span className="shrink-0 rounded-full border border-[#4A5D4E]/15 bg-[#FAF9F6] px-3 py-1.5 text-[10px] font-semibold text-[#53615A]">Privado</span>
+      </div>
 
       <div className="inmemori-workspace-layout mx-auto grid max-w-[1480px] gap-7 px-4 py-7 sm:px-7 sm:py-9 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-10 lg:px-10">
         <aside className="hidden lg:block">
