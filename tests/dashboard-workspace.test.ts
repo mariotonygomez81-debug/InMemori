@@ -1236,13 +1236,15 @@ test("Hito 321 adds accessible stage navigation and prevents public header overl
 
 test("Hito 322 adds premium, accessible quick paths to the three core personal workspace journeys", () => {
   const page = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
+  const actions = readFileSync(join(process.cwd(), "src/components/dashboard/WorkspaceQuickActions.tsx"), "utf8");
   const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
-  assert.match(page, /aria-labelledby="workspace-actions-title"/);
-  assert.match(page, /¿Qué te gustaría hacer hoy\?/);
-  assert.match(page, /href="\/dashboard\?section=crear" className="inmemori-workspace-action-card group"/);
-  assert.match(page, /href="\/dashboard\?section=historias" className="inmemori-workspace-action-card group"/);
-  assert.match(page, /href="\/dashboard\?section=ordenes" className="inmemori-workspace-action-card group"/);
-  assert.match(page, /Personas, mascotas y familias/);
+  assert.match(page, /<WorkspaceQuickActions\s*\/>/);
+  assert.match(actions, /aria-labelledby="workspace-actions-title"/);
+  assert.match(actions, /¿Qué te gustaría hacer hoy\?/);
+  assert.match(actions, /href: "\/dashboard\?section=crear"/);
+  assert.match(actions, /href: "\/dashboard\?section=historias"/);
+  assert.match(actions, /href: "\/dashboard\?section=ordenes"/);
+  assert.match(actions, /Personas, mascotas y familias/);
   assert.match(styles, /Hito 322 — premium quick paths in the private personal workspace/);
   assert.match(styles, /\.inmemori-workspace-action-card:focus-visible/);
   assert.match(styles, /@media \(max-width: 1023px\)[\s\S]*?\.inmemori-workspace-action-grid \{ grid-template-columns: repeat\(2/);
