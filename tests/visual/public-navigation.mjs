@@ -140,6 +140,27 @@ try {
       await page.getByRole("heading", { name: "Una vida merece ser contada." }).waitFor();
     }
     assert.equal(await login.getAttribute("href"), "/login");
+    const pairedPhotos = await page.locator(".inmemori-home-photo-pair").evaluate(el => {
+      const people = el.querySelector(".inmemori-home-photo-person").getBoundingClientRect();
+      const pets = el.querySelector(".inmemori-home-photo-pet").getBoundingClientRect();
+      return { peopleHeight: people.height, petsHeight: pets.height, peopleWidth: people.width, petsWidth: pets.width };
+    });
+    assert.ok(Math.abs(pairedPhotos.peopleHeight - pairedPhotos.petsHeight) <= 1, `People and pet photo cards must have equal height at ${width}`);
+    assert.ok(Math.abs(pairedPhotos.peopleWidth - pairedPhotos.petsWidth) <= 1, `People and pet photo cards must have equal width at ${width}`);
+    const editorial = await page.locator(".inmemori-story-gallery").evaluate(el => {
+      const heading = el.querySelector(".inmemori-story-heading");
+      const note = el.querySelector(".inmemori-story-note");
+      const signature = el.querySelector(".inmemori-story-signature");
+      const paragraph = note.querySelector("p");
+      return {
+        headingAlign: getComputedStyle(heading).textAlign,
+        signatureAlign: getComputedStyle(signature).textAlign,
+        noteOverflow: paragraph.scrollHeight > paragraph.clientHeight + 1 || signature.scrollWidth > signature.clientWidth + 1
+      };
+    });
+    assert.equal(editorial.headingAlign, "center", `Story heading must be centered at ${width}`);
+    assert.equal(editorial.signatureAlign, "center", `Brand signature must be centered at ${width}`);
+    assert.equal(editorial.noteOverflow, false, `Story note and signature must fit at ${width}`);
     await page.screenshot({ path: `visual-results/home-${width}.png`, fullPage: true });
     const scan = page.getByRole("button", { name: "Simular escaneo QR" });
     await scan.click();
