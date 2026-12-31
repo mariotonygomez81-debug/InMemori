@@ -49,6 +49,15 @@ try {
     await page.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 120000 });
     const login = page.getByRole("link", { name: "Ingresar", exact: true }).first();
     assert.equal(await login.isVisible(), true);
+    const quickNav = page.getByRole("navigation", { name: "Navegación rápida" });
+    assert.equal(await quickNav.isVisible(), width < 1024, `Quick navigation visibility at ${width}`);
+    if (width < 1024) {
+      await quickNav.getByRole("button", { name: "Crear", exact: true }).click();
+      await page.getByRole("heading", { name: "Creá un homenaje con calma." }).waitFor();
+      assert.equal(await quickNav.getByRole("button", { name: "Crear", exact: true }).getAttribute("aria-current"), "page");
+      await quickNav.getByRole("button", { name: "Inicio", exact: true }).click();
+      await page.getByRole("heading", { name: "Una vida merece ser contada." }).waitFor();
+    }
     assert.equal(await login.getAttribute("href"), "/login");
     await page.screenshot({ path: `visual-results/home-${width}.png`, fullPage: true });
     const scan = page.getByRole("button", { name: "Simular escaneo QR" });

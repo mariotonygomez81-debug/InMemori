@@ -22,6 +22,12 @@ const navItems = [
   { id: "aliados" as const, label: "Aliados", icon: Handshake },
 ];
 
+const quickNavItems = [
+  { id: "inicio" as const, label: "Inicio", icon: LayoutDashboard },
+  { id: "crear" as const, label: "Crear", icon: Heart },
+  { id: "planes" as const, label: "Planes", icon: CreditCard },
+];
+
 const money = (amount: number) => new Intl.NumberFormat("es-AR", {
   style: "currency", currency: "ARS", maximumFractionDigits: 0,
 }).format(amount);
@@ -60,6 +66,7 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
             </div>
             {mobileMenuOpen && <nav className="inmemori-mobile-menu grid gap-1 border-t border-slate-200 pt-3 xl:hidden" aria-label="Menú móvil">
               {navItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => navigate(id)}
+                aria-current={active === id ? "page" : undefined}
                 className={`flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold ${active === id ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
                 <Icon size={18} />{label}
               </button>)}
@@ -76,7 +83,7 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
                 <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[30rem] w-[30rem] rounded-full border border-[#D9B88A]/15" />
                 <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 -z-10 h-[22rem] w-[22rem] rounded-full border border-[#D9B88A]/10" />
                 <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 -z-10 h-72 w-72 rounded-full bg-[#A66B4B]/20 blur-[90px]" />
-                <div className="grid min-h-[650px] items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.05fr_.95fr] lg:gap-5 lg:p-14">
+                <div className="inmemori-home-hero-layout grid min-h-[650px] items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.05fr_.95fr] lg:gap-5 lg:p-14">
                   <div className="relative z-10 max-w-2xl py-5">
                     <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[.28em] text-[#805438] sm:text-xs">
                       <span className="h-px w-8 bg-[#D9B88A]" /> HOMENAJES DIGITALES · MEMORIAS QUE TRASCIENDEN
@@ -278,6 +285,13 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
 
             <footer className="mt-10 flex flex-col gap-2 border-t border-slate-200 pt-5 text-xs text-[#58645D] sm:flex-row sm:items-center sm:justify-between"><span>© InMemori · Sus historias viven para siempre.</span><span>Homenajes digitales · Memorias que trascienden</span></footer>
           </div>
+          <nav className="inmemori-public-bottom-nav" aria-label="Navegación rápida">
+            {quickNavItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => navigate(id)}
+              aria-current={active === id ? "page" : undefined}>
+              <Icon size={19} aria-hidden="true" />
+              <span>{label}</span>
+            </button>)}
+          </nav>
         </div>
       </div>
     </main>

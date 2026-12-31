@@ -1131,3 +1131,48 @@ button, input, textarea, select { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .inmemori-home-photo img { transition: none; }
 }
+
+
+/* HITO 299 — navegación pública rápida y composición móvil */
+.inmemori-public-bottom-nav { display: none; }
+.inmemori-public-bottom-nav button {
+  display: flex;
+  min-width: 0;
+  min-height: 3.75rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
+  border-radius: .9rem;
+  color: #59665E;
+  font-size: .68rem;
+  font-weight: 750;
+  letter-spacing: .01em;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+.inmemori-public-bottom-nav button[aria-current="page"] { background: #203B32; color: #FFFDF8; }
+.inmemori-public-bottom-nav button:focus-visible { outline: 2px solid #946D49; outline-offset: -2px; }
+@media (max-width: 1023px) {
+  .inmemori-home-hero-layout { min-height: 0; gap: 1.75rem; padding: 1.35rem; }
+  .inmemori-home-hero-layout > div:first-child { padding-top: .8rem; padding-bottom: .25rem; }
+  .inmemori-home-hero-layout h1 { margin-top: 1.15rem; font-size: clamp(2.45rem, 9vw, 3.6rem); }
+  .inmemori-home-hero-layout > div:first-child > div:nth-of-type(2) { margin-top: 1.5rem; }
+  .inmemori-home-hero-layout > div:nth-child(2) { max-width: 620px; }
+  .inmemori-content { padding-bottom: 7.25rem !important; }
+  .inmemori-public-bottom-nav {
+    position: fixed; z-index: 45; right: 0; bottom: 0; left: 0;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem;
+    padding: .45rem max(.75rem, env(safe-area-inset-right)) max(.45rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+    border-top: 1px solid rgb(74 93 78 / 18%); background: rgb(250 248 245 / 96%);
+    box-shadow: 0 -12px 34px -28px rgb(23 43 41 / 55%); backdrop-filter: blur(18px);
+  }
+}
+@media (max-width: 639px) {
+  .inmemori-home-hero-layout { padding: 1.1rem; gap: 1.4rem; }
+  .inmemori-home-hero-layout h1 { font-size: clamp(2.25rem, 10.5vw, 3rem); line-height: 1.04; }
+  .inmemori-home-hero-layout > div:first-child > div:nth-of-type(2) { flex-direction: column; align-items: stretch; }
+  .inmemori-home-hero-layout > div:first-child > div:nth-of-type(2) button { width: 100%; }
+  .inmemori-public-bottom-nav { padding-top: .35rem; }
+  .inmemori-public-bottom-nav button { min-height: 3.45rem; }
+}
+@media (prefers-reduced-motion: reduce) { .inmemori-public-bottom-nav button { transition: none; } }

@@ -1886,3 +1886,12 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - La portada incorpora dos escenas visuales diferenciadas (personas y mascotas) dentro de una composición editorial, sin sustituir el CTA de vista previa ni los enlaces funcionales existentes.
 - Mantener el tratamiento fotográfico cálido, bordes suaves, profundidad moderada, recortes responsive, textos alternativos y superposiciones legibles. Las animaciones de imagen deben detenerse o reducirse cuando el usuario prefiere movimiento reducido.
 - Canva: propuesta editable de referencia disponible en https://www.canva.com/d/yCggjIsqzu7oBwX . La integración en el repositorio se valida separadamente del diseño de Canva.
+
+
+## HITO 299 — navegación rápida de la portada en móvil
+
+- En viewports de hasta 1023 px, ofrecer una barra inferior fija con accesos a Inicio, Crear y Planes. Debe respetar safe areas, mantener el contenido desplazable por encima de la barra, usar objetivos táctiles adecuados y exponer la sección activa mediante `aria-current="page"`.
+- El menú móvil completo debe conservar las cinco secciones y señalar cuál está activa. No reemplazar destinos ni rutas reales por controles decorativos.
+- En móvil, la portada debe eliminar alturas mínimas de escritorio que produzcan espacio vacío o desplacen excesivamente los CTA; el hero debe apilar texto y composición visual, y los CTA primarios deben ocupar el ancho disponible.
+- Mantener contraste, foco visible, textos alternativos, movimiento reducido y la identidad inclusiva de personas y mascotas. Añadir pruebas automatizadas a 390, 625 y 1440 px.
+- Corregir la aserción de exportación de datos para validar `mediaDownloadLinksGeneratedAt`, que es el contrato vigente de expiración de enlaces; no reintroducir `generatedAt` ni cambiar la lógica segura de expiración.

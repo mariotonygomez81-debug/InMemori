@@ -93,7 +93,7 @@ test("account export includes owner-scoped notifications, AI consent audits and 
 test("Hito 250 makes temporary account export media links expire visibly and prevents stale downloads", () => {
   const component = read("src/components/auth/AccountDataExport.tsx");
   assert.match(component, /mediaDownloadExpiresInSeconds/);
-  assert.match(component, /generatedAt/);
+  assert.match(component, /mediaDownloadLinksGeneratedAt/);
   assert.match(component, /setInterval\(\(\) => setNow\(Date\.now\(\)\), 1000\)/);
   assert.match(component, /role="timer"/);
   assert.match(component, /Vencen en \{remainingLabel\}/);

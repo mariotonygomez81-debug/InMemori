@@ -4594,3 +4594,8 @@ Al preparar la exportación de datos, registrar `mediaDownloadLinksGeneratedAt` 
 - Se establece como dirección visual de la marca el símbolo de infinito con huella, acompañado por la palabra InMemori y la firma «Personas · Mascotas · Historias». Mantener la paleta marfil, verde salvia/bosque y bronce definida en este documento.
 - La portada debe combinar una propuesta emocional con fotografías representativas tanto de personas como de mascotas, sin desplazar los CTA principales ni dificultar la lectura en móvil. Las imágenes deben tener texto alternativo descriptivo, recorte controlado, superposición suficiente para legibilidad y movimiento moderado con respeto a `prefers-reduced-motion`.
 - Canva se utiliza como complemento de diseño editable y referencia visual; su entrega no sustituye la implementación, pruebas de accesibilidad, responsive ni validación de la plataforma real.
+
+
+## HITO 299 — experiencia de navegación pública responsive
+
+La portada pública debe ofrecer una navegación directa y accesible también en móvil/tablet: barra inferior fija con Inicio, Crear y Planes hasta 1023 px; estado actual semántico; safe-area inset; contenido con espacio inferior suficiente; menú completo accesible y CTA sin recortes. Reducir las alturas mínimas de escritorio heredadas en el hero móvil y adaptar botones a ancho disponible. Validar al menos 390, 625 y 1440 px con Playwright, incluyendo interacción y estado activo. Mantener identidad visual inclusiva (personas y mascotas), contraste, foco visible y `prefers-reduced-motion`. Registrar con precisión los workflows activados por filtros de rutas. No modificar Render ni desplegar sin autorización específica.
