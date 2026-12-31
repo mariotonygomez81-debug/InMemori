@@ -7,14 +7,23 @@ import { createClient } from "@/lib/supabase/client";
 export function LogoutButton() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   async function logout() {
     setBusy(true);
-    const { error } = await createClient().auth.signOut();
-    setBusy(false);
-    if (!error) {
+    setErrorMessage("");
+    try {
+      const { error } = await createClient().auth.signOut();
+      if (error) {
+        setErrorMessage("No se pudo cerrar la sesión. Revisá la conexión e intentá nuevamente.");
+        return;
+      }
       router.replace("/login");
       router.refresh();
+    } catch {
+      setErrorMessage("No se pudo cerrar la sesión. Revisá la conexión e intentá nuevamente.");
+    } finally {
+      setBusy(false);
     }
   }
 
