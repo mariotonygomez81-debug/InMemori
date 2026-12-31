@@ -1932,3 +1932,9 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - El bloque contextual «Sección actual» anuncia de forma no intrusiva los cambios mediante `aria-live="polite"` y `aria-atomic="true"`. El nombre y el número de sección siguen siendo texto visible; los segmentos decorativos permanecen ocultos a tecnologías asistivas.
 - Se mantiene navegación existente, responsive, foco visible, permisos y consultas. No se añaden dependencias, rutas, estado persistente ni servicios.
 - Prueba de contrato en `tests/dashboard-workspace.test.ts` verifica la región viva y su atomicidad. La validación automática posterior al commit queda pendiente; no declarar conformidad completa antes del CI.
+
+
+### Hito 304 — evidencia de accesibilidad y validación pendiente
+- El dashboard móvil anuncia el cambio de sección mediante la región contextual «Sección actual» con `aria-live="polite"` y `aria-atomic="true"`; el título y el indicador «Sección N de M» permanecen visibles. Se conserva la navegación y no se agregan estados persistentes ni consultas.
+- El contrato automatizado verifica ambos atributos. Preview #2391 pasó TypeScript estricto, pero la suite quedó en FAILURE (510/511); por ello la validación integral de esta mejora sigue pendiente. Public visual #29 SUCCESS corresponde al workflow de navegación pública/contraste y no se presenta como prueba visual del dashboard autenticado.
+- No declarar cierre de Hito 304 ni elevar el porcentaje hasta resolver el test restante y completar tests, ESLint y build sin reducir cobertura.

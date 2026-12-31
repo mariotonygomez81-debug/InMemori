@@ -11014,3 +11014,11 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Tras los commits de implementación, GitHub Actions creó Preview #2391 (run 52945412830) y Public visual #29 (run 52945412893), ambos sobre SHA `252a542688d98121b5d95e63e906ddef17db3df0`; ambos seguían `in_progress` al último sondeo. TypeScript estricto ya había comenzado en Preview #2391, sin conclusión final disponible.
 - Public visual #28 (run 52945184687), correspondiente al commit previo de Hito 303, terminó SUCCESS. Render Keepalive #440 terminó CANCELLED; el keepalive automático #442 del commit Hito 304 también terminó CANCELLED. No se inició ninguna ejecución manual ni se modificó el servicio Render.
 - El estado de CI del Hito 304 permanece **pendiente**. Mantener el avance global en **76,67%** hasta consultar los resultados definitivos; no inferir éxito por el inicio de los jobs.
+
+
+### Hito 304 — resultados finales consultados (2026-12-31)
+- Se verificó la corrección de TS2304 en `tests/dashboard-workspace.test.ts`: Preview #2390 y #2391 pasan TypeScript estricto. La referencia no definida `read()` fue sustituida por lectura explícita del archivo del dashboard con `readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8")`; las aserciones se mantienen.
+- UI P0 integrada en main: región móvil «Sección actual» con `aria-live="polite"` y `aria-atomic="true"`, más prueba de contrato. Commits funcionales: `970c3978f2e53c14e8c58880dbbea6311cef0f34` y `252a542688d98121b5d95e63e906ddef17db3df0`.
+- Preview #2390: FAILURE, TypeScript SUCCESS, tests 509 pass / 2 fail; ESLint y build omitidos. Preview #2391: FAILURE, TypeScript SUCCESS, tests 510 pass / 1 fail; ESLint y build omitidos. El log #2391 señala una aserción de búsqueda por asunto en Support Center y presenta discrepancia de atribución TAP/source-map entre el texto de la aserción y la línea de origen. No se debilitó ni eliminó cobertura y no se atribuye causa raíz no reproducida.
+- Public visual #29 SUCCESS; Public visual #28 SUCCESS. Render Keepalive #440 CANCELLED. Ningún deploy ni cambio de configuración/servicio Render; ninguna escritura Supabase.
+- Estado: Hito 304 **parcial, no cerrado** hasta resolver la falla restante y lograr CI completo. Porcentaje global conservado en **76,67%**.
