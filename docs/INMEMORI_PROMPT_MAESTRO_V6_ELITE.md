@@ -4790,3 +4790,10 @@ El resumen del Centro de Administración mantiene los cuatro indicadores princip
 - Se añadieron estilos responsive, tratamiento fotográfico con degradado para legibilidad, movimiento sutil condicionado a preferencias de movimiento reducido y carga diferida de imágenes en `src/app/globals.css`.
 - Se amplió `tests/dashboard-workspace.test.ts` para cubrir el relato visual, las categorías Personas/Mascotas, carga diferida y reglas responsive/accesibles. Commits: `889082f155dc27fd831c16ce0ae2c5082a838a24`, `f75b2f0a1e82d5b7872f2e4e167d8472ff3319b7`, `c3186b395f480d875f15fc70cba7503d0d47b09c`.
 - CI #2419 SUCCESS valida la corrección previa. Para esta implementación, CI #2421 y #2422 y Visual #38 estaban en ejecución al registrar esta nota; el porcentaje ponderado permanece en 76,76% hasta contar con evidencia final verde. No se desplegó ni se modificó Render o Supabase.
+
+
+#### Hito 314 — experiencias de creación como capítulos editoriales (2026-12-31)
+- Se transformaron los tres accesos existentes de Personas, Mascotas y Familias en experiencias visuales editoriales con fotografía protagonista, microcopy orientado al valor emocional y llamadas a la acción. Se conservaron destinos funcionales: Personas abre el recorrido de creación, Mascotas mantiene `/mascotas` y Familias mantiene `/historias-en-vida`.
+- Se implementaron tarjetas accesibles con estructura semántica, textos alternativos, carga diferida, foco visible, adaptación responsive (tres columnas en escritorio, dos en tablet y una en móvil) y movimiento sutil respetando `prefers-reduced-motion`.
+- Commits: `9bc24832f9571e2051112270a86fd3f708b59954` (componente), `0bd59bb98ffdcc55c3ca0edeb1c27cb36b8c64a9` (estilos), `03e4d61b6a58d628003cb8a4a52416af71e1cb06` (pruebas).
+- Hito 313 validado: CI #2421 SUCCESS, CI #2422 SUCCESS, Visual #37 SUCCESS y Visual #38 SUCCESS. Hito 314: CI #2423 y Visual #39 en ejecución; CI #2424 en cola al registrar esta nota. Se conserva 76,76% hasta resultado definitivo y evidencia visual. No desplegar ni modificar Render o Supabase; Mejoras Futuras solo lectura.
