@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 
@@ -13,6 +14,43 @@ function contrast(a, b) {
   return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
 }
 try {
+  const quickActionsBundle = await build({
+    stdin: {
+      contents: `
+        import React from "react";
+        import { createRoot } from "react-dom/client";
+        import { WorkspaceQuickActions } from "./src/components/dashboard/WorkspaceQuickActions";
+        createRoot(document.getElementById("workspace-quick-actions-root")).render(<WorkspaceQuickActions />);
+      `,
+      resolveDir: process.cwd(), loader: "tsx"
+    },
+    bundle: true, write: false, jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }
+  });
+  for (const width of [390, 625, 1440]) {
+    const page = await browser.newPage({ viewport: { width, height: 850 } });
+    await page.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 120000 });
+    await page.evaluate(() => { document.body.innerHTML = '<main class="inmemori-workspace min-h-screen p-4 sm:p-7 lg:p-10"><div id="workspace-quick-actions-root"></div></main>'; });
+    await page.addScriptTag({ content: quickActionsBundle.outputFiles[0].text });
+    const section = page.getByRole("region", { name: "¿Qué te gustaría hacer hoy?" });
+    await section.waitFor();
+    assert.equal(await section.getByRole("link").count(), 3);
+    for (const [label, href] of [
+      ["Crear una historia", "/dashboard?section=crear"],
+      ["Volver a tus historias", "/dashboard?section=historias"],
+      ["Seguir tus órdenes", "/dashboard?section=ordenes"]
+    ]) {
+      assert.equal(await section.getByRole("link", { name: new RegExp(label) }).getAttribute("href"), href);
+    }
+    const layout = await page.locator(".inmemori-workspace-action-grid").evaluate(el => ({
+      columns: getComputedStyle(el).gridTemplateColumns.split(" ").length,
+      overflow: document.documentElement.scrollWidth > window.innerWidth
+    }));
+    assert.equal(layout.columns, width < 640 ? 1 : width < 1024 ? 2 : 3, `Dashboard quick action columns at ${width}`);
+    assert.equal(layout.overflow, false, `Dashboard quick actions must not overflow at ${width}`);
+    await page.screenshot({ path: `visual-results/dashboard-quick-actions-${width}.png`, fullPage: true });
+    await page.close();
+  }
+
   // Exercise the workspace skip link with the same markup used by the dashboard.
   const dashboard = await readFile("src/app/dashboard/page.tsx", "utf8");
   assert.match(dashboard, /id="contenido-principal" tabIndex=\{-1\}/);
