@@ -2202,3 +2202,14 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Validar en 390, 625 y 1440 px: dimensiones de las tarjetas con diferencia máxima de 1 px, alineación centrada y texto/firma dentro de sus contenedores. Inspeccionar capturas reales; conservar accesibilidad, foco y reduced-motion.
 - Implementación actual en `src/app/globals.css`; pruebas en `tests/visual/public-navigation.mjs`. CI app-checks run `53044962843` y public-visual run `53044962820` en curso al registrar el hito. Matriz sin incremento, base **77,29%** hasta evidencia verde.
 - Dirección visual: Canva Dirección visual InMemori `DAHfUfO9cb0` y Dashboard web `DAHfQ3wFY7Q`, ya existentes. Figma solo cuando el archivo original permita edición; no crear copias. No desplegar ni modificar Render/Supabase.
+
+
+## Hito 325 — equilibrio de portada verificado — 2026-12-31
+- CI app-checks 53044962843 y visual 53044962820: SUCCESS. Capturas reales inspeccionadas en 390, 625 y 1440 px.
+- Tarjetas Personas/Mascotas con dimensiones equivalentes; encabezado y firma editorial centrados; texto de la nota sin desbordamiento. Se conserva protagonismo equivalente para personas y mascotas, tono marfil/verde profundo/bronce y tipografía editorial.
+- No se alteró contenido, lógica, persistencia ni navegación funcional de la portada.
+
+## Hito 326 — continuidad app-like en acciones rápidas — 2026-12-31
+- Las tarjetas de acciones rápidas del dashboard usan next/link en lugar de anchors nativos, conservando rutas y presentación. Esto permite la navegación interna de Next.js y mantiene el contexto de la experiencia autenticada.
+- Prueba contractual añadida para los destinos Crear, Historias y Órdenes. CI automático pendiente de cierre al registrar esta nota; no atribuir aumento de progreso hasta verificarlo.
+- Mantener estados de foco visibles, targets táctiles, semántica de enlaces y destinos reales. No añadir cambios de backend, permisos o datos para resolver cuestiones visuales.
