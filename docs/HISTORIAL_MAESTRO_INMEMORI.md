@@ -11254,3 +11254,12 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - CI Hito 321 app run 53033300555 QUEUED y Visual run 53033300634 IN_PROGRESS al cierre de esta nota. Pendiente verificar build, suite, lint, visual, capturas y posibles correcciones.
 - Base ponderada conservada en 76,96%, matriz UI 87,5×15%=13,125; Historias 85×20%=17; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7.
 - Canva Dirección visual InMemori DAHfUfO9cb0 consultada. Figma View Starter sin edición. No deploy ni cambios Render/Supabase; keepalive automático preexistente encolado por push, no iniciado manualmente. Mejoras Futuras solo lectura.
+
+
+#### Cierre Hito 320 y 321 — 2026-12-31
+- Hito 320: CI 53032164399 y Visual 53032164406 SUCCESS sobre SHA 7151b9e6b810aa06d833a34e938478756fc2e597. Artefacto 18356338567 (15 PNG). Inspección directa 390, 625 y 1440 de Crear homenaje. Cuatro etapas semánticas, contenido y payload preservados.
+- Hallazgo manual: header sticky invadía el encabezado del formulario en escritorio. Hito 321 lo corrigió quitando sticky; bottom nav fijo se conserva por diseño, con scroll-margin en formulario y secciones.
+- Hito 321: commit a91e65ce63efa9e8b0f02ac2c41b943e8688172f; CI 53033300555 SUCCESS y Visual 53033300634 SUCCESS. Jobs y pasos finales completados; TypeScript, suites, ESLint, Next build y Playwright verdes. Artefacto 18357218237 (15 PNG). Inspección directa a 390, 625 y 1440: header sin solapamiento en escritorio, nav por etapas en 2 columnas móvil y 4 escritorio.
+- Navegación nativa accesible a Datos principales, Momentos, Recuerdos y Galería. Foco visible, objetivos táctiles y responsive. Sin cambios en API, persistencia, payload, borradores, privacidad ni pagos.
+- Matriz ponderada: UI 88,5×15%=13,275; Historias 85×20%=17,000; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7,000. Global 77,105% = **77,11%**.
+- Canva Dirección visual InMemori DAHfUfO9cb0 consultada. Figma View Starter sin permiso de edición. No deploy ni cambios Render/Supabase. Render keepalive automático por push, no iniciado manualmente. Mejoras Futuras intacto.

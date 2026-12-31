@@ -2155,3 +2155,12 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Mantener campos, validaciones, borradores, payload, API, persistencia, privacidad y pagos sin cambios. Prueba contractual cubre los cuatro destinos, responsive, foco y continuidad de payload.
 - Evidencia requerida: CI completo y Visual Playwright a 390/625/1440, capturas reales inspeccionadas, sin solapamientos de encabezado ni destinos inaccesibles. No aumentar porcentaje hasta verde.
 - Dirección visual: Canva Dirección visual InMemori; Figma solo con permiso de edición habilitado en el archivo original. No crear archivos paralelos.
+
+
+### Cierre Hito 320 y Hito 321 — evidencia visual y navegación por etapas
+- Hito 320 CI 53032164399 y Visual 53032164406 SUCCESS. Se inspeccionaron capturas reales de Crear homenaje a 390/625/1440 px (artefacto 18356338567). El formulario conserva cuatro secciones y payload. La inspección encontró superposición del header sticky en escritorio; corregir antes de dar por terminado el ciclo visual.
+- Hito 321 elimina sticky del header público para evitar que invada el contenido. Incorpora navegación por anclas nativas a las cuatro secciones: Datos principales, Momentos, Recuerdos y Galería. Escritorio 4 columnas, móvil 2; foco visible, enlaces táctiles y scroll-margin para formulario/secciones. La navegación inferior fija permanece por diseño.
+- Hito 321 validado con CI 53033300555 SUCCESS y Visual 53033300634 SUCCESS, commit a91e65ce63efa9e8b0f02ac2c41b943e8688172f. Artefacto 18357218237 (15 capturas); inspeccionadas 390/625/1440. Header sin superposición en escritorio; etapas visibles y adaptadas en móvil/escritorio.
+- Preservar el contrato de datos, payload, borradores, privacidad, pagos y persistencia. No alterar API ni modelo por mejoras de navegación.
+- Matriz recalculada con evidencia: UI 88,5×15%=13,275; Historias 85,0×20%=17,000; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70,0×10%=7,000. Global **77,11%**.
+- Dirección visual Canva InMemori vigente. Figma solo cuando se habilite edición en el archivo original; no crear duplicados.
