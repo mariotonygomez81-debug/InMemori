@@ -21,6 +21,7 @@ export function AccountDeletionRequest({ email }: { email: string }) {
   const [request, setRequest] = useState<RequestState | null>(null);
   const [events, setEvents] = useState<RequestEvent[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmEmail, setConfirmEmail] = useState("");
   const [consent, setConsent] = useState(false);
@@ -28,6 +29,7 @@ export function AccountDeletionRequest({ email }: { email: string }) {
   const [error, setError] = useState("");
 
   const refresh = useCallback(async () => {
+    setLoadFailed(false);
     try {
       const response = await fetch("/api/account/deletion", { cache: "no-store", credentials: "same-origin" });
       const data = await response.json();
@@ -35,6 +37,7 @@ export function AccountDeletionRequest({ email }: { email: string }) {
       setRequest(data.request ?? null);
       setEvents(data.events ?? []);
     } catch (cause) {
+      setLoadFailed(true);
       setError(cause instanceof Error ? cause.message : "No se pudo consultar la solicitud.");
     } finally { setLoaded(true); }
   }, []);
@@ -71,7 +74,7 @@ export function AccountDeletionRequest({ email }: { email: string }) {
       <p className="mt-2 text-sm leading-6 text-slate-700">La solicitud inicia una revisión, no un borrado inmediato. Antes de tratar los datos se revisan pedidos, obligaciones legales u operativas, archivos y evidencias que deban conservarse. No se fija un plazo legal automático.</p>
       <p className="mt-2 text-xs leading-5 text-slate-600">Podés descargar primero tu copia de datos. Los journals de transferencias y las evidencias de auditoría se preservan sin mantener datos personales innecesarios. La cuenta solo se considera eliminada después de tratar y verificar las categorías aplicables.</p>
     </div>
-    {!loaded ? <p className="mt-4 text-sm text-slate-500">Consultando el estado…</p> : request && !["withdrawn","completed"].includes(request.status) ? <div className="mt-4 rounded-xl border border-[#17232B]/10 bg-white p-4">
+    {!loaded ? <p className="mt-4 text-sm text-slate-500">Consultando el estado…</p> : loadFailed ? <div className="mt-4 rounded-xl border border-amber-200 bg-white p-4"><p className="text-sm text-slate-700">No pudimos verificar si ya existe una solicitud. Para evitar duplicados, primero volvé a consultar el estado antes de enviar otra.</p><button type="button" onClick={() => void refresh()} className="mt-3 min-h-10 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Volver a consultar</button></div> : request && !["withdrawn","completed"].includes(request.status) ? <div className="mt-4 rounded-xl border border-[#17232B]/10 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold text-[#17232B]">{labels[request.status] ?? "Estado en revisión"}</p><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{request.status}</span></div>
       <p className="mt-2 text-xs text-slate-500">Solicitud registrada: {requestedAt
         ? <time dateTime={request.requested_at}>{requestedAt}</time>
