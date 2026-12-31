@@ -1333,3 +1333,151 @@ button, input, textarea, select { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .inmemori-story-card img { transition: none; }
 }
+
+
+/* Hito 314 — experiencias de creación presentadas como capítulos editoriales */
+.inmemori-creation-showcase {
+  display: grid;
+  gap: 1.6rem;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border: 1px solid rgb(74 93 78 / 16%);
+  border-radius: 1.9rem;
+  background: #F8F5EE;
+}
+.inmemori-creation-intro {
+  display: grid;
+  align-items: end;
+  gap: 1rem;
+}
+.inmemori-creation-intro h2 {
+  max-width: 46rem;
+  margin-top: .65rem;
+  color: #172B29;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.inmemori-creation-intro h2 em { color: #916447; font-weight: 500; }
+.inmemori-creation-intro > p {
+  max-width: 27rem;
+  color: #59665E;
+  font-size: .95rem;
+  line-height: 1.75;
+}
+.inmemori-creation-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .9rem;
+}
+.inmemori-creation-card {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  flex-direction: column;
+  border: 1px solid rgb(74 93 78 / 14%);
+  border-radius: 1.25rem;
+  background: #FFFEFC;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 18px 45px -38px rgb(23 43 41 / 55%);
+  transition: transform 240ms ease, box-shadow 240ms ease, border-color 240ms ease;
+}
+.inmemori-creation-image {
+  position: relative;
+  display: block;
+  height: clamp(145px, 18vw, 230px);
+  overflow: hidden;
+  background: #D7D0C3;
+}
+.inmemori-creation-image::after {
+  position: absolute;
+  inset: 35% 0 0;
+  content: "";
+  background: linear-gradient(transparent, rgb(15 31 26 / 50%));
+}
+.inmemori-creation-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 650ms cubic-bezier(.2,.7,.2,1);
+}
+.inmemori-creation-number {
+  position: absolute;
+  z-index: 1;
+  right: .85rem;
+  bottom: .75rem;
+  color: #F8F1E5;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: 1.9rem;
+  font-style: italic;
+}
+.inmemori-creation-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.1rem;
+}
+.inmemori-creation-kicker {
+  color: #8A6546;
+  font-size: .58rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.inmemori-creation-copy strong {
+  margin-top: .4rem;
+  color: #1D342D;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: clamp(1.45rem, 2vw, 1.85rem);
+  font-weight: 600;
+}
+.inmemori-creation-copy > span:nth-of-type(2) {
+  margin-top: .45rem;
+  color: #637067;
+  font-size: .82rem;
+  line-height: 1.65;
+}
+.inmemori-creation-action {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin-top: auto;
+  padding-top: 1.1rem;
+  color: #805438;
+  font-size: .65rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.inmemori-creation-card:focus-visible {
+  outline: 3px solid #B88655;
+  outline-offset: 4px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .inmemori-creation-card:hover {
+    transform: translateY(-4px);
+    border-color: rgb(184 134 85 / 55%);
+    box-shadow: 0 25px 55px -36px rgb(23 43 41 / 60%);
+  }
+  .inmemori-creation-card:hover .inmemori-creation-image img { transform: scale(1.045); }
+}
+@media (max-width: 900px) {
+  .inmemori-creation-intro { grid-template-columns: 1fr; }
+  .inmemori-creation-grid { grid-template-columns: 1fr 1fr; }
+  .inmemori-creation-card:last-child { grid-column: 1 / -1; }
+  .inmemori-creation-card:last-child .inmemori-creation-image { height: 210px; }
+}
+@media (max-width: 600px) {
+  .inmemori-creation-showcase { gap: 1.1rem; padding: 1rem; border-radius: 1.4rem; }
+  .inmemori-creation-grid { grid-template-columns: 1fr; gap: .7rem; }
+  .inmemori-creation-card:last-child { grid-column: auto; }
+  .inmemori-creation-image, .inmemori-creation-card:last-child .inmemori-creation-image { height: 190px; }
+  .inmemori-creation-copy { padding: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-creation-card, .inmemori-creation-image img { transition: none; }
+}
