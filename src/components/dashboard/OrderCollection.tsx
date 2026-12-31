@@ -105,13 +105,13 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
       <input id="owner-order-search" type="search" value={draftQuery} maxLength={100} onChange={event => setDraftQuery(event.target.value)}
         placeholder="Buscar por ID o plan" className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#17232B] focus:outline-none focus:ring-2 focus:ring-[#17232B]/15" />
       <div className="flex gap-2">
-        <button type="submit" disabled={loadingFilter} className="min-h-11 flex-1 rounded-full bg-[#17232B] px-5 text-sm font-semibold text-white disabled:opacity-50">Aplicar búsqueda</button>
+        <button type="submit" disabled={loadingFilter} className="min-h-11 flex-1 rounded-full bg-[#17232B] px-5 text-sm font-semibold text-white transition hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A66B4B] disabled:opacity-50">Aplicar búsqueda</button>
         <button type="button" disabled={loadingFilter || (!draftQuery && !appliedQuery)} onClick={() => { setDraftQuery(""); void changeFilter(filter, ""); }}
-          className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold text-slate-700 disabled:opacity-50">Limpiar</button>
+          className="min-h-11 rounded-full border border-slate-300 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A66B4B] disabled:opacity-50">Limpiar</button>
       </div>
     </form>
     <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar órdenes por estado">
-      {filters.map(option => <button key={option.value} type="button" onClick={() => void changeFilter(option.value)} aria-pressed={filter === option.value} disabled={loadingFilter} className={filter === option.value ? "min-h-10 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white disabled:opacity-60" : "min-h-10 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"}>{option.label}</button>)}
+      {filters.map(option => <button key={option.value} type="button" onClick={() => void changeFilter(option.value)} aria-pressed={filter === option.value} disabled={loadingFilter} className={filter === option.value ? "min-h-10 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A66B4B] disabled:opacity-60" : "min-h-10 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A66B4B] disabled:opacity-50"}>{option.label}</button>)}
     </div>
     <p className="mb-3 text-xs text-slate-500" role="status" aria-live="polite">{loadingFilter ? "Actualizando órdenes…" : filterError ? "Búsqueda pendiente de reintento." : `${loadedOrders.length} órdenes cargadas${hasMore ? " · Hay más órdenes en esta vista." : " · Vista completa."}`}</p>
     {filterError ? <div className="rounded-xl bg-[#F7F3EB] p-4">
