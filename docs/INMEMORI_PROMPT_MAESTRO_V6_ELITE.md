@@ -4994,3 +4994,9 @@ El ajuste de contraste del Hito 328 debe validarse con Playwright a 390, 625 y 1
 
 ### HITO 329 — alcance completo de etiquetas de categoría
 La cápsula de alto contraste se aplica tanto a las etiquetas de las fotografías del hero (`.inmemori-home-photo figcaption span`) como a las tarjetas de la galería (`.inmemori-story-card figcaption span`). Las pruebas visuales deben comprobar las cuatro etiquetas (Personas y Mascotas en ambos bloques) a 390, 625 y 1440 px, manteniendo el resto de comprobaciones existentes.
+
+### CIERRE HITO 329 — contraste de etiquetas y publicación
+- CI automático #2454 (`53056325758`) y Public navigation and visual contrast #57 (`53056325733`) terminaron SUCCESS sobre commit `e9223a3f0e406df1f0925d9e89823f47262cdb49`. La prueba visual ejecutó navegación, interacción, responsive y las cuatro etiquetas Personas/Mascotas del hero y galería a 390, 625 y 1440 px.
+- Artefacto visual `18366924967` descargado e inspeccionado: `home-390.png`, `home-625.png`, `home-1440.png`. Las cápsulas oscuras con texto marfil mejoran la lectura sin ocultar las fotografías; no se observó overflow ni desbalance de tarjetas.
+- Despliegue Render principal `dep-dcreep740ujc73c6rtl0` para el commit `ba83f6ed544950828bd649f6105b09bb57d67b75` finalizó `live` a las 23:40:53Z; build succeeded y evento `deploy_ended` confirmado. AutoDeploy permanece desactivado; no se alteró configuración del servicio.
+- Hito 329 cerrado. Porcentaje ponderado se conserva en **77,30%**: mejora de contraste y legibilidad, sin atribuir un aumento funcional de alcance de producto. Mejoras Futuras permanece intacto y en solo lectura.
