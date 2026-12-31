@@ -11175,3 +11175,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Se implementó en `ModernLandingShell.tsx` y `globals.css`, con diseño responsive de dos columnas que se adapta a móvil, degradado de contraste, carga diferida y respeto por `prefers-reduced-motion`. No se alteraron los flujos existentes.
 - Prueba de contrato añadida a `tests/dashboard-workspace.test.ts` para confirmar presencia semántica, contenido de personas/mascotas y reglas visuales responsive. Commits: `889082f155dc27fd831c16ce0ae2c5082a838a24`, `f75b2f0a1e82d5b7872f2e4e167d8472ff3319b7`, `c3186b395f480d875f15fc70cba7503d0d47b09c`.
 - CI #2419 SUCCESS. CI #2421/#2422 y Visual #38 pendientes de resultado definitivo al registrar esta actualización. Matriz ponderada conservada en 76,76%; no se atribuye incremento antes de validar ejecución y evidencia visual. Render y Supabase sin cambios; sin despliegue.
+
+
+#### Hito 314 — rutas de creación con narrativa visual premium (2026-12-31)
+- Se reemplazaron los tres accesos planos de Personas, Mascotas y Familias por tarjetas editoriales fotográficas que explican qué puede crear la persona y conservan los recorridos originales. La portada ahora diferencia los tres comienzos con imágenes, jerarquía tipográfica, textos breves y CTA claros.
+- Implementación: `src/components/marketing/ModernLandingShell.tsx`; sistema visual responsive en `src/app/globals.css`; cobertura contractual ampliada en `tests/dashboard-workspace.test.ts`. Se añadieron atributos alt, carga diferida, foco visible y reducción de movimiento.
+- Commits: `9bc24832f9571e2051112270a86fd3f708b59954`, `0bd59bb98ffdcc55c3ca0edeb1c27cb36b8c64a9`, `03e4d61b6a58d628003cb8a4a52416af71e1cb06`.
+- Cierre Hito 313 respaldado por CI #2421/#2422 y Visual #37/#38, todos SUCCESS. Validación del Hito 314 pendiente: CI #2423 y Visual #39 en ejecución; CI #2424 queued. Porcentaje ponderado conservado en 76,76% hasta verificar el CI completo y la evidencia visual del nuevo cambio. Sin deploy, sin cambios en Render/Supabase; Mejoras Futuras no modificado.
