@@ -733,9 +733,10 @@ test("admin overview surfaces actionable priority reviews from server indicators
   assert.match(overview,/metrics===null/);
   assert.match(overview,/No se detectan excepciones de pago, estados públicos inconsistentes ni renders fallidos/);
   for(const label of ["Pagos con excepción","Estados públicos inconsistentes","Renders con error"]) assert.ok(overview.includes(label),`missing priority signal: ${label}`);
-  assert.match(overview,/target:"orders" as AdminTab/);
-  assert.match(overview,/target:"memorials" as AdminTab/);
-  assert.match(overview,/target:"tools" as AdminTab/);
+  const signals=ui.slice(ui.indexOf("const priorityItems=["),start);
+  assert.match(signals,/target:"orders" as AdminTab/);
+  assert.match(signals,/target:"memorials" as AdminTab/);
+  assert.match(signals,/target:"tools" as AdminTab/);
   assert.match(overview,/onClick=\{\(\)=>selectTab\(item\.target\)\}/);
   assert.match(overview,/aria-label=\{"Revisar "\+item\.label\}/);
   assert.match(overview,/focus-visible:outline/);
