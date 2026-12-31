@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const dashboard = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
+const memorialPlanWorkspace = readFileSync(join(process.cwd(), "src/components/memorials/MemorialPlanWorkspace.tsx"), "utf8");
 const storyCollection = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");
 const orderCollection = readFileSync(join(process.cwd(), "src/components/dashboard/OrderCollection.tsx"), "utf8");
 const supportCenter = readFileSync(join(process.cwd(), "src/components/dashboard/SupportCenter.tsx"), "utf8");
@@ -1127,4 +1128,20 @@ test("Hito 314 presents the three real creation paths as responsive editorial ex
   assert.match(globalStyles, /\.inmemori-creation-card:focus-visible/);
   assert.match(globalStyles, /@media \(max-width: 600px\)/);
   assert.match(globalStyles, /prefers-reduced-motion: reduce/);
+});
+
+
+test("Hito 315 gives memorial creation a premium, privacy-aware guided journey", () => {
+  assert.match(memorialPlanWorkspace, /Tu recorrido InMemori/);
+  assert.match(memorialPlanWorkspace, /Cada detalle cuenta una historia/);
+  assert.match(memorialPlanWorkspace, /aria-label="Posición en el recorrido"/);
+  assert.match(memorialPlanWorkspace, /aria-valuenow=\{activeIndex \+ 1\}/);
+  assert.match(memorialPlanWorkspace, /Math\.round\(progress\)/);
+  assert.match(memorialPlanWorkspace, /Cambiar de etapa no publica ni comparte tu contenido/);
+  assert.match(memorialPlanWorkspace, /aria-current=\{active \? "step" : undefined\}/);
+  assert.match(memorialPlanWorkspace, /focus-visible:outline/);
+  assert.match(memorialPlanWorkspace, /bg-\[#20362F\]/);
+  assert.match(memorialPlanWorkspace, /linear-gradient\(135deg,#FBF8F1 0%,#F2EEE5 100%\)/);
+  assert.match(memorialPlanWorkspace, /Siguiente etapa/);
+  assert.match(memorialPlanWorkspace, /Etapa anterior/);
 });
