@@ -253,3 +253,12 @@ test("owner support message timestamps expose machine-readable time semantics an
   assert.ok(ui.includes('<time dateTime={message.created_at}>{date(message.created_at)??"Fecha no disponible"}</time>'));
   assert.ok(ui.includes('date(message.created_at)??"Fecha no disponible"'));
 });
+
+
+test("owner support empty state distinguishes no tickets from an empty active filter", () => {
+  const owner = read("src/components/dashboard/SupportCenter.tsx");
+  assert.ok(owner.includes('filter==="all"?"Todavía no abriste solicitudes de soporte.":"No hay conversaciones en este filtro."'));
+  assert.ok(owner.includes('onClick={()=>changeFilter("all")}'));
+  assert.ok(owner.includes("Ver todas las conversaciones"));
+  assert.ok(owner.includes("focus-visible:outline"));
+});

@@ -1978,3 +1978,11 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Matriz vigente: UI 85,8×15%=12,87; Historias 85×20%=17,00; Administración 85,1×15%=12,765; Auth/privacidad 70,4×10%=7,04; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65,1×10%=6,51; Infraestructura 70×10%=7,00. Pesos 100%; suma ponderada 76,685%, redondeada **76,69%**. No se añade incremento por el CTA revertido ni por correcciones que solo satisfacen pruebas existentes.
 - Próximo paso P0 UI-first: seleccionar una mejora distinta en una pantalla existente después de verificar el componente, su ruta de navegación y el contrato de pruebas; no reutilizar el CTA revertido ni contabilizar avances sin código vigente y CI verde. Mejoras Futuras continúa en solo lectura.
 - Sin despliegue, cambios ni escrituras en Render o Supabase. No se despachó ni reintentó manualmente ningún workflow.
+
+
+### Hito 305 — estado vacío contextual en Centro de Soporte (2026-12-31)
+- Mejora P0 UI-first: el estado vacío del listado de conversaciones distingue entre la ausencia real de solicitudes (filtro «Todas») y la ausencia de resultados para un filtro activo. En el segundo caso ofrece «Ver todas las conversaciones», con foco visible y estado disabled durante carga/operación ocupada.
+- Cambio limitado a presentación y navegación de filtro existente: no modifica tablas, datos, permisos, APIs ni persistencia. Se añade prueba de contrato para ambos mensajes, acción de retorno y foco accesible.
+- La mejora queda integrada en main; CI automático pendiente de validación. No se incrementa el porcentaje ponderado hasta comprobar CI.
+- Se conserva la matriz vigente: UI 85,8×15%=12,87; Historias 85×20%=17,00; Administración 85,1×15%=12,765; Auth/privacidad 70,4×10%=7,04; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65,1×10%=6,51; Infraestructura 70×10%=7,00. Total 76,685%, redondeado 76,69%.
+- Mejoras Futuras permanece en solo lectura. Sin despliegue ni cambios/escrituras en Render o Supabase; no se despacha ningún workflow manual.
