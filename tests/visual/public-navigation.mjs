@@ -51,6 +51,47 @@ try {
     await page.close();
   }
 
+
+  const storyPathBundle = await build({
+    stdin: {
+      contents: `
+        import React, { useState } from "react";
+        import { createRoot } from "react-dom/client";
+        import { PreviewCategorySelector } from "./src/components/memorials/PreviewCategorySelector";
+        function App() {
+          const [selection, setSelection] = useState({ category: "person", purpose: "memorial" });
+          return <div className="min-h-screen bg-[#F5F2EC] p-3 sm:p-7 lg:p-10"><div className="mx-auto max-w-5xl"><PreviewCategorySelector category={selection.category} storyPurpose={selection.purpose} disabled={false} onSelect={(category, purpose) => setSelection({ category, purpose })}/><p data-testid="story-path-selection" className="sr-only">{selection.category}:{selection.purpose}</p></div></div>;
+        }
+        createRoot(document.getElementById("story-path-root")).render(<App/>);
+      `,
+      resolveDir: process.cwd(), loader: "tsx"
+    },
+    bundle: true, write: false, jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }
+  });
+  for (const width of [390, 625, 1440]) {
+    const page = await browser.newPage({ viewport: { width, height: 850 } });
+    await page.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 120000 });
+    await page.evaluate(() => { document.body.innerHTML = '<main id="story-path-root"></main>'; });
+    await page.addScriptTag({ content: storyPathBundle.outputFiles[0].text });
+    const selector = page.getByRole("group", { name: "¿Qué historia querés comenzar?" });
+    await selector.waitFor();
+    assert.equal(await selector.getByRole("button").count(), 3);
+    assert.equal(await selector.getByRole("button", { name: /Personas/ }).getAttribute("aria-pressed"), "true");
+    await selector.getByRole("button", { name: /Mascotas/ }).click();
+    assert.equal(await selector.getByRole("button", { name: /Mascotas/ }).getAttribute("aria-pressed"), "true");
+    assert.equal(await page.getByTestId("story-path-selection").textContent(), "pet:pet_profile");
+    await selector.getByRole("button", { name: /Familias/ }).click();
+    assert.equal(await page.getByTestId("story-path-selection").textContent(), "person:family_album");
+    const layout = await selector.locator(".inmemori-story-path-grid").evaluate(el => ({
+      columns: getComputedStyle(el).gridTemplateColumns.split(" ").length,
+      overflow: document.documentElement.scrollWidth > window.innerWidth
+    }));
+    assert.equal(layout.columns, width < 640 ? 1 : 2, `Story paths grid columns at ${width}`);
+    assert.equal(layout.overflow, false, `Story paths must not overflow at ${width}`);
+    await page.screenshot({ path: `visual-results/story-path-selector-${width}.png`, fullPage: true });
+    await page.close();
+  }
+
   // Exercise the workspace skip link with the same markup used by the dashboard.
   const dashboard = await readFile("src/app/dashboard/page.tsx", "utf8");
   assert.match(dashboard, /id="contenido-principal" tabIndex=\{-1\}/);

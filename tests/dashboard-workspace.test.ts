@@ -1269,3 +1269,26 @@ test("Hito 322 quick paths are extracted into a reusable accessible dashboard co
   assert.match(styles, /@media \(max-width: 639px\)[\s\S]*?\.inmemori-workspace-action-grid \{ grid-template-columns: minmax\(0, 1fr\)/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.inmemori-workspace-action-card, \.inmemori-workspace-action-arrow/);
 });
+
+
+test("Hito 323 turns the creation category selector into an image-led, accessible story-path choice without changing draft semantics", () => {
+  const previewForm = readFileSync(join(process.cwd(), "src/components/memorials/FreePreviewForm.tsx"), "utf8");
+  const selector = readFileSync(join(process.cwd(), "src/components/memorials/PreviewCategorySelector.tsx"), "utf8");
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(previewForm, /<PreviewCategorySelector/);
+  assert.match(previewForm, /category, story_purpose: storyPurpose, life_status: lifeStatus, full_name: name/);
+  assert.match(selector, /aria-pressed=\{selected\}/);
+  assert.match(selector, /Personas/);
+  assert.match(selector, /Mascotas/);
+  assert.match(selector, /Familias/);
+  assert.match(selector, /alt=""/);
+  assert.match(selector, /onSelect\("person", "memorial"\)/);
+  assert.match(selector, /onSelect\("pet", "pet_profile"\)/);
+  assert.match(selector, /onSelect\("person", "family_album"\)/);
+  assert.match(styles, /Hito 323 — image-led story path selector/);
+  assert.match(styles, /\.inmemori-story-path-card\[aria-pressed="true"\]/);
+  assert.match(styles, /\.inmemori-story-path-card:focus-visible/);
+  assert.match(styles, /@media \(max-width: 1023px\)[\s\S]*?\.inmemori-story-path-grid \{ grid-template-columns: repeat\(2/);
+  assert.match(styles, /@media \(max-width: 639px\)[\s\S]*?\.inmemori-story-path-card \{ grid-template-columns: 6rem minmax\(0, 1fr\)/);
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.inmemori-story-path-card/);
+});

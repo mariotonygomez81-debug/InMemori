@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Heart, PawPrint, UsersRound, Check } from "lucide-react";
+import { PreviewCategorySelector } from "@/components/memorials/PreviewCategorySelector";
 import { useRouter } from "next/navigation";
 import { countUploadedPreviewPhotos, pendingPreviewPhotos } from "@/lib/preview-upload-progress";
 import { movePreviewPhoto, validatePreviewPhotoSelection } from "@/lib/preview-photo-selection";
@@ -200,27 +200,12 @@ export function FreePreviewForm() {
   return <form onSubmit={submit} className="inmemori-preview-form space-y-4 rounded-3xl border border-slate/10 bg-white p-6 shadow-sm sm:p-8">
     <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Sin registro ni tarjeta</p><h2 className="mt-2 font-display text-2xl font-semibold">Crear vista previa gratis</h2><p className="mt-2 text-sm text-slate/60">Creá una historia privada para una persona o mascota, esté viva o sea un recuerdo, y mirá cómo quedaría antes de decidir.</p></div>
     {draftStarted && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Tu borrador está guardado. Podés continuar sin crear otro; los datos originales quedan protegidos mientras terminás de cargar las fotografías.</p>}
-    <fieldset className="inmemori-preview-category" disabled={draftStarted || recovering || recoveryFailed}>
-      <legend className="inmemori-preview-category-legend">¿Qué historia querés comenzar?</legend>
-      <p className="inmemori-preview-category-help">Elegí el vínculo que querés celebrar. Podés preparar una historia personal, un homenaje o un recuerdo familiar.</p>
-      <div className="inmemori-preview-category-grid">
-        <button type="button" aria-pressed={category === "person" && storyPurpose !== "family_album"} onClick={() => { setCategory("person"); setStoryPurpose("memorial"); }} className="inmemori-preview-category-card">
-          <span className="inmemori-preview-category-icon"><Heart size={21} aria-hidden="true" /></span>
-          <span className="inmemori-preview-category-copy"><strong>Personas</strong><span>Una vida, sus momentos y su historia.</span></span>
-          <Check className="inmemori-preview-category-check" size={18} aria-hidden="true" />
-        </button>
-        <button type="button" aria-pressed={category === "pet"} onClick={() => { setCategory("pet"); setStoryPurpose("pet_profile"); }} className="inmemori-preview-category-card">
-          <span className="inmemori-preview-category-icon"><PawPrint size={21} aria-hidden="true" /></span>
-          <span className="inmemori-preview-category-copy"><strong>Mascotas</strong><span>Ese amor y compañía que dejan huella.</span></span>
-          <Check className="inmemori-preview-category-check" size={18} aria-hidden="true" />
-        </button>
-        <button type="button" aria-pressed={category === "person" && storyPurpose === "family_album"} onClick={() => { setCategory("person"); setStoryPurpose("family_album"); }} className="inmemori-preview-category-card">
-          <span className="inmemori-preview-category-icon"><UsersRound size={21} aria-hidden="true" /></span>
-          <span className="inmemori-preview-category-copy"><strong>Familias</strong><span>Recuerdos que conectan generaciones.</span></span>
-          <Check className="inmemori-preview-category-check" size={18} aria-hidden="true" />
-        </button>
-      </div>
-    </fieldset>
+    <PreviewCategorySelector
+      category={category}
+      storyPurpose={storyPurpose}
+      disabled={draftStarted || recovering || recoveryFailed}
+      onSelect={(nextCategory, nextPurpose) => { setCategory(nextCategory); setStoryPurpose(nextPurpose); }}
+    />
     <nav className="inmemori-preview-stage-nav" aria-label="Secciones del formulario">
       <a href="#preview-details-title"><span>01</span><span>Datos principales</span></a>
       <a href="#preview-dates-title"><span>02</span><span>Momentos</span></a>
