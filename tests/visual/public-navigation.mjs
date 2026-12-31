@@ -24,7 +24,17 @@ try {
       `,
       resolveDir: process.cwd(), loader: "tsx"
     },
-    bundle: true, write: false, jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }
+    bundle: true, write: false, jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' },
+    plugins: [{
+      name: "next-link-test-shim",
+      setup(build) {
+        build.onResolve({ filter: /^next\\/link$/ }, () => ({ path: "next-link-shim", namespace: "test-shim" }));
+        build.onLoad({ filter: /.*/, namespace: "test-shim" }, () => ({
+          contents: 'import React from "react"; export default function Link({ href, children, ...props }) { return React.createElement("a", { href, ...props }, children); }',
+          loader: "js"
+        }));
+      }
+    }]
   });
   for (const width of [390, 625, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 850 } });
