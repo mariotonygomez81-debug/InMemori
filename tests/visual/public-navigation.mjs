@@ -31,7 +31,8 @@ try {
         build.onResolve({ filter: /^next/ }, () => ({ path: "next-link-shim", namespace: "test-shim" }));
         build.onLoad({ filter: /.*/, namespace: "test-shim" }, () => ({
           contents: 'import React from "react"; export default function Link({ href, children, ...props }) { return React.createElement("a", { href, ...props }, children); }',
-          loader: "js"
+          loader: "js",
+          resolveDir: process.cwd()
         }));
       }
     }]
