@@ -4962,3 +4962,26 @@ El resumen del Centro de Administración mantiene los cuatro indicadores princip
 - Tres documentos permitidos actualizados append-only. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` consultado en solo lectura, sin modificaciones. Sin deploy ni cambios de Render/Supabase.
 
 - Cierre de validación Hito 327: CI automático #2452 (`53048010966`) sobre commit de corrección `96aa1b7283d709bab10edc56e16773cbecd59d6e` finalizó SUCCESS. Pasaron TypeScript estricto, pruebas focalizadas, suite funcional completa, ESLint y build Next.js de producción. La suite funcional quedó verde tras corregir la aserción de iconos a comparación literal JSX, conservando las tres verificaciones; no se quitó ni omitió ninguna prueba. Hito 327 queda cerrado. Porcentaje ponderado permanece **77,30%**, sin incremento por tratarse de un refinamiento de presentación y test. No existe captura visual específica de StoryCollection: el workflow visual actual no cubre ese componente ni ese recorrido autenticado; se deja explícito en vez de atribuir capturas de otra pantalla. Sin despliegue ni cambios Render/Supabase.
+
+## AUTORIZACIÓN PERMANENTE DE EJECUCIÓN Y OPERACIONES — 2026-12-31
+
+El usuario autoriza de forma expresa y permanente al asistente a decidir y ejecutar, sin solicitar una confirmación individual en cada futura acción, las actualizaciones, modificaciones, correcciones, integraciones y despliegues que determine necesarios o convenientes para construir, validar, mantener y completar InMemori en los espacios y recursos originales del proyecto.
+
+Esta autorización comprende, cuando el asistente determine que corresponde, operaciones sobre:
+- **GitHub:** repositorio, rama principal, código, pruebas, documentación, configuración, incidencias y flujos automáticos.
+- **Supabase:** base de datos, SQL y migraciones, Auth, Storage, políticas, funciones, configuración e integraciones.
+- **Render:** servicios, variables y grupos de entorno, configuración, infraestructura, despliegues y verificaciones de producción.
+- **Demás complementos e integraciones conectados:** Canva, Figma, Context7 y cualquier otra herramienta disponible que resulte pertinente para el trabajo.
+
+### Criterios de aplicación
+1. No volver a pedir autorización al usuario para cada operación comprendida en esta autorización permanente. El asistente decide el orden, alcance y momento de ejecución según las prioridades P0/P1, la evidencia técnica y las dependencias reales.
+2. Antes de actuar, evaluar impacto, seguridad, privacidad, reversibilidad, costos, cuotas, límites de los proveedores y riesgo de interrupción. Elegir la alternativa técnicamente más segura y eficiente; evitar gastos innecesarios y recursos duplicados.
+3. La autorización permite realizar despliegues cuando el asistente los considere oportunos y las validaciones previas sean satisfactorias. No exige desplegar cada cambio: el asistente debe decidir responsablemente cuándo conviene publicar y verificar el resultado.
+4. Mantener el trabajo en el repositorio y los espacios principales de InMemori; no crear entornos, archivos o proyectos paralelos sin una necesidad técnica justificada.
+5. Preservar los cuatro documentos maestros y sus reglas: leerlos antes de cada etapa; actualizar de forma append-only los documentos autorizados; mantener Mejoras Futuras en solo lectura salvo instrucción expresa distinta.
+6. No ejecutar acciones manuales de despacho, reintento o cancelación de CI si no son necesarias y justificadas; priorizar los flujos automáticos y corregir las causas reales de los fallos.
+7. Registrar en Historial Maestro las operaciones materiales, commits, migraciones, despliegues, resultados de CI, pruebas, evidencias visuales, incidencias, costos relevantes y cualquier limitación.
+8. Informar al usuario con transparencia qué se hizo, dónde, con qué evidencia y cuál fue el resultado. Nunca afirmar que un cambio, despliegue o validación tuvo éxito sin confirmación verificable.
+9. Esta autorización no sustituye los consentimientos de terceros, las autorizaciones OAuth de titulares, los requisitos legales, las salvaguardas de privacidad ni las confirmaciones que una plataforma exija directamente al titular de una cuenta. Tampoco autoriza publicar contenido privado, revelar secretos o eludir controles de seguridad.
+10. Esta sección es la instrucción operativa vigente y prevalece sobre restricciones anteriores de este documento que exigieran volver a consultar al usuario para cada cambio o despliegue en GitHub, Supabase, Render u otros complementos. Las reglas de seguridad, privacidad, control de costos y validación siguen vigentes.
+
