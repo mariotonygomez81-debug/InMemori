@@ -4987,3 +4987,7 @@ Esta autorización comprende, cuando el asistente determine que corresponde, ope
 
 ### HITO 328 — contraste de etiquetas de la galería pública
 Se incorpora un criterio de contraste robusto para las etiquetas «Personas» y «Mascotas» sobre fotografías variables: cápsula verde oscura translúcida, texto marfil de alto contraste, borde sutil y sombra de lectura. El tratamiento no altera las imágenes, la composición ni la jerarquía editorial; debe conservar legibilidad en móvil y escritorio, con o sin soporte de backdrop-filter. Validar visualmente en 390, 625 y 1440 px y mantener criterios de accesibilidad.
+
+
+### HITO 329 — validación visual de etiquetas Personas/Mascotas
+El ajuste de contraste del Hito 328 debe validarse con Playwright a 390, 625 y 1440 px. La prueba debe comprobar ambas etiquetas, texto marfil, fondo verde oscuro translúcido, borde y forma de cápsula; no basta con comprobar que el CSS existe. Se corrigió además el selector de la prueba de acciones rápidas para consultar el contenedor real `.inmemori-workspace-actions` (el test previo esperaba un landmark `region` que no existe en el componente), conservando las comprobaciones de enlaces, columnas y overflow. Mantener el hito abierto hasta CI visual verde y capturas inspeccionadas; no desplegar antes de la validación.
