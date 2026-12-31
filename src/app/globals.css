@@ -1082,7 +1082,7 @@ button, input, textarea, select { font: inherit; }
   box-shadow: 0 16px 34px -22px rgb(23 42 43 / 42%);
 }
 .inmemori-home-photo-person { height: 188px; }
-.inmemori-home-photo-pet { height: 150px; }
+.inmemori-home-photo-pet { height: 188px; }
 .inmemori-home-photo img {
   display: block;
   width: 100%;
@@ -1125,7 +1125,7 @@ button, input, textarea, select { font: inherit; }
 @media (max-width: 639px) {
   .inmemori-home-hero { border-radius: 1.55rem; }
   .inmemori-home-photo-person { height: 152px; }
-  .inmemori-home-photo-pet { height: 124px; }
+  .inmemori-home-photo-pet { height: 152px; }
   .inmemori-home-photo-pair { gap: .5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2035,4 +2035,82 @@ button, input, textarea, select { font: inherit; }
 }
 @media (prefers-reduced-motion: reduce) {
   .inmemori-story-path-card, .inmemori-story-path-image img, .inmemori-story-path-selected { transition: none; }
+}
+
+
+/* Hito 325 — equal visual weight and centered editorial copy in the public story gallery. */
+.inmemori-home-photo-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+.inmemori-home-photo-person,
+.inmemori-home-photo-pet {
+  height: 188px;
+}
+.inmemori-story-heading {
+  width: min(100%, 52rem);
+  margin-inline: auto;
+  text-align: center;
+}
+.inmemori-story-heading h2 {
+  max-width: 20ch;
+  margin-inline: auto;
+  text-align: center;
+  text-wrap: balance;
+}
+.inmemori-story-heading > p:last-child {
+  margin-inline: auto;
+  text-wrap: pretty;
+}
+.inmemori-story-note {
+  min-width: 0;
+  align-items: center;
+  text-align: center;
+}
+.inmemori-story-note p {
+  width: 100%;
+  max-width: 30ch;
+  line-height: 1.38;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.inmemori-story-signature {
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+@media (max-width: 639px) {
+  .inmemori-home-photo-person,
+  .inmemori-home-photo-pet {
+    height: 152px;
+  }
+}
+@media (max-width: 700px) {
+  .inmemori-story-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 210px auto;
+    align-items: stretch;
+  }
+  .inmemori-story-card-main,
+  .inmemori-story-card-pet {
+    grid-column: auto;
+    grid-row: auto;
+    min-height: 210px;
+  }
+  .inmemori-story-note {
+    grid-column: 1 / -1;
+    min-height: 0;
+    padding: 1.1rem;
+  }
+  .inmemori-story-note p {
+    max-width: 44ch;
+    font-size: 1.05rem;
+    line-height: 1.42;
+  }
+  .inmemori-story-signature {
+    margin-top: .9rem;
+    font-size: .6rem;
+    letter-spacing: .12em;
+  }
 }
