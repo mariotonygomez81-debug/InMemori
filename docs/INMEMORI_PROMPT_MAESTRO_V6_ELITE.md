@@ -4632,3 +4632,10 @@ La portada pública debe ofrecer una navegación directa y accesible también en
 - CI de Hito 302: Preview #2388 FAILURE en TypeScript estricto por TS2304 en tests/admin-console.test.ts (variable adminConsole no declarada); tests, ESLint y build omitidos. Public visual #27 SUCCESS en navegación/contraste a tres anchos. Render keepalive #439 seguía in_progress al último sondeo; no se declara resultado.
 - No se alteran roles, permisos, APIs, datos, pagos ni lógica Supabase. No hay cambios Render ni despliegue. Se revisaron los filtros: dashboard y tests activan preview-tests; dashboard activa public-visual; push a main activa keepalive HTTP. No se despachó ni reintentó ningún workflow.
 - Validación local no disponible en esta sesión. El nuevo CI automático deberá verificar TypeScript, pruebas, lint y build; no se anticipan resultados.
+
+
+### Hito 304 — corrección del contrato de lectura y anuncio accesible de sección activa
+- Corregir exclusivamente la referencia TypeScript no definida `read()` en `tests/dashboard-workspace.test.ts`, usando `readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8")`; conservar la prueba y todas sus aserciones.
+- En el contexto de sección activa del dashboard móvil, añadir `aria-live="polite"` y `aria-atomic="true"` para anunciar cambios de sección a tecnologías asistivas. Mantener la etiqueta visible, navegación existente, permisos, rutas y comportamiento de datos.
+- Añadir/ajustar prueba de contrato para ambas condiciones. No reducir cobertura, cambiar lógica de negocio ni añadir dependencias.
+- No modificar Supabase, Render ni desplegar. Verificar el CI automático originado por los commits; no iniciar ni reintentar workflows manualmente. El porcentaje ponderado solo cambia cuando la evidencia del cambio funcional y de calidad esté disponible.
