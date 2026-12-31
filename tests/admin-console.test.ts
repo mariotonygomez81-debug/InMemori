@@ -721,3 +721,22 @@ test("global admin overview exposes direct, permission-scoped governance shortcu
   assert.match(section,/aria-label=\{"Abrir "\+label\+": "\+description\}/);
   assert.match(section,/focus-visible:outline/);
 });
+
+
+test("admin overview surfaces actionable priority reviews from server indicators",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const start=ui.indexOf('{tab==="overview"');
+  const end=ui.indexOf('{tab==="orders"',start);
+  assert.ok(start>=0&&end>start,"priority review belongs to the overview section");
+  const overview=ui.slice(start,end);
+  assert.match(overview,/aria-label="Revisión prioritaria"/);
+  assert.match(overview,/metrics===null/);
+  assert.match(overview,/No se detectan excepciones de pago, estados públicos inconsistentes ni renders fallidos/);
+  for(const label of ["Pagos con excepción","Estados públicos inconsistentes","Renders con error"]) assert.ok(overview.includes(label),`missing priority signal: ${label}`);
+  assert.match(overview,/target:"orders" as AdminTab/);
+  assert.match(overview,/target:"memorials" as AdminTab/);
+  assert.match(overview,/target:"tools" as AdminTab/);
+  assert.match(overview,/onClick=\{\(\)=>selectTab\(item\.target\)\}/);
+  assert.match(overview,/aria-label=\{"Revisar "\+item\.label\}/);
+  assert.match(overview,/focus-visible:outline/);
+});
