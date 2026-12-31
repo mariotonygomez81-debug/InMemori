@@ -4942,3 +4942,10 @@ El resumen del Centro de Administración mantiene los cuatro indicadores princip
 - Hito 326 iniciado sobre main: las tarjetas de acciones rápidas del dashboard personal migran de anchors nativos a next/link, manteniendo destinos y contenido, para navegación interna de Next.js y continuidad app-like. Prueba de contrato añadida en tests/dashboard-workspace.test.ts. Commits: 821dc90721e27d0dbce7943e4e13e6903bf455e3 y e2f39310eb0f98f23cce58717b1022d4238d01aa.
 - Validación automática de Hito 326 pendiente al registrar: app-checks runs 53045540802 y 53045550802 estaban queued. No atribuir incremento hasta SUCCESS y evidencia suficiente.
 - No desplegar ni modificar Render/Supabase sin autorización. No ejecutar workflows manualmente.
+
+## Hito 326 — cierre y Hito 327 — jerarquía de estados de historias — 2026-12-31
+- Hito 326 cerrado: app-checks runs 53045540802 (#2446, SHA 821dc90721e27d0dbce7943e4e13e6903bf455e3) y 53045550802 (#2447, SHA e2f39310eb0f98f23cce58717b1022d4238d01aa) finalizaron SUCCESS. TypeScript estricto, pruebas focalizadas, suite de aplicación, ESLint y build Next.js de producción completados correctamente en ambos.
+- Hito 327 elegido como mejora P0 UI-first: hacer que el estado de publicación de cada historia y su explicación formen un único grupo visual responsive, evitando que la explicación quede como elemento flex independiente en la cabecera de la tarjeta.
+- Implementación en `src/components/dashboard/StoryCollection.tsx`: grupo de estado con ancho completo en móvil, ancho máximo controlado y alineación a la derecha en escritorio. Se conservan etiquetas, contenido, estados, permisos y acciones existentes.
+- Prueba contractual añadida en `tests/dashboard-workspace.test.ts`. Commits: `5ea46706265074d1e13bf9bf8ac6c45c65597409` y `5661510f5e458650003248c19d7b38ccc7224be7`. CI automático de Hito 327 pendiente de resultado; no aumentar porcentaje.
+- Matriz ponderada conservada: **77,30%**. Mejoras Futuras permanece solo lectura. Sin despliegue ni cambios de Render/Supabase; no se iniciaron workflows manualmente.
