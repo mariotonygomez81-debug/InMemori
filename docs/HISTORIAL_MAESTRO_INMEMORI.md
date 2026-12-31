@@ -10980,3 +10980,14 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Corregir el test visual de navegación pública para resolver «Planes» dentro del menú móvil cuando el viewport es menor a 1280 px; evita colisión con la navegación rápida que comparte el mismo nombre accesible.
 - Evidencia CI de partida Hito 300: Preview #2386 falló en 2 tests (contrato de rótulo administrativo obsoleto y fallo con atribución TAP/source-map inconsistente: el nombre reportado no corresponde al assert de la línea 152). Public visual #25 falló por selector global ambiguo de «Planes». No reintentar manualmente.
 - Sin cambios Supabase, Render ni dependencias. El incremento de progreso se calculará tras verificar el commit y los nuevos checks.
+
+
+## HITO 302 — orientación de progreso de navegación (2026-12-31)
+
+- Autorización de publicación: el usuario autorizó publicar cambios UI-first en main asumiendo que GitHub Actions puede consumir minutos adicionales y eventualmente generar cargos; no se compran planes ni se contratan servicios.
+- Evidencia previa Hito 301: Preview #2387 FAILURE con TypeScript estricto SUCCESS y 506/507 pruebas aprobadas; un fallo persistente de Support Center atribuido por TAP/source maps. Public visual #26 SUCCESS. No se reintentaron workflows.
+- Dashboard de usuario: se incorpora un contador «Sección N de 7» y guía visual segmentada derivada de sectionIds/selectedSection. No agrega rutas, estado persistente ni consultas.
+- Centro de Administración: cabecera y cajón móvil muestran «Sección N de M», calculado desde los grupos e ítems existentes. No amplía el alcance autorizado, permisos ni datos.
+- Pruebas de contrato añadidas en tests/dashboard-workspace.test.ts y tests/admin-console.test.ts. Validación local no ejecutada; se espera el CI automático tras el commit. No se declara TypeScript, tests, lint ni build como aprobados para este hito.
+- No se modificó Render ni se desplegó; no hubo escrituras/migraciones Supabase, compras ni contratación de servicios. No se despachó ni reintentó ningún workflow manualmente.
+- El avance se contabilizará tras revisar el cambio integrado; el contexto de navegación representa un incremento acotado de UX y no cierra el dashboard ni el Centro de Administración.

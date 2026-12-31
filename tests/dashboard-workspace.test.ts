@@ -1052,3 +1052,10 @@ test("empty personal library offers a direct first-story action without confusin
   assert.match(storyCollection, /Crear mi primera historia/);
   assert.match(storyCollection, /No encontramos historias con esos filtros/);
 });
+
+
+test("Hito 302 displays contextual progress through the validated personal workspace sections", () => {
+  assert.match(dashboard, /sectionIds\.indexOf\(selectedSection\) \+ 1/);
+  assert.match(dashboard, /sectionIds\.length/);
+  assert.match(dashboard, /aria-label="Sección actual"/);
+});

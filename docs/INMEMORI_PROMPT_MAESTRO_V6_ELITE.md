@@ -4615,3 +4615,12 @@ La portada pública debe ofrecer una navegación directa y accesible también en
 - Corregir el test visual de navegación pública para resolver «Planes» dentro del menú móvil cuando el viewport es menor a 1280 px; evita colisión con la navegación rápida que comparte el mismo nombre accesible.
 - Evidencia CI de partida Hito 300: Preview #2386 falló en 2 tests (contrato de rótulo administrativo obsoleto y fallo con atribución TAP/source-map inconsistente: el nombre reportado no corresponde al assert de la línea 152). Public visual #25 falló por selector global ambiguo de «Planes». No reintentar manualmente.
 - Sin cambios Supabase, Render ni dependencias. El incremento de progreso se calculará tras verificar el commit y los nuevos checks.
+
+
+### Hito 302 — orientación de progreso en dashboard y administración
+- Dashboard personal: junto al nombre de la sección validada por la ruta, indicar «Sección N de 7» y una guía visual segmentada no interactiva. La posición se deriva de la lista cerrada sectionIds; no crea navegación alternativa ni almacena estado.
+- Centro de Administración: mostrar «Sección N de M» en la cabecera y en el estado contextual del menú móvil. N y M se calculan exclusivamente desde los grupos/ítems autorizados ya renderizados; no se agregan permisos, rutas ni consultas.
+- Mantener accesibilidad: el texto numérico comunica el contexto; los segmentos decorativos quedan ocultos a lectores de pantalla. Mantener aria-live en la sección actual del cajón.
+- Añadir pruebas de contrato para dashboard y administración. No cambiar lógica de negocio, datos, autenticación ni pagos.
+- Hito 301 CI: Preview #2387 ejecutó TypeScript estricto con SUCCESS y 506/507 pruebas; un único fallo recurrente en Support Center (TAP/source-map). Public visual #26 SUCCESS. No se reintentó manualmente.
+- La publicación Hito 302 fue autorizada expresamente aunque el CI automático consuma minutos y eventualmente genere cargos; no comprar planes ni contratar servicios.

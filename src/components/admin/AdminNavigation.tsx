@@ -88,7 +88,7 @@ export function AdminNavigation({ groups, active, onSelect }: {
         <div className="inmemori-admin-nav-heading"><Activity size={19} aria-hidden="true"/><span>Administración</span>
           <button type="button" className="inmemori-admin-drawer-close" aria-label="Cerrar menú" onClick={() => setDrawerOpen(false)}><X size={20}/></button>
         </div>
-        <p className="inmemori-admin-drawer-current" aria-live="polite">Sección actual: <strong>{activeLabel}</strong></p>
+        <p className="inmemori-admin-drawer-current" aria-live="polite"><span>Sección {groups.flatMap(group=>group.items).findIndex(([id])=>id===active)+1} de {groups.reduce((total,group)=>total+group.items.length,0)}</span> · Sección actual: <strong>{activeLabel}</strong></p>
         {navigation("drawer")}
       </div>
     </dialog>

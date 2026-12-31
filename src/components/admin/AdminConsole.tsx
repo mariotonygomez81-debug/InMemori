@@ -526,6 +526,7 @@ export function AdminConsole({accessScope,currentUserId,initialTab}:{accessScope
         <div className="min-w-0">
           <p>InMemori · Centro de Administración</p>
           <h1>{currentLabel}</h1>
+          <p className="inmemori-admin-section-position">Sección {tabGroups.flatMap(group=>group.items).findIndex(([id])=>id===tab)+1} de {tabGroups.reduce((total,group)=>total+group.items.length,0)}</p>
           <p className="inmemori-admin-section-context">{tabGroups.find(group=>group.items.some(([id])=>id===tab))?.label} · {accessScope==="global"?"Acceso global autorizado":"Acceso operativo autorizado"}</p>
         </div>
         <div className="inmemori-admin-heading-actions">

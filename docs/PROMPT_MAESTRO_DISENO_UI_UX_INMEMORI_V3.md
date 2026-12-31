@@ -1911,3 +1911,10 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Corregir el test visual de navegación pública para resolver «Planes» dentro del menú móvil cuando el viewport es menor a 1280 px; evita colisión con la navegación rápida que comparte el mismo nombre accesible.
 - Evidencia CI de partida Hito 300: Preview #2386 falló en 2 tests (contrato de rótulo administrativo obsoleto y fallo con atribución TAP/source-map inconsistente: el nombre reportado no corresponde al assert de la línea 152). Public visual #25 falló por selector global ambiguo de «Planes». No reintentar manualmente.
 - Sin cambios Supabase, Render ni dependencias. El incremento de progreso se calculará tras verificar el commit y los nuevos checks.
+
+
+### Hito 302 — progreso contextual de secciones autenticadas
+- Dashboard personal: añadir contador «Sección N de 7» junto a la sección activa y una guía segmentada decorativa. Derivar N del orden validado de sectionIds; no crear una segunda navegación ni persistencia.
+- Administración: indicar «Sección N de M» en cabecera y menú móvil, usando únicamente los grupos e ítems existentes y visibles para el alcance actual.
+- Los indicadores gráficos son decorativos y se ocultan a tecnologías asistivas; el texto mantiene la información. Conservar aria-live para el cambio de sección móvil, foco, objetivos táctiles y diseño responsive.
+- Añadir pruebas de contrato; no alterar roles, permisos, consultas, datos ni APIs.

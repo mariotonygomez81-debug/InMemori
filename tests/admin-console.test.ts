@@ -674,3 +674,11 @@ test("admin directory and audit timestamps fail safely and expose semantic time 
   assert.match(ui,/<time dateTime=\{m\.created_at\}>\{date\(m\.created_at\)\}<\/time>/);
   assert.match(ui,/<time dateTime=\{event\.created_at\}>\{date\(event\.created_at\)\}<\/time>/);
 });
+
+
+test("Hito 302 displays the active administrative section position in desktop and mobile navigation", () => {
+  assert.match(adminConsole, /Sección \{tabGroups\.flatMap\(group=>group\.items\)\.findIndex/);
+  const navigation = readFileSync(join(process.cwd(), "src/components/admin/AdminNavigation.tsx"), "utf8");
+  assert.match(navigation, /Sección \{groups\.flatMap\(group=>group\.items\)\.findIndex/);
+  assert.match(navigation, /aria-live="polite"/);
+});
