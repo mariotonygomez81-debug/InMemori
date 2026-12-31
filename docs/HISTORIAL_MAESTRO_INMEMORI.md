@@ -11182,3 +11182,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Implementación: `src/components/marketing/ModernLandingShell.tsx`; sistema visual responsive en `src/app/globals.css`; cobertura contractual ampliada en `tests/dashboard-workspace.test.ts`. Se añadieron atributos alt, carga diferida, foco visible y reducción de movimiento.
 - Commits: `9bc24832f9571e2051112270a86fd3f708b59954`, `0bd59bb98ffdcc55c3ca0edeb1c27cb36b8c64a9`, `03e4d61b6a58d628003cb8a4a52416af71e1cb06`.
 - Cierre Hito 313 respaldado por CI #2421/#2422 y Visual #37/#38, todos SUCCESS. Validación del Hito 314 pendiente: CI #2423 y Visual #39 en ejecución; CI #2424 queued. Porcentaje ponderado conservado en 76,76% hasta verificar el CI completo y la evidencia visual del nuevo cambio. Sin deploy, sin cambios en Render/Supabase; Mejoras Futuras no modificado.
+
+
+#### Hito 315 — experiencia de creación con identidad editorial y privacidad visible (2026-12-31)
+- Se rediseñó `MemorialPlanWorkspace` para que crear un homenaje se sienta como un recorrido cuidado: panel lateral verde profundo con introducción, etapas numeradas y recordatorio de privacidad; panel principal marfil/blanco con jerarquía editorial, paso actual, barra de posición y navegación anterior/siguiente.
+- La barra representa únicamente la posición dentro del recorrido, no la finalización de formularios. Se conservan los cambios de etapa y la semántica accesible; se añade contrato de prueba para estructura, progreso, privacidad y navegación.
+- Commits: `06fce7552972127bb5dbd02243a2236d33071e2a`, `d02355eeb1cf79f7f5cb5b2348bbec0a7dbce09a`.
+- Hito 314 verificado con CI #2423/#2424/#2425 y Visual #39/#40, todos SUCCESS. Hito 315 CI #2426 queued; no hay resultado final todavía. Matriz ponderada permanece en 76,76% hasta CI y evidencia visual. Sin deploy ni cambios Render/Supabase; Mejoras Futuras no modificada.
