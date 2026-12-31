@@ -59,7 +59,7 @@ try {
         import { createRoot } from "react-dom/client";
         import { PreviewCategorySelector } from "./src/components/memorials/PreviewCategorySelector";
         function App() {
-          const [selection, setSelection] = useState({ category: "person", purpose: "memorial" });
+          const [selection, setSelection] = useState({ category: "person", purpose: "personal_story" });
           return <div className="min-h-screen bg-[#F5F2EC] p-3 sm:p-7 lg:p-10"><div className="mx-auto max-w-5xl"><PreviewCategorySelector category={selection.category} storyPurpose={selection.purpose} disabled={false} onSelect={(category, purpose) => setSelection({ category, purpose })}/><p data-testid="story-path-selection" className="sr-only">{selection.category}:{selection.purpose}</p></div></div>;
         }
         createRoot(document.getElementById("story-path-root")).render(<App/>);
@@ -77,11 +77,13 @@ try {
     await selector.waitFor();
     assert.equal(await selector.getByRole("button").count(), 3);
     assert.equal(await selector.getByRole("button", { name: /Personas/ }).getAttribute("aria-pressed"), "true");
+    assert.equal(await selector.getByRole("button", { name: /Familias/ }).getAttribute("aria-pressed"), "false");
     await selector.getByRole("button", { name: /Mascotas/ }).click();
     assert.equal(await selector.getByRole("button", { name: /Mascotas/ }).getAttribute("aria-pressed"), "true");
     assert.equal(await page.getByTestId("story-path-selection").textContent(), "pet:pet_profile");
     await selector.getByRole("button", { name: /Familias/ }).click();
     assert.equal(await page.getByTestId("story-path-selection").textContent(), "person:family_album");
+    assert.equal(await selector.getByRole("button", { name: /Familias/ }).getAttribute("aria-pressed"), "true");
     const layout = await selector.locator(".inmemori-story-path-grid").evaluate(el => ({
       columns: getComputedStyle(el).gridTemplateColumns.split(" ").length,
       overflow: document.documentElement.scrollWidth > window.innerWidth
