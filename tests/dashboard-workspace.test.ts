@@ -1141,7 +1141,7 @@ test("Hito 315 gives memorial creation a premium, privacy-aware guided journey",
   assert.match(memorialPlanWorkspace, /aria-current=\{active \? "step" : undefined\}/);
   assert.match(memorialPlanWorkspace, /focus-visible:outline/);
   assert.match(memorialPlanWorkspace, /bg-\[#20362F\]/);
-  assert.match(memorialPlanWorkspace, /linear-gradient\(135deg,#FBF8F1 0%,#F2EEE5 100%\)/);
+  assert.match(memorialPlanWorkspace, /bg-\[linear-gradient\(135deg,#FBF8F1_0%,#F2EEE5_100%\)\]/);
   assert.match(memorialPlanWorkspace, /Siguiente etapa/);
   assert.match(memorialPlanWorkspace, /Etapa anterior/);
 });
