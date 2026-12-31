@@ -4817,3 +4817,11 @@ El resumen del Centro de Administración mantiene los cuatro indicadores princip
 - CI #2427 (run `53002907110`) finalizó **SUCCESS**. Job `app-checks` completó correctamente: TypeScript estricto, pruebas focalizadas, pruebas de aplicación/wizard/comercial/biografía IA, ESLint y build de producción Next.js.
 - La corrección del contrato de gradiente quedó validada. La evidencia Visual #41 no pudo localizarse en los resultados accesibles de GitHub (sin issue, artefacto o registro identificable); por tanto no se declara validación visual completa.
 - Mantener el porcentaje ponderado en **76,76%**. No iniciar otra mejora P0 hasta recuperar/verificar Visual #41, según el criterio de cierre del hito. Sin despliegue ni cambios en Render/Supabase; Mejoras Futuras solo lectura.
+
+
+### Hito 317 — prioridad visual móvil para la portada (2026-12-31)
+- Se atiende el defecto observado en la captura móvil: la composición mostraba todo el bloque de texto y CTA antes de las imágenes, de modo que la primera pantalla no comunicaba visualmente el universo de InMemori.
+- En anchos inferiores a 1024 px, el hero cambia a una composición vertical que coloca primero la imagen editorial doble de Personas y Mascotas, con alturas fluidas; el texto y los CTA conservan su contenido, orden semántico y navegación. En escritorio se mantiene la composición de dos columnas.
+- Se agrega prueba contractual para el orden visual responsive, proporciones fluidas y presencia de las dos categorías. No se cambian rutas, datos, permisos, pagos, APIs ni contenido publicado.
+- Dirección visual de referencia: diseño Canva de InMemori creado para portada móvil/escritorio, selector de creación, dashboard y sistema visual. Figma se mantiene pendiente de acceso de edición: la conexión disponible indica asiento View Starter y no se crea un archivo alternativo.
+- CI automático pendiente de la ejecución sobre el commit de este hito. No se despliega ni se modifica Render/Supabase; Mejoras Futuras permanece solo lectura. Porcentaje sin incremento hasta CI completo y evidencia visual comprobada.

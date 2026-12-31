@@ -1145,3 +1145,16 @@ test("Hito 315 gives memorial creation a premium, privacy-aware guided journey",
   assert.match(memorialPlanWorkspace, /Siguiente etapa/);
   assert.match(memorialPlanWorkspace, /Etapa anterior/);
 });
+
+
+test("Hito 317 brings the people-and-pets visual story before the hero copy on compact screens", () => {
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(styles, /Hito 317 — mobile-first editorial hero/);
+  assert.match(styles, /\.inmemori-home-hero-layout\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/s);
+  assert.match(styles, /\.inmemori-home-hero-layout\s*>\s*div:nth-child\(2\)\s*\{[^}]*order:\s*-1;/s);
+  assert.match(styles, /\.inmemori-home-photo-person\s*\{\s*height:\s*clamp\(/);
+  assert.match(styles, /\.inmemori-home-photo-pet\s*\{\s*height:\s*clamp\(/);
+  assert.match(landing, /inmemori-home-photo-pair/);
+  assert.match(landing, /Personas/);
+  assert.match(landing, /Mascotas/);
+});

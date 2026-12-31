@@ -2109,3 +2109,9 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - CI #2427 SUCCESS confirma TypeScript, pruebas de aplicación y wizard, ESLint y build Next.js tras corregir la aserción de la clase Tailwind arbitraria.
 - Visual #41 sigue sin evidencia localizable/verificable en GitHub. No considerar cerrada la validación visual ni sumar porcentaje hasta recuperar evidencia de captura/revisión visual.
 - Mantener la composición premium del workspace y el 76,76% ponderado; no iniciar una mejora visual adicional antes de cerrar la validación pendiente.
+
+
+### Hito 317 — criterio visual verificable para portada responsive
+- En móvil/tablet, la primera composición visible debe presentar primero la narrativa fotográfica que representa Personas y Mascotas; el titular y las acciones siguen inmediatamente después. No se acepta una portada donde el primer viewport sea únicamente un bloque extenso de texto.
+- La imagen debe conservar proporción fluida, recorte intencional y contraste suficiente; la versión escritorio conserva el hero editorial en dos columnas. El orden de lectura del DOM, textos alternativos, navegación, foco y reducción de movimiento deben seguir siendo accesibles.
+- Validar la portada real en 390×844 y 1440×900. El boceto Canva sirve como dirección visual, pero la aceptación requiere captura real de la aplicación.

@@ -11201,3 +11201,12 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - La ejecución automática #2427 (`53002907110`) quedó SUCCESS. `app-checks` completó TypeScript estricto, pruebas focalizadas, suite de aplicación/wizard/comercial/biografía IA, ESLint y build de producción.
 - Se buscó Visual #41 en issues/artefactos identificables del repositorio y no se encontró un registro verificable. No se atribuye un resultado visual ni se inventa evidencia.
 - Se conserva **76,76%**. La siguiente mejora P0 queda pendiente hasta localizar Visual #41 o disponer de evidencia visual verificable. No deploy, ni cambios Render/Supabase; Mejoras Futuras intacto.
+
+
+#### Hito 317 — portada móvil con imagen protagonista (2026-12-31)
+- Observación que origina el cambio: la captura real de Render mostraba titular, párrafo y botones antes de cualquier fotografía; la primera pantalla no expresaba el diseño editorial de personas y mascotas que se había trabajado.
+- Implementación: src/app/globals.css. En pantallas menores de 1024 px se convierte el hero en columna y se ordena primero el bloque fotográfico; se ajustan alturas con clamp() para mantener equilibrio en móviles. En escritorio se conserva el layout de dos columnas.
+- Prueba añadida: tests/dashboard-workspace.test.ts, contrato Hito 317 para orden visual móvil, alturas fluidas y contenido de Personas/Mascotas.
+- Se generó una referencia editable de dirección visual en Canva usando el Brand Kit disponible y el diseño existente de Dashboard web de InMemori como referencia. La generación está pendiente de finalización en Canva. Figma no se modificó: la cuenta conectada tiene asiento View Starter y no se dispone del enlace/clave del archivo original editable; no se crea un archivo paralelo.
+- CI del nuevo commit aún no disponible; no se registra como SUCCESS ni se aumenta el porcentaje. Base ponderada conservada: 76,76%.
+- No se desplegó ni se modificó Render o Supabase. PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md permanece en solo lectura y sin cambios.
