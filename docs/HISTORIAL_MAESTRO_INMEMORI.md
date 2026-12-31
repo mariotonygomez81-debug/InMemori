@@ -11238,3 +11238,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - CI #2430 (run 53030917524) y Visual #43 (run 53030917625) iniciados automáticamente y todavía IN_PROGRESS al registrar el avance. No se registra incremento ponderado antes del cierre verde.
 - Base conservada: UI 87,0×15%=13,050; Historias 85,0×20%=17,000; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70,0×10%=7,000. Total 76,88%.
 - Sin despliegue ni cambios de Render/Supabase; Mejoras Futuras intacto.
+
+
+#### Hito 319 cerrado / Hito 320 iniciado — 2026-12-31
+- CI #2430 y Visual #43 completados SUCCESS sobre commit 5ee557af38222dc546815a19483bfcf192670b64. Jobs completos verdes; 15 capturas reales a 390/625/1440 px en artefacto public-visual ID 18357276338. Inspección directa de capturas Crear homenaje móvil y escritorio; el selector de tres rutas está presente y coherente con Canva.
+- UI se recalibra 87,0 → 87,5 por el selector editorial accesible ya validado. Matriz: UI 87,5×15%=13,125; Historias 85,0×20%=17,000; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70,0×10%=7,000. Global 76,955% = **76,96%**.
+- Hito 320: formulario de vista previa reestructurado en cuatro secciones editoriales accesibles, sin cambiar payload ni comportamiento: datos principales; fechas/momentos; palabras/recuerdos; galería. Commit 7151b9e6b810aa06d833a34e938478756fc2e597. Prueba de contrato nueva en tests/dashboard-workspace.test.ts; estilos responsive y foco en globals.css.
+- Hito 320 pendiente de CI/Visual automático definitivo; no se incrementa porcentaje por este trabajo aún. Canva consultado; Figma View Starter no permite editar; no se duplicó archivo. Sin deploy ni cambios Render/Supabase; Mejoras Futuras intacto.

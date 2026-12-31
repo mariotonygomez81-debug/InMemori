@@ -2137,3 +2137,12 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Accesibilidad: grupo con fieldset/legend, botones nativos, aria-pressed, foco visible, estados disabled durante recuperación o carga, contraste AA y reducción de movimiento. En móvil usar una columna; en escritorio tres columnas equilibradas.
 - Aceptación: pruebas de contrato sin reducir cobertura, CI completo (TypeScript, suite, ESLint, build) y Visual Playwright con capturas reales en 390, 625 y 1440 px. El porcentaje ponderado solo aumenta con evidencia completa y comparada.
 - Referencia: Canva Dirección visual InMemori, selector Personas/Mascotas/Familias y sistema visual editorial. Figma solo cuando se habilite asiento de edición para el archivo original; no crear copias paralelas.
+
+
+### Hito 320 — formulario de creación por etapas editoriales
+- Reorganizar el formulario de vista previa existente en cuatro secciones semánticas y visuales: 01 Datos principales; 02 Momentos; 03 Palabras y recuerdos; 04 Galería.
+- Cada sección debe tener section con aria-labelledby, identificador de título único, encabezado editorial breve y microcopy explicativo. Mantener continuidad visual de InMemori: superficies marfil, bordes cálidos discretos, títulos serif verdes y acento bronce.
+- Mantener todos los estados, campos, validaciones, payload, recuperación de borrador, subida/reordenamiento de fotos y mensajes existentes. No alterar API, persistencia, privacidad ni reglas de negocio.
+- Responsive: secciones a ancho completo, padding reducido en móvil, inputs sin overflow, foco visible y contraste suficiente. Prueba contractual cubre estructura semántica, títulos, payload y organizador de fotos.
+- Criterio de cierre: CI completo y Visual Playwright en 390/625/1440, inspección de capturas reales. No aumentar matriz hasta evidencia verde. Base vigente 76,96%.
+- Dirección de marca: Canva Dirección visual InMemori y Dashboard web de InMemori; Figma solo cuando haya asiento de edición habilitado para el archivo original. No crear archivos alternativos.
