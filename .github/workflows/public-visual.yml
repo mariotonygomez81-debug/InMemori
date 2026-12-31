@@ -7,6 +7,7 @@ on:
       - "src/app/globals.css"
       - "src/components/admin/AdminNavigation.tsx"
       - "src/components/admin/AdminConsole.tsx"
+      - "src/components/admin/SupportInbox.tsx"
       - "src/app/dashboard/**"
       - "tests/visual/**"
       - ".github/workflows/public-visual.yml"
