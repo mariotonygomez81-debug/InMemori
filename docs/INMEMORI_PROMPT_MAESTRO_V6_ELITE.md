@@ -4696,3 +4696,11 @@ La portada pública debe ofrecer una navegación directa y accesible también en
 - La mejora queda integrada en main; CI automático pendiente de validación. No se incrementa el porcentaje ponderado hasta comprobar CI.
 - Se conserva la matriz vigente: UI 85,8×15%=12,87; Historias 85×20%=17,00; Administración 85,1×15%=12,765; Auth/privacidad 70,4×10%=7,04; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65,1×10%=6,51; Infraestructura 70×10%=7,00. Total 76,685%, redondeado 76,69%.
 - Mejoras Futuras permanece en solo lectura. Sin despliegue ni cambios/escrituras en Render o Supabase; no se despacha ningún workflow manual.
+
+### Hito 306 — recuperación de resultados vacíos y accesibilidad de filtros de órdenes (2026-12-31)
+- Mejora P0 UI-first en «Mis órdenes»: cuando una búsqueda o filtro no devuelve resultados, se ofrece «Ver todas las órdenes». La acción limpia el texto pendiente y vuelve al filtro completo mediante el flujo de consulta ya existente; no crea órdenes, no modifica pagos ni altera datos.
+- Se refuerza el foco visible de teclado en los controles de búsqueda, limpieza y filtros de estado. Se mantiene la interacción táctil y los estados disabled durante la carga.
+- Se incorpora prueba de contrato para el estado vacío filtrado, la acción de recuperación y el foco visible. El código y la prueba están en main; CI automático #2400, sobre commit 260cf32e48baabf4f0ddbc7b9b153ece8ba23970, sigue en ejecución al registrar esta entrada. No se considera validado hasta resultado final SUCCESS.
+- Porcentaje ponderado conservado provisionalmente en **76,69%**. No se suma incremento a UI ni al total hasta verificar TypeScript estricto, pruebas, ESLint y build mediante CI.
+- Se mantiene la matriz vigente: UI 85,8×15%=12,87; Historias 85×20%=17,00; Administración 85,1×15%=12,765; Auth/privacidad 70,4×10%=7,04; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65,1×10%=6,51; Infraestructura 70×10%=7,00. Total 76,685%, redondeado 76,69%.
+- Mejoras Futuras continúa en solo lectura. Sin despliegue ni cambios/escrituras en Render o Supabase. No se despachó ni reintentó manualmente ningún workflow.
