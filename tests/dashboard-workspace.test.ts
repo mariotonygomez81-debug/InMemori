@@ -1111,3 +1111,20 @@ test("public landing tells an emotional visual story for people and pets", () =>
   assert.match(globalStyles, /@media \(max-width: 700px\)/);
   assert.match(globalStyles, /prefers-reduced-motion: reduce/);
 });
+
+
+test("Hito 314 presents the three real creation paths as responsive editorial experiences", () => {
+  assert.match(marketingLanding, /aria-labelledby="inmemori-creation-heading"/);
+  assert.match(marketingLanding, /Lo que amas merece/);
+  assert.match(marketingLanding, /href="\/mascotas"/);
+  assert.match(marketingLanding, /href="\/historias-en-vida"/);
+  assert.match(marketingLanding, /navigate\("crear"\)/);
+  assert.match(marketingLanding, /inmemori-creation-image/);
+  assert.match(marketingLanding, /alt="Familia compartiendo un abrazo/);
+  assert.match(marketingLanding, /alt="Dos perros jugando juntos/);
+  assert.match(marketingLanding, /loading="lazy"/);
+  assert.match(globalStyles, /\.inmemori-creation-showcase/);
+  assert.match(globalStyles, /\.inmemori-creation-card:focus-visible/);
+  assert.match(globalStyles, /@media \(max-width: 600px\)/);
+  assert.match(globalStyles, /prefers-reduced-motion: reduce/);
+});
