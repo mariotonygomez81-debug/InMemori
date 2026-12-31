@@ -440,6 +440,11 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
         <div className="inmemori-story-empty mt-4 rounded-xl border border-dashed border-slate-300 bg-[#F7F3EB] p-6 text-center">
           <p className="text-sm font-semibold text-slate-800">{totalCount === 0 && hasActiveCriteria ? "No encontramos historias con esos filtros." : totalCount === 0 ? "Todavía no creaste historias." : "No se pudieron mostrar las historias."}</p>
           <p className="mt-1 text-xs text-slate-500">{totalCount === 0 && hasActiveCriteria ? "Probá con otro nombre o cambiá el estado seleccionado." : totalCount === 0 ? "Tus borradores privados y las historias publicadas aparecerán acá." : "Actualizá la biblioteca para volver a consultar el estado."}</p>
+          {totalCount === 0 && !hasActiveCriteria && (
+            <Link href="/dashboard?section=crear" className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#263A34] px-5 py-3 text-sm font-semibold text-[#FAF9F6] transition hover:bg-[#17232B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]">
+              Crear mi primera historia <ArrowUpRight size={16} aria-hidden="true" className="ml-2" />
+            </Link>
+          )}
         </div>
       )}
       {hasMore && <div className="mt-6 flex flex-col items-center gap-2">
