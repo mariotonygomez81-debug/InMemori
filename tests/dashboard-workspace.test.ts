@@ -945,7 +945,7 @@ test("Hito 234 mobile quick navigation exposes keyboard focus and hides decorati
  
 test("dashboard summary card icons are decorative and hidden from assistive technology", () => {
   for (const icon of ["Heart", "ShoppingBag", "UserRound"]) {
-    assert.match(dashboard, new RegExp(`<${icon} size=\{18\} className="text-amber-700" aria-hidden="true" />`));
+    assert.ok(dashboard.includes(`<${icon} size={18} className="text-amber-700" aria-hidden="true" />`));
   }
 });
 
