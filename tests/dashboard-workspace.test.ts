@@ -1036,3 +1036,12 @@ test("Hito 283 preserves the current support conversations when a filter request
   assert.doesNotMatch(changeFilter, /setHasMore\(false\)/);
   assert.ok(effectStart > filterStart, "the rollback must suppress a duplicate reload of the previously applied filter");
 });
+
+
+test("empty personal library offers a direct first-story action without confusing filtered empty results", () => {
+  const storyCollection = readFileSync(join(process.cwd(), "src/components/dashboard/StoryCollection.tsx"), "utf8");
+  assert.match(storyCollection, /totalCount === 0 && !hasActiveCriteria/);
+  assert.match(storyCollection, /href="\/dashboard\?section=crear"/);
+  assert.match(storyCollection, /Crear mi primera historia/);
+  assert.match(storyCollection, /No encontramos historias con esos filtros/);
+});
