@@ -137,7 +137,7 @@ try {
   await reduced.getByText("Ejemplo de homenaje digital", { exact: true }).waitFor();
   await reduced.close();
 
-  for (const width of [390, 625, 1440]) {
+  for (const width of [390, 625, 768, 800, 1023, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 850 } });
     await page.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 120000 });
     const login = page.getByRole("link", { name: "Ingresar", exact: true }).first();
