@@ -2097,3 +2097,9 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - La barra representa la posición de navegación (paso actual / total), no tareas completadas ni guardado. La privacidad se expresa con claridad: avanzar o cambiar de etapa no publica ni comparte el contenido. Mantener controles semánticos, `aria-current=step`, progressbar accesible, foco visible y navegación existente.
 - Implementado en `src/components/memorials/MemorialPlanWorkspace.tsx`; cobertura en `tests/dashboard-workspace.test.ts`. Commits: `06fce7552972127bb5dbd02243a2236d33071e2a`, `d02355eeb1cf79f7f5cb5b2348bbec0a7dbce09a`.
 - Validación Hito 314: CI #2423/#2424/#2425 y Visual #39/#40 SUCCESS. CI #2426 del Hito 315 queued; conservar porcentaje 76,76% hasta evidencia completa.
+
+
+#### Hito 316 — protección de contrato visual del recorrido de creación (2026-12-31)
+- Se conserva la composición editorial del workspace de creación: lateral verde bosque, superficie marfil y cabecera con gradiente cálido. La corrección afecta solo al contrato automatizado, adaptando su regex a la sintaxis de clase Tailwind arbitraria (`_` representa espacios dentro del valor arbitrario).
+- No se modifica el diseño, la navegación, el indicador de posición ni la advertencia de privacidad. No se reduce cobertura. El nuevo CI automático y Visual #41 deben quedar verdes antes de atribuir progreso ponderado.
+- Commit de corrección de prueba: `7bfc6aaf583a95ca0b954dd0c133355ea52891ca`. Mantener 76,76% mientras falte evidencia final.
