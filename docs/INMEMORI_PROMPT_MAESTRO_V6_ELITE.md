@@ -4523,3 +4523,15 @@ La generación automática y los estilos se incorporan en Hito 270. La revisión
 
 
 - Cierre de automatización posterior al push funcional: el único run asociado al commit `1839a635ca6f776284befe63814944b8a099d792` fue Render keepalive `52877732497` y terminó **cancelled**. No fue el workflow de pruebas de aplicación y no valida typecheck, tests, lint ni build. El commit documental `a373f559751a56a2bda7722c6250922c7fb4dc7b` no tiene runs asociados. Por ello, la mejora queda verificada por revisión estática del cambio; la suite de aplicación permanece **SIN EJECUTAR** en este hito.
+
+
+## HITO 292 — recuperación de contraseña: mensajes de validación locales (2026-12-30)
+
+- Se releen los cuatro documentos rectores de `main`. El documento `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece en solo lectura y no se modifica.
+- Se detecta un defecto concreto en `src/components/auth/PasswordRecoveryForm.tsx`: las validaciones locales lanzaban mensajes específicos (correo inválido, contraseña menor a 8 caracteres, confirmación distinta), pero el bloque `catch` los descartaba y mostraba siempre un error genérico. Esto impedía que el usuario supiera qué corregir.
+- Corrección implementada: se conservan y muestran únicamente esos tres mensajes locales permitidos; los errores de Supabase/enlace/servicio continúan usando el mensaje genérico para no exponer detalles internos ni facilitar enumeración de cuentas. No se alteró la solicitud de recuperación, la actualización de contraseña, el callback ni las reglas de autenticación.
+- Commit funcional en `main`: `809334d6f2e763759e62549bea0bcfb1676d1d94`.
+- Impacto: mejora funcional de experiencia y claridad del flujo de recuperación de cuenta. UI ponderada pasa de 85,1% a 85,2%; contribución UI = 85,2 × 15% = 12,78. Las otras contribuciones suman 63,75. Total = **76,53%** (desde 76,52%, +0,01 puntos porcentuales redondeados). La variación incremental no depende de cerrar todo el módulo de autenticación.
+- Workflows revisados antes del commit: `preview-tests.yml` contempla `src/components/auth/AuthForm.tsx`, rutas login/register y `tests/**`, pero no `src/components/auth/PasswordRecoveryForm.tsx`; `public-visual.yml` tampoco incluye esta ruta. El cambio no modifica tests ni reduce cobertura. No se despachó ningún workflow manualmente.
+- Validación realizada: lectura del componente antes/después y verificación del bloque `catch` integrado. No se ejecutó la suite local, TypeScript, ESLint ni build; no se declara CI verde. La consulta inicial de runs para el commit no devolvió ejecuciones asociadas; no se infiere aprobación de CI.
+- No hubo escrituras/migraciones Supabase, cambios/despliegues Render, ni operaciones pagas. Hito 283 y la navegación móvil de Hito 290 permanecen **EN ESPERA** y no bloquearon este trabajo independiente.
