@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { shouldRequestOrderFilter, type OrderFilter } from "@/lib/order-filter-request";
 import { OrderStatusItem } from "@/components/dashboard/OrderStatusItem";
@@ -122,7 +121,7 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
       : loadedOrders.length ? <ul className="grid min-w-0 gap-3 lg:grid-cols-2 lg:items-start">{loadedOrders.map(order => {
       const plan = Array.isArray(order.plans) ? order.plans[0] : order.plans;
       return <OrderStatusItem key={order.id} initialOrder={order} planName={plan?.name ?? null} createdAt={order.created_at} />;
-    })}</ul> : <p className="rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">{appliedQuery ? "No hay órdenes que coincidan con la búsqueda." : filter === "all" ? <><span>Todavía no tenés órdenes. Podés empezar creando una historia en tu espacio personal.</span><Link href="/dashboard?section=crear" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-[#17232B] px-5 text-sm font-semibold text-white transition hover:bg-[#31424B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A66B4B]">Crear mi primera historia</Link></> : "No hay órdenes en esta etapa."}</p>}
+    })}</ul> : <p className="rounded-xl bg-[#F7F3EB] p-4 text-sm text-slate-600">{appliedQuery ? "No hay órdenes que coincidan con la búsqueda." : filter === "all" ? "Todavía no tenés órdenes. Podés empezar creando una historia en tu espacio personal." : "No hay órdenes en esta etapa."}</p>}
     {loadMoreError && <p role="alert" className="mt-2 text-sm text-red-700">{loadMoreError}</p>}
     {hasMore && <div className="mt-4">
       <button type="button" onClick={() => void loadMore()} disabled={loadingMore || loadingFilter} className="min-h-11 w-full rounded-full border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50" aria-label="Cargar más órdenes">{loadingMore ? "Cargando órdenes…" : "Cargar más órdenes"}</button>
