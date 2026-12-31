@@ -86,7 +86,7 @@ try {
       columns: getComputedStyle(el).gridTemplateColumns.split(" ").length,
       overflow: document.documentElement.scrollWidth > window.innerWidth
     }));
-    assert.equal(layout.columns, width < 640 ? 1 : 2, `Story paths grid columns at ${width}`);
+    assert.equal(layout.columns, width < 640 ? 1 : width < 1024 ? 2 : 3, `Story paths grid columns at ${width}`);
     assert.equal(layout.overflow, false, `Story paths must not overflow at ${width}`);
     await page.screenshot({ path: `visual-results/story-path-selector-${width}.png`, fullPage: true });
     await page.close();
