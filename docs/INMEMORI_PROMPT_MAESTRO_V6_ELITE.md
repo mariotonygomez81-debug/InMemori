@@ -4924,3 +4924,13 @@ El resumen del Centro de Administración mantiene los cuatro indicadores princip
 - Canva: se consultaron las referencias existentes Dirección visual InMemori (DAHfUfO9cb0, seis páginas) y Dashboard web de InMemori (DAHfQ3wFY7Q). Se mantuvo paleta marfil/verde profundo/bronce, tipografía editorial y superficies claras; no se creó un diseño duplicado ni se guardaron cambios. Figma whoami confirma asiento View Starter, rol admin pero sin permiso de edición; no se intentó modificar el archivo ni crear uno paralelo.
 - Matriz ponderada actualizada desde 77,255% (77,26%): UI 89,5×15%=13,425; Historias 85,0×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70,0×10%=7,000. Total 77,285% = **77,29%** (+0,03 puntos ponderados).
 - No se desplegó ni modificó Render o Supabase. Los workflows automáticos preexistentes se activaron por los pushes; no se despacharon manualmente. Mejoras Futuras permanece intacto.
+
+
+### Hito 325 — equilibrio visual de tarjetas y ajuste editorial de portada (en validación)
+- Se trabaja desde `main` y se mantienen como referencia los cuatro documentos maestros vigentes. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece solo lectura y sin modificaciones.
+- En `src/app/globals.css` se igualó la altura y el ancho de las tarjetas Personas/Mascotas del hero (incluido móvil), se centró el encabezado editorial y la firma «InMemori · Personas y mascotas», y se reestructuró la nota verde para evitar texto comprimido y desbordamientos.
+- Prueba visual ampliada en `tests/visual/public-navigation.mjs`: verifica igualdad de dimensiones de tarjetas, centrado del título y firma y ausencia de overflow del bloque editorial en 390, 625 y 1440 px.
+- Commits: `aefce00968e0fdd851d1530756b9d1030fcad2d2` (CSS) y `508aa94ab668abd8df51739eb246101172c961fd` (prueba visual).
+- CI automático en curso: app-checks run `53044962843`; public-visual run `53044962820`. No registrar incremento ponderado hasta que ambos finalicen SUCCESS y se inspeccionen las capturas reales.
+- Matriz conservada provisionalmente en **77,29%**; no hay incremento atribuido antes de la evidencia completa.
+- Canva: se consultaron los diseños existentes Dirección visual InMemori `DAHfUfO9cb0` y Dashboard web `DAHfQ3wFY7Q`, sin editarlos ni duplicarlos. Figma confirma asiento View Starter, sin permiso de edición; no se alteró ni duplicó el archivo. No se modificó Render ni Supabase; no se desplegó.
