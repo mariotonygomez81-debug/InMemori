@@ -11195,3 +11195,9 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - CI #2426 falló en una aserción del test Hito 315: la prueba esperaba una cadena CSS convencional, pero el JSX contiene la clase Tailwind arbitraria con guiones bajos para espacios. El resto de la suite registró 521 pruebas aprobadas de 522; TypeScript y pruebas focalizadas pasaron.
 - Se ajustó el patrón para validar la clase real `bg-[linear-gradient(135deg,#FBF8F1_0%,#F2EEE5_100%)]`, sin eliminar cobertura ni modificar el componente. Commit `7bfc6aaf583a95ca0b954dd0c133355ea52891ca`.
 - Queda pendiente validar el CI automático posterior y Visual #41. Porcentaje ponderado sin cambio: **76,76%**. Sin despliegue ni cambios en Render/Supabase; Mejoras Futuras no se modificó.
+
+
+#### Hito 316 — CI #2427 SUCCESS; evidencia visual pendiente (2026-12-31)
+- La ejecución automática #2427 (`53002907110`) quedó SUCCESS. `app-checks` completó TypeScript estricto, pruebas focalizadas, suite de aplicación/wizard/comercial/biografía IA, ESLint y build de producción.
+- Se buscó Visual #41 en issues/artefactos identificables del repositorio y no se encontró un registro verificable. No se atribuye un resultado visual ni se inventa evidencia.
+- Se conserva **76,76%**. La siguiente mejora P0 queda pendiente hasta localizar Visual #41 o disponer de evidencia visual verificable. No deploy, ni cambios Render/Supabase; Mejoras Futuras intacto.
