@@ -10991,3 +10991,11 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Pruebas de contrato añadidas en tests/dashboard-workspace.test.ts y tests/admin-console.test.ts. Validación local no ejecutada; se espera el CI automático tras el commit. No se declara TypeScript, tests, lint ni build como aprobados para este hito.
 - No se modificó Render ni se desplegó; no hubo escrituras/migraciones Supabase, compras ni contratación de servicios. No se despachó ni reintentó ningún workflow manualmente.
 - El avance se contabilizará tras revisar el cambio integrado; el contexto de navegación representa un incremento acotado de UX y no cierra el dashboard ni el Centro de Administración.
+
+
+### Hito 303 — acciones directas del dashboard y corrección del contrato TypeScript
+- Dashboard personal: la portada incorpora una segunda acción visible «Ver mis historias» junto a «Crear una historia», enlazadas a las secciones existentes. La composición adapta el ancho en móvil/escritorio y conserva foco visible; no crea rutas, consultas ni estados nuevos.
+- Calidad: se corrige el test de Hito 302 que referenciaba `adminConsole` sin declararlo. La prueba ahora lee explícitamente el componente administrativo desde el repositorio; se añade contrato para confirmar que el contador usa únicamente los grupos/ítems visibles y autorizados.
+- CI de Hito 302: Preview #2388 FAILURE en TypeScript estricto por TS2304 en tests/admin-console.test.ts (variable adminConsole no declarada); tests, ESLint y build omitidos. Public visual #27 SUCCESS en navegación/contraste a tres anchos. Render keepalive #439 seguía in_progress al último sondeo; no se declara resultado.
+- No se alteran roles, permisos, APIs, datos, pagos ni lógica Supabase. No hay cambios Render ni despliegue. Se revisaron los filtros: dashboard y tests activan preview-tests; dashboard activa public-visual; push a main activa keepalive HTTP. No se despachó ni reintentó ningún workflow.
+- Validación local no disponible en esta sesión. El nuevo CI automático deberá verificar TypeScript, pruebas, lint y build; no se anticipan resultados.

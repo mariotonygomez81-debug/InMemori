@@ -677,8 +677,19 @@ test("admin directory and audit timestamps fail safely and expose semantic time 
 
 
 test("Hito 302 displays the active administrative section position in desktop and mobile navigation", () => {
+  const adminConsole = readFileSync(join(process.cwd(), "src/components/admin/AdminConsole.tsx"), "utf8");
   assert.match(adminConsole, /Sección \{tabGroups\.flatMap\(group=>group\.items\)\.findIndex/);
   const navigation = readFileSync(join(process.cwd(), "src/components/admin/AdminNavigation.tsx"), "utf8");
   assert.match(navigation, /Sección \{groups\.flatMap\(group=>group\.items\)\.findIndex/);
   assert.match(navigation, /aria-live="polite"/);
+});
+
+
+test("admin current section position is derived from the visible authorized tab groups",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const nav=read("src/components/admin/AdminNavigation.tsx");
+  assert.match(ui,/Sección \{tabGroups\.flatMap\(group=>group\.items\)\.findIndex/);
+  assert.match(ui,/tabGroups\.reduce\(\(total,group\)=>total\+group\.items\.length,0\)/);
+  assert.match(nav,/Sección \{groups\.flatMap\(group=>group\.items\)\.findIndex/);
+  assert.match(nav,/aria-live="polite"/);
 });

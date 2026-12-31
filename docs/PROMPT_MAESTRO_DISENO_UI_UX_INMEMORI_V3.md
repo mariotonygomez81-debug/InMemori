@@ -1918,3 +1918,11 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Administración: indicar «Sección N de M» en cabecera y menú móvil, usando únicamente los grupos e ítems existentes y visibles para el alcance actual.
 - Los indicadores gráficos son decorativos y se ocultan a tecnologías asistivas; el texto mantiene la información. Conservar aria-live para el cambio de sección móvil, foco, objetivos táctiles y diseño responsive.
 - Añadir pruebas de contrato; no alterar roles, permisos, consultas, datos ni APIs.
+
+
+### Hito 303 — acciones directas del dashboard y corrección del contrato TypeScript
+- Dashboard personal: la portada incorpora una segunda acción visible «Ver mis historias» junto a «Crear una historia», enlazadas a las secciones existentes. La composición adapta el ancho en móvil/escritorio y conserva foco visible; no crea rutas, consultas ni estados nuevos.
+- Calidad: se corrige el test de Hito 302 que referenciaba `adminConsole` sin declararlo. La prueba ahora lee explícitamente el componente administrativo desde el repositorio; se añade contrato para confirmar que el contador usa únicamente los grupos/ítems visibles y autorizados.
+- CI de Hito 302: Preview #2388 FAILURE en TypeScript estricto por TS2304 en tests/admin-console.test.ts (variable adminConsole no declarada); tests, ESLint y build omitidos. Public visual #27 SUCCESS en navegación/contraste a tres anchos. Render keepalive #439 seguía in_progress al último sondeo; no se declara resultado.
+- No se alteran roles, permisos, APIs, datos, pagos ni lógica Supabase. No hay cambios Render ni despliegue. Se revisaron los filtros: dashboard y tests activan preview-tests; dashboard activa public-visual; push a main activa keepalive HTTP. No se despachó ni reintentó ningún workflow.
+- Validación local no disponible en esta sesión. El nuevo CI automático deberá verificar TypeScript, pruebas, lint y build; no se anticipan resultados.

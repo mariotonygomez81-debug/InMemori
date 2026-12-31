@@ -150,9 +150,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                   <h1 className="mt-4 font-display text-4xl font-medium leading-[1.02] tracking-[-.04em] sm:text-5xl">Tus historias, siempre cerca.</h1>
                   <p className="mt-4 max-w-xl text-base leading-8 text-[#E7E0D5] sm:text-lg">Hola, {firstName}. Este es tu lugar privado para crear, cuidar y compartir las historias que merecen permanecer.</p>
                 </div>
-                <a href="/dashboard?section=crear" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#D97706] px-6 py-3.5 text-sm font-extrabold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#B85F05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                  Crear una historia <ArrowUpRight size={17} aria-hidden="true" />
-                </a>
+                <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:min-w-48">
+                  <a href="/dashboard?section=crear" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#D97706] px-6 py-3.5 text-sm font-extrabold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#B85F05] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                    Crear una historia <ArrowUpRight size={17} aria-hidden="true" />
+                  </a>
+                  <a href="/dashboard?section=historias" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-[#FAF9F6] transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                    Ver mis historias <FileText size={16} aria-hidden="true" />
+                  </a>
+                </div>
               </div>
             </div>
 

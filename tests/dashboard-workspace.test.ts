@@ -1059,3 +1059,11 @@ test("Hito 302 displays contextual progress through the validated personal works
   assert.match(dashboard, /sectionIds\.length/);
   assert.match(dashboard, /aria-label="Sección actual"/);
 });
+
+
+test("dashboard summary offers direct actions to create and revisit personal stories",()=>{
+  const page=read("src/app/dashboard/page.tsx");
+  assert.match(page,/Crear una historia <ArrowUpRight/);
+  assert.match(page,/href="\/dashboard\?section=historias"[\s\S]*?Ver mis historias/);
+  assert.match(page,/min-h-11[\s\S]*?focus-visible:outline/);
+});
