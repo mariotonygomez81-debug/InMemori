@@ -2185,3 +2185,12 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Evidencia: CI 53037593975 SUCCESS (21 pruebas focalizadas, suite 530/530, TypeScript, ESLint, build). Visual Playwright 53037398723 SUCCESS, artefacto 18359982157 (21 PNG); capturas 390/625/1440 inspeccionadas, interacción de selección probada. El commit final posterior al run visual modifica solo la aserción contractual, no el componente productivo.
 - Matriz ponderada: UI 89,5×15%=13,425; Historias 85×20%=17; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7. Global **77,26%**.
 - No desplegar ni modificar Render/Supabase sin autorización. Mejoras Futuras permanece en solo lectura.
+
+
+### Hito 324 — bandeja de soporte: flujo master-detail para móvil y tablet
+- En `SupportInbox`, introducir una experiencia de dos vistas para anchos menores a 1024 px: lista de solicitudes y detalle/conversación. Al elegir ticket, abrir el detalle y ocultar la lista; añadir un control claro «Volver a solicitudes». A >=1024 px conservar la composición simultánea de lista y conversación.
+- Mantener filtros de estado y tema, búsqueda, refresco, paginación, selección, carga incremental de mensajes, respuesta y cambio de estado. No tocar API, payload, persistencia, permisos, privacidad ni semántica append-only.
+- Validación CI 53040894045 SUCCESS: 22/22 pruebas focalizadas, suite 531/531, TypeScript, ESLint y Next build. Visual 53040894066 SUCCESS; artefacto 18359868853. Capturas reales 390/625/1440 inspeccionadas. El visual test cubre estado inicial, selección, regreso y ancho útil del detalle.
+- Canva: consultar Dirección visual InMemori DAHfUfO9cb0 y Dashboard web DAHfQ3wFY7Q; respetar superficies claras, verde profundo, bronce, jerarquía editorial y accesibilidad. Figma no editable con asiento View Starter; no crear archivo alternativo.
+- Matriz ponderada: UI 89,5×15%=13,425; Historias 85×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7,000. Global **77,29%** (77,285%).
+- No desplegar ni modificar Render/Supabase sin autorización. Mejoras Futuras solo lectura.

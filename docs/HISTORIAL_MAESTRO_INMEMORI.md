@@ -11284,3 +11284,13 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Visual 53037398723 SUCCESS en SHA bc7f604d333d08d9809aa4836b422434d144caca; artefacto 18359982157 (21 PNG). Capturas reales del selector 390/625/1440 inspeccionadas; componente productivo idéntico en el SHA final posterior, cuyo cambio solo ajustó una aserción de prueba.
 - Matriz ponderada: UI 89,5×15%=13,425; Historias 85×20%=17,000; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7,000. Global **77,26%** (desde 77,18%).
 - Sin despliegue ni cambios de Render/Supabase. Mejoras Futuras solo lectura.
+
+
+#### Hito 324 — bandeja de soporte master-detail responsive — 2026-12-31
+- Se agregó estado de vista móvil a `SupportInbox`: en móvil/tablet se muestra la lista de tickets y, tras seleccionar uno, se cambia a conversación enfocada con botón «Volver a solicitudes». En escritorio >=1024 px se muestran ambas columnas en simultáneo.
+- Se conservan filtros, búsqueda, refresh, paginación, carga incremental del hilo, envío de respuesta y transición de estado. No cambia API, payload, datos, permisos, privacidad ni historial append-only.
+- Prueba de contrato nueva; suite focalizada 22/22 y suite total 531/531. CI 53040894045 SUCCESS en SHA cfe5b59bb85a9df12aadd4b238116a33d6b48018: TypeScript, ESLint y Next build verdes.
+- Visual 53040894066 SUCCESS, artefacto 18359868853. Inspección directa de capturas 390, 625 y 1440: flujo de detalle/regreso correcto en 390/625; bandeja y conversación visibles en paralelo y distribuidas en ancho completo en 1440. Test automatizado verifica estado inicial, selección, regreso y ancho del panel.
+- Canva: Dirección visual InMemori DAHfUfO9cb0 y Dashboard web de InMemori DAHfQ3wFY7Q consultados; sin duplicados ni edición. Figma View Starter sin permiso de edición, no se modificó ni se creó otro archivo.
+- Matriz: UI 89,5×15%=13,425; Historias 85×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7. Total **77,29%** (77,285% exacto, desde 77,255%).
+- Sin despliegue ni cambios de Render/Supabase. Mejoras Futuras solo lectura.
