@@ -2175,3 +2175,13 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Canva: mantener referencias existentes DAHfUfO9cb0 y DAHfQ3wFY7Q; no crear duplicados. Figma solo con permiso de edición en el archivo original; View Starter actual no permite edición.
 - Matriz con evidencia: UI 89,0×15%=13,350; Historias 85×20%=17; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7. Global **77,18%**.
 - No desplegar ni modificar Render/Supabase sin autorización.
+
+
+### Hito 323 — selector visual editorial Personas / Mascotas / Familias
+- Elevar el selector inicial de la vista previa gratuita a tarjetas fotográficas con identidad editorial: Personas, Mascotas y Familias, cada una con imagen, número, kicker, título, descripción y CTA de selección. El diseño debe dar protagonismo equivalente a personas y mascotas y representar la memoria familiar entre generaciones.
+- Componente reutilizable `PreviewCategorySelector`, integrado en `FreePreviewForm`. Mantener los pares existentes category/story_purpose y el estado seleccionado para todos los propósitos válidos. No modificar payload, API, validaciones, borradores, privacidad, pagos ni persistencia.
+- Superficies marfil, texto verde profundo, acento bronce, tipografía editorial, fotografías naturales, contraste AA, foco visible, aria-pressed, movimiento reducido y controles táctiles completos. Responsive: una columna en móvil 390 y tablet 625; tres columnas a 1440; familia puede usar disposición horizontal compacta en móvil. Sin overflow.
+- Canva: consultar Dirección visual InMemori DAHfUfO9cb0 y Dashboard web DAHfQ3wFY7Q; mantener referencias existentes. Figma únicamente cuando el archivo original permita edición; asiento View Starter actual sin permisos de escritura.
+- Evidencia: CI 53037593975 SUCCESS (21 pruebas focalizadas, suite 530/530, TypeScript, ESLint, build). Visual Playwright 53037398723 SUCCESS, artefacto 18359982157 (21 PNG); capturas 390/625/1440 inspeccionadas, interacción de selección probada. El commit final posterior al run visual modifica solo la aserción contractual, no el componente productivo.
+- Matriz ponderada: UI 89,5×15%=13,425; Historias 85×20%=17; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7. Global **77,26%**.
+- No desplegar ni modificar Render/Supabase sin autorización. Mejoras Futuras permanece en solo lectura.

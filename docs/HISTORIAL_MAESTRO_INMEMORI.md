@@ -11273,3 +11273,14 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Primera suite falló solo por aserción que esperaba markup inline tras extraer el componente; corregida sin reducir cobertura. CI final 53035463424 SUCCESS: TypeScript, focused tests 21/21, suite total 529/529, ESLint y build. Visual 53035285218 SUCCESS, artefacto 18357524763 con 18 PNG; capturas directas dashboard-quick-actions-390, -625 y -1440 revisadas y sin overflow; layout 1/2/3 columnas.
 - Matriz: UI 89,0×15%=13,350; Historias 85,0×20%=17,000; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70,0×10%=7,000. Total **77,18%** desde 77,11%.
 - No deploy ni cambios en Render/Supabase. Keepalive automático por push, no manual. Mejoras Futuras solo lectura.
+
+
+#### Hito 323 — selector de historias con fotografía editorial — 2026-12-31
+- Se incorporó `PreviewCategorySelector` en el flujo real de vista previa gratuita, reemplazando el selector compacto anterior por tarjetas fotográficas editoriales para Personas, Mascotas y Familias. Numeración, kicker, descripción, CTA e indicador visible de selección.
+- Los pares funcionales se mantienen: persona/memorial, pet/pet_profile y persona/family_album. Se preserva estado visual para otros propósitos de persona y mascota. No se modifican payload, API, borrador, validación, privacidad, persistencia, pagos ni reglas de negocio.
+- Responsive y accesible: 390 una columna; 625 una columna; 1440 tres columnas. aria-pressed, foco visible, imágenes decorativas, targets completos, reduced-motion y sin overflow.
+- Canva: Dirección visual InMemori DAHfUfO9cb0 y Dashboard web DAHfQ3wFY7Q consultados. Figma: asiento View Starter, sin permiso de edición. Sin diseños paralelos.
+- CI final 53037593975 SUCCESS en SHA 02e69752135b0e0a00d9a1355cc2bd2636f916cb: TypeScript, pruebas focalizadas 21/21, suite total 530/530, ESLint y Next.js build verdes. Se corrigieron aserciones contractuales obsoletas sin reducir cobertura.
+- Visual 53037398723 SUCCESS en SHA bc7f604d333d08d9809aa4836b422434d144caca; artefacto 18359982157 (21 PNG). Capturas reales del selector 390/625/1440 inspeccionadas; componente productivo idéntico en el SHA final posterior, cuyo cambio solo ajustó una aserción de prueba.
+- Matriz ponderada: UI 89,5×15%=13,425; Historias 85×20%=17,000; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7,000. Global **77,26%** (desde 77,18%).
+- Sin despliegue ni cambios de Render/Supabase. Mejoras Futuras solo lectura.
