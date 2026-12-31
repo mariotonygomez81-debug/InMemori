@@ -86,6 +86,8 @@ export async function GET() {
       if (error || !data?.signedUrl) throw new Error("EXPORT_MEDIA_SIGNING_FAILED");
       return data.signedUrl;
     };
+    // Start the expiry clock before signing the first URL; using the later export timestamp overstates link lifetime.
+    const mediaDownloadLinksGeneratedAt = new Date().toISOString();
     const mediaDownloads = await Promise.all([
       ...media.filter((item: any) => item.media_type === "photo" && item.upload_status === "ready")
         .map(async (item: any) => {
@@ -147,6 +149,7 @@ export async function GET() {
       orderStatusHistory: orderEvents,
       mediaMetadata: safeMediaMetadata,
       mediaDownloads,
+      mediaDownloadLinksGeneratedAt,
       mediaDownloadExpiresInSeconds: MEDIA_DOWNLOAD_TTL_SECONDS,
       renderJobs: safeRenderJobs,
       timeCapsules: capsules,

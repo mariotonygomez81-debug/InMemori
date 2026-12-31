@@ -1873,3 +1873,8 @@ El control de cierre de sesión debe conservar capacidad de recuperación ante f
 ## HITO 296 — estado de privacidad verificado antes de permitir una nueva solicitud
 
 No mostrar el formulario para iniciar una solicitud de eliminación cuando la consulta del estado existente haya fallado. Diferenciar “todavía consultando”, “estado no verificable” y “estado verificado sin solicitud”. En el estado no verificable, explicar que se bloquea el alta para evitar duplicados y ofrecer una acción accesible de reintento. Solo después de una respuesta exitosa se puede presentar el formulario de nueva solicitud. Mantener la API como autoridad de seguridad y no revelar información técnica interna.
+
+
+## HITO 297 — precisión temporal en descargas privadas de exportación
+
+El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe basarse en una marca temporal específica emitida antes de iniciar la firma de enlaces (`mediaDownloadLinksGeneratedAt`), nunca en el momento posterior en que termina de generarse el JSON. Si no existe una marca válida, no inventar una cuenta regresiva. Mantener el aviso accesible y la acción para generar enlaces nuevos cuando corresponda.

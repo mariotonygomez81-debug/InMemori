@@ -66,12 +66,12 @@ export function AccountDataExport() {
         && (typeof item.byteSize === "number" || item.byteSize === null)
         && typeof item.url === "string" && item.url.startsWith("https://")
       );
-      const generatedAt = "generatedAt" in payload && typeof payload.generatedAt === "string"
-        ? Date.parse(payload.generatedAt) : Number.NaN;
+      const linksGeneratedAt = "mediaDownloadLinksGeneratedAt" in payload && typeof payload.mediaDownloadLinksGeneratedAt === "string"
+        ? Date.parse(payload.mediaDownloadLinksGeneratedAt) : Number.NaN;
       const ttl = "mediaDownloadExpiresInSeconds" in payload && typeof payload.mediaDownloadExpiresInSeconds === "number"
         ? payload.mediaDownloadExpiresInSeconds : Number.NaN;
-      const expiresAt = Number.isFinite(generatedAt) && Number.isFinite(ttl) && ttl > 0
-        ? generatedAt + ttl * 1000 : null;
+      const expiresAt = Number.isFinite(linksGeneratedAt) && Number.isFinite(ttl) && ttl > 0
+        ? linksGeneratedAt + ttl * 1000 : null;
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       if (!blob.size) throw new Error("La exportación recibida no es válida. Volvé a intentarlo.");
       setMediaDownloads(links);

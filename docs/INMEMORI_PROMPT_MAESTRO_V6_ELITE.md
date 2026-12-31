@@ -4582,3 +4582,8 @@ Al implementar el cierre de sesión, contemplar tanto errores retornados por el 
 ## HITO 296 — no habilitar una nueva solicitud de eliminación si no se pudo verificar el estado previo
 
 En la interfaz de privacidad, el formulario para crear una solicitud nueva solo se muestra después de que la consulta autenticada al estado actual haya respondido correctamente. Si la consulta falla, mostrar el error, explicar que no se habilita el alta para evitar duplicados y ofrecer reintento explícito. No interpretar un error de lectura como ausencia de solicitudes. Mantener la API y sus controles de unicidad como autoridad final; no hacer escrituras remotas adicionales.
+
+
+## HITO 297 — contador fiel al vencimiento de enlaces privados de exportación
+
+Al preparar la exportación de datos, registrar `mediaDownloadLinksGeneratedAt` antes de iniciar la firma de los enlaces multimedia y calcular el vencimiento visual desde ese instante, no desde `generatedAt` posterior a la firma. El contador puede adelantarse conservadoramente unos instantes, pero nunca debe anunciar una vigencia mayor que la concedida por Storage. Mantener compatibilidad segura: si falta la marca temporal específica o no es válida, no mostrar un contador de vigencia. No cambiar el TTL, los permisos, ni las operaciones de almacenamiento.
