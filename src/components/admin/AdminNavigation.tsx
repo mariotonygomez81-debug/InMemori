@@ -25,12 +25,12 @@ export function AdminNavigation({ groups, active, onSelect }: {
   const [expanded, setExpanded] = useState<string | null>(activeGroup ?? null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sectionQuery, setSectionQuery] = useState("");
-  const normalizedQuery = sectionQuery.trim().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase();
+  const normalizedQuery = sectionQuery.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
   const visibleGroups = groups.map(group => ({
     ...group,
-    items: group.label.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase().includes(normalizedQuery)
+    items: group.label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().includes(normalizedQuery)
       ? group.items
-      : group.items.filter(([, label]) => label.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase().includes(normalizedQuery))
+      : group.items.filter(([, label]) => label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().includes(normalizedQuery))
   })).filter(group => group.items.length > 0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
