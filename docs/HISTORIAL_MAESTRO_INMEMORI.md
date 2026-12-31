@@ -11338,3 +11338,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Tres documentos permitidos actualizados append-only. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` consultado en solo lectura, sin modificaciones. Sin deploy ni cambios de Render/Supabase.
 
 - Cierre de validación Hito 327: CI automático #2452 (`53048010966`) sobre commit de corrección `96aa1b7283d709bab10edc56e16773cbecd59d6e` finalizó SUCCESS. Pasaron TypeScript estricto, pruebas focalizadas, suite funcional completa, ESLint y build Next.js de producción. La suite funcional quedó verde tras corregir la aserción de iconos a comparación literal JSX, conservando las tres verificaciones; no se quitó ni omitió ninguna prueba. Hito 327 queda cerrado. Porcentaje ponderado permanece **77,30%**, sin incremento por tratarse de un refinamiento de presentación y test. No existe captura visual específica de StoryCollection: el workflow visual actual no cubre ese componente ni ese recorrido autenticado; se deja explícito en vez de atribuir capturas de otra pantalla. Sin despliegue ni cambios Render/Supabase.
+
+## HITO 328 — contraste de etiquetas Personas/Mascotas
+- Observación visual recibida: en la galería pública las etiquetas «Personas» y «Mascotas» se confundían con zonas claras de las fotografías.
+- Implementación en `src/app/globals.css`: las etiquetas de `.inmemori-story-card figcaption span` ahora usan cápsula verde oscura translúcida, texto marfil, borde y sombra; `backdrop-filter` queda como mejora progresiva, no como dependencia.
+- Commit de implementación: `f2acd05ce38ef214c9a526d32af2c531c85e9fba` en `main`.
+- Estado de verificación: pendiente CI automático y evidencia visual real en móvil/escritorio. No se declara el hito cerrado ni se incrementa el porcentaje ponderado hasta disponer de esas pruebas.
+- `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece solo lectura. Sin cambios de Supabase.
