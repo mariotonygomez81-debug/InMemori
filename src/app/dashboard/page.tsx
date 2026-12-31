@@ -113,7 +113,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </div>
         </div>
       </header>
-      <div className="mx-auto flex max-w-[1480px] items-center justify-between gap-3 px-4 pb-2 pt-3 sm:px-7 lg:hidden" aria-label="Sección actual">
+      <div className="mx-auto flex max-w-[1480px] items-center justify-between gap-3 px-4 pb-2 pt-3 sm:px-7 lg:hidden" aria-label="Sección actual" aria-live="polite" aria-atomic="true">
         <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#8B6845]">Mi espacio · Sección {sectionIds.indexOf(selectedSection) + 1} de {sectionIds.length}</p><h1 className="mt-0.5 truncate font-display text-xl font-semibold text-[#17232B]">{sectionTitles[selectedSection]}</h1><div className="mt-2 flex max-w-36 gap-1" aria-hidden="true">{sectionIds.map((section,index)=><span key={section} className={index <= sectionIds.indexOf(selectedSection) ? "h-1 flex-1 rounded-full bg-[#8B6845]" : "h-1 flex-1 rounded-full bg-[#D8D2C7]"}/>)}</div></div>
         <span className="shrink-0 rounded-full border border-[#4A5D4E]/15 bg-[#FAF9F6] px-3 py-1.5 text-[10px] font-semibold text-[#53615A]">Privado</span>
       </div>
