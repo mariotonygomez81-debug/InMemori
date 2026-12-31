@@ -399,10 +399,12 @@ export function StoryCollection({ stories, initialHasMore, initialTotalCount, in
                   {story.is_public && !story.is_preview_draft ? `inmemori.ar/m/${story.slug}` : `Identificador privado · ${story.slug}`}
                 </p>
                 </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${story.archived_at ? "bg-slate-100 text-slate-600" : story.is_preview_draft ? "bg-amber-50 text-amber-800" : story.is_public ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
-                  {statusLabel(story)}
-                </span>
-                <p className="mt-4 text-xs leading-5 text-slate-600" role="status">{statusDescription(story)}</p>
+                <div className="min-w-0 w-full shrink-0 sm:w-auto sm:max-w-[15rem] sm:text-right">
+                  <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${story.archived_at ? "bg-slate-100 text-slate-600" : story.is_preview_draft ? "bg-amber-50 text-amber-800" : story.is_public ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
+                    {statusLabel(story)}
+                  </span>
+                  <p className="mt-2 text-xs leading-5 text-slate-600" role="status">{statusDescription(story)}</p>
+                </div>
               </div>
 
               {story.is_preview_draft && !story.is_public && !story.archived_at && (
