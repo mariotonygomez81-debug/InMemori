@@ -1068,3 +1068,12 @@ test("dashboard summary offers direct actions to create and revisit personal sto
   assert.match(page,/href="\/dashboard\?section=historias"[\s\S]*?Ver mis historias/);
   assert.match(page,/min-h-11[\s\S]*?focus-visible:outline/);
 });
+
+test("notification empty state provides direct paths to orders and support", () => {
+  const notificationCenter = readFileSync(join(process.cwd(), "src/components/dashboard/NotificationCenter.tsx"), "utf8");
+  assert.match(notificationCenter, /Todavía no hay novedades\./);
+  assert.match(notificationCenter, /filter === "all" && <div className="mt-4 flex flex-wrap gap-3">/);
+  assert.match(notificationCenter, /href="\/dashboard\?section=ordenes"[^>]*>Ver mis pedidos/);
+  assert.match(notificationCenter, /href="\/dashboard\?section=soporte"[^>]*>Ir a soporte/);
+  assert.match(notificationCenter, /focus-visible:outline/);
+});
