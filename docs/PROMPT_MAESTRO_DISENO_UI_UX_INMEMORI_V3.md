@@ -2164,3 +2164,14 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Preservar el contrato de datos, payload, borradores, privacidad, pagos y persistencia. No alterar API ni modelo por mejoras de navegación.
 - Matriz recalculada con evidencia: UI 88,5×15%=13,275; Historias 85,0×20%=17,000; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70,0×10%=7,000. Global **77,11%**.
 - Dirección visual Canva InMemori vigente. Figma solo cuando se habilite edición en el archivo original; no crear duplicados.
+
+
+### Hito 322 — dashboard personal: accesos rápidos editoriales
+- En el resumen de Mi espacio, añadir una sección claramente titulada «¿Qué te gustaría hacer hoy?» con tres tarjetas de navegación de ancho completo: Crear una historia, Volver a tus historias y Seguir tus órdenes. Cada tarjeta debe incluir kicker numerado, icono decorativo, título, una descripción breve y un indicador direccional.
+- Usar las rutas reales existentes `/dashboard?section=crear`, `/dashboard?section=historias`, `/dashboard?section=ordenes`; no inventar páginas, acciones, estados o cifras.
+- Componente reutilizable `WorkspaceQuickActions`, separado del page server component. Superficies marfil, acento bronce, tinta verde profunda, tipografía editorial. Tres columnas escritorio, dos tablet y una móvil, sin overflow; targets de enlace completos, foco visible, hover discreto y reduced-motion.
+- Mantener intactos consultas, contratos, autenticación, roles, datos, persistencia, pagos y privacidad.
+- Evidencia: CI final 53035463424 SUCCESS (TypeScript, 21 pruebas focalizadas, 529/529 suite, ESLint, build); Visual 53035285218 SUCCESS, artefacto 18357524763 con 18 capturas. Se inspeccionaron directamente dashboard-quick-actions-390.png, -625.png y -1440.png: una/dos/tres columnas y sin desbordamiento.
+- Canva: mantener referencias existentes DAHfUfO9cb0 y DAHfQ3wFY7Q; no crear duplicados. Figma solo con permiso de edición en el archivo original; View Starter actual no permite edición.
+- Matriz con evidencia: UI 89,0×15%=13,350; Historias 85×20%=17; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7. Global **77,18%**.
+- No desplegar ni modificar Render/Supabase sin autorización.

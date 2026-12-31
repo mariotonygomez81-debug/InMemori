@@ -11263,3 +11263,13 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Navegación nativa accesible a Datos principales, Momentos, Recuerdos y Galería. Foco visible, objetivos táctiles y responsive. Sin cambios en API, persistencia, payload, borradores, privacidad ni pagos.
 - Matriz ponderada: UI 88,5×15%=13,275; Historias 85×20%=17,000; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7,000. Global 77,105% = **77,11%**.
 - Canva Dirección visual InMemori DAHfUfO9cb0 consultada. Figma View Starter sin permiso de edición. No deploy ni cambios Render/Supabase. Render keepalive automático por push, no iniciado manualmente. Mejoras Futuras intacto.
+
+
+#### Hito 322 — mejora P0 dashboard personal cerrada — 2026-12-31
+- Se incorporó `WorkspaceQuickActions` al resumen de `/dashboard`: tres accesos directos a Crear una historia, Volver a tus historias y Seguir tus órdenes, con jerarquía editorial, descripciones, iconos decorativos, foco accesible y destinos existentes.
+- CSS: tres columnas escritorio (>=1024), dos en tablet y una móvil; sin overflow a 390/625/1440; transiciones discretas y reduced-motion. Sin cambios de lógica de negocio, consultas, roles, privacidad o pagos.
+- Canva: referencias existentes Dirección visual InMemori DAHfUfO9cb0 y Dashboard web de InMemori DAHfQ3wFY7Q consultadas. Figma View Starter sin permiso de edición. Sin duplicar diseños.
+- Código productivo commit e74f1835dcaeb2f827a3f00d9b43db3d483ee075; extracción del componente y visual harness commit 9b3f2847b1e4a90c9e08eab6151953af2a5a1065; corrección de aserción post-extracción commit final baf74b2768cb44ebf26f76c5c09312cd3cbb8e04.
+- Primera suite falló solo por aserción que esperaba markup inline tras extraer el componente; corregida sin reducir cobertura. CI final 53035463424 SUCCESS: TypeScript, focused tests 21/21, suite total 529/529, ESLint y build. Visual 53035285218 SUCCESS, artefacto 18357524763 con 18 PNG; capturas directas dashboard-quick-actions-390, -625 y -1440 revisadas y sin overflow; layout 1/2/3 columnas.
+- Matriz: UI 89,0×15%=13,350; Historias 85,0×20%=17,000; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70,0×10%=7,000. Total **77,18%** desde 77,11%.
+- No deploy ni cambios en Render/Supabase. Keepalive automático por push, no manual. Mejoras Futuras solo lectura.
