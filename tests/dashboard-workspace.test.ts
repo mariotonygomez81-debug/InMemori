@@ -1077,3 +1077,10 @@ test("notification empty state provides direct paths to orders and support", () 
   assert.match(notificationCenter, /href="\/dashboard\?section=soporte"[^>]*>Ir a soporte/);
   assert.match(notificationCenter, /focus-visible:outline/);
 });
+
+test("empty all-orders state links directly to create the first story", () => {
+  const orderCollection = readFileSync(join(process.cwd(), "src/components/dashboard/OrderCollection.tsx"), "utf8");
+  assert.match(orderCollection, /filter === "all" \? <>/);
+  assert.match(orderCollection, /href="\/dashboard\?section=crear"[^>]*>Crear mi primera historia/);
+  assert.match(orderCollection, /focus-visible:outline/);
+});
