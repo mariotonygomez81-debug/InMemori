@@ -4804,3 +4804,10 @@ El resumen del Centro de Administración mantiene los cuatro indicadores princip
 - El indicador comunica posición recorrida (paso actual / total), no etapas completadas ni guardado; usa `role=progressbar` y valores accesibles. Se mantiene navegación por etapas, controles de foco y el mensaje explícito de que cambiar de etapa no publica ni comparte contenido.
 - Prueba de contrato añadida en `tests/dashboard-workspace.test.ts`. Commits: `06fce7552972127bb5dbd02243a2236d33071e2a` (workspace) y `d02355eeb1cf79f7f5cb5b2348bbec0a7dbce09a` (prueba).
 - Cierre Hito 314: CI #2423, #2424, #2425 y Visual #39/#40 SUCCESS. Hito 315: CI #2426 queued al registrar. Se conserva 76,76% hasta evidencia automática y visual final. No desplegar ni modificar Render/Supabase; Mejoras Futuras solo lectura.
+
+
+#### Hito 316 — validación y corrección de contrato visual del Hito 315 (2026-12-31)
+- Lectura inicial de los cuatro documentos rectores en `main` completada. Mejoras Futuras permanece en solo lectura.
+- CI #2426 (run `53000418278`) terminó FAILURE: TypeScript estricto y pruebas focalizadas pasaron; la suite amplia reportó 521/522 aprobadas y una sola falla en el contrato Hito 315. La aserción buscaba un gradiente CSS sin considerar que el componente usa la clase Tailwind arbitraria `bg-[linear-gradient(135deg,#FBF8F1_0%,#F2EEE5_100%)]`; no se detectó fallo funcional del componente.
+- Corregida únicamente la expresión regular de la prueba, sin quitar ni debilitar cobertura. Commit `7bfc6aaf583a95ca0b954dd0c133355ea52891ca`. La ejecución automática posterior y Visual #41 deben verificarse antes de cerrar el hito.
+- Se conserva la matriz ponderada y el **76,76%** hasta evidencia funcional y visual definitiva. No desplegar ni modificar Render/Supabase.
