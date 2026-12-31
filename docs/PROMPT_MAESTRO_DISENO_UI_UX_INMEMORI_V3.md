@@ -1878,3 +1878,11 @@ No mostrar el formulario para iniciar una solicitud de eliminación cuando la co
 ## HITO 297 — precisión temporal en descargas privadas de exportación
 
 El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe basarse en una marca temporal específica emitida antes de iniciar la firma de enlaces (`mediaDownloadLinksGeneratedAt`), nunca en el momento posterior en que termina de generarse el JSON. Si no existe una marca válida, no inventar una cuenta regresiva. Mantener el aviso accesible y la acción para generar enlaces nuevos cuando corresponda.
+
+
+## HITO 298 — marca InMemori y portada visual inclusiva
+
+- El símbolo principal combina un trazo de infinito con una huella, para expresar continuidad y representar de forma equilibrada a personas y mascotas. El wordmark debe mantener el descriptor «PERSONAS · MASCOTAS · HISTORIAS».
+- La portada incorpora dos escenas visuales diferenciadas (personas y mascotas) dentro de una composición editorial, sin sustituir el CTA de vista previa ni los enlaces funcionales existentes.
+- Mantener el tratamiento fotográfico cálido, bordes suaves, profundidad moderada, recortes responsive, textos alternativos y superposiciones legibles. Las animaciones de imagen deben detenerse o reducirse cuando el usuario prefiere movimiento reducido.
+- Canva: propuesta editable de referencia disponible en https://www.canva.com/d/yCggjIsqzu7oBwX . La integración en el repositorio se valida separadamente del diseño de Canva.

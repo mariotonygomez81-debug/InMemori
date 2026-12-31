@@ -7,32 +7,32 @@ type InMemoriLogoProps = {
 
 export function InMemoriLogo({ variant = "default", className }: InMemoriLogoProps) {
   const inverted = variant === "inverted";
-  const ink = inverted ? "#FAF9F6" : "#0F172A";
-  const paper = inverted ? "#0F172A" : "#FAF9F6";
+  const ink = inverted ? "#FAF8F5" : "#263A34";
+  const wordmark = inverted ? "#FAF8F5" : "#263A34";
 
   return (
     <span className={["inline-flex items-center gap-3", className].filter(Boolean).join(" ")} aria-label="InMemori — historias que trascienden">
-      <svg viewBox="0 0 80 80" role="img" aria-label="Símbolo InMemori" className="h-14 w-14 shrink-0 sm:h-16 sm:w-16">
+      <svg viewBox="0 0 80 80" role="img" aria-label="Símbolo InMemori: infinito y huella" className="h-14 w-14 shrink-0 sm:h-16 sm:w-16">
         <defs>
-          <linearGradient id="inmemori-gold" x1="15" y1="8" x2="65" y2="72" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#F4C978" />
-            <stop offset="1" stopColor="#D97706" />
+          <linearGradient id="inmemori-infinity" x1="12" y1="18" x2="68" y2="62" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#D8B78A" />
+            <stop offset="1" stopColor="#A66B4B" />
           </linearGradient>
         </defs>
-        <rect x="3" y="3" width="74" height="74" rx="23" fill={ink} />
-        <rect x="8" y="8" width="64" height="64" rx="19" fill="none" stroke={inverted ? "#D9B88A" : "#D97706"} strokeOpacity=".48" />
-        <path d="M17 31V18h13M50 18h13v13M63 49v13H50M30 62H17V49" fill="none" stroke={paper} strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
-        <rect x="22" y="23" width="7" height="7" rx="1.5" fill={paper} />
-        <rect x="51" y="23" width="7" height="7" rx="1.5" fill={paper} />
-        <rect x="22" y="50" width="7" height="7" rx="1.5" fill={paper} />
-        <path d="M40 60c-2.9-2.1-8.8-6.4-8.8-13.1 0-4.4 2.7-7.7 6.3-10.8 1.2-1.1 2-2.8 2.5-5.1.6 2.3 1.4 4 2.6 5.1 3.6 3.1 6.2 6.4 6.2 10.8C48.8 53.6 42.9 57.9 40 60Z" fill="url(#inmemori-gold)" />
-        <path d="M40 53.3c-2.5-2-3.3-4.2-2.1-6.7.6-1.2 1.5-2.2 2.1-3.5.8 2.3 3.1 3.4 3.1 6 0 1.8-1.2 3.3-3.1 4.2Z" fill={paper} />
-        <circle cx="60" cy="42" r="2.3" fill="#F4C978" />
+        <rect x="2" y="2" width="76" height="76" rx="25" fill={ink} />
+        <rect x="7" y="7" width="66" height="66" rx="21" fill="none" stroke="#D8B78A" strokeOpacity=".48" />
+        <path d="M39.8 42.2C31.5 53.6 18 53.2 14.6 42.1c-2.4-7.8 3.5-15.2 11-14.6 5.8.5 10 6.8 14.2 14.7 4.3-7.9 8.5-14.2 14.3-14.7 7.5-.6 13.4 6.8 11 14.6-3.4 11.1-16.9 11.5-25.3.1Z" fill="none" stroke="url(#inmemori-infinity)" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+        <g fill="#F4D8B0">
+          <ellipse cx="31" cy="20.5" rx="4.1" ry="5.1" transform="rotate(-25 31 20.5)" />
+          <ellipse cx="40.5" cy="17.8" rx="4.1" ry="5.1" />
+          <ellipse cx="50" cy="20.5" rx="4.1" ry="5.1" transform="rotate(25 50 20.5)" />
+          <path d="M30.5 29.5c0-5.2 4.2-8.8 9.5-8.8s9.5 3.6 9.5 8.8c0 4.4-4.2 7.2-9.5 7.2s-9.5-2.8-9.5-7.2Z" />
+        </g>
       </svg>
       {variant !== "icon-only" && (
-        <span className={["flex flex-col leading-none", inverted ? "text-[#FAF9F6]" : "text-[#0F172A]"].join(" ")}>
+        <span className={["flex flex-col leading-none", inverted ? "text-[#FAF8F5]" : "text-[#263A34]"].join(" ")}>
           <span className="font-display text-[1.85rem] font-semibold tracking-[-.065em] sm:text-[2rem]">InMemori</span>
-          <span className="mt-2 text-[8px] font-extrabold tracking-[.2em] sm:text-[9px]">HISTORIAS QUE TRASCIENDEN</span>
+          <span className="mt-2 text-[8px] font-extrabold tracking-[.2em] sm:text-[9px]">PERSONAS · MASCOTAS · HISTORIAS</span>
         </span>
       )}
     </span>

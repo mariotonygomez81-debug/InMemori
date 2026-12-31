@@ -106,6 +106,16 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
                       <div className="mb-3 flex items-center justify-between px-2 pt-1 text-[9px] font-bold uppercase tracking-[.22em] text-[#66716C]">
                         <span>InMemori · legado digital</span><span>01 / 03</span>
                       </div>
+                      <div className="inmemori-home-photo-pair" aria-label="Historias para personas y mascotas">
+                        <figure className="inmemori-home-photo inmemori-home-photo-person">
+                          <img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=900&q=85" alt="Familia compartiendo un momento al aire libre" />
+                          <figcaption><span>Personas</span><strong>Momentos que nos unen</strong></figcaption>
+                        </figure>
+                        <figure className="inmemori-home-photo inmemori-home-photo-pet">
+                          <img src="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=700&q=85" alt="Dos perros jugando juntos en el parque" />
+                          <figcaption><span>Mascotas</span><strong>Vínculos que dejan huella</strong></figcaption>
+                        </figure>
+                      </div>
                       <QrScanDemo />
                     </div>
                     <div className="absolute -bottom-5 -left-3 hidden rounded-full border border-[#D9B88A]/30 bg-[#26343A] px-5 py-3 text-xs font-semibold tracking-wide text-[#F7F1E7] shadow-xl sm:block">

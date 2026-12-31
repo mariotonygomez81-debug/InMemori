@@ -4587,3 +4587,10 @@ En la interfaz de privacidad, el formulario para crear una solicitud nueva solo 
 ## HITO 297 — contador fiel al vencimiento de enlaces privados de exportación
 
 Al preparar la exportación de datos, registrar `mediaDownloadLinksGeneratedAt` antes de iniciar la firma de los enlaces multimedia y calcular el vencimiento visual desde ese instante, no desde `generatedAt` posterior a la firma. El contador puede adelantarse conservadoramente unos instantes, pero nunca debe anunciar una vigencia mayor que la concedida por Storage. Mantener compatibilidad segura: si falta la marca temporal específica o no es válida, no mostrar un contador de vigencia. No cambiar el TTL, los permisos, ni las operaciones de almacenamiento.
+
+
+## HITO 298 — identidad visual y portada editorial para personas y mascotas
+
+- Se establece como dirección visual de la marca el símbolo de infinito con huella, acompañado por la palabra InMemori y la firma «Personas · Mascotas · Historias». Mantener la paleta marfil, verde salvia/bosque y bronce definida en este documento.
+- La portada debe combinar una propuesta emocional con fotografías representativas tanto de personas como de mascotas, sin desplazar los CTA principales ni dificultar la lectura en móvil. Las imágenes deben tener texto alternativo descriptivo, recorte controlado, superposición suficiente para legibilidad y movimiento moderado con respeto a `prefers-reduced-motion`.
+- Canva se utiliza como complemento de diseño editable y referencia visual; su entrega no sustituye la implementación, pruebas de accesibilidad, responsive ni validación de la plataforma real.

@@ -1055,3 +1055,79 @@ button, input, textarea, select { font: inherit; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .inmemori-workspace-bottom-nav a:hover { transform: translateY(-2px); }
 }
+
+
+/* Hito 298 — visual identity and image-led homepage */
+.inmemori-home-hero {
+  border: 1px solid rgb(74 93 78 / 15%);
+  background:
+    radial-gradient(ellipse at 82% 15%, rgb(184 134 85 / 20%), transparent 25rem),
+    radial-gradient(ellipse at 15% 90%, rgb(74 93 78 / 10%), transparent 28rem),
+    linear-gradient(135deg, #FAF8F5 0%, #F0ECE4 100%);
+  box-shadow: 0 32px 90px -58px rgb(38 58 52 / 35%), inset 0 1px 0 #fff;
+}
+.inmemori-home-photo-pair {
+  display: grid;
+  grid-template-columns: 1.12fr .88fr;
+  gap: .65rem;
+  margin: 0 .15rem 1rem;
+  align-items: end;
+}
+.inmemori-home-photo {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 1.15rem;
+  background: #DCD6CB;
+  box-shadow: 0 16px 34px -22px rgb(23 42 43 / 42%);
+}
+.inmemori-home-photo-person { height: 188px; }
+.inmemori-home-photo-pet { height: 150px; }
+.inmemori-home-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 500ms ease;
+}
+.inmemori-home-photo::after {
+  position: absolute;
+  inset: 30% 0 0;
+  content: "";
+  background: linear-gradient(transparent, rgb(20 35 30 / 78%));
+}
+.inmemori-home-photo figcaption {
+  position: absolute;
+  z-index: 1;
+  right: .85rem;
+  bottom: .8rem;
+  left: .85rem;
+  display: grid;
+  gap: .2rem;
+  color: #fff;
+}
+.inmemori-home-photo figcaption span {
+  color: #E7CDA9;
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.inmemori-home-photo figcaption strong {
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: clamp(.9rem, 2vw, 1.2rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.inmemori-home-photo:hover img { transform: scale(1.045); }
+.inmemori-brand-link { border-radius: 1rem; }
+.inmemori-brand-link:focus-visible { outline: 2px solid #8B6845; outline-offset: 5px; }
+@media (max-width: 639px) {
+  .inmemori-home-hero { border-radius: 1.55rem; }
+  .inmemori-home-photo-person { height: 152px; }
+  .inmemori-home-photo-pet { height: 124px; }
+  .inmemori-home-photo-pair { gap: .5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-home-photo img { transition: none; }
+}
