@@ -135,6 +135,28 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
                 </div>
               </div>
 
+              <section className="inmemori-story-gallery" aria-labelledby="inmemori-story-heading">
+                <div className="inmemori-story-heading">
+                  <p className="inmemori-story-eyebrow">Cada vínculo deja una historia</p>
+                  <h2 id="inmemori-story-heading">Hay momentos que merecen <em>permanecer.</em></h2>
+                  <p>Una mirada, una compañía, una vida compartida. InMemori reúne esos instantes en un homenaje que puedes crear, cuidar y compartir.</p>
+                </div>
+                <div className="inmemori-story-grid">
+                  <figure className="inmemori-story-card inmemori-story-card-main">
+                    <img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1400&q=90" alt="Familia abrazada compartiendo un momento al aire libre" loading="lazy" />
+                    <figcaption><span>Personas</span><strong>Una vida llena de momentos compartidos.</strong></figcaption>
+                  </figure>
+                  <figure className="inmemori-story-card inmemori-story-card-pet">
+                    <img src="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1000&q=90" alt="Perros disfrutando juntos de un paseo" loading="lazy" />
+                    <figcaption><span>Mascotas</span><strong>Un amor que deja huellas.</strong></figcaption>
+                  </figure>
+                  <div className="inmemori-story-note">
+                    <span className="inmemori-story-note-mark" aria-hidden="true">“</span>
+                    <p>Lo importante no es solo recordar. Es darles a nuestras historias un lugar donde seguir siendo parte de nosotros.</p>
+                    <span className="inmemori-story-signature">InMemori · Personas y mascotas</span>
+                  </div>
+                </div>
+              </section>
               <div className="grid gap-8 border-b border-[#D8D0C3] pb-9 md:grid-cols-[.8fr_1.2fr] md:items-end">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[.25em] text-[#805438]">Más que un recuerdo</p>
