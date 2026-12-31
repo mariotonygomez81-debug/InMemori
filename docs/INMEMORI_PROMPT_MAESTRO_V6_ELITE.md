@@ -4661,3 +4661,9 @@ La portada pública debe ofrecer una navegación directa y accesible también en
 - Causa funcional demostrada: el filtro nuevo sí solicita su primera página con `offset=0`, pero el cursor anterior permanecía en estado hasta que la respuesta llegaba. Se corrige `changeFilter` para invalidar la petición en curso y restablecer inmediatamente `nextOffset` a cero antes de aplicar el nuevo filtro. No se cambia la API, no se eliminan pruebas y no se reduce cobertura.
 - El workflow mantiene la prueba focalizada antes de la suite completa. El siguiente CI automático debe confirmar el test focalizado y la suite; TypeScript había pasado en el run #2392, pero la prueba focalizada falló antes del parche, por lo que no se declara CI verde.
 - Estado Hito 304: abierto hasta obtener tests completos, ESLint y build exitosos. Porcentaje ponderado: **76,67%**. No se modificó Render ni Supabase y no se desplegó.
+
+
+### Hito 304 — parche de reinicio del cursor confirmado en main (2026-12-31)
+- En el commit `8511b9573aa3798d4e0125f3ef938d729a7e3496` se registró el diagnóstico y la actualización documental, pero la inspección del diff posterior confirmó que el cambio de código no quedó incluido en ese commit. No atribuirle una corrección funcional que todavía no estaba presente.
+- Se incorpora ahora en `SupportCenter.tsx` el reinicio explícito `setNextOffset(0)` dentro de `changeFilter`, junto con la invalidación de la solicitud en curso. Esto satisface la condición ya existente del test, mantiene el contenido anterior visible y asegura que la paginación comience desde cero al cambiar el filtro.
+- El test focalizado `npm run test:support-center` debe pasar en el siguiente CI automático. No se retira ni modifica ninguna aserción. El Hito permanece abierto y el porcentaje se conserva en **76,67%** hasta verificar la suite, ESLint y build.

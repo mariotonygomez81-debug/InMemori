@@ -59,7 +59,7 @@ export function SupportCenter(){
   },[filter]);
   function changeFilter(nextFilter:TicketFilter){
     if(nextFilter===filter||loading||loadingMore||busy)return;
-    requestId.current+=1;setError("");setFilter(nextFilter);
+    requestId.current+=1;setNextOffset(0);setError("");setFilter(nextFilter);
   }
   async function loadMore(){
     if(loadingMore||!hasMore)return;
