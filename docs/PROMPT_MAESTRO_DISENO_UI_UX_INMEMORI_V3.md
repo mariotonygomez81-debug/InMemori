@@ -2103,3 +2103,9 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Se conserva la composición editorial del workspace de creación: lateral verde bosque, superficie marfil y cabecera con gradiente cálido. La corrección afecta solo al contrato automatizado, adaptando su regex a la sintaxis de clase Tailwind arbitraria (`_` representa espacios dentro del valor arbitrario).
 - No se modifica el diseño, la navegación, el indicador de posición ni la advertencia de privacidad. No se reduce cobertura. El nuevo CI automático y Visual #41 deben quedar verdes antes de atribuir progreso ponderado.
 - Commit de corrección de prueba: `7bfc6aaf583a95ca0b954dd0c133355ea52891ca`. Mantener 76,76% mientras falte evidencia final.
+
+
+#### Hito 316 — validación automatizada del recorrido de creación (2026-12-31)
+- CI #2427 SUCCESS confirma TypeScript, pruebas de aplicación y wizard, ESLint y build Next.js tras corregir la aserción de la clase Tailwind arbitraria.
+- Visual #41 sigue sin evidencia localizable/verificable en GitHub. No considerar cerrada la validación visual ni sumar porcentaje hasta recuperar evidencia de captura/revisión visual.
+- Mantener la composición premium del workspace y el 76,76% ponderado; no iniciar una mejora visual adicional antes de cerrar la validación pendiente.
