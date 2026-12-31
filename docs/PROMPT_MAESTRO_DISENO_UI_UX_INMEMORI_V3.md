@@ -2219,3 +2219,5 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Conservar estados y textos actuales, contraste, lectura, foco y acciones; no cambiar lógica, datos ni permisos. Prueba contractual en `tests/dashboard-workspace.test.ts`.
 - Commits de implementación y prueba: `5ea46706265074d1e13bf9bf8ac6c45c65597409`, `5661510f5e458650003248c19d7b38ccc7224be7`. Validación automática pendiente; mantener 77,30% hasta evidencia CI/visual suficiente.
 - No desplegar ni modificar Render/Supabase. Mejoras Futuras sigue en solo lectura.
+
+- Nota de validación Hito 327: el primer run de test `53046239131` falló en TypeScript por escapes duplicados de una expresión regular del test contractual (no por el componente). Se corrigió sin retirar ni debilitar aserciones; commits correctivos `36bfdcceb66e6c8112f066e6f49f4e4b77284039` y `e21c6ba297132025811af2509e13542f758567e7`. Nueva ejecución automática `53046359448` en curso; el run `53046228236` de la implementación ya superó TypeScript, pruebas focalizadas, suite funcional y ESLint, con build de producción aún en curso. Mantener hito abierto y 77,30% hasta resultados definitivos.
