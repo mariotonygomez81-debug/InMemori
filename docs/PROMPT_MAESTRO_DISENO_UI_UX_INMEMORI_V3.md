@@ -2239,3 +2239,6 @@ Las etiquetas de categoría «Personas» y «Mascotas» deben conservar contrast
 
 ### Hito 329 — criterio de prueba visual de contraste
 Las etiquetas de categoría en las tarjetas públicas de Personas y Mascotas deben verificarse en los tres anchos de referencia (390, 625 y 1440 px). La prueba automatizada comprueba que ambas etiquetas existen y que conservan texto marfil de alto contraste, cápsula verde oscura translúcida, borde de separación y radio redondeado. Una validación visual que se interrumpe en una prueba ajena al componente no permite cerrar el hito: primero se corrige el selector del test manteniendo las verificaciones de navegación y responsive, después se inspeccionan las capturas generadas.
+
+### Hito 329 — aplicación consistente de contraste
+El tratamiento de alto contraste debe ser consistente en las etiquetas «Personas» y «Mascotas» tanto en el par fotográfico del hero como en las tarjetas de la galería. La prueba visual verifica las cuatro instancias a 390, 625 y 1440 px, para evitar que el ajuste se aplique solo a una de las dos presentaciones.
