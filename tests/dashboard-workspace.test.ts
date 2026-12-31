@@ -1290,6 +1290,6 @@ test("Hito 323 turns the creation category selector into an image-led, accessibl
   assert.match(styles, /\.inmemori-story-path-card\[aria-pressed="true"\]/);
   assert.match(styles, /\.inmemori-story-path-card:focus-visible/);
   assert.match(styles, /@media \(max-width: 1023px\)[\s\S]*?\.inmemori-story-path-grid \{ grid-template-columns: repeat\(2/);
-  assert.match(styles, /@media \(max-width: 639px\)[\s\S]*?\.inmemori-story-path-card:last-child \{ grid-template-columns: 6rem minmax\(0, 1fr\)/);
+  assert.match(styles, /@media \(max-width: 639px\)[\s\S]*?\.inmemori-story-path-card:last-child \{[^}]*grid-template-columns: 6rem minmax\(0, 1fr\)/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.inmemori-story-path-card/);
 });
