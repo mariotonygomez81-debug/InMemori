@@ -2213,3 +2213,9 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Las tarjetas de acciones rápidas del dashboard usan next/link en lugar de anchors nativos, conservando rutas y presentación. Esto permite la navegación interna de Next.js y mantiene el contexto de la experiencia autenticada.
 - Prueba contractual añadida para los destinos Crear, Historias y Órdenes. CI automático pendiente de cierre al registrar esta nota; no atribuir aumento de progreso hasta verificarlo.
 - Mantener estados de foco visibles, targets táctiles, semántica de enlaces y destinos reales. No añadir cambios de backend, permisos o datos para resolver cuestiones visuales.
+
+## Hito 327 — jerarquía visual responsive del estado de historias — 2026-12-31
+- En tarjetas de la biblioteca personal, mantener la etiqueta de estado y su explicación dentro de un mismo grupo semántico/visual. En móvil el grupo ocupa el ancho disponible debajo del bloque principal; en escritorio usa un ancho máximo moderado y alineación derecha, sin competir con el nombre de la persona o mascota.
+- Conservar estados y textos actuales, contraste, lectura, foco y acciones; no cambiar lógica, datos ni permisos. Prueba contractual en `tests/dashboard-workspace.test.ts`.
+- Commits de implementación y prueba: `5ea46706265074d1e13bf9bf8ac6c45c65597409`, `5661510f5e458650003248c19d7b38ccc7224be7`. Validación automática pendiente; mantener 77,30% hasta evidencia CI/visual suficiente.
+- No desplegar ni modificar Render/Supabase. Mejoras Futuras sigue en solo lectura.
