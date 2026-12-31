@@ -52,6 +52,30 @@ Hasta recibir esa autorización:
 - ante una duda sobre si algo pertenece a 1.0 o al backlog, prevalece el alcance del Prompt Maestro V6 y la prioridad de terminar 1.0; no reclasificar silenciosamente una función comprometida en V6 como futura.
 
 
+## 2.2 Registro de etapas pausadas por dependencias, costos o habilitaciones
+
+Este registro conserva etapas ya iniciadas o comprometidas que no pudieron completarse por límites de ejecución, permisos, cuota, disponibilidad de servicios o costos. **No son propuestas FUT nuevas ni se consideran descartadas.** Se mantienen en estado **EN ESPERA** hasta que se cumplan sus condiciones de reanudación y el usuario dé una instrucción expresa.
+
+Reglas de reanudación:
+- No iniciar, reintentar ni contratar servicios automáticamente. La autorización del usuario debe ser explícita y vigente para la etapa concreta.
+- Antes de reanudar, comprobar que la dependencia indicada ya está habilitada y que el entorno, cuota, permisos y presupuesto permiten ejecutarla sin costos no autorizados.
+- No pedir ni crear recursos pagos como atajo. Si la condición sigue bloqueada, conservar el estado **EN ESPERA** y continuar con trabajo independiente de INMEMORI 1.0 que sí pueda construirse y validarse.
+- No repetir diagnósticos que ya produjeron el mismo resultado; reabrir una etapa solo ante nueva evidencia o un cambio verificable de condición.
+- Al reanudar, volver a leer los documentos rectores vigentes, conservar la cobertura de pruebas y registrar evidencia, resultado y cambios en el Historial Maestro.
+- La inclusión en este registro no equivale a autorización de ejecución ni cambia por sí sola el porcentaje global de avance.
+
+### Registro de etapas
+
+| ID | Etapa pausada | Motivo y evidencia disponible | Condición para reanudar | Estado |
+|---|---|---|---|---|
+| PAU-001 | Hito 283 — reproducir de forma aislada `tests/support-center.test.ts` y resolver la discrepancia TAP/source maps | No se dispone de terminal/runner autorizado para ejecutar el checkout exacto `dcf4502e78871a19af03b284f3225c3020741e64` con Node 20.20.2, npm 10.8.2 y tsx 4.23.16. El CI disponible mostró 502 pruebas aprobadas y 1 fallida, con atribución TAP a `api.indexOf` que no coincide con el código de la línea señalada. La causa raíz no está demostrada. | Tras la comercialización, habilitar/autorizar un runner o terminal capaz de ejecutar el SHA exacto con las versiones indicadas; contar además con instrucción expresa del usuario para reanudar. Reproducir primero el test aislado, luego la suite completa, comparar TAP/source maps y corregir solo una causa demostrada, sin reducir cobertura. | **EN ESPERA** |
+| PAU-002 | Verificación de cuota disponible de GitHub Actions | El endpoint de uso/cuota no pudo consultarse con los permisos de integración disponibles; no se pudo certificar el saldo de minutos. Los workflows automáticos existentes pueden consumir cuota y superar la incluida puede generar cargos. | Disponer de lectura autorizada y verificable de la cuota/uso, o de una confirmación explícita del usuario sobre la disponibilidad y el presupuesto; antes de cualquier ejecución adicional, comprobar el costo potencial y no despachar/reintentar workflows manualmente. | **EN ESPERA** |
+| PAU-003 | Migraciones/escrituras de Supabase y cambios/despliegues de Render que requieran habilitación o autorización posterior | No están autorizados en el estado actual de construcción; no se deben inferir permisos a partir de configuraciones previas ni ejecutar cambios remotos. No se registra una operación concreta como aprobada. | Definir la operación concreta, verificar que el servicio y los permisos necesarios estén habilitados, confirmar impacto/costo y recibir autorización expresa del usuario para esa operación. | **EN ESPERA** |
+
+Cuando el usuario indique “reanudar” una etapa, identificarla por su ID o nombre, verificar sus condiciones actuales y ejecutar únicamente el alcance autorizado. Si alguna condición no se cumple, explicar qué sigue bloqueado y mantenerla en espera, sin detener otras tareas independientes de INMEMORI 1.0.
+
+
+
 
 ## 10. Nuevas oportunidades para evaluar en versiones posteriores
 
