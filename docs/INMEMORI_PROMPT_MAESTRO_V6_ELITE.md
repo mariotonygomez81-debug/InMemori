@@ -4991,3 +4991,6 @@ Se incorpora un criterio de contraste robusto para las etiquetas «Personas» y 
 
 ### HITO 329 — validación visual de etiquetas Personas/Mascotas
 El ajuste de contraste del Hito 328 debe validarse con Playwright a 390, 625 y 1440 px. La prueba debe comprobar ambas etiquetas, texto marfil, fondo verde oscuro translúcido, borde y forma de cápsula; no basta con comprobar que el CSS existe. Se corrigió además el selector de la prueba de acciones rápidas para consultar el contenedor real `.inmemori-workspace-actions` (el test previo esperaba un landmark `region` que no existe en el componente), conservando las comprobaciones de enlaces, columnas y overflow. Mantener el hito abierto hasta CI visual verde y capturas inspeccionadas; no desplegar antes de la validación.
+
+### HITO 329 — alcance completo de etiquetas de categoría
+La cápsula de alto contraste se aplica tanto a las etiquetas de las fotografías del hero (`.inmemori-home-photo figcaption span`) como a las tarjetas de la galería (`.inmemori-story-card figcaption span`). Las pruebas visuales deben comprobar las cuatro etiquetas (Personas y Mascotas en ambos bloques) a 390, 625 y 1440 px, manteniendo el resto de comprobaciones existentes.
