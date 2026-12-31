@@ -1174,22 +1174,22 @@ test("Hito 318 keeps the mobile hero compact without removing the interactive QR
 });
 
 
-test("Hito 319 presents accessible editorial choices for people, pets and family stories", () => {
+test("Hito 319 keeps the three story purposes and guarded selector state in the preview form", () => {
   const previewForm = readFileSync(join(process.cwd(), "src/components/memorials/FreePreviewForm.tsx"), "utf8");
+  const selector = readFileSync(join(process.cwd(), "src/components/memorials/PreviewCategorySelector.tsx"), "utf8");
   const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
-  assert.match(previewForm, /fieldset className="inmemori-preview-category"/);
-  assert.match(previewForm, /legend className="inmemori-preview-category-legend">¿Qué historia querés comenzar\?/);
-  assert.match(previewForm, /aria-pressed=\{category === "person" && storyPurpose !== "family_album"\}/);
-  assert.match(previewForm, /aria-pressed=\{category === "pet"\}/);
-  assert.match(previewForm, /aria-pressed=\{category === "person" && storyPurpose === "family_album"\}/);
-  assert.match(previewForm, /setCategory\("person"\); setStoryPurpose\("family_album"\)/);
-  assert.match(previewForm, /setCategory\("pet"\); setStoryPurpose\("pet_profile"\)/);
+  assert.match(previewForm, /<PreviewCategorySelector/);
   assert.match(previewForm, /disabled=\{draftStarted \|\| recovering \|\| recoveryFailed\}/);
   assert.match(previewForm, /category, story_purpose: storyPurpose, life_status: lifeStatus/);
+  assert.match(selector, /label: "Personas"/);
+  assert.match(selector, /label: "Mascotas"/);
+  assert.match(selector, /label: "Familias"/);
+  assert.match(selector, /purpose: "memorial"/);
+  assert.match(selector, /purpose: "pet_profile"/);
+  assert.match(selector, /purpose: "family_album"/);
+  assert.match(selector, /aria-pressed=\{selected\}/);
   assert.match(styles, /Hito 319 — creation begins with three clear, editorial story paths/);
-  assert.match(styles, /\.inmemori-preview-category-card\[aria-pressed="true"\]/);
   assert.match(styles, /\.inmemori-preview-category-card:focus-visible/);
-  assert.match(styles, /@media \(max-width: 700px\)[\s\S]*?\.inmemori-preview-category-grid \{ grid-template-columns: 1fr;/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.inmemori-preview-category-card \{ transition: none;/);
 });
 
@@ -1283,9 +1283,9 @@ test("Hito 323 turns the creation category selector into an image-led, accessibl
   assert.match(selector, /Mascotas/);
   assert.match(selector, /Familias/);
   assert.match(selector, /alt=""/);
-  assert.match(selector, /onSelect\("person", "memorial"\)/);
-  assert.match(selector, /onSelect\("pet", "pet_profile"\)/);
-  assert.match(selector, /onSelect\("person", "family_album"\)/);
+  assert.match(selector, /purpose: "memorial"/);
+  assert.match(selector, /purpose: "pet_profile"/);
+  assert.match(selector, /purpose: "family_album"/);
   assert.match(styles, /Hito 323 — image-led story path selector/);
   assert.match(styles, /\.inmemori-story-path-card\[aria-pressed="true"\]/);
   assert.match(styles, /\.inmemori-story-path-card:focus-visible/);
