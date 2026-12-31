@@ -4607,3 +4607,11 @@ La portada pública debe ofrecer una navegación directa y accesible también en
 - En el Centro de Administración, presentar título, grupo de navegación y alcance de acceso efectivo (operativo/global) en la cabecera de cada sección. Mostrar un resumen compacto de órdenes, pagos verificados, historias y usuarios usando exclusivamente métricas del endpoint administrativo existente. Durante carga o ausencia de dato, usar estado neutral; no presentar cero como resultado confirmado.
 - Mantener paneles editoriales, jerarquía responsive, contraste, foco visible, objetivos táctiles y movimiento reducido. Conservar rutas, autenticación, permisos, gates y lógica de negocio existentes.
 - Añadir pruebas de contrato para el contexto de sección móvil y para el alcance/indicadores administrativos. No introducir APIs, tablas, migraciones, dependencias, escrituras Supabase ni cambios Render.
+
+
+### Hito 301 — navegación administrativa móvil y contratos de navegación
+- En el cajón móvil de administración, mostrar de forma persistente y accesible la sección activa (etiqueta visible y `aria-live="polite"`), manteniendo `aria-current`, cierre del diálogo y foco restaurado. La selección se deriva del grupo/ítem ya autorizado; no añade permisos ni llamadas de datos.
+- Corregir la prueba de contrato de encabezado administrativo para que refleje el rótulo actual «InMemori · Centro de Administración» (no el texto anterior), sin debilitar las aserciones sobre indicadores, logística, directorio, permisos y auditoría.
+- Corregir el test visual de navegación pública para resolver «Planes» dentro del menú móvil cuando el viewport es menor a 1280 px; evita colisión con la navegación rápida que comparte el mismo nombre accesible.
+- Evidencia CI de partida Hito 300: Preview #2386 falló en 2 tests (contrato de rótulo administrativo obsoleto y fallo con atribución TAP/source-map inconsistente: el nombre reportado no corresponde al assert de la línea 152). Public visual #25 falló por selector global ambiguo de «Planes». No reintentar manualmente.
+- Sin cambios Supabase, Render ni dependencias. El incremento de progreso se calculará tras verificar el commit y los nuevos checks.

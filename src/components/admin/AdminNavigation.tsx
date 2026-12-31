@@ -21,6 +21,7 @@ export function AdminNavigation({ groups, active, onSelect }: {
   groups: Group[]; active: AdminTab; onSelect: (tab: AdminTab) => void;
 }) {
   const activeGroup = groups.find(group => group.items.some(([id]) => id === active))?.label ?? groups[0]?.label;
+  const activeLabel = groups.flatMap(group => group.items).find(([id]) => id === active)?.[1] ?? "Resumen";
   const [expanded, setExpanded] = useState<string | null>(activeGroup ?? null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -87,6 +88,7 @@ export function AdminNavigation({ groups, active, onSelect }: {
         <div className="inmemori-admin-nav-heading"><Activity size={19} aria-hidden="true"/><span>Administración</span>
           <button type="button" className="inmemori-admin-drawer-close" aria-label="Cerrar menú" onClick={() => setDrawerOpen(false)}><X size={20}/></button>
         </div>
+        <p className="inmemori-admin-drawer-current" aria-live="polite">Sección actual: <strong>{activeLabel}</strong></p>
         {navigation("drawer")}
       </div>
     </dialog>

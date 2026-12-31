@@ -10972,3 +10972,11 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Filtros revisados: tests/** puede activar preview-tests.yml; todo push a main activa render-keepalive.yml, que solo genera tráfico HTTP keepalive. Cuota gratuita de Actions no confirmada.
 - No se ejecutaron tests, typecheck, ESLint ni build local; la revisión estática no sustituye CI. Resultados automáticos posteriores al commit quedan pendientes.
 - Matriz ponderada: UI 85,5% → 85,7% (peso 15%; aporte 12,825 → 12,855; +0,03 pp). Administración 85,0% → 85,1% (peso 15%; aporte 12,75 → 12,765; +0,015 pp). Otras áreas: Historias 85×20%=17,00; Auth/privacidad 70,4×10%=7,04; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65,1×10%=6,51; Infraestructura 70×10%=7,00. Total exacto 76,67% (desde 76,625%, +0,045 pp), redondeado **76,67%**. El incremento reconoce mejoras de contexto y visibilidad; no certifica cierre global de UI ni administración.
+
+
+### Hito 301 — navegación administrativa móvil y contratos de navegación
+- En el cajón móvil de administración, mostrar de forma persistente y accesible la sección activa (etiqueta visible y `aria-live="polite"`), manteniendo `aria-current`, cierre del diálogo y foco restaurado. La selección se deriva del grupo/ítem ya autorizado; no añade permisos ni llamadas de datos.
+- Corregir la prueba de contrato de encabezado administrativo para que refleje el rótulo actual «InMemori · Centro de Administración» (no el texto anterior), sin debilitar las aserciones sobre indicadores, logística, directorio, permisos y auditoría.
+- Corregir el test visual de navegación pública para resolver «Planes» dentro del menú móvil cuando el viewport es menor a 1280 px; evita colisión con la navegación rápida que comparte el mismo nombre accesible.
+- Evidencia CI de partida Hito 300: Preview #2386 falló en 2 tests (contrato de rótulo administrativo obsoleto y fallo con atribución TAP/source-map inconsistente: el nombre reportado no corresponde al assert de la línea 152). Public visual #25 falló por selector global ambiguo de «Planes». No reintentar manualmente.
+- Sin cambios Supabase, Render ni dependencias. El incremento de progreso se calculará tras verificar el commit y los nuevos checks.

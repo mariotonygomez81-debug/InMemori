@@ -72,7 +72,10 @@ try {
       ["Planes", "Elegí cómo contar su historia."]
     ]) {
       if (width < 1280) await page.getByRole("button", { name: /^(Abrir|Cerrar) menú$/ }).click();
-      await page.getByRole("button", { name: label, exact: true }).click();
+      const sectionButton = width < 1280
+        ? page.getByRole("navigation", { name: "Menú móvil" }).getByRole("button", { name: label, exact: true })
+        : page.getByRole("button", { name: label, exact: true });
+      await sectionButton.click();
       const title = page.getByRole("heading", { name: heading, exact: true });
       await title.waitFor();
       const colors = await title.evaluate(el => getComputedStyle(el).color.match(/[\d.]+/g).slice(0, 3).map(Number));

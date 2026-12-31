@@ -81,7 +81,7 @@ test("admin console presents scoped context and live operational indicators",()=
 
 test("admin console keeps personal moderation and consent outside administrative capabilities",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
-  assert.match(ui,/InMemori · Administración/);
+  assert.match(ui,/InMemori · Centro de Administración/);
   assert.match(ui,/Pagos verificados/);
   assert.match(ui,/Órdenes y logística/);
   assert.match(ui,/OrderShipmentForm/);

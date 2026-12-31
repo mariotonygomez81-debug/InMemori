@@ -1903,3 +1903,11 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Administración: la cabecera de cada pantalla distingue sección, grupo y alcance efectivo autorizado. Incorporar indicadores compactos de órdenes, pagos verificados, historias y usuarios a partir de métricas existentes. Usar placeholders neutrales durante carga o ausencia de dato; nunca ceros ficticios.
 - Diseño responsive: 2 columnas en móvil y 4 en pantallas medianas/escritorio; evitar desbordamiento horizontal. Mantener superficies marfil, verde bosque/salvia y bronce, targets táctiles, contraste AA, foco y movimiento reducido.
 - Pruebas: contrato de etiqueta de sección móvil y contexto/alcance/indicadores administrativos. No alterar permisos, datos, pagos ni endpoints; no añadir migraciones, dependencias o servicios.
+
+
+### Hito 301 — navegación administrativa móvil y contratos de navegación
+- En el cajón móvil de administración, mostrar de forma persistente y accesible la sección activa (etiqueta visible y `aria-live="polite"`), manteniendo `aria-current`, cierre del diálogo y foco restaurado. La selección se deriva del grupo/ítem ya autorizado; no añade permisos ni llamadas de datos.
+- Corregir la prueba de contrato de encabezado administrativo para que refleje el rótulo actual «InMemori · Centro de Administración» (no el texto anterior), sin debilitar las aserciones sobre indicadores, logística, directorio, permisos y auditoría.
+- Corregir el test visual de navegación pública para resolver «Planes» dentro del menú móvil cuando el viewport es menor a 1280 px; evita colisión con la navegación rápida que comparte el mismo nombre accesible.
+- Evidencia CI de partida Hito 300: Preview #2386 falló en 2 tests (contrato de rótulo administrativo obsoleto y fallo con atribución TAP/source-map inconsistente: el nombre reportado no corresponde al assert de la línea 152). Public visual #25 falló por selector global ambiguo de «Planes». No reintentar manualmente.
+- Sin cambios Supabase, Render ni dependencias. El incremento de progreso se calculará tras verificar el commit y los nuevos checks.
