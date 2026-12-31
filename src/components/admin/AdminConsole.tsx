@@ -511,6 +511,11 @@ export function AdminConsole({accessScope,currentUserId,initialTab}:{accessScope
     ...(accessScope==="global"?[{label:"Gobierno",items:[["users","Usuarios"],["access","Permisos"],["audit","Auditoría"],["render-review","Revisión MP4"],["plans","Planes y precios"]] as Array<[typeof tab,string]>}]:[])
   ];
   const currentLabel=tabGroups.flatMap(group=>group.items).find(([id])=>id===tab)?.[1]??"Resumen";
+  const priorityItems=[
+    {label:"Pagos con excepción",count:metrics?.paymentExceptionOrders,target:"orders" as AdminTab,detail:"Revisar estados de pago que requieren intervención."},
+    {label:"Estados públicos inconsistentes",count:metrics?.inconsistentMemorialStates,target:"memorials" as AdminTab,detail:"Comprobar homenajes con estados de publicación contradictorios."},
+    {label:"Renders con error",count:metrics?.failedRenders,target:"tools" as AdminTab,detail:"Consultar los procesos de contenido que informaron fallos."}
+  ].filter(item=>(item.count??0)>0);
 
   return <div className="inmemori-admin-console mt-5 min-w-0 w-full max-w-full text-[#17232B]" aria-busy={loading}>
     <AdminNavigation groups={tabGroups} active={tab} onSelect={next=>{
@@ -585,6 +590,13 @@ export function AdminConsole({accessScope,currentUserId,initialTab}:{accessScope
           ["Homenajes",metrics?.totalMemorials,"#8B6845"],["Usuarios",metrics?.registeredUsers,"#596B72"]
         ].map(([label,value,tone])=><article key={String(label)} className="min-w-0 rounded-2xl border border-[#4A5D4E]/15 bg-[#FAF9F6] p-3 shadow-[0_14px_35px_-30px_rgba(23,35,43,.5)] sm:p-4"><p className="min-h-9 text-xs font-semibold leading-5 text-slate/60">{label}</p><p className="mt-1 text-3xl font-semibold tabular-nums" style={{color:String(tone)}}>{value??(loading?"…":"—")}</p></article>)}
       </div>
+      <section aria-label="Revisión prioritaria" aria-live="polite" className="rounded-2xl border border-[#B88655]/25 bg-[#F7F1E7] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#8B6845]">ATENCIÓN OPERATIVA</p><h3 className="mt-1 font-display text-lg font-semibold">Revisión prioritaria</h3><p className="text-xs text-slate/60">Incidencias detectadas en los indicadores del servidor, con acceso directo a su área.</p></div>
+          <span className="rounded-full border border-[#8B6845]/20 bg-white/70 px-3 py-1.5 text-xs font-semibold text-[#6E5037]">{metrics===null?(loading?"Consultando…":"Sin datos"):priorityItems.length?priorityItems.length+" áreas para revisar":"Sin incidencias detectadas"}</span>
+        </div>
+        {metrics===null?<p role="status" className="mt-3 rounded-xl bg-white/70 p-3 text-sm text-slate/60">{loading?"Cargando señales operativas…":"No hay datos operativos disponibles."}</p>:priorityItems.length===0?<p role="status" className="mt-3 rounded-xl bg-white/70 p-3 text-sm text-[#365B43]">No se detectan excepciones de pago, estados públicos inconsistentes ni renders fallidos en los indicadores actuales.</p>:<ul className="mt-3 grid gap-2 xl:grid-cols-3">{priorityItems.map(item=><li key={item.label} className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-[#8B6845]/15 bg-white/90 p-3"><div><div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold text-[#263A34]">{item.label}</p><strong className="text-xl tabular-nums text-[#8B6845]">{item.count}</strong></div><p className="mt-1 text-xs leading-5 text-slate/60">{item.detail}</p></div><button type="button" onClick={()=>selectTab(item.target)} aria-label={"Revisar "+item.label} className="min-h-10 self-start rounded-lg border border-[#8B6845]/25 px-3 py-2 text-xs font-bold text-[#6E5037] transition hover:bg-[#F7F1E7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]">Abrir revisión <span aria-hidden="true">→</span></button></li>)}</ul>}
+      </section>
       <div className="rounded-2xl border border-[#4A5D4E]/15 bg-[#FAF9F6] p-4">
         <div><h3 className="font-display text-lg font-semibold">Accesos operativos</h3><p className="text-xs text-slate/55">Abrí directamente las áreas de trabajo más utilizadas.</p></div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
