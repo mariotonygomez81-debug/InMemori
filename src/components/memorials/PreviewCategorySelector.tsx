@@ -55,7 +55,7 @@ export function PreviewCategorySelector({
       <p className="inmemori-story-paths-intro">Cada vínculo tiene su propio lugar. Elegí por dónde querés empezar; vas a poder darle forma a la historia paso a paso.</p>
       <div className="inmemori-story-path-grid">
         {paths.map(({ category: pathCategory, purpose, label, eyebrow, description, image, alt, Icon }, index) => {
-          const selected = category === pathCategory && storyPurpose === purpose;
+          const selected = category === pathCategory && (pathCategory === "pet" || (purpose === "family_album" ? storyPurpose === "family_album" : storyPurpose !== "family_album"));
           return (
             <button
               key={label}

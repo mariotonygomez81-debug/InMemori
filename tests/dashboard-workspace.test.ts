@@ -1278,6 +1278,7 @@ test("Hito 323 turns the creation category selector into an image-led, accessibl
   assert.match(previewForm, /<PreviewCategorySelector/);
   assert.match(previewForm, /category, story_purpose: storyPurpose, life_status: lifeStatus, full_name: name/);
   assert.match(selector, /aria-pressed=\{selected\}/);
+  assert.match(selector, /purpose === "family_album" \? storyPurpose === "family_album" : storyPurpose !== "family_album"/);
   assert.match(selector, /Personas/);
   assert.match(selector, /Mascotas/);
   assert.match(selector, /Familias/);
