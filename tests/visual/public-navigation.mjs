@@ -28,7 +28,7 @@ try {
     plugins: [{
       name: "next-link-test-shim",
       setup(build) {
-        build.onResolve({ filter: /^next\\/link$/ }, () => ({ path: "next-link-shim", namespace: "test-shim" }));
+        build.onResolve({ filter: /^next/ }, () => ({ path: "next-link-shim", namespace: "test-shim" }));
         build.onLoad({ filter: /.*/, namespace: "test-shim" }, () => ({
           contents: 'import React from "react"; export default function Link({ href, children, ...props }) { return React.createElement("a", { href, ...props }, children); }',
           loader: "js"
