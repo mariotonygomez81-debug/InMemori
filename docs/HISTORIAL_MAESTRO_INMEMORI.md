@@ -11219,3 +11219,11 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Se implementó ajuste CSS responsive del demo QR dentro del hero móvil: placa, QR, estado y botón más compactos, manteniendo el recorrido interactivo. Commit 6e87c09cf698f8d88ab5fc563a3ef46c20ac71df.
 - Dirección visual Canva localizada: Dirección visual InMemori (DAHfUfO9cb0, https://www.canva.com/d/s4Plo9s1Dj4ENTx), además del archivo existente Dashboard web de InMemori. Figma sigue sin edición habilitada (asiento View Starter); no se creó un archivo paralelo.
 - CI del commit Hito 318 y evidencia visual posterior quedan pendientes de verificación. Porcentaje conservado en 76,76%. No despliegue ni cambios en Render/Supabase; Mejoras Futuras no modificada.
+
+
+#### Cierre Hito 318 — 2026-12-31
+- CI #2429 (run 53027210382) SUCCESS sobre 6e87c09cf698f8d88ab5fc563a3ef46c20ac71df: TypeScript, pruebas focalizadas, suite completa de aplicación/wizard/comercial/biografía IA, ESLint y build de producción Next.js, todos verdes. Se corrigió TS1501 en las regex de Hito 317 sin reducir cobertura.
+- Visual #42 (run 53027210256) SUCCESS. Artefacto public-visual 18354858632 con 15 capturas de Inicio, Crear homenaje, Cómo funciona, Planes y administración a 390/625/1440 px. Revisión directa de home-390.png y home-1440.png confirma el orden visual de personas/mascotas en móvil, QR demo compacto e interacción conservada, y escritorio sin alteraciones.
+- Canva: referencia existente Dirección visual InMemori (6 láminas) localizada y revisada. Figma: asiento View Starter confirmado; edición no disponible, sin archivo duplicado.
+- Se eleva UI de 86,2 a 87,0 por mejora responsive comprobada; demás áreas se mantienen. Matriz: UI 87,0×15%=13,050; Historias 85,0×20%=17,000; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70,0×10%=7,000. Total **76,88%** (76,880% antes de redondeo), frente a 76,76%.
+- Commit de implementación: 6e87c09cf698f8d88ab5fc563a3ef46c20ac71df. Registro documental: 8b43c06050fefa460beaa232f0c3c6d2e4d8faa8. No deploy ni cambios en Render/Supabase; Mejoras Futuras permanece sin cambios.

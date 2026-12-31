@@ -2122,3 +2122,10 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Mantener la secuencia visual de Personas/Mascotas, demostración QR, titular y CTA, pero evitar que la demostración desplace excesivamente el mensaje principal por debajo del primer viewport.
 - La mejora debe conservar teclado/foco, semántica, estado accesible, preferencia de movimiento reducido y comportamiento original. Desktop no debe recibir cambios visuales involuntarios.
 - Aceptación: CI completo y capturas reales 390×844 y 1440×900; comparar altura de hero, jerarquía, legibilidad y acciones visibles. Canva Dirección visual InMemori es la referencia; no duplicar diseños. Figma solo cuando se habilite edición del archivo original.
+
+
+#### Cierre Hito 318 — validación de la portada responsive
+- CI #2429 y Visual #42 finalizaron SUCCESS. La evidencia incluye capturas Playwright reales en 390, 625 y 1440 px; revisión visual confirmada para home-390 y home-1440.
+- En móvil se conserva primero la narrativa fotográfica de Personas/Mascotas y se reduce el espacio del QR demo sin quitar interacción, estado accesible ni CTA. En escritorio la composición editorial de dos columnas permanece intacta.
+- Criterio de calidad: la mejora se registra como incremento UI solo tras TypeScript, suite, ESLint, build y visual checks verdes. Matriz actualizada: UI 87,0×15%=13,05; Historias 85,0×20%=17,00; Administración 85,2×15%=12,78; Auth/privacidad 70,4×10%=7,04; Comercio/pagos 65,0×10%=6,50; B2B 70,0×10%=7,00; Multimedia/workers 65,1×10%=6,51; Infraestructura 70,0×10%=7,00; global **76,88%**.
+- Dirección visual de referencia: Canva Dirección visual InMemori. Figma solo se usará para edición cuando el asiento del equipo permita editar el archivo original; no duplicar archivos.
