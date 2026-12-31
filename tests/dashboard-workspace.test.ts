@@ -945,7 +945,7 @@ test("Hito 234 mobile quick navigation exposes keyboard focus and hides decorati
  
 test("dashboard summary card icons are decorative and hidden from assistive technology", () => {
   for (const icon of ["Heart", "ShoppingBag", "UserRound"]) {
-    assert.match(dashboard, new RegExp(`<${icon} size=\\{18\\} className="text-amber-700" aria-hidden="true" />`));
+    assert.match(dashboard, new RegExp(`<${icon} size=\{18\} className="text-amber-700" aria-hidden="true" />`));
   }
 });
 
@@ -1307,8 +1307,8 @@ test("workspace quick actions use Next.js client navigation for all dashboard de
 });
 
 test("story cards keep publication status and its explanation in one responsive status group", () => {
-  assert.match(storyCollection, /sm:max-w-\\[15rem\\] sm:text-right/);
-  assert.match(storyCollection, /inline-flex rounded-full px-2\\.5 py-1 text-xs font-semibold/);
-  assert.match(storyCollection, /<p className="mt-2 text-xs leading-5 text-slate-600" role="status">\\{statusDescription\\(story\\)\\}<\\/p>/);
+  assert.match(storyCollection, /sm:max-w-\[15rem\] sm:text-right/);
+  assert.match(storyCollection, /inline-flex rounded-full px-2\.5 py-1 text-xs font-semibold/);
+  assert.match(storyCollection, /<p className="mt-2 text-xs leading-5 text-slate-600" role="status">\{statusDescription\\(story\\)\}<\/p>/);
   assert.doesNotMatch(storyCollection, /<p className="mt-4 text-xs leading-5 text-slate-600" role="status">/);
 });
