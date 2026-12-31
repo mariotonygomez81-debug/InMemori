@@ -99,7 +99,7 @@ export function OrderCollection({ orders, initialHasMore }: { orders: Order[]; i
     { value: "confirmed", label: "Pago confirmado" }, { value: "processing", label: "En preparación" },
     { value: "shipped", label: "Despachadas" }
   ];
-  return <div className="mt-5">
+  return <div className="mt-5" aria-busy={loadingFilter || loadingMore}>;
     <form aria-label="Buscar órdenes" onSubmit={event => { event.preventDefault(); void changeFilter(filter, draftQuery.trim()); }} className="mb-4 flex flex-col gap-2 sm:flex-row">
       <label htmlFor="owner-order-search" className="sr-only">Buscar por ID o plan</label>
       <input id="owner-order-search" type="search" value={draftQuery} maxLength={100} onChange={event => setDraftQuery(event.target.value)}
