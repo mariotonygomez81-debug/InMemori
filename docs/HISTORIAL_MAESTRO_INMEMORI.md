@@ -11294,3 +11294,12 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Canva: Dirección visual InMemori DAHfUfO9cb0 y Dashboard web de InMemori DAHfQ3wFY7Q consultados; sin duplicados ni edición. Figma View Starter sin permiso de edición, no se modificó ni se creó otro archivo.
 - Matriz: UI 89,5×15%=13,425; Historias 85×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7. Total **77,29%** (77,285% exacto, desde 77,255%).
 - Sin despliegue ni cambios de Render/Supabase. Mejoras Futuras solo lectura.
+
+
+### Hito 325 — corrección de jerarquía y equilibrio visual de portada (en validación)
+- Se retomó `main` después del cierre Hito 324 (77,29%). Se leyeron los cuatro documentos maestros vigentes; Mejoras Futuras continúa exclusivamente en lectura.
+- Cambios de código: tarjetas de personas y mascotas del hero ahora comparten dos columnas y alturas iguales a 188 px en escritorio y 152 px en móvil; el encabezado de la galería queda centrado; la tarjeta verde alinea su texto y firma al centro, controla el ancho de lectura y pasa a ocupar todo el ancho debajo de las dos fotos en móvil.
+- Prueba Playwright ampliada para 390, 625 y 1440 px: dimensiones iguales de las dos tarjetas, alineación centrada del encabezado/firma y overflow de texto.
+- Commits en `main`: `aefce00968e0fdd851d1530756b9d1030fcad2d2` y `508aa94ab668abd8df51739eb246101172c961fd`.
+- CI app-checks `53044962843` y Public navigation and visual contrast `53044962820` estaban IN_PROGRESS al registrar esta nota; pendiente resultado terminal y revisión de capturas. No se incrementa el porcentaje: matriz conservada en 77,29% provisional.
+- Canva: consultadas las dos referencias existentes de InMemori; no se crearon diseños paralelos. Figma: asiento View Starter sin permiso de edición. Sin cambios en Render/Supabase ni despliegue.
