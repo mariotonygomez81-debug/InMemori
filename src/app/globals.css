@@ -2152,3 +2152,11 @@ button, input, textarea, select { font: inherit; }
   box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
   line-height: 1.2;
 }
+
+/* Hito 330 — keep the two hero story cards balanced across tablet widths. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .inmemori-home-photo-person,
+  .inmemori-home-photo-pet {
+    height: clamp(188px, 24vw, 220px);
+  }
+}
