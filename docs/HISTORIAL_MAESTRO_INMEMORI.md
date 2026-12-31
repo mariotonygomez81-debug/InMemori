@@ -11008,3 +11008,9 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - La verificación CI posterior a estos commits queda pendiente de consultar. No se declara TypeScript, suite, ESLint, build ni inspección visual como aprobados hasta obtener los resultados automáticos. No se iniciaron ni reintentaron workflows manualmente.
 - Public visual #28 y Render Keepalive #440 del commit anterior estaban respectivamente en ejecución y pendiente al último sondeo; se deben consultar de nuevo. No se modificó Supabase ni Render y no se desplegó.
 - El porcentaje global permanece en 76,67% hasta validar la corrección y la mejora UI con CI. No se asigna incremento por código publicado sin verificación.
+
+
+#### Actualización de verificación Hito 304 — 2026-12-31
+- Tras los commits de implementación, GitHub Actions creó Preview #2391 (run 52945412830) y Public visual #29 (run 52945412893), ambos sobre SHA `252a542688d98121b5d95e63e906ddef17db3df0`; ambos seguían `in_progress` al último sondeo. TypeScript estricto ya había comenzado en Preview #2391, sin conclusión final disponible.
+- Public visual #28 (run 52945184687), correspondiente al commit previo de Hito 303, terminó SUCCESS. Render Keepalive #440 terminó CANCELLED; el keepalive automático #442 del commit Hito 304 también terminó CANCELLED. No se inició ninguna ejecución manual ni se modificó el servicio Render.
+- El estado de CI del Hito 304 permanece **pendiente**. Mantener el avance global en **76,67%** hasta consultar los resultados definitivos; no inferir éxito por el inicio de los jobs.
