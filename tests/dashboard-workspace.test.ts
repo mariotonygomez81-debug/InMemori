@@ -1082,7 +1082,7 @@ test("Hito 306 offers a direct way back to the complete order list after an empt
   const emptyState = orderCollection.slice(orderCollection.indexOf(": <div className=\"rounded-xl bg-[#F7F3EB] p-4\">"));
   assert.match(emptyState, /No hay órdenes que coincidan con la búsqueda\./);
   assert.match(emptyState, /appliedQuery \|\| filter !== "all"/);
-  assert.ok(emptyState.includes('onClick={()=>{ setDraftQuery(""); void changeFilter("all", ""); }}'));
+  assert.ok(emptyState.includes('onClick={() => { setDraftQuery(""); void changeFilter("all", ""); }}'));
   assert.match(emptyState, /Ver todas las órdenes/);
   assert.match(emptyState, /focus-visible:outline/);
 });
