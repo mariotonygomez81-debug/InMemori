@@ -741,3 +741,16 @@ test("admin overview surfaces actionable priority reviews from server indicators
   assert.match(overview,/aria-label=\{"Revisar "\+item\.label\}/);
   assert.match(overview,/focus-visible:outline/);
 });
+
+
+test("admin overview metric cards are keyboard-accessible shortcuts to their real sections",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  assert.match(ui,/\["Órdenes",metrics\?\.totalOrders,"#17232B","orders","Abrir órdenes registradas"\]/);
+  assert.match(ui,/\["Pagos verificados",metrics\?\.verifiedPaidOrders,"#4A5D4E","orders","Abrir órdenes y pagos verificados"\]/);
+  assert.match(ui,/\["Homenajes",metrics\?\.totalMemorials,"#8B6845","memorials","Abrir directorio de homenajes"\]/);
+  assert.match(ui,/accessScope==="global"\?"users":"overview"/);
+  assert.match(ui,/onClick=\(\)=>selectTab\(target\)/);
+  assert.match(ui,/aria-label=\{description\}/);
+  assert.match(ui,/focus-visible:outline-2/);
+  assert.match(ui,/<button type="button" key=\{label\}/);
+});
