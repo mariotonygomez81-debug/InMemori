@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowUpRight, FileText, Heart, ShoppingBag } from "lucide-react";
 
 const actions = [
@@ -36,7 +37,7 @@ export function WorkspaceQuickActions() {
       </div>
       <div className="inmemori-workspace-action-grid">
         {actions.map(({ href, Icon, kicker, title, description }) => (
-          <a key={href} href={href} className="inmemori-workspace-action-card group">
+          <Link key={href} href={href} className="inmemori-workspace-action-card group">
             <span className="inmemori-workspace-action-icon"><Icon size={19} aria-hidden="true"/></span>
             <span className="inmemori-workspace-action-copy">
               <span className="inmemori-workspace-action-kicker">{kicker}</span>
@@ -44,7 +45,7 @@ export function WorkspaceQuickActions() {
               <span className="inmemori-workspace-action-description">{description}</span>
             </span>
             <ArrowUpRight className="inmemori-workspace-action-arrow" size={19} aria-hidden="true"/>
-          </a>
+          </Link>
         ))}
       </div>
     </section>
