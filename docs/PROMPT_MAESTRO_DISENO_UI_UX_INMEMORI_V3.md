@@ -2090,3 +2090,10 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Layout responsive de tres columnas en escritorio, dos en tablet y una en móvil; superficies marfil, tinta verde profunda y bronce cálido. Las imágenes usan texto alternativo, lazy loading y recorte `object-fit: cover`; los controles mantienen semántica, navegación real, foco visible y soporte de reducción de movimiento.
 - La mejora se implementó en `ModernLandingShell.tsx` y `globals.css`; contrato agregado en `tests/dashboard-workspace.test.ts`. Commits: `9bc24832f9571e2051112270a86fd3f708b59954`, `0bd59bb98ffdcc55c3ca0edeb1c27cb36b8c64a9`, `03e4d61b6a58d628003cb8a4a52416af71e1cb06`.
 - Hito 313 validado con CI #2421/#2422 y Visual #37/#38 SUCCESS. Hito 314 permanece pendiente de CI #2423/#2424 y Visual #39; no elevar porcentaje antes de la validación definitiva.
+
+
+#### Hito 315 — workspace de creación como recorrido editorial premium (2026-12-31)
+- El asistente de creación debe comunicar cuidado y confianza, no parecer un formulario técnico largo. Se aplicó una composición de panel lateral verde bosque con título emocional, navegación numerada y recordatorio de privacidad, más un espacio de trabajo marfil con título serif, descripción, contador de paso y barra de progreso.
+- La barra representa la posición de navegación (paso actual / total), no tareas completadas ni guardado. La privacidad se expresa con claridad: avanzar o cambiar de etapa no publica ni comparte el contenido. Mantener controles semánticos, `aria-current=step`, progressbar accesible, foco visible y navegación existente.
+- Implementado en `src/components/memorials/MemorialPlanWorkspace.tsx`; cobertura en `tests/dashboard-workspace.test.ts`. Commits: `06fce7552972127bb5dbd02243a2236d33071e2a`, `d02355eeb1cf79f7f5cb5b2348bbec0a7dbce09a`.
+- Validación Hito 314: CI #2423/#2424/#2425 y Visual #39/#40 SUCCESS. CI #2426 del Hito 315 queued; conservar porcentaje 76,76% hasta evidencia completa.
