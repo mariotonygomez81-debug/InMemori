@@ -4572,3 +4572,8 @@ Canva queda incorporado como herramienta complementaria obligatoria del flujo de
 5. **Integración con el flujo técnico:** consultar Canva y los demás complementos conectados cuando sean pertinentes; registrar en el Historial Maestro qué se utilizó, para qué, el enlace/identificador del diseño generado o actualizado y el resultado verificable. No afirmar que se creó o modificó un diseño si la herramienta no confirmó la operación.
 6. **Permisos y costos:** no comprar recursos, activar planes, publicar contenido, compartir diseños externamente ni realizar acciones con costo o impacto público sin autorización explícita. Preferir recursos incluidos y operaciones reversibles.
 7. **Criterio de calidad:** Canva es un complemento de construcción, no un sustituto de investigación, pruebas, accesibilidad, responsive real, seguridad ni evidencia funcional. No aumentar el porcentaje ponderado de InMemori por crear un diseño aislado; contabilizar avances solo cuando exista mejora real integrada y verificable en el producto o en un entregable comprometido del hito.
+
+
+## HITO 295 — robustez del cierre de sesión
+
+Al implementar el cierre de sesión, contemplar tanto errores retornados por el proveedor de autenticación como rechazos de red/promesas. Todo estado de carga debe restablecerse en un bloque de finalización garantizado; los errores deben mostrarse mediante feedback accesible y sin exponer mensajes internos. La navegación posterior al cierre solo se realiza tras confirmación de éxito. Mantener las pruebas existentes y revisar los filtros de workflows antes de tocar rutas; no asumir cuota gratuita de Actions ni ejecutar workflows manualmente.
