@@ -1293,3 +1293,15 @@ test("Hito 323 turns the creation category selector into an image-led, accessibl
   assert.match(styles, /@media \(max-width: 639px\)[\s\S]*?\.inmemori-story-path-card:last-child \{[^}]*grid-template-columns: 6rem minmax\(0, 1fr\)/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.inmemori-story-path-card/);
 });
+
+
+test("workspace quick actions use Next.js client navigation for all dashboard destinations", () => {
+  const quickActions = readFileSync(join(process.cwd(), "src/components/dashboard/WorkspaceQuickActions.tsx"), "utf8");
+  assert.match(quickActions, /import Link from "next\/link"/);
+  assert.match(quickActions, /<Link key=\{href\} href=\{href\} className="inmemori-workspace-action-card group">/);
+  assert.match(quickActions, /<\/Link>/);
+  assert.doesNotMatch(quickActions, /<a\s+key=\{href\}/);
+  for (const section of ["crear", "historias", "ordenes"]) {
+    assert.ok(quickActions.includes(`/dashboard?section=${section}`));
+  }
+});
