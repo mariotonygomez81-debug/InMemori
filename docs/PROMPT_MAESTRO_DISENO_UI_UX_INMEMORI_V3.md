@@ -1926,3 +1926,9 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - CI de Hito 302: Preview #2388 FAILURE en TypeScript estricto por TS2304 en tests/admin-console.test.ts (variable adminConsole no declarada); tests, ESLint y build omitidos. Public visual #27 SUCCESS en navegación/contraste a tres anchos. Render keepalive #439 seguía in_progress al último sondeo; no se declara resultado.
 - No se alteran roles, permisos, APIs, datos, pagos ni lógica Supabase. No hay cambios Render ni despliegue. Se revisaron los filtros: dashboard y tests activan preview-tests; dashboard activa public-visual; push a main activa keepalive HTTP. No se despachó ni reintentó ningún workflow.
 - Validación local no disponible en esta sesión. El nuevo CI automático deberá verificar TypeScript, pruebas, lint y build; no se anticipan resultados.
+
+
+### Hito 304 — anuncio accesible de la sección activa en dashboard móvil
+- El bloque contextual «Sección actual» anuncia de forma no intrusiva los cambios mediante `aria-live="polite"` y `aria-atomic="true"`. El nombre y el número de sección siguen siendo texto visible; los segmentos decorativos permanecen ocultos a tecnologías asistivas.
+- Se mantiene navegación existente, responsive, foco visible, permisos y consultas. No se añaden dependencias, rutas, estado persistente ni servicios.
+- Prueba de contrato en `tests/dashboard-workspace.test.ts` verifica la región viva y su atomicidad. La validación automática posterior al commit queda pendiente; no declarar conformidad completa antes del CI.
