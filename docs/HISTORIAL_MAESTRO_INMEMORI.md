@@ -11146,3 +11146,18 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Se corrigió la aserción sin retirar cobertura: ahora comprueba las tres rutas en la declaración de priorityItems y mantiene las aserciones de estados, acciones, accesibilidad y foco. Commit correctivo: 6bfc4890303a0e56574104d85081e2c1307721b6. Se añadió además aria-atomic="true" al bloque de estado para anunciar la actualización completa como una unidad; commit cde234df505396eaedc1ca210f58167f912c034a.
 - Validación automática de la versión corregida en curso: CI #2415 (run 52978897498) para el commit de corrección, CI #2416 (run 52978917955) para el commit posterior con mejora aria-atomic, y visual #35 (run 52978918009) para el mismo commit cde234d. En la última consulta estaban IN_PROGRESS; no se consideran SUCCESS ni permiten aumentar el porcentaje todavía. La comprobación visual #34 (run 52978731596) también seguía IN_PROGRESS sobre el primer commit de interfaz.
 - Se mantiene el porcentaje **76,76%** y la matriz de Hito 310 hasta que el CI completo y la comprobación visual terminen satisfactoriamente. No se desplegó ni se modificó Render o Supabase; Mejoras Futuras permanece sin cambios.
+
+
+### 2026-12-31 — Hito 312: indicadores principales accionables en el Centro de Administración
+
+**Objetivo:** reducir pasos de navegación en el resumen administrativo sin ampliar permisos ni alterar datos.
+
+**Implementación en main:** las tarjetas de Órdenes, Pagos verificados, Homenajes y Usuarios pasan a ser accesos directos semánticos. Las dos primeras abren Órdenes; Homenajes abre su directorio; Usuarios abre el directorio solo con alcance global y, con alcance operativo, mantiene un destino seguro al resumen. Se incorporan etiquetas accesibles, foco visible, estado hover discreto y semántica de botón compatible con teclado.
+
+**Pruebas:** se agregó un contrato específico en `tests/admin-console.test.ts` que comprueba destinos, alcance global/operativo, etiquetas accesibles, foco visible y uso de botones. La cobertura anterior se conserva. Los checks automáticos del commit de prueba quedan pendientes de resultado; no se considera verificado hasta que TypeScript, suite, ESLint, build y visual estén verdes.
+
+**Commits:** implementación `ff6ad8f3ea1dad25dd75e1df5835d63dab448e93`; prueba `2bdd0133a579b82339137a632a76ee081ca42bb0`.
+
+**Producción:** Hito 311 desplegado en Render como `dep-dcr6b1nlot8c73cm3ov0`, commit `6700bbf30b1bbda1327a77d13d51aa7444370bfa`, estado `live`. El Hito 312 no se despliega en esta etapa. Supabase no fue modificado.
+
+**Porcentaje ponderado:** se conserva 76,76% hasta que el CI y la evidencia funcional del Hito 312 queden verificados.
