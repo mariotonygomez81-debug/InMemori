@@ -24,6 +24,15 @@ const bundle = await build({
   },
   bundle: true, write: false, jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }
 });
+const supportBundle = await build({
+  stdin: { contents: `
+    import React from "react";
+    import { createRoot } from "react-dom/client";
+    import { SupportInbox } from "./src/components/admin/SupportInbox";
+    createRoot(document.getElementById("support-root")).render(<SupportInbox/>);
+  `, resolveDir: process.cwd(), loader: "tsx" },
+  bundle: true, write: false, jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }
+});
 const browser = await chromium.launch();
 await mkdir("visual-results", { recursive: true });
 try {
@@ -54,6 +63,34 @@ try {
       assert.equal(await sidebar.getByRole("button", { name: "Videos YouTube" }).getAttribute("aria-current"), "page");
       await page.screenshot({ path: `visual-results/admin-sidebar-${width}.png` });
     }
+    await page.close();
+  }
+
+  for (const width of [390, 625, 1440]) {
+    const page = await browser.newPage({ viewport: { width, height: 850 } });
+    await page.route("**/api/admin/support/tickets?**", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ tickets: [{ id: "ticket-1", user_id: "user-1", subject: "Ayuda con mi historia", category: "stories", status: "open", last_activity_at: "2026-12-31T12:00:00Z", profiles: { full_name: "Ana", email: "ana@example.test" } }], hasMore: false, nextOffset: 1 }) }));
+    await page.route("**/api/admin/support/tickets/ticket-1?**", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ messages: [{ id: "message-1", sender_role: "user", body: "Necesito ayuda para continuar.", created_at: "2026-12-31T12:00:00Z" }], hasMore: false, nextOffset: 1 }) }));
+    await page.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 120000 });
+    await page.evaluate(() => { document.body.innerHTML = '<main class="inmemori-admin-console min-h-screen bg-[#F5F2EC] p-3 sm:p-6"><div id="support-root"></div></main>'; });
+    await page.addScriptTag({ content: supportBundle.outputFiles[0].text });
+    const list = page.locator(".inmemori-support-ticket-list");
+    const detail = page.locator(".inmemori-support-ticket-detail");
+    await list.getByRole("button", { name: /Ayuda con mi historia/ }).waitFor();
+    if (width < 1024) {
+      assert.equal(await list.isVisible(), true);
+      assert.equal(await detail.isVisible(), false);
+      await list.getByRole("button", { name: /Ayuda con mi historia/ }).click();
+      assert.equal(await list.isVisible(), false);
+      assert.equal(await detail.isVisible(), true);
+      await detail.getByRole("button", { name: "Volver a solicitudes" }).click();
+      assert.equal(await list.isVisible(), true);
+      assert.equal(await detail.isVisible(), false);
+      await list.getByRole("button", { name: /Ayuda con mi historia/ }).click();
+    } else {
+      assert.equal(await list.isVisible(), true);
+      assert.equal(await detail.isVisible(), true);
+    }
+    await page.screenshot({ path: `visual-results/admin-support-master-detail-${width}.png`, fullPage: true });
     await page.close();
   }
 } finally { await browser.close(); }

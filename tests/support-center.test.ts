@@ -262,3 +262,15 @@ test("owner support empty state distinguishes no tickets from an empty active fi
   assert.ok(owner.includes("Ver todas las conversaciones"));
   assert.ok(owner.includes("focus-visible:outline"));
 });
+
+
+test("admin support inbox uses a mobile master-detail flow without changing ticket actions", () => {
+  const ui = read("src/components/admin/SupportInbox.tsx");
+  assert.match(ui, /mobileDetailOpen/);
+  assert.match(ui, /inmemori-support-ticket-list hidden lg:block/);
+  assert.match(ui, /inmemori-support-ticket-detail hidden lg:block/);
+  assert.match(ui, /setMobileDetailOpen\(true\)/);
+  assert.match(ui, /setMobileDetailOpen\(false\)/);
+  assert.match(ui, /Volver a solicitudes/);
+  assert.match(ui, /setNextStatus\(ticket\.status==="open"\?"in_progress":"waiting_user"\)/);
+});
