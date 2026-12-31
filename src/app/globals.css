@@ -1194,3 +1194,142 @@ button, input, textarea, select { font: inherit; }
 @media (min-width: 760px) { .inmemori-admin-overview-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; } .inmemori-admin-overview-strip article { padding: 1rem 1.15rem; } }
 @media (max-width: 639px) { .inmemori-admin-content-heading { flex-direction: column; } .inmemori-admin-heading-actions { width: 100%; justify-content: space-between; } .inmemori-admin-heading-actions button { min-height: 2.75rem; } }
 @media (prefers-reduced-motion: reduce) { .inmemori-admin-overview-strip article { transition: none; } }
+
+
+/* Hito 313 — relato visual editorial: emoción, personas y mascotas */
+.inmemori-story-gallery {
+  display: grid;
+  gap: 2rem;
+  padding: clamp(1.4rem, 3vw, 2.6rem);
+  border: 1px solid rgb(74 93 78 / 14%);
+  border-radius: 2rem;
+  background: linear-gradient(145deg, #F5F1E8 0%, #EAE4D8 100%);
+  box-shadow: 0 28px 70px -54px rgb(23 42 43 / 40%);
+}
+.inmemori-story-heading { max-width: 48rem; }
+.inmemori-story-eyebrow {
+  color: #805438;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+.inmemori-story-heading h2 {
+  margin-top: .8rem;
+  color: #172B29;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: clamp(2rem, 4.3vw, 3.65rem);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.inmemori-story-heading h2 em { color: #916447; font-weight: 500; }
+.inmemori-story-heading > p:last-child {
+  max-width: 42rem;
+  margin-top: 1rem;
+  color: #53615A;
+  font-size: clamp(.95rem, 1.4vw, 1.08rem);
+  line-height: 1.8;
+}
+.inmemori-story-grid {
+  display: grid;
+  grid-template-columns: 1.15fr .85fr;
+  grid-template-rows: minmax(190px, 1fr) minmax(150px, .72fr);
+  gap: .85rem;
+}
+.inmemori-story-card {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 1.35rem;
+  background: #D7D0C3;
+  box-shadow: 0 20px 42px -28px rgb(23 42 43 / 50%);
+}
+.inmemori-story-card-main { grid-row: 1 / span 2; min-height: 390px; }
+.inmemori-story-card-pet { min-height: 220px; }
+.inmemori-story-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  object-fit: cover;
+  transition: transform 700ms cubic-bezier(.2,.7,.2,1);
+}
+.inmemori-story-card::after {
+  position: absolute;
+  inset: 35% 0 0;
+  content: "";
+  background: linear-gradient(transparent, rgb(13 29 24 / 82%));
+}
+.inmemori-story-card figcaption {
+  position: absolute;
+  z-index: 1;
+  right: 1.25rem;
+  bottom: 1.2rem;
+  left: 1.25rem;
+  display: grid;
+  gap: .35rem;
+  color: #fff;
+}
+.inmemori-story-card figcaption span {
+  color: #E7CDA9;
+  font-size: .64rem;
+  font-weight: 800;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.inmemori-story-card figcaption strong {
+  max-width: 28rem;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: clamp(1.15rem, 2.3vw, 1.8rem);
+  font-weight: 500;
+  line-height: 1.12;
+}
+.inmemori-story-note {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1rem, 2vw, 1.7rem);
+  border: 1px solid rgb(128 84 56 / 17%);
+  border-radius: 1.35rem;
+  background: #20362F;
+  color: #F8F3EA;
+}
+.inmemori-story-note-mark {
+  color: #D9B88A;
+  font-family: Georgia, serif;
+  font-size: 3.8rem;
+  line-height: .7;
+}
+.inmemori-story-note p {
+  margin-top: .8rem;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: clamp(1rem, 1.7vw, 1.35rem);
+  line-height: 1.5;
+}
+.inmemori-story-signature {
+  margin-top: 1.2rem;
+  color: #D9B88A;
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .inmemori-story-card:hover img { transform: scale(1.045); }
+}
+@media (max-width: 700px) {
+  .inmemori-story-gallery { gap: 1.3rem; border-radius: 1.5rem; padding: 1.1rem; }
+  .inmemori-story-grid { grid-template-columns: 1fr 1fr; grid-template-rows: 260px 170px; gap: .55rem; }
+  .inmemori-story-card-main { grid-column: 1 / span 2; grid-row: auto; min-height: 260px; }
+  .inmemori-story-card-pet { min-height: 170px; }
+  .inmemori-story-note { min-height: 170px; padding: .85rem; }
+  .inmemori-story-note-mark { font-size: 2.5rem; }
+  .inmemori-story-note p { margin-top: .45rem; font-size: .95rem; line-height: 1.35; }
+  .inmemori-story-signature { margin-top: .7rem; font-size: .52rem; }
+  .inmemori-story-card figcaption { right: .85rem; bottom: .8rem; left: .85rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-story-card img { transition: none; }
+}
