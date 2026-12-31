@@ -221,6 +221,8 @@ export function FreePreviewForm() {
         </button>
       </div>
     </fieldset>
+    <section className="inmemori-preview-section" aria-labelledby="preview-details-title">
+      <div className="inmemori-preview-section-heading"><span>01 · DATOS PRINCIPALES</span><h3 id="preview-details-title">Dale identidad a la historia</h3><p>Definí el propósito y contanos a quién querés recordar o celebrar.</p></div>
     <label className="block text-sm font-medium">¿Qué tipo de historia querés crear?
       <select disabled={draftStarted || recovering || recoveryFailed} value={storyPurpose} onChange={e => setStoryPurpose(e.target.value as StoryPurpose)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60">
         <option value="memorial">Homenaje</option>{category === "person" ? <option value="personal_story">Historia personal</option> : <option value="pet_profile">Perfil de mascota</option>}
@@ -235,12 +237,21 @@ export function FreePreviewForm() {
     <label className="block text-sm font-medium">Nombre
       <input disabled={draftStarted || recovering || recoveryFailed} required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Nombre de la persona o mascota"/>
     </label>
+    </section>
+    <section className="inmemori-preview-section" aria-labelledby="preview-dates-title">
+      <div className="inmemori-preview-section-heading"><span>02 · MOMENTOS</span><h3 id="preview-dates-title">Fechas que forman parte de su vida</h3><p>Podés completarlas ahora o dejarlas para más adelante.</p></div>
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="block text-sm font-medium">{category === "pet" ? "Nacimiento o llegada (opcional)" : "Nacimiento (opcional)"}<input disabled={draftStarted || recovering || recoveryFailed} type="date" value={birth} onChange={e => setBirth(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"/></label>
       <label className="block text-sm font-medium">Fallecimiento (opcional)<input disabled={draftStarted || recovering || recoveryFailed || lifeStatus === "alive"} type="date" value={death} onChange={e => setDeath(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60"/></label>
     </div>
+    </section>
+    <section className="inmemori-preview-section" aria-labelledby="preview-story-title">
+      <div className="inmemori-preview-section-heading"><span>03 · PALABRAS Y RECUERDOS</span><h3 id="preview-story-title">Lo que querés conservar</h3><p>Una frase, una anécdota o esos pequeños detalles que hacen única cada historia.</p></div>
     <label className="block text-sm font-medium">{lifeStatus === "deceased" ? "Frase o dedicatoria (opcional)" : "Frase que la representa (opcional)"}<input disabled={draftStarted || recovering || recoveryFailed} maxLength={180} value={epitaph} onChange={e => setEpitaph(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder="Una frase significativa"/></label>
     <label className="block text-sm font-medium">{category === "pet" ? "Su personalidad y aventuras (opcional)" : lifeStatus === "alive" ? "Su historia en vida (opcional)" : "Su historia (opcional)"}<textarea disabled={draftStarted || recovering || recoveryFailed} rows={4} maxLength={10000} value={story} onChange={e => setStory(e.target.value)} className="mt-1 w-full rounded-xl border border-slate/15 bg-alabaster px-3 py-3 disabled:opacity-60" placeholder={category === "pet" ? "Compartí su personalidad, costumbres y aventuras..." : lifeStatus === "alive" ? "Compartí momentos, aprendizajes y aquello que querés dejar registrado..." : "Compartí recuerdos y momentos importantes..."}/></label>
+    </section>
+    <section className="inmemori-preview-section" aria-labelledby="preview-gallery-title">
+      <div className="inmemori-preview-section-heading"><span>04 · GALERÍA</span><h3 id="preview-gallery-title">Elegí las imágenes que cuentan su historia</h3><p>Podés sumar hasta tres fotografías. Tus archivos se mantienen privados durante la vista previa.</p></div>
     <label className="block text-sm font-medium">Fotografías (hasta 3, JPG/PNG/WebP, 5 MB cada una)
       <input ref={photoInput} type="file" disabled={busy || recovering || recoveryFailed} accept="image/jpeg,image/png,image/webp" multiple onChange={e => { const files = Array.from(e.target.files ?? []); setPhotos(files); setPhotoError(validatePreviewPhotoSelection(files)); }} className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-amber-50 file:px-4 file:py-2 file:font-semibold file:text-amber-900"/>
     </label>
@@ -249,6 +260,7 @@ export function FreePreviewForm() {
     {photos && photos.length > 0 && <button type="button" disabled={busy} onClick={() => { if (photoInput.current) photoInput.current.value = ""; setPhotos(null); setPhotoError(null); }} className="text-sm font-semibold text-amber-900 underline underline-offset-4 disabled:opacity-50">Quitar selección de fotos</button>}
     {photos && <p className="text-xs text-slate/55">{photos.length} fotografía(s) seleccionada(s).{draftStarted ? ` ${uploadedPhotoCount} ya guardada(s); seleccioná nuevamente las mismas fotos y en el mismo orden para omitirlas.` : ""}</p>}
     {draftStarted && pendingPhotoCount > 0 && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{pendingPhotoCount} fotografía(s) tienen una carga pendiente. Volvé a seleccionar los mismos archivos y en el mismo orden; InMemori verificará el objeto existente y continuará sin crear otra reserva.</p>}
+    </section>
     {progress && <div role="status" aria-live="polite" className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"><p>{progress.label}</p><progress aria-label="Progreso de creación de vista previa" value={progress.completed} max={progress.total} className="h-2 w-full accent-amber-800"/><p className="text-xs">Paso {progress.completed} de {progress.total} completados</p></div>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {recoveryFailed && <button type="button" onClick={retryDraftRecovery} disabled={recovering || busy} className="w-full rounded-full border border-amber-300 px-5 py-3 font-semibold text-amber-950 disabled:opacity-50">Reintentar recuperación del borrador guardado</button>}

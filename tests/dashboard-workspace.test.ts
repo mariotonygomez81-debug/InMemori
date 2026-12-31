@@ -1192,3 +1192,24 @@ test("Hito 319 presents accessible editorial choices for people, pets and family
   assert.match(styles, /@media \(max-width: 700px\)[\s\S]*?\.inmemori-preview-category-grid \{ grid-template-columns: 1fr;/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.inmemori-preview-category-card \{ transition: none;/);
 });
+
+
+test("Hito 320 groups the creation form into clear, accessible editorial stages without changing draft fields", () => {
+  const previewForm = readFileSync(join(process.cwd(), "src/components/memorials/FreePreviewForm.tsx"), "utf8");
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(previewForm, /aria-labelledby="preview-details-title"/);
+  assert.match(previewForm, /id="preview-details-title">Dale identidad a la historia/);
+  assert.match(previewForm, /aria-labelledby="preview-dates-title"/);
+  assert.match(previewForm, /id="preview-dates-title">Fechas que forman parte de su vida/);
+  assert.match(previewForm, /aria-labelledby="preview-story-title"/);
+  assert.match(previewForm, /id="preview-story-title">Lo que querés conservar/);
+  assert.match(previewForm, /aria-labelledby="preview-gallery-title"/);
+  assert.match(previewForm, /id="preview-gallery-title">Elegí las imágenes que cuentan su historia/);
+  assert.match(previewForm, /category, story_purpose: storyPurpose, life_status: lifeStatus, full_name: name/);
+  assert.match(previewForm, /birth_date: birth \|\| null, death_date: death \|\| null, epitaph: epitaph \|\| null, biography_raw: story \|\| null/);
+  assert.match(previewForm, /<PreviewPhotoOrganizer files=\{photos\}/);
+  assert.match(styles, /Hito 320 — editorial grouping for the real creation form/);
+  assert.match(styles, /\.inmemori-preview-section-heading h3/);
+  assert.match(styles, /\.inmemori-preview-section input:focus-visible/);
+  assert.match(styles, /@media \(max-width: 639px\)[\s\S]*?\.inmemori-preview-section \{ gap: \.85rem;/);
+});

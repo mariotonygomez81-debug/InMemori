@@ -1647,3 +1647,54 @@ button, input, textarea, select { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .inmemori-preview-category-card { transition: none; }
 }
+
+
+/* Hito 320 — editorial grouping for the real creation form */
+.inmemori-preview-section {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.15rem;
+  border: 1px solid #E7E1D7;
+  border-radius: 1.25rem;
+  background: linear-gradient(145deg, #FFFEFC 0%, #F8F5EF 100%);
+}
+.inmemori-preview-section-heading { display: grid; gap: .32rem; }
+.inmemori-preview-section-heading > span {
+  color: #936B49;
+  font-size: .62rem;
+  font-weight: 850;
+  letter-spacing: .17em;
+}
+.inmemori-preview-section-heading h3 {
+  color: #20362F;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: clamp(1.12rem, 2vw, 1.4rem);
+  font-weight: 600;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+.inmemori-preview-section-heading p {
+  max-width: 42rem;
+  color: #68746C;
+  font-size: .76rem;
+  line-height: 1.55;
+}
+.inmemori-preview-section > label,
+.inmemori-preview-section > .grid { min-width: 0; }
+.inmemori-preview-section input:not([type="file"]),
+.inmemori-preview-section select,
+.inmemori-preview-section textarea { border-color: #DAD5CB; background: #FFFEFC; }
+.inmemori-preview-section input:focus-visible,
+.inmemori-preview-section select:focus-visible,
+.inmemori-preview-section textarea:focus-visible {
+  outline: 2px solid #946D49;
+  outline-offset: 2px;
+}
+.inmemori-preview-section input:disabled,
+.inmemori-preview-section select:disabled,
+.inmemori-preview-section textarea:disabled { background: #F1EFEA; }
+@media (max-width: 639px) {
+  .inmemori-preview-section { gap: .85rem; padding: .9rem; border-radius: 1rem; }
+  .inmemori-preview-section-heading h3 { font-size: 1.12rem; }
+}
