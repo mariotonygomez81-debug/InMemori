@@ -11345,3 +11345,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Commit de implementación: `f2acd05ce38ef214c9a526d32af2c531c85e9fba` en `main`.
 - Estado de verificación: pendiente CI automático y evidencia visual real en móvil/escritorio. No se declara el hito cerrado ni se incrementa el porcentaje ponderado hasta disponer de esas pruebas.
 - `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece solo lectura. Sin cambios de Supabase.
+
+
+### Hito 329 — diagnóstico y corrección de validación visual — 2026-12-31
+- La implementación de contraste del Hito 328 ya estaba en `main` (`f2acd05ce38ef214c9a526d32af2c531c85e9fba`): cápsula verde oscura translúcida, texto marfil, borde y sombra, con blur progresivo.
+- CI funcional #2453 (`53051363731`) terminó SUCCESS. CI visual #56 (`53051363739`) terminó FAILURE antes de llegar a la portada: el test existente de acciones rápidas buscaba un landmark `region` inexistente en `WorkspaceQuickActions` (el componente es un `section` etiquetado por su heading, pero Playwright no lo expuso con ese rol en el montaje aislado). No fue un fallo del estilo de etiquetas ni una regresión del producto.
+- Se corrigió el test para localizar `.inmemori-workspace-actions` y mantener comprobaciones de heading, tres enlaces, destinos, columnas responsive y ausencia de overflow. Se añadieron aserciones visuales explícitas para las dos etiquetas Personas/Mascotas: texto marfil, fondo verde oscuro translúcido, borde y forma de cápsula a 390/625/1440 px. Commit `5892604e6482475887483f240515c1d06803dcc2` en `main`; CI automático nuevo pendiente.
+- No se modificó `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md`. No se desplegó esta corrección. Porcentaje ponderado conservado en **77,30%** hasta CI y evidencia visual inspeccionada.
