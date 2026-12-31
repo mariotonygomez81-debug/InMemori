@@ -4934,3 +4934,11 @@ El resumen del Centro de Administración mantiene los cuatro indicadores princip
 - CI automático en curso: app-checks run `53044962843`; public-visual run `53044962820`. No registrar incremento ponderado hasta que ambos finalicen SUCCESS y se inspeccionen las capturas reales.
 - Matriz conservada provisionalmente en **77,29%**; no hay incremento atribuido antes de la evidencia completa.
 - Canva: se consultaron los diseños existentes Dirección visual InMemori `DAHfUfO9cb0` y Dashboard web `DAHfQ3wFY7Q`, sin editarlos ni duplicarlos. Figma confirma asiento View Starter, sin permiso de edición; no se alteró ni duplicó el archivo. No se modificó Render ni Supabase; no se desplegó.
+
+
+## Continuidad de construcción — Hitos 325 y 326 — 2026-12-31
+- Hito 325 cerrado con evidencia: CI app-checks run 53044962843 (#2445) SUCCESS y visual run 53044962820 (#55) SUCCESS sobre SHA 508aa94ab668abd8df51739eb246101172c961fd. Capturas Playwright reales de 390, 625 y 1440 px descargadas e inspeccionadas; tarjetas de Personas/Mascotas equilibradas, jerarquía editorial centrada y sin overflow detectado por las aserciones.
+- Matriz ponderada recalculada con evidencia: UI 89,6×15%=13,440; Historias 85,0×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70,0×10%=7,000. Total **77,300% = 77,30%**.
+- Hito 326 iniciado sobre main: las tarjetas de acciones rápidas del dashboard personal migran de anchors nativos a next/link, manteniendo destinos y contenido, para navegación interna de Next.js y continuidad app-like. Prueba de contrato añadida en tests/dashboard-workspace.test.ts. Commits: 821dc90721e27d0dbce7943e4e13e6903bf455e3 y e2f39310eb0f98f23cce58717b1022d4238d01aa.
+- Validación automática de Hito 326 pendiente al registrar: app-checks runs 53045540802 y 53045550802 estaban queued. No atribuir incremento hasta SUCCESS y evidencia suficiente.
+- No desplegar ni modificar Render/Supabase sin autorización. No ejecutar workflows manualmente.
