@@ -11088,3 +11088,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Porcentaje ponderado conservado en **76,69%**. La mejora no se suma hasta verificar el CI completo y su evidencia funcional.
 - Matriz vigente: UI 85,8×15%=12,87; Historias 85×20%=17,00; Administración 85,1×15%=12,765; Auth/privacidad 70,4×10%=7,04; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65,1×10%=6,51; Infraestructura 70×10%=7,00. Total 76,685%, redondeado 76,69%.
 - PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md consultado en solo lectura y sin modificaciones. Sin despliegue ni cambios en Render o Supabase. No se lanzó ni reintentó manualmente ningún workflow.
+
+### Cierre verificable Hitos 306 y 307 — CI #2405 SUCCESS (2026-12-31)
+- CI automático #2405 finalizó SUCCESS sobre el commit `7de67471d3ab2bb12f28caccc6709179bc64a4d4`, incluyendo TypeScript estricto, pruebas focalizadas, suite completa, ESLint y build de producción Next.js. Las 5 verificaciones quedaron verdes.
+- Hito 306: la prueba de recuperación del estado vacío de órdenes fue corregida para comprobar el JSX real; la funcionalidad y la cobertura se mantienen. Hito 307: foco de teclado y hover reforzados en acciones y filtros del Centro de Notificaciones, con prueba de contrato incluida en el mismo commit validado.
+- Evidencia funcional de UI acumulada: dos recorridos de recuperación/accesibilidad en áreas distintas del espacio personal (Órdenes y Notificaciones). Se actualiza únicamente la puntuación UI de 85,8 a 86,0; las demás áreas no cambian.
+- Matriz recalculada: UI 86,0×15%=12,90; Historias 85×20%=17,00; Administración 85,1×15%=12,765; Auth/privacidad 70,4×10%=7,04; Comercio/pagos 65×10%=6,50; B2B 70×10%=7,00; Multimedia/workers 65,1×10%=6,51; Infraestructura 70×10%=7,00. Total **76,715%**, redondeado **76,72%**.
+- Se conserva el carácter incremental y basado en evidencia del porcentaje. Mejoras Futuras permanece en solo lectura. No se desplegó ni modificó Render o Supabase. No se ejecutaron workflows manuales.
