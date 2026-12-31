@@ -1077,3 +1077,12 @@ test("notification empty state provides direct paths to orders and support", () 
   assert.match(notificationCenter, /href="\/dashboard\?section=soporte"[^>]*>Ir a soporte/);
   assert.match(notificationCenter, /focus-visible:outline/);
 });
+
+test("Hito 306 offers a direct way back to the complete order list after an empty filtered result", () => {
+  const emptyState = orderCollection.slice(orderCollection.indexOf(": <div className=\"rounded-xl bg-[#F7F3EB] p-4\">"));
+  assert.match(emptyState, /No hay órdenes que coincidan con la búsqueda\./);
+  assert.match(emptyState, /appliedQuery \|\| filter !== "all"/);
+  assert.match(emptyState, /onClick=\{\(\) => \{ setDraftQuery\(""); void changeFilter\("all", ""\); \}\}/);
+  assert.match(emptyState, /Ver todas las órdenes/);
+  assert.match(emptyState, /focus-visible:outline/);
+});
