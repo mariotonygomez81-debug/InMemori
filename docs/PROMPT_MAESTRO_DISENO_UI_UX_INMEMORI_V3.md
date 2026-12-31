@@ -2083,3 +2083,10 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Aplicación inicial: bloque de storytelling en portada con fotografía de vínculos familiares y mascotas, jerarquía editorial, cita de marca sobre fondo verde profundo y layout adaptable a escritorio/móvil. Se preserva la identidad cálida y sobria del sistema actual, evitando un look genérico de SaaS.
 - Requisitos técnicos: semántica `section`/`figure`/`figcaption`, textos alternativos, `loading=lazy`, legibilidad mediante degradados, transiciones discretas y desactivadas para usuarios con `prefers-reduced-motion`. Prueba de contrato agregada.
 - Validación automática CI #2421/#2422 y Visual #38 en curso al momento del registro; no declarar completitud ni incrementar el porcentaje hasta resultados definitivos. La referencia publicitaria no debe implicar que funcionalidades no implementadas ya existen.
+
+
+#### Hito 314 — capítulos visuales para iniciar una creación (2026-12-31)
+- Los accesos Personas, Mascotas y Familias deben sentirse como invitaciones editoriales diferenciadas, no como enlaces de texto: imagen auténtica, fotografía recortada con intención, numeración sutil, título serif, microcopy humano y CTA en bronce.
+- Layout responsive de tres columnas en escritorio, dos en tablet y una en móvil; superficies marfil, tinta verde profunda y bronce cálido. Las imágenes usan texto alternativo, lazy loading y recorte `object-fit: cover`; los controles mantienen semántica, navegación real, foco visible y soporte de reducción de movimiento.
+- La mejora se implementó en `ModernLandingShell.tsx` y `globals.css`; contrato agregado en `tests/dashboard-workspace.test.ts`. Commits: `9bc24832f9571e2051112270a86fd3f708b59954`, `0bd59bb98ffdcc55c3ca0edeb1c27cb36b8c64a9`, `03e4d61b6a58d628003cb8a4a52416af71e1cb06`.
+- Hito 313 validado con CI #2421/#2422 y Visual #37/#38 SUCCESS. Hito 314 permanece pendiente de CI #2423/#2424 y Visual #39; no elevar porcentaje antes de la validación definitiva.
