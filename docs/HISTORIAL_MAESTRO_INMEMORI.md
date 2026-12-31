@@ -10999,3 +10999,12 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - CI de Hito 302: Preview #2388 FAILURE en TypeScript estricto por TS2304 en tests/admin-console.test.ts (variable adminConsole no declarada); tests, ESLint y build omitidos. Public visual #27 SUCCESS en navegación/contraste a tres anchos. Render keepalive #439 seguía in_progress al último sondeo; no se declara resultado.
 - No se alteran roles, permisos, APIs, datos, pagos ni lógica Supabase. No hay cambios Render ni despliegue. Se revisaron los filtros: dashboard y tests activan preview-tests; dashboard activa public-visual; push a main activa keepalive HTTP. No se despachó ni reintentó ningún workflow.
 - Validación local no disponible en esta sesión. El nuevo CI automático deberá verificar TypeScript, pruebas, lint y build; no se anticipan resultados.
+
+
+### Hito 304 — corrección TypeScript y accesibilidad del dashboard móvil
+- Evidencia de partida: Preview #2389 (run 52945184683) falló en el paso TypeScript estricto con `tests/dashboard-workspace.test.ts(1065,14): TS2304 Cannot find name 'read'`; las pruebas de aplicación, ESLint y build quedaron omitidas. La causa se confirmó en los logs del job 163920884245. La corrección sustituye la llamada no definida por `readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8")`, preservando las aserciones.
+- UI P0: el contenedor móvil «Sección actual» del dashboard incorpora `aria-live="polite"` y `aria-atomic="true"` para comunicar cambios de sección a lectores de pantalla. No se crean rutas, consultas, roles, permisos ni estados persistentes.
+- Commits: corrección de test `970c3978f2e53c14e8c58880dbbea6311cef0f34`; anuncio accesible `252a542688d98121b5d95e63e906ddef17db3df0`.
+- La verificación CI posterior a estos commits queda pendiente de consultar. No se declara TypeScript, suite, ESLint, build ni inspección visual como aprobados hasta obtener los resultados automáticos. No se iniciaron ni reintentaron workflows manualmente.
+- Public visual #28 y Render Keepalive #440 del commit anterior estaban respectivamente en ejecución y pendiente al último sondeo; se deben consultar de nuevo. No se modificó Supabase ni Render y no se desplegó.
+- El porcentaje global permanece en 76,67% hasta validar la corrección y la mejora UI con CI. No se asigna incremento por código publicado sin verificación.
