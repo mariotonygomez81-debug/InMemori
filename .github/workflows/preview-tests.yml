@@ -133,6 +133,8 @@ jobs:
           NODE
       - name: TypeScript strict check
         run: npm run typecheck
+      - name: Focused Support Center contract tests
+        run: npm run test:support-center
       - name: Application, Wizard, commercial and biography AI tests
         run: npm run test:preview
       - name: ESLint
