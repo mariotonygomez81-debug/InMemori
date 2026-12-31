@@ -11354,3 +11354,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - No se modificó `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md`. No se desplegó esta corrección. Porcentaje ponderado conservado en **77,30%** hasta CI y evidencia visual inspeccionada.
 
 - Revisión visual adicional: al inspeccionar las capturas de 390, 625 y 1440 px se confirmó que las etiquetas de la galería se leen mejor, pero las etiquetas duplicadas del hero seguían con el tratamiento anterior. Se amplió la cápsula verde oscura translúcida, texto marfil, borde y sombra a `.inmemori-home-photo figcaption span`, y se amplió la prueba para verificar las cuatro etiquetas de ambos bloques en los tres anchos. Commits: CSS `8bf2cee5851f4b4a4286cdf81df18613993a179c`; test `e9223a3f0e406df1f0925d9e89823f47262cdb49`. CI automático pendiente. No se desplegó todavía; mantener 77,30%.
+
+### Hito 329 — cierre final — 2026-12-31
+- Corrección integral: etiquetas «Personas» y «Mascotas» de las dos tarjetas del hero y las dos tarjetas de la galería comparten cápsula verde oscura translúcida, texto marfil, borde, radio y sombra; las fotos permanecen visibles.
+- CI funcional #2454 (`53056325758`) SUCCESS y CI visual #57 (`53056325733`) SUCCESS sobre `e9223a3f0e406df1f0925d9e89823f47262cdb49`. Se corrigió el harness aislado de `WorkspaceQuickActions` mediante shim local de `next/link`, preservando validación de los tres destinos, columnas y overflow. No se retiraron pruebas.
+- Evidencia real: artefacto `public-visual` ID `18366924967`, 24 capturas; se inspeccionaron específicamente `home-390.png`, `home-625.png` y `home-1440.png`. Etiquetas legibles en las cuatro instancias; no se aprecia desbordamiento ni alteración de composición.
+- Render: deploy `dep-dcreep740ujc73c6rtl0`, commit `ba83f6ed544950828bd649f6105b09bb57d67b75`, build succeeded, estado final `live`; evento `deploy_ended` confirmado. Servicio principal `InMemori` en `https://inmemori.onrender.com`, AutoDeploy off y sin cambios de configuración.
+- Hito 329 cerrado. Matriz ponderada sin cambios: **77,30%**. Mejoras Futuras no se modificó.
