@@ -1213,3 +1213,22 @@ test("Hito 320 groups the creation form into clear, accessible editorial stages 
   assert.match(styles, /\.inmemori-preview-section input:focus-visible/);
   assert.match(styles, /@media \(max-width: 639px\)[\s\S]*?\.inmemori-preview-section \{ gap: \.85rem;/);
 });
+
+
+test("Hito 321 adds accessible stage navigation and prevents public header overlap without changing form data", () => {
+  const previewForm = readFileSync(join(process.cwd(), "src/components/memorials/FreePreviewForm.tsx"), "utf8");
+  const shell = readFileSync(join(process.cwd(), "src/components/marketing/ModernLandingShell.tsx"), "utf8");
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(previewForm, /<nav className="inmemori-preview-stage-nav" aria-label="Secciones del formulario">/);
+  for (const section of ["preview-details-title", "preview-dates-title", "preview-story-title", "preview-gallery-title"]) {
+    assert.match(previewForm, new RegExp('href="#' + section + '"'));
+  }
+  assert.match(previewForm, /className="inmemori-preview-form space-y-4/);
+  assert.match(shell, /className="inmemori-topbar relative z-10/);
+  assert.doesNotMatch(shell, /inmemori-topbar sticky top-0/);
+  assert.match(styles, /\.inmemori-preview-stage-nav a:focus-visible/);
+  assert.match(styles, /@media \(max-width: 639px\)[\s\S]*?\.inmemori-preview-stage-nav \{ grid-template-columns: repeat\(2/);
+  assert.match(styles, /\.inmemori-preview-form \{ scroll-margin-bottom:/);
+  assert.match(previewForm, /category, story_purpose: storyPurpose, life_status: lifeStatus, full_name: name/);
+  assert.match(previewForm, /birth_date: birth \|\| null, death_date: death \|\| null, epitaph: epitaph \|\| null, biography_raw: story \|\| null/);
+});

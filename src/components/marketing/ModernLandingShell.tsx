@@ -47,7 +47,7 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
       <ReferralCapture />
       <div className="min-h-screen">
         <div className="min-w-0">
-          <header className="inmemori-topbar sticky top-0 z-30 border-b px-4 py-3 backdrop-blur-xl sm:px-7 lg:px-10">
+          <header className="inmemori-topbar relative z-10 border-b px-4 py-3 backdrop-blur-xl sm:px-7 lg:px-10">
             <div className="flex items-center justify-between gap-4">
               <button type="button" className="inmemori-brand-link" onClick={() => navigate("inicio")} aria-label="InMemori, ir al inicio"><InMemoriLogo /></button>
               <nav className="hidden items-center gap-1 xl:flex" aria-label="Navegación principal">

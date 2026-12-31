@@ -197,7 +197,7 @@ export function FreePreviewForm() {
   }
 
   const draftStarted = Boolean(draftId);
-  return <form onSubmit={submit} className="space-y-4 rounded-3xl border border-slate/10 bg-white p-6 shadow-sm sm:p-8">
+  return <form onSubmit={submit} className="inmemori-preview-form space-y-4 rounded-3xl border border-slate/10 bg-white p-6 shadow-sm sm:p-8">
     <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Sin registro ni tarjeta</p><h2 className="mt-2 font-display text-2xl font-semibold">Crear vista previa gratis</h2><p className="mt-2 text-sm text-slate/60">Creá una historia privada para una persona o mascota, esté viva o sea un recuerdo, y mirá cómo quedaría antes de decidir.</p></div>
     {draftStarted && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Tu borrador está guardado. Podés continuar sin crear otro; los datos originales quedan protegidos mientras terminás de cargar las fotografías.</p>}
     <fieldset className="inmemori-preview-category" disabled={draftStarted || recovering || recoveryFailed}>
@@ -221,6 +221,12 @@ export function FreePreviewForm() {
         </button>
       </div>
     </fieldset>
+    <nav className="inmemori-preview-stage-nav" aria-label="Secciones del formulario">
+      <a href="#preview-details-title"><span>01</span><span>Datos principales</span></a>
+      <a href="#preview-dates-title"><span>02</span><span>Momentos</span></a>
+      <a href="#preview-story-title"><span>03</span><span>Recuerdos</span></a>
+      <a href="#preview-gallery-title"><span>04</span><span>Galería</span></a>
+    </nav>
     <section className="inmemori-preview-section" aria-labelledby="preview-details-title">
       <div className="inmemori-preview-section-heading"><span>01 · DATOS PRINCIPALES</span><h3 id="preview-details-title">Dale identidad a la historia</h3><p>Definí el propósito y contanos a quién querés recordar o celebrar.</p></div>
     <label className="block text-sm font-medium">¿Qué tipo de historia querés crear?
