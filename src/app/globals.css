@@ -1508,3 +1508,59 @@ button, input, textarea, select { font: inherit; }
   .inmemori-home-photo-pair { margin-bottom: .55rem; }
   .inmemori-home-hero-layout > div:nth-child(2) { margin-bottom: .15rem; }
 }
+
+
+/* Hito 318 — compact mobile hero demo keeps the story and actions in reach */
+@media (max-width: 639px) {
+  .inmemori-home-hero-layout {
+    min-height: 0;
+    gap: .9rem;
+    padding: 1rem;
+  }
+  .inmemori-home-hero-layout > div:first-child {
+    padding-top: .2rem;
+    padding-bottom: .2rem;
+  }
+  .inmemori-home-hero-layout > div:first-child h1 {
+    margin-top: 1rem;
+    font-size: clamp(2.35rem, 10.5vw, 2.85rem);
+    line-height: 1.04;
+  }
+  .inmemori-home-hero-layout > div:first-child > p {
+    margin-top: .9rem;
+    line-height: 1.65;
+  }
+  .inmemori-qr-demo > div.relative {
+    padding: .75rem;
+    border-radius: 1.25rem;
+  }
+  .inmemori-qr-demo .memorial-plaque {
+    max-width: 180px;
+    padding: .65rem;
+    border-radius: 1rem;
+  }
+  .inmemori-qr-demo .memorial-plaque > div {
+    padding: .75rem;
+    border-radius: .8rem;
+  }
+  .inmemori-qr-demo .memorial-plaque > div > div.relative {
+    width: 5.75rem;
+    height: 5.75rem;
+    margin-top: .75rem;
+  }
+  .inmemori-qr-demo .memorial-plaque svg {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+  .inmemori-qr-demo > div.relative > div[role="status"] {
+    margin-top: .7rem;
+    padding: .65rem;
+    gap: .5rem;
+  }
+  .inmemori-qr-demo > div.relative > button {
+    min-height: 2.65rem;
+    margin-top: .7rem;
+    padding: .6rem .85rem;
+    font-size: .8rem;
+  }
+}

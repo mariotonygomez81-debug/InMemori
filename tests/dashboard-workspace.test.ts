@@ -10,6 +10,7 @@ const orderCollection = readFileSync(join(process.cwd(), "src/components/dashboa
 const supportCenter = readFileSync(join(process.cwd(), "src/components/dashboard/SupportCenter.tsx"), "utf8");
 const orderStatusItem = readFileSync(join(process.cwd(), "src/components/dashboard/OrderStatusItem.tsx"), "utf8");
 const landing = readFileSync(join(process.cwd(), "src/components/marketing/LifeFirstLanding.tsx"), "utf8");
+const modernLandingShell = readFileSync(join(process.cwd(), "src/components/marketing/ModernLandingShell.tsx"), "utf8");
 const adminConsole = readFileSync(join(process.cwd(), "src/components/admin/AdminConsole.tsx"), "utf8");
 const publicStory = readFileSync(join(process.cwd(), "src/app/m/[slug]/page.tsx"), "utf8");
 const privatePreview = readFileSync(join(process.cwd(), "src/app/dashboard/memorials/[id]/preview/page.tsx"), "utf8");
@@ -1150,11 +1151,24 @@ test("Hito 315 gives memorial creation a premium, privacy-aware guided journey",
 test("Hito 317 brings the people-and-pets visual story before the hero copy on compact screens", () => {
   const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
   assert.match(styles, /Hito 317 — mobile-first editorial hero/);
-  assert.match(styles, /\.inmemori-home-hero-layout\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/s);
-  assert.match(styles, /\.inmemori-home-hero-layout\s*>\s*div:nth-child\(2\)\s*\{[^}]*order:\s*-1;/s);
+  assert.match(styles, /\.inmemori-home-hero-layout\s*\{[\s\S]*?display:\s*flex;[\s\S]*?flex-direction:\s*column;/);
+  assert.match(styles, /\.inmemori-home-hero-layout\s*>\s*div:nth-child\(2\)\s*\{[\s\S]*?order:\s*-1;/);
   assert.match(styles, /\.inmemori-home-photo-person\s*\{\s*height:\s*clamp\(/);
   assert.match(styles, /\.inmemori-home-photo-pet\s*\{\s*height:\s*clamp\(/);
-  assert.match(landing, /inmemori-home-photo-pair/);
-  assert.match(landing, /Personas/);
-  assert.match(landing, /Mascotas/);
+  assert.match(modernLandingShell, /inmemori-home-photo-pair/);
+  assert.match(modernLandingShell, /Personas/);
+  assert.match(modernLandingShell, /Mascotas/);
+});
+
+
+test("Hito 318 keeps the mobile hero compact without removing the interactive QR demonstration", () => {
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  const qrDemo = readFileSync(join(process.cwd(), "src/components/marketing/QrScanDemo.tsx"), "utf8");
+  assert.match(styles, /Hito 318 — compact mobile hero demo/);
+  assert.match(styles, /\.inmemori-home-hero-layout\s*\{[^}]*min-height:\s*0;/);
+  assert.match(styles, /\.inmemori-qr-demo \.memorial-plaque\s*\{[^}]*max-width:\s*180px;/);
+  assert.match(styles, /\.inmemori-qr-demo > div\.relative > button\s*\{[^}]*min-height:\s*2\.65rem;/);
+  assert.match(modernLandingShell, /<QrScanDemo\s*\/>/);
+  assert.match(qrDemo, /Simulá cómo el QR abre un homenaje digital/);
+  assert.match(qrDemo, /Simular escaneo QR/);
 });
