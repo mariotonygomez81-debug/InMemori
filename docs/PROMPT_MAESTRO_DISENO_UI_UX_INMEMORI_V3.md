@@ -2115,3 +2115,10 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - En móvil/tablet, la primera composición visible debe presentar primero la narrativa fotográfica que representa Personas y Mascotas; el titular y las acciones siguen inmediatamente después. No se acepta una portada donde el primer viewport sea únicamente un bloque extenso de texto.
 - La imagen debe conservar proporción fluida, recorte intencional y contraste suficiente; la versión escritorio conserva el hero editorial en dos columnas. El orden de lectura del DOM, textos alternativos, navegación, foco y reducción de movimiento deben seguir siendo accesibles.
 - Validar la portada real en 390×844 y 1440×900. El boceto Canva sirve como dirección visual, pero la aceptación requiere captura real de la aplicación.
+
+
+### Hito 318 — primer viewport móvil más compacto
+- En anchos de hasta 639 px, reducir el alto ocupado por el demo QR del hero mediante escala proporcional de la placa, QR, panel de estado y botón, sin ocultar ni retirar la simulación interactiva.
+- Mantener la secuencia visual de Personas/Mascotas, demostración QR, titular y CTA, pero evitar que la demostración desplace excesivamente el mensaje principal por debajo del primer viewport.
+- La mejora debe conservar teclado/foco, semántica, estado accesible, preferencia de movimiento reducido y comportamiento original. Desktop no debe recibir cambios visuales involuntarios.
+- Aceptación: CI completo y capturas reales 390×844 y 1440×900; comparar altura de hero, jerarquía, legibilidad y acciones visibles. Canva Dirección visual InMemori es la referencia; no duplicar diseños. Figma solo cuando se habilite edición del archivo original.

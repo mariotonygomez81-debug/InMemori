@@ -11210,3 +11210,12 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Se generó una referencia editable de dirección visual en Canva usando el Brand Kit disponible y el diseño existente de Dashboard web de InMemori como referencia. La generación está pendiente de finalización en Canva. Figma no se modificó: la cuenta conectada tiene asiento View Starter y no se dispone del enlace/clave del archivo original editable; no se crea un archivo paralelo.
 - CI del nuevo commit aún no disponible; no se registra como SUCCESS ni se aumenta el porcentaje. Base ponderada conservada: 76,76%.
 - No se desplegó ni se modificó Render o Supabase. PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md permanece en solo lectura y sin cambios.
+
+
+#### Hito 318 — compactación visual móvil y corrección de CI (2026-12-31)
+- Se verificó CI #2428: app-checks falló únicamente en TypeScript por los flags /s usados en dos regex del test nuevo del Hito 317 (TS1501). Los pasos posteriores se omitieron por dependencia del typecheck.
+- Se recuperó Visual #41 (run 53007822669) SUCCESS y su artefacto public-visual, con 15 capturas para 390, 625 y 1440 px. Revisión visual directa de home-390.png y home-1440.png: el hero editorial presenta fotografía de Personas y Mascotas antes del copy en móvil, y composición de dos columnas en escritorio.
+- Se corrigieron los regex sin reducir cobertura y se vinculó el test con ModernLandingShell.tsx, el componente real que renderiza la portada activa.
+- Se implementó ajuste CSS responsive del demo QR dentro del hero móvil: placa, QR, estado y botón más compactos, manteniendo el recorrido interactivo. Commit 6e87c09cf698f8d88ab5fc563a3ef46c20ac71df.
+- Dirección visual Canva localizada: Dirección visual InMemori (DAHfUfO9cb0, https://www.canva.com/d/s4Plo9s1Dj4ENTx), además del archivo existente Dashboard web de InMemori. Figma sigue sin edición habilitada (asiento View Starter); no se creó un archivo paralelo.
+- CI del commit Hito 318 y evidencia visual posterior quedan pendientes de verificación. Porcentaje conservado en 76,76%. No despliegue ni cambios en Render/Supabase; Mejoras Futuras no modificada.
