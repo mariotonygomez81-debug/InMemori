@@ -2062,3 +2062,10 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Se corrigió la aserción sin retirar cobertura: ahora comprueba las tres rutas en la declaración de priorityItems y mantiene las aserciones de estados, acciones, accesibilidad y foco. Commit correctivo: 6bfc4890303a0e56574104d85081e2c1307721b6. Se añadió además aria-atomic="true" al bloque de estado para anunciar la actualización completa como una unidad; commit cde234df505396eaedc1ca210f58167f912c034a.
 - Validación automática de la versión corregida en curso: CI #2415 (run 52978897498) para el commit de corrección, CI #2416 (run 52978917955) para el commit posterior con mejora aria-atomic, y visual #35 (run 52978918009) para el mismo commit cde234d. En la última consulta estaban IN_PROGRESS; no se consideran SUCCESS ni permiten aumentar el porcentaje todavía. La comprobación visual #34 (run 52978731596) también seguía IN_PROGRESS sobre el primer commit de interfaz.
 - Se mantiene el porcentaje **76,76%** y la matriz de Hito 310 hasta que el CI completo y la comprobación visual terminen satisfactoriamente. No se desplegó ni se modificó Render o Supabase; Mejoras Futuras permanece sin cambios.
+
+
+## Aplicación UI — HITO 312 — Accesos directos desde indicadores — 31/12/2026
+- Las tarjetas principales del resumen administrativo son accesos de navegación reales, no paneles estáticos: Órdenes y Pagos verificados conducen a Órdenes; Homenajes al directorio; Usuarios al directorio únicamente con acceso global. El alcance operativo no recibe una ruta de gobierno no autorizada.
+- Se utilizan botones semánticos, etiquetas accesibles, foco visible y estados de interacción discretos; el comportamiento funciona con teclado y táctil.
+- No se cambian consultas, APIs, datos, roles, permisos ni consentimientos. Se conserva la dirección Editorial Craft + Modern Spatial Web y la prioridad de accesibilidad y seguridad.
+- Prueba de contrato añadida en `tests/admin-console.test.ts`; CI pendiente de verificación completa. No incrementar el porcentaje ponderado antes de obtener evidencia verde.
