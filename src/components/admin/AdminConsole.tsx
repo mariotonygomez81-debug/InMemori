@@ -585,10 +585,12 @@ export function AdminConsole({accessScope,currentUserId,initialTab}:{accessScope
     {tab==="overview"&&<section className="mt-5 space-y-4" aria-label="Resumen de plataforma">
       <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#A66B4B]">VISTA GENERAL</p><h2 className="mt-1 font-display text-2xl font-semibold">Estado de la plataforma</h2><p className="mt-1 text-sm text-slate/60">Indicadores principales y actividad registrada.</p></div><span role="status" aria-live="polite" aria-atomic="true" className="rounded-full border border-[#4A5D4E]/15 bg-white/70 px-3 py-1.5 text-xs font-semibold text-slate/60">{loading?"Actualizando datos":"Datos del servidor"}</span></div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {[
-          ["Órdenes",metrics?.totalOrders,"#17232B"],["Pagos verificados",metrics?.verifiedPaidOrders,"#4A5D4E"],
-          ["Homenajes",metrics?.totalMemorials,"#8B6845"],["Usuarios",metrics?.registeredUsers,"#596B72"]
-        ].map(([label,value,tone])=><article key={String(label)} className="min-w-0 rounded-2xl border border-[#4A5D4E]/15 bg-[#FAF9F6] p-3 shadow-[0_14px_35px_-30px_rgba(23,35,43,.5)] sm:p-4"><p className="min-h-9 text-xs font-semibold leading-5 text-slate/60">{label}</p><p className="mt-1 text-3xl font-semibold tabular-nums" style={{color:String(tone)}}>{value??(loading?"…":"—")}</p></article>)}
+        {([
+          ["Órdenes",metrics?.totalOrders,"#17232B","orders","Abrir órdenes registradas"],
+          ["Pagos verificados",metrics?.verifiedPaidOrders,"#4A5D4E","orders","Abrir órdenes y pagos verificados"],
+          ["Homenajes",metrics?.totalMemorials,"#8B6845","memorials","Abrir directorio de homenajes"],
+          ["Usuarios",metrics?.registeredUsers,"#596B72",accessScope==="global"?"users":"overview",accessScope==="global"?"Abrir directorio de usuarios":"Los usuarios se consultan desde el acceso global"]
+        ] as const).map(([label,value,tone,target,description])=><button type="button" key={label} onClick={()=>selectTab(target)} aria-label={description} title={description} className="min-w-0 rounded-2xl border border-[#4A5D4E]/15 bg-[#FAF9F6] p-3 text-left shadow-[0_14px_35px_-30px_rgba(23,35,43,.5)] transition hover:border-[#8B6845]/45 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845] sm:p-4"><span className="flex min-h-9 items-start justify-between gap-2 text-xs font-semibold leading-5 text-slate/60"><span>{label}</span><span aria-hidden="true" className="text-[#8B6845]">↗</span></span><span className="mt-1 block text-3xl font-semibold tabular-nums" style={{color:String(tone)}}>{value??(loading?"…":"—")}</span></button>)}
       </div>
       <section aria-label="Revisión prioritaria" aria-live="polite" aria-atomic="true" className="rounded-2xl border border-[#B88655]/25 bg-[#F7F1E7] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
