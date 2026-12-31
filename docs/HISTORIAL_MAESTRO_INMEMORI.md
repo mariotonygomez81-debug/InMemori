@@ -11316,3 +11316,12 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Se añadió prueba contractual a tests/dashboard-workspace.test.ts que exige Next Link, los tres destinos y ausencia de anchor nativo para esas tarjetas.
 - Commits 821dc90721e27d0dbce7943e4e13e6903bf455e3 y e2f39310eb0f98f23cce58717b1022d4238d01aa. Runs automáticos app-checks 53045540802 y 53045550802 quedaron queued; el hito permanece abierto hasta su resultado final.
 - Matriz conservada en **77,30%** sin incremento por Hito 326 hasta validar. No se desplegó ni modificó Render/Supabase; no se despacharon workflows manuales.
+
+### Hito 326 — cierre validado — 2026-12-31
+- Runs automáticos 53045540802 (#2446) y 53045550802 (#2447), ambos en `main`, concluyeron SUCCESS. En los dos: TypeScript estricto, pruebas focalizadas y funcionales, ESLint y build de producción verdes. Sin fallos ni reducción de cobertura.
+- Navegación interna de acciones rápidas preservada mediante `next/link` y protegida por test contractual. Se mantiene 77,30%; no se atribuye mejora ponderada a este ajuste aislado.
+
+### Hito 327 — jerarquía responsive del estado de historias — 2026-12-31 (validación pendiente)
+- Se reorganizó el grupo de estado en cada tarjeta de `StoryCollection`: etiqueta y explicación quedan juntas, con ancho completo en móvil y ancho máximo/alineación derecha en escritorio. No cambian datos, API, permisos, privacidad ni acciones.
+- Prueba contractual nueva en `tests/dashboard-workspace.test.ts`. Commits `5ea46706265074d1e13bf9bf8ac6c45c65597409` y `5661510f5e458650003248c19d7b38ccc7224be7`.
+- CI automático disparado por pushes; registrar sus resultados definitivos antes de cerrar. Matriz conservada en **77,30%**. Sin deploy, sin cambios Render/Supabase y sin ejecución manual de workflows.
