@@ -696,16 +696,16 @@ test("admin current section position is derived from the visible authorized tab 
 
 test("global user directory lets administrators recover from an empty or narrow search without losing the directory",()=>{
   const ui=read("src/components/admin/AdminConsole.tsx");
-  assert.match(ui,/usersAppliedQuery&&<button type="button" onClick=\{\(\)=>\{setUsersQuery\("");void searchUsers\("");\}\}/);
-  assert.match(ui,/>Ver todos los usuarios<\/button>/);
-  assert.match(ui,/disabled=\{usersSearching\|\|usersLoadingMore\}/);
-  assert.match(ui,/aria-live="polite" aria-atomic="true" className="mt-1 text-xs text-slate\/50"/);
-  assert.match(ui,/focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-\[#4A5D4E\]/);
+  assert.ok(ui.includes('usersAppliedQuery&&<button type="button" onClick={()=>{setUsersQuery("");void searchUsers("");}}'));
+  assert.ok(ui.includes(">Ver todos los usuarios</button>"));
+  assert.ok(ui.includes("disabled={usersSearching||usersLoadingMore}"));
+  assert.ok(ui.includes('aria-live="polite" aria-atomic="true" className="mt-1 text-xs text-slate/50"'));
+  assert.ok(ui.includes("focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A5D4E]"));
   const searchStart=ui.indexOf("async function searchUsers(search=usersQuery)");
   const searchEnd=ui.indexOf("async function loadMoreUsers()",searchStart);
   assert.ok(searchStart>=0&&searchEnd>searchStart);
   const search=ui.slice(searchStart,searchEnd);
-  assert.match(search,/const normalized=search\.trim\(\)/);
-  assert.match(search,/if\(normalized\)params\.set\("q",normalized\)/);
-  assert.match(search,/setUsersAppliedQuery\(normalized\)/);
+  assert.ok(search.includes("const normalized=search.trim()"));
+  assert.ok(search.includes('if(normalized)params.set("q",normalized)'));
+  assert.ok(search.includes("setUsersAppliedQuery(normalized)"));
 });
