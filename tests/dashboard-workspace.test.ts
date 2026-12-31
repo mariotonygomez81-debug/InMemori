@@ -19,6 +19,7 @@ const editMemorialEditor = readFileSync(join(process.cwd(), "src/components/memo
 
 test("member workspace identifies the current section on compact screens", () => {
   assert.match(dashboard, /aria-label="Sección actual"/);
+  assert.match(dashboard, /aria-label="Sección actual" aria-live="polite" aria-atomic="true"/);
   assert.match(dashboard, /\{sectionTitles\[selectedSection\]\}/);
   assert.match(dashboard, /lg:hidden/);
   assert.match(dashboard, />Privado<\/span>/);
@@ -1062,7 +1063,7 @@ test("Hito 302 displays contextual progress through the validated personal works
 
 
 test("dashboard summary offers direct actions to create and revisit personal stories",()=>{
-  const page=read("src/app/dashboard/page.tsx");
+  const page=readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
   assert.match(page,/Crear una historia <ArrowUpRight/);
   assert.match(page,/href="\/dashboard\?section=historias"[\s\S]*?Ver mis historias/);
   assert.match(page,/min-h-11[\s\S]*?focus-visible:outline/);
