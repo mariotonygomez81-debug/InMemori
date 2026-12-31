@@ -2194,3 +2194,11 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 - Canva: consultar Dirección visual InMemori DAHfUfO9cb0 y Dashboard web DAHfQ3wFY7Q; respetar superficies claras, verde profundo, bronce, jerarquía editorial y accesibilidad. Figma no editable con asiento View Starter; no crear archivo alternativo.
 - Matriz ponderada: UI 89,5×15%=13,425; Historias 85×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7,000. Global **77,29%** (77,285%).
 - No desplegar ni modificar Render/Supabase sin autorización. Mejoras Futuras solo lectura.
+
+
+### Hito 325 — proporciones equivalentes y composición editorial centrada en portada
+- En el hero público, las tarjetas de Personas y Mascotas deben tener idéntico ancho y alto en todos los breakpoints; no dar menor protagonismo visual a Mascotas.
+- La galería editorial debe centrar el encabezado y la firma de marca. La tarjeta verde debe ofrecer un ancho de lectura suficiente, line-height cómodo y wrapping natural; en móvil debe colocarse debajo de las dos tarjetas fotográficas, ocupando ambas columnas, sin cortes ni overflow.
+- Validar en 390, 625 y 1440 px: dimensiones de las tarjetas con diferencia máxima de 1 px, alineación centrada y texto/firma dentro de sus contenedores. Inspeccionar capturas reales; conservar accesibilidad, foco y reduced-motion.
+- Implementación actual en `src/app/globals.css`; pruebas en `tests/visual/public-navigation.mjs`. CI app-checks run `53044962843` y public-visual run `53044962820` en curso al registrar el hito. Matriz sin incremento, base **77,29%** hasta evidencia verde.
+- Dirección visual: Canva Dirección visual InMemori `DAHfUfO9cb0` y Dashboard web `DAHfQ3wFY7Q`, ya existentes. Figma solo cuando el archivo original permita edición; no crear copias. No desplegar ni modificar Render/Supabase.
