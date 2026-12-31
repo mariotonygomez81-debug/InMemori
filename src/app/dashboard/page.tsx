@@ -161,6 +161,45 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </div>
             </div>
 
+            <section aria-labelledby="workspace-actions-title" className="inmemori-workspace-actions mt-6">
+              <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#8B6845]">Un espacio para cada recuerdo</p>
+                  <h2 id="workspace-actions-title" className="mt-1 font-display text-xl font-semibold tracking-tight text-[#20352E] sm:text-2xl">¿Qué te gustaría hacer hoy?</h2>
+                </div>
+                <span className="text-xs text-[#68736B]">Tus próximos pasos, siempre a mano</span>
+              </div>
+              <div className="inmemori-workspace-action-grid">
+                <Link href="/dashboard?section=crear" className="inmemori-workspace-action-card group">
+                  <span className="inmemori-workspace-action-icon"><Heart size={19} aria-hidden="true"/></span>
+                  <span className="inmemori-workspace-action-copy">
+                    <span className="inmemori-workspace-action-kicker">01 · COMENZAR</span>
+                    <span className="inmemori-workspace-action-title">Crear una historia</span>
+                    <span className="inmemori-workspace-action-description">Personas, mascotas y familias: cada vínculo tiene su lugar.</span>
+                  </span>
+                  <ArrowUpRight className="inmemori-workspace-action-arrow" size={19} aria-hidden="true"/>
+                </Link>
+                <Link href="/dashboard?section=historias" className="inmemori-workspace-action-card group">
+                  <span className="inmemori-workspace-action-icon"><FileText size={19} aria-hidden="true"/></span>
+                  <span className="inmemori-workspace-action-copy">
+                    <span className="inmemori-workspace-action-kicker">02 · CONSERVAR</span>
+                    <span className="inmemori-workspace-action-title">Volver a tus historias</span>
+                    <span className="inmemori-workspace-action-description">Revisá tus borradores y encontrá tus publicaciones.</span>
+                  </span>
+                  <ArrowUpRight className="inmemori-workspace-action-arrow" size={19} aria-hidden="true"/>
+                </Link>
+                <Link href="/dashboard?section=ordenes" className="inmemori-workspace-action-card group">
+                  <span className="inmemori-workspace-action-icon"><ShoppingBag size={19} aria-hidden="true"/></span>
+                  <span className="inmemori-workspace-action-copy">
+                    <span className="inmemori-workspace-action-kicker">03 · ACOMPAÑAR</span>
+                    <span className="inmemori-workspace-action-title">Seguir tus órdenes</span>
+                    <span className="inmemori-workspace-action-description">Consultá el estado de tus compras y entregas.</span>
+                  </span>
+                  <ArrowUpRight className="inmemori-workspace-action-arrow" size={19} aria-hidden="true"/>
+                </Link>
+              </div>
+            </section>
+
             <div className="mt-6 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
               <article className="inmemori-workspace-stat flex min-w-0 flex-col rounded-[1.5rem] border border-[#17232B]/10 bg-[#FAF9F6] p-5 shadow-[0_16px_50px_-40px_rgba(23,35,43,.5)]">
                 <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-500">Mis historias</span><Heart size={18} className="text-amber-700" aria-hidden="true" /></div>

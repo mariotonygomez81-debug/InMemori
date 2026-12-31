@@ -1232,3 +1232,20 @@ test("Hito 321 adds accessible stage navigation and prevents public header overl
   assert.match(previewForm, /category, story_purpose: storyPurpose, life_status: lifeStatus, full_name: name/);
   assert.match(previewForm, /birth_date: birth \|\| null, death_date: death \|\| null, epitaph: epitaph \|\| null, biography_raw: story \|\| null/);
 });
+
+
+test("Hito 322 adds premium, accessible quick paths to the three core personal workspace journeys", () => {
+  const page = readFileSync(join(process.cwd(), "src/app/dashboard/page.tsx"), "utf8");
+  const styles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  assert.match(page, /aria-labelledby="workspace-actions-title"/);
+  assert.match(page, /¿Qué te gustaría hacer hoy\?/);
+  assert.match(page, /href="\/dashboard\?section=crear" className="inmemori-workspace-action-card group"/);
+  assert.match(page, /href="\/dashboard\?section=historias" className="inmemori-workspace-action-card group"/);
+  assert.match(page, /href="\/dashboard\?section=ordenes" className="inmemori-workspace-action-card group"/);
+  assert.match(page, /Personas, mascotas y familias/);
+  assert.match(styles, /Hito 322 — premium quick paths in the private personal workspace/);
+  assert.match(styles, /\.inmemori-workspace-action-card:focus-visible/);
+  assert.match(styles, /@media \(max-width: 1023px\)[\s\S]*?\.inmemori-workspace-action-grid \{ grid-template-columns: repeat\(2/);
+  assert.match(styles, /@media \(max-width: 639px\)[\s\S]*?\.inmemori-workspace-action-grid \{ grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.inmemori-workspace-action-card, \.inmemori-workspace-action-arrow/);
+});

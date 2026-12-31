@@ -1751,3 +1751,95 @@ button, input, textarea, select { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .inmemori-preview-stage-nav a { scroll-behavior: auto; transition: none; }
 }
+
+
+/* Hito 322 — premium quick paths in the private personal workspace */
+.inmemori-workspace-action-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .8rem;
+}
+.inmemori-workspace-action-card {
+  display: grid;
+  min-width: 0;
+  min-height: 9.25rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .8rem;
+  padding: 1.05rem;
+  border: 1px solid rgb(74 93 78 / 15%);
+  border-radius: 1.2rem;
+  background: linear-gradient(145deg, #FFFEFC 0%, #F8F5EF 100%);
+  box-shadow: 0 12px 34px -28px rgb(23 35 43 / 45%);
+  color: #20352E;
+  text-decoration: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease, background 180ms ease;
+}
+.inmemori-workspace-action-card:hover {
+  border-color: rgb(184 134 85 / 55%);
+  background: #FFFEFC;
+  box-shadow: 0 18px 42px -28px rgb(23 35 43 / 35%);
+  transform: translateY(-2px);
+}
+.inmemori-workspace-action-card:focus-visible {
+  outline: 2px solid #8B6845;
+  outline-offset: 3px;
+}
+.inmemori-workspace-action-icon {
+  display: grid;
+  width: 2.65rem;
+  height: 2.65rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgb(139 104 69 / 16%);
+  border-radius: .9rem;
+  background: #EEE7DC;
+  color: #76502F;
+}
+.inmemori-workspace-action-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .35rem;
+}
+.inmemori-workspace-action-kicker {
+  color: #8B6845;
+  font-size: .58rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+.inmemori-workspace-action-title {
+  color: #20352E;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.12rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.inmemori-workspace-action-description {
+  color: #68736B;
+  font-size: .76rem;
+  line-height: 1.55;
+}
+.inmemori-workspace-action-arrow {
+  margin-top: .35rem;
+  color: #9A7048;
+  transition: transform 180ms ease;
+}
+.inmemori-workspace-action-card:hover .inmemori-workspace-action-arrow { transform: translate(2px, -2px); }
+@media (max-width: 1023px) {
+  .inmemori-workspace-action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 639px) {
+  .inmemori-workspace-actions { margin-top: 1.15rem; }
+  .inmemori-workspace-actions > div:first-child > span { display: none; }
+  .inmemori-workspace-action-grid { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  .inmemori-workspace-action-card { min-height: 0; grid-template-columns: auto minmax(0, 1fr) auto; gap: .7rem; padding: .85rem; border-radius: 1rem; }
+  .inmemori-workspace-action-icon { width: 2.4rem; height: 2.4rem; border-radius: .75rem; }
+  .inmemori-workspace-action-title { font-size: 1.04rem; }
+  .inmemori-workspace-action-description { font-size: .72rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inmemori-workspace-action-card, .inmemori-workspace-action-arrow { transition: none; }
+  .inmemori-workspace-action-card:hover { transform: none; }
+}
