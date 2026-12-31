@@ -1095,3 +1095,19 @@ test("Hito 307 exposes visible keyboard focus for notification filters and actio
   assert.match(notificationCenter, /aria-pressed=\{filter === "unread"\}/);
   assert.match(notificationCenter, /Cargar más avisos/);
 });
+
+const marketingLanding = readFileSync(join(process.cwd(), "src/components/marketing/ModernLandingShell.tsx"), "utf8");
+const globalStyles = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+
+test("public landing tells an emotional visual story for people and pets", () => {
+  assert.match(marketingLanding, /aria-labelledby="inmemori-story-heading"/);
+  assert.match(marketingLanding, /Cada vínculo deja una historia/);
+  assert.match(marketingLanding, /Hay momentos que merecen/);
+  assert.match(marketingLanding, /Personas/);
+  assert.match(marketingLanding, /Mascotas/);
+  assert.match(marketingLanding, /loading="lazy"/);
+  assert.match(globalStyles, /\.inmemori-story-gallery/);
+  assert.match(globalStyles, /\.inmemori-story-card-main/);
+  assert.match(globalStyles, /@media \(max-width: 700px\)/);
+  assert.match(globalStyles, /prefers-reduced-motion: reduce/);
+});
