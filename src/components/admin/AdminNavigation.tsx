@@ -24,6 +24,14 @@ export function AdminNavigation({ groups, active, onSelect }: {
   const activeLabel = groups.flatMap(group => group.items).find(([id]) => id === active)?.[1] ?? "Resumen";
   const [expanded, setExpanded] = useState<string | null>(activeGroup ?? null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sectionQuery, setSectionQuery] = useState("");
+  const normalizedQuery = sectionQuery.trim().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase();
+  const visibleGroups = groups.map(group => ({
+    ...group,
+    items: group.label.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase().includes(normalizedQuery)
+      ? group.items
+      : group.items.filter(([, label]) => label.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase().includes(normalizedQuery))
+  })).filter(group => group.items.length > 0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const prefix = useId();
@@ -43,14 +51,24 @@ export function AdminNavigation({ groups, active, onSelect }: {
   }, []);
 
   function choose(id: AdminTab) {
+    setSectionQuery("");
     onSelect(id);
     if (drawerOpen) setDrawerOpen(false);
   }
 
   function navigation(mode: "desktop" | "drawer") {
     return <nav aria-label="Secciones administrativas" className="inmemori-admin-sections">
-      {groups.map((group, index) => {
-        const open = expanded === group.label;
+      <div className="mb-3 rounded-xl border border-white/15 bg-white/5 p-2">
+        <label htmlFor={`${prefix}-${mode}-section-search`} className="mb-1 block px-1 text-xs font-semibold text-[#E0CEAF]">Buscar sección</label>
+        <div className="flex items-center gap-2">
+          <input id={`${prefix}-${mode}-section-search`} type="search" value={sectionQuery} onChange={event => setSectionQuery(event.target.value)} placeholder="Ej. usuarios, pagos, soporte" autoComplete="off" className="min-h-10 min-w-0 flex-1 rounded-lg border border-white/15 bg-[#142820] px-3 text-sm text-[#FAF8F3] placeholder:text-[#B9C5BA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9D4B1]" />
+          {sectionQuery && <button type="button" aria-label="Limpiar búsqueda de secciones" onClick={() => setSectionQuery("")} className="min-h-10 rounded-lg px-2 text-xs font-semibold text-[#E9D4B1] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9D4B1]">Limpiar</button>}
+        </div>
+        {normalizedQuery && <p role="status" aria-live="polite" className="mt-2 px-1 text-xs text-[#D5E0D5]">{visibleGroups.reduce((total, group) => total + group.items.length, 0)} secciones encontradas</p>}
+      </div>
+      {visibleGroups.length === 0 && <p role="status" className="rounded-lg border border-white/15 px-3 py-4 text-sm text-[#E4E9E2]">No hay secciones que coincidan. Probá con otro término.</p>}
+      {visibleGroups.map((group, index) => {
+        const open = normalizedQuery.length > 0 || expanded === group.label;
         const panelId = `${prefix}-${mode}-${index}`;
         return <div key={group.label} className="inmemori-admin-group">
           <button type="button" className="inmemori-admin-group-toggle" aria-expanded={open} aria-controls={panelId}
