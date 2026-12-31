@@ -4577,3 +4577,8 @@ Canva queda incorporado como herramienta complementaria obligatoria del flujo de
 ## HITO 295 — robustez del cierre de sesión
 
 Al implementar el cierre de sesión, contemplar tanto errores retornados por el proveedor de autenticación como rechazos de red/promesas. Todo estado de carga debe restablecerse en un bloque de finalización garantizado; los errores deben mostrarse mediante feedback accesible y sin exponer mensajes internos. La navegación posterior al cierre solo se realiza tras confirmación de éxito. Mantener las pruebas existentes y revisar los filtros de workflows antes de tocar rutas; no asumir cuota gratuita de Actions ni ejecutar workflows manualmente.
+
+
+## HITO 296 — no habilitar una nueva solicitud de eliminación si no se pudo verificar el estado previo
+
+En la interfaz de privacidad, el formulario para crear una solicitud nueva solo se muestra después de que la consulta autenticada al estado actual haya respondido correctamente. Si la consulta falla, mostrar el error, explicar que no se habilita el alta para evitar duplicados y ofrecer reintento explícito. No interpretar un error de lectura como ausencia de solicitudes. Mantener la API y sus controles de unicidad como autoridad final; no hacer escrituras remotas adicionales.
