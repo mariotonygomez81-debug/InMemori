@@ -749,7 +749,7 @@ test("admin overview metric cards are keyboard-accessible shortcuts to their rea
   assert.match(ui,/\["Pagos verificados",metrics\?\.verifiedPaidOrders,"#4A5D4E","orders","Abrir órdenes y pagos verificados"\]/);
   assert.match(ui,/\["Homenajes",metrics\?\.totalMemorials,"#8B6845","memorials","Abrir directorio de homenajes"\]/);
   assert.match(ui,/accessScope==="global"\?"users":"overview"/);
-  assert.match(ui,/onClick=\(\)=>selectTab\(target\)/);
+  assert.match(ui,/onClick=\{\(\)=>selectTab\(target\)\}/);
   assert.match(ui,/aria-label=\{description\}/);
   assert.match(ui,/focus-visible:outline-2/);
   assert.match(ui,/<button type="button" key=\{label\}/);
