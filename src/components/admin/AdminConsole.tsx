@@ -590,7 +590,7 @@ export function AdminConsole({accessScope,currentUserId,initialTab}:{accessScope
           ["Homenajes",metrics?.totalMemorials,"#8B6845"],["Usuarios",metrics?.registeredUsers,"#596B72"]
         ].map(([label,value,tone])=><article key={String(label)} className="min-w-0 rounded-2xl border border-[#4A5D4E]/15 bg-[#FAF9F6] p-3 shadow-[0_14px_35px_-30px_rgba(23,35,43,.5)] sm:p-4"><p className="min-h-9 text-xs font-semibold leading-5 text-slate/60">{label}</p><p className="mt-1 text-3xl font-semibold tabular-nums" style={{color:String(tone)}}>{value??(loading?"…":"—")}</p></article>)}
       </div>
-      <section aria-label="Revisión prioritaria" aria-live="polite" className="rounded-2xl border border-[#B88655]/25 bg-[#F7F1E7] p-4">
+      <section aria-label="Revisión prioritaria" aria-live="polite" aria-atomic="true" className="rounded-2xl border border-[#B88655]/25 bg-[#F7F1E7] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#8B6845]">ATENCIÓN OPERATIVA</p><h3 className="mt-1 font-display text-lg font-semibold">Revisión prioritaria</h3><p className="text-xs text-slate/60">Incidencias detectadas en los indicadores del servidor, con acceso directo a su área.</p></div>
           <span className="rounded-full border border-[#8B6845]/20 bg-white/70 px-3 py-1.5 text-xs font-semibold text-[#6E5037]">{metrics===null?(loading?"Consultando…":"Sin datos"):priorityItems.length?priorityItems.length+" áreas para revisar":"Sin incidencias detectadas"}</span>
