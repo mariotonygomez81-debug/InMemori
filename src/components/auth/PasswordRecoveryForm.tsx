@@ -39,8 +39,16 @@ export function PasswordRecoveryForm({ mode }: { mode: "request" | "update" }) {
         setMessage("Tu contraseña fue actualizada. Ya podés ingresar con ella.");
         window.setTimeout(() => { router.replace("/login"); router.refresh(); }, 900);
       }
-    } catch {
-      setError("No se pudo completar la operación. Verificá el enlace y tus datos, e intentá nuevamente.");
+    } catch (caught) {
+      const localValidationMessages = [
+        "Ingresá un correo electrónico válido.",
+        "La contraseña debe tener al menos 8 caracteres.",
+        "Las contraseñas no coinciden."
+      ];
+      const isLocalValidationError = caught instanceof Error && localValidationMessages.includes(caught.message);
+      setError(isLocalValidationError
+        ? (caught as Error).message
+        : "No se pudo completar la operación. Verificá el enlace y tus datos, e intentá nuevamente.");
     } finally { setBusy(false); }
   }
 
