@@ -11161,3 +11161,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 **Producción:** Hito 311 desplegado en Render como `dep-dcr6b1nlot8c73cm3ov0`, commit `6700bbf30b1bbda1327a77d13d51aa7444370bfa`, estado `live`. El Hito 312 no se despliega en esta etapa. Supabase no fue modificado.
 
 **Porcentaje ponderado:** se conserva 76,76% hasta que el CI y la evidencia funcional del Hito 312 queden verificados.
+
+
+#### Hito 313 — corrección de aserción del Hito 312 y validación pendiente (2026-12-31)
+- La verificación definitiva de Hito 312 confirmó CI #2417 SUCCESS (TypeScript estricto, suite de pruebas, ESLint y build de producción) y Visual #36 SUCCESS (navegación/contraste a tres anchos). CI #2418 terminó FAILURE por una única aserción en `tests/admin-console.test.ts`: el patrón no contemplaba las llaves JSX del atributo `onClick`. Los otros 518 tests pasaron; TypeScript pasó, mientras ESLint y build quedaron omitidos por el fallo de la suite.
+- Corrección de la aserción, sin retirar cobertura: `onClick=\{\(\)=>selectTab\(target\)\}`. Se conservan comprobaciones de destinos, permisos por alcance, nombres accesibles, foco visible y botones semánticos. Commit correctivo `410f6abfd8d29b6f6208db958edbc855e5f11e91`.
+- CI automático posterior #2419 (run `52990088478`) está QUEUED sobre el commit correctivo; todavía no hay resultado definitivo. No se declara cerrado Hito 312 ni se aumenta el porcentaje hasta que el CI completo posterior y la comprobación visual aplicable estén verdes. Matriz base conservada: UI 86,2×15%=12,930; Historias 85,0×20%=17,000; Administración 85,2×15%=12,780; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70,0×10%=7,000. Total 76,760%, redondeado **76,76%**.
+- Los cuatro documentos maestros se consultaron desde `main`; Mejoras Futuras continúa solo lectura y no se modificó. No se desplegó ni se modificó Render o Supabase. La siguiente mejora P0 UI-first independiente queda pendiente de la validación verde del commit correctivo.
