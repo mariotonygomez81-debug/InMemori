@@ -11189,3 +11189,9 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - La barra representa únicamente la posición dentro del recorrido, no la finalización de formularios. Se conservan los cambios de etapa y la semántica accesible; se añade contrato de prueba para estructura, progreso, privacidad y navegación.
 - Commits: `06fce7552972127bb5dbd02243a2236d33071e2a`, `d02355eeb1cf79f7f5cb5b2348bbec0a7dbce09a`.
 - Hito 314 verificado con CI #2423/#2424/#2425 y Visual #39/#40, todos SUCCESS. Hito 315 CI #2426 queued; no hay resultado final todavía. Matriz ponderada permanece en 76,76% hasta CI y evidencia visual. Sin deploy ni cambios Render/Supabase; Mejoras Futuras no modificada.
+
+
+#### Hito 316 — corrección de prueba de recorrido premium (2026-12-31)
+- CI #2426 falló en una aserción del test Hito 315: la prueba esperaba una cadena CSS convencional, pero el JSX contiene la clase Tailwind arbitraria con guiones bajos para espacios. El resto de la suite registró 521 pruebas aprobadas de 522; TypeScript y pruebas focalizadas pasaron.
+- Se ajustó el patrón para validar la clase real `bg-[linear-gradient(135deg,#FBF8F1_0%,#F2EEE5_100%)]`, sin eliminar cobertura ni modificar el componente. Commit `7bfc6aaf583a95ca0b954dd0c133355ea52891ca`.
+- Queda pendiente validar el CI automático posterior y Visual #41. Porcentaje ponderado sin cambio: **76,76%**. Sin despliegue ni cambios en Render/Supabase; Mejoras Futuras no se modificó.
