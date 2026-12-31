@@ -152,8 +152,8 @@ try {
       await page.getByRole("heading", { name: "Una vida merece ser contada." }).waitFor();
     }
     assert.equal(await login.getAttribute("href"), "/login");
-    const categoryLabels = page.locator(".inmemori-story-card figcaption span");
-    assert.equal(await categoryLabels.count(), 2, `Both people and pets gallery labels must be present at ${width}`);
+    const categoryLabels = page.locator(".inmemori-story-card figcaption span, .inmemori-home-photo figcaption span");
+    assert.equal(await categoryLabels.count(), 4, `Both hero and gallery labels for people and pets must be present at ${width}`);
     const labelStyles = await categoryLabels.evaluateAll(elements => elements.map(el => {
       const style = getComputedStyle(el);
       return { color: style.color, background: style.backgroundColor, border: style.borderTopWidth, radius: style.borderTopLeftRadius };
