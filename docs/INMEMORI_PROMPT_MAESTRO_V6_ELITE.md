@@ -4811,3 +4811,9 @@ El resumen del Centro de Administración mantiene los cuatro indicadores princip
 - CI #2426 (run `53000418278`) terminó FAILURE: TypeScript estricto y pruebas focalizadas pasaron; la suite amplia reportó 521/522 aprobadas y una sola falla en el contrato Hito 315. La aserción buscaba un gradiente CSS sin considerar que el componente usa la clase Tailwind arbitraria `bg-[linear-gradient(135deg,#FBF8F1_0%,#F2EEE5_100%)]`; no se detectó fallo funcional del componente.
 - Corregida únicamente la expresión regular de la prueba, sin quitar ni debilitar cobertura. Commit `7bfc6aaf583a95ca0b954dd0c133355ea52891ca`. La ejecución automática posterior y Visual #41 deben verificarse antes de cerrar el hito.
 - Se conserva la matriz ponderada y el **76,76%** hasta evidencia funcional y visual definitiva. No desplegar ni modificar Render/Supabase.
+
+
+#### Hito 316 — verificación de CI corregido (2026-12-31)
+- CI #2427 (run `53002907110`) finalizó **SUCCESS**. Job `app-checks` completó correctamente: TypeScript estricto, pruebas focalizadas, pruebas de aplicación/wizard/comercial/biografía IA, ESLint y build de producción Next.js.
+- La corrección del contrato de gradiente quedó validada. La evidencia Visual #41 no pudo localizarse en los resultados accesibles de GitHub (sin issue, artefacto o registro identificable); por tanto no se declara validación visual completa.
+- Mantener el porcentaje ponderado en **76,76%**. No iniciar otra mejora P0 hasta recuperar/verificar Visual #41, según el criterio de cierre del hito. Sin despliegue ni cambios en Render/Supabase; Mejoras Futuras solo lectura.
