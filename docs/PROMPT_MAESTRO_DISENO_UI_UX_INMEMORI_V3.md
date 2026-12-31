@@ -2242,3 +2242,6 @@ Las etiquetas de categoría en las tarjetas públicas de Personas y Mascotas deb
 
 ### Hito 329 — aplicación consistente de contraste
 El tratamiento de alto contraste debe ser consistente en las etiquetas «Personas» y «Mascotas» tanto en el par fotográfico del hero como en las tarjetas de la galería. La prueba visual verifica las cuatro instancias a 390, 625 y 1440 px, para evitar que el ajuste se aplique solo a una de las dos presentaciones.
+
+### Hito 329 — cierre de evidencia
+Las etiquetas de categoría de Personas/Mascotas se verificaron en el hero y en la galería a 390, 625 y 1440 px. CI visual #57 y suite funcional #2454 concluyeron SUCCESS; las capturas reales se inspeccionaron y el despliegue principal de Render quedó LIVE. Se conserva el porcentaje global de 77,30% al tratarse de una mejora de legibilidad y no de una nueva capacidad funcional.
