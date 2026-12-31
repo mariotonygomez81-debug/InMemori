@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useCallback, useEffect, useState } from "react";
+import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 
 type Photo = { id: string; sort_order: number; created_at: string; mime_type: string | null; byte_size: number | null; url: string | null };
@@ -24,6 +24,8 @@ function isGalleryState(value: unknown): value is GalleryState {
 }
 
 export function PaidMemorialPhotoGallery({ memorialId, published = false }: { memorialId: string; published?: boolean }) {
+  const galleryRequestId = useRef(0);
+  const galleryContextId = useRef(0);
   const [gallery, setGallery] = useState<GalleryState | null>(null);
   const [busy, setBusy] = useState(false);
   const [restoringPhotoId, setRestoringPhotoId] = useState<string | null>(null);
@@ -34,8 +36,10 @@ export function PaidMemorialPhotoGallery({ memorialId, published = false }: { me
   const readOnly = published || gallery?.published === true;
 
   const refresh = useCallback(async () => {
+    const requestId = ++galleryRequestId.current;
     const response = await fetch("/api/memorials/" + memorialId + "/photos", { cache: "no-store" });
     const result: unknown = await response.json();
+    if (requestId !== galleryRequestId.current) return;
     if (!response.ok) {
       // Preserve verified photos during transient failures, but clear private media on denied or missing access.
       if ([401, 403, 404].includes(response.status)) setGallery(null);
@@ -44,39 +48,67 @@ export function PaidMemorialPhotoGallery({ memorialId, published = false }: { me
       throw new Error(message);
     }
     if (!isGalleryState(result)) throw new Error("La respuesta de la galería está incompleta. Volvé a intentar.");
-    setGallery(result);
+    if (requestId === galleryRequestId.current) setGallery(result);
   }, [memorialId]);
 
-  useEffect(() => { refresh().catch(e => setError(e instanceof Error ? e.message : "Error al cargar la galería.")); }, [refresh]);
+  useEffect(() => {
+    const contextId = ++galleryContextId.current;
+    galleryRequestId.current += 1;
+    setGallery(null);
+    setBusy(false);
+    setRestoringPhotoId(null);
+    setRestorationConsent(false);
+    setRestoredPreview(null);
+    setError("");
+    setMessage("");
+    void refresh().catch(e => {
+      if (contextId === galleryContextId.current) {
+        setError(e instanceof Error ? e.message : "Error al cargar la galería.");
+      }
+    });
+    return () => {
+      if (galleryContextId.current === contextId) galleryContextId.current += 1;
+      galleryRequestId.current += 1;
+    };
+  }, [refresh]);
   useEffect(() => () => {
     if (restoredPreview) URL.revokeObjectURL(restoredPreview.url);
   }, [restoredPreview]);
 
-  async function refreshAfterConfirmedMutation(successMessage: string, refreshErrorMessage: string) {
+  async function refreshAfterConfirmedMutation(successMessage: string, refreshErrorMessage: string, contextId: number) {
+    if (contextId !== galleryContextId.current) return;
     setMessage(successMessage);
     try {
       await refresh();
     } catch (e) {
+      if (contextId !== galleryContextId.current) return;
       const detail = e instanceof Error ? e.message : "No se pudo actualizar la lectura.";
       setError(refreshErrorMessage + " " + detail);
     }
   }
 
   async function uploadFile(file: File, replaceMediaId?: string) {
+    const contextId = galleryContextId.current;
+    const targetMemorialId = memorialId;
     setBusy(true); setError(""); setMessage("");
     try {
       const body = new FormData(); body.set("file", file);
       if (replaceMediaId) body.set("replaceMediaId", replaceMediaId);
-      const response = await fetch("/api/memorials/" + memorialId + "/photos", { method: "POST", body });
+      const response = await fetch("/api/memorials/" + targetMemorialId + "/photos", { method: "POST", body });
       const result = await response.json();
+      if (contextId !== galleryContextId.current) return;
       if (!response.ok) throw new Error(result.error || "No se pudo cargar la fotografía.");
       if (replaceMediaId && restoredPreview?.photoId === replaceMediaId) setRestoredPreview(null);
       await refreshAfterConfirmedMutation(
         result.message || (replaceMediaId ? "Fotografía reemplazada. La original quedó en la cola de limpieza segura." : "Fotografía guardada."),
-        "La fotografía se guardó, pero no se pudo actualizar la galería."
+        "La fotografía se guardó, pero no se pudo actualizar la galería.",
+        contextId
       );
-    } catch (e) { setError(e instanceof Error ? e.message : "No se pudo cargar la fotografía."); }
-    finally { setBusy(false); }
+    } catch (e) {
+      if (contextId === galleryContextId.current) setError(e instanceof Error ? e.message : "No se pudo cargar la fotografía.");
+    } finally {
+      if (contextId === galleryContextId.current) setBusy(false);
+    }
   }
 
   async function upload(event: ChangeEvent<HTMLInputElement>, replaceMediaId?: string) {
@@ -91,25 +123,31 @@ export function PaidMemorialPhotoGallery({ memorialId, published = false }: { me
       setError("Confirmá el consentimiento antes de enviar la fotografía al servicio de IA.");
       return;
     }
+    const contextId = galleryContextId.current;
+    const targetMemorialId = memorialId;
     setRestoringPhotoId(photo.id); setError(""); setMessage("");
     try {
       const response = await fetch("/api/ai/restore-photo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ memorialId, mediaId: photo.id, consent: true })
+        body: JSON.stringify({ memorialId: targetMemorialId, mediaId: photo.id, consent: true })
       });
+      if (contextId !== galleryContextId.current) return;
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
         throw new Error(result.error || "No se pudo restaurar la fotografía.");
       }
       const blob = await response.blob();
+      if (contextId !== galleryContextId.current) return;
       if (!blob.size || blob.size > 5 * 1024 * 1024) throw new Error("La imagen restaurada supera el tamaño permitido.");
       const url = URL.createObjectURL(blob);
       setRestoredPreview({ photoId: photo.id, blob, url, mimeType: blob.type });
       setMessage("Vista restaurada lista. La fotografía original todavía no fue modificada.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo restaurar la fotografía.");
-    } finally { setRestoringPhotoId(null); }
+      if (contextId === galleryContextId.current) setError(e instanceof Error ? e.message : "No se pudo restaurar la fotografía.");
+    } finally {
+      if (contextId === galleryContextId.current) setRestoringPhotoId(null);
+    }
   }
 
   async function saveRestored(photoId: string) {
@@ -122,30 +160,42 @@ export function PaidMemorialPhotoGallery({ memorialId, published = false }: { me
 
   async function reorder(index: number, direction: -1 | 1) {
     if (!gallery) return;
+    const contextId = galleryContextId.current;
+    const targetMemorialId = memorialId;
     const next = [...gallery.photos]; const target = index + direction;
     if (target < 0 || target >= next.length) return;
     [next[index], next[target]] = [next[target], next[index]];
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/memorials/" + memorialId + "/photos", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ photoIds: next.map(photo => photo.id) }) });
+      const response = await fetch("/api/memorials/" + targetMemorialId + "/photos", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ photoIds: next.map(photo => photo.id) }) });
       const result = await response.json();
+      if (contextId !== galleryContextId.current) return;
       if (!response.ok) throw new Error(result.error || "No se pudo ordenar la galería.");
-      await refreshAfterConfirmedMutation("Orden de fotografías guardado.", "El orden se guardó, pero no se pudo actualizar la galería.");
-    } catch (e) { setError(e instanceof Error ? e.message : "No se pudo ordenar la galería."); }
-    finally { setBusy(false); }
+      await refreshAfterConfirmedMutation("Orden de fotografías guardado.", "El orden se guardó, pero no se pudo actualizar la galería.", contextId);
+    } catch (e) {
+      if (contextId === galleryContextId.current) setError(e instanceof Error ? e.message : "No se pudo ordenar la galería.");
+    } finally {
+      if (contextId === galleryContextId.current) setBusy(false);
+    }
   }
 
   async function remove(mediaId: string) {
     if (!window.confirm("¿Eliminar esta fotografía de la galería?")) return;
+    const contextId = galleryContextId.current;
+    const targetMemorialId = memorialId;
     setBusy(true); setError(""); setMessage("");
     try {
-      const response = await fetch("/api/memorials/" + memorialId + "/photos", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId }) });
+      const response = await fetch("/api/memorials/" + targetMemorialId + "/photos", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId }) });
       const result = await response.json();
+      if (contextId !== galleryContextId.current) return;
       if (!response.ok) throw new Error(result.error || "No se pudo eliminar la fotografía.");
       if (restoredPreview?.photoId === mediaId) setRestoredPreview(null);
-      await refreshAfterConfirmedMutation("Eliminación de fotografía programada.", "La eliminación quedó programada, pero no se pudo actualizar la galería.");
-    } catch (e) { setError(e instanceof Error ? e.message : "No se pudo eliminar la fotografía."); }
-    finally { setBusy(false); }
+      await refreshAfterConfirmedMutation("Eliminación de fotografía programada.", "La eliminación quedó programada, pero no se pudo actualizar la galería.", contextId);
+    } catch (e) {
+      if (contextId === galleryContextId.current) setError(e instanceof Error ? e.message : "No se pudo eliminar la fotografía.");
+    } finally {
+      if (contextId === galleryContextId.current) setBusy(false);
+    }
   }
 
   return <section className="inmemori-paid-photo-gallery mt-8 border-t border-slate/10 pt-7" aria-labelledby="paid-gallery-title" aria-busy={busy || restoringPhotoId !== null}>
