@@ -31,8 +31,9 @@ try {
     await page.goto("http://127.0.0.1:3000", { waitUntil: "networkidle", timeout: 120000 });
     await page.evaluate(() => { document.body.innerHTML = '<main class="inmemori-workspace min-h-screen p-4 sm:p-7 lg:p-10"><div id="workspace-quick-actions-root"></div></main>'; });
     await page.addScriptTag({ content: quickActionsBundle.outputFiles[0].text });
-    const section = page.getByRole("region", { name: "¿Qué te gustaría hacer hoy?" });
-    await section.waitFor();
+    const section = page.locator(".inmemori-workspace-actions");
+    await section.waitFor({ state: "visible" });
+    await section.getByRole("heading", { name: "¿Qué te gustaría hacer hoy?" }).waitFor();
     assert.equal(await section.getByRole("link").count(), 3);
     for (const [label, href] of [
       ["Crear una historia", "/dashboard?section=crear"],
@@ -140,6 +141,18 @@ try {
       await page.getByRole("heading", { name: "Una vida merece ser contada." }).waitFor();
     }
     assert.equal(await login.getAttribute("href"), "/login");
+    const categoryLabels = page.locator(".inmemori-story-card figcaption span");
+    assert.equal(await categoryLabels.count(), 2, `Both people and pets gallery labels must be present at ${width}`);
+    const labelStyles = await categoryLabels.evaluateAll(elements => elements.map(el => {
+      const style = getComputedStyle(el);
+      return { color: style.color, background: style.backgroundColor, border: style.borderTopWidth, radius: style.borderTopLeftRadius };
+    }));
+    for (const [index, style] of labelStyles.entries()) {
+      assert.equal(style.color, "rgb(255, 249, 239)", `Gallery label ${index + 1} must use high-contrast ivory text at ${width}`);
+      assert.ok(style.background.startsWith("rgba(18, 35, 29, 0.8"), `Gallery label ${index + 1} must use a dark translucent background at ${width}`);
+      assert.equal(style.border, "1px", `Gallery label ${index + 1} must retain its separating border at ${width}`);
+      assert.notEqual(style.radius, "0px", `Gallery label ${index + 1} must retain its pill shape at ${width}`);
+    }
     const pairedPhotos = await page.locator(".inmemori-home-photo-pair").evaluate(el => {
       const people = el.querySelector(".inmemori-home-photo-person").getBoundingClientRect();
       const pets = el.querySelector(".inmemori-home-photo-pet").getBoundingClientRect();
