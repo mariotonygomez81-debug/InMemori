@@ -161,13 +161,13 @@ export function NotificationCenter() {
           <p className="mt-1 text-xs text-slate-400">{items.length} avisos cargados · páginas de {PAGE_SIZE}</p>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => void load(0, false, filter)} disabled={loading || loadingMore || Boolean(busy)} className="min-h-10 rounded-full border border-slate-200 px-4 text-xs font-semibold text-slate-700 disabled:opacity-50">{loading ? "Actualizando…" : "Actualizar"}</button>
-          {unreadCount > 0 && <button type="button" onClick={() => void markRead()} disabled={loading || loadingMore || Boolean(busy)} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white disabled:opacity-50"><CheckCheck size={14}/>Leer todas</button>}
+          <button type="button" onClick={() => void load(0, false, filter)} disabled={loading || loadingMore || Boolean(busy)} className="min-h-10 rounded-full border border-slate-200 px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A66B4B] disabled:opacity-50">{loading ? "Actualizando…" : "Actualizar"}</button>
+          {unreadCount > 0 && <button type="button" onClick={() => void markRead()} disabled={loading || loadingMore || Boolean(busy)} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white transition hover:bg-[#31424B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A66B4B] disabled:opacity-50"><CheckCheck size={14}/>Leer todas</button>}
         </div>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar notificaciones">
-        <button type="button" onClick={() => changeFilter("all")} aria-pressed={filter === "all"} disabled={loading || loadingMore || Boolean(busy)} className={filter === "all" ? "min-h-10 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white" : "min-h-10 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 disabled:opacity-50"}>Todos</button>
+        <button type="button" onClick={() => changeFilter("all")} aria-pressed={filter === "all"} disabled={loading || loadingMore || Boolean(busy)} className={filter === "all" ? "min-h-10 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A66B4B]" : "min-h-10 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A66B4B] disabled:opacity-50"}>Todos</button>
         <button type="button" onClick={() => changeFilter("unread")} aria-pressed={filter === "unread"} disabled={loading || loadingMore || Boolean(busy)} className={filter === "unread" ? "min-h-10 rounded-full bg-[#17232B] px-4 text-xs font-semibold text-white" : "min-h-10 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 disabled:opacity-50"}>Sin leer</button>
       </div>
 
@@ -191,14 +191,14 @@ export function NotificationCenter() {
                   <time dateTime={item.created_at} className="mt-2 block text-xs text-slate-400">{formatDate(item.created_at) ?? "Fecha no disponible"}</time>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <Link href={destination} className="text-xs font-bold text-amber-800 underline-offset-4 hover:underline">{item.notification_type === "support_reply" ? "Ver conversación" : "Ver pedido"}</Link>
-                    {!item.read_at && <button type="button" onClick={() => void markRead(item.id)} disabled={Boolean(busy) || loadingMore} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 underline-offset-4 hover:underline disabled:opacity-50">{busy === item.id ? "Actualizando…" : <><Check size={13}/>Marcar como leída</>}</button>}
+                    {!item.read_at && <button type="button" onClick={() => void markRead(item.id)} disabled={Boolean(busy) || loadingMore} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A66B4B] disabled:opacity-50">{busy === item.id ? "Actualizando…" : <><Check size={13}/>Marcar como leída</>}</button>}
                   </div>
                 </div>
               </div>
             </li>;
           })}
         </ul>}
-      {nextOffset !== null && <div className="mt-5 flex justify-center"><button type="button" onClick={() => void load(nextOffset, true, filter)} disabled={loading || loadingMore || Boolean(busy)} className="min-h-11 rounded-full border border-[#17232B]/20 bg-white px-5 text-sm font-semibold text-[#17232B] disabled:opacity-50">{loadingMore ? "Cargando…" : "Cargar más avisos"}</button></div>}
+      {nextOffset !== null && <div className="mt-5 flex justify-center"><button type="button" onClick={() => void load(nextOffset, true, filter)} disabled={loading || loadingMore || Boolean(busy)} className="min-h-11 rounded-full border border-[#17232B]/20 bg-white px-5 text-sm font-semibold text-[#17232B] transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A66B4B] disabled:opacity-50">{loadingMore ? "Cargando…" : "Cargar más avisos"}</button></div>}
     </div>
   );
 }
