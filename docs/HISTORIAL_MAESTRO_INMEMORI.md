@@ -11303,3 +11303,16 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Commits en `main`: `aefce00968e0fdd851d1530756b9d1030fcad2d2` y `508aa94ab668abd8df51739eb246101172c961fd`.
 - CI app-checks `53044962843` y Public navigation and visual contrast `53044962820` estaban IN_PROGRESS al registrar esta nota; pendiente resultado terminal y revisión de capturas. No se incrementa el porcentaje: matriz conservada en 77,29% provisional.
 - Canva: consultadas las dos referencias existentes de InMemori; no se crearon diseños paralelos. Figma: asiento View Starter sin permiso de edición. Sin cambios en Render/Supabase ni despliegue.
+
+
+### Hito 325 — cierre de equilibrio visual de portada — 2026-12-31
+- CI final: app-checks run 53044962843 (#2445) SUCCESS y visual run 53044962820 (#55) SUCCESS, ambos sobre SHA 508aa94ab668abd8df51739eb246101172c961fd.
+- Capturas reales Playwright del artefacto 18361698765 (24 PNG) descargadas e inspeccionadas. Se revisaron home-390.png, home-625.png, home-1440.png y admin-support-master-detail-390.png; la portada conserva jerarquía y encuadre, Personas/Mascotas reciben el mismo espacio y el texto editorial queda centrado. El test visual verifica igualdad de dimensiones, alineación y ausencia de overflow a 390/625/1440.
+- Se cierra la matriz: UI 89,6×15%=13,440; Historias 85×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7,000. Global **77,30%** (77,300 exacto; anterior 77,285%).
+- No hubo despliegue ni cambios de Render/Supabase. Canva y Figma no se modificaron; se respetaron las referencias existentes y la ausencia de permiso de edición en Figma.
+
+### Hito 326 — navegación interna de acciones rápidas del dashboard — 2026-12-31
+- Se reemplazaron anchors nativos por next/link en src/components/dashboard/WorkspaceQuickActions.tsx, conservando los tres destinos (crear, historias y órdenes) y la estructura visual, para usar navegación interna de Next.js.
+- Se añadió prueba contractual a tests/dashboard-workspace.test.ts que exige Next Link, los tres destinos y ausencia de anchor nativo para esas tarjetas.
+- Commits 821dc90721e27d0dbce7943e4e13e6903bf455e3 y e2f39310eb0f98f23cce58717b1022d4238d01aa. Runs automáticos app-checks 53045540802 y 53045550802 quedaron queued; el hito permanece abierto hasta su resultado final.
+- Matriz conservada en **77,30%** sin incremento por Hito 326 hasta validar. No se desplegó ni modificó Render/Supabase; no se despacharon workflows manuales.
