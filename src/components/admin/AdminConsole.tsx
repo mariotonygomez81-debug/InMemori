@@ -599,6 +599,19 @@ export function AdminConsole({accessScope,currentUserId,initialTab}:{accessScope
           ] as const).map(([target,label])=><button key={target} type="button" onClick={()=>selectTab(target)} className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-[#4A5D4E]/15 bg-white px-3 py-3 text-left text-xs font-semibold text-[#263A34] transition hover:border-[#4A5D4E]/35 hover:bg-[#F5F2EB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A5D4E]"><span>{label}</span><span aria-hidden="true">→</span></button>)}
         </div>
       </div>
+      {accessScope==="global"&&<div className="rounded-2xl border border-[#B88655]/25 bg-gradient-to-br from-[#F7F1E7] to-[#FAF9F6] p-4" aria-label="Accesos de gobierno">
+        <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#8B6845]">GOBIERNO Y CONFIANZA</p><h3 className="mt-1 font-display text-lg font-semibold">Control global de la plataforma</h3><p className="text-xs text-slate/60">Accesos directos a cuentas, autorizaciones, trazabilidad y cumplimiento.</p></div>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+          {([
+            ["users","Usuarios","Consultar cuentas y perfiles"],
+            ["access","Permisos","Gestionar accesos auditados"],
+            ["audit","Auditoría","Revisar cambios administrativos"],
+            ["privacy","Privacidad","Atender solicitudes de titulares"],
+            ["plans","Planes","Administrar catálogo y precios"],
+            ["render-review","Archivos MP4","Revisar entregas privadas"]
+          ] as const).map(([target,label,description])=><button key={target} type="button" onClick={()=>selectTab(target)} aria-label={"Abrir "+label+": "+description} className="flex min-h-[76px] flex-col items-start justify-between gap-2 rounded-xl border border-[#B88655]/20 bg-white/90 px-3 py-3 text-left transition hover:border-[#8B6845]/50 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B6845]"><span className="text-xs font-bold text-[#263A34]">{label}</span><span className="text-[10px] leading-4 text-slate/55">{description}</span></button>)}
+        </div>
+      </div>}
       <div className="rounded-2xl border border-[#4A5D4E]/15 bg-[#FAF9F6] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-display text-lg font-semibold">Más indicadores</h3><p className="text-xs text-slate/55">Pagos, publicaciones y procesos de contenido.</p></div><button type="button" onClick={()=>setShowAllMetrics(value=>!value)} aria-expanded={showAllMetrics} className="min-h-10 rounded-full border border-[#4A5D4E]/20 bg-white px-4 py-2 text-xs font-bold text-[#263A34]">{showAllMetrics?"Ocultar indicadores":"Ver indicadores"}</button></div>
         {showAllMetrics&&<div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-3">

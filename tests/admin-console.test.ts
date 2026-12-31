@@ -709,3 +709,15 @@ test("global user directory lets administrators recover from an empty or narrow 
   assert.ok(search.includes('if(normalized)params.set("q",normalized)'));
   assert.ok(search.includes("setUsersAppliedQuery(normalized)"));
 });
+
+test("global admin overview exposes direct, permission-scoped governance shortcuts",()=>{
+  const ui=read("src/components/admin/AdminConsole.tsx");
+  const start=ui.indexOf('{accessScope==="global"&&<div className="rounded-2xl border border-[#B88655]/25 bg-gradient-to-br');
+  const end=ui.indexOf('aria-label="Accesos de gobierno"',start);
+  assert.ok(start>=0&&end>start,"governance shortcuts must be gated by global access");
+  const section=ui.slice(start,ui.indexOf('aria-label="Accesos de gobierno"',start)+'aria-label="Accesos de gobierno"'.length);
+  for(const target of ['["users","Usuarios"','["access","Permisos"','["audit","Auditoría"','["privacy","Privacidad"','["plans","Planes"','["render-review","Archivos MP4"']) assert.ok(section.includes(target),"missing global shortcut: "+target);
+  assert.match(section,/onClick=\{\(\)=>selectTab\(target\)\}/);
+  assert.match(section,/aria-label=\{"Abrir "\+label\+": "\+description\}/);
+  assert.match(section,/focus-visible:outline/);
+});
