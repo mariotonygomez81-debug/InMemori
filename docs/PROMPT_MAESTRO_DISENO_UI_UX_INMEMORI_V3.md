@@ -2235,3 +2235,7 @@ El contador de vigencia de enlaces de fotos, audios, videos y artefactos QR debe
 
 ### HITO 328 — legibilidad de categorías en fotografía
 Las etiquetas de categoría «Personas» y «Mascotas» deben conservar contraste independiente de la fotografía subyacente. Se establece una cápsula de fondo oscuro translúcido y texto marfil con borde y sombra discreta, manteniendo la estética editorial premium. Verificar la solución en 390, 625 y 1440 px; no depender exclusivamente de filtros de desenfoque no soportados.
+
+
+### Hito 329 — criterio de prueba visual de contraste
+Las etiquetas de categoría en las tarjetas públicas de Personas y Mascotas deben verificarse en los tres anchos de referencia (390, 625 y 1440 px). La prueba automatizada comprueba que ambas etiquetas existen y que conservan texto marfil de alto contraste, cápsula verde oscura translúcida, borde de separación y radio redondeado. Una validación visual que se interrumpe en una prueba ajena al componente no permite cerrar el hito: primero se corrige el selector del test manteniendo las verificaciones de navegación y responsive, después se inspeccionan las capturas generadas.
