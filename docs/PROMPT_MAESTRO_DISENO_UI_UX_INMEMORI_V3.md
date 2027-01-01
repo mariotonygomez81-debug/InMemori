@@ -2350,3 +2350,12 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - Administración: precio, retención, límites, disponibilidad de canales y avisos deben ser configurables desde un panel autorizado; nunca exponer secretos ni destinos descifrados en el panel de auditoría.
 - Accesibilidad: controles con etiquetas, estados anunciados, navegación por teclado, contraste y diseño responsive. Evitar que el contenido sensible quede visible en notificaciones o vistas públicas.
 - No representar como conectado WhatsApp, Instagram, Facebook o correo hasta que cada adaptador oficial esté habilitado y probado. Distinguir “aceptado por proveedor” de “entregado”.
+
+
+## HITO 348 — experiencia de compra de cápsulas privadas (2027-01-01)
+
+- El checkout de entrega privada es una compra adicional, separada de la contratación de Esencial/Homenaje/Legado; no debe aparecer como parte de un plan sin confirmación explícita del catálogo.
+- Antes de enviar al proveedor, la futura interfaz debe mostrar precio vigente en ARS, días de retención, límites de adjuntos, canales realmente habilitados y condiciones de vencimiento. No inventar precios ni mostrar CTA habilitado si el catálogo no está configurado.
+- El cliente solo envía capsuleId y clave idempotente. Importe, retención, titularidad y memorial se resuelven en servidor; la confirmación visual posterior debe distinguir pendiente de pago y pago aprobado.
+- El retorno desde Mercado Pago nunca debe marcar la compra como pagada ni activar entregas. El estado de pago se presenta desde la consulta persistida y verificada por backend.
+- No se implementó todavía la pantalla visual ni los formularios de destinatarios/adjuntos. Mantener el diseño editorial InMemori, responsive y accesible; no mostrar destinos sensibles ni datos privados en URLs, notificaciones o vistas públicas.
