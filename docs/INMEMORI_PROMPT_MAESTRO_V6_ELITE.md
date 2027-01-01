@@ -5304,3 +5304,13 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - La nueva ejecución focalizada #53200381651 sobre `052d31ca2b67f08e9eb516bc237551d8614fe3a8` finalizó **SUCCESS**. PostgreSQL 16.16 aplicó 0300/0400/0500/0600 desde base limpia; pasó el marker `private_capsule_postgres_integration_ok` y todas las aserciones de RLS/grants, bucket privado, compra idempotente, titularidad, pago aprobado, destinatario, adjunto, canal bloqueado, límites NULL, vencimiento, cola de limpieza y eliminación de metadata solo tras confirmación.
 - Worker supervisor #53200381724 SUCCESS. App-checks #53200207608 SUCCESS. La ejecución #53200227766 quedó FAILURE por el conflicto ambiguo de storage_path que se corrigió antes de #53200381651.
 - La integración es PostgreSQL descartable con bucket simulado a nivel de catálogo; no es prueba de subida/descarga de bytes contra Supabase Storage remoto. Supabase remoto permanece sin migraciones ni bucket privado. Render no se modifica ni despliega. Baseline global final **77,43%**.
+
+
+## HITO 357 — ampliación de contratos de cápsulas privadas (2027-01-01)
+
+- Continuar desde main y baseline ponderado 77,43%. Se mantienen los cuatro documentos maestros como referencia; Mejoras Futuras se consulta en modo lectura y no se modifica.
+- La integración PostgreSQL descartable amplía la comprobación de grants (SELECT/INSERT/UPDATE/DELETE) para anon y authenticated, RLS habilitada, acceso de service_role, titularidad de cápsulas, rutas de adjuntos, límites del catálogo, MIME permitido, leases de cleanup y reembolsos.
+- Corregir el guard de jobs para permitir exclusivamente la cancelación terminal de un job existente cuando se conserva purchase_id, recipient_id y channel. La cancelación debe poder ejecutarse después de que la compra pase a refunded/expired; ninguna creación ni actualización operativa queda exenta de compra activa y canal verificado.
+- La integración PostgreSQL usa un servicio descartable de CI. La fila del bucket es fixture; no equivale a subir, descargar o eliminar bytes en Supabase Storage remoto.
+- Supabase remoto continúa sin tablas de entrega privada ni bucket time-capsule-private; no aplicar migraciones remotas. Render InMemori sigue en main, Free, AutoDeploy OFF; no cambiar configuración ni desplegar.
+- No añadir UI, precios, CTA ni estados simulados. Sin capacidad de usuario final habilitada, no incrementar porcentaje: 77,43%.
