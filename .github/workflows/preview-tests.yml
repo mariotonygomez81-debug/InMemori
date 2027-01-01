@@ -133,6 +133,8 @@ jobs:
           NODE
       - name: TypeScript strict check
         run: npm run typecheck
+      - name: Paid time-capsule checkout, API contracts and cryptographic runtime tests
+        run: npm run test:time-capsule-delivery
       - name: Focused Support Center contract tests
         run: npm run test:support-center
       - name: Application, Wizard, commercial and biography AI tests
