@@ -2319,3 +2319,10 @@ Las etiquetas de categoría de Personas/Mascotas se verificaron en el hero y en 
 - CI consultada para HEAD documental `1cd62a8de8822971cf1c50024c171887c4cd3c63`: solo aparece Render keepalive run `53080557234` pending; no es CI funcional. Los commits funcionales/migración recientes consultados tampoco presentan suite de producto asociada en los runs revisados. No se reintentaron ni despacharon workflows.
 - Render InMemori permanece LIVE, rama main, plan Free, AutoDeploy OFF; no se desplegó ni se modificó configuración. La auditoría no detectó una exposición P0 nueva demostrada que justifique una migración o cambio funcional especulativo.
 - **Hito 336 permanece cerrado como auditoría de seguridad; no se atribuye una nueva capacidad funcional ni incremento de porcentaje.** Baseline ponderado permanece **77,42%**. La siguiente etapa debe localizar un defecto P0 funcional reproducible antes de modificar producto.
+
+
+### HITO 336 — comprobación complementaria de acceso de administración — 2027-01-01
+
+- La verificación productiva confirmó una concesión activa admin/global y el filtrado por `auth.uid()` en las RPC de acceso administrativo. No se requieren cambios visuales ni exposición de datos de grants, UUID o identidad de cuentas.
+- Los logs de runtime muestran supervisor `/healthz 200` y llamadas a RPC Supabase con HTTP 200; esta evidencia es operativa y no equivale a un recorrido UI E2E ni a ejecución real de trabajos.
+- No se identificó una falla visual o funcional P0 reproducible en esta comprobación. Se mantiene la interfaz sin cambios y el porcentaje UI/global no aumenta; total ponderado **77,42%**.
