@@ -5241,3 +5241,10 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - Se crea `.github/workflows/time-capsule-private-contract.yml` para ejecutar con Node 20 y `npm ci` los contratos de checkout, webhook, migración, API privada y criptografía en push/PR de `main`.
 - Primera ejecución #53194393509: 13 subtests PASS; el subtest runtime de criptografía no arrancó porque el workflow no incluyó `NODE_PATH=tests/mocks` para el shim `server-only`. Se corrige la configuración del workflow (no se cambia el producto) y se deja nueva ejecución #53194453986 en curso. No se declara CI verde todavía.
 - Worker supervisor/retention #53194298274: SUCCESS. El porcentaje continúa 77,43%.
+
+
+### HITO 352 — cierre de CI focalizado
+- La segunda ejecución del workflow de cápsulas privadas #53194453986 finalizó **SUCCESS**. `npm ci` y los contratos de migración/retención, checkout/webhook de Mercado Pago, API de destinatarios/adjuntos y runtime criptográfico finalizaron correctamente con `NODE_PATH=tests/mocks`.
+- La primera ejecución #53194393509 queda registrada como fallo de configuración del test runner; la corrección de workflow se verificó en #53194453986.
+- Worker supervisor/retention #53194298274: SUCCESS. Esto valida los contratos automatizados, no acredita PostgreSQL/Storage remoto ni entrega operativa.
+- Baseline ponderado conservado: **77,43%**. No se contabiliza UI ni habilitación remota.
