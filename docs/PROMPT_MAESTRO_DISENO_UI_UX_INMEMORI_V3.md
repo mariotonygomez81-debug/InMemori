@@ -2419,3 +2419,9 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 
 - La prueba del guard de lote nulo se reubicó para leer la migración 0500 correcta. El CI de esa aserción queda pendiente de una ejecución verde; no se acredita avance visual ni funcional de compra.
 - Mantener la UI privada sin CTA de compra/gestión hasta disponer de backend operativo y verificado.
+
+### HITO 354 — interfaz y límites de evidencia
+
+- CI de contratos privados y app-checks #53196389847 y #53196389890 finalizó SUCCESS, incluyendo typecheck, ESLint y build de producción. Esto valida la aplicación actual, no una interfaz de compra privada inexistente.
+- El dashboard actual ya presenta navegación por secciones y consulta datos reales autenticados de memoriales y órdenes. Se mantiene sin alterar para evitar mezclar órdenes convencionales con compra privada de cápsulas.
+- No se muestra CTA, precio, formulario ni panel de adjuntos para cápsulas privadas: faltan tablas de compra/adjuntos/destinatarios y bucket privado en Supabase remoto. Mantener categoría UI 89,6 y global 77,43%.
