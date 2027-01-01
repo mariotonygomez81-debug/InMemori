@@ -11698,3 +11698,15 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 - Inspección de APIs de checkout, recipients y attachments: se confirmó autenticación, filtro de titularidad, compra pagada/no vencida, validación binaria de MIME y tamaño, SHA-256, rutas privadas, URLs firmadas breves y limpieza compensatoria. No se atribuye una prueba de Storage binario real.
 - Consulta de solo lectura en Supabase remoto: 0 de 6 tablas privadas, 0 bucket time-capsule-private y 0 de 4 migraciones privadas registradas. No se ejecutó DDL ni escritura remota. Render InMemori sin cambios, main, Free, AutoDeploy OFF; sin deploy.
 - No se modificó la UI ni se habilitaron CTA/estados de compra. Porcentaje global ponderado se mantiene en 77,43%, sin incremento por infraestructura de pruebas o corrección de backend aún no habilitado en producción.
+
+
+## HITO 358 — pruebas por rol y revisión P0/P1 (2027-01-01)
+
+- Inicio desde main, baseline 77,43%. Se leyeron los cuatro documentos vigentes. PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md se dejó intacto.
+- Se amplió tests/postgres/private-capsule-integration.sql para comprobar SELECT/INSERT/UPDATE/DELETE denegados a anon y authenticated sobre cada una de las seis tablas privadas, además de RLS y grants de service_role.
+- Se añadieron pruebas con SET ROLE anon y SET ROLE authenticated: lectura de compras, inserción de destinatarios, lectura de adjuntos y actualización de compras deben fallar por insufficient_privilege. Esto complementa las aserciones de catálogo de privilegios; no es una prueba de acceso con JWT real ni de Storage binario.
+- Revisión de API: checkout usa auth.getUser, RPC de reserva owner-scoped e idempotencia; destinatarios filtran por purchase_id/owner_id, requieren pago vigente y guardan destino cifrado como draft-only; adjuntos filtran por titular, limitan bytes, inspeccionan firma MIME, comparan Content-Type, calculan SHA-256, usan rutas UUID y upsert:false, y generan signed URLs de 60 segundos.
+- No se identificó un nuevo defecto P0/P1 demostrado. En DELETE de adjuntos, la operación remueve Storage antes de borrar metadatos; ante fallo de DB devuelve 503 y conserva la fila para reconciliación/reintento. No se modificó porque no existe entorno para demostrar el comportamiento binario real de Storage.
+- Commit de pruebas cc482f34c6ad2b495f27daa929c83edf1108406c. El workflow focalizado tiene paths configurados para este archivo, pero al momento de cierre todavía no se observó una ejecución CI nueva asociada al commit. No se despachó ni reintentó workflow manualmente; validar el disparo automático en el siguiente ciclo.
+- Supabase remoto conserva las migraciones existentes hasta 20270101020835; no hay tablas privadas de entrega ni bucket time-capsule-private. No hubo escrituras ni migraciones remotas. Render InMemori sigue en main, Free, AutoDeploy OFF, sin cambios ni deploy.
+- Sin UI/CTA añadidos y sin capacidad de usuario final nueva. Baseline global ponderado permanece 77,43%.
