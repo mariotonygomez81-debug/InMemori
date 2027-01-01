@@ -11596,3 +11596,21 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 
 
 **Actualización de cierre CI Hito 351:** application workflow #53190170650 SUCCESS, incluidos Next.js production build y ESLint; container startup smoke #53189912626 SUCCESS (build de imagen, HTTP liveness y graceful shutdown); worker supervisor/retention #53189172584 SUCCESS; Docker runtime contract #53189546631 SUCCESS. El smoke test corrió en GitHub Actions, no en Render. No hubo deploy ni migraciones remotas.
+
+
+### HITO 352 — guard SQL de retención y contratos de cápsulas privadas — 2027-01-01
+
+**Alcance ejecutado sobre `main`:**
+- Se inspeccionan los cuatro documentos rectores vigentes. El documento de Mejoras Futuras se consulta en solo lectura y no se modifica.
+- Se corrige el guard de `p_limit` en `supabase/migrations/20270101060000_time_capsule_delivery_retention_cleanup.sql` para rechazar `NULL`, 0, negativos y valores superiores a 500 antes de cualquier actualización/limpieza.
+- Se amplía `tests/time-capsule-delivery-migration.test.ts` con una aserción para el caso nulo y su error estable.
+- Commits: SQL `79de5d6bf2fc7c7bfc5c5f61f74f846db4776817`; test `08c755ebe38599ecde7de27891cbb673cc68fef8`.
+
+**Evidencia y límites:**
+- La migración 0600 sigue sin aplicar en Supabase remoto. Las tablas de delivery y el bucket privado no existen todavía; por tanto, no se pueden certificar consultas reales de compra, titularidad, retención ni Storage. No se ejecutan escrituras remotas.
+- Las pruebas contractuales ya presentes verifican rutas de destinatarios/adjuntos, cifrado autenticado, consentimiento, owner scope, estado pagado/no vencido, detección MIME, SHA-256 y URL firmada breve; esta etapa añade el caso SQL nulo. La suite de los commits aún debe pasar CI para considerarse validada.
+- No se construye CTA/checkout visual falso. La interfaz de administración de entregas privadas queda bloqueada hasta disponer de catálogo, webhook verificado, esquema y bucket privados. El panel de cápsulas tradicionales no se altera.
+- Render InMemori se mantiene en `main`, AutoDeploy OFF; sin cambios ni despliegue. Supabase se mantiene solo lectura.
+- Porcentaje ponderado: **77,43% conservado**. No se acredita incremento hasta tener CI verde y evidencia funcional nueva.
+
+**Pendiente para el siguiente tramo:** CI de aplicación y pruebas focalizadas; validación PostgreSQL/Storage en entorno reproducible; después, UI contextual de compra/administración con estados reales, sin habilitar canales no verificados.
