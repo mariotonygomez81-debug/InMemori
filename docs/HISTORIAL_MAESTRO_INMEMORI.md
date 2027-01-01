@@ -11455,3 +11455,15 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - CI: commit de código/migración 4b83516302fbe746acb879c952756f65cb6c8d22 consultado; no hay checks de producto asociados. El único workflow observado es keepalive pendiente y no se presenta como CI funcional.
 - Matriz: UI 89,6×15%=13,440; Historias 85,0×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 71,1×10%=7,110; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,6×10%=6,560; Infraestructura 70,0×10%=7,000. Total 77,420% = 77,42%.
 - Hito 335 cerrado con validación SQL productiva; CI de producto queda pendiente/no confirmado. Mejoras Futuras no fue modificada.
+
+
+## HITO 336 — auditoría de límites de acceso Supabase — 2027-01-01
+
+- Baseline inicial ponderado: **77,42%**. Se leyeron los documentos maestros vigentes de `main`: Prompt Maestro V6, Historial Maestro, Mejoras Futuras (solo lectura) y Diseño UI/UX V3. La fuente de diseño mantiene Editorial Craft + Modern Spatial Web y exige navegación app-like, responsive y accesible.
+- Se verificó estado de Supabase InMemori: ACTIVE_HEALTHY; migraciones aplicadas hasta `20270101020835` (`harden_owner_scoped_security_definer_search_paths`). Se verificó Render InMemori LIVE, rama `main`, plan Free, AutoDeploy OFF; no se desplegó ni se modificó configuración.
+- Auditoría SQL de privilegios: las funciones `SECURITY DEFINER` del esquema public no conceden EXECUTE a `anon`; las siete RPC owner-scoped documentadas en Hito 335 conservan EXECUTE para `authenticated`. Sus `search_path` permanecen vacíos (`search_path=""`). No se alteraron grants ni cuerpos de funciones.
+- Auditoría RLS: 42 tablas con RLS activo y cero políticas; corresponden a estructuras internas/worker-only y permanecen cerradas a acceso directo. El aviso del advisor no se interpreta como exposición; no añadir políticas por conveniencia.
+- Advisor Supabase: health sin incidencias; continúan el aviso de contraseñas filtradas (bloqueado por plan), siete avisos informativos de SECURITY DEFINER, 38 FKs sin índice y 53 índices sin uso. Ninguno justifica una migración automática sin análisis de carga y contrato.
+- CI consultada para HEAD `c1fa2144d7356d70367ef40035913d414d674fee`: solo aparece `Render keepalive` run `53073822220` SUCCESS. No hay suite funcional asociada en ese SHA; keepalive no cuenta como CI de producto. No se ejecutaron workflows manuales.
+- Resultado: no se identificó una exposición P0 a `anon` ni una regresión de permisos en las RPC revisadas. Hito 336 se cierra como auditoría de seguridad/controles, no como nueva capacidad funcional. **Porcentaje sin cambio: 77,42%**. Matriz vigente: UI 89,6×15%=13,440; Historias 85,0×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 71,1×10%=7,110; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,6×10%=6,560; Infraestructura 70,0×10%=7,000. Total 77,420%.
+- No hubo escrituras de negocio, cambios de código, migraciones ni despliegues. Mejoras Futuras permaneció intacto y en solo lectura.
