@@ -17,7 +17,7 @@ language plpgsql security definer set search_path=''
 as $$
 begin
   if coalesce(auth.role(),'') <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
-  if p_limit < 1 or p_limit > 500 then raise exception 'TIME_CAPSULE_CLEANUP_BATCH_INVALID'; end if;
+  if p_limit is null or p_limit < 1 or p_limit > 500 then raise exception 'TIME_CAPSULE_CLEANUP_BATCH_INVALID'; end if;
 
   update public.time_capsule_delivery_purchases
     set status='expired',updated_at=pg_catalog.now()
