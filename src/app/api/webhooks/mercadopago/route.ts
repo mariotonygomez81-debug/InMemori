@@ -50,7 +50,29 @@ export async function POST(request: Request) {
     if (orderError) {
       return NextResponse.json({ error: "No se pudo consultar la orden; Mercado Pago puede reintentar." }, { status: 503 });
     }
-    if (!order) return NextResponse.json({ error: "Orden no encontrada." }, { status: 404 });
+    if (!order) {
+      const { data: purchase, error: purchaseError } = await admin.from("time_capsule_delivery_purchases")
+        .select("id,amount_ars,status,mp_payment_id,owner_id,capsule_id,memorial_id,mp_preference_id")
+        .eq("id", payment.external_reference).maybeSingle();
+      if (purchaseError) return NextResponse.json({ error: "No se pudo consultar la compra de cápsula; Mercado Pago puede reintentar." }, { status: 503 });
+      if (!purchase) return NextResponse.json({ error: "Compra no encontrada." }, { status: 404 });
+      const validation = validateMercadoPagoPayment(payment, {
+        id: purchase.id, amount_ars: Number(purchase.amount_ars), status: purchase.status,
+        mp_payment_id: purchase.mp_payment_id
+      });
+      if (!validation.ok) return NextResponse.json({ error: validation.reason }, { status: 409 });
+      const payloadDigest = paymentPayloadDigest(payment);
+      const { data: applied, error: applyError } = await admin.rpc("apply_verified_time_capsule_delivery_payment", {
+        p_purchase_id: purchase.id,
+        p_provider_payment_id: paymentId,
+        p_provider_status: payment.status,
+        p_amount_ars: validation.amountArs,
+        p_currency: validation.currency,
+        p_payload_sha256: payloadDigest
+      });
+      if (applyError || !applied) return NextResponse.json({ error: "No se pudo aplicar el pago verificado de la cápsula; Mercado Pago puede reintentar." }, { status: 503 });
+      return NextResponse.json({ received: true, purchase_status: applied.status, purchase_id: purchase.id });
+    }
 
     const validation = validateMercadoPagoPayment(payment, order);
     if (!validation.ok) return NextResponse.json({ error: validation.reason }, { status: 409 });
