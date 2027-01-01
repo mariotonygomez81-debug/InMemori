@@ -36,9 +36,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium
+      - name: Build production application
+        run: npm run build
       - name: Start application
         run: |
-          npm run dev > /tmp/inmemori-visual.log 2>&1 &
+          npm run start > /tmp/inmemori-visual.log 2>&1 &
           for attempt in $(seq 1 120); do
             if curl --silent --fail http://127.0.0.1:3000 >/dev/null; then exit 0; fi
             sleep 2
