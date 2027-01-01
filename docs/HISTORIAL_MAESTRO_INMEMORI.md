@@ -11662,3 +11662,23 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - El workflow `.github/workflows/time-capsule-private-contract.yml` solo instala dependencias y ejecuta contratos Node/tsx; no arranca PostgreSQL ni Storage. No hay evidencia de checkout/runner local accesible para reproducir la cadena en este hito. Se registra la brecha sin afirmar integración ejecutada ni añadir un test de fachada.
 - #53196389847 y #53196389890 siguen SUCCESS sobre `c915834c`. El nuevo Render keepalive #53198421234 está PENDING sobre `d9148087`; no es CI de producto ni deploy. No se despachan workflows manualmente.
 - No se modifica código ni UI al no haberse demostrado un defecto ni existir backend remoto habilitado. No se añaden CTA ni estados simulados. Sin nueva capacidad funcional acreditada: **77,43%** conservado.
+
+
+### HITO 356 — integración PostgreSQL descartable y hallazgos SQL — 2027-01-01
+
+**Cambios y cobertura:**
+- Se releen los cuatro documentos maestros de `main`. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece sin cambios.
+- Nuevos archivos `tests/postgres/private-capsule-fixture.sql` y `tests/postgres/private-capsule-integration.sql`. El fixture crea roles/esquemas/objetos mínimos equivalentes a las dependencias Supabase necesarias; el test aplica migraciones 0300, 0400, 0500 y 0600 en PostgreSQL 16 descartable y comprueba RLS, grants, bucket privado, compra idempotente, titularidad, pago aprobado, recipient consent, attachment path/size, canal no verificado, guards NULL y ciclo de expiración/cleanup.
+- `.github/workflows/time-capsule-private-contract.yml` ahora incorpora servicio PostgreSQL 16 y ejecuta la integración tras los contratos Node. No se conecta a Supabase remoto.
+
+**Defectos demostrados y correcciones:**
+- Al preparar ejecución real se detectan delimitadores dollar-quoted inválidos en tres funciones trigger de migración 0500 (`as $` / `$;`). Se corrigen a `$$` en commit `0bea655c02e8f85b2949b22ef1f19e30b283d077`; PostgreSQL 16 las compiló y creó sus triggers en la integración.
+- Primera integración #53200227766 (commit `0bea655c`) aplicó las cuatro migraciones y superó checks de esquema/RLS/grants/bucket, reserva idempotente, ownership, pago, destinatario, adjunto, bloqueo de canal y guards NULL. Falló en la limpieza por ambigüedad real de `storage_path` en `ON CONFLICT(storage_path)` dentro de una función `RETURNS TABLE` que también declara ese nombre. Se corrige con constraint explícita `time_capsule_delivery_storage_cleanup_storage_path_key` en migración 0600, commit `052d31ca2b67f08e9eb516bc237551d8614fe3a8`.
+- Nueva ejecución focalizada #53200381651 sobre `052d31ca` IN_PROGRESS al cierre; no se declara aún éxito de la corrección.
+
+**Estado de CI/servicios:**
+- App-checks #53200207608 SUCCESS sobre `b5b668b9`.
+- Worker supervisor unit tests #53200381724 SUCCESS sobre `052d31ca`.
+- Contratos focalizados #53200227766 FAILURE (la causa SQL anterior ya corregida); #53200381651 IN_PROGRESS.
+- Supabase remoto sin escrituras: migraciones 0300/0400/0500/0600 siguen pendientes; tablas y bucket privado siguen ausentes. Render InMemori sin cambios, main, Free, AutoDeploy OFF.
+- No se modifica UI ni se crea CTA/estado simulado. No hay capacidad funcional de usuario nueva: baseline global **77,43%** y UI 89,6.
