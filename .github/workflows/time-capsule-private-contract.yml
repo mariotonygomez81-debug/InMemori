@@ -15,6 +15,8 @@ on:
       - "tests/time-capsule-delivery-checkout.test.ts"
       - "tests/time-capsule-private-api.test.ts"
       - "tests/time-capsule-private-crypto.test.ts"
+      - "tests/postgres/private-capsule-fixture.sql"
+      - "tests/postgres/private-capsule-integration.sql"
       - ".github/workflows/time-capsule-private-contract.yml"
   pull_request:
     branches: [main]
@@ -30,6 +32,8 @@ on:
       - "tests/time-capsule-delivery-checkout.test.ts"
       - "tests/time-capsule-private-api.test.ts"
       - "tests/time-capsule-private-crypto.test.ts"
+      - "tests/postgres/private-capsule-fixture.sql"
+      - "tests/postgres/private-capsule-integration.sql"
       - ".github/workflows/time-capsule-private-contract.yml"
 
 permissions:
@@ -39,6 +43,20 @@ jobs:
   private-capsule-contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: inmemori_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d inmemori_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,3 +67,11 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Validate private delivery, payment, retention and cryptography contracts
         run: NODE_PATH=tests/mocks npx tsx --test tests/time-capsule-delivery-migration.test.ts tests/time-capsule-delivery-checkout.test.ts tests/time-capsule-private-api.test.ts tests/time-capsule-private-crypto.test.ts
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply migrations and exercise database security and lifecycle contracts
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d inmemori_test -v ON_ERROR_STOP=1 -f tests/postgres/private-capsule-fixture.sql
+          psql -h 127.0.0.1 -U postgres -d inmemori_test -v ON_ERROR_STOP=1 -f tests/postgres/private-capsule-integration.sql
