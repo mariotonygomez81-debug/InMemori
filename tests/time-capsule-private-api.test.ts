@@ -49,4 +49,7 @@ test("delivery jobs stay blocked until an official adapter is explicitly enabled
   assert.match(migration,/TIME_CAPSULE_PURCHASE_NOT_ACTIVE/);
   assert.match(migration,/TIME_CAPSULE_CHANNEL_NOT_VERIFIED/);
   assert.match(migration,/TIME_CAPSULE_ATTACHMENT_LIMIT_EXCEEDED/);
+  assert.match(migration,/tg_op='UPDATE' and new\.status='cancelled'/);
+  assert.match(migration,/new\.purchase_id=old\.purchase_id/);
+  assert.match(migration,/new\.recipient_id=old\.recipient_id/);
 });
