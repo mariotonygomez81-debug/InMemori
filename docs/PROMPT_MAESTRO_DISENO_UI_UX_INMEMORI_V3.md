@@ -2377,3 +2377,12 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - La futura interfaz del titular deberá mostrar estado de compra y retención antes de habilitar gestión; permitir revisar destinatarios cifrados como borradores y adjuntos privados; distinguir canal no habilitado de entrega disponible; no exponer destinos descifrados ni rutas internas.
 - No mostrar precio, compra o CTA de entrega hasta que el catálogo esté configurado y el pago sea verificado por backend. No mostrar CTA de envío/programación mientras no haya adaptador oficial validado.
 - Esta etapa no acredita avance visual ni funcional adicional; baseline global ponderado **77,42%**.
+
+## HITO 351 — entrega privada: guardas de experiencia y estado UI (2027-01-01)
+
+- No se añade aún una pantalla de contratación/gestión de entrega privada pagada: el esquema remoto de compras, destinatarios y adjuntos no existe, el bucket privado no está creado y la clave de cifrado no está configurada.
+- Se conserva el gestor funcional existente para cápsulas tradicionales; no se mezcla con una compra privada todavía no operativa.
+- No mostrar precio, CTA de compra, administración de destinatarios, enlaces de descarga ni estado "pagado" hasta que catálogo, pago verificado por webhook, propiedad y retención puedan consultarse de forma real.
+- Al completar infraestructura, la experiencia debe ser una sección contextual dentro del memorial/cápsula, con pasos claros, estados vacíos, errores recuperables y controles accesibles en móvil y escritorio; no una página larga ni una tarjeta de demostración.
+- No habilitar selectores de canales no integrados. Los canales no verificados se mantienen draft-only y nunca deben parecer opciones de entrega activas.
+- Sin cambios visuales funcionales validados en este hito; categoría UI permanece en 89,6. El incremento ponderado global 77,43% proviene únicamente del worker de retención probado, no de UI.
