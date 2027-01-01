@@ -5266,3 +5266,13 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - La ejecución #53196308430 sobre el commit SQL terminó SUCCESS, pero precedió a la nueva aserción de test; no se toma como validación del test añadido.
 - La ejecución #53196312386 terminó FAILURE: 17/18 subtests pasaron. La nueva aserción se había insertado en el bloque que lee la migración 0300, aunque el guard corregido vive en la migración 0500. Se movió a un test dedicado que lee el archivo correcto mediante commit `c915834c2a808533556e3e84b7566f4c9ef6424c`.
 - Al cierre no hay una ejecución CI observable para ese último commit; por tanto la corrección queda pendiente de CI verde. No se declara éxito ni se aumenta el porcentaje.
+
+## HITO 354 — cierre de verificación y dependencias locales (2027-01-01)
+
+- CI #53196389847 (private time-capsule contracts) y #53196389890 (app-checks) finalizaron SUCCESS, ambos sobre c915834c. App-checks completó npm ci, TypeScript strict, contratos de migración/retención, checkout/pagos, APIs de destinatarios/adjuntos, runtime de cifrado/MIME/SHA-256, suites de aplicación, ESLint y build Next.js.
+- Se verifican ambos guard SQL: migración 0500 rechaza NULL, <1 y >100; migración 0600 rechaza NULL, <1 y >500.
+- Se revisan checkout autenticado, titularidad, catálogo, idempotencia, webhook firmado y consulta independiente del pago al proveedor; además owner scope, compra pagada/no vencida, AES-256-GCM, consentimiento, adjuntos acotados, MIME, SHA-256, URL firmada de 60 segundos y bloqueo de canales con channel_ready=false.
+- Supabase remoto en solo lectura: tablas de cápsulas privadas ausentes; seis buckets existentes: memorial-audio, memorial-plates, memorial-preview-temp, memorial-public, memorial-uploads y memorial-videos. Ninguno se reutiliza como time-capsule-private. Migraciones 0500/0600 no aplicadas. Sin escrituras.
+- Dashboard existente usa navegación por secciones y datos autenticados de órdenes/historias; no se mezcla con compra privada aún inexistente. UI privada permanece bloqueada para no simular capacidades remotas.
+- Render InMemori permanece en main, plan Free, AutoDeploy OFF; sin cambios ni despliegue.
+- Sin nuevo incremento funcional atribuible al hito: baseline global 77,43% conservado.
