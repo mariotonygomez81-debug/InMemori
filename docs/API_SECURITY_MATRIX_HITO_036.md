@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-**Alcance:** inventario estático de 68 rutas src/app/api/**/route.ts vigentes en la rama de construcción. Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
+**Alcance:** inventario estático de 71 rutas src/app/api/**/route.ts vigentes en la rama de construcción. Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
 
 La copia de compatibilidad `docs/API_SECURITY_MATRIX_HITO036.md` se mantiene alineada en el conteo de rutas para el contrato estático de CI.
 
@@ -40,6 +40,9 @@ La copia de compatibilidad `docs/API_SECURITY_MATRIX_HITO036.md` se mantiene ali
 | /api/health/ready | GET | Público; readiness agregado de Supabase, supervisor local y FFmpeg; solo booleanos de disponibilidad | No aplica | Sin cuerpo; probes con timeout acotado | No-store global |
 | /api/health/live | GET | Público; liveness inmediato del proceso web, independiente de dependencias externas | No aplica | Sin cuerpo | No-store global |
 | /api/internal/time-capsules/release | POST | Bearer secreto interno; RPC libera solo cápsulas vencidas; secreto comparado en tiempo constante | Bearer server-to-server admitido; secreto obligatorio en ruta | Sin cuerpo | No-store global |
+| /api/time-capsules/[purchaseId]/attachments | GET, POST, DELETE | Sesión Supabase; compra propia, pago aprobado y retención vigente; Storage privado server-side, MIME por firma, límite de catálogo, SHA-256 y URL firmada breve | CSRF M en POST/DELETE | Binario acotado por catálogo y techo 100 MiB; JSON DELETE 4 KiB | Private/no-store; Vary Cookie |
+| /api/time-capsules/[purchaseId]/recipients | GET, POST, DELETE | Sesión Supabase; compra propia, pago aprobado y retención vigente; consentimiento explícito; destino AES-256-GCM y fingerprint HMAC; canal draft-only | CSRF M en POST/DELETE | JSON POST 8 KiB; DELETE 4 KiB | Private/no-store; Vary Cookie |
+| /api/time-capsules/delivery-checkout | POST | Sesión Supabase; RPC service-role verifica cápsula/memorial propios, precio/retención de catálogo e idempotencia; pago solo por webhook firmado y reconciliado con proveedor | CSRF M | JSON 8 KiB | Private/no-store; Vary Cookie |
 | /api/memorials/[id]/biography-ai | POST, PATCH | Sesión propietaria; consentimiento, cuota y memorial propio | Same-origin | JSON 32 KiB | No-store global |
 | /api/memorials/[id]/condolences | GET, PATCH, DELETE | Sesión propietaria; GET con offset entero validado, páginas de 50 y orden estable created_at/id; consultas y mutaciones limitadas al memorial propio | Mutaciones same-origin | JSON 16 KiB para mutaciones; offset acotado a 100.000 | private/no-store; Vary: Cookie |
 | /api/memorials/[id]/family | GET, POST, PATCH, DELETE | Sesión propietaria; relación familiar validada bilateralmente y por memorial | Mutaciones same-origin | JSON 16 KiB | No-store global |
@@ -911,3 +914,8 @@ Migración aplicada solo en PostgreSQL desechable de CI. CI final: 11/11 SUCCESS
 ## Hito 205 — autorización de RPC de fulfillment (2026-12-27)
 
 La migración 079 redefine `public.admin_advance_order_fulfillment(uuid,uuid,text,text,text,text)` como `SECURITY DEFINER`, `search_path=public`; exige concesión vigente con `access_level='admin'`, `scope in ('operations','global')` y `revoked_at is null`. Elimina el overload histórico de cuatro argumentos y revoca EXECUTE de `public`, `anon` y `authenticated`, manteniendo EXECUTE solo para `service_role`. Se conservan lock de orden, validación de pago aprobado, transiciones permitidas, tracking HTTPS y auditoría append-only. Un perfil con `role='admin'` sin grant vigente queda rechazado sin mutación. CI final: 9/9 SUCCESS; 417 app, 67 full-schema (4 skips), 40 queue, 117 workers y 34 migration-chain PASS. Migración aplicada solo en PostgreSQL efímero.
+
+
+## Hito 351 — entrega privada y limpieza por retención (2027-01-01)
+
+Se agregan las rutas de checkout, destinatarios y adjuntos privados al inventario. La ruta de destinatarios no revela plaintext ni habilita canales; la ruta de adjuntos usa bucket privado y acceso temporal; checkout no acepta estado de pago desde el navegador. La nueva limpieza de Storage por vencimiento permanece versionada y fail-closed, pendiente de migración y habilitación autorizada.
