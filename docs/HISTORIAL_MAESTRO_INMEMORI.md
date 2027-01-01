@@ -11508,3 +11508,13 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - No se implementaron todavía checkout/webhook de la compra adicional, APIs de adjuntos/destinatarios, cifrado de datos de contacto, worker de envío/retención, adaptadores de canales ni interfaz de compra/administración. No afirmar que el servicio ya entrega mensajes ni que está listo para producción.
 - No se aplicó la migración a Supabase, no se cambió Render ni se desplegó. No se modificó Mejoras Futuras. CI funcional aún no verificada para estos commits.
 - Por ser una fundación de esquema y contratos sin flujo funcional ejecutable, el porcentaje global se mantiene en **77,42%**. Siguiente prioridad: cerrar la cadena de pago verificado y la creación/gestión segura de destinatarios y adjuntos antes de activar cualquier worker o canal.
+
+
+
+### HITO 347 — cierre de trazabilidad CI y suite preview — 2027-01-01
+
+- El contrato `tests/time-capsule-delivery-migration.test.ts` quedó incorporado a `test:preview`; el workflow `.github/workflows/preview-tests.yml` contempla `tests/**` y `package.json` en sus disparadores de push a main.
+- HEAD documental final de esta etapa: `0349236a27227ecb7ee992e1452d05776901cb02`. La consulta de runs asociada a ese commit no devolvió ejecuciones; combined status tampoco reportó checks. Por lo tanto, CI queda **sin evidencia de ejecución**, no SUCCESS.
+- La suite nueva no se ejecutó localmente: no hay checkout local reproducible. No se afirma validación TypeScript, ESLint, build ni integración PostgreSQL.
+- Se confirma que los cambios fueron únicamente commits de código/docs en GitHub. No se aplicó SQL a Supabase, no se escribieron datos de negocio, no se modificó Render ni se desplegó. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permaneció intacto.
+- El servicio sigue siendo una fundación de datos y contrato estático; el flujo pago y entrega no está terminado. Baseline global **77,42%**, sin incremento por ausencia de funcionalidad operativa demostrada.
