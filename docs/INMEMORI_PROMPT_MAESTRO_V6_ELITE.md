@@ -5007,3 +5007,21 @@ La cápsula de alto contraste se aplica tanto a las etiquetas de las fotografía
 - Hito 330 implementado en src/app/globals.css y tests/visual/public-navigation.mjs; commits f85ea8f3a0dff3d46fe7123e0f8504b84f64bc93 y 47c6c997249f00364df7341ea521e997d067772b.
 - CI app-checks run 53058535058 y visual run 53058535121: SUCCESS; TypeScript estricto, pruebas focalizadas y funcionales, ESLint, build Next.js y recorrido Playwright visual aprobados. Artefacto visual 18368228447 inspeccionado en capturas de 390, 625, 768, 800, 1023 y 1440 px. No se redujo ni eliminó cobertura.
 - Por ser un ajuste de equilibrio visual responsive y ampliación de evidencia, sin nueva capacidad funcional, no se incrementa el porcentaje ponderado: se conserva **77,30%**. Mejoras Futuras permanece en solo lectura.
+
+
+### HITO 331 — pausa cronometrada y continuidad automática entre hitos
+
+Al finalizar cada hito en proceso, una vez que el asistente haya completado y documentado sus entregables y verificaciones, debe iniciar un período de espera de **1 minuto (60 segundos)** mediante un cronómetro visible y verificable. Durante ese minuto, el hito se considera cerrado y el siguiente todavía no debe comenzar.
+
+Al cumplirse los 60 segundos, el asistente debe iniciar automáticamente el siguiente hito consecutivo, sin requerir que el usuario escriba «Continuar» ni confirme manualmente el paso. La transición debe conservar el contexto del proyecto, el estado real de GitHub/CI, la matriz ponderada y las prioridades pendientes.
+
+#### Reglas operativas y de seguridad
+1. El cronómetro comienza únicamente después del cierre real del hito: entregables registrados, validaciones revisadas y estado comunicado. No iniciar la cuenta regresiva mientras haya una operación crítica, validación obligatoria o despliegue en curso.
+2. La cuenta regresiva debe mostrar el tiempo restante y, al llegar a cero, emitir una notificación clara de que comienza el siguiente hito. No afirmar que se ha cronometrado o notificado si la plataforma no ofrece una capacidad de ejecución persistente que lo garantice.
+3. Si el entorno de ChatGPT no puede mantener un cronómetro activo entre turnos, en segundo plano o con la conversación cerrada, informar esa limitación con claridad. En ese caso, ofrecer/iniciar un temporizador compatible cuando esté disponible y reanudar automáticamente solo si la plataforma realmente permite la ejecución; no simular espera ni prometer una acción futura que no pueda ejecutarse.
+4. La transición automática no autoriza saltarse lectura de documentos rectores, análisis de riesgos, pruebas, revisión de CI, evidencia visual, controles de privacidad/costos ni criterios de despliegue.
+5. Si el hito queda bloqueado por una dependencia, cuota, costo, permiso o fallo de CI, no declarar su cierre para activar artificialmente el cronómetro. Registrar el bloqueo y continuar únicamente con trabajo independiente seguro; la secuencia de hitos debe reflejar el estado real.
+6. Mantener el botón «Continuar» como control visible de continuidad para el usuario, con el número/nombre del siguiente hito y el porcentaje ponderado vigente. El botón es complementario: no sustituye el inicio automático cuando este sea técnicamente posible.
+7. Registrar en Historial Maestro el cierre, hora de inicio y fin del período de 60 segundos, hito siguiente iniciado y cualquier limitación de temporización. No inventar marcas horarias ni resultados.
+
+Esta regla se aplica a los hitos de construcción de InMemori desde su incorporación, con prioridad sobre cualquier instrucción anterior que hiciera depender cada transición exclusivamente de un mensaje manual «Continuar», siempre dentro de las capacidades reales de la plataforma.
