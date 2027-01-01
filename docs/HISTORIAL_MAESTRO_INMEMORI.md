@@ -11593,3 +11593,6 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md permanece intacto (SHA 0c40402ac0e39ef08a987f215ed394261f859c3c).
 - No se habilitan adaptadores de entrega ni canales. No se incorpora UI de compra/gestión privada todavía: la infraestructura remota y el secreto no existen, y no hay estado de compra verificable en producción.
 - Baseline de entrada 77,42%; avance parcial por worker de retención implementado y probado: Multimedia/workers 65,6→65,7; total ponderado recalculado 77,43%. Hito operativo sigue pendiente de migraciones, Storage, clave y UI.
+
+
+**Actualización de cierre CI Hito 351:** application workflow #53190170650 SUCCESS, incluidos Next.js production build y ESLint; container startup smoke #53189912626 SUCCESS (build de imagen, HTTP liveness y graceful shutdown); worker supervisor/retention #53189172584 SUCCESS; Docker runtime contract #53189546631 SUCCESS. El smoke test corrió en GitHub Actions, no en Render. No hubo deploy ni migraciones remotas.
