@@ -11380,3 +11380,14 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Se especificó que no se debe simular temporización persistente ni prometer notificaciones/acciones futuras que ChatGPT no pueda garantizar; si el entorno no mantiene el cronómetro entre turnos o en segundo plano, debe declararse la limitación y usar únicamente capacidades reales disponibles.
 - La transición no omite pruebas, CI, despliegues, controles de seguridad ni criterios de cierre. El botón «Continuar» se conserva como control complementario visible.
 - Commit del Prompt Maestro: `28243ed97452ca8cc0be0d4b6963154955fc3060`. Sin cambios de código, Supabase o Render; no se inició despliegue.
+
+
+### Hito 332 — recorrido gratuito privado: ampliación de cobertura Playwright — 2026-12-31
+- Se localizaron y leyeron los cuatro documentos maestros en `main`. La ruta correcta del documento UI/UX V3 es `docs/PROMPT_MAESTRO_DISENO_UI_UX_INMEMORI_V3.md`; `docs/INMEMORI_DISENO_UI_UX_V3.md` no existe. Mejoras Futuras fue consultado en solo lectura y no se modificó.
+- P0 elegido: reforzar la verificación del camino gratuito sin registro ni tarjeta: creación de borrador, carga de fotografías, recuperación portátil y apertura de la vista previa privada. El script Playwright `tests/visual/preview-recovery.mjs` existía, pero no estaba invocado por el workflow visual.
+- Se amplió el script para ejecutar el recorrido a 390, 625, 768, 800, 1023 y 1440 px; validar el reintento de transporte de creación, las tres cargas, el intercambio del token de recuperación, la lectura del borrador y ausencia de overflow horizontal; generar capturas `visual-results/preview-{width}.png`.
+- Se incorporó `node tests/visual/preview-recovery.mjs` al workflow `.github/workflows/public-visual.yml`.
+- Commits en `main`: `a42aad01137a31e95ddeaf0e8e7c42691bb4dbd6` (script) y `859d44b2146efcd9a89901697cdc1820b3a1870e` (workflow).
+- CI automático en curso al registrar esta entrada: app-checks #2462, run `53063599701`, sobre el commit del script; public-visual #66, run `53063606497`, sobre el commit del workflow. TypeScript estricto y test focalizado Support Center ya SUCCESS en app-checks; la suite funcional seguía en ejecución. En visual, instalación de dependencias y Playwright seguía en curso; el nuevo recorrido aún no se había ejecutado.
+- Hito 332 permanece ABIERTO hasta resultados finales y revisión de capturas. Porcentaje ponderado provisional sin cambios: **77,30%**; no se atribuye aumento por ampliar cobertura automatizada sin nueva capacidad funcional.
+- No se modificó Supabase ni la configuración/servicio Render, no se desplegó y no se despacharon workflows manualmente. Los runs Render keepalive fueron automáticos por push.
