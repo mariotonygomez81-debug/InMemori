@@ -5088,3 +5088,12 @@ La compilación Next.js, TypeScript estricto, ESLint y suite funcional ya había
 - El commit de migración 4b83516302fbe746acb879c952756f65cb6c8d22 no tiene checks de producto asociados en el estado consultado; solo aparece un keepalive pendiente, que no cuenta como CI funcional. No se afirma una suite verde de Hito 335.
 - Se reconoce una mejora parcial de Auth/privacidad de 70,9 a 71,1 (+0,2 de categoría) por endurecimiento productivo verificable; el porcentaje global ponderado pasa de 77,40% a 77,42%.
 - Mejoras Futuras permanece en solo lectura y sin modificaciones.
+
+
+## HITO 336 — auditoría de exposición de RPC y aislamiento RLS — 2027-01-01
+
+- Auditoría de solo lectura del Supabase productivo InMemori: se revisaron las funciones `SECURITY DEFINER`, privilegios `EXECUTE`, configuración `search_path` y tablas con RLS sin políticas.
+- Resultado: las RPC públicas `SECURITY DEFINER` inspeccionadas no conceden `EXECUTE` a `anon`. Las siete RPC autenticadas identificadas en el Hito 335 conservan el permiso `authenticated` por ser contratos owner-scoped; las demás funciones de backend no quedan expuestas a `anon` ni `authenticated` según la consulta de privilegios. No revocar permisos sin sustituir y probar el contrato de titularidad.
+- Las 42 tablas RLS sin políticas permanecen denegadas por defecto; incluyen colas, journals, auditoría, retenciones y datos internos destinados a acceso mediado por RPC/worker. El aviso del advisor es informativo y no prueba acceso público. No crear políticas amplias para silenciarlo.
+- Advisor: no hay incidencias de health; persiste el aviso de protección contra contraseñas filtradas, bloqueado por el plan actual. Los avisos de siete funciones `SECURITY DEFINER` ya están documentados; 38 FKs sin índice y 53 índices no usados son hallazgos de rendimiento informativos, no cambios P0 automáticos.
+- Mantener prioridad en validar rutas funcionales reales y contratos de autorización; no realizar cambios SQL especulativos. Sin escrituras de negocio ni migraciones en este hito.
