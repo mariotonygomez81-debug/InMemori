@@ -2275,3 +2275,11 @@ Las etiquetas de categoría de Personas/Mascotas se verificaron en el hero y en 
 - Mantener el estado acompañado por evidencia de heartbeat y disponibilidad del supervisor, con mensajes comprensibles y sin exponer secretos, IDs sensibles, datos personales, rutas de Storage ni errores internos.
 - La aprobación de una solicitud debe permanecer separada de su ejecución automática: solo solicitudes aprobadas por una cuenta con alcance administrativo global pueden entrar al worker. Retenciones, revisión manual y errores deben comunicarse de forma inequívoca; nunca usar una acción visual que borre o apruebe sin confirmación semántica y registro de auditoría.
 - En Hito 333 no se modificó la interfaz ni el endpoint administrativo: la tarea fue operativa y de activación controlada. El deploy `dep-dcrg1ju8bjmc739ko030` continúa `build_in_progress`; no declarar listo el estado visual/operativo hasta comprobar heartbeat real `idle`/`ready` después del deploy. Mejoras Futuras permanece en solo lectura.
+
+
+### Hito 333 — confirmación operativa del flujo de privacidad — 2027-01-01
+
+- La bandeja de Privacidad conserva la separación entre revisión/aprobación administrativa y ejecución del worker. El procesador quedó habilitado únicamente para solicitudes con estado aprobado o de recuperación, no para solicitudes nuevas sin revisión.
+- Evidencia de runtime: deploy Render LIVE; worker `account-deletion` iniciado con compuerta abierta; supervisor `/healthz` respondió 200 repetidamente; consulta a Supabase de solicitudes elegibles respondió HTTP 200 y no encontró filas. No se expone al usuario final información de solicitudes ni datos de identidad.
+- El estado de la capacidad puede considerarse operativo en el nivel de worker/supervisor; no se afirma una eliminación completada ni se elimina la distinción visual entre listo, procesando, desactivado, degradado y desconocido.
+- Hito 333 cerrado con progreso global ponderado **77,35%**. Mejoras Futuras permanece sin cambios.
