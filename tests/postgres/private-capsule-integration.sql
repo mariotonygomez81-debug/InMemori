@@ -146,7 +146,7 @@ end $$;
 
 
 -- Negative attachment contracts: owner path, catalog byte ceiling and MIME allow-list.
-do $
+do $hito357$
 declare pid uuid;
 begin
   insert into public.time_capsules(id,owner_id,memorial_id) values
@@ -186,10 +186,10 @@ begin
     if sqlerrm='UNSUPPORTED_MIME_ACCEPTED' then raise; end if;
     if sqlerrm not like '%time_capsule_delivery_attachments_mime_type_check%' then raise; end if;
   end;
-end $;
+end $hito357$;
 
 -- Refunds expire retention immediately and cancel queued work; unverified channels cannot create jobs.
-do $
+do $hito357$
 declare pid uuid; rid uuid; jid uuid;
 begin
   insert into auth.users(id) values ('10000000-0000-4000-8000-000000000003');
@@ -233,6 +233,6 @@ begin
   if (select retention_expires_at from public.time_capsule_delivery_purchases where id=pid)>now() then
     raise exception 'REFUND_RETENTION_NOT_REVOKED';
   end if;
-end $;
+end $hito357$;
 
 select 'private_capsule_postgres_integration_ok' as result;
