@@ -5125,3 +5125,35 @@ La compilación Next.js, TypeScript estricto, ESLint y suite funcional ya había
 - Render principal: servicio InMemori LIVE en main, plan Free, AutoDeploy OFF; healthz del supervisor y llamadas de workers a RPC de Supabase devolvieron HTTP 200 en los logs recientes. Esto confirma disponibilidad/consultas, no procesamiento de trabajos reales ni E2E de producto.
 - CI consultada en main: los runs recientes corresponden a Render keepalive; el run 53081246187 está pending y los anteriores consultados están cancelled. No existe evidencia CI funcional nueva para este hito; no se despacharon ni reintentaron workflows manualmente.
 - No se encontró una exposición anónima ni un defecto P0 funcional reproducible en el alcance revisado. No se realizaron cambios de código, migraciones, escrituras de negocio ni despliegues. Hito 336 continúa cerrado como auditoría; el baseline ponderado permanece **77,42%**. La siguiente etapa debe priorizar una falla funcional reproducible y no una corrección especulativa de avisos informativos.
+
+
+
+### REQUERIMIENTO DE PRODUCTO — CÁPSULAS DE TIEMPO Y MENSAJES PROGRAMADOS PARA EL FUTURO
+
+Incorporar a InMemori un servicio de valor agregado denominado **Cápsulas de tiempo**, destinado a que una persona pueda dejar mensajes personales para sus seres queridos y programar su entrega para una fecha futura determinada. El servicio contempla especialmente a personas que atraviesan una etapa próxima al final de su vida y desean expresar, transmitir o preservar mensajes para sus destinatarios; debe tratarse con sensibilidad, dignidad, privacidad y sin asumir ni inferir diagnósticos o fechas de fallecimiento.
+
+**Alcance funcional requerido**
+
+1. El titular podrá crear una o varias cápsulas y definir fecha y, cuando corresponda, hora y zona horaria de activación/entrega.
+2. Cada cápsula podrá contener uno o varios formatos: texto, imágenes y/o videos. Debe conservarse el contenido original con controles de integridad y reproducción/visualización.
+3. El titular podrá designar uno o varios destinatarios y elegir el canal de entrega disponible: WhatsApp, correo electrónico, Instagram, Facebook u otros canales que InMemori incorpore legítimamente. La disponibilidad real dependerá de integraciones oficiales, permisos, políticas y capacidades técnicas de cada proveedor; nunca se debe prometer una entrega por un canal no habilitado ni automatizar accesos contrarios a sus términos.
+4. El servicio es de pago. Antes de confirmar la compra, informar claramente el precio, la moneda, el período de conservación incluido, los límites de almacenamiento/tamaño, los canales habilitados y las condiciones de renovación, vencimiento, cancelación y recuperación. El precio y los planes deben ser configurables desde la administración, sin valores monetarios codificados en el cliente.
+5. El servidor conservará los mensajes y sus adjuntos durante el período contratado, con almacenamiento privado, cifrado en tránsito y en reposo cuando el proveedor lo permita, acceso restringido, copias/recuperación según política y controles de integridad. La política de retención al vencer el período debe comunicarse antes de la compra y ofrecer aviso y renovación cuando corresponda.
+6. La entrega programada debe ejecutarse desde backend mediante tareas durables, idempotentes y reintentables. Registrar estados comprensibles (programada, lista, en proceso, enviada, entregada cuando el proveedor lo confirme, fallida, cancelada y vencida), auditoría mínima y errores sin exponer contenido sensible. No confundir aceptación de una API con entrega efectiva al destinatario.
+7. Permitir al titular revisar, editar, reprogramar, cancelar o eliminar una cápsula antes de su entrega, con confirmación para acciones irreversibles. Definir qué ocurre si vence el almacenamiento, el destinatario o canal deja de estar disponible, la cuenta pierde acceso o el servicio se interrumpe.
+8. Verificar y normalizar los datos de contacto de los destinatarios cuando el canal lo requiera. Mostrar una vista previa de contenido, destinatarios, canal, fecha, zona horaria y precio antes de programar. No enviar mensajes de prueba o reales sin una acción expresa del titular.
+9. Proteger el contenido frente a accesos no autorizados y filtraciones: autorización por titular, aislamiento entre cuentas, URLs temporales de duración limitada si fueran necesarias, secretos en backend, límites antiabuso, registro de accesos y eliminación segura. No exponer contenido, enlaces privados, claves ni metadatos sensibles en logs, analítica pública o respuestas innecesarias.
+10. Diseñar el servicio para personas y familias, con lenguaje humano, accesible y no alarmista. La creación de una cápsula no debe requerir que el titular declare una condición médica ni que InMemori verifique un fallecimiento. La fecha programada es la condición de entrega; no inferirla a partir de señales de salud ni activar envíos por fallecimiento salvo que exista un mecanismo separado, explícito, consentido y jurídicamente validado.
+11. Documentar requisitos legales, privacidad, consentimiento de destinatarios, derechos sobre imágenes/videos, tratamiento de datos personales, jurisdicciones, proveedores y políticas de mensajería antes de producción. Los canales que no permitan mensajería automatizada o entrega programada deben ofrecer una alternativa compatible, no una integración simulada.
+
+**Criterios de aceptación**
+
+- El usuario puede crear, pagar, programar y administrar una cápsula con texto, imágenes o videos.
+- El backend conserva los adjuntos de forma privada durante el período contratado y aplica la política de retención informada.
+- La programación sobrevive a reinicios y despliegues; los reintentos no duplican envíos.
+- Cada canal se habilita solo después de validar su integración oficial, permisos y condiciones.
+- La interfaz distingue entre envío solicitado, aceptado por proveedor y entrega confirmada.
+- Se comprueban autorización, privacidad, integridad, límites, pagos, vencimiento, cancelación y recuperación.
+- Ninguna cápsula se entrega antes de la fecha y hora configuradas ni a destinatarios distintos de los confirmados por el titular.
+
+**Priorización y ejecución:** incorporar el servicio a la matriz de producto y planificarlo como módulo de valor agregado de pago. Antes de implementarlo, realizar diseño funcional, modelo de datos, arquitectura de almacenamiento/retención, evaluación de proveedores y canales, modelo de cobro y análisis legal/privacidad. No marcarlo como terminado ni aumentar el porcentaje global hasta que existan implementación, pruebas y evidencia operativa verificable.
