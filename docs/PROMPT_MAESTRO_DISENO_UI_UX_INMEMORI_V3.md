@@ -2406,3 +2406,10 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 ### HITO 352 — cierre de verificación
 - Contratos privados de cápsulas #53194453986: **SUCCESS**, incluidos pago/webhook, cifrado, consentimiento, titularidad, retención y contratos de adjuntos. La verificación no implica que el esquema/bucket remoto existan.
 - Sin avance visual acreditado: no se incorpora UI de compra o gestión hasta que catálogo, pago verificable y Storage privado estén disponibles. Mantener el 77,43% global y UI 89,6.
+
+
+### HITO 353 — criterio de interfaz de cápsulas privadas
+
+- No añadir botón de compra, precio, formulario de destinatarios ni panel de adjuntos como si estuvieran disponibles mientras no existan catálogo/compra verificada, esquema remoto y bucket privado.
+- La UI futura deberá separar claramente: catálogo y checkout, estado de pago confirmado, configuración privada de destinatarios, adjuntos y retención; cada estado debe derivar de APIs autenticadas y de la titularidad real. Los canales no integrados se mostrarán como no disponibles, nunca como seleccionables.
+- En este hito no se acredita avance visual: la dependencia de backend remoto sigue ausente. Baseline UI 89,6 y global 77,43%.
