@@ -49,6 +49,7 @@ jobs:
         run: |
           node tests/visual/public-navigation.mjs
           node tests/visual/admin-navigation.mjs
+          node tests/visual/preview-recovery.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
