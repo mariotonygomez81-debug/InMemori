@@ -5108,3 +5108,11 @@ La compilación Next.js, TypeScript estricto, ESLint y suite funcional ya había
 - CI consultada para HEAD documental `1cd62a8de8822971cf1c50024c171887c4cd3c63`: solo aparece Render keepalive run `53080557234` pending; no es CI funcional. Los commits funcionales/migración recientes consultados tampoco presentan suite de producto asociada en los runs revisados. No se reintentaron ni despacharon workflows.
 - Render InMemori permanece LIVE, rama main, plan Free, AutoDeploy OFF; no se desplegó ni se modificó configuración. La auditoría no detectó una exposición P0 nueva demostrada que justifique una migración o cambio funcional especulativo.
 - **Hito 336 permanece cerrado como auditoría de seguridad; no se atribuye una nueva capacidad funcional ni incremento de porcentaje.** Baseline ponderado permanece **77,42%**. La siguiente etapa debe localizar un defecto P0 funcional reproducible antes de modificar producto.
+
+
+### HITO 336 — evidencia complementaria de administración/runtime — 2027-01-01
+
+- Verificación SQL de solo lectura: un perfil con rol admin y un perfil user; una concesión activa admin/global. Las funciones `get_current_admin_access()` e `is_admin()` filtran por `auth.uid()`; la segunda exige nivel admin y alcance operations/global. Ambas mantienen `search_path=''`. No se modificaron permisos ni datos.
+- Render InMemori permanece LIVE en main con AutoDeploy OFF. Los logs revisados muestran healthz 200 repetido y RPC/consultas de workers a Supabase con HTTP 200. No se interpreta conectividad como procesamiento E2E de trabajos.
+- No se encontró CI funcional asociada a los commits de auditoría; keepalive no cuenta como validación de producto. No se despacharon workflows.
+- No se demostró un defecto P0 adicional en el alcance revisado. Sin cambios de código, DDL, escrituras de negocio ni deploy; porcentaje sin cambio: **77,42%**. Mantener búsqueda de fallas funcionales reproducibles como prioridad siguiente.
