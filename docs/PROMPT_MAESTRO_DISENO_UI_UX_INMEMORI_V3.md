@@ -2259,3 +2259,11 @@ Las etiquetas de categoría de Personas/Mascotas se verificaron en el hero y en 
 - Viewports obligatorios: 390, 625, 768, 800, 1023 y 1440 px. Comprobar que no exista overflow horizontal y generar capturas de la vista previa en cada ancho.
 - El workflow `.github/workflows/public-visual.yml` debe invocar `tests/visual/preview-recovery.mjs` junto con los recorridos de navegación pública y administración. La suite existente se conserva; esta prueba añade cobertura, no la reemplaza.
 - No declarar el flujo como validado hasta que CI visual esté SUCCESS y las seis capturas sean inspeccionadas. Contrastar siempre los resultados con el comportamiento real de privacidad y recuperación.
+
+
+### Hito 332 — cierre de validación responsive de vista previa privada
+- El recorrido gratuito de vista previa quedó integrado en CI y ejecutado en servidor de producción de Next.js (`npm run build` + `npm run start`), conservando pruebas de navegación pública y administración.
+- CI visual run `53065346770`: SUCCESS. Se inspeccionaron las seis capturas del artefacto `18371243740` para 390, 625, 768, 800, 1023 y 1440 px. No se observa desbordamiento horizontal ni quiebres de estructura en esos anchos.
+- El flujo de test simula explícitamente API y presenta placeholders neutros para las tres fotografías; la evidencia confirma responsive y secuencia de UI, no validación de calidad de medios reales ni integración de backend productivo.
+- La primera ejecución falló por doble montaje de efectos al usar servidor de desarrollo; se corrigió el entorno de ejecución sin relajar las aserciones ni eliminar pruebas. El workflow conserva los checks de creación, tres cargas, un único intercambio de recuperación y una lectura privada.
+- Hito 332 cerrado con evidencia. No cambia el porcentaje global (77,30%), al tratarse de cobertura y estabilidad de validación, no de una nueva capacidad funcional.
