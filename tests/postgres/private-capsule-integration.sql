@@ -144,4 +144,88 @@ begin
   end if;
 end $$;
 
+
+-- Negative attachment contracts: owner path, catalog byte ceiling and MIME allow-list.
+do $
+declare pid uuid;
+begin
+  select id into pid from public.time_capsule_delivery_purchases
+    where owner_id='10000000-0000-4000-8000-000000000001';
+  begin
+    insert into public.time_capsule_delivery_attachments(purchase_id,owner_id,storage_path,mime_type,byte_size,sha256)
+    values(pid,'10000000-0000-4000-8000-000000000001',
+      '10000000-0000-4000-8000-000000000002/'||pid::text||'/foreign.jpg',
+      'image/jpeg',100,repeat('d',64));
+    raise exception 'FOREIGN_ATTACHMENT_PATH_ACCEPTED';
+  exception when others then
+    if sqlerrm='FOREIGN_ATTACHMENT_PATH_ACCEPTED' then raise; end if;
+    if sqlerrm<>'TIME_CAPSULE_ATTACHMENT_PATH_INVALID' then raise; end if;
+  end;
+  begin
+    insert into public.time_capsule_delivery_attachments(purchase_id,owner_id,storage_path,mime_type,byte_size,sha256)
+    values(pid,'10000000-0000-4000-8000-000000000001',
+      '10000000-0000-4000-8000-000000000001/'||pid::text||'/oversize.jpg',
+      'image/jpeg',1048577,repeat('e',64));
+    raise exception 'OVERSIZE_ATTACHMENT_ACCEPTED';
+  exception when others then
+    if sqlerrm='OVERSIZE_ATTACHMENT_ACCEPTED' then raise; end if;
+    if sqlerrm<>'TIME_CAPSULE_ATTACHMENT_LIMIT_EXCEEDED' then raise; end if;
+  end;
+  begin
+    insert into public.time_capsule_delivery_attachments(purchase_id,owner_id,storage_path,mime_type,byte_size,sha256)
+    values(pid,'10000000-0000-4000-8000-000000000001',
+      '10000000-0000-4000-8000-000000000001/'||pid::text||'/unsupported.svg',
+      'image/svg+xml',100,repeat('f',64));
+    raise exception 'UNSUPPORTED_MIME_ACCEPTED';
+  exception when others then
+    if sqlerrm='UNSUPPORTED_MIME_ACCEPTED' then raise; end if;
+    if sqlerrm not like '%time_capsule_delivery_attachments_mime_type_check%' then raise; end if;
+  end;
+end $;
+
+-- Refunds expire retention immediately and cancel queued work; unverified channels cannot create jobs.
+do $
+declare pid uuid; rid uuid; jid uuid;
+begin
+  insert into auth.users(id) values ('10000000-0000-4000-8000-000000000003');
+  insert into public.memorials(id,user_id) values
+    ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000003');
+  insert into public.time_capsules(id,owner_id,memorial_id) values
+    ('30000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003');
+  pid:=(public.reserve_time_capsule_delivery_purchase(
+    '30000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000003',
+    '40000000-0000-4000-8000-000000000003')->>'id')::uuid;
+  perform public.apply_verified_time_capsule_delivery_payment(pid,'987654322','approved',1000,'ARS',repeat('1',64));
+  insert into public.time_capsule_delivery_recipients(
+    purchase_id,owner_id,channel,destination_ciphertext,destination_fingerprint,consent_confirmed_at
+  ) values(pid,'10000000-0000-4000-8000-000000000003','email',decode('010203','hex'),repeat('2',64),now())
+  returning id into rid;
+  begin
+    insert into public.time_capsule_delivery_jobs(
+      purchase_id,recipient_id,channel,scheduled_at,timezone,idempotency_key
+    ) values(pid,rid,'email',now()-interval '1 minute','UTC','blocked-unverified-channel');
+    raise exception 'JOB_CREATED_FOR_UNVERIFIED_CHANNEL';
+  exception when others then
+    if sqlerrm='JOB_CREATED_FOR_UNVERIFIED_CHANNEL' then raise; end if;
+    if sqlerrm<>'TIME_CAPSULE_CHANNEL_NOT_VERIFIED' then raise; end if;
+  end;
+  -- Enable only inside the disposable fixture to test refund fencing.
+  update public.time_capsule_delivery_recipients set channel_ready=true where id=rid;
+  insert into public.time_capsule_delivery_jobs(
+    purchase_id,recipient_id,channel,scheduled_at,timezone,idempotency_key
+  ) values(pid,rid,'email',now()-interval '1 minute','UTC','refund-cancels-job')
+  returning id into jid;
+  perform public.apply_verified_time_capsule_delivery_payment(pid,'987654322','refunded',1000,'ARS',repeat('3',64));
+  if (select status from public.time_capsule_delivery_purchases where id=pid)<>'refunded' then
+    raise exception 'REFUND_NOT_APPLIED';
+  end if;
+  if (select status from public.time_capsule_delivery_jobs where id=jid)<>'cancelled' then
+    raise exception 'REFUND_DID_NOT_CANCEL_JOB';
+  end if;
+  if (select retention_expires_at from public.time_capsule_delivery_purchases where id=pid)>now() then
+    raise exception 'REFUND_RETENTION_NOT_REVOKED';
+  end if;
+end $;
+
 select 'private_capsule_postgres_integration_ok' as result;
