@@ -11373,3 +11373,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - **Matriz ponderada:** UI 89,6×15%=13,440; Historias 85×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 70,4×10%=7,040; Comercio/pagos 65×10%=6,500; B2B 70×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7,000. Total 77,300% = **77,30%**. Sin cambio: es una mejora de presentación responsive, no una nueva capacidad funcional.
 - **Operaciones:** no se modificó Supabase, no se alteró la configuración de Render y no se inició manualmente ningún workflow. El despliegue del commit validado queda autorizado por la instrucción vigente y se registra solo tras confirmar el resultado real de Render.
 - docs/PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md fue consultado en solo lectura y no se modificó.
+
+
+### Actualización del Prompt Maestro — temporizador de transición entre hitos — 2026-12-31
+- Se añadió al Prompt Maestro V6 Élite la regla de cierre de hito seguida por un cronómetro de 60 segundos y el inicio automático del siguiente hito al finalizar la cuenta regresiva, sin requerir el mensaje manual «Continuar» cuando la plataforma pueda sostener esa ejecución.
+- Se especificó que no se debe simular temporización persistente ni prometer notificaciones/acciones futuras que ChatGPT no pueda garantizar; si el entorno no mantiene el cronómetro entre turnos o en segundo plano, debe declararse la limitación y usar únicamente capacidades reales disponibles.
+- La transición no omite pruebas, CI, despliegues, controles de seguridad ni criterios de cierre. El botón «Continuar» se conserva como control complementario visible.
+- Commit del Prompt Maestro: `28243ed97452ca8cc0be0d4b6963154955fc3060`. Sin cambios de código, Supabase o Render; no se inició despliegue.
