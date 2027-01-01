@@ -11631,3 +11631,6 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Contratos versionados cubren pago aprobado/idempotencia/webhook, scope del titular, cifrado autenticado, consentimiento, MIME/bytes/SHA-256, expiración/reembolso, leases y canales no verificados. La ausencia del esquema y Storage remoto impide afirmar validación real de PostgreSQL, compra, adjuntos o entrega.
 - Render InMemori permanece sin cambios ni despliegue. La UI de compra/administración privada sigue bloqueada para evitar simular capacidad inexistente; el gestor de cápsulas tradicional no se confunde con este producto.
 - CI del nuevo commit debe observarse en GitHub Actions; no se inicia/reintenta manualmente. Porcentaje ponderado conservado: **77,43%**.
+
+
+**Addendum CI Hito 353:** #53196308430 SUCCESS valida el estado anterior al test nuevo, no la aserción del guard NULL. #53196312386 FAILURE (17/18) se debió a que la aserción quedó asociada a la migración 0300 en vez de 0500. Se corrigió la ubicación del test en el commit `c915834c2a808533556e3e84b7566f4c9ef6424c`; no se observó todavía una ejecución CI para ese SHA. No declarar CI verde del último cambio. Porcentaje 77,43% sin variación.
