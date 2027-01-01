@@ -5025,3 +5025,7 @@ Al cumplirse los 60 segundos, el asistente debe iniciar automáticamente el sigu
 7. Registrar en Historial Maestro el cierre, hora de inicio y fin del período de 60 segundos, hito siguiente iniciado y cualquier limitación de temporización. No inventar marcas horarias ni resultados.
 
 Esta regla se aplica a los hitos de construcción de InMemori desde su incorporación, con prioridad sobre cualquier instrucción anterior que hiciera depender cada transición exclusivamente de un mensaje manual «Continuar», siempre dentro de las capacidades reales de la plataforma.
+
+
+### HITO 332 — cobertura visual del recorrido gratuito de vista previa
+Se prioriza el recorrido P0 de creación gratuita sin registro ni pago: crear borrador, cargar fotografías, intercambiar el token de recuperación por una cookie acotada y abrir la vista previa privada. El test Playwright existente `tests/visual/preview-recovery.mjs` debe formar parte del workflow `public-visual.yml`, no permanecer como script aislado sin ejecución automática. Cubrir 390, 625, 768, 800, 1023 y 1440 px; comprobar ausencia de overflow horizontal, confirmación del borrador, carga de las tres fotografías, intercambio de recuperación y lectura del borrador privado. Guardar capturas por viewport como artefacto CI. Mantener los tests funcionales y de navegación existentes. No afirmar validación ni cerrar el hito hasta que CI funcional y visual terminen SUCCESS y se inspeccionen las capturas.
