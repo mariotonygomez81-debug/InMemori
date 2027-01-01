@@ -35,6 +35,9 @@ test("attachments are private, bounded, sniffed and hashed before metadata is pe
   assert.match(attachments,/time-capsule-private/);
   assert.match(attachments,/createSignedUrl\(item\.storage_path,60\)/);
   assert.match(attachments,/purchase\.status!=="paid"/);
+  assert.match(attachments,/reconcileFailedAttachmentRegistration/);
+  assert.match(attachments,/time_capsule_delivery_storage_cleanup/);
+  assert.match(attachments,/uploadedPath/);
 });
 
 test("delivery jobs stay blocked until an official adapter is explicitly enabled",()=>{
