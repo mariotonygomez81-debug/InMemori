@@ -11561,3 +11561,6 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - **CI final Hito 349:** consultada para HEAD `edf61817e3624ba09668ec70a53bb151af55be4f`; GitHub devolvió cero workflow runs para evento push y cero combined statuses. Estado: **sin ejecución reportada**, no SUCCESS. No se despacharon/reintentaron workflows manualmente.
 - Estado operativo: migración 0500 pendiente de aplicación; bucket privado y triggers aún no existen en Supabase remoto. El secreto `INMEMORI_TIME_CAPSULE_ENCRYPTION_KEY` no está configurado. APIs versionadas en main, pero no declaradas operativas hasta ejecutar pruebas e integrar infraestructura de forma autorizada.
 - Porcentaje de avance ponderado: **77,42%** (sin variación; no se acredita como funcional una implementación sin runtime/DB/Storage/CI verificados).
+
+
+- **Aclaración de consulta al HEAD documental final** `00bdf49be693c6642e875967abb56b8d0adb8e4c`: existe un run `53097660998` llamado **Render keepalive**, estado `pending`; no es una suite de validación funcional. Combined status no reporta checks. No se afirma CI funcional aprobada ni tests ejecutados.
