@@ -70,7 +70,18 @@ begin
   if not found then raise exception 'TIME_CAPSULE_PURCHASE_NOT_FOUND'; end if;
   if p_amount_ars <> v_purchase.amount_ars then raise exception 'TIME_CAPSULE_PAYMENT_AMOUNT_MISMATCH'; end if;
   if v_purchase.status='paid' then
-    if v_purchase.mp_payment_id=p_provider_payment_id then return to_jsonb(v_purchase); end if;
+    if v_purchase.mp_payment_id=p_provider_payment_id then
+      if p_provider_status in ('refunded','charged_back','partially_refunded') then
+        update public.time_capsule_delivery_purchases set
+          status='refunded',mp_provider_status=p_provider_status,
+          retention_expires_at=pg_catalog.now(),updated_at=pg_catalog.now()
+        where id=p_purchase_id returning * into v_purchase;
+        update public.time_capsule_delivery_jobs set
+          status='cancelled',lease_token=null,lease_until=null,updated_at=pg_catalog.now()
+        where purchase_id=p_purchase_id and status in ('pending','processing','failed');
+      end if;
+      return to_jsonb(v_purchase);
+    end if;
     raise exception 'TIME_CAPSULE_PURCHASE_ALREADY_PAID';
   end if;
   if v_purchase.status <> 'pending_payment' then raise exception 'TIME_CAPSULE_PURCHASE_NOT_PAYABLE'; end if;
