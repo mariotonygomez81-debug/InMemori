@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { readRequestBytesLimited } from "@/lib/security/request-body-limit";
+import { readJsonBodyLimited, readRequestBytesLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 import { sniffTimeCapsuleAttachment, timeCapsuleAttachmentDigest } from "@/lib/time-capsule-private";
 
 export const runtime = "nodejs";
@@ -79,10 +79,8 @@ export async function POST(request:Request,{params}:{params:Promise<{purchaseId:
 export async function DELETE(request:Request,{params}:{params:Promise<{purchaseId:string}>}) {
   const {purchaseId}=await params;
   if(!uuid.safeParse(purchaseId).success) return json({error:"Compra inválida."},400);
-  let body:unknown;try {
-    const text=await request.text(); if(text.length>4096) return json({error:"Solicitud demasiado grande."},413);
-    body=JSON.parse(text);
-  } catch { return json({error:"JSON inválido."},400); }
+  let body:unknown;try { body=await readJsonBodyLimited(request,4096); }
+  catch(error) { return requestBodyErrorResponse(error)??json({error:"JSON inválido."},400); }
   const parsed=z.object({attachmentId:uuid}).strict().safeParse(body);
   if(!parsed.success) return json({error:"Adjunto inválido."},400);
   try {
