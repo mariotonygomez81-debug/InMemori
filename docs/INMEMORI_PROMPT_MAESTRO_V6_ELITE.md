@@ -5157,3 +5157,20 @@ Incorporar a InMemori un servicio de valor agregado denominado **Cápsulas de ti
 - Ninguna cápsula se entrega antes de la fecha y hora configuradas ni a destinatarios distintos de los confirmados por el titular.
 
 **Priorización y ejecución:** incorporar el servicio a la matriz de producto y planificarlo como módulo de valor agregado de pago. Antes de implementarlo, realizar diseño funcional, modelo de datos, arquitectura de almacenamiento/retención, evaluación de proveedores y canales, modelo de cobro y análisis legal/privacidad. No marcarlo como terminado ni aumentar el porcentaje global hasta que existan implementación, pruebas y evidencia operativa verificable.
+
+
+
+### IMPLEMENTACIÓN INCREMENTAL — CÁPSULAS DE TIEMPO DE PAGO Y ENTREGA A DESTINATARIOS
+
+El módulo histórico de cápsulas públicas (mensajes de texto vinculados a un homenaje Legado y publicados con consentimiento) NO satisface por sí solo el nuevo servicio de valor agregado de entrega privada programada. Mantener ambos casos separados: publicación pública consentida y entrega privada a destinatarios son modalidades distintas.
+
+La base técnica del servicio de pago se versiona en `supabase/migrations/20270101030000_paid_time_capsule_delivery.sql`:
+- catálogo administrable con precio ARS, período de retención, límites y activación; no fijar precio comercial en frontend;
+- compra asociada a cápsula, memorial y titular, con precio y retención congelados en la compra, claves idempotentes y referencias de Mercado Pago;
+- destinatarios por canal (email, WhatsApp, Instagram, Facebook), guardando el destino cifrado, huella para deduplicación y constancia de consentimiento;
+- adjuntos de imagen/video con ruta privada, MIME, tamaño y SHA-256;
+- trabajos durables con fecha/hora/zona, estados separados de enviado y entregado, claves idempotentes, leases y recuperación;
+- cola de limpieza para objetos al finalizar la retención;
+- tablas con RLS y acceso de backend restringido a service_role; bucket privado `time-capsule-private`.
+
+Esta migración y su contrato estático son solo la primera capa. No considerar el servicio implementado hasta completar y validar: checkout separado del plan principal y webhook de pago verificado; APIs de propietario y carga/descarga privada; cifrado/descifrado de destinatarios con gestión de claves; worker y política de retención; adaptadores oficiales por canal; UI de creación, vista previa, compra, programación y administración; consentimiento, avisos, recuperación, pruebas unitarias/integración y validación legal/privacidad. No habilitar un canal que no tenga integración oficial y credenciales verificadas. No desplegar ni aplicar la migración remota sin autorización explícita y revisión de impacto/costo.
