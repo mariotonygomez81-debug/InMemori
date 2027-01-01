@@ -140,7 +140,7 @@ jobs:
       - name: Private recipient and attachment API security contracts
         run: npx tsx --test tests/time-capsule-private-api.test.ts
       - name: Authenticated encryption and attachment binary runtime tests
-        run: NODE_OPTIONS=--require=./tests/mocks/register-server-only.cjs npx tsx --test tests/time-capsule-private-crypto.test.ts
+        run: NODE_PATH=tests/mocks npx tsx --test tests/time-capsule-private-crypto.test.ts
       - name: Focused Support Center contract tests
         run: npm run test:support-center
       - name: Application, Wizard, commercial and biography AI tests
