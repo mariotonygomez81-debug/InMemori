@@ -5225,3 +5225,13 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - Matriz ponderada: UI 89,6×15%=13,440; Historias 85×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 71,1×10%=7,110; Comercio 65×10%=6,500; B2B 70×10%=7,000; Multimedia/workers 65,7×10%=6,570; Infraestructura 70×10%=7,000. Total 77,430%=77,43%. El incremento de 0,01 puntos globales reconoce el worker de retención implementado y probado; no implica habilitación operativa remota.
 
 - Cierre CI final: application workflow #53190170650 SUCCESS (npm ci, TypeScript, contratos focalizados, crypto runtime, suite de aplicación, ESLint y Next.js production build); container startup smoke #53189912626 SUCCESS (imagen Docker, HTTP liveness y graceful shutdown); worker supervisor/retention #53189172584 SUCCESS; Docker runtime contract #53189546631 SUCCESS. Estos workflows no desplegaron a Render.
+
+
+## HITO 352 — guardas de retención y validación privada (2027-01-01)
+- En `main` se corrige `claim_expired_time_capsule_attachment_cleanup`: el guard de lote ahora rechaza explícitamente `p_limit IS NULL`, además de valores menores que 1 o mayores que 500. El rechazo sucede antes de mutar compras, jobs, destinatarios o Storage.
+- Se añade una aserción contractual en `tests/time-capsule-delivery-migration.test.ts` para la condición nula y el error `TIME_CAPSULE_CLEANUP_BATCH_INVALID`.
+- Commits: `79de5d6bf2fc7c7bfc5c5f61f74f846db4776817` (SQL) y `08c755ebe38599ecde7de27891cbb673cc68fef8` (test).
+- La comprobación del esquema/Storage remoto sigue confirmando que las tablas de compra/destinatarios/adjuntos/cleanup y el bucket `time-capsule-private` no existen. No se aplican migraciones ni se escriben datos remotos.
+- No se habilita UI de compra/gestión que pueda aparentar disponibilidad: el catálogo, el pago verificado, la propiedad y el almacenamiento privado aún no son consultables en producción. El gestor tradicional de cápsulas permanece separado. La implementación visual queda pendiente de esas dependencias.
+- Los contratos existentes cubren cifrado AES-256-GCM, consentimiento, scope del titular, compra pagada/no vencida, MIME detectado, límite de tamaño, SHA-256 y URLs firmadas breves. En este hito se añade el guard SQL; runtime PostgreSQL/Storage real y CI de los commits quedan pendientes de evidencia.
+- No se recalcula el porcentaje: se conserva 77,43% hasta que la corrección y sus pruebas pasen CI y exista avance funcional adicional verificable.
