@@ -5097,3 +5097,14 @@ La compilación Next.js, TypeScript estricto, ESLint y suite funcional ya había
 - Las 42 tablas RLS sin políticas permanecen denegadas por defecto; incluyen colas, journals, auditoría, retenciones y datos internos destinados a acceso mediado por RPC/worker. El aviso del advisor es informativo y no prueba acceso público. No crear políticas amplias para silenciarlo.
 - Advisor: no hay incidencias de health; persiste el aviso de protección contra contraseñas filtradas, bloqueado por el plan actual. Los avisos de siete funciones `SECURITY DEFINER` ya están documentados; 38 FKs sin índice y 53 índices no usados son hallazgos de rendimiento informativos, no cambios P0 automáticos.
 - Mantener prioridad en validar rutas funcionales reales y contratos de autorización; no realizar cambios SQL especulativos. Sin escrituras de negocio ni migraciones en este hito.
+
+
+### HITO 336 — comprobación SQL directa complementaria en Supabase — 2027-01-01
+
+- Revisión adicional de solo lectura contra el proyecto InMemori: 51 tablas del esquema public tienen RLS habilitado; 42 carecen de políticas explícitas y permanecen cerradas por defecto. No se añadieron políticas ni se abrió acceso directo.
+- Consulta de privilegios/configuración: cero funciones SECURITY DEFINER con EXECUTE para anon; siete funciones SECURITY DEFINER muestran search_path vacío (configuración PostgreSQL `search_path=""`). Esta evidencia complementa, no sustituye, la revisión de cuerpos y contratos owner-scoped documentada previamente.
+- Migraciones remotas confirmadas hasta `20270101020835 / harden_owner_scoped_security_definer_search_paths`; no se ejecutaron DDL, escrituras de negocio ni cambios de grants durante esta comprobación.
+- Supabase Issues/Advisor sigue mostrando 7 avisos sobre SECURITY DEFINER ejecutables por authenticated, 42 avisos informativos RLS sin políticas y la protección contra contraseñas filtradas desactivada. No se silencian los avisos ni se revocan permisos necesarios sin pruebas de sustitución. La protección de contraseñas permanece condicionada al plan.
+- CI consultada para HEAD documental `1cd62a8de8822971cf1c50024c171887c4cd3c63`: solo aparece Render keepalive run `53080557234` pending; no es CI funcional. Los commits funcionales/migración recientes consultados tampoco presentan suite de producto asociada en los runs revisados. No se reintentaron ni despacharon workflows.
+- Render InMemori permanece LIVE, rama main, plan Free, AutoDeploy OFF; no se desplegó ni se modificó configuración. La auditoría no detectó una exposición P0 nueva demostrada que justifique una migración o cambio funcional especulativo.
+- **Hito 336 permanece cerrado como auditoría de seguridad; no se atribuye una nueva capacidad funcional ni incremento de porcentaje.** Baseline ponderado permanece **77,42%**. La siguiente etapa debe localizar un defecto P0 funcional reproducible antes de modificar producto.
