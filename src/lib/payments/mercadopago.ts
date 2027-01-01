@@ -122,3 +122,33 @@ export async function getMercadoPagoPayment(paymentId: string, accessToken: stri
   if (!response.ok || !result || String(result.id) !== paymentId) throw new Error("MERCADOPAGO_PAYMENT_LOOKUP_FAILED");
   return result;
 }
+
+
+export async function createMercadoPagoTimeCapsulePreference(input: {
+  purchaseId: string; amountArs: number; userEmail: string | undefined; appUrl: string;
+  accessToken: string; idempotencyKey: string;
+}): Promise<{ id: string; initPoint: string }> {
+  const appUrl = new URL(input.appUrl);
+  if (appUrl.protocol !== "https:" && appUrl.hostname !== "localhost") throw new Error("APP_URL_MUST_USE_HTTPS");
+  const response = await fetch("https://api.mercadopago.com/checkout/preferences", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${input.accessToken}`, "Content-Type": "application/json", "X-Idempotency-Key": input.idempotencyKey },
+    body: JSON.stringify({
+      items: [{ id: input.purchaseId, title: "InMemori · Cápsula de tiempo privada", quantity: 1, currency_id: "ARS", unit_price: input.amountArs }],
+      external_reference: input.purchaseId,
+      notification_url: new URL("/api/webhooks/mercadopago", appUrl).toString(),
+      statement_descriptor: "INMEMORI",
+      payer: input.userEmail ? { email: input.userEmail } : undefined,
+      metadata: { time_capsule_purchase_id: input.purchaseId }
+    })
+  });
+  const result = await response.json().catch(() => null) as { id?: string | number; init_point?: string } | null;
+  if (!response.ok || !result?.id || !result.init_point) throw new Error("MERCADOPAGO_PREFERENCE_FAILED");
+  const initPoint = new URL(result.init_point);
+  const trustedHost = initPoint.protocol === "https:" && (
+    initPoint.hostname === "mercadopago.com.ar" || initPoint.hostname.endsWith(".mercadopago.com.ar") ||
+    initPoint.hostname === "mercadopago.com" || initPoint.hostname.endsWith(".mercadopago.com")
+  );
+  if (!trustedHost) throw new Error("MERCADOPAGO_REDIRECT_HOST_INVALID");
+  return { id: String(result.id), initPoint: initPoint.toString() };
+}
