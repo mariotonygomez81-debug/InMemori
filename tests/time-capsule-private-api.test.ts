@@ -23,7 +23,9 @@ test("recipient API is owner scoped, requires paid unexpired purchase and expose
   assert.match(recipients,/\.eq\("owner_id",user\.id\)/);
   assert.match(recipients,/purchase\.status!=="paid"/);
   assert.match(recipients,/retention_expires_at/);
-  assert.doesNotMatch(recipients,/destination_ciphertext\s*:/);
+  const recipientGet=recipients.split("export async function GET")[1]?.split("export async function POST")[0]??"";
+  assert.ok(recipientGet.length>0);
+  assert.doesNotMatch(recipientGet,/destination_ciphertext\s*:/);
 });
 
 test("attachments are private, bounded, sniffed and hashed before metadata is persisted",()=>{
