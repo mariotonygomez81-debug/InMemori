@@ -31,7 +31,6 @@ test("delivery jobs have durable scheduling, idempotency, lease recovery and dis
   assert.match(migration, /scheduled_at timestamptz not null/);
   assert.match(migration, /timezone text not null/);
   assert.match(migration, /idempotency_key text not null unique/);
-  assert.match(migration, /if p_limit is null or p_limit < 1 or p_limit > 100 then raise exception 'TIME_CAPSULE_DELIVERY_BATCH_INVALID'/);
   assert.match(migration, /for update of j skip locked/);
   assert.match(migration, /lease_until/);
   assert.match(migration, /'sent','delivered','failed'/);
@@ -49,6 +48,12 @@ test("all private delivery tables are closed to client roles and worker RPCs are
   }
   assert.match(migration, /grant execute on function public\.claim_due_time_capsule_delivery_jobs\(integer\) to service_role/);
   assert.match(migration, /grant execute on function public\.complete_time_capsule_delivery_job\(uuid,uuid,text,text,text,integer\) to service_role/);
+});
+
+const privateMedia = readFileSync("supabase/migrations/20270101050000_time_capsule_private_recipient_media.sql", "utf8");
+
+test("private delivery worker rejects null and out-of-range batch limits", () => {
+  assert.match(privateMedia, /if p_limit is null or p_limit < 1 or p_limit > 100 then raise exception 'TIME_CAPSULE_DELIVERY_BATCH_INVALID'/);
 });
 
 const retention = readFileSync("supabase/migrations/20270101060000_time_capsule_delivery_retention_cleanup.sql", "utf8");
