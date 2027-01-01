@@ -113,7 +113,7 @@ test("security matrices include paginated message-history reads and preserve the
   const first = read("docs/API_SECURITY_MATRIX_HITO_036.md");
   const second = read("docs/API_SECURITY_MATRIX_HITO036.md");
   for (const matrix of [first, second]) {
-    assert.equal(matrix.split("| /api/").length - 1, 68);
+    assert.equal(matrix.split("| /api/").length - 1, 71);
     assert.ok(matrix.includes("/api/health/live"));
     assert.ok(matrix.includes("/api/support/tickets"));
     assert.ok(matrix.includes("/api/admin/support/tickets"));
