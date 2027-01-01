@@ -5298,3 +5298,9 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - La nueva ejecución focalizada #53200381651 sobre `052d31ca` quedó IN_PROGRESS al último chequeo; no declarar todavía la integración PostgreSQL verde. Worker supervisor #53200381724 SUCCESS. App-checks #53200207608 SUCCESS sobre `b5b668b9`; contratos focalizados #53200227766 FAILURE por la ambigüedad ya corregida.
 - Supabase remoto continúa solo lectura: migraciones privadas no aplicadas y tablas privadas/bucket ausentes. Render InMemori conserva main, Free y AutoDeploy OFF; sin cambios ni despliegue.
 - No se habilita UI de compra/destinatarios/adjuntos ni canales, al no existir backend remoto. La infraestructura de prueba y correcciones de hardening no se cuentan como nueva capacidad funcional. Global ponderado **77,43%**; UI 89,6.
+
+
+### HITO 356 — cierre de integración PostgreSQL
+- La nueva ejecución focalizada #53200381651 sobre `052d31ca2b67f08e9eb516bc237551d8614fe3a8` finalizó **SUCCESS**. PostgreSQL 16.16 aplicó 0300/0400/0500/0600 desde base limpia; pasó el marker `private_capsule_postgres_integration_ok` y todas las aserciones de RLS/grants, bucket privado, compra idempotente, titularidad, pago aprobado, destinatario, adjunto, canal bloqueado, límites NULL, vencimiento, cola de limpieza y eliminación de metadata solo tras confirmación.
+- Worker supervisor #53200381724 SUCCESS. App-checks #53200207608 SUCCESS. La ejecución #53200227766 quedó FAILURE por el conflicto ambiguo de storage_path que se corrigió antes de #53200381651.
+- La integración es PostgreSQL descartable con bucket simulado a nivel de catálogo; no es prueba de subida/descarga de bytes contra Supabase Storage remoto. Supabase remoto permanece sin migraciones ni bucket privado. Render no se modifica ni despliega. Baseline global final **77,43%**.
