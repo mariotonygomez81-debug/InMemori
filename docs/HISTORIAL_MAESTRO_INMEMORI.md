@@ -11717,3 +11717,8 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 - La ejecución automática focalizada #53206742002 finalizó SUCCESS en el commit de pruebas cc482f34c6ad2b495f27daa929c83edf1108406c. Se ejecutaron migraciones 0300/0400/0500/0600 y el bloque PostgreSQL terminó satisfactoriamente con los intentos SET ROLE anon/authenticated incluidos.
 - App-checks #53206742045: typecheck, tests de migración/checkout/API/crypto, suite de aplicación y ESLint finalizaron SUCCESS; Next.js production build seguía IN_PROGRESS en la última consulta. No declarar App-checks como verde completo hasta que el workflow cierre.
 - Los workflows de Render keepalive no se consideran pruebas funcionales ni despliegues. No se ejecutaron migraciones remotas ni acciones manuales de CI.
+
+
+### HITO 358 — cierre final de App-checks
+
+- App-checks #53206742045 cerró SUCCESS el 2027-01-01T22:07:32Z. Next.js production build también terminó SUCCESS. Quedan verdes los dos workflows funcionales disparados automáticamente por el commit de pruebas: #53206742002 y #53206742045.
