@@ -5276,3 +5276,14 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - Dashboard existente usa navegación por secciones y datos autenticados de órdenes/historias; no se mezcla con compra privada aún inexistente. UI privada permanece bloqueada para no simular capacidades remotas.
 - Render InMemori permanece en main, plan Free, AutoDeploy OFF; sin cambios ni despliegue.
 - Sin nuevo incremento funcional atribuible al hito: baseline global 77,43% conservado.
+
+
+## HITO 355 — revisión reproducible de cápsulas privadas y estado de dependencias (2027-01-01)
+
+- Se releen en `main` los cuatro documentos maestros vigentes; `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` se mantiene exclusivamente en lectura y sin cambios.
+- Se revisan las rutas `delivery-checkout`, `recipients` y `attachments`, la biblioteca criptográfica, las migraciones 0300/0400/0500/0600 y los contratos automatizados. No se demuestra un defecto nuevo en los guards de titularidad/compra activa, consentimiento, cifrado AES-256-GCM, validación binaria MIME, SHA-256, URLs firmadas de 60 s, reconciliación de registros ambiguos, retención o bloqueo de canales. Las pruebas actuales son mayormente contractuales/estáticas más pruebas unitarias de criptografía; no equivalen a integración PostgreSQL/Storage.
+- Supabase remoto, solo lectura: `to_regclass` devuelve NULL para catálogo, compras, destinatarios, adjuntos y jobs de entrega privada; no hay bucket `time-capsule-private`. Permanecen los seis buckets anteriores, sin reutilizarlos. La cadena de migraciones remota no contiene 0300/0400/0500/0600. No se ejecuta DDL ni escritura remota.
+- Render InMemori sigue en `main`, plan Free, AutoDeploy OFF; sin cambios ni despliegue.
+- Se inspecciona el workflow focalizado de contratos: ejecuta `npm ci` y pruebas Node/tsx, pero no inicia PostgreSQL ni valida el ciclo real de Storage. La integración PostgreSQL/Storage reproducible queda pendiente; no se afirma que haya sido ejecutada localmente ni se incorpora una prueba ficticia. El entorno de checkout/runner local no está disponible a través de las herramientas conectadas de este hito.
+- CI de aplicación/contratos #53196389890 y #53196389847 permanece SUCCESS sobre `c915834c`. En `main`, el único run nuevo visible es Render keepalive #53198421234, aún PENDING sobre el commit documental; no es CI de producto ni despliegue. Los keepalive previos #53198391589 y #53198410553 siguen in_progress/cancelled respectivamente al consultar el listado.
+- No se altera la UI: el backend remoto no tiene catálogo/compra/adjuntos y Storage privado, por lo que cualquier CTA/estado de compra sería engañoso. No hay nueva capacidad funcional demostrada. Baseline ponderado conservado: **77,43%**.
