@@ -11620,3 +11620,14 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 
 
 **Cierre de CI Hito 352:** workflow `InMemori private time-capsule contracts` #53194453986 **SUCCESS**. Node 20.20.2/npm 10.8.2, instalación reproducible con `npm ci`, y paso de contratos privados de cápsulas: migración/retención (incluido `p_limit IS NULL`), checkout autenticado/idempotente, webhook Mercado Pago verificado, API owner-scoped, cifrado AES-256-GCM, sniffing MIME y SHA-256. El workflow Worker supervisor/retention #53194298274 también finalizó SUCCESS. La primera ejecución #53194393509 falló solo por no cargar el shim `server-only`; el workflow corregido con `NODE_PATH=tests/mocks` pasó en #53194453986. Sin prueba real en Supabase remoto: tablas y bucket privados siguen ausentes. Sin migraciones/escrituras remotas ni cambios/despliegue Render. Baseline ponderado final de Hito 352: **77,43%**; no se atribuye incremento por una corrección de hardening ni por contratos estáticos.
+
+
+### HITO 353 — corrección SQL de canal privado y revisión de dependencias (2027-01-01)
+
+- Se releen los cuatro documentos maestros vigentes en `main`; el backlog Mejoras Futuras no se modifica.
+- Se detecta un segundo guard SQL que no rechazaba `NULL`: `claim_due_time_capsule_delivery_jobs(p_limit)` en la migración 0500. Se corrige para rechazar `NULL`, valores menores a 1 y superiores a 100. Test contractual ampliado.
+- Commits: `1e7504a729c703d255a5528e22b2b76f3238afeb` y `48238d429d842101247634304d9e852aa0d71b90`.
+- Supabase remoto (proyecto InMemori) fue consultado sin escrituras: tablas de catálogo/compra/destinatarios/adjuntos/jobs/cleanup ausentes; bucket `time-capsule-private` ausente; migraciones 0500 y 0600 pendientes. Los seis buckets listados pertenecen a otros usos, por lo que no se reciclan como almacenamiento de cápsulas.
+- Contratos versionados cubren pago aprobado/idempotencia/webhook, scope del titular, cifrado autenticado, consentimiento, MIME/bytes/SHA-256, expiración/reembolso, leases y canales no verificados. La ausencia del esquema y Storage remoto impide afirmar validación real de PostgreSQL, compra, adjuntos o entrega.
+- Render InMemori permanece sin cambios ni despliegue. La UI de compra/administración privada sigue bloqueada para evitar simular capacidad inexistente; el gestor de cápsulas tradicional no se confunde con este producto.
+- CI del nuevo commit debe observarse en GitHub Actions; no se inicia/reintenta manualmente. Porcentaje ponderado conservado: **77,43%**.
