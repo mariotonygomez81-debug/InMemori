@@ -1,0 +1,51 @@
+name: InMemori private time-capsule contracts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/20270101030000_paid_time_capsule_delivery.sql"
+      - "supabase/migrations/20270101040000_time_capsule_delivery_checkout.sql"
+      - "supabase/migrations/20270101050000_time_capsule_private_recipient_media.sql"
+      - "supabase/migrations/20270101060000_time_capsule_delivery_retention_cleanup.sql"
+      - "src/app/api/time-capsules/**"
+      - "src/app/api/webhooks/mercadopago/route.ts"
+      - "src/lib/time-capsule-private.ts"
+      - "tests/time-capsule-delivery-migration.test.ts"
+      - "tests/time-capsule-delivery-checkout.test.ts"
+      - "tests/time-capsule-private-api.test.ts"
+      - "tests/time-capsule-private-crypto.test.ts"
+      - ".github/workflows/time-capsule-private-contract.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/migrations/20270101030000_paid_time_capsule_delivery.sql"
+      - "supabase/migrations/20270101040000_time_capsule_delivery_checkout.sql"
+      - "supabase/migrations/20270101050000_time_capsule_private_recipient_media.sql"
+      - "supabase/migrations/20270101060000_time_capsule_delivery_retention_cleanup.sql"
+      - "src/app/api/time-capsules/**"
+      - "src/app/api/webhooks/mercadopago/route.ts"
+      - "src/lib/time-capsule-private.ts"
+      - "tests/time-capsule-delivery-migration.test.ts"
+      - "tests/time-capsule-delivery-checkout.test.ts"
+      - "tests/time-capsule-private-api.test.ts"
+      - "tests/time-capsule-private-crypto.test.ts"
+      - ".github/workflows/time-capsule-private-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  private-capsule-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Validate private delivery, payment, retention and cryptography contracts
+        run: npx tsx --test tests/time-capsule-delivery-migration.test.ts tests/time-capsule-delivery-checkout.test.ts tests/time-capsule-private-api.test.ts tests/time-capsule-private-crypto.test.ts
