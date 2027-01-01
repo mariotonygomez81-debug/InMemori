@@ -49,3 +49,18 @@ test("all private delivery tables are closed to client roles and worker RPCs are
   assert.match(migration, /grant execute on function public\.claim_due_time_capsule_delivery_jobs\(integer\) to service_role/);
   assert.match(migration, /grant execute on function public\.complete_time_capsule_delivery_job\(uuid,uuid,text,text,text,integer\) to service_role/);
 });
+
+const retention = readFileSync("supabase/migrations/20270101060000_time_capsule_delivery_retention_cleanup.sql", "utf8");
+
+test("expired capsule retention revokes pending delivery and leases private object deletion", () => {
+  assert.match(retention, /claim_expired_time_capsule_attachment_cleanup/);
+  assert.match(retention, /retention_expires_at<=pg_catalog\.now\(\)/);
+  assert.match(retention, /status='cancelled'/);
+  assert.match(retention, /delete from public\.time_capsule_delivery_recipients/);
+  assert.match(retention, /for update skip locked/);
+  assert.match(retention, /lease_token=pg_catalog\.gen_random_uuid\(\)/);
+  assert.match(retention, /complete_expired_time_capsule_attachment_cleanup/);
+  assert.match(retention, /release_expired_time_capsule_attachment_cleanup/);
+  assert.match(retention, /grant execute on function public\.claim_expired_time_capsule_attachment_cleanup\(integer\) to service_role/);
+  assert.match(retention, /revoke all on function public\.claim_expired_time_capsule_attachment_cleanup\(integer\) from public,anon,authenticated/);
+});
