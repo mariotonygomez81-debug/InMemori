@@ -43,4 +43,72 @@ end;
 $$;
 revoke all on function public.claim_due_time_capsule_delivery_jobs(integer) from public,anon,authenticated;
 grant execute on function public.claim_due_time_capsule_delivery_jobs(integer) to service_role;
+
+create or replace function public.guard_time_capsule_private_recipient()
+returns trigger language plpgsql security definer set search_path=''
+as $
+declare v_purchase public.time_capsule_delivery_purchases%rowtype;
+begin
+  select * into v_purchase from public.time_capsule_delivery_purchases
+    where id=new.purchase_id for share;
+  if not found or v_purchase.owner_id<>new.owner_id then raise exception 'TIME_CAPSULE_RECIPIENT_OWNER_MISMATCH'; end if;
+  if v_purchase.status<>'paid' or v_purchase.retention_expires_at is null or v_purchase.retention_expires_at<=pg_catalog.now()
+    then raise exception 'TIME_CAPSULE_PURCHASE_NOT_ACTIVE'; end if;
+  if new.channel_ready is distinct from false then raise exception 'TIME_CAPSULE_CHANNEL_NOT_VERIFIED'; end if;
+  return new;
+end;
+$;
+drop trigger if exists time_capsule_private_recipient_guard on public.time_capsule_delivery_recipients;
+create trigger time_capsule_private_recipient_guard
+before insert or update on public.time_capsule_delivery_recipients
+for each row execute function public.guard_time_capsule_private_recipient();
+
+create or replace function public.guard_time_capsule_private_attachment()
+returns trigger language plpgsql security definer set search_path=''
+as $
+declare v_purchase public.time_capsule_delivery_purchases%rowtype;
+declare v_catalog public.time_capsule_delivery_catalog%rowtype;
+begin
+  select * into v_purchase from public.time_capsule_delivery_purchases
+    where id=new.purchase_id for share;
+  if not found or v_purchase.owner_id<>new.owner_id then raise exception 'TIME_CAPSULE_ATTACHMENT_OWNER_MISMATCH'; end if;
+  if v_purchase.status<>'paid' or v_purchase.retention_expires_at is null or v_purchase.retention_expires_at<=pg_catalog.now()
+    then raise exception 'TIME_CAPSULE_PURCHASE_NOT_ACTIVE'; end if;
+  select * into v_catalog from public.time_capsule_delivery_catalog where id=true and enabled=true for share;
+  if not found or new.byte_size>v_catalog.max_attachment_bytes then raise exception 'TIME_CAPSULE_ATTACHMENT_LIMIT_EXCEEDED'; end if;
+  if new.storage_path not like new.owner_id::text||'/'||new.purchase_id::text||'/%'
+    then raise exception 'TIME_CAPSULE_ATTACHMENT_PATH_INVALID'; end if;
+  return new;
+end;
+$;
+drop trigger if exists time_capsule_private_attachment_guard on public.time_capsule_delivery_attachments;
+create trigger time_capsule_private_attachment_guard
+before insert or update on public.time_capsule_delivery_attachments
+for each row execute function public.guard_time_capsule_private_attachment();
+
+create or replace function public.guard_time_capsule_delivery_job()
+returns trigger language plpgsql security definer set search_path=''
+as $
+declare v_purchase public.time_capsule_delivery_purchases%rowtype;
+declare v_recipient public.time_capsule_delivery_recipients%rowtype;
+begin
+  select * into v_purchase from public.time_capsule_delivery_purchases where id=new.purchase_id for share;
+  select * into v_recipient from public.time_capsule_delivery_recipients where id=new.recipient_id for share;
+  if not found or v_recipient.purchase_id<>new.purchase_id or v_recipient.channel<>new.channel
+    then raise exception 'TIME_CAPSULE_DELIVERY_RECIPIENT_MISMATCH'; end if;
+  if v_purchase.status<>'paid' or v_purchase.retention_expires_at is null or v_purchase.retention_expires_at<=pg_catalog.now()
+    then raise exception 'TIME_CAPSULE_PURCHASE_NOT_ACTIVE'; end if;
+  if v_recipient.channel_ready is distinct from true then raise exception 'TIME_CAPSULE_CHANNEL_NOT_VERIFIED'; end if;
+  return new;
+end;
+$;
+drop trigger if exists time_capsule_delivery_job_guard on public.time_capsule_delivery_jobs;
+create trigger time_capsule_delivery_job_guard
+before insert or update on public.time_capsule_delivery_jobs
+for each row execute function public.guard_time_capsule_delivery_job();
+
+revoke all on function public.guard_time_capsule_private_recipient() from public,anon,authenticated;
+revoke all on function public.guard_time_capsule_private_attachment() from public,anon,authenticated;
+revoke all on function public.guard_time_capsule_delivery_job() from public,anon,authenticated;
+
 commit;
