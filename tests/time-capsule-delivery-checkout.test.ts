@@ -23,6 +23,7 @@ test("verified Mercado Pago webhook applies the independent purchase without tru
   assert.match(webhook, /apply_verified_time_capsule_delivery_payment/);
   assert.match(webhook, /paymentPayloadDigest\(payment\)/);
   assert.match(migration, /p_provider_status='approved' then 'paid'/);
+  assert.match(migration, /p_provider_status in \('refunded','charged_back','partially_refunded'\)/);
   assert.match(migration, /p_provider_status='approved'\s+then pg_catalog\.now\(\)\+retention_days\*interval '1 day'/);
 });
 
