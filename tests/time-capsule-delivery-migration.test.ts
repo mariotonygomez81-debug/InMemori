@@ -31,6 +31,7 @@ test("delivery jobs have durable scheduling, idempotency, lease recovery and dis
   assert.match(migration, /scheduled_at timestamptz not null/);
   assert.match(migration, /timezone text not null/);
   assert.match(migration, /idempotency_key text not null unique/);
+  assert.match(migration, /if p_limit is null or p_limit < 1 or p_limit > 100 then raise exception 'TIME_CAPSULE_DELIVERY_BATCH_INVALID'/);
   assert.match(migration, /for update of j skip locked/);
   assert.match(migration, /lease_until/);
   assert.match(migration, /'sent','delivered','failed'/);
