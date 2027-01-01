@@ -2369,3 +2369,11 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - La carga informa límite vigente del catálogo y tope de 100 MiB del endpoint actual, formato admitido y progreso/errores. No prometer formatos o canales que backend no soporte.
 - El estado de compra y vencimiento de retención debe preceder a cualquier acción de adjuntos o destinatarios. Una compra pendiente, reembolsada o vencida bloquea la gestión.
 - No se debe presentar CTA de envío ni programación hasta que un canal oficial esté configurado, verificado y habilitado. La interfaz debe diferenciar borrador, canal habilitado, programado, enviado y entrega confirmada.
+
+
+## HITO 350 — estado de interfaz de cápsulas privadas (2027-01-01)
+
+- No se incorpora todavía una pantalla que simule la compra o entrega de cápsulas privadas: el backend depende de migraciones y Storage que aún no existen en Supabase remoto.
+- La futura interfaz del titular deberá mostrar estado de compra y retención antes de habilitar gestión; permitir revisar destinatarios cifrados como borradores y adjuntos privados; distinguir canal no habilitado de entrega disponible; no exponer destinos descifrados ni rutas internas.
+- No mostrar precio, compra o CTA de entrega hasta que el catálogo esté configurado y el pago sea verificado por backend. No mostrar CTA de envío/programación mientras no haya adaptador oficial validado.
+- Esta etapa no acredita avance visual ni funcional adicional; baseline global ponderado **77,42%**.
