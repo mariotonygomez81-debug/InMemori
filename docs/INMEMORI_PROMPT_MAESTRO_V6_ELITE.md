@@ -5235,3 +5235,9 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - No se habilita UI de compra/gestión que pueda aparentar disponibilidad: el catálogo, el pago verificado, la propiedad y el almacenamiento privado aún no son consultables en producción. El gestor tradicional de cápsulas permanece separado. La implementación visual queda pendiente de esas dependencias.
 - Los contratos existentes cubren cifrado AES-256-GCM, consentimiento, scope del titular, compra pagada/no vencida, MIME detectado, límite de tamaño, SHA-256 y URLs firmadas breves. En este hito se añade el guard SQL; runtime PostgreSQL/Storage real y CI de los commits quedan pendientes de evidencia.
 - No se recalcula el porcentaje: se conserva 77,43% hasta que la corrección y sus pruebas pasen CI y exista avance funcional adicional verificable.
+
+
+### HITO 352 — addendum CI
+- Se crea `.github/workflows/time-capsule-private-contract.yml` para ejecutar con Node 20 y `npm ci` los contratos de checkout, webhook, migración, API privada y criptografía en push/PR de `main`.
+- Primera ejecución #53194393509: 13 subtests PASS; el subtest runtime de criptografía no arrancó porque el workflow no incluyó `NODE_PATH=tests/mocks` para el shim `server-only`. Se corrige la configuración del workflow (no se cambia el producto) y se deja nueva ejecución #53194453986 en curso. No se declara CI verde todavía.
+- Worker supervisor/retention #53194298274: SUCCESS. El porcentaje continúa 77,43%.
