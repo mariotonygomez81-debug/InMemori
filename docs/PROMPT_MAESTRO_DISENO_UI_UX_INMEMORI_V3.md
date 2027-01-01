@@ -2440,3 +2440,8 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - Se corrigen defectos SQL demostrados en migraciones 0500 (delimitadores de funciones trigger) y 0600 (ambigüedad de `storage_path` en conflicto de cleanup). La ejecución de la corrección 0600 sigue pendiente al cierre; no mostrar la integración como verde.
 - Supabase remoto sigue sin tablas privadas ni bucket `time-capsule-private`; no incorporar pantalla de compra, precio, CTA, estados de pago, gestión de destinatarios ni galería privada. Mantener el dashboard y la gestión tradicional separados.
 - Sin avance visual/funcional acreditado. UI 89,6; global **77,43%**.
+
+
+### HITO 356 — cierre de integración de backend
+- La integración PostgreSQL descartable #53200381651 finalizó SUCCESS, validando migraciones, permisos, compra, titularidad, retención y cleanup. Esto no crea el esquema ni el bucket en Supabase remoto y no acredita Storage binario remoto.
+- Se mantiene UI de cápsulas privadas sin CTA, precio, estados de pago ni adjuntos hasta que las dependencias remotas se habiliten y se prueben. Categoría UI 89,6; global **77,43%**.
