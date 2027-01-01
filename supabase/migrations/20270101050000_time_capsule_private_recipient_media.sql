@@ -15,7 +15,7 @@ language plpgsql security definer set search_path=''
 as $$
 begin
   if coalesce(auth.role(),'') <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
-  if p_limit < 1 or p_limit > 100 then raise exception 'TIME_CAPSULE_DELIVERY_BATCH_INVALID'; end if;
+  if p_limit is null or p_limit < 1 or p_limit > 100 then raise exception 'TIME_CAPSULE_DELIVERY_BATCH_INVALID'; end if;
   return query
   with due as (
     select j.id from public.time_capsule_delivery_jobs j
