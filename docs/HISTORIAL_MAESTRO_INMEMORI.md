@@ -11538,3 +11538,7 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Endurecimiento adicional de la RPC de pago: si Mercado Pago notifica refund, chargeback o reembolso parcial para el mismo payment ID, la compra pasa a `refunded`, vence la retención inmediatamente y se cancelan jobs pendientes/en proceso/fallidos. La prueba contractual comprueba este camino.
 - La compra sigue sin generar trabajos de entrega en Hito 348; la cancelación preventiva protege la siguiente etapa cuando existan destinatarios y jobs.
 - Último commit de código/test antes del cierre documental: `efdd664f8e5d8f0c049fc5cfdef8770d129e36b3`. CI no se considera ejecutada hasta encontrar runs/checks; el estado consultado se registra a continuación.
+
+
+- **CI final Hito 348:** para HEAD documental `ee6c8b040d4d6eab06bd292b77604337051db38c`, GitHub devolvió cero workflow runs para evento push y cero combined statuses. Estado: **sin ejecución reportada**, no SUCCESS. No se hizo dispatch/retry manual.
+- HEAD confirmado de `main`: `ee6c8b040d4d6eab06bd292b77604337051db38c`. No se modificó el documento Mejoras Futuras.
