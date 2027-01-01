@@ -32,7 +32,7 @@ BEGIN
     CROSS JOIN LATERAL pg_options_to_table(p.proconfig) option
     WHERE p.oid = to_regprocedure(expected.signature)
       AND option.option_name = 'search_path'
-      AND option.option_value = ''
+      AND option.option_value = '""'
   );
 
   IF missing_functions IS NOT NULL THEN
