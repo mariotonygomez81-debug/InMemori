@@ -134,7 +134,6 @@ begin
   end if;
 
   select id into cid from public.time_capsule_delivery_storage_cleanup where purchase_id=pid;
-  select lease_token into result from public.time_capsule_delivery_storage_cleanup where id=cid;
   if not public.complete_expired_time_capsule_attachment_cleanup(
     cid,pid,'10000000-0000-4000-8000-000000000001/'||pid::text||'/asset.jpg',
     (select lease_token from public.time_capsule_delivery_storage_cleanup where id=cid)) then
