@@ -2245,3 +2245,10 @@ El tratamiento de alto contraste debe ser consistente en las etiquetas «Persona
 
 ### Hito 329 — cierre de evidencia
 Las etiquetas de categoría de Personas/Mascotas se verificaron en el hero y en la galería a 390, 625 y 1440 px. CI visual #57 y suite funcional #2454 concluyeron SUCCESS; las capturas reales se inspeccionaron y el despliegue principal de Render quedó LIVE. Se conserva el porcentaje global de 77,30% al tratarse de una mejora de legibilidad y no de una nueva capacidad funcional.
+
+### Hito 330 — equilibrio del par Personas/Mascotas en tablet
+- En el hero público, el par de tarjetas Personas y Mascotas debe mantener altura equivalente en tablets (640–1023 px), con una regla fluida compartida y sin alterar los comportamientos ya aprobados en móvil y escritorio.
+- Implementación en src/app/globals.css: height: clamp(188px, 24vw, 220px) para .inmemori-home-photo-person y .inmemori-home-photo-pet dentro del rango tablet.
+- La prueba Playwright debe cubrir 390, 625, 768, 800, 1023 y 1440 px; conservar validaciones de navegación, contraste, interacción y overflow. Inspeccionar capturas reales de los seis anchos antes de cerrar.
+- Commits f85ea8f3a0dff3d46fe7123e0f8504b84f64bc93 y 47c6c997249f00364df7341ea521e997d067772b. CI funcional y visual SUCCESS; artefacto 18368228447 inspeccionado.
+- El ajuste conserva la identidad editorial, la equivalencia visual de Personas y Mascotas y los breakpoints existentes. No atribuir incremento de porcentaje por un refinamiento visual aislado; mantener 77,30%.
