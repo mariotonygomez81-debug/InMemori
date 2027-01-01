@@ -30,7 +30,7 @@ test("verified Mercado Pago webhook applies the independent purchase without tru
 test("payment is not activated from browser return or unverified provider payload", () => {
   assert.match(checkout, /purchase\.status === "paid"/);
   assert.doesNotMatch(checkout, /(?:parsed\.data|body)\.status/);
-  assert.doesNotMatch(checkout, /\.update\(\{[^}]*status:\s*["']paid["']/s);
+  assert.doesNotMatch(checkout, /\.update\(\{[^}]*status:\s*["']paid["']/);
   assert.match(migration, /if coalesce\(auth\.role\(\),'\'\) <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'/);
   assert.match(migration, /p_provider_status='approved' then 'paid'/);
 });
